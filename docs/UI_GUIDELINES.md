@@ -273,7 +273,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 - **红线**:任何会截断文字的元素自身(含 `truncate` / `overflow-hidden` / `overflow-x-hidden` / `overflow-clip` / `line-clamp-*` / `text-ellipsis` / `ihui-ellipsis`)以及它的祖先,禁止出现 `leading-none`(含 `hover:leading-none` 等变体、类名常量与跨文件共享基类);让 `text-*` / `text-size-*` / `text-label` 等 token 自带行高生效。
 - **允许**:固定高度且不含任何截断文字的徽章、图标、纯数字可以使用 `leading-none`;不要把 `leading-none` 挂在包含 `truncate` 子元素的容器/按钮基类上。
 - **双保险**:
-  - 源码门禁:`scripts/lib/text-glyph-clip-scan.mjs` 为唯一判据(TS AST 判 R1 同元素、R2 祖先继承、R3 类名常量);`scripts/check-text-glyph-clip.mjs` 为 CLI 守门(支持 `HEAD` / `--staged` / `--worktree` / `--self-test`,退出码 0/1/2,无跳过变量),已接入 `scripts/lib/pre-commit-hook.js`(staged 面 blocking,无跳过变量)与 `scripts/web-prebuild.mjs`(Web 构建前置硬门,`--worktree` 面,无跳过变量)。
+  - 源码门禁:`scripts/lib/text-glyph-clip-scan.mjs` 为唯一判据(TS AST 判 R1 同元素、R2 祖先继承、R3 类名常量);`scripts/check-text-glyph-clip.mjs` 为 CLI 守门(支持 `HEAD` / `--staged` / `--worktree` / `--rev <tree> --base <rev> --only <paths>` / `--self-test`,退出码 0/1/2,无跳过变量),已接入 `scripts/lib/pre-commit-hook.js`(staged 面 blocking)、`scripts/guardian-runner.mjs`(门 364 全量 + push 364p)、`scripts/web-prebuild.mjs`(Web 构建前置,`--worktree` 面)、`scripts/land-file.mjs`(无条件硬门)与 `scripts/object-space-land.mjs` / `scripts/lib/push-gate-check.mjs`(commit-tree 与推送中继接收端区间复核),全部无跳过变量。
   - CSS 安全网:`apps/web/app/globals.css` 与 `apps/extension/entrypoints/sidepanel/globals.css` 对「截断类 + leading-none」组合直接声明 `line-height: 1.4`(直接声明恒胜祖先继承,保留子级显式 `leading-*`),仅兜底截断文字,不影响固定高度徽章的几何。
   - 回归测试:`apps/web/src/app-tests/text-glyph-clip-guard.test.ts` 直接 import 同一扫描模块扫工作区源码,与构建守门共用判据不复制规则。
 - **自检**:`node scripts/check-text-glyph-clip.mjs --self-test`;扫描当前 HEAD:`node scripts/check-text-glyph-clip.mjs`。

@@ -1,21 +1,24 @@
 #!/usr/bin/env node
-// 中文截断文字顶部裁切守门(2026-12-31,门 364 / push 364p):与回归测试共用 scripts/lib/text-glyph-clip-scan.mjs 判据。
+// 中文截断文字顶部裁切守门(2026-12-31,门 364 / push 364p):与回归测试、入库旁路与推送中继共用 scripts/lib/text-glyph-clip-scan.mjs 判据。
 //
 // 为什么要有这道门:leading-none 把 line-height 压到 1,中文字形的自然行盒比它高;一旦同元素或
 // 祖先同时有 truncate / overflow-hidden / line-clamp,隐藏溢出就会真实裁掉文字顶部。只修一个
-// 组件必然回潮,所以把「leading-none 不得参与任何截断文字链路」做成提交链、guardian 全量、push 门与 Web 构建硬门。
+// 组件必然回潮,所以把「leading-none 不得参与任何截断文字链路」做成提交链、guardian 全量、push 门、
+// Web 构建与 land-file / object-space-land / 推送中继接收端全部无跳过变量的硬门。
 //
 // 用法:
 //   node scripts/check-text-glyph-clip.mjs              # 判 HEAD 面(默认,guardian 全量 / push 364p / 手工)
-//   node scripts/check-text-glyph-clip.mjs --staged     # 判索引面(pre-commit)
-//   node scripts/check-text-glyph-clip.mjs --worktree   # 判工作区(web-prebuild 构建硬门 / 人工复核)
+//   node scripts/check-text-glyph-clip.mjs --staged     # 判索引面(pre-commit / land-file)
+//   node scripts/check-text-glyph-clip.mjs --worktree   # 判工作区(web-prebuild 构建硬门 / 手工)
+//   node scripts/check-text-glyph-clip.mjs --rev <tree|commit> --base <rev> [--only <paths;...>] [--root <dir>]
+//                                                       # 判区间新增(推送中继接收端 / object-space-land)
 //   node scripts/check-text-glyph-clip.mjs --self-test  # 固定正反样本
 // 退出码:0 通过 / 1 发现违规 / 2 未判定或脚本异常
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { readFaceMap } from './lib/face-reader.mjs'
+import { gitBinary, readFaceMap } from './lib/face-reader.mjs'
 import {
   EXCLUDED_PATH_RE,
   SCAN_ROOTS,
@@ -108,6 +111,193 @@ function scanFace(face) {
     }
   }
   return { files: allSources.size, violations }
+}
+
+const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+function normalizeRel(rel) {
+  return String(rel ?? '')
+    .trim()
+    .replace(/\\/g, '/')
+}
+
+function isScopedSourcePath(rel) {
+  const f = normalizeRel(rel)
+  if (!f || !SOURCE_EXT_RE.test(f) || EXCLUDED_PATH_RE.test(f)) return false
+  return SCAN_ROOTS.some((root) => f === root || f.startsWith(`${root}/`))
+}
+
+function gitCapture(root, args, env, options = {}) {
+  const res = spawnSync(gitBinary(), args, {
+    cwd: root,
+    env: env ?? process.env,
+    input: options.input,
+    encoding: options.buffer ? null : 'utf8',
+    windowsHide: true,
+    timeout: options.timeout ?? 120000,
+    maxBuffer: options.maxBuffer ?? 256 << 20,
+    stdio: [options.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+  })
+  if (res.error) throw res.error
+  return res
+}
+
+function grepTargetFiles(root, target, literals, env) {
+  const args = ['grep', '-l', '-z', '-F']
+  for (const literal of literals) args.push('-e', literal)
+  args.push(target, '--', ...SCAN_ROOTS)
+  const res = gitCapture(root, args, env, { maxBuffer: 128 << 20 })
+  if (res.status === 1 && !res.stdout) return []
+  if (res.status !== 0) {
+    throw new Error(
+      `git grep ${target} 失败(status=${res.status}): ${String(res.stderr ?? '')
+        .trim()
+        .slice(0, 400)}`,
+    )
+  }
+  return [
+    ...new Set(
+      String(res.stdout ?? '')
+        .split('\u0000')
+        .map((entry) => {
+          const s = entry.trim()
+          const colon = s.indexOf(':')
+          return colon >= 0 ? s.slice(colon + 1) : s
+        })
+        .filter((s) => isScopedSourcePath(s)),
+    ),
+  ]
+}
+
+function readTargetSources(root, target, files, env) {
+  const out = new Map()
+  if (files.length === 0) return out
+  const input = Buffer.from(files.map((rel) => `${target}:${rel}`).join('\n') + '\n', 'utf8')
+  const res = gitCapture(root, ['cat-file', '--batch'], env, {
+    input,
+    buffer: true,
+    maxBuffer: 256 << 20,
+  })
+  if (res.status !== 0) {
+    throw new Error(
+      `git cat-file --batch 失败(status=${res.status}): ${String(res.stderr ?? '')
+        .trim()
+        .slice(0, 400)}`,
+    )
+  }
+  const buf = Buffer.isBuffer(res.stdout) ? res.stdout : Buffer.from(res.stdout ?? '')
+  let pos = 0
+  for (const rel of files) {
+    const nl = buf.indexOf(0x0a, pos)
+    if (nl < 0) throw new Error(`git cat-file 输出不完整,取不到 ${target}:${rel}`)
+    const header = buf.subarray(pos, nl).toString('utf8')
+    const match = header.match(/^[0-9a-f]+ blob (\d+)$/)
+    if (!match) throw new Error(`git cat-file 取不到 ${target}:${rel}(${header.slice(0, 120)})`)
+    const size = Number(match[1])
+    const start = nl + 1
+    const end = start + size
+    if (end > buf.length) throw new Error(`git cat-file 内容被截断 ${target}:${rel}`)
+    out.set(rel, buf.subarray(start, end).toString('utf8'))
+    pos = end + 1
+  }
+  return out
+}
+
+/**
+ * 区间审计(供推送中继 pre-receive 与旁路入库器 object-space-land 直接 import):
+ * 审 base..target 之间命中产品源码射程的改动,复用同一判据全量扫 target 面的
+ * leading-none 文件及其跨文件常量消费方,因此「改公共类名常量把未改动消费方带红」也能拦住。
+ * 返回 { ok, violations, scanned, error };git 取不到时 error 非空 ⇒ 调用方按未判定拦截。
+ */
+export function checkTextGlyphClipRange({
+  root = ROOT,
+  base,
+  target,
+  only = null,
+  env = process.env,
+} = {}) {
+  const violations = []
+  if (!base || !target) {
+    return { ok: false, violations, scanned: 0, error: '缺少 base/target 修订' }
+  }
+  try {
+    const onlyList = Array.isArray(only)
+      ? only.map(normalizeRel).filter(Boolean)
+      : typeof only === 'string' && only.trim()
+        ? only.split(/[;\n]/).map(normalizeRel).filter(Boolean)
+        : null
+    let candidates
+    if (onlyList) {
+      candidates = onlyList
+    } else {
+      const res = gitCapture(
+        root,
+        [
+          'diff',
+          '--name-only',
+          '--diff-filter=ACMR',
+          '--no-renames',
+          base,
+          target,
+          '--',
+          ...SCAN_ROOTS,
+        ],
+        env,
+      )
+      if (res.status !== 0) {
+        throw new Error(
+          `git diff ${base}..${target} 失败(status=${res.status}): ${String(res.stderr ?? '')
+            .trim()
+            .slice(0, 400)}`,
+        )
+      }
+      candidates = String(res.stdout ?? '')
+        .split(/\r?\n/)
+        .map(normalizeRel)
+        .filter(Boolean)
+    }
+    const scopedChanged = [...new Set(candidates.filter(isScopedSourcePath))]
+    if (scopedChanged.length === 0) return { ok: true, violations, scanned: 0, error: null }
+    const primaryFiles = grepTargetFiles(root, target, ['leading-none'], env)
+    if (primaryFiles.length === 0) return { ok: true, violations, scanned: 0, error: null }
+    const primarySources = readTargetSources(root, target, primaryFiles, env)
+    const externalConstants = new Map()
+    for (const [rel, source] of primarySources) {
+      for (const [name, text] of collectExportedClassConstants(rel, source)) {
+        externalConstants.set(name, text)
+      }
+    }
+    const consumerFiles =
+      externalConstants.size > 0
+        ? grepTargetFiles(root, target, [...externalConstants.keys()], env).filter(
+            (file) => !primarySources.has(file),
+          )
+        : []
+    const consumerSources = consumerFiles.length
+      ? readTargetSources(root, target, consumerFiles, env)
+      : new Map()
+    const allSources = new Map([...primarySources, ...consumerSources])
+    for (const [rel, source] of allSources) {
+      for (const v of scanTextGlyphClipSource(rel, source, { externalConstants })) {
+        violations.push({ file: rel, ...v })
+      }
+    }
+    return { ok: violations.length === 0, violations, scanned: allSources.size, error: null }
+  } catch (error) {
+    return {
+      ok: false,
+      violations,
+      scanned: 0,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+function argValueOf(argv, name) {
+  const eq = argv.find((arg) => arg.startsWith(`${name}=`))
+  if (eq) return eq.slice(name.length + 1)
+  const idx = argv.indexOf(name)
+  return idx >= 0 ? (argv[idx + 1] ?? null) : null
 }
 
 function report(face, result) {
@@ -231,6 +421,19 @@ function main() {
   const argv = process.argv.slice(2)
   try {
     if (argv.includes('--self-test')) return selfTest()
+    const rev = argValueOf(argv, '--rev')
+    if (rev) {
+      const rootArg = argValueOf(argv, '--root')
+      const root = rootArg ? path.resolve(rootArg) : ROOT
+      const base = argValueOf(argv, '--base') || EMPTY_TREE_SHA
+      const only = argValueOf(argv, '--only')
+      const result = checkTextGlyphClipRange({ root, base, target: rev, only, env: process.env })
+      if (result.error) {
+        console.error(`❌ 中文截断文字顶部裁切守门未判定:${result.error}`)
+        return 2
+      }
+      return report('range', { files: result.scanned, violations: result.violations })
+    }
     const { face, error } = faceFromArgvOf(argv, { def: 'head' })
     if (error) throw new Error(error)
     return report(face, scanFace(face))

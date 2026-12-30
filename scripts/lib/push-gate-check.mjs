@@ -47,6 +47,7 @@ import {
   extractStaticControlsSource,
 } from './static-html-controls-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
+import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
   DESKTOP_SINGLE_VERSION_REL_SET,
@@ -1010,6 +1011,27 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of canvas.violations) {
         errors.push(`无限画布视觉语言红线 ${v.file}:${v.line} [${v.rule}] ${v.label}`)
+      }
+    }
+  }
+  // 2026-12-31 立(李总定规「彻底根治中文截断文字顶部裁切」):接收端再守一道,客户端
+  // --no-verify / commit-tree / 旁路入库器都绕不开;判据单源复用 check-text-glyph-clip.mjs
+  // 的 checkTextGlyphClipRange(内部走 text-glyph-clip-scan.mjs),零跳过变量。
+  const glyphCandidates = changed.filter(({ status }) => status !== 'D').map(({ file }) => file)
+  if (glyphCandidates.length) {
+    const glyph = checkTextGlyphClipRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: glyphCandidates,
+      env,
+    })
+    stats.textGlyphClip = glyph.scanned || 0
+    if (glyph.error) {
+      errors.push(`中文截断文字顶部裁切守门未判定:${glyph.error}`)
+    } else {
+      for (const v of glyph.violations) {
+        errors.push(`中文截断文字顶部裁切红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
       }
     }
   }

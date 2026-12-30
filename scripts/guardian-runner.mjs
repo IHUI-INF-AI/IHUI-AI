@@ -7743,8 +7743,9 @@ const checks = [
   //   overflow-hidden / line-clamp / text-ellipsis,就会真实裁掉中文字形顶部(120px 侧栏实拍事故)。
   //   判据单一真相源 = scripts/lib/text-glyph-clip-scan.mjs(回归测试直接 import 同一模块),
   //   缺省判 HEAD blob(--staged ⇒ 索引 blob;--worktree 供 web-prebuild 构建面与人工复核)。
-  //   四通道硬拦:pre-commit --staged / guardian 全量 / push 门 364p / Web 构建 web-prebuild;
-  //   无跳过变量,不允许 --no-verify 或环境变量绕过。
+  //   全链硬拦:pre-commit --staged / guardian 全量 / push 门 364p / Web 构建 web-prebuild /
+  //   land-file 与 object-space-land 入库硬门 / 推送中继接收端 push-gate-check;
+  //   无跳过变量,不允许 --no-verify、--no-guard 或环境变量绕过。
   {
     id: '364',
     label: '🔤 中文截断文字顶部裁切守门(截断链路叠加 leading-none 即红)',

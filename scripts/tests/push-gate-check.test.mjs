@@ -240,6 +240,56 @@ test('官网营销页新增彩色渐变/硬编码颜色 → 推送接收端拦�
   }
 })
 
+test('中文截断文字叠加 leading-none → 推送接收端拦截;干净改动放行', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'apps/web/src/components/GlyphClipCase.tsx'
+    const base = commitFiles(
+      repo,
+      {
+        [file]:
+          'export const GlyphClean = () => <span className="truncate text-sm">全部功能</span>;\n',
+      },
+      'base glyph clean',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        [file]:
+          'export const GlyphBad = () => <span className="truncate text-sm leading-none">全部功能</span>;\n',
+      },
+      'bad glyph leading-none',
+    )
+    const rBad = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: bad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rBad.ok, false)
+    assert.match(rBad.errors.join('\n'), /中文截断文字顶部裁切红线/)
+    assert.match(rBad.errors.join('\n'), /GlyphClipCase\.tsx:1/)
+
+    const clean = commitFiles(
+      repo,
+      {
+        [file]:
+          'export const GlyphClean = () => <span className="truncate text-sm">全部功能</span>;\n',
+      },
+      'clean glyph',
+    )
+    const rClean = await checkPush({
+      cwd: repo.dir,
+      oldrev: bad,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rClean.ok, true, rClean.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
+
 test('runPreReceive 在转发前拦截；通过时按顺序转发一次', async () => {
   const repo = makeRepo()
   try {

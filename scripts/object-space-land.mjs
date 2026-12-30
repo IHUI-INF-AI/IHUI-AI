@@ -3629,6 +3629,48 @@ function runCanvasVisualLanguageGate({ root, tree, base, paths }) {
   }
 }
 
+/**
+ * 中文截断文字顶部裁切涉事判据(2026-12-31 李总定规「彻底根治、杜绝复发」,门体
+ * `--rev <tree> --base <head> --only <清单> --root <root>`):旁路入库通道(commit-tree + CAS)
+ * 不跑 pre-commit 与 pre-push 钩子,必须在造树处硬拦;不设任何跳过变量,整份声明清单交门体
+ * 自己的射程过滤,不在本器复刻第二份射程表。
+ */
+function runTextGlyphClipGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-text-glyph-clip.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_TEXT_GLYPH_CLIP_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: '中文截断文字顶部裁切涉事判据判红(截断链路叠加 leading-none 会裁掉中文顶部),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `中文截断文字顶部裁切涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3686,6 +3728,7 @@ async function main() {
   let warmBorderGate = null
   let marketingVisualGate = null
   let canvasVisualGate = null
+  let textGlyphClipGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4238,6 +4281,17 @@ async function main() {
           canvasVisualGate = r
           if (!r.pass) return r.why
         }
+        // 中文截断文字顶部裁切红线(2026-12-31 李总定规「彻底根治」):不设跳过变量,commit-tree 通道同样硬拦。
+        {
+          const r = runTextGlyphClipGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          textGlyphClipGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4293,6 +4347,18 @@ async function main() {
             '本门不设跳过变量(规范 docs/UI_GUIDELINES.md §14.1)。',
         )
         process.exit(canvasVisualGate.undetermined ? 2 : 1)
+      }
+      if (textGlyphClipGate && !textGlyphClipGate.pass) {
+        console.error(`❌ ${textGlyphClipGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(textGlyphClipGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:删掉截断链路上的 leading-none,让 text-* 自带行高生效后重落;' +
+            '本门不设跳过变量(规范 docs/UI_GUIDELINES.md §4.7)。',
+        )
+        process.exit(textGlyphClipGate.undetermined ? 2 : 1)
       }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {

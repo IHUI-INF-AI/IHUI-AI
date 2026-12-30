@@ -211,6 +211,25 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       console.error('处置:画布组件只用全局语义 token / 全局 CSS 变量,禁止 Tailwind 彩色名调色板与彩色硬编码。')
       process.exit(1)
     }
+    // 2026-12-31 立(李总定规「彻底根治中文截断文字顶部裁切」):同为无条件硬门,--no-guard 不可绕过。
+    try {
+      execFileSync(process.execPath, ['scripts/check-text-glyph-clip.mjs', '--staged'], {
+        cwd: CWD,
+        env,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        maxBuffer: 32 * 1024 * 1024,
+        windowsHide: true,
+      })
+    } catch (e) {
+      console.error('❌ 中文截断文字顶部裁切守门拦下本次入库(无条件硬门,--no-guard 不可绕过):')
+      console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
+      console.error(String(e.stderr ?? '').trim())
+      console.error(
+        '处置:删掉截断链路上的 leading-none,让 text-* 自带行高生效;规范 docs/UI_GUIDELINES.md §4.7。',
+      )
+      process.exit(1)
+    }
     // 2026-12-14 立(实证):commit-tree 不跑 git 钩子 —— 这条「写即入库」的捷径此前是
     // **闸门盲区**。当日两枚实证:①`WebPortalScreen.tsx` 裸 `Linking.openURL` 被并发腿的
     // 陈旧树写回 HEAD,单源守门 R18 判 1 却没人拦;②根目录错拼目录 `.iihui-agent/` 进树后
