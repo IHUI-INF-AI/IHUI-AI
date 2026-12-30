@@ -328,7 +328,6 @@ export function VideoPlayerCore({
             onPress={togglePlay}
             accessibilityLabel={paused ? labels.play : labels.pause}
             hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
-            style={{ paddingHorizontal: rnSpacing.md }}
             testID="video-play-pause"
           >
             <Text style={{ color: theme.overlayText, fontSize: VP_LABEL_FONT_PX }}>

@@ -268,7 +268,6 @@ export function MasterPersonaSheet({
               size="default"
               onPress={() => void submit(draft)}
               disabled={saving}
-              style={{ gap: rnSpacing.xs }}
             >
               <Check size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text

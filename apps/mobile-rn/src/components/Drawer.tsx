@@ -1633,7 +1633,7 @@ export function Drawer(props: DrawerProps) {
                           navigation.navigate('ConversationHistory')
                         }}
                         accessibilityLabel={t('drawer.viewAll')}
-                        style={{ marginTop: rnSpacing.xs, columnGap: rnSpacing.xs }}
+                        style={{ marginTop: rnSpacing.xs }}
                       >
                         <Text
                           style={{
@@ -1774,8 +1774,6 @@ export function Drawer(props: DrawerProps) {
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           style={{
                             alignSelf: 'stretch',
-                            paddingHorizontal: rnSpacing['sm-loose'],
-                            columnGap: rnSpacing['sm-loose'],
                             justifyContent: 'flex-start',
                           }}
                         >

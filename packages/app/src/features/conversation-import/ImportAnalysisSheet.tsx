@@ -288,7 +288,6 @@ export function ImportAnalysisSheet({
               : t('conversationImport.analysisPickFirst')}
           </Text>
           <Button
-            style={{ gap: rnSpacing['xs-loose'] }}
             onPress={handleSubmit}
             disabled={!selected || !preview}
           >
