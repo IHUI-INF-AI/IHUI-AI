@@ -50,10 +50,9 @@ export default function MessageActions({
           {/* 与共享屏 spec 同口径:操作位只在给了处理函数时渲染,不挂"点了没反应"的假按钮 */}
           {onMarkRead ? (
             <Button
-              size="auto"
+              size="default"
               variant="ghost"
-
-              className="flex items-center px-md py-sm "
+              className="w-full justify-start"
               aria-role="button"
               aria-label={markReadLabel ?? tt('messageCenter.markRead', '标记已读')}
               onClick={() => {
@@ -69,10 +68,9 @@ export default function MessageActions({
           ) : null}
           {onPin ? (
             <Button
-              size="auto"
+              size="default"
               variant="ghost"
-
-              className="flex items-center px-md py-sm "
+              className="w-full justify-start"
               aria-role="button"
               aria-label={
                 pinLabel ??
@@ -91,10 +89,9 @@ export default function MessageActions({
           ) : null}
           {onDelete ? (
             <Button
-              size="auto"
+              size="default"
               variant="ghost"
-
-              className="flex items-center px-md py-sm "
+              className="w-full justify-start"
               aria-role="button"
               aria-label={deleteLabel ?? tt('messageCenter.deleteConv', '删除会话')}
               onClick={() => {

@@ -239,10 +239,9 @@ export default function SpecialModelsPage() {
           </Text>
         </View>
         <Button
-          size="auto"
-          variant="ghost"
-          className="relative z-10 inline-flex items-center gap-[8rpx] mt-[24rpx] py-[12rpx] px-[28rpx] bg-muted rounded-md"
-
+          size="xs"
+          variant="tertiary"
+          className="relative z-10 mt-[24rpx]"
           onClick={goHistory}
           hoverClass="opacity-60"
         >
