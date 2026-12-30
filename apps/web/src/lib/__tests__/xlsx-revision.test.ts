@@ -7,6 +7,7 @@ import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
 import {
   classifyCellInput,
+  createXlsxPivotSummary,
   evaluateXlsxFormula,
   extractXlsxChartSeed,
   extractXlsxEditorSeed,
@@ -1285,6 +1286,50 @@ describe('xlsx 公式重算引擎', () => {
     expect((await extractXlsxChartSeed(removed.bytes!)).sheets.find((item) => item.name === '成绩')!.charts).toEqual([])
     const xml = await readSheetXml(added.bytes!)
     expect(xml).toContain('<drawing r:id="rId1"/>')
+  })
+
+  it('按分组列生成透视汇总工作表并支持求和/平均/计数', async () => {
+    const base = makeWorkbook()
+    const withData = await patchXlsxCells(base, [
+      { sheet: '成绩', ref: 'A4', kind: 'string', value: '张三' },
+      { sheet: '成绩', ref: 'B4', kind: 'number', value: 70 },
+    ])
+    const summed = await createXlsxPivotSummary(withData.bytes!, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      aggregate: 'sum',
+    })
+    expect(summed.reason).toBeUndefined()
+    expect(summed.targetSheet).toBe('透视汇总')
+    expect(summed.groups).toBe(2)
+    const seed = await extractXlsxEditorSeed(summed.bytes!)
+    const pivot = seed.sheets.find((item) => item.name === '透视汇总')!
+    expect(pivot.rows[0]!.slice(0, 2)).toEqual(['姓名', '求和:分数'])
+    const map = Object.fromEntries(pivot.rows.slice(1).map((row) => [row[0], row[1]]))
+    expect(map).toEqual({ 张三: '160', 李四: '85' })
+    const averaged = await createXlsxPivotSummary(withData.bytes!, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      aggregate: 'average',
+      targetSheet: '平均分',
+    })
+    const avgPivot = (await extractXlsxEditorSeed(averaged.bytes!)).sheets.find(
+      (item) => item.name === '平均分',
+    )!
+    expect(Object.fromEntries(avgPivot.rows.slice(1).map((row) => [row[0], row[1]]))).toEqual({
+      张三: '80',
+      李四: '85',
+    })
+    const counted = await createXlsxPivotSummary(withData.bytes!, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      aggregate: 'count',
+      targetSheet: '透视汇总',
+    })
+    expect(counted.targetSheet).toBe('透视汇总')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -78,8 +78,11 @@ import {
 } from '@ihui/shared/utils/bitable-model'
 import {
   classifyCellInput,
+  createXlsxPivotSummary,
+  extractXlsxChartSeed,
   extractXlsxEditorSeed,
   patchXlsxCells,
+  patchXlsxChartObjects,
   patchXlsxCellStyles,
   patchXlsxMerges,
   patchXlsxSheetFeatures,
@@ -89,6 +92,8 @@ import {
   xlsxCellRef,
   type XlsxCellEdit,
   type XlsxCellStyleEdit,
+  type XlsxChartInfo,
+  type XlsxChartObjectOp,
   type XlsxConditionalKind,
   type XlsxConditionalRule,
   type XlsxDataValidationRule,
@@ -103,10 +108,12 @@ import {
 } from '@ihui/shared/utils/xlsx-revision'
 import {
   extractDocxEditorSeed,
+  extractDocxRichTextSeed,
   patchDocxParagraphAlignments,
   patchDocxParagraphMarks,
   patchDocxParagraphTextStyles,
   patchDocxParagraphTexts,
+  patchDocxRichTextRuns,
   patchDocxTables,
   type DocxEditableTable,
   type DocxParagraphAlign,
@@ -115,6 +122,9 @@ import {
   type DocxParagraphMarks,
   type DocxParagraphTextStyle,
   type DocxParagraphTextStyleEdit,
+  type DocxRichTextRunEdit,
+  type DocxRichTextRunInfo,
+  type DocxRichTextSeed,
   type DocxTableCellStyle,
   type DocxTableAlign,
   type DocxTableBorders,
@@ -135,6 +145,7 @@ import {
   extractPptxChartSeed,
   extractPptxImageSeed,
   extractPptxLayoutSeed,
+  extractPptxRichTextSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
@@ -147,8 +158,11 @@ import {
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
+  patchPptxImageLifecycle,
   patchPptxImageTransform,
   patchPptxAnimations,
+  patchPptxChartObjects,
+  patchPptxRichTextRuns,
   patchPptxShapeColors,
   patchPptxSlideLayouts,
   patchPptxShapeGeometry,
@@ -170,14 +184,19 @@ import {
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxChartInfo,
+  type PptxChartObjectOp,
   type PptxAnimationEditItem,
   type PptxAnimationEffect,
   type PptxAnimationInfo,
   type PptxAnimationSeed,
   type PptxLayoutSeed,
+  type PptxRichTextRunEdit,
+  type PptxRichTextRunInfo,
+  type PptxRichTextSeed,
   type PptxChartSeed,
   type PptxImageInfo,
   type PptxImageCrop,
+  type PptxImageLifecycleOp,
   type PptxImageReplaceEdit,
   type PptxImageSeed,
   type PptxImageTransformEdit,
@@ -357,6 +376,94 @@ function pptxCropSideLabel(side: keyof PptxImageCrop): string {
   return '下边'
 }
 
+function docxRunEffective(run: DocxRichTextRunInfo, edit: DocxRichTextRunEdit | undefined): {
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  fontSize?: number
+  color?: string
+} {
+  const pickBool = (key: 'bold' | 'italic' | 'underline'): boolean =>
+    edit && edit[key] !== undefined ? edit[key] === true : run[key] === true
+  return {
+    bold: pickBool('bold'),
+    italic: pickBool('italic'),
+    underline: pickBool('underline'),
+    ...(edit && edit.fontSize !== undefined
+      ? edit.fontSize !== null
+        ? { fontSize: edit.fontSize }
+        : {}
+      : run.fontSize !== undefined
+        ? { fontSize: run.fontSize }
+        : {}),
+    ...(edit && edit.color !== undefined
+      ? edit.color !== null && edit.color
+        ? { color: edit.color }
+        : {}
+      : run.color
+        ? { color: run.color }
+        : {}),
+  }
+}
+
+function docxRunMapOf(seed: DocxRichTextSeed): Map<number, DocxRichTextRunInfo[]> {
+  const map = new Map<number, DocxRichTextRunInfo[]>()
+  for (const paragraph of seed.paragraphs) map.set(paragraph.paragraphIndex, [...paragraph.runs])
+  return map
+}
+
+function docxRunSnippet(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return '（空白）'
+  return clean.length > 4 ? `${clean.slice(0, 4)}…` : clean
+}
+
+function pptxRichMapOf(seed: PptxRichTextSeed): Map<string, PptxRichTextRunInfo[]> {
+  const map = new Map<string, PptxRichTextRunInfo[]>()
+  for (const slide of seed.slides) {
+    for (const run of slide.runs) {
+      const key = `${slide.slideIndex}:${run.sourceIndex}`
+      const list = map.get(key)
+      if (list) list.push(run)
+      else map.set(key, [run])
+    }
+  }
+  return map
+}
+
+function pptxRichRunEffective(
+  run: PptxRichTextRunInfo,
+  edit: PptxRichTextRunEdit | undefined,
+): {
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  fontSizePt?: number
+  color?: string
+} {
+  const pickBool = (key: 'bold' | 'italic' | 'underline'): boolean =>
+    edit && edit[key] !== undefined ? edit[key] === true : run[key] === true
+  return {
+    bold: pickBool('bold'),
+    italic: pickBool('italic'),
+    underline: pickBool('underline'),
+    ...(edit && edit.fontSizePt !== undefined
+      ? edit.fontSizePt !== null
+        ? { fontSizePt: edit.fontSizePt }
+        : {}
+      : run.fontSizePt !== undefined
+        ? { fontSizePt: run.fontSizePt }
+        : {}),
+    ...(edit && edit.color !== undefined
+      ? edit.color !== null && edit.color
+        ? { color: edit.color }
+        : {}
+      : run.color
+        ? { color: run.color }
+        : {}),
+  }
+}
+
 function pptxShapeGroupMapOf(seed: PptxShapeGroupSeed): Map<number, PptxShapeGroupInfo[]> {
   const map = new Map<number, PptxShapeGroupInfo[]>()
   for (const slide of seed.slides) map.set(slide.slideIndex, [...slide.groups])
@@ -395,8 +502,7 @@ function pptxTableMergeMapOf(seed: PptxTableMergeSeed): Map<string, PptxTableMer
   return map
 }
 
-function pptxSlideHiddenMapOf(seed: PptxSlideHiddenSeed): Map<number, boolean> {
-  const map = new Map<number, boolean>()
+function pptxSlideHiddenMapOf(seed: PptxSlideHiddenSeed): Map<number, boolean> {  const map = new Map<number, boolean>()
   for (const slide of seed.slides) map.set(slide.slideIndex, slide.hidden)
   return map
 }
@@ -562,6 +668,8 @@ export function OfficeFilePreviewScreen() {
   const [docxTextStyleEdits, setDocxTextStyleEdits] = useState<
     Map<number, { fontSize?: number | null; color?: string | null; fontFamily?: string | null }>
   >(new Map())
+  const [docxRunSeed, setDocxRunSeed] = useState<Map<number, DocxRichTextRunInfo[]>>(new Map())
+  const [docxRunEdits, setDocxRunEdits] = useState<Map<string, DocxRichTextRunEdit>>(new Map())
   const [docxCustomColorDraft, setDocxCustomColorDraft] = useState('')
   const [docxActiveCell, setDocxActiveCell] = useState<{
     tableIndex: number
@@ -572,6 +680,8 @@ export function OfficeFilePreviewScreen() {
     Map<string, DocxTableCellStyle>
   >(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
+  const [xlsxChartSeed, setXlsxChartSeed] = useState<Map<string, XlsxChartInfo[]>>(new Map())
+  const [xlsxChartObjectOps, setXlsxChartObjectOps] = useState<XlsxChartObjectOp[]>([])
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -619,6 +729,7 @@ export function OfficeFilePreviewScreen() {
   >(new Map())
   const [pptxActiveImageKey, setPptxActiveImageKey] = useState<string | null>(null)
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
+  const [pptxImageLifecycle, setPptxImageLifecycle] = useState<PptxImageLifecycleOp | null>(null)
   const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
   const [pptxShapeGroupSeed, setPptxShapeGroupSeed] = useState<
     Map<number, PptxShapeGroupInfo[]>
@@ -648,11 +759,18 @@ export function OfficeFilePreviewScreen() {
   const [pptxAnimationEdits, setPptxAnimationEdits] = useState<
     Map<number, PptxAnimationEditItem[]>
   >(new Map())
+  const [pptxRichSeed, setPptxRichSeed] = useState<Map<string, PptxRichTextRunInfo[]>>(
+    new Map(),
+  )
+  const [pptxRichRunEdits, setPptxRichRunEdits] = useState<Map<string, PptxRichTextRunEdit>>(
+    new Map(),
+  )
   const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
     null,
   )
   const [pptxChartSeed, setPptxChartSeed] = useState<Map<string, PptxChartInfo>>(new Map())
   const [pptxChartEdits, setPptxChartEdits] = useState<Map<string, PptxChartData>>(new Map())
+  const [pptxChartObjectOps, setPptxChartObjectOps] = useState<PptxChartObjectOp[]>([])
   const [pptxNotesSeed, setPptxNotesSeed] = useState<Map<number, string>>(new Map())
   const [pptxNotesEdits, setPptxNotesEdits] = useState<Map<number, string>>(new Map())
   const [pptxTableCellStyleSeed, setPptxTableCellStyleSeed] = useState<
@@ -707,10 +825,14 @@ export function OfficeFilePreviewScreen() {
     setDocxAlignEdits(new Map())
     setDocxMarkEdits(new Map())
     setDocxTextStyleEdits(new Map())
+    setDocxRunSeed(new Map())
+    setDocxRunEdits(new Map())
     setDocxCustomColorDraft('')
     setDocxActiveCell(null)
     setDocxTableCellStyleEdits(new Map())
     setXlsxSeed(null)
+    setXlsxChartSeed(new Map())
+    setXlsxChartObjectOps([])
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
@@ -734,12 +856,15 @@ export function OfficeFilePreviewScreen() {
     setPptxSeed(null)
     setPptxStyleSeed(new Map())
     setPptxStyleEdits(new Map())
+    setPptxRichSeed(new Map())
+    setPptxRichRunEdits(new Map())
     setPptxGeometrySeed(new Map())
     setPptxGeometryEdits(new Map())
     setPptxShapeColorSeed(new Map())
     setPptxShapeColorEdits(new Map())
     setPptxImageSeed(new Map())
     setPptxImageEdits(new Map())
+    setPptxImageLifecycle(null)
     setPptxImageTransformEdits(new Map())
     setPptxActiveImageKey(null)
     setPptxLayerEdits(new Map())
@@ -760,6 +885,7 @@ export function OfficeFilePreviewScreen() {
     setPptxAnimationEdits(new Map())
     setPptxChartSeed(new Map())
     setPptxChartEdits(new Map())
+    setPptxChartObjectOps([])
     setPptxChartDraft(null)
     setPptxNotesSeed(new Map())
     setPptxNotesEdits(new Map())
@@ -812,12 +938,20 @@ export function OfficeFilePreviewScreen() {
             rows: table.rows.map((row) => [...row]),
           })),
         })
+        const runSeed = await extractDocxRichTextSeed(bytes)
+        setDocxRunSeed(docxRunMapOf(runSeed))
+        setDocxRunEdits(new Map())
       } else if (lower.endsWith('.xlsx')) {
         const bytes = new Uint8Array(await response.arrayBuffer())
         const seed = await extractXlsxEditorSeed(bytes)
         if (seed.reason) throw new Error('暂不支持解析该表格')
         setOfficeBytes(bytes)
         setXlsxSeed(seed)
+        const chartSeed = await extractXlsxChartSeed(bytes)
+        const chartMap = new Map<string, XlsxChartInfo[]>()
+        for (const sheet of chartSeed.sheets) chartMap.set(sheet.name, [...sheet.charts])
+        setXlsxChartSeed(chartMap)
+        setXlsxChartObjectOps([])
       } else if (lower.endsWith('.pptx')) {
         const bytes = new Uint8Array(await response.arrayBuffer())
         const seed = await extractPptxTextSeed(bytes)
@@ -827,6 +961,9 @@ export function OfficeFilePreviewScreen() {
         const styleSeed = await extractPptxTextStyleSeed(bytes)
         setPptxStyleSeed(pptxStyleMapOf(styleSeed))
         setPptxStyleEdits(new Map())
+        const richSeed = await extractPptxRichTextSeed(bytes)
+        setPptxRichSeed(pptxRichMapOf(richSeed))
+        setPptxRichRunEdits(new Map())
         const geometrySeed = await extractPptxShapeGeometrySeed(bytes)
         setPptxGeometrySeed(pptxGeometryMapOf(geometrySeed))
         setPptxGeometryEdits(new Map())
@@ -836,6 +973,7 @@ export function OfficeFilePreviewScreen() {
         const imageSeed = await extractPptxImageSeed(bytes)
         setPptxImageSeed(pptxImageMapOf(imageSeed))
         setPptxImageEdits(new Map())
+    setPptxImageLifecycle(null)
         setPptxImageTransformEdits(new Map())
         setPptxActiveImageKey(null)
         setPptxLayerEdits(new Map())
@@ -864,6 +1002,7 @@ export function OfficeFilePreviewScreen() {
         const chartSeed = await extractPptxChartSeed(bytes)
         setPptxChartSeed(pptxChartMapOf(chartSeed))
         setPptxChartEdits(new Map())
+    setPptxChartObjectOps([])
         setPptxChartDraft(null)
         const notesSeed = await extractPptxSpeakerNotesSeed(bytes)
         setPptxNotesSeed(pptxNotesMapOf(notesSeed))
@@ -1241,6 +1380,48 @@ export function OfficeFilePreviewScreen() {
     updateDocxParagraphTextStyle(paragraphIndex, { fontFamily: next })
   }
 
+  const docxRunEffectiveOf = (run: DocxRichTextRunInfo): ReturnType<typeof docxRunEffective> =>
+    docxRunEffective(run, docxRunEdits.get(`${run.paragraphIndex}:${run.runIndex}`))
+
+  const applyDocxRunEdit = (
+    paragraphIndex: number,
+    runIndex: number,
+    patch: Partial<Omit<DocxRichTextRunEdit, 'paragraphIndex' | 'runIndex'>>,
+  ): void => {
+    setDocxRunEdits((current) => {
+      const next = new Map(current)
+      const key = `${paragraphIndex}:${runIndex}`
+      const base = current.get(key) ?? { paragraphIndex, runIndex }
+      next.set(key, { ...base, ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const toggleDocxRunMark = (
+    run: DocxRichTextRunInfo,
+    field: 'bold' | 'italic' | 'underline',
+  ): void => {
+    const effective = docxRunEffectiveOf(run)
+    applyDocxRunEdit(run.paragraphIndex, run.runIndex, { [field]: !effective[field] })
+  }
+
+  const cycleDocxRunColor = (run: DocxRichTextRunInfo): void => {
+    const palette = ['FF0000', '2563EB', '16A34A', 'EA580C', '7C3AED', '111827']
+    const current = docxRunEffectiveOf(run).color?.toUpperCase()
+    const index = current ? palette.indexOf(current) : -1
+    const next = index < 0 ? palette[0]! : index === palette.length - 1 ? null : palette[index + 1]!
+    applyDocxRunEdit(run.paragraphIndex, run.runIndex, { color: next })
+  }
+
+  const adjustDocxRunFontSize = (run: DocxRichTextRunInfo, delta: number): void => {
+    const current = docxRunEffectiveOf(run).fontSize ?? 12
+    const next = Math.max(6, Math.min(96, Math.round(current + delta)))
+    applyDocxRunEdit(run.paragraphIndex, run.runIndex, { fontSize: next })
+  }
+
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
@@ -1250,12 +1431,23 @@ export function OfficeFilePreviewScreen() {
       docxAlignEdits.size === 0 &&
       docxMarkEdits.size === 0 &&
       docxTextStyleEdits.size === 0 &&
+      docxRunEdits.size === 0 &&
       docxTableCellStyleEdits.size === 0
     ) {
       setDirty(false)
       return
     }
     let nextBytes: Uint8Array = officeBytes
+    if (docxRunEdits.size > 0) {
+      const patched = await patchDocxRichTextRuns(nextBytes, Array.from(docxRunEdits.values()))
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-style' ? '片段格式参数无效' : '文档片段格式写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (merged !== docxSeed.original) {
       const patched = await patchDocxParagraphTexts(nextBytes, docxSeed.original, merged)
       if (!patched.bytes) {
@@ -1394,9 +1586,12 @@ export function OfficeFilePreviewScreen() {
       setDocxAlignEdits(new Map())
       setDocxMarkEdits(new Map())
       setDocxTextStyleEdits(new Map())
+      setDocxRunEdits(new Map())
       setDocxCustomColorDraft('')
       setDocxActiveCell(null)
       setDocxTableCellStyleEdits(new Map())
+      const refreshedRunSeed = await extractDocxRichTextSeed(nextBytes)
+      setDocxRunSeed(docxRunMapOf(refreshedRunSeed))
     }
   }, [
     docxSeed,
@@ -1405,6 +1600,7 @@ export function OfficeFilePreviewScreen() {
     docxAlignEdits,
     docxMarkEdits,
     docxTextStyleEdits,
+    docxRunEdits,
     docxTableCellStyleEdits,
     saveBytes,
   ])
@@ -1806,6 +2002,7 @@ export function OfficeFilePreviewScreen() {
       xlsxMergeEdits.size === 0 &&
       xlsxSizeEdits.size === 0 &&
       xlsxFeatureEdits.size === 0 &&
+      xlsxChartObjectOps.length === 0 &&
       !hasStructureChange
     ) {
       return
@@ -1880,6 +2077,18 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (xlsxChartObjectOps.length > 0) {
+      const patched = await patchXlsxChartObjects(nextBytes, xlsxChartObjectOps)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-chart'
+            ? '图表数据或类型无效'
+            : '工作表图表对象写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     const recalculated = await recalculateXlsxFormulas(nextBytes)
     if (recalculated.bytes) nextBytes = recalculated.bytes
     if (
@@ -1888,7 +2097,17 @@ export function OfficeFilePreviewScreen() {
         '.xlsx',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       )
-    ) {      setOfficeBytes(nextBytes)
+    ) {
+      setOfficeBytes(nextBytes)
+      const refreshedSeed = await extractXlsxEditorSeed(nextBytes)
+      if (refreshedSeed.sheets.length > 0) setXlsxSeed(refreshedSeed)
+      const refreshedChartSeed = await extractXlsxChartSeed(nextBytes)
+      const nextChartMap = new Map<string, XlsxChartInfo[]>()
+      for (const sheet of refreshedChartSeed.sheets) {
+        nextChartMap.set(sheet.name, [...sheet.charts])
+      }
+      setXlsxChartSeed(nextChartMap)
+      setXlsxChartObjectOps([])
       setXlsxEdits(new Map())
       setXlsxAddedSheets([])
       setXlsxDeletedSheets([])
@@ -1920,8 +2139,149 @@ export function OfficeFilePreviewScreen() {
     xlsxMergeEdits,
     xlsxSizeEdits,
     xlsxFeatureEdits,
+    xlsxChartObjectOps,
     saveBytes,
   ])
+
+  const recalcXlsxFormulasNow = async (): Promise<void> => {
+    if (!xlsxSeed || !officeBytes || saving) return
+    if (dirty) {
+      setSaveError('请先保存当前修改，再重算公式')
+      return
+    }
+    setSaving(true)
+    setSaveError('')
+    try {
+      const result = await recalculateXlsxFormulas(officeBytes)
+      if (!result.bytes) {
+        setSaveError('公式重算失败')
+        return
+      }
+      const saved = await saveBytes(
+        result.bytes,
+        '.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
+      if (!saved) return
+      setOfficeBytes(result.bytes)
+      const refreshed = await extractXlsxEditorSeed(result.bytes)
+      if (refreshed.sheets.length > 0) setXlsxSeed(refreshed)
+      setSaveHint(
+        `公式重算完成：共 ${result.formulaCells ?? 0} 个公式，更新 ${result.updatedCells ?? 0} 个单元格${
+          (result.errors?.length ?? 0) > 0 ? `，${result.errors!.length} 个错误` : ''
+        }`,
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const createXlsxPivotNow = async (): Promise<void> => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !officeBytes || saving) return
+    if (dirty) {
+      setSaveError('请先保存当前修改，再生成透视汇总')
+      return
+    }
+    setSaving(true)
+    setSaveError('')
+    try {
+      const result = await createXlsxPivotSummary(officeBytes, {
+        sourceSheet: sheet.name,
+        rowField: 0,
+        valueField: 1,
+        aggregate: 'sum',
+        targetSheet: '透视汇总',
+      })
+      if (!result.bytes) {
+        setSaveError(
+          result.reason === 'invalid-sheet' ? '当前工作表不存在' : '当前工作表没有可汇总的数据',
+        )
+        return
+      }
+      const saved = await saveBytes(
+        result.bytes,
+        '.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
+      if (!saved) return
+      setOfficeBytes(result.bytes)
+      const refreshed = await extractXlsxEditorSeed(result.bytes)
+      if (refreshed.sheets.length > 0) {
+        setXlsxSeed(refreshed)
+        const index = refreshed.sheets.findIndex((item) => item.name === result.targetSheet)
+        if (index >= 0) setXlsxSheetIndex(index)
+      }
+      setSaveHint(`已生成「${result.targetSheet ?? '透视汇总'}」：${result.groups ?? 0} 个分组`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const addXlsxChart = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const rows = sheet.rows.filter((row) => row.some((cell) => cell.trim() !== ''))
+    const bodyRows = rows.length > 1 ? rows.slice(1) : rows
+    const categories: string[] = []
+    const values: number[] = []
+    for (let index = 0; index < Math.min(bodyRows.length, 6); index += 1) {
+      const row = bodyRows[index]!
+      const first = row[0]?.trim() ?? ''
+      categories.push(first || `第 ${index + 1} 项`)
+      let numeric = 0
+      for (const cell of row.slice(1)) {
+        const trimmed = cell.trim()
+        if (trimmed !== '' && Number.isFinite(Number(trimmed))) {
+          numeric = Number(trimmed)
+          break
+        }
+      }
+      values.push(numeric)
+    }
+    const data: PptxChartData =
+      categories.length > 0
+        ? {
+            chartType: 'bar',
+            title: `${sheet.name}图表`,
+            categories,
+            series: [{ name: '数值', values }],
+          }
+        : {
+            chartType: 'bar',
+            title: `${sheet.name}图表`,
+            categories: ['一', '二', '三'],
+            series: [{ name: '数值', values: [10, 20, 30] }],
+          }
+    setXlsxChartObjectOps((current) => [...current, { kind: 'add', sheet: sheet.name, data }])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cycleXlsxChartType = (
+    sheetName: string,
+    chartIndex: number,
+    currentType: PptxChartData['chartType'],
+  ): void => {
+    const types: PptxChartData['chartType'][] = ['bar', 'line', 'pie', 'area', 'doughnut', 'radar']
+    const index = types.indexOf(currentType)
+    const next = types[(index + 1) % types.length]!
+    setXlsxChartObjectOps((current) => [
+      ...current,
+      { kind: 'update', sheet: sheetName, chartIndex, chartType: next },
+    ])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const removeXlsxChart = (sheetName: string, chartIndex: number): void => {
+    setXlsxChartObjectOps((current) => [...current, { kind: 'remove', sheet: sheetName, chartIndex }])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
 
   const updateXlsxCell = (
     sheetIndex: number,
@@ -2826,10 +3186,12 @@ export function OfficeFilePreviewScreen() {
     if (
       pptxEdits.size === 0 &&
       pptxStyleEdits.size === 0 &&
+      pptxRichRunEdits.size === 0 &&
       pptxGeometryEdits.size === 0 &&
       pptxCellEdits.size === 0 &&
       pptxShapeColorEdits.size === 0 &&
       pptxImageEdits.size === 0 &&
+      pptxImageLifecycle === null &&
       pptxImageTransformEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
       pptxGroupOps.size === 0 &&
@@ -2840,6 +3202,7 @@ export function OfficeFilePreviewScreen() {
     pptxLayoutEdits.size === 0 &&
     pptxAnimationEdits.size === 0 &&
       pptxChartEdits.size === 0 &&
+      pptxChartObjectOps.length === 0 &&
       pptxNotesEdits.size === 0 &&
       pptxCellStyleEdits.size === 0 &&
       pptxTableStructureEdits.size === 0 &&
@@ -2975,6 +3338,24 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveRichRunEdits: PptxRichTextRunEdit[] = []
+    for (const [key, edit] of pptxRichRunEdits) {
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      if (pptxDeletedBlocks.has(`${slideIndex}:${sourceIndex}`)) continue
+      liveRichRunEdits.push(edit)
+    }
+    if (liveRichRunEdits.length > 0) {
+      const patched = await patchPptxRichTextRuns(nextBytes, liveRichRunEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-style' ? '文字片段格式无效' : '演示文稿文字片段格式写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     const liveGeometryEdits: PptxShapeGeometryEdit[] = []
     for (const [key, geometry] of pptxGeometryEdits) {
       if (pptxDeletedBlocks.has(key)) continue
@@ -3043,6 +3424,18 @@ export function OfficeFilePreviewScreen() {
           patched.reason === 'invalid-transform'
             ? '图片旋转或裁剪参数无效'
             : '演示文稿图片旋转裁剪写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (pptxImageLifecycle) {
+      const patched = await patchPptxImageLifecycle(nextBytes, [pptxImageLifecycle])
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-image' || patched.reason === 'invalid-geometry'
+            ? '图片格式或尺寸无效'
+            : '演示文稿图片新增删除失败',
         )
         return
       }
@@ -3136,6 +3529,18 @@ export function OfficeFilePreviewScreen() {
           patched.reason === 'invalid-data'
             ? '图表数据格式无效（每个系列数值数量需与分类一致）'
             : '演示文稿图表数据写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (pptxChartObjectOps.length > 0) {
+      const patched = await patchPptxChartObjects(nextBytes, pptxChartObjectOps)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-data' || patched.reason === 'invalid-geometry'
+            ? '图表数据或位置无效'
+            : '演示文稿图表对象调整失败',
         )
         return
       }
@@ -3267,9 +3672,11 @@ export function OfficeFilePreviewScreen() {
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
       setPptxStyleEdits(new Map())
+      setPptxRichRunEdits(new Map())
       setPptxGeometryEdits(new Map())
       setPptxShapeColorEdits(new Map())
       setPptxImageEdits(new Map())
+    setPptxImageLifecycle(null)
       setPptxImageTransformEdits(new Map())
       setPptxActiveImageKey(null)
       setPptxLayerEdits(new Map())
@@ -3282,6 +3689,7 @@ export function OfficeFilePreviewScreen() {
       setPptxLayoutEdits(new Map())
       setPptxAnimationEdits(new Map())
       setPptxChartEdits(new Map())
+    setPptxChartObjectOps([])
       setPptxChartDraft(null)
       setPptxNotesEdits(new Map())
       setPptxCellStyleEdits(new Map())
@@ -3300,13 +3708,16 @@ export function OfficeFilePreviewScreen() {
       if (
         needsRefresh ||
         liveStyleEdits.length > 0 ||
+        liveRichRunEdits.length > 0 ||
         liveGeometryEdits.length > 0 ||
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
         liveImageTransformEdits.length > 0 ||
+        pptxImageLifecycle !== null ||
         liveLayerEdits.length > 0 ||
         liveGroupEdits.length > 0 ||
         liveChartEdits.length > 0 ||
+        pptxChartObjectOps.length > 0 ||
         liveNotesEdits.length > 0 ||
         liveTransitionEdits.length > 0 ||
         liveHiddenEdits.length > 0 ||
@@ -3316,6 +3727,8 @@ export function OfficeFilePreviewScreen() {
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
+        const refreshedRich = await extractPptxRichTextSeed(nextBytes)
+        setPptxRichSeed(pptxRichMapOf(refreshedRich))
         const refreshedGeometry = await extractPptxShapeGeometrySeed(nextBytes)
         setPptxGeometrySeed(pptxGeometryMapOf(refreshedGeometry))
         const refreshedColors = await extractPptxShapeColorSeed(nextBytes)
@@ -3346,22 +3759,24 @@ export function OfficeFilePreviewScreen() {
       }
       if (liveAnimationEdits.length > 0) {
         setPptxAnimationSeed(pptxAnimationMapOf(await extractPptxAnimationSeed(nextBytes)))
-      }
-    }
+      }    }
   }, [
     pptxSeed,
     officeBytes,
     pptxEdits,
     pptxStyleEdits,
+    pptxRichRunEdits,
     pptxGeometryEdits,
     pptxShapeColorEdits,
     pptxImageEdits,
+    pptxImageLifecycle,
     pptxImageTransformEdits,
     pptxLayerEdits,
     pptxGroupOps,
     pptxSlideSizeEdit,
     pptxChartSeed,
     pptxChartEdits,
+    pptxChartObjectOps,
     pptxNotesEdits,
     pptxTransitionEdits,
     pptxLayoutEdits,
@@ -3380,10 +3795,120 @@ export function OfficeFilePreviewScreen() {
     saveBytes,
   ])
 
+  const applyPptxRichRunEdit = (
+    slideIndex: number,
+    run: PptxRichTextRunInfo,
+    patch: Partial<Omit<PptxRichTextRunEdit, 'slideIndex' | 'sourceIndex' | 'paragraphIndex' | 'runIndex'>>,
+  ): void => {
+    const key = `${slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
+    setPptxRichRunEdits((current) => {
+      const next = new Map(current)
+      const base = current.get(key) ?? {
+        slideIndex,
+        sourceIndex: run.sourceIndex,
+        paragraphIndex: run.paragraphIndex,
+        runIndex: run.runIndex,
+      }
+      next.set(key, { ...base, ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const togglePptxRichRunMark = (
+    slideIndex: number,
+    run: PptxRichTextRunInfo,
+    field: 'bold' | 'italic' | 'underline',
+  ): void => {
+    const key = `${slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
+    const effective = pptxRichRunEffective(run, pptxRichRunEdits.get(key))
+    applyPptxRichRunEdit(slideIndex, run, { [field]: !effective[field] })
+  }
+
+  const cyclePptxRichRunColor = (slideIndex: number, run: PptxRichTextRunInfo): void => {
+    const palette = ['FF0000', '2563EB', '16A34A', 'EA580C', '7C3AED', '111827']
+    const key = `${slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
+    const current = pptxRichRunEffective(run, pptxRichRunEdits.get(key)).color?.toUpperCase()
+    const index = current ? palette.indexOf(current) : -1
+    const next = index < 0 ? palette[0]! : index === palette.length - 1 ? null : palette[index + 1]!
+    applyPptxRichRunEdit(slideIndex, run, { color: next })
+  }
+
+  const adjustPptxRichRunFontSize = (
+    slideIndex: number,
+    run: PptxRichTextRunInfo,
+    delta: number,
+  ): void => {
+    const key = `${slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
+    const current = pptxRichRunEffective(run, pptxRichRunEdits.get(key)).fontSizePt ?? 18
+    applyPptxRichRunEdit(slideIndex, run, {
+      fontSizePt: Math.min(96, Math.max(6, Math.round(current + delta))),
+    })
+  }
+
+  const addPptxChartToSlide = (slideIndex: number): void => {
+    setPptxChartObjectOps((current) => [
+      ...current,
+      {
+        kind: 'add',
+        slideIndex,
+        data: {
+          chartType: 'bar',
+          title: '新图表',
+          categories: ['一', '二', '三'],
+          series: [{ name: '系列 1', values: [10, 20, 30] }],
+        },
+      },
+    ])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const removePptxChartFromSlide = (slideIndex: number, chartIndex: number): void => {
+    setPptxChartObjectOps((current) => [
+      ...current,
+      { kind: 'remove', slideIndex, chartIndex },
+    ])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cyclePptxChartObjectType = (
+    slideIndex: number,
+    chartIndex: number,
+    currentType: PptxChartData['chartType'],
+  ): void => {
+    const types: PptxChartData['chartType'][] = ['bar', 'line', 'pie', 'area', 'doughnut', 'radar']
+    const index = types.indexOf(currentType)
+    const next = types[(index + 1) % types.length]!
+    setPptxChartObjectOps((current) => [
+      ...current,
+      { kind: 'type', slideIndex, chartIndex, chartType: next },
+    ])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
     setDirty(true)
     setSaveHint('')
     setSaveError('')
+    setPptxRichRunEdits((current) => {
+      let removed = false
+      const next = new Map(current)
+      for (const key of next.keys()) {
+        if (key.startsWith(`${slideIndex}:${sourceIndex}:`)) {
+          next.delete(key)
+          removed = true
+        }
+      }
+      return removed ? next : current
+    })
     setPptxSeed((current) => {
       if (!current) return current
       return {
@@ -3460,6 +3985,44 @@ export function OfficeFilePreviewScreen() {
     const index = order.indexOf(currentColor ?? null)
     const next = order[(index + 1) % order.length] ?? null
     updatePptxShapeColor(slideIndex, sourceIndex, { [field]: next })
+  }
+
+  const addPptxImageToSlide = async (slideIndex: number): Promise<void> => {
+    if (pptxImageBusyKey || pptxImageLifecycle) return
+    setPptxImageBusyKey(`add:${slideIndex}`)
+    setSaveError('')
+    try {
+      const dataUrl = await pickPptxImageDataUrl()
+      if (!dataUrl) return
+      setPptxImageLifecycle({ kind: 'add', slideIndex, dataUrl })
+      setDirty(true)
+      setSaveHint('')
+    } catch {
+      setSaveError('读取图片失败，请重试')
+    } finally {
+      setPptxImageBusyKey(null)
+    }
+  }
+
+  const removePptxImageFromSlide = (slideIndex: number, imageIndex: number): void => {
+    if (pptxImageLifecycle) return
+    const key = `${slideIndex}:${imageIndex}`
+    setPptxImageEdits((current) => {
+      if (!current.has(key)) return current
+      const next = new Map(current)
+      next.delete(key)
+      return next
+    })
+    setPptxImageTransformEdits((current) => {
+      if (!current.has(key)) return current
+      const next = new Map(current)
+      next.delete(key)
+      return next
+    })
+    setPptxImageLifecycle({ kind: 'remove', slideIndex, imageIndex })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const replacePptxImage = async (slideIndex: number, imageIndex: number): Promise<void> => {
@@ -4517,7 +5080,8 @@ export function OfficeFilePreviewScreen() {
     xlsxDeletedSheets.length > 0 ||
     xlsxRenames.size > 0 ||
     xlsxOrder !== null ||
-    xlsxHiddenEdits.size > 0
+    xlsxHiddenEdits.size > 0 ||
+    xlsxChartObjectOps.length > 0
 
   const xlsxActiveCellStyle =
     xlsxActiveCell && xlsxSeed?.sheets[xlsxSheetIndex]
@@ -4558,10 +5122,12 @@ export function OfficeFilePreviewScreen() {
   const pptxCanSave =
     pptxEdits.size > 0 ||
     pptxStyleEdits.size > 0 ||
+    pptxRichRunEdits.size > 0 ||
     pptxGeometryEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
     pptxShapeColorEdits.size > 0 ||
     pptxImageEdits.size > 0 ||
+    pptxImageLifecycle !== null ||
     pptxImageTransformEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
     pptxGroupOps.size > 0 ||
@@ -4572,6 +5138,7 @@ export function OfficeFilePreviewScreen() {
     pptxLayoutEdits.size > 0 ||
     pptxAnimationEdits.size > 0 ||
     pptxChartEdits.size > 0 ||
+    pptxChartObjectOps.length > 0 ||
     pptxNotesEdits.size > 0 ||
     pptxCellStyleEdits.size > 0 ||
     pptxTableStructureEdits.size > 0 ||
@@ -5363,7 +5930,11 @@ export function OfficeFilePreviewScreen() {
           {docxSeed.bodyParagraphIndexes.length === 0 && docxSeed.tables.length === 0 ? (
             <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
           ) : (
-            docxSeed.bodyParagraphIndexes.map((paragraphIndex) => (
+            docxSeed.bodyParagraphIndexes.map((paragraphIndex) => {
+              const paragraphRuns = docxRunSeed.get(paragraphIndex) ?? []
+              const paragraphOriginal = paragraphRuns.map((run) => run.text).join('')
+              const paragraphTextChanged = (docxSeed.paragraphs[paragraphIndex] ?? '') !== paragraphOriginal
+              return (
               <View key={paragraphIndex} className="gap-1">
                 <Input
                   plain
@@ -5374,6 +5945,17 @@ export function OfficeFilePreviewScreen() {
                     setDirty(true)
                     setSaveHint('')
                     setSaveError('')
+                    setDocxRunEdits((current) => {
+                      let removed = false
+                      const nextEdits = new Map(current)
+                      for (const key of nextEdits.keys()) {
+                        if (key.startsWith(`${paragraphIndex}:`)) {
+                          nextEdits.delete(key)
+                          removed = true
+                        }
+                      }
+                      return removed ? nextEdits : current
+                    })
                     setDocxSeed((current) =>
                       current
                         ? {
@@ -5479,8 +6061,84 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-destructive">删除</Text>
                   </Button>
                 </View>
+                {paragraphRuns.length > 0 && !paragraphTextChanged ? (
+                  <View className="gap-1 rounded-md border border-border px-2 py-1">
+                    <Text className="text-xs text-muted-foreground">局部文字片段格式</Text>
+                    {paragraphRuns.map((run) => {
+                      const effective = docxRunEffectiveOf(run)
+                      return (
+                        <View
+                          key={`docx-run-${paragraphIndex}-${run.runIndex}`}
+                          className="flex-row flex-wrap items-center gap-1"
+                        >
+                          <Text className="text-xs text-muted-foreground">
+                            {`片段 ${run.runIndex + 1}「${docxRunSnippet(run.text)}」`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => toggleDocxRunMark(run, 'bold')}
+                          >
+                            <Text className="text-xs text-primary">
+                              {effective.bold ? '取消加粗' : '加粗'}
+                            </Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => toggleDocxRunMark(run, 'italic')}
+                          >
+                            <Text className="text-xs text-primary">
+                              {effective.italic ? '取消斜体' : '斜体'}
+                            </Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => toggleDocxRunMark(run, 'underline')}
+                          >
+                            <Text className="text-xs text-primary">
+                              {effective.underline ? '取消下划线' : '下划线'}
+                            </Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => adjustDocxRunFontSize(run, -2)}
+                          >
+                            <Text className="text-xs text-primary">字号-</Text>
+                          </Button>
+                          <Text className="text-xs text-muted-foreground">
+                            {`${effective.fontSize ?? 12}`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => adjustDocxRunFontSize(run, 2)}
+                          >
+                            <Text className="text-xs text-primary">字号+</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => cycleDocxRunColor(run)}
+                          >
+                            <Text className="text-xs text-primary">
+                              {effective.color ? `颜色 ${effective.color}` : '文字颜色'}
+                            </Text>
+                          </Button>
+                        </View>
+                      )
+                    })}
+                  </View>
+                ) : paragraphRuns.length > 0 && paragraphTextChanged ? (
+                  <Text className="text-xs text-muted-foreground">
+                    本段文字已改动，保存后可重新编辑局部片段格式
+                  </Text>
+                ) : null}
               </View>
-            ))
+              )
+            })
           )}
           {docxSeed.bodyParagraphIndexes.length > 0 ? (
             <Button variant="bare" size="auto" onPress={addDocxParagraph}>
@@ -5914,6 +6572,72 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
+          <View className="flex-row flex-wrap items-center gap-1">
+            <Button
+              variant="bare"
+              size="auto"
+              disabled={saving}
+              onPress={() => {
+                void recalcXlsxFormulasNow()
+              }}
+            >
+              <Text className="text-xs text-primary">重算公式</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              disabled={saving}
+              onPress={() => {
+                void createXlsxPivotNow()
+              }}
+            >
+              <Text className="text-xs text-primary">生成透视汇总</Text>
+            </Button>
+            <Button variant="bare" size="auto" onPress={addXlsxChart}>
+              <Text className="text-xs text-primary">＋图表</Text>
+            </Button>
+            {xlsxChartObjectOps.length > 0 ? (
+              <Text className="text-xs text-muted-foreground">
+                {`图表对象调整待保存：${xlsxChartObjectOps.length} 项`}
+              </Text>
+            ) : null}
+          </View>
+          {xlsxSeed.sheets[xlsxSheetIndex] &&
+          (xlsxChartSeed.get(xlsxSeed.sheets[xlsxSheetIndex]!.name) ?? []).length > 0 ? (
+            <View className="gap-1 rounded-md border border-border p-2">
+              <Text className="text-xs text-muted-foreground">工作表图表</Text>
+              {(xlsxChartSeed.get(xlsxSeed.sheets[xlsxSheetIndex]!.name) ?? []).map((chart) => (
+                <View
+                  key={`xlsx-chart-${chart.chartIndex}-${chart.chartPath}`}
+                  className="flex-row flex-wrap items-center gap-1"
+                >
+                  <Text className="text-xs text-foreground">
+                    {`图表 ${chart.chartIndex + 1}：${chart.data.title || '无标题'}（${pptxChartTypeLabel(chart.data.chartType)}）`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      cycleXlsxChartType(
+                        xlsxSeed.sheets[xlsxSheetIndex]!.name,
+                        chart.chartIndex,
+                        chart.data.chartType,
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">切换类型</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => removeXlsxChart(xlsxSeed.sheets[xlsxSheetIndex]!.name, chart.chartIndex)}
+                  >
+                    <Text className="text-xs text-destructive">删除图表</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
           <View className="flex-row flex-wrap items-center gap-1">
             {xlsxSeed.sheets.map((sheet, index) => (
               <Button
@@ -6767,6 +7491,24 @@ export function OfficeFilePreviewScreen() {
                           {slideHidden ? '取消隐藏' : '隐藏此页'}
                         </Text>
                       </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        disabled={pptxImageBusyKey !== null || pptxImageLifecycle !== null}
+                        onPress={() => {
+                          void addPptxImageToSlide(slide.slideIndex)
+                        }}
+                      >
+                        <Text
+                          className={
+                            pptxImageBusyKey !== null || pptxImageLifecycle !== null
+                              ? 'text-xs text-muted-foreground'
+                              : 'text-xs text-primary'
+                          }
+                        >
+                          {pptxImageBusyKey === `add:${slide.slideIndex}` ? '读取中…' : '＋图片'}
+                        </Text>
+                      </Button>
                     </View>
                   </View>
                   <View className="flex-row flex-wrap items-center gap-1">
@@ -6986,7 +7728,9 @@ export function OfficeFilePreviewScreen() {
                   ) : null}
                   {slideImageKeys.length > 0 ? (
                     <View className="gap-1">
-                      <Text className="text-xs text-muted-foreground">图片：</Text>
+                      <Text className="text-xs text-muted-foreground">
+                        {`图片：${pptxImageLifecycle ? (pptxImageLifecycle.kind === 'add' ? '已添加待保存' : '已标记删除待保存') : ''}`}
+                      </Text>
                       {slideImageKeys.map((imageKey) => {
                         const info = pptxImageSeed.get(imageKey)
                         if (!info) return null
@@ -7033,6 +7777,22 @@ export function OfficeFilePreviewScreen() {
                               >
                                 <Text className="text-xs text-primary">
                                   {active ? '收起调整' : '旋转裁剪'}
+                                </Text>
+                              </Button>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                disabled={pptxImageLifecycle !== null}
+                                onPress={() => removePptxImageFromSlide(imageSlide, imageIndex)}
+                              >
+                                <Text
+                                  className={
+                                    pptxImageLifecycle !== null
+                                      ? 'text-xs text-muted-foreground'
+                                      : 'text-xs text-destructive'
+                                  }
+                                >
+                                  删除
                                 </Text>
                               </Button>
                             </View>
@@ -7104,16 +7864,37 @@ export function OfficeFilePreviewScreen() {
                       })}
                     </View>
                   ) : null}
+                  <View className="flex-row flex-wrap items-center gap-1">
+                    <Text className="text-xs text-muted-foreground">图表</Text>
+                    <Button
+                      variant="bare"
+                      size="auto"
+                      onPress={() => addPptxChartToSlide(slide.slideIndex)}
+                    >
+                      <Text className="text-xs text-primary">＋图表</Text>
+                    </Button>
+                    {pptxChartObjectOps.filter((op) => op.slideIndex === slide.slideIndex).length >
+                    0 ? (
+                      <Text className="text-xs text-muted-foreground">
+                        {`图表对象调整待保存：${pptxChartObjectOps.filter((op) => op.slideIndex === slide.slideIndex).length} 项`}
+                      </Text>
+                    ) : null}
+                  </View>
                   {slideChartKeys.map((chartKey) => {
                     const chartInfo = pptxChartSeed.get(chartKey)
                     const chartData = pptxChartDataOf(chartKey)
                     if (!chartInfo || !chartData) return null
                     const chartEdited = pptxChartEdits.has(chartKey)
+                    const chartObjectPending = pptxChartObjectOps.some(
+                      (op) =>
+                        op.slideIndex === slide.slideIndex &&
+                        (op.kind === 'add' || op.chartIndex === chartInfo.chartIndex),
+                    )
                     return (
                       <View key={chartKey} className="gap-1 rounded-md border border-border p-2">
                         <View className="flex-row flex-wrap items-center gap-1">
                           <Text className="text-xs font-medium text-foreground">
-                            {`图表 ${chartInfo.chartIndex + 1} · ${pptxChartTypeLabel(chartData.chartType)}${chartEdited ? '（待保存）' : ''}`}
+                            {`图表 ${chartInfo.chartIndex + 1} · ${pptxChartTypeLabel(chartData.chartType)}${chartEdited || chartObjectPending ? '（待保存）' : ''}`}
                           </Text>
                           <Text className="text-xs text-muted-foreground">
                             {`标题：${chartData.title || '无标题'}`}
@@ -7130,6 +7911,28 @@ export function OfficeFilePreviewScreen() {
                             }
                           >
                             <Text className="text-xs text-primary">改标题</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              cyclePptxChartObjectType(
+                                slide.slideIndex,
+                                chartInfo.chartIndex,
+                                chartData.chartType,
+                              )
+                            }
+                          >
+                            <Text className="text-xs text-primary">切换类型</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              removePptxChartFromSlide(slide.slideIndex, chartInfo.chartIndex)
+                            }
+                          >
+                            <Text className="text-xs text-destructive">删除图表</Text>
                           </Button>
                         </View>
                         {pptxChartDraft?.chartKey === chartKey ? (
@@ -7378,6 +8181,9 @@ export function OfficeFilePreviewScreen() {
                       ...(pptxStyleSeed.get(blockKey) ?? {}),
                       ...(pptxStyleEdits.get(blockKey) ?? {}),
                     }
+                    const blockRuns = pptxRichSeed.get(blockKey) ?? []
+                    const blockRunsText = blockRuns.map((run) => run.text).join('')
+                    const blockTextChanged = block.text.replace(/\n/g, '') !== blockRunsText
                     if (pptxDeletedBlocks.has(blockKey)) {
                       return (
                         <View
@@ -7475,6 +8281,91 @@ export function OfficeFilePreviewScreen() {
                             </Text>
                           </Button>
                         </View>
+                        {blockRuns.length > 0 && !blockTextChanged ? (
+                          <View className="gap-1 rounded-md border border-border px-2 py-1">
+                            <Text className="text-xs text-muted-foreground">局部文字片段格式</Text>
+                            {blockRuns.map((run) => {
+                              const richKey = `${slide.slideIndex}:${run.sourceIndex}:${run.paragraphIndex}:${run.runIndex}`
+                              const effective = pptxRichRunEffective(
+                                run,
+                                pptxRichRunEdits.get(richKey),
+                              )
+                              return (
+                                <View
+                                  key={`pptx-rich-${richKey}`}
+                                  className="flex-row flex-wrap items-center gap-1"
+                                >
+                                  <Text className="text-xs text-muted-foreground">
+                                    {`片段 ${run.runIndex + 1}「${docxRunSnippet(run.text)}」`}
+                                  </Text>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      togglePptxRichRunMark(slide.slideIndex, run, 'bold')
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">
+                                      {effective.bold ? '取消加粗' : '加粗'}
+                                    </Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      togglePptxRichRunMark(slide.slideIndex, run, 'italic')
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">
+                                      {effective.italic ? '取消斜体' : '斜体'}
+                                    </Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      togglePptxRichRunMark(slide.slideIndex, run, 'underline')
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">
+                                      {effective.underline ? '取消下划线' : '下划线'}
+                                    </Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() => adjustPptxRichRunFontSize(slide.slideIndex, run, -2)}
+                                  >
+                                    <Text className="text-xs text-primary">字号-</Text>
+                                  </Button>
+                                  <Text className="text-xs text-muted-foreground">
+                                    {`${effective.fontSizePt ?? 18}`}
+                                  </Text>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() => adjustPptxRichRunFontSize(slide.slideIndex, run, 2)}
+                                  >
+                                    <Text className="text-xs text-primary">字号+</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() => cyclePptxRichRunColor(slide.slideIndex, run)}
+                                  >
+                                    <Text className="text-xs text-primary">
+                                      {effective.color ? `颜色 ${effective.color}` : '文字颜色'}
+                                    </Text>
+                                  </Button>
+                                </View>
+                              )
+                            })}
+                          </View>
+                        ) : blockRuns.length > 0 && blockTextChanged ? (
+                          <Text className="text-xs text-muted-foreground">
+                            本段文字已改动，保存后可重新编辑局部片段格式
+                          </Text>
+                        ) : null}
                       </View>
                     )
                   })}
