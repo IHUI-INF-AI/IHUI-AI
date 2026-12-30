@@ -8,6 +8,7 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxChartSeed,
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
@@ -26,6 +27,7 @@ import {
   removePptxSlide,
   reorderPptxSlides,
 } from '@ihui/shared/utils/pptx-text-model'
+import { patchPptxChartData } from '@ihui/shared/utils/pptx-chart'
 
 function textShapeXml(id: number, name: string, paragraphs: readonly string[], size = 2000): string {
   const ps = paragraphs
@@ -61,6 +63,40 @@ function pictureXml(id: number, name: string): string {
     <p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="1828800" cy="1828800"/></a:xfrm>
       <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
   </p:pic>`
+}
+
+function chartFrameXml(id: number, name: string): string {
+  return `<p:graphicFrame>
+    <p:nvGraphicFramePr><p:cNvPr id="${id}" name="${name}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+    <p:xfrm><a:off x="0" y="0"/><a:ext cx="6000000" cy="3000000"/></p:xfrm>
+    <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+      <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdChart"/>
+    </a:graphicData></a:graphic>
+  </p:graphicFrame>`
+}
+
+function chartSeriesXml(name: string, values: readonly number[]): string {
+  const points = values.map((value, index) => `<c:pt idx="${index}"><c:v>${value}</c:v></c:pt>`).join('')
+  return `<c:ser>
+    <c:idx val="0"/><c:order val="0"/>
+    <c:tx><c:strRef><c:f>Sheet1!$B$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>${name}</c:v></c:pt></c:strCache></c:strRef></c:tx>
+    <c:cat><c:strRef><c:f>Sheet1!$A$2:$A$3</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>一月</c:v></c:pt><c:pt idx="1"><c:v>二月</c:v></c:pt></c:strCache></c:strRef></c:cat>
+    <c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${values.length}"/>${points}</c:numCache></c:numRef></c:val>
+  </c:ser>`
+}
+
+function chartXml(): string {
+  return `<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+    <c:chart>
+      <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>销售趋势</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+      <c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>
+        ${chartSeriesXml('一季度', [10, 20])}
+        ${chartSeriesXml('二季度', [30, 40])}
+      </c:barChart></c:plotArea>
+    </c:chart>
+  </c:chartSpace>`
 }
 
 function tableCellXml(text: string): string {
@@ -107,14 +143,18 @@ async function makePptx(): Promise<Uint8Array> {
   )
   zip.file(
     'ppt/slides/slide2.xml',
-    slideXml(`${textShapeXml(2, '正文 1', ['第二页内容'])}${pictureXml(5, '示例图')}`),
+    slideXml(
+      `${textShapeXml(2, '正文 1', ['第二页内容'])}${pictureXml(5, '示例图')}${chartFrameXml(6, '销售图表')}`,
+    ),
   )
   zip.file(
     'ppt/slides/_rels/slide2.xml.rels',
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
       <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
+      <Relationship Id="rIdChart" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
     </Relationships>`,
   )
+  zip.file('ppt/charts/chart1.xml', chartXml())
   zip.file('ppt/media/image1.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
   return zip.generateAsync({ type: 'uint8array' })
 }
@@ -694,5 +734,53 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const bad = await patchPptxSlideSize(original, { cx: 0, cy: 6858000 })
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('invalid-size')
+  })
+
+  it('读取幻灯片图表缓存并通过共享 pptx-chart 改写标题与系列数值', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxChartSeed(original)
+    expect(seed.slides[0]!.charts).toEqual([])
+    expect(seed.slides[1]!.charts).toHaveLength(1)
+    const chart = seed.slides[1]!.charts[0]!
+    expect(chart.chartPath).toBe('ppt/charts/chart1.xml')
+    expect(chart.data).toEqual({
+      chartType: 'bar',
+      title: '销售趋势',
+      categories: ['一月', '二月'],
+      series: [
+        { name: '一季度', values: [10, 20] },
+        { name: '二季度', values: [30, 40] },
+      ],
+    })
+    const edited = {
+      ...chart.data,
+      title: '新销售趋势',
+      series: [
+        { name: '一季度', values: [15, 25] },
+        { name: '二季度', values: [35, 50] },
+      ],
+    }
+    const patched = await patchPptxChartData(original, [
+      { chartPath: chart.chartPath, data: edited },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changed).toBe(1)
+    const round = await extractPptxChartSeed(patched.bytes!)
+    expect(round.slides[1]!.charts[0]!.data).toEqual(edited)
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    const badLength = await patchPptxChartData(original, [
+      {
+        chartPath: chart.chartPath,
+        data: { ...edited, series: [{ name: '一季度', values: [1] }] },
+      },
+    ])
+    expect(badLength.bytes).toBeNull()
+    expect(badLength.reason).toBe('invalid-data')
+    const missing = await patchPptxChartData(original, [
+      { chartPath: 'ppt/charts/nope.xml', data: edited },
+    ])
+    expect(missing.bytes).toBeNull()
+    expect(missing.reason).toBe('chart-missing')
   })
 })

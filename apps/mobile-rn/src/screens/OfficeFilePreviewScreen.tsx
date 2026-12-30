@@ -122,9 +122,15 @@ import {
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
+  patchPptxChartData,
+  type PptxChartData,
+  type PptxChartEdit,
+} from '@ihui/shared/utils/pptx-chart'
+import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxChartSeed,
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
@@ -144,6 +150,8 @@ import {
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
+  type PptxChartInfo,
+  type PptxChartSeed,
   type PptxImageInfo,
   type PptxImageReplaceEdit,
   type PptxImageSeed,
@@ -247,6 +255,28 @@ function pptxImageMapOf(seed: PptxImageSeed): Map<string, PptxImageInfo> {
     }
   }
   return map
+}
+
+function pptxChartMapOf(seed: PptxChartSeed): Map<string, PptxChartInfo> {
+  const map = new Map<string, PptxChartInfo>()
+  for (const slide of seed.slides) {
+    for (const chart of slide.charts) {
+      map.set(`${slide.slideIndex}:${chart.chartIndex}`, chart)
+    }
+  }
+  return map
+}
+
+function pptxChartTypeLabel(type: PptxChartData['chartType']): string {
+  if (type === 'bar') return '柱形图'
+  if (type === 'line') return '折线图'
+  if (type === 'pie') return '饼图'
+  if (type === 'doughnut') return '环形图'
+  if (type === 'area') return '面积图'
+  if (type === 'scatter') return '散点图'
+  if (type === 'radar') return '雷达图'
+  if (type === 'bubble') return '气泡图'
+  return '图表'
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -446,6 +476,15 @@ export function OfficeFilePreviewScreen() {
   const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
     null,
   )
+  const [pptxChartSeed, setPptxChartSeed] = useState<Map<string, PptxChartInfo>>(new Map())
+  const [pptxChartEdits, setPptxChartEdits] = useState<Map<string, PptxChartData>>(new Map())
+  const [pptxChartDraft, setPptxChartDraft] = useState<{
+    chartKey: string
+    kind: 'title' | 'series' | 'value'
+    seriesIndex?: number
+    valueIndex?: number
+    text: string
+  } | null>(null)
   const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -518,6 +557,9 @@ export function OfficeFilePreviewScreen() {
     setPptxLayerEdits(new Map())
     setPptxSlideSizeSeed(null)
     setPptxSlideSizeEdit(null)
+    setPptxChartSeed(new Map())
+    setPptxChartEdits(new Map())
+    setPptxChartDraft(null)
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -592,6 +634,10 @@ export function OfficeFilePreviewScreen() {
         const sizeSeed = await extractPptxSlideSizeSeed(bytes)
         setPptxSlideSizeSeed(sizeSeed.size)
         setPptxSlideSizeEdit(null)
+        const chartSeed = await extractPptxChartSeed(bytes)
+        setPptxChartSeed(pptxChartMapOf(chartSeed))
+        setPptxChartEdits(new Map())
+        setPptxChartDraft(null)
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2703,6 +2749,26 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveChartEdits: PptxChartEdit[] = []
+    for (const [key, data] of pptxChartEdits) {
+      const info = pptxChartSeed.get(key)
+      if (!info) continue
+      const [slideIndex] = key.split(':').map(Number)
+      if (slideIndex !== undefined && pptxRemovedSlides.includes(slideIndex)) continue
+      liveChartEdits.push({ chartPath: info.chartPath, data })
+    }
+    if (liveChartEdits.length > 0) {
+      const patched = await patchPptxChartData(nextBytes, liveChartEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-data'
+            ? '图表数据格式无效（每个系列数值数量需与分类一致）'
+            : '演示文稿图表数据写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -2756,6 +2822,8 @@ export function OfficeFilePreviewScreen() {
       setPptxImageEdits(new Map())
       setPptxLayerEdits(new Map())
       setPptxSlideSizeEdit(null)
+      setPptxChartEdits(new Map())
+      setPptxChartDraft(null)
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2773,7 +2841,8 @@ export function OfficeFilePreviewScreen() {
         liveGeometryEdits.length > 0 ||
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
-        liveLayerEdits.length > 0
+        liveLayerEdits.length > 0 ||
+        liveChartEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -2783,6 +2852,8 @@ export function OfficeFilePreviewScreen() {
         setPptxShapeColorSeed(pptxShapeColorMapOf(refreshedColors))
         const refreshedImages = await extractPptxImageSeed(nextBytes)
         setPptxImageSeed(pptxImageMapOf(refreshedImages))
+        const refreshedCharts = await extractPptxChartSeed(nextBytes)
+        setPptxChartSeed(pptxChartMapOf(refreshedCharts))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -2799,6 +2870,8 @@ export function OfficeFilePreviewScreen() {
     pptxImageEdits,
     pptxLayerEdits,
     pptxSlideSizeEdit,
+    pptxChartSeed,
+    pptxChartEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2942,6 +3015,71 @@ export function OfficeFilePreviewScreen() {
     setPptxSlideSizeEdit(next)
     setDirty(true)
     setSaveHint('')
+    setSaveError('')
+  }
+
+  const pptxChartDataOf = (key: string): PptxChartData | null =>
+    pptxChartEdits.get(key) ?? pptxChartSeed.get(key)?.data ?? null
+
+  const setPptxChartData = (key: string, next: PptxChartData): void => {
+    setPptxChartEdits((current) => {
+      const map = new Map(current)
+      map.set(key, next)
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const confirmPptxChartDraft = (): void => {
+    const draft = pptxChartDraft
+    if (!draft) return
+    const data = pptxChartDataOf(draft.chartKey)
+    if (!data) {
+      setPptxChartDraft(null)
+      return
+    }
+    const text = draft.text.trim()
+    if (draft.kind === 'value') {
+      const numeric = Number(text)
+      if (!text || !Number.isFinite(numeric)) {
+        setSaveError('请输入有效数字')
+        return
+      }
+      const seriesIndex = draft.seriesIndex
+      const valueIndex = draft.valueIndex
+      if (seriesIndex === undefined || valueIndex === undefined) return
+      const series = data.series.map((item, index) =>
+        index === seriesIndex
+          ? {
+              ...item,
+              values: item.values.map((value, valueAt) =>
+                valueAt === valueIndex ? numeric : value,
+              ),
+            }
+          : item,
+      )
+      setPptxChartData(draft.chartKey, { ...data, series })
+    } else if (draft.kind === 'title') {
+      if (!text) {
+        setSaveError('图表标题不能为空')
+        return
+      }
+      setPptxChartData(draft.chartKey, { ...data, title: text })
+    } else {
+      if (!text) {
+        setSaveError('系列名称不能为空')
+        return
+      }
+      const seriesIndex = draft.seriesIndex
+      if (seriesIndex === undefined) return
+      const series = data.series.map((item, index) =>
+        index === seriesIndex ? { ...item, name: text } : item,
+      )
+      setPptxChartData(draft.chartKey, { ...data, series })
+    }
+    setPptxChartDraft(null)
     setSaveError('')
   }
 
@@ -3296,6 +3434,31 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxChartSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxChartInfo>()
+      for (const [key, info] of current) {
+        const [slideIndex, chartIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || chartIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${chartIndex}`, info)
+      }
+      return next
+    })
+    setPptxChartEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxChartData>()
+      for (const [key, data] of current) {
+        const [slideIndex, chartIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || chartIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${chartIndex}`, data)
+      }
+      return next
+    })
+    setPptxChartDraft(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -5493,6 +5656,9 @@ export function OfficeFilePreviewScreen() {
               const slideImageKeys = Array.from(pptxImageSeed.keys())
                 .filter((key) => key.startsWith(`${slide.slideIndex}:`))
                 .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
+              const slideChartKeys = Array.from(pptxChartSeed.keys())
+                .filter((key) => key.startsWith(`${slide.slideIndex}:`))
+                .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
               return (
                 <View key={slide.slideIndex} className="gap-1">
                   <View className="flex-row items-center justify-between">
@@ -5590,6 +5756,107 @@ export function OfficeFilePreviewScreen() {
                       })}
                     </View>
                   ) : null}
+                  {slideChartKeys.map((chartKey) => {
+                    const chartInfo = pptxChartSeed.get(chartKey)
+                    const chartData = pptxChartDataOf(chartKey)
+                    if (!chartInfo || !chartData) return null
+                    const chartEdited = pptxChartEdits.has(chartKey)
+                    return (
+                      <View key={chartKey} className="gap-1 rounded-md border border-border p-2">
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Text className="text-xs font-medium text-foreground">
+                            {`图表 ${chartInfo.chartIndex + 1} · ${pptxChartTypeLabel(chartData.chartType)}${chartEdited ? '（待保存）' : ''}`}
+                          </Text>
+                          <Text className="text-xs text-muted-foreground">
+                            {`标题：${chartData.title || '无标题'}`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              setPptxChartDraft({
+                                chartKey,
+                                kind: 'title',
+                                text: chartData.title,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">改标题</Text>
+                          </Button>
+                        </View>
+                        {pptxChartDraft?.chartKey === chartKey ? (
+                          <View className="flex-row items-center gap-1">
+                            <Input
+                              plain
+                              className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                              value={pptxChartDraft.text}
+                              onChangeText={(text) =>
+                                setPptxChartDraft((current) =>
+                                  current ? { ...current, text } : current,
+                                )
+                              }
+                              placeholder={pptxChartDraft.kind === 'value' ? '请输入数值' : '请输入文字'}
+                            />
+                            <Button variant="bare" size="auto" onPress={confirmPptxChartDraft}>
+                              <Text className="text-xs text-primary">确定</Text>
+                            </Button>
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() => setPptxChartDraft(null)}
+                            >
+                              <Text className="text-xs text-muted-foreground">取消</Text>
+                            </Button>
+                          </View>
+                        ) : null}
+                        {chartData.series.map((series, seriesIndex) => (
+                          <View key={`${chartKey}:s:${seriesIndex}`} className="gap-1">
+                            <View className="flex-row flex-wrap items-center gap-1">
+                              <Text className="text-xs text-muted-foreground">
+                                {`系列 ${seriesIndex + 1}：${series.name}`}
+                              </Text>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  setPptxChartDraft({
+                                    chartKey,
+                                    kind: 'series',
+                                    seriesIndex,
+                                    text: series.name,
+                                  })
+                                }
+                              >
+                                <Text className="text-xs text-primary">改名称</Text>
+                              </Button>
+                            </View>
+                            <View className="flex-row flex-wrap items-center gap-1">
+                              {series.values.map((value, valueIndex) => (
+                                <Button
+                                  key={`${chartKey}:v:${seriesIndex}:${valueIndex}`}
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() =>
+                                    setPptxChartDraft({
+                                      chartKey,
+                                      kind: 'value',
+                                      seriesIndex,
+                                      valueIndex,
+                                      text: String(value),
+                                    })
+                                  }
+                                >
+                                  <Text className="text-xs text-primary">
+                                    {`${chartData.categories[valueIndex] ?? `第${valueIndex + 1}项`}：${value}（改）`}
+                                  </Text>
+                                </Button>
+                              ))}
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    )
+                  })}
                   {pptxActiveShapeKey && pptxActiveShapeKey.startsWith(`${slide.slideIndex}:`) ? (
                     (() => {
                       const geometry = pptxShapeGeometryOf(pptxActiveShapeKey)

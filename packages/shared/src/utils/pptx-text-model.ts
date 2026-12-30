@@ -14,6 +14,7 @@
 
 import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
+import { parsePptxChartXml, type PptxChartData } from './pptx-chart'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -2297,5 +2298,65 @@ export async function patchPptxSlideSize(
     return { bytes }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+/** 幻灯片内一张图表的位置与缓存数据。 */
+export interface PptxChartInfo {
+  readonly chartIndex: number
+  readonly chartPath: string
+  readonly data: PptxChartData
+}
+
+export interface PptxChartSeedSlide {
+  readonly slideIndex: number
+  readonly charts: readonly PptxChartInfo[]
+}
+
+export interface PptxChartSeed {
+  readonly slides: readonly PptxChartSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+/** 读取每页图表部件（经幻灯片关系解析图表路径）并解析其标题、分类与系列缓存。 */
+export async function extractPptxChartSeed(data: Uint8Array): Promise<PptxChartSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxChartSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const slidePath = slidePaths[slideIndex]!
+      const entry = zip.file(slidePath)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const targets = await readSlideRelTargets(zip, slidePath)
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const charts: PptxChartInfo[] = []
+      for (const frame of frames) {
+        const chartTag = new RegExp(`<${P}chart\\b[^>]*\\/?>`).exec(frame.block)?.[0]
+        if (!chartTag) continue
+        const rid = /\br:id="([^"]+)"/.exec(chartTag)?.[1]
+        if (!rid) continue
+        const chartPath = targets.get(rid)
+        if (!chartPath) continue
+        const chartFile = zip.file(chartPath)
+        if (!chartFile) continue
+        const chartXml = await chartFile.async('string')
+        const parsed = parsePptxChartXml(chartXml)
+        if (!parsed) continue
+        charts.push({ chartIndex: charts.length, chartPath, data: parsed })
+      }
+      slides.push({ slideIndex, charts })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
   }
 }
