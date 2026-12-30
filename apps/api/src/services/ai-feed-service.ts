@@ -418,6 +418,77 @@ async function fetchGitHubApiFallback(
   })
 }
 
+interface HackerNewsItem {
+  id?: number
+  by?: string
+  time?: number
+  title?: string
+  url?: string
+  score?: number
+  descendants?: number
+  type?: string
+  deleted?: boolean
+  dead?: boolean
+}
+
+const HACKER_NEWS_RSS_HOST_RE = /^https?:\/\/(?:www\.)?hnrss\.org\//i
+
+/**
+ * Hacker News 官方 Firebase API 兜底(2026-12-30 立):
+ * 第三方 hnrss.org 偶发连接超时,导致整源 `fetch failed`;官方接口稳定且快,
+ * RSS 抓取失败时按热度榜前 30 条重建同构条目(guid 与 hnrss 保持一致,避免重复入库)。
+ */
+async function fetchHackerNewsApiFallback(
+  url: string,
+  sourceCode: string,
+): Promise<FetchedFeedItem[] | null> {
+  if (!HACKER_NEWS_RSS_HOST_RE.test(url)) return null
+  const topRes = await fetchWithTimeout(
+    'https://hacker-news.firebaseio.com/v0/topstories.json',
+    { headers: { 'User-Agent': RSS_BOT_UA } },
+    15_000,
+  )
+  if (!topRes.ok) throw new Error(`Hacker News API topstories 返回 ${topRes.status}`)
+  const ids = (await topRes.json()) as unknown
+  if (!Array.isArray(ids)) return []
+  const topIds = ids.filter((id): id is number => typeof id === 'number').slice(0, 30)
+  const rawItems = await Promise.all(
+    topIds.map(async (id) => {
+      try {
+        const res = await fetchWithTimeout(
+          `https://hacker-news.firebaseio.com/v0/item/${id}.json`,
+          { headers: { 'User-Agent': RSS_BOT_UA } },
+          15_000,
+        )
+        if (!res.ok) return null
+        return (await res.json()) as HackerNewsItem | null
+      } catch {
+        return null
+      }
+    }),
+  )
+  const items: FetchedFeedItem[] = []
+  for (const raw of rawItems) {
+    if (!raw || raw.deleted || raw.dead || raw.type !== 'story' || !raw.id || !raw.title) continue
+    const hnLink = `https://news.ycombinator.com/item?id=${raw.id}`
+    const score = typeof raw.score === 'number' ? raw.score : 0
+    const comments = typeof raw.descendants === 'number' ? raw.descendants : 0
+    items.push({
+      sourceCode,
+      platformItemId: hnLink.slice(0, 128),
+      title: toSafeStr(raw.title).slice(0, 500),
+      summary: `Points: ${score} | # Comments: ${comments}`.slice(0, 2000),
+      url: toSafeStr(raw.url) || hnLink,
+      coverUrl: null,
+      author: toSafeStr(raw.by).slice(0, 200) || null,
+      currentRank: items.length + 1,
+      currentHot: null,
+      publishTime: typeof raw.time === 'number' ? new Date(raw.time * 1000) : null,
+    })
+  }
+  return items
+}
+
 // RSS 源响应体往往较大且上游限速/流式慢(实测 leiphone 711KB,机器人 UA 下要 10s+),
 // 20s 默认超时会在响应体消费阶段被打断;RSS 单独给 45s。
 const RSS_FETCH_TIMEOUT_MS = 45_000
@@ -491,13 +562,17 @@ async function fetchRssXml(url: string, sourceCode: string): Promise<FetchedFeed
       }
     }
   }
-  // GitHub 源兜底:atom 抓取失败时降级到官方 API(仅 github.com 源触发,其余返回 null)
+  // 官方接口兜底:GitHub 源走 GitHub API,Hacker News 源走官方 Firebase API(其余返回 null)
   const finalMsg = errorMessage(lastErr)
-  const fallback = await fetchGitHubApiFallback(url, sourceCode).catch((fbErr) => {
+  let fallback: FetchedFeedItem[] | null
+  try {
+    fallback = await fetchGitHubApiFallback(url, sourceCode)
+    if (!fallback) fallback = await fetchHackerNewsApiFallback(url, sourceCode)
+  } catch (fbErr) {
     throw new Error(
-      `RSS XML ${url} 失败(${finalMsg});` + `GitHub API 兜底亦失败(${(fbErr as Error).message})`,
+      `RSS XML ${url} 失败(${finalMsg});` + `官方 API 兜底亦失败(${(fbErr as Error).message})`,
     )
-  })
+  }
   if (fallback) return fallback
   throw lastErr
 }

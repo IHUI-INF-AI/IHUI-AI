@@ -145,8 +145,12 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
     readOnly: true,
     async run() {
       const channels = await listFiatRechargeChannels()
+      const recommended = recommendFiatPayMethod(channels)
       return {
-        recommendation: recommendFiatPayMethod(channels),
+        // 仅保留可序列化字段（接口类型无索引签名，不能直接赋给 CapabilityJsonValue）
+        recommendation: recommended
+          ? { code: recommended.code, name: recommended.name, reason: recommended.reason }
+          : null,
         channels: channels.map((channel) => ({
           code: channel.code,
           name: channel.name,
