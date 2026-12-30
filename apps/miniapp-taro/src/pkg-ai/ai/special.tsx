@@ -325,10 +325,9 @@ export default function SpecialModelsPage() {
                   {m.desc}
                 </Text>
                 <Button
-                  size="auto"
-                  variant="ghost"
-                  className="self-start mt-[16rpx] py-[8rpx] px-[20rpx] bg-cta text-cta-foreground rounded-md"
-
+                  size="xs"
+                  variant="default"
+                  className="self-start mt-[16rpx]"
                   onClick={() => onEnter(m)}
                   hoverClass="opacity-60"
                 >

@@ -122,10 +122,8 @@ export default function MyStudy() {
               {tt('study.myStudy.loadFailed', '加载失败')}
             </Text>
             <Button
-              size="auto"
-              variant="ghost"
-              className="mt-[24rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
-
+              variant="default"
+              className="mt-[24rpx]"
               hoverClass="opacity-60"
               onClick={loadData}
             >
@@ -197,10 +195,8 @@ export default function MyStudy() {
                       </Text>
                     ) : null}
                     <Button
-                      size="auto"
-                      variant="ghost"
-                      className="self-start mt-[16rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
-
+                      variant="default"
+                      className="self-start mt-[16rpx]"
                       hoverClass="opacity-60"
                       onClick={() => onContinue(item)}
                     >

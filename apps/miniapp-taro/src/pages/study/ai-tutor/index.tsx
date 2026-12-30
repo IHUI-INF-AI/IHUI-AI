@@ -171,10 +171,9 @@ export default function AiTutor() {
             />
           </View>
           <Button
-            size="auto"
-            variant="ghost"
-            className="px-[32rpx] py-[12rpx] rounded-md bg-primary shrink-0"
-
+            size="sm"
+            variant="default"
+            className="shrink-0"
             hoverClass="opacity-60"
             onClick={handleSend}
           >

@@ -30,11 +30,10 @@ export default function ErrorView({
       <Text className="text-body font-medium text-foreground mb-xs">{title}</Text>
       <Text className="text-label text-muted-foreground mb-lg text-center">{desc}</Text>
       {onRetry && (
+        // button-exempt: 重试按钮沿用主色浅底强调
         <Button
-          size="auto"
           variant="ghost"
-          className="px-lg py-sm rounded-md bg-primary/10"
-
+          className="bg-primary/10"
           onClick={onRetry}
           hoverClass="opacity-60"
         >

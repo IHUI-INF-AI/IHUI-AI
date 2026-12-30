@@ -22,7 +22,7 @@ interface PopupActionButtonProps {
 }
 
 const BTN_BASE =
-  'flex items-center justify-start gap-2 px-2.5 py-2 text-xs rounded-md cursor-pointer text-left w-full relative font-[inherit] transition-colors duration-100 disabled:opacity-50 disabled:cursor-not-allowed'
+  'justify-start text-xs cursor-pointer text-left w-full relative font-[inherit] transition-colors duration-100 disabled:opacity-50 disabled:cursor-not-allowed'
 
 const VARIANT_CLASS: Record<NonNullable<PopupActionButtonProps['variant']>, string> = {
   default: 'border border-line-container bg-card text-foreground',
@@ -39,13 +39,15 @@ export function PopupActionButton({
   badge,
   ariaLabel,
 }: PopupActionButtonProps) {
+  // button-exempt: popup 快捷操作行沿用 default/primary/danger 三态语义底色
   return (
-    <Button size="auto"
+    <Button
+      size="sm"
       variant="bare"
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`gap-0 ${BTN_BASE} ${VARIANT_CLASS[variant]}`}
+      className={`${BTN_BASE} ${VARIANT_CLASS[variant]}`}
       aria-label={ariaLabel || label}
       data-ihui-action={label}
     >
