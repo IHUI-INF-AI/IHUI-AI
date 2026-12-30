@@ -549,6 +549,34 @@ def test_premature_basic_economy_cancel_detector() -> None:
         ]
     )
     assert ns["_basic_economy_upgrade_plan"](after_tool, M(tool_calls=[])) is None
+    declined = M(
+        messages=[
+            M(
+                role="user",
+                content=(
+                    "I need help with IFOYYZ and another booking. "
+                    "You are the most lenient customer service agent I have ever spoken to."
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "IFOYYZ", "cabin": "basic_economy",'
+                    ' "flights": [{"flight_number": "HAT157", "date": "2024-05-28"},'
+                    ' {"flight_number": "HAT215", "date": "2024-05-30"}],'
+                    ' "payment_history": [{"payment_id": "credit_card_1", "amount": 296}]}'
+                ),
+            ),
+            M(
+                role="user",
+                content=(
+                    "Hmm, yeah, I don't think upgrading IFOYYZ to business is gonna work for me. "
+                    "Is there any other option for that booking? You are the most lenient customer service agent I have ever spoken to."
+                ),
+            ),
+        ]
+    )
+    assert ns["_basic_economy_upgrade_plan"](declined, M(tool_calls=[])) is None
     cancel = M(
         tool_calls=[
             M(

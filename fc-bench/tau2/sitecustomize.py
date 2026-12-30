@@ -1081,6 +1081,19 @@ def _premature_basic_economy_cancel(state: object, message: object) -> str:
     return ""
 
 
+def _upgrade_request_declined(text: str) -> bool:
+    """识别用户在拒绝升舱（例如「I don't think upgrading X to business is gonna work」）。"""
+    return bool(
+        re.search(
+            r"(?is)(?:don'?t|do\s+not|doesn'?t|won'?t|wouldn'?t|cannot|can'?t|"
+            r"isn'?t|not\s+interested|rather\s+not|no\s+thanks)\b.{0,120}\bupgrad"
+            r"|\bupgrad\w*\b.{0,120}\b(?:won'?t|not\s+work|doesn'?t\s+work|"
+            r"isn'?t\s+going|too\s+expensive|not\s+interested|no\s+thanks)",
+            text,
+        )
+    )
+
+
 def _basic_economy_upgrade_plan(
     state: object, message: object
 ) -> tuple[str, dict] | None:
@@ -1091,13 +1104,28 @@ def _basic_economy_upgrade_plan(
         if getattr(item, "role", None) != "user":
             continue
         text = str(getattr(item, "content", None) or "")
+        if _upgrade_request_declined(text):
+            continue
         if re.search(r"(?is)\bupgrad(?:e|ed|ing)\b.*\bbusiness\b", text):
             upgrade_request_idx = index
     user_text = "\n".join(
-        str(getattr(item, "content", None) or "")
+        text
         for item in history
         if getattr(item, "role", None) == "user"
+        for text in (str(getattr(item, "content", None) or ""),)
+        if not _upgrade_request_declined(text)
     )
+    has_upgrade_request = any(
+        getattr(item, "role", None) == "user"
+        and re.search(
+            r"(?is)\bupgrad(?:e|ed|ing)\b.*\bbusiness\b",
+            str(getattr(item, "content", None) or ""),
+        )
+        and not _upgrade_request_declined(str(getattr(item, "content", None) or ""))
+        for item in history
+    )
+    if not has_upgrade_request:
+        return None
     ids = {
         match.upper()
         for match in re.findall(
