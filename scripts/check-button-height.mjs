@@ -83,6 +83,7 @@ const ROOTS = [
   'apps/web/app',
   'apps/web/src',
   'apps/extension/src',
+  'apps/extension/entrypoints',
   'apps/desktop/src',
   'packages/ui-react/src',
 ]

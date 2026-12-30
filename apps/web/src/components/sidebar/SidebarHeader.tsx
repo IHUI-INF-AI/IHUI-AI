@@ -344,7 +344,7 @@ export function SidebarHeader({
         <Tooltip content={t('collapse')} side="right">
           <Button
             variant="bare"
-            size="icon-xs"
+            size="icon-lg"
             onClick={onToggleCollapse}
             // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
             // 跟移动端关闭按钮 / 顶栏 Plus 按钮同源(bg-card + hover:bg-accent + text-foreground/80)

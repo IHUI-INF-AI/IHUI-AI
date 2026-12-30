@@ -246,12 +246,12 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex">
-            <Button variant="bare"
+            <Button variant="bare" size="icon"
             type="button"
             onClick={toggle}
             disabled={disabled}
             aria-label={buttonTitle}
-            className={`h-auto gap-0 flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors ${
+            className={`shrink-0 rounded-md transition-colors ${
               recording
                 ? 'bg-red-500 text-white hover:bg-red-500/90'
                 : error
