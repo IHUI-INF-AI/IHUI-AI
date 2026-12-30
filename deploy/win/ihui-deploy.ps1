@@ -6439,7 +6439,13 @@ if ($webBg) {
                 $carryNode = Resolve-NodeExe
                 $carryScript = Join-Path $Root 'scripts\carry-static-hardlinks.mjs'
                 if ($carryNode -and (Test-Path -LiteralPath $carryScript)) {
-                    $carryOut = (& $carryNode $carryScript $stagingStatic @carrySources 2>&1 | Out-String).Trim()
+                    $carryPrevUv = $env:UV_THREADPOOL_SIZE
+                    try {
+                        $env:UV_THREADPOOL_SIZE = '16'
+                        $carryOut = (& $carryNode $carryScript $stagingStatic @carrySources 2>&1 | Out-String).Trim()
+                    } finally {
+                        if ($null -eq $carryPrevUv) { Remove-Item Env:UV_THREADPOOL_SIZE -ErrorAction SilentlyContinue } else { $env:UV_THREADPOOL_SIZE = $carryPrevUv }
+                    }
                     foreach ($cl in ($carryOut -split "`r?`n")) { if ($cl.Trim()) { Log "  [CACHED-HTML-STATIC-CARRY] $($cl.Trim())" } }
                 } else {
                     Log '  [CACHED-HTML-STATIC-CARRY] WARN 硬链接携带器或 node 缺失，跳过（不阻断）'

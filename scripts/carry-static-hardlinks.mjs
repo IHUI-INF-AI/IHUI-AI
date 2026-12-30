@@ -20,7 +20,7 @@ if (!targetDir || srcDirs.length === 0) {
 // 2026-12-25: 生产实测 3.5 万条硬链接并发 32 会在切流前把整机磁盘/Defender 队列打满,
 // 连活跃色 blue 的 SSR 都可能被拖过 8s 上游超时;改为默认 4 路平滑创建,耗时换稳定,
 // 仍远小于预热窗口。可用 IHUI_STATIC_CARRY_CONCURRENCY 覆盖(1-16)。
-const CARRY_CONCURRENCY = Math.min(16, Math.max(1, Number(process.env.IHUI_STATIC_CARRY_CONCURRENCY || 4) || 4));
+const CARRY_CONCURRENCY = Math.min(16, Math.max(1, Number(process.env.IHUI_STATIC_CARRY_CONCURRENCY || 12) || 12));
 
 let linked = 0;
 let copied = 0;
@@ -29,6 +29,22 @@ let failed = 0;
 
 const seenRel = new Set();
 const ensuredDirs = new Set();
+
+function collectFileSet(dir, rel, set) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const ent of entries) {
+    const nextRel = rel ? path.join(rel, ent.name) : ent.name;
+    if (ent.isDirectory()) collectFileSet(path.join(dir, ent.name), nextRel, set);
+    else if (ent.isFile()) set.add(nextRel);
+  }
+}
+const existingRel = new Set();
+collectFileSet(targetDir, '', existingRel);
 
 function ensureDir(dir) {
   if (ensuredDirs.has(dir)) return;
@@ -51,8 +67,9 @@ function collect(dir, rel, items) {
       continue;
     }
     if (!ent.isFile()) continue;
-    if (seenRel.has(relPath)) {
+    if (existingRel.has(relPath) || seenRel.has(relPath)) {
       skipped++;
+      seenRel.add(relPath);
       continue;
     }
     const dst = path.join(targetDir, relPath);
