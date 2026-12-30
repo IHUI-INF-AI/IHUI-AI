@@ -5583,6 +5583,30 @@ Log "取源仓库 = $Root"
 # 完全跳过 pack 协商 fetch(git fetch origin main 在多会话并发/慢网时曾 12s 超时并误落离线旧基线)。
 $lsRemoteFastTip = ''
 $lsProbeGot = $false
+# 2026-12-31 本地热源：push gate 在主干推送通过后写 deploy/run/local-hot-main.json；
+# 指针对象已在本地库时直接定格为本轮远端 tip，完全跳过 origin ls-remote/fetch 网络等待。
+$localHotFile = Join-Path $Root 'deploy\run\local-hot-main.json'
+if (Test-Path -LiteralPath $localHotFile) {
+    try {
+        $hotObj = Get-Content -LiteralPath $localHotFile -Raw | ConvertFrom-Json
+        $hotSha = ([string]$hotObj.sha).Trim()
+        if ($hotSha -match '^[0-9a-f]{40}$') {
+            & git -C $Root cat-file -e "$hotSha^{commit}" 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                $forcedRemoteTip = $hotSha
+                $fetchSource = 'local-hot'
+                Log "local-hot 本地热源命中 $($hotSha.Substring(0,10))（免 origin ls-remote/fetch，对象已在本地）"
+            } else {
+                Log 'WARN  local-hot 指针对象不在本地库，回落 origin 取源'
+            }
+        } else {
+            Log 'WARN  local-hot 指针 sha 非法，回落 origin 取源'
+        }
+    } catch {
+        Log "WARN  local-hot 指针读取异常，回落 origin 取源:$($_.Exception.Message)"
+    }
+}
+if (-not $fetchSource) {
 try {
     # 2026-12-19 实测直连 Gitee ls-remote 约 2-3 秒,旧 2 秒墙钟必超时并落到陈旧离线源;放宽到 20 秒。
     $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 20
@@ -5597,6 +5621,7 @@ try {
         }
     }
 } catch { Log "WARN  origin ls-remote 探测异常(回落普通 fetch):$($_.Exception.Message)" }
+}
 # 网络探测失败/超时且本机跟踪引用 refs/remotes/origin/main == HEAD(即上次 push/fetch 已知的已推送基线)
 # 时直接沿用该已推送 sha,不再空等 12s pack fetch、更不落到陈旧离线镜像;若远端已前进但探测成功对象不在本地,
 # 仍走普通 fetch 补齐对象。
@@ -5710,10 +5735,14 @@ if (($fetchSource -eq 'origin-lsremote' -or $fetchSource -eq 'origin-localtrack'
     & git -C $Root cat-file -e "$remoteTip^{commit}" 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "origin ls-remote 远端 tip 对象不在本地对象库 ⇒ 本轮不部署、不切流" }
 } elseif ($forcedRemoteTip) {
-    # 离线源(2026-11-21 第 106 项):tip 由取源段定格在"已推送基线",FETCH_HEAD 此刻指向的是
+    # 离线源/local-hot:tip 由取源段定格在"已推送基线",FETCH_HEAD 此刻指向的是
     # 未推送的本机 main,读它等于把没推送的提交送进生产。
     $remoteTip = $forcedRemoteTip
-    Log "本轮远端 sha = $remoteTip(离线取源钉在已推送基线)"
+    if ($fetchSource -eq 'local-hot') {
+        Log "本轮远端 sha = $remoteTip(local-hot 本地热源直取)"
+    } else {
+        Log "本轮远端 sha = $remoteTip(离线取源钉在已推送基线)"
+    }
     & git -C $Root cat-file -e "$remoteTip^{commit}" 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "离线取源的已推送基线对象不在本地对象库 ⇒ 本轮不部署、不切流" }
 } else {

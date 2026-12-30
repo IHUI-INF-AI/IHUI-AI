@@ -218,12 +218,27 @@ function forward(update) {
 }
 
 const DEPLOY_NOW_MARKER = path.join(MAIN_REPO, 'deploy', 'win', '.deploy-now.request')
+function writeLocalHotMain(update) {
+  // 2026-12-31 本地热源指针：只在主干推送通过服务端门禁后落盘；部署机据此免网络取源。
+  try {
+    const hotFile = path.join(MAIN_REPO, 'deploy', 'run', 'local-hot-main.json')
+    if (!fs.existsSync(path.dirname(hotFile))) return
+    const tmp = `${hotFile}.tmp-${process.pid}`
+    fs.writeFileSync(tmp, `${JSON.stringify({ sha: update.newrev, ref: update.ref, updatedAt: new Date().toISOString(), source: 'push-gate-hook' })}\n`, 'utf8')
+    fs.renameSync(tmp, hotFile)
+    log(`LOCAL-HOT-MAIN ${update.newrev.slice(0, 10)}`)
+  } catch (e) {
+    log(`LOCAL-HOT-MAIN-FAIL ${e?.message || e}`)
+  }
+}
+
 function requestImmediateDeploy(updates) {
   // 推送成功即唤醒部署守护，跳过兜底攒批间隔；旧守护进程内存里仍是 30 分钟配置，
   // 只改脚本默认值不生效，marker 是它一定会轮询到的即时通道（部署锁在持时它会自动让路）。
   try {
     const main = (updates || []).find((u) => u.ref === 'refs/heads/main' && u.newrev && !/^0+$/.test(u.newrev))
     if (!main) return
+    writeLocalHotMain(main)
     if (!fs.existsSync(path.dirname(DEPLOY_NOW_MARKER))) return
     // 推送不覆盖尚未被消费的旧请求：保留较早 requestedAt 即可，内容无实质差异。
     if (fs.existsSync(DEPLOY_NOW_MARKER)) return
