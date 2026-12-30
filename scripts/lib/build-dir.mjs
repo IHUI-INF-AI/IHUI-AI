@@ -12,13 +12,21 @@
  * 覆盖出口:`IHUI_CARGO_TARGET_DIR`(显式指定,原样采用);非 Windows 不介入(保持调用方 env)。
  */
 
-/** 该系统应使用的 Cargo 目标目录;非 Windows 返回 null(调用方保持原 env)。 */
-function buildTargetFor(env = process.env, platform = process.platform) {
+/**
+ * 本机桌面端 Cargo 目标目录单源(构建、残留实例清理、测试共用同一份)。
+ * 非 Windows 且未显式设 `IHUI_CARGO_TARGET_DIR` 时返回 null,由调用方保持原 env/默认目录。
+ */
+export function desktopCargoTargetDir(env = process.env, platform = process.platform) {
   const override = String(env.IHUI_CARGO_TARGET_DIR ?? '').trim()
   if (override) return override
   if (platform !== 'win32') return null
   const sys = String(env.SystemDrive || 'C:').replace(/[\\/]+$/, '')
   return `${sys}\\IHUI-Build\\target`
+}
+
+/** 该系统应使用的 Cargo 目标目录;非 Windows 返回 null(调用方保持原 env)。 */
+function buildTargetFor(env = process.env, platform = process.platform) {
+  return desktopCargoTargetDir(env, platform)
 }
 
 /**

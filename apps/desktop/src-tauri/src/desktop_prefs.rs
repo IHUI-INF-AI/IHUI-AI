@@ -443,6 +443,39 @@ pub fn should_start_hidden(launch_minimized: bool, argv_has_minimized: bool) -> 
     launch_minimized && argv_has_minimized
 }
 
+/// 自动化/调试测试专用的静默启动请求判据(纯函数,便于单测覆盖)。
+///
+/// 取值优先级:
+/// - 环境变量显式真值(1/true/on/yes) ⇒ 强制静默(任何构造都隐藏);
+/// - 环境变量显式假值(0/false/off/no) ⇒ 显式放开显示;
+/// - 未设置或非法值 ⇒ **调试构建默认静默**、生产构建按原行为显示;
+///   这样即使有人绕过启动脚本直接跑 target/debug 的 exe,窗口也不会闪出来。
+pub fn silent_launch_requested_from(raw: Option<&str>, debug_build: bool) -> bool {
+    match raw.map(|v| v.trim().to_ascii_lowercase()) {
+        Some(v) if matches!(v.as_str(), "0" | "false" | "off" | "no") => false,
+        Some(v) if matches!(v.as_str(), "1" | "true" | "on" | "yes") => true,
+        _ => debug_build,
+    }
+}
+
+/// 读取当前进程环境变量与构建档位,委托给纯函数单源判据。
+pub fn silent_launch_requested() -> bool {
+    silent_launch_requested_from(
+        std::env::var("IHUI_DESKTOP_SILENT_LAUNCH").ok().as_deref(),
+        cfg!(debug_assertions),
+    )
+}
+
+/// 启动隐藏判定的唯一入口：静默启动请求优先级最高（自动化测试绝不允许窗口闪现），
+/// 其余情况沿用用户偏好与 `--minimized` 的既有判定。
+pub fn should_start_hidden_for_launch(
+    launch_minimized: bool,
+    argv_has_minimized: bool,
+    silent_launch: bool,
+) -> bool {
+    silent_launch || should_start_hidden(launch_minimized, argv_has_minimized)
+}
+
 // ================== AppHandle 薄壳(lib.rs 只用这三条)==================
 
 pub fn desktop_prefs_path(app: &tauri::AppHandle) -> Option<PathBuf> {
@@ -905,6 +938,45 @@ mod tests {
         // 不产生行为回归;开关关掉 ⇒ 自启照样弹窗(2026-09-28 那条契约要的效果)。
         assert!(should_start_hidden(true, true), "开关 ∧ 自启 ⇒ 隐藏");
         assert!(!should_start_hidden(false, true), "开关关着 ⇒ 自启也显示");
+    }
+
+    #[test]
+    fn 静默启动请求压过所有偏好与参数字档_自动化测试不得弹窗() {
+        assert!(
+            should_start_hidden_for_launch(false, false, true),
+            "静默请求 ∧ 手动档 ⇒ 也必须隐藏"
+        );
+        assert!(
+            should_start_hidden_for_launch(true, false, true),
+            "静默请求 ∧ 开机自启偏好 ∧ 手动档 ⇒ 也必须隐藏"
+        );
+        assert!(
+            should_start_hidden_for_launch(false, true, true),
+            "静默请求 ∧ 自启参数档 ⇒ 也必须隐藏"
+        );
+        assert!(
+            !should_start_hidden_for_launch(false, false, false),
+            "没有静默请求时手动启动仍按原行为显示"
+        );
+    }
+
+    #[test]
+    fn 静默启动环境变量判据_调试档默认静默且显式零可放开() {
+        assert!(
+            silent_launch_requested_from(None, true),
+            "调试构建哪怕没人注入环境变量(直接跑 exe)也默认静默"
+        );
+        assert!(
+            !silent_launch_requested_from(None, false),
+            "生产构建未设变量时保持原行为,不无故隐藏用户窗口"
+        );
+        assert!(silent_launch_requested_from(Some("1"), false));
+        assert!(
+            !silent_launch_requested_from(Some("0"), true),
+            "显式 0/false 必须能放开调试构建的窗口,否则人没法看界面"
+        );
+        assert!(!silent_launch_requested_from(Some("false"), true));
+        assert!(silent_launch_requested_from(Some(" TRUE "), false));
     }
 
     // ── 编码陷阱:非 Rust 写手留下的 BOM 不得让整份偏好静默回退默认值 ──

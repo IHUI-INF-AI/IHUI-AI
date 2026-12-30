@@ -21,14 +21,31 @@ const ENTROPY: &[u8] = b"IHUI-AI-AUTH-RECOVERY-V1";
 /// refresh token 长度上界(防异常输入写爆小文件)。
 const MAX_TOKEN_BYTES: usize = 8192;
 
-/// 凭据文件默认路径:`%APPDATA%\IHUI-AI\auth-recovery.dat`。
+/// 凭据文件名：生产沿用原名 `auth-recovery.dat`（保证老用户升级后可继续读取），
+/// 其他运行期标识（debug 构建的 `com.ihui.desktop.dev` 等）使用隔离文件名，
+/// 避免调试实例读取、轮转或清除生产客户端的恢复令牌。
+fn recovery_filename(identifier: &str) -> String {
+    if identifier == crate::app_identity::PROD_IDENTIFIER {
+        return "auth-recovery.dat".to_string();
+    }
+    let safe: String = identifier
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') { c } else { '-' })
+        .collect();
+    let suffix = if safe.trim_matches('-').is_empty() { "dev".to_string() } else { safe };
+    format!("auth-recovery-{suffix}.dat")
+}
+
+/// 凭据文件默认路径:生产 `%APPDATA%\IHUI-AI\auth-recovery.dat`；dev 为隔离文件名。
 fn default_recovery_path() -> Result<PathBuf, String> {
     #[cfg(windows)]
     {
         let appdata = std::env::var_os("APPDATA")
             .filter(|v| !v.is_empty())
             .ok_or_else(|| "APPDATA 环境变量未设置".to_string())?;
-        Ok(PathBuf::from(appdata).join("IHUI-AI").join("auth-recovery.dat"))
+        Ok(PathBuf::from(appdata)
+            .join("IHUI-AI")
+            .join(recovery_filename(crate::app_identity::get())))
     }
     #[cfg(not(windows))]
     {
@@ -235,6 +252,19 @@ mod tests {
             assert_eq!(clear_at(&path).unwrap(), false);
             let _ = std::fs::remove_dir_all(path.parent().unwrap());
         }
+    }
+
+    #[test]
+    fn recovery_filename_keeps_prod_path_and_isolates_dev() {
+        assert_eq!(
+            recovery_filename(crate::app_identity::PROD_IDENTIFIER),
+            "auth-recovery.dat"
+        );
+        let dev = recovery_filename(crate::app_identity::DEV_IDENTIFIER);
+        assert_ne!(dev, "auth-recovery.dat");
+        assert!(dev.starts_with("auth-recovery-"));
+        assert!(dev.ends_with(".dat"));
+        assert!(!dev.contains('/') && !dev.contains('\\'));
     }
 
     #[test]

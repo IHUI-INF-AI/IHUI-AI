@@ -312,9 +312,8 @@ fn secret_dir() -> Option<PathBuf> {
             return Some(pb);
         }
     }
-    // 无同步盘时回落到应用数据目录（云端号池登录后回写 seed 的默认落点）。
-    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        let pb = PathBuf::from(local).join(crate::app_identity::get());
+    // 无同步盘时回落到当前应用标识的本地数据目录（debug 落 dev 目录，不碰生产凭据）。
+    if let Some(pb) = crate::app_identity::local_app_data_dir() {
         if pb.is_dir() {
             return Some(pb);
         }

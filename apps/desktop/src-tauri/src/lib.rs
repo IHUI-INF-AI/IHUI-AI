@@ -9470,10 +9470,10 @@ pub(crate) fn startup_trace(stage: &str) {
     let dir = match std::env::var_os("IHUI_TRACE_DIR") {
         Some(custom) if !custom.is_empty() => std::path::PathBuf::from(custom),
         _ => {
-            let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+            let Some(dir) = crate::app_identity::local_app_data_dir() else {
                 return;
             };
-            std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs")
+            dir.join("logs")
         }
     };
     let _ = std::fs::create_dir_all(&dir);
@@ -9752,6 +9752,20 @@ pub fn run() {
     startup_trace("before-generate-context");
     let mut context = tauri::generate_context!();
     startup_trace("after-generate-context");
+    // 2026-12-31(生产客户端隔离根治):debug 构建无论由哪个入口编译/启动(包括绕过
+    // `tauri.dev.json` 的 `cargo build`、`tauri build --debug`、手工运行验证 exe),运行期
+    // 应用标识一律强制改成 dev 标识。必须早于下面的 hidden_startup 判定、日志插件、
+    // AppUserModelID、startup_guard::preflight 和 single-instance 插件——否则同锁会向正在
+    // 使用的生产客户端发送唤起消息，甚至把它当成残留实例清理。release 构建保持原配置。
+    {
+        let configured_identifier = context.config().identifier.clone();
+        let effective_identifier =
+            crate::app_identity::effective_identifier(&configured_identifier, cfg!(debug_assertions));
+        if effective_identifier != configured_identifier {
+            context.config_mut().identifier = effective_identifier;
+            startup_trace("debug-identifier-isolated");
+        }
+    }
     // 2026-12-28(冷启动外链对标 Chrome·硬边界攻坚):应用未运行、直接点网址时,
     // 主窗原来会和停靠浏览器一起冷启并同步拉线上首页(重 JS/资源),把停靠页首脚本
     // 拖到 5.6~10.9s。这里在窗口创建前把主窗初始地址换成随包分发的本地轻量引导页
@@ -9783,7 +9797,8 @@ pub fn run() {
                 win.url = tauri::WebviewUrl::App("cold-boot.html".into());
                 // 2026-12-28(结构性冷启动):冷启动外链创建期即亮主窗，省掉隐藏窗创建后再
                 // ShowWindow 的长阻塞；冷启动以外仍保持 visible:false，行为零变化。
-                win.visible = true;
+                // 2026-12-31(静默根治):调试/测试静默请求优先，绝不允许冷启动外链绕过总闸亮窗。
+                win.visible = !silent_launch_requested();
                 // 2026-12-28(两段式主窗·结构性攻坚):配置阶段不自动创建标准 WebviewWindow,
                 // 改由 setup 最顶部先建纯原生 Window(无 WebView2)并亮窗,再优先把停靠外链页
                 // 挂上,最后才把主窗子 webview 挂回同一窗口加载线上首页;托盘/壁纸启动在
@@ -9829,7 +9844,34 @@ pub fn run() {
             }
         }
     }
+    // 2026-12-31(静默根治·根因):Tauri 的 setup 回调之前就会按配置遍历 app.windows 创建窗口
+    // (tauri-2.11.5 app.rs 的 setup 先 `WebviewWindowBuilder::from_config(...).build()?` 再调
+    // 用户 setup)。因此只在 setup 里隐藏已经太晚——任何 `--config` 显式写 `visible:true` /
+    // `focus:true` / `skipTaskbar:false` 或冷启动外链改写配置,都会先闪出真窗口。
+    // 静默总闸必须在 generate_context 之后、Builder 之前把**所有**窗口配置最终压回不可见。
+    if silent_launch_requested() {
+        let mut forced = 0usize;
+        for win in context.config_mut().app.windows.iter_mut() {
+            if win.visible || win.focus || !win.skip_taskbar {
+                forced += 1;
+            }
+            win.visible = false;
+            win.focus = false;
+            win.skip_taskbar = true;
+        }
+        if forced > 0 {
+            log::info!(
+                "[silent-launch] 已在窗口创建前强制隐藏 {forced} 个窗口配置(visible=false/focus=false/skipTaskbar=true)"
+            );
+        }
+    }
     let app_identifier = context.config().identifier.clone();
+    crate::app_identity::set(&app_identifier);
+    if !crate::app_identity::debug_identity_is_safe(&app_identifier, cfg!(debug_assertions)) {
+        // debug 构建仍带生产标识：宁可静默拒绝启动，也绝不允许碰生产客户端的单实例锁/数据目录。
+        startup_trace("debug-identifier-refused");
+        return;
+    }
     // 2026-12-30(三十五压·定位到冷启动最长尾)：外链冷启动**不再**在后台线程做“只建环境
     // 句柄再 drop”的预热。实测这条预热与主线程真实的 add_child 建控制器使用同一 dock-profile，
     // 后台线程 drop 环境后 WebView2 浏览器进程进入退出/重启窗口，主线程恰好在这时创建真实

@@ -76,4 +76,22 @@ test('normalizeWinPath: 混合分隔符折叠、首尾空白去掉、undefined �
   assert.equal(normalizeWinPath('  C:/a//b  '), 'c:/a/b')
   assert.equal(normalizeWinPath(undefined), '')
 })
+
+test('2026-12-31 目录失配回归: 系统盘 IHUI-Build target 下的开发实例必须可停', () => {
+  const canonical = 'C:\\IHUI-Build\\target'
+  const out = [
+    row('6001', 'C:\\IHUI-Build\\target\\debug\\ihui-desktop.exe'),
+    row('6002', 'C:\\IHUI-Build\\target\\release\\ihui-desktop.exe'),
+    row('6003', 'D:\\software\\智汇AI\\versions\\1.45.9\\ihui-app.exe'),
+  ].join('\r\n')
+  const { mine, foreign } = selectDesktopVictims(out, [canonical, TARGET])
+  assert.deepEqual(mine, ['6001', '6002'])
+  assert.equal(foreign.length, 1)
+})
+
+test('多目录入参不得把空目录/空串当匹配前缀', () => {
+  const out = row('7001', 'C:\\somewhere\\ihui-desktop.exe')
+  const { mine } = selectDesktopVictims(out, ['', null, TARGET])
+  assert.deepEqual(mine, [], '空目录项必须被过滤，不能把所有绝对路径当成可停')
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

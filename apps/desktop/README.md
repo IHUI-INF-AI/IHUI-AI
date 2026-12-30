@@ -61,8 +61,15 @@ apps/desktop 的 Tauri 打包产物（不含前端资源）
 ### 开发后端联调（默认）
 
 ```bash
-pnpm dev:desktop:saas
+pnpm dev:desktop:saas              # 默认后台静默：不显示窗口、不建托盘图标（调试/测试/自动化用）
+pnpm dev:desktop:saas --visible    # 需要看界面时显式打开（也可设 IHUI_DEV_DESKTOP_VISIBLE=1）
 ```
+
+`scripts/desktop-dev-saas.mjs` 默认注入 `IHUI_DESKTOP_SILENT_LAUNCH=1`，Rust 侧所有亮窗入口（初始显示、探活自动显示、托盘、快捷键、冷启动外链、管理后台/悬浮窗、原生前景兜底）都统一按这个环境变量拒绝显示；只有 `--visible` / `IHUI_DEV_DESKTOP_VISIBLE=1` 才置 `0` 放开。调试构建（debug）未设该变量时也默认静默，即使直接运行 `target/debug` 的 exe 也不会弹窗。`pnpm --filter @ihui/desktop dev`（以及 `dev:local`、`dev:cdp`，均走 `desktop-build.mjs --dev`）同样默认后台静默，需要看界面时设 `IHUI_DEV_DESKTOP_VISIBLE=1`。
+
+`debug` 构建在运行期还会把应用标识强制改到 `com.ihui.desktop.dev`（即使直接 `cargo build`、绕过 `tauri.dev.json` 也一样），日志、外链投递收件箱、WebView 调试口、本地凭据目录与恢复令牌文件名全部随该标识分家；不会与正在使用的生产客户端 `com.ihui.desktop` 共用单实例锁、数据目录或唤醒通道。
+
+Rust 侧在 `generate_context!()` 之后、`Builder` 之前还有一道**窗口创建前**的最终强制：因为 Tauri 会在 setup 回调之前先按配置创建窗口，任何 `--config` 显式写 `visible:true`/`focus:true` 或冷启动外链改写配置，都会在静默模式下被统一压回 `visible=false`/`focus=false`/`skip_taskbar=true`。残留实例清理目录与构建目录同源（`lib/build-dir.mjs` 的 `desktopCargoTargetDir`，即 `C:\IHUI-Build\target`，并兼容仓库内旧 `src-tauri/target`），不会再因为目录失配杀不到旧实例。自动化一次性验证请给 `IHUI_DESKTOP_DEV_TIMEOUT_MS` 或使用 `lib/desktop-verify-runner.mjs` 的 `runWithHardTimeout`（超时按 `taskkill /T` 清整棵进程树并退出，防止 `tauri dev` 常驻卡死留下孤儿窗口）。
 
 `scripts/desktop-dev-saas.mjs` 做四件事：释放并常驻拉起 8801 dev server（**不注入任何后端 env**）→ 校验 `GET /` 返回 200（防止端口上躺着别的服务）→ 停掉本仓 target 目录的残留桌面端实例（cargo 链接阶段要删 exe）→ `tauri dev --config` 覆盖启动。覆盖内容（`--config` 合并语义：`app.windows` 是整数组替换、`build` 是对象深合并）：
 

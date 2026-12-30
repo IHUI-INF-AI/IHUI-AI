@@ -391,6 +391,20 @@ async function main(argv = process.argv.slice(2)) {
     log: (m) => console.log(`[desktop-build] ${m}`),
     platform: process.platform,
   })
+  // 2026-12-31:所有 dev 档(含 `pnpm --filter @ihui/desktop dev|dev:local|dev:cdp`)
+  // 默认后台静默,避免调试/测试时桌面窗口闪出来抢焦点;要真看界面显式设
+  // IHUI_DEV_DESKTOP_VISIBLE=1。生产 build 档不注入(release 本来就不受静默变量约束)。
+  if (opts.dev) {
+    if (process.env.IHUI_DEV_DESKTOP_VISIBLE === '1') {
+      toolchain.env.IHUI_DESKTOP_SILENT_LAUNCH = '0'
+      console.log('[desktop-build] dev 窗口显示模式:显式 IHUI_DEV_DESKTOP_VISIBLE=1(置 0 放开显示)')
+    } else {
+      toolchain.env.IHUI_DESKTOP_SILENT_LAUNCH = '1'
+      console.log(
+        '[desktop-build] dev 窗口显示模式:后台静默(不显示桌面窗口;需看界面请设 IHUI_DEV_DESKTOP_VISIBLE=1)',
+      )
+    }
+  }
 
   // 离线壳的“不漂移”闸门：构建前先按线上 CSS chunk 版本核对快照。
   // 同版直接复用（可离线构建）；换版才开 Playwright 重抓真实 DOM/CSS；

@@ -25,11 +25,15 @@ export function normalizeWinPath(s) {
 
 /**
  * @param rawStdout `Get-CimInstance ... | ForEach-Object { '{0}|{1}' -f ProcessId, ExecutablePath }` 的输出
- * @param targetDir 本仓桌面端构建目录(该目录**之下**的实例才可停)
+ * @param targetDir 本仓桌面端构建目录(该目录**之下**的实例才可停);可传多个合法目录
  * @returns {{mine: string[], foreign: string[]}} mine=可停的 pid;foreign=应报名不动的说明串
  */
 export function selectDesktopVictims(rawStdout, targetDir) {
-  const prefix = `${normalizeWinPath(targetDir)}/`
+  const dirs = (Array.isArray(targetDir) ? targetDir : [targetDir]).filter(Boolean)
+  const prefixes = dirs
+    .map((dir) => normalizeWinPath(dir))
+    .filter(Boolean)
+    .map((dir) => `${dir.replace(/\/+$/, '')}/`)
   const mine = []
   const foreign = []
   for (const row of String(rawStdout ?? '').split(/\r?\n/)) {
@@ -43,7 +47,8 @@ export function selectDesktopVictims(rawStdout, targetDir) {
       continue
     }
     // 必须带分隔符才算"在该目录之下":`.../targetX/...` 只是字符串前缀相似,不是子路径。
-    if (normalizeWinPath(exe).startsWith(prefix)) mine.push(pid)
+    const normalized = normalizeWinPath(exe)
+    if (prefixes.some((prefix) => normalized.startsWith(prefix))) mine.push(pid)
     else foreign.push(`${pid}(${exe})`)
   }
   return { mine, foreign }

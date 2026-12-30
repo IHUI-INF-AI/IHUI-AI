@@ -33,11 +33,17 @@
  * decorations:false/visible:false/theme 等,2026-09-28 实测)。
  *
  * 用法:
- *   pnpm dev:desktop:saas                                          # 默认:开发后端(8801 同源 /api/* 经 next dev 反代 → 8802/8803)
+ *   pnpm dev:desktop:saas                                          # 默认:后台静默启动(不创建可见窗口/托盘图标,供调试测试)
+ *   pnpm dev:desktop:saas --visible                                # 显式需要看界面时才显示窗口(也可设 IHUI_DEV_DESKTOP_VISIBLE=1)
  *   NEXT_PUBLIC_API_BASE_URL=https://aizhs.top pnpm dev:desktop:saas  # 逃生舱:绝对基址直连(需目标 CORS 放行 8801)
  *   IHUI_API_PROXY_TARGET=https://aizhs.top pnpm dev:desktop:saas    # 逃生舱:本地 web + 线上 API(同源 /api/* 反代)
  *   node scripts/desktop-dev-saas.mjs --keep-dev-server             # 保留 8801 现有 dev server
+ *   IHUI_DESKTOP_DEV_TIMEOUT_MS=180000 node scripts/desktop-dev-saas.mjs # 自动化验证:到点强制清进程树退出(exit 124)
  *   pnpm --filter @ihui/desktop dev                                # 整壳走线上(窗口直接加载 aizhs.top,无需本地后端)
+ *
+ * 静默默认(2026-12-31):调试测试绝不允许桌面窗口闪出来抢焦点/盖住用户窗口。
+ * 本脚本默认注入 IHUI_DESKTOP_SILENT_LAUNCH=1,Rust 侧统一按它强制隐藏主窗、跳过托盘与
+ * 各类亮窗入口;只有显式 `--visible` 或 IHUI_DEV_DESKTOP_VISIBLE=1 才放开显示。
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -52,12 +58,13 @@ import { mkScratch } from './lib/scratch-dir.mjs'
 import { planPackageManagerSpawn } from './lib/npm-execpath.mjs'
 // MSVC 工具链注入判据单源(立因/三态见该文件头注);vcvars 的生产实现同样复用
 // desktop-build.mjs 已有的具名导出,不另写第二种形态
-import { pinCargoTarget } from './lib/build-dir.mjs'
+import { pinCargoTarget, desktopCargoTargetDir } from './lib/build-dir.mjs'
 import { planBuildEnv, needsMsvcInjection } from './lib/msvc-env.mjs'
 import { applyRustupPinToEnv } from './lib/rustup-env.mjs'
 import { __test__ as desktopBuildInternals } from './desktop-build.mjs'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 import { pickExistingPath as pickBin } from './lib/script-utils.mjs'
+import { killProcessTree, spawnOrphanWatchdog } from './lib/desktop-verify-runner.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const webDir = path.join(repoRoot, 'apps', 'web')
@@ -66,6 +73,9 @@ const DESKTOP_EXE = 'ihui-desktop.exe'
 const nextBin = path.join(webDir, 'node_modules', 'next', 'dist', 'bin', 'next')
 
 const keepDevServer = process.argv.includes('--keep-dev-server')
+// 默认后台静默(自动化调试测试绝不闪窗);只有人明确要看界面时才显式打开显示。
+const visibleWindow =
+  process.argv.includes('--visible') || process.env.IHUI_DEV_DESKTOP_VISIBLE === '1'
 
 /**
  * 可注入的后端 env(2026-10-13 起默认**一个都不注入**)。
@@ -106,6 +116,11 @@ const SYSTEM_ROOT = (process.env.SystemRoot || process.env.windir || 'C:\\Window
 const NETSTAT_BIN = pickBin([
   SYSTEM_ROOT + '\\System32\\netstat.exe',
   'C:\\Windows\\System32\\netstat.exe',
+])
+// 清理进程同样必须走绝对路径:受限 PATH 下裸 `taskkill` = ENOENT,旧进程杀不掉会继续占 exe。
+const TASKKILL_BIN = pickBin([
+  SYSTEM_ROOT + '\\System32\\taskkill.exe',
+  'C:\\Windows\\System32\\taskkill.exe',
 ])
 
 /** 查询监听指定端口的 PID 列表(Windows netstat;Linux/macOS 用 lsof 兜底) */
@@ -148,12 +163,27 @@ function freePort(port) {
     `端口 ${port} 被占用(pid=${pids.join(',')}),停止以让本脚本自行拉起 dev server(不注入任何 env ⇒ 开发后端)...`,
   )
   for (const pid of pids) {
-    spawnSync('taskkill', ['/PID', pid, '/F'], { stdio: 'ignore', windowsHide: true })
+    spawnSync(TASKKILL_BIN, ['/PID', pid, '/F'], { stdio: 'ignore', windowsHide: true })
   }
 }
 
-/** 本仓桌面端构建产物目录 —— 只有落在这个目录里的实例,才是"本脚本随后要覆盖掉的 exe"。 */
-const DESKTOP_TARGET_DIR = path.join(repoRoot, 'apps', 'desktop', 'src-tauri', 'target')
+/**
+ * 本仓桌面端构建产物目录(可能有多个合法落点) —— 只有落在这些目录里的实例,才是
+ * "本脚本随后要覆盖掉的 exe"。
+ *
+ * 2026-12-31 修复目录失配:真正 `tauri dev` 经 `pinCargoTarget` 落到系统盘
+ * `IHUI-Build\\target`(`lib/build-dir.mjs` 单源),旧代码却只认仓库内 `src-tauri/target`,
+ * 于是上一轮残留的 `C:\\IHUI-Build\\target\\debug\\ihui-desktop.exe` 永远杀不到 →
+ * cargo 链接报 os error 5、旧窗口留在桌面上。现与构建目录同源,并兼容仓库内旧目录。
+ */
+const LEGACY_DESKTOP_TARGET_DIR = path.join(repoRoot, 'apps', 'desktop', 'src-tauri', 'target')
+const DESKTOP_TARGET_DIRS = [
+  ...new Set(
+    [desktopCargoTargetDir(process.env, process.platform), LEGACY_DESKTOP_TARGET_DIR].filter(
+      Boolean,
+    ),
+  ),
+]
 
 /**
  * dev 侧应用标识的唯一取源(G-921,2026-10-19;机主 2026-10-18 拍板"dev 用独立标识")。
@@ -217,7 +247,7 @@ function stopRunningDesktop() {
     )
     return
   }
-  const { mine, foreign } = selectDesktopVictims(r.stdout || '', DESKTOP_TARGET_DIR)
+  const { mine, foreign } = selectDesktopVictims(r.stdout || '', DESKTOP_TARGET_DIRS)
   if (foreign.length) {
     // "不动安装版"是 2026-09-27 误杀事故后定死的正确行为,绝不改。
     // 2026-10-19(G-921)把话改对:上一版这里写的是"它们与 dev 构建同 identifier ⇒
@@ -239,7 +269,7 @@ function stopRunningDesktop() {
   }
   log(`停止本仓构建的桌面端实例 ${mine.length} 个(pid=${mine.join(',')}),避免 cargo 链接失败...`)
   for (const pid of mine) {
-    spawnSync('taskkill', ['/PID', pid, '/F'], { stdio: 'ignore', windowsHide: true })
+    spawnSync(TASKKILL_BIN, ['/PID', pid, '/F'], { stdio: 'ignore', windowsHide: true })
   }
 }
 
@@ -383,6 +413,11 @@ if (cdpPortRaw) {
   cdpArgs = `--remote-debugging-port=${cdpPort} --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required`
 }
 const windowOverride = { ...mainWindow, url: `http://localhost:${DEV_PORT}/` }
+if (!visibleWindow) {
+  // 双保险:Tauri 配置层也不可见、不进任务栏;Rust 侧仍以 IHUI_DESKTOP_SILENT_LAUNCH 为唯一总闸。
+  windowOverride.visible = false
+  windowOverride.skipTaskbar = true
+}
 if (cdpArgs) {
   // 只在一次性注入实例上开调试口;普通启动(env 未设)生成的配置不带任何调试参数。
   windowOverride.additionalBrowserArgs = [windowOverride.additionalBrowserArgs, cdpArgs]
@@ -475,6 +510,13 @@ if (needsMsvcInjection()) {
   log(`ⓘ 跳过 MSVC 注入:NOT_WINDOWS(platform=${process.platform}) —— 本平台不适用,按现 env 直跑`)
 }
 if (childEnv.IHUI_DESKTOP_OPEN_DEVTOOLS === undefined) childEnv.IHUI_DESKTOP_OPEN_DEVTOOLS = '0'
+if (visibleWindow) {
+  childEnv.IHUI_DESKTOP_SILENT_LAUNCH = '0'
+  log('窗口显示模式:显式 --visible / IHUI_DEV_DESKTOP_VISIBLE=1(置 0 放开显示桌面窗口)')
+} else {
+  childEnv.IHUI_DESKTOP_SILENT_LAUNCH = '1'
+  log('窗口显示模式:后台静默(不显示桌面窗口、不建托盘图标;需看界面请加 --visible)')
+}
 
 // rustup 家钉正(判据与三态日志单源 lib/rustup-env.mjs):本脚本亲自 spawn `tauri dev`,
 // cargo 就在这一次 spawn 里跑。agent 会话把 HOME 顶成沙箱根时,MSVC 注入成功也会死在
@@ -494,15 +536,75 @@ Object.assign(
 log('启动 Tauri 桌面端(窗口加载本地 dev server;首次需编译 Rust,约 30-60s)...')
 // 构建产物目录单源(lib/build-dir.mjs):旧 shell 残留的 D 盘值在这里纠正,不再落别的盘。
 pinCargoTarget(childEnv, { log, platform: process.platform })
-const r = spawnSync(npmExec, args, {
+// 2026-12-31(卡死/孤儿根治):自动化验证绝不能让 `tauri dev` 无限挂起。
+// 设置 IHUI_DESKTOP_DEV_TIMEOUT_MS 后到点强制结束**整棵进程树**(Windows taskkill /T),
+// 并在退出/信号时同样清树 + 删除临时覆盖配置;交互式日常联调不设该变量则保持常驻。
+const timeoutRaw = String(process.env.IHUI_DESKTOP_DEV_TIMEOUT_MS ?? '').trim()
+let timeoutMs = 0
+if (timeoutRaw) {
+  const parsed = Number(timeoutRaw)
+  if (!Number.isFinite(parsed) || parsed < 1000) {
+    console.error(
+      `[desktop-dev-saas] IHUI_DESKTOP_DEV_TIMEOUT_MS 非法: ${timeoutRaw}(需 ≥1000 的毫秒整数),中止`,
+    )
+    process.exit(2)
+  }
+  timeoutMs = Math.floor(parsed)
+}
+const removeConfigOverride = () => {
+  try {
+    unlinkSync(configOverridePath)
+  } catch {}
+}
+const killChildTree = (child) => killProcessTree(child?.pid, { platform: process.platform })
+const child = spawn(npmExec, args, {
   cwd: repoRoot,
   stdio: 'inherit',
   env: childEnv,
   shell: useShell, // 回落分支要靠 shell 解析 Windows 上的 pnpm shim
   windowsHide: true, // 防 Windows 弹可见控制台窗口
 })
-try {
-  unlinkSync(configOverridePath)
-} catch {}
-process.exit(r.status ?? 1)
+let finished = false
+let timeoutTimer = null
+const orphanWatchdogs = [spawnOrphanWatchdog(process.pid, child.pid)]
+if (process.ppid > 0 && process.ppid !== process.pid) {
+  // 启动它的终端/agent shell 被直接关掉时,也自动清掉子进程树,避免开发端常驻成孤儿。
+  orphanWatchdogs.push(spawnOrphanWatchdog(process.ppid, child.pid))
+}
+const finish = (code) => {
+  if (finished) return
+  finished = true
+  if (timeoutTimer) clearTimeout(timeoutTimer)
+  for (const w of orphanWatchdogs) {
+    try {
+      w?.kill()
+    } catch {}
+  }
+  removeConfigOverride()
+  process.exit(code)
+}
+const abortWithTreeKill = (code) => {
+  if (finished) return
+  // 根因(2026-12-31):父会话硬杀后 stdout 管道可能无读端,同步 log 会永久阻塞;
+  // 清理路径禁止先写日志,必须先杀整棵进程树并立刻退出。
+  killChildTree(child)
+  finish(code)
+}
+process.once('SIGINT', () => abortWithTreeKill(130))
+process.once('SIGTERM', () => abortWithTreeKill(143))
+if (timeoutMs > 0) {
+  timeoutTimer = setTimeout(() => {
+    abortWithTreeKill(124)
+  }, timeoutMs)
+}
+child.once('error', (err) => {
+  try {
+    console.error(`[desktop-dev-saas] 启动桌面端失败: ${err?.message ?? err}`)
+  } catch {}
+  finish(1)
+})
+child.once('exit', (code, signal) => {
+  if (signal) log(`桌面端开发进程收到信号 ${signal} 退出`)
+  finish(code ?? (signal ? 1 : 0))
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

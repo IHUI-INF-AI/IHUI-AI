@@ -352,12 +352,7 @@ pub fn default_browser_open_settings() -> Result<(), String> {
 // 这里把 URL / 唤醒意图落成文件，由已在运行的实例轮询取出，绕开不可靠的 WM_COPYDATA。
 
 fn inbox_dir() -> Option<PathBuf> {
-    let base = std::env::var_os("LOCALAPPDATA")?;
-    Some(
-        PathBuf::from(base)
-            .join(crate::app_identity::get())
-            .join("url-inbox"),
-    )
+    Some(crate::app_identity::local_app_data_dir()?.join("url-inbox"))
 }
 
 fn enqueue(kind: &str, payload: &str) -> std::io::Result<()> {
