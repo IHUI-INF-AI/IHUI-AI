@@ -794,6 +794,16 @@ async function runDaemon() {
     }
   }, 30_000)
   heartbeatTimer.unref?.()
+  // 看门狗也可能被外部清进程误杀:主进程每 5 分钟自检一次,不在就拉回来。
+  // 双向看护:看门狗看 node 守护,守护看看门狗,单边被杀都能自愈。
+  const watchdogTimer = setInterval(() => {
+    try {
+      ensureWatchdogRunning()
+    } catch {
+      /* 看门狗拉起失败不影响主循环,下一个 5 分钟再试 */
+    }
+  }, 5 * 60 * 1000)
+  watchdogTimer.unref?.()
 
   try {
     while (!stopping) {
@@ -823,6 +833,7 @@ async function runDaemon() {
     }
   } finally {
     clearInterval(heartbeatTimer)
+    clearInterval(watchdogTimer)
     appendLog(`daemon stopped pid=${process.pid}`)
     releaseLock()
   }

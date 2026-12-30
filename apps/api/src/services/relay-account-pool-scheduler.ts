@@ -619,10 +619,13 @@ export function accountPoolRefreshEnabled(env: NodeJS.ProcessEnv = process.env):
   return env.VITEST === 'true' || env.NODE_ENV === 'test'
 }
 /**
- * unknown 复检退避:上游持续不可用时不必每 5 分钟重打一遍。
- * 新导入账号 healthCheckedAt 为空 → 立即受检;判成「未判定」后隔 30 分钟再试。
+ * 健康复检间隔:不仅 unknown 要复检,已在 healthy/degraded 的号也必须定期重验。
+ * 2026-12-30 根治:此前阶段 2 只查 healthStatus='unknown',已标 healthy 的号永不复查,
+ * 导致会话过期/401 的号在库里长期假绿(豆包 e7766e86、WorkBuddy b689ea8a 等)。现在
+ * 所有可调度状态(healthy/unknown/degraded)且距上次健康检查超过 30 分钟(或从未检查)
+ * 的启用未摘除号都进入复检;未判定仍按 30 分钟退避,不写 down。
  */
-const UNKNOWN_RECHECK_MS = 30 * 60 * 1000
+const HEALTH_RECHECK_MS = 30 * 60 * 1000
 
 // ── 空闲保活(2026-10-26 立,遵循统一工程规范)──────────────
 /** 默认窗口:距上次使用 ≥ 7 天即主动续票(上游清理闲置 refresh 会话前的安全边际) */
@@ -2462,14 +2465,15 @@ async function runSweepOnce(
     })
   }
 
-  // ── 2. unknown 健康定级(并发上限 SWEEP_CONCURRENCY;未判定结果按退避复检) ──
-  const recheckBefore = new Date(Date.now() - UNKNOWN_RECHECK_MS)
-  const unknownConds = [
+  // ── 2. 健康复检(并发上限 SWEEP_CONCURRENCY;未判定结果按退避复检) ──
+  const recheckBefore = new Date(Date.now() - HEALTH_RECHECK_MS)
+  const healthRecheckConds = [
     eq(aiRelayAccountPool.isEnabled, true),
-    eq(aiRelayAccountPool.healthStatus, 'unknown'),
     // 未摘除的,或摘除但已重新启用的
     eq(aiRelayAccountPool.tempUnschedulable, false),
-    // 新导入(healthCheckedAt 为空)立即受检;上一轮判「未判定」的按退避等待
+    // unknown 首检/退避,healthy 与 degraded 同样定期重验,杜绝假绿
+    inArray(aiRelayAccountPool.healthStatus, [...ACCOUNT_SCHEDULABLE_HEALTH_STATES]),
+    // 新导入或从未检查的立即受检;其余按 30 分钟间隔复检
     or(
       isNull(aiRelayAccountPool.healthCheckedAt),
       lt(aiRelayAccountPool.healthCheckedAt, recheckBefore),
@@ -2478,7 +2482,9 @@ async function runSweepOnce(
   const unknowns = await dbRead
     .select()
     .from(aiRelayAccountPool)
-    .where(and(...unknownConds, ...(scope ? [inArray(aiRelayAccountPool.id, scope)] : [])))
+    .where(
+      and(...healthRecheckConds, ...(scope ? [inArray(aiRelayAccountPool.id, scope)] : [])),
+    )
     .limit(BATCH_LIMIT)
   await runWithConcurrency(unknowns, SWEEP_CONCURRENCY, async (row) => {
     const adapter = getRelayAdapter(row.providerCode)

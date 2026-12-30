@@ -606,11 +606,11 @@ export const qoderAdapter: RelayUpstreamAdapter = {
   },
 
   /**
-   * Add-on Credits 余额按需查询(管理面点查,不进轮询)。永不抛,失败归 ok:false。
-   * 键序与本仓参考实现 apps/ai-service/app/services/checkin_qoder.py 的
-   * qoder_query_credits 同源(data 包裹 → addOnQuota / add_on_quota → remaining)。
-   * 线上实证 2026-10-23:号池两枚在册 qoder 号真跑该端点 ⇒ 200 且 remaining 可读(100 与 388)。
-   * 仍按防御解析:认不出 remaining ⇒ ok:false「未判定」,不得把解析不出来冒充成余额 0。
+   * 余额按需查询(管理面点查,不进轮询)。永不抛,失败归 ok:false。
+   * 线上实测响应含两套额度桶:userQuota(订阅/免费额度)与 addOnQuota(加购积分);
+   * 老响应只有 addOnQuota,2026-12-30 起个人标准号常见 addOnQuota:null + userQuota.remaining=0。
+   * 两个桶的剩余量相加作为可用余额;isQuotaExceeded=true 时直接按 0 处理(已超额不可用)。
+   * 两桶都认不出 ⇒ ok:false「未判定」,不得把解析不出来冒充成余额 0。
    */
   async getQuota(ctx: AdapterAccountContext, opts?: QuotaCallOptions): Promise<RelayQuotaResult> {
     try {
@@ -629,7 +629,7 @@ export const qoderAdapter: RelayUpstreamAdapter = {
       }
       const remaining = extractAddOnRemaining(await res.json().catch(() => null))
       if (remaining === null) {
-        return { ok: false, error: 'quota 响应未含 addOnQuota.remaining ⇒ 未判定(不读成零)' }
+        return { ok: false, error: 'quota 响应未含 addOnQuota/userQuota.remaining ⇒ 未判定(不读成零)' }
       }
       return { ok: true, quota: { remaining, unit: 'Qoder credits' } }
     } catch (e) {
@@ -806,10 +806,18 @@ function quotaRequestHeaders(ctx: AdapterAccountContext): Record<string, string>
   }
 }
 
+function quotaBucketRemaining(raw: unknown): number | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const remaining = (raw as Record<string, unknown>)['remaining']
+  if (typeof remaining !== 'number' || !Number.isFinite(remaining)) return null
+  return Math.max(0, Math.trunc(remaining))
+}
+
 /**
- * 取 add-on credits 余额(与 checkin_qoder.qoder_query_credits 同键序:
- * 先剥 data 包裹,再认 addOnQuota / add_on_quota 的 remaining 数值)。
- * 认不出 ⇒ null(未判定),绝不回落成 0 —— 0 在面板上读成"积分已耗尽"。
+ * 取 Qoder 可用余额(与 checkin_qoder.qoder_query_credits 同源键序:
+ * 先剥 data 包裹,再分别读 addOnQuota / add_on_quota 与 userQuota / user_quota 的 remaining 数值)。
+ * 两个桶相加;isQuotaExceeded=true 时按 0(已超额);两个桶都认不出 ⇒ null(未判定),
+ * 绝不回落成 0 —— 0 在面板上读成"积分已耗尽"。
  */
 export function extractAddOnRemaining(body: unknown): number | null {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) return null
@@ -818,9 +826,10 @@ export function extractAddOnRemaining(body: unknown): number | null {
     o['data'] !== null && typeof o['data'] === 'object' && !Array.isArray(o['data'])
       ? (o['data'] as Record<string, unknown>)
       : o
-  const raw = inner['addOnQuota'] ?? inner['add_on_quota']
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const remaining = (raw as Record<string, unknown>)['remaining']
-  if (typeof remaining !== 'number' || !Number.isFinite(remaining)) return null
-  return Math.trunc(remaining)
+  const addOn = quotaBucketRemaining(inner['addOnQuota'] ?? inner['add_on_quota'])
+  const user = quotaBucketRemaining(inner['userQuota'] ?? inner['user_quota'])
+  const exceeded = inner['isQuotaExceeded'] ?? inner['is_quota_exceeded']
+  if (exceeded === true) return 0
+  if (addOn === null && user === null) return null
+  return Math.max(0, (addOn ?? 0) + (user ?? 0))
 }

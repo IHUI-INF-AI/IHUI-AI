@@ -356,6 +356,31 @@ describe('relay-import-qoder 纯函数', () => {
       expect(extractAddOnRemaining({ data: { add_on_quota: { remaining: 300 } } })).toBe(300)
     })
 
+    it('userQuota.remaining 也可解析(2026-12-30 线上新响应:addOnQuota=null, userQuota.remaining=0)', async () => {
+      const { extractAddOnRemaining } =
+        await import('../src/services/upstream-adapters/qoder-adapter.js')
+      expect(
+        extractAddOnRemaining({
+          userQuota: { remaining: 0, total: 0, used: 0 },
+          addOnQuota: null,
+          isQuotaExceeded: true,
+          userType: 'personal_standard',
+        }),
+      ).toBe(0)
+      expect(extractAddOnRemaining({ data: { user_quota: { remaining: 42.9 } } })).toBe(42)
+      // 两桶同时有余额 ⇒ 相加;isQuotaExceeded=true ⇒ 直接按 0
+      expect(
+        extractAddOnRemaining({ userQuota: { remaining: 10 }, addOnQuota: { remaining: 25 } }),
+      ).toBe(35)
+      expect(
+        extractAddOnRemaining({
+          userQuota: { remaining: 10 },
+          addOnQuota: { remaining: 25 },
+          isQuotaExceeded: true,
+        }),
+      ).toBe(0)
+    })
+
     it('认不出 remaining ⇒ null(布尔/字符串/缺字段都不算余额)', async () => {
       const { extractAddOnRemaining } =
         await import('../src/services/upstream-adapters/qoder-adapter.js')
