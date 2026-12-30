@@ -174,6 +174,13 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('实付 ')
   })
 
+  it('USDT 已到账记录展示到账时间并支持复制交易哈希', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('到账 ')
+    expect(userPage).toContain('复制哈希')
+    expect(userPage).toContain("copyText(o.txHash ?? '', '交易哈希')")
+  })
+
   it('USDT 充值记录可导出 CSV（含链上交易哈希与区块浏览器链接）', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('buildUsdtOrdersCsv')

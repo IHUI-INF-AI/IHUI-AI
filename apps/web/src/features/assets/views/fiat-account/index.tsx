@@ -827,6 +827,9 @@ export default function FiatAccountView() {
                     </div>
                     <div className="text-muted-foreground">
                       {o.createdAt.slice(0, 19).replace('T', ' ')} · 订单 {o.orderId}
+                      {o.confirmedAt
+                        ? ` · 到账 ${o.confirmedAt.slice(0, 19).replace('T', ' ')}`
+                        : ''}
                     </div>
                     <div className="text-muted-foreground">
                       {usdtPaymentStatusHint(o.status)}
@@ -841,14 +844,24 @@ export default function FiatAccountView() {
                       {usdtPaymentStatusLabel(o.status)}
                     </span>
                     {o.status === 'confirmed' && o.txHash ? (
-                      <a
-                        className="text-primary underline-offset-2 hover:underline"
-                        href={usdtTxExplorerUrl(o.network, o.txHash)}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        查看链上凭证
-                      </a>
+                      <>
+                        <a
+                          className="text-primary underline-offset-2 hover:underline"
+                          href={usdtTxExplorerUrl(o.network, o.txHash)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          查看链上凭证
+                        </a>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          onClick={() => void copyText(o.txHash ?? '', '交易哈希')}
+                        >
+                          复制哈希
+                        </Button>
+                      </>
                     ) : null}
                   </div>
                 </div>
