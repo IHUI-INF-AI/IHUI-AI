@@ -86,6 +86,9 @@ import {
 import {
   extractDocxEditorSeed,
   patchDocxParagraphTexts,
+  patchDocxTables,
+  type DocxEditableTable,
+  type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
@@ -145,7 +148,10 @@ export function OfficeFilePreviewScreen() {
   const [docxSeed, setDocxSeed] = useState<{
     original: string
     paragraphs: string[]
+    bodyParagraphIndexes: number[]
+    tables: DocxEditableTable[]
   } | null>(null)
+  const [docxTableEdits, setDocxTableEdits] = useState<Map<number, DocxTableEdit>>(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
@@ -171,6 +177,7 @@ export function OfficeFilePreviewScreen() {
     setBitable(null)
     setOfficeBytes(null)
     setDocxSeed(null)
+    setDocxTableEdits(new Map())
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
@@ -202,7 +209,15 @@ export function OfficeFilePreviewScreen() {
         const seed = await extractDocxEditorSeed(bytes)
         if (seed.reason) throw new Error('暂不支持解析该文档')
         setOfficeBytes(bytes)
-        setDocxSeed({ original: seed.paragraphs.join('\n'), paragraphs: [...seed.paragraphs] })
+        setDocxSeed({
+          original: seed.paragraphs.join('\n'),
+          paragraphs: [...seed.paragraphs],
+          bodyParagraphIndexes: [...seed.bodyParagraphIndexes],
+          tables: seed.tables.map((table) => ({
+            ...table,
+            rows: table.rows.map((row) => [...row]),
+          })),
+        })
       } else if (lower.endsWith('.xlsx')) {
         const bytes = new Uint8Array(await response.arrayBuffer())
         const seed = await extractXlsxEditorSeed(bytes)
@@ -362,22 +377,77 @@ export function OfficeFilePreviewScreen() {
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
-    const patched = await patchDocxParagraphTexts(officeBytes, docxSeed.original, merged)
-    if (!patched.bytes) {
-      setSaveError('文档写回失败')
+    if (merged === docxSeed.original && docxTableEdits.size === 0) {
+      setDirty(false)
       return
+    }
+    let nextBytes: Uint8Array = officeBytes
+    if (merged !== docxSeed.original) {
+      const patched = await patchDocxParagraphTexts(nextBytes, docxSeed.original, merged)
+      if (!patched.bytes) {
+        setSaveError('文档写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (docxTableEdits.size > 0) {
+      const patched = await patchDocxTables(nextBytes, {
+        tables: Array.from(docxTableEdits.values()),
+      })
+      if (!patched.bytes) {
+        setSaveError('文档表格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
     }
     if (
       await saveBytes(
-        patched.bytes,
+        nextBytes,
         '.docx',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       )
     ) {
-      setOfficeBytes(patched.bytes)
-      setDocxSeed({ original: merged, paragraphs: [...docxSeed.paragraphs] })
+      setOfficeBytes(nextBytes)
+      setDocxSeed({
+        original: merged,
+        paragraphs: [...docxSeed.paragraphs],
+        bodyParagraphIndexes: [...docxSeed.bodyParagraphIndexes],
+        tables: docxSeed.tables,
+      })
+      setDocxTableEdits(new Map())
     }
-  }, [docxSeed, officeBytes, saveBytes])
+  }, [docxSeed, officeBytes, docxTableEdits, saveBytes])
+
+  const updateDocxTableCell = (
+    sourceIndex: number,
+    rowIndex: number,
+    colIndex: number,
+    text: string,
+  ): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === sourceIndex)
+    if (!table) return
+    const rows = table.rows.map((row, r) =>
+      r === rowIndex ? row.map((cell, c) => (c === colIndex ? text : cell)) : row,
+    )
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    setDocxSeed((current) =>
+      current
+        ? {
+            ...current,
+            tables: current.tables.map((item) =>
+              item.sourceIndex === sourceIndex ? { ...item, rows } : item,
+            ),
+          }
+        : current,
+    )
+    setDocxTableEdits((current) => {
+      const next = new Map(current)
+      next.set(sourceIndex, { tableIndex: sourceIndex, rows })
+      return next
+    })
+  }
 
   const saveXlsx = useCallback(async () => {
     if (!xlsxSeed || !officeBytes || xlsxEdits.size === 0) return
@@ -1306,7 +1376,11 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError ||
                 saveHint ||
-                (dirty ? '有未保存修改' : `Word 文档 · ${docxSeed.paragraphs.length} 段`)}
+                (dirty
+                  ? '有未保存修改'
+                  : docxSeed.tables.length > 0
+                    ? `Word 文档 · ${docxSeed.bodyParagraphIndexes.length} 段 · ${docxSeed.tables.length} 个表格`
+                    : `Word 文档 · ${docxSeed.bodyParagraphIndexes.length} 段`)}
             </Text>
             <Button
               variant="bare"
@@ -1326,16 +1400,16 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
-          {docxSeed.paragraphs.length === 0 ? (
+          {docxSeed.bodyParagraphIndexes.length === 0 && docxSeed.tables.length === 0 ? (
             <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
           ) : (
-            docxSeed.paragraphs.map((text, index) => (
+            docxSeed.bodyParagraphIndexes.map((paragraphIndex) => (
               <Input
-                key={index}
+                key={paragraphIndex}
                 plain
                 className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                value={text}
-                placeholder={`第 ${index + 1} 段`}
+                value={docxSeed.paragraphs[paragraphIndex] ?? ''}
+                placeholder={`第 ${paragraphIndex + 1} 段`}
                 onChangeText={(next) => {
                   setDirty(true)
                   setSaveHint('')
@@ -1345,7 +1419,7 @@ export function OfficeFilePreviewScreen() {
                       ? {
                           ...current,
                           paragraphs: current.paragraphs.map((item, i) =>
-                            i === index ? next : item,
+                            i === paragraphIndex ? next : item,
                           ),
                         }
                       : current,
@@ -1354,6 +1428,27 @@ export function OfficeFilePreviewScreen() {
               />
             ))
           )}
+          {docxSeed.tables.map((table) => (
+            <View key={`docx-table-${table.sourceIndex}`} className="gap-1">
+              <Text className="text-xs font-medium text-muted-foreground">
+                {`表格 ${table.sourceIndex + 1}（${table.rowCount} 行 × ${table.colCount} 列）`}
+              </Text>
+              {table.rows.flatMap((row, rowIndex) =>
+                row.map((cell, colIndex) => (
+                  <Input
+                    key={`${table.sourceIndex}-${rowIndex}-${colIndex}`}
+                    plain
+                    className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                    value={cell}
+                    placeholder={`第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
+                    onChangeText={(next) =>
+                      updateDocxTableCell(table.sourceIndex, rowIndex, colIndex, next)
+                    }
+                  />
+                )),
+              )}
+            </View>
+          ))}
         </ScrollView>
       ) : xlsxSeed ? (
         <ScrollView
