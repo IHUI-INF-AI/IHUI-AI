@@ -5,14 +5,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act, fireEvent, cleanup } from '@testing-library/react'
+import { render, act, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-// 用 ref 捕获 GlobalShell 传给 Sidebar 的 mobileOpen / onCloseMobile,避免 DOM 结构歧义。
-// 2026-07-20 备注:MainShell 在重构后已精简,不再渲染浮动菜单按钮;
-// 菜单按钮已迁移到 GlobalShell(挂载于根 layout.tsx),所以本测试改用 GlobalShell
-// 验证移动端菜单的 toggle / Esc / onCloseMobile 行为,保持原有 3 个用例覆盖度。
+// 用 ref 捕获 GlobalShell 传给 Sidebar 的 mobileOpen / onOpenMobile / onCloseMobile。
+// 2026-12-27 起移动端菜单入口已收回侧边栏头部（SidebarHeader 展开/收回按钮），
+// GlobalShell 不再渲染旧顶栏/悬浮汉堡按钮；这里验证壳层传给 Sidebar 的抽屉状态闭环。
 let capturedCloseMobile: (() => void) | null = null
+let capturedOpenMobile: (() => void) | null = null
 let capturedMobileOpen = false
 
 // 2026-11-07 实现侧变更:GlobalShell 的侧栏 fallback 宽度引用 `SIDEBAR_WIDTH`
@@ -21,9 +21,14 @@ vi.mock('@/components/sidebar', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   return {
     ...actual,
-    Sidebar: (props: { mobileOpen: boolean; onCloseMobile: () => void }) => {
+    Sidebar: (props: {
+      mobileOpen: boolean
+      onCloseMobile: () => void
+      onOpenMobile?: () => void
+    }) => {
       capturedMobileOpen = props.mobileOpen
       capturedCloseMobile = props.onCloseMobile
+      capturedOpenMobile = props.onOpenMobile ?? null
       return <div data-testid="sidebar" data-open={String(props.mobileOpen)} />
     },
     // TagsView 经由 path-labels.ts 间接导入 FLAT_NAV_ITEMS,需要在 mock 中提供
@@ -136,6 +141,7 @@ describe('GlobalShell 移动端菜单 toggle 行为', () => {
     }
     localStorage.clear()
     capturedCloseMobile = null
+    capturedOpenMobile = null
     capturedMobileOpen = false
     __setMockLocale('zh-CN')
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -145,32 +151,31 @@ describe('GlobalShell 移动端菜单 toggle 行为', () => {
     cleanup()
   })
 
-  it('浮动菜单按钮点击:打开 → 再点击关闭(toggle,非单向 setTrue)', () => {
-    const { getByRole } = render(
+  it('侧边栏入口打开 → 关闭:壳层 mobileOpen 状态闭环', () => {
+    render(
       <GlobalShell>
         <div>content</div>
       </GlobalShell>,
       { wrapper: Wrapper },
     )
-    const menuBtn = getByRole('button', { name: '菜单' })
     expect(capturedMobileOpen, '初始应关闭').toBe(false)
+    expect(capturedOpenMobile, 'Sidebar 应收到 onOpenMobile').not.toBeNull()
 
-    act(() => fireEvent.click(menuBtn))
-    expect(capturedMobileOpen, '第一次点击应打开').toBe(true)
+    act(() => capturedOpenMobile!())
+    expect(capturedMobileOpen, '侧边栏入口应打开移动抽屉').toBe(true)
 
-    act(() => fireEvent.click(menuBtn))
-    expect(capturedMobileOpen, '第二次点击应关闭(toggle)').toBe(false)
+    act(() => capturedCloseMobile!())
+    expect(capturedMobileOpen, '关闭回调应关闭移动抽屉').toBe(false)
   })
 
   it('Esc 键关闭移动端侧边栏', () => {
-    const { getByRole } = render(
+    render(
       <GlobalShell>
         <div>content</div>
       </GlobalShell>,
       { wrapper: Wrapper },
     )
-    const menuBtn = getByRole('button', { name: '菜单' })
-    act(() => fireEvent.click(menuBtn))
+    act(() => capturedOpenMobile!())
     expect(capturedMobileOpen).toBe(true)
 
     act(() => {
@@ -180,45 +185,18 @@ describe('GlobalShell 移动端菜单 toggle 行为', () => {
   })
 
   it('onCloseMobile 关闭抽屉', () => {
-    const { getByRole } = render(
+    render(
       <GlobalShell>
         <div>content</div>
       </GlobalShell>,
       { wrapper: Wrapper },
     )
-    const menuBtn = getByRole('button', { name: '菜单' })
-    act(() => fireEvent.click(menuBtn))
+    act(() => capturedOpenMobile!())
     expect(capturedMobileOpen).toBe(true)
 
     expect(capturedCloseMobile, 'Sidebar 应收到 onCloseMobile').not.toBeNull()
     act(() => capturedCloseMobile!())
     expect(capturedMobileOpen, 'onCloseMobile 应关闭').toBe(false)
-  })
-
-  it('ja 环境:菜单按钮 aria-label 翻译为 "メニュー",按翻译后 name 仍能定位', () => {
-    __setMockLocale('ja')
-    const { getByRole } = render(
-      <GlobalShell>
-        <div>content</div>
-      </GlobalShell>,
-      { wrapper: Wrapper },
-    )
-    const menuBtn = getByRole('button', { name: 'メニュー' })
-    expect(menuBtn, 'ja 环境应渲染 "メニュー" 按钮').not.toBeNull()
-    expect(menuBtn.getAttribute('aria-label')).toBe('メニュー')
-  })
-
-  it('ko 环境:菜单按钮 aria-label 翻译为 "메뉴",按翻译后 name 仍能定位', () => {
-    __setMockLocale('ko')
-    const { getByRole } = render(
-      <GlobalShell>
-        <div>content</div>
-      </GlobalShell>,
-      { wrapper: Wrapper },
-    )
-    const menuBtn = getByRole('button', { name: '메뉴' })
-    expect(menuBtn, 'ko 环境应渲染 "메뉴" 按钮').not.toBeNull()
-    expect(menuBtn.getAttribute('aria-label')).toBe('메뉴')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
