@@ -279,10 +279,9 @@ test.describe('Sidebar 折叠态尺寸守门', () => {
     const aside = authenticatedPage.locator('aside').first()
     const box = await aside.boundingBox()
     expect(box).not.toBeNull()
-    expect(
-      box!.width,
-      `折叠态 aside 宽度应为 ${GEOMETRY_PX.sidebarCollapsedWidth}px(几何档)`,
-    ).toBe(GEOMETRY_PX.sidebarCollapsedWidth)
+    expect(box!.width, `折叠态 aside 宽度应为 ${GEOMETRY_PX.sidebarCollapsedWidth}px(几何档)`).toBe(
+      GEOMETRY_PX.sidebarCollapsedWidth,
+    )
   })
 
   test('折叠态导航项背景容器统一为 36×36 正方形', async ({ authenticatedPage }) => {
@@ -398,6 +397,59 @@ test.describe('Sidebar 折叠态尺寸守门', () => {
       `以下导航项未通过 36×36 正方形守门:\n${failures.join('\n')}\n\n` +
         `所有项:\n${data.items.map((i) => `  - ${i.ariaLabel || i.href}: ${i.width}×${i.height}`).join('\n')}`,
     ).toHaveLength(0)
+  })
+
+  test('折叠态全部可见按钮 centerX 极差 ≤0.25px 且等于 aside 中轴', async ({
+    authenticatedPage,
+  }) => {
+    // 2026-12-30 生产事故:折叠态 nav 用非对称 pl-[9px]/pr-2[8px](补一条已不存在的 aside 右边框),
+    // 导航列中心落在 30.5px、头尾在 30px —— 150% 缩放取整后肉眼就是「有的居中、有的偏左」。
+    // 修复后折叠态 nav 统一 px-2,全栏按钮中心都应等于 aside 中轴(60/2 = 30px)。
+    const geom = await authenticatedPage.evaluate(() => {
+      const aside = document.querySelector('aside#main-sidebar') || document.querySelector('aside')
+      if (!aside) return { error: 'no aside' }
+      const ar = aside.getBoundingClientRect()
+      const nav = aside.querySelector('nav')
+      const navStyle = nav ? getComputedStyle(nav) : null
+      const items: Array<{ label: string; center: number }> = []
+      for (const el of Array.from(aside.querySelectorAll('a, button'))) {
+        const r = el.getBoundingClientRect()
+        if (r.width <= 0 || r.height <= 0) continue
+        const label =
+          el.getAttribute('aria-label') || (el.textContent ?? '').trim().slice(0, 24) || el.tagName
+        items.push({ label, center: r.x + r.width / 2 })
+      }
+      return {
+        asideCenter: ar.x + ar.width / 2,
+        navPaddingLeft: navStyle?.paddingLeft ?? null,
+        navPaddingRight: navStyle?.paddingRight ?? null,
+        items,
+      }
+    })
+
+    expect(geom, `应能读取折叠态几何: ${JSON.stringify(geom)}`).not.toHaveProperty('error')
+    const d = geom as Exclude<typeof geom, { error: string }>
+
+    // 折叠态 nav 左右内边距必须对称(同 8px = px-2),杜绝半像素偏移源
+    expect(d.navPaddingLeft, `折叠态 nav padding-left 应为 8px,实际 ${d.navPaddingLeft}`).toBe(
+      '8px',
+    )
+    expect(d.navPaddingRight, `折叠态 nav padding-right 应为 8px,实际 ${d.navPaddingRight}`).toBe(
+      '8px',
+    )
+    expect(
+      d.items.length,
+      `折叠态可见按钮数应 >= 10,实际 ${d.items.length}`,
+    ).toBeGreaterThanOrEqual(10)
+
+    const drift = d.items
+      .filter((i) => Math.abs(i.center - d.asideCenter) > 0.25)
+      .map((i) => `${i.label}: center=${i.center}(aside=${d.asideCenter})`)
+    expect(drift, `以下折叠态按钮中心偏离 aside 中轴 >0.25px:\n${drift.join('\n')}`).toHaveLength(0)
+
+    const centers = d.items.map((i) => i.center)
+    const spread = Math.max(...centers) - Math.min(...centers)
+    expect(spread, `折叠态按钮 centerX 极差应 ≤0.25px,实际 ${spread}px`).toBeLessThanOrEqual(0.25)
   })
 })
 
