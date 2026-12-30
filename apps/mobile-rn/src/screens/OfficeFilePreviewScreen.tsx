@@ -159,7 +159,16 @@ function docxColorLabel(color: string | undefined): string {
   if (color === 'FF0000') return '红字'
   if (color === '2563EB') return '蓝字'
   if (color === '16A34A') return '绿字'
+  if (color === 'F97316') return '橙字'
+  if (color === '7C3AED') return '紫字'
   return '默认字色'
+}
+
+function xlsxSparklineColorLabel(color: string): string {
+  if (color === 'EF4444') return '红'
+  if (color === '16A34A') return '绿'
+  if (color === 'F97316') return '橙'
+  return '蓝'
 }
 
 function docxFontLabel(fontFamily: string | undefined): string {
@@ -293,6 +302,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
   const [xlsxHyperlinkDraft, setXlsxHyperlinkDraft] = useState('')
   const [xlsxSparklineDraft, setXlsxSparklineDraft] = useState('')
+  const [xlsxSparklineColor, setXlsxSparklineColor] = useState('2563EB')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -752,7 +762,7 @@ export function OfficeFilePreviewScreen() {
   const cycleDocxParagraphColor = (paragraphIndex: number): void => {
     if (!docxSeed) return
     const currentColor = docxSeed.paragraphTextStyles[paragraphIndex]?.color ?? null
-    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A']
+    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A', 'F97316', '7C3AED']
     const index = order.indexOf(currentColor)
     const next = order[(index + 1) % order.length] ?? null
     updateDocxParagraphTextStyle(paragraphIndex, { color: next })
@@ -1759,9 +1769,15 @@ export function OfficeFilePreviewScreen() {
     const target = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
     const existing = (sheet.sparklines ?? []).filter((rule) => rule.target !== target)
     applyXlsxSheetFeature({
-      sparklines: [...existing, { range, target, type, color: '2563EB' }],
+      sparklines: [...existing, { range, target, type, color: xlsxSparklineColor }],
     })
     setXlsxSparklineDraft('')
+  }
+
+  const cycleXlsxSparklineColor = (): void => {
+    const order = ['2563EB', 'EF4444', '16A34A', 'F97316']
+    const index = order.indexOf(xlsxSparklineColor)
+    setXlsxSparklineColor(order[(index + 1) % order.length] ?? '2563EB')
   }
 
   const removeXlsxSparkline = (target: string): void => {
@@ -3616,6 +3632,11 @@ export function OfficeFilePreviewScreen() {
                 </Button>
                 <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('winLoss')}>
                   <Text className="text-xs text-primary">盈亏图</Text>
+                </Button>
+                <Button variant="bare" size="auto" onPress={cycleXlsxSparklineColor}>
+                  <Text className="text-xs text-primary">
+                    {`颜色 ${xlsxSparklineColorLabel(xlsxSparklineColor)}`}
+                  </Text>
                 </Button>
               </View>
               {(xlsxSeed.sheets[xlsxSheetIndex]!.sparklines ?? []).map((rule) => (
