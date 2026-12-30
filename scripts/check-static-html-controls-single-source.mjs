@@ -112,6 +112,15 @@ export const STATIC_TS_FRAGMENT_COVERED_BY = {
 
 const STATIC_TS_COVERING_DOCUMENTS = new Set(Object.values(STATIC_TS_FRAGMENT_COVERED_BY))
 
+/** 片段靠覆盖文档注入样式时,片段自身必须真实调用覆盖文档导出的注入入口。 */
+export const STATIC_TS_FRAGMENT_REQUIRED_CALLS = {
+  'apps/extension/entrypoints/content.ts': 'ensureContentStyles',
+}
+
+function callsRequiredToken(body, token) {
+  return new RegExp(`\\b${token}\\s*\\(`).test(body)
+}
+
 export const STATIC_TS_EXEMPTIONS = {
   'apps/api/src/services/gen-app-planner.ts':
     '生成页独立样式(源码注释声明无设计令牌上下文),属于 AI 生成应用内容而非产品壳控件',
@@ -360,7 +369,10 @@ function tally(texts, source) {
   for (const [frag, doc] of Object.entries(STATIC_TS_FRAGMENT_COVERED_BY)) {
     if (texts[frag] == null) continue
     const docText = texts[doc]
-    if (docText == null || !usesInjectedStyle(stripJsComments(docText))) {
+    const requiredCall = STATIC_TS_FRAGMENT_REQUIRED_CALLS[frag]
+    const fragmentCallsInjector =
+      !requiredCall || callsRequiredToken(stripJsComments(texts[frag]), requiredCall)
+    if (docText == null || !usesInjectedStyle(stripJsComments(docText)) || !fragmentCallsInjector) {
       if (!files.S1[frag]) totals.S1 += 1
       files.S1[frag] = (files.S1[frag] || 0) + 1
       hitFiles += files.S1[frag] === 1 ? 1 : 0
@@ -589,6 +601,16 @@ function selfTest() {
         "var b=document.createElement('button'); b.className='rd-close'; '#x .rd-close{cursor:pointer;}#x .rd-close:disabled{cursor:not-allowed;}'",
       )[0]?.id,
       want: 'S5',
+    },
+    {
+      name: '扩展片段调用覆盖文档注入入口 → 通过',
+      got: callsRequiredToken('ensureContentStyles(doc, root)', 'ensureContentStyles'),
+      want: true,
+    },
+    {
+      name: '扩展片段删除覆盖文档注入入口 → 不通过',
+      got: callsRequiredToken('const doc = buildToolbar()', 'ensureContentStyles'),
+      want: false,
     },
     {
       name: '普通服务文件不在包装器清单中不误报 → 通过',
