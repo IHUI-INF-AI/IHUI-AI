@@ -918,7 +918,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 onClick={() => setPreviewOpen(false)}
                 className="absolute inset-0 cursor-default rounded-none"
               />
-              <span className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
+              <span className="pointer-events-none absolute left-4 top-20 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
                 {fileName}
               </span>
               <CloseButton
@@ -927,7 +927,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 size="xl"
                 aria-label={t('closePreview')}
                 onClick={() => setPreviewOpen(false)}
-                className="z-10 bg-black/50 text-white/90 hover:bg-white/15 hover:text-white/90"
+                className="right-4 top-20 z-10 bg-black/50 text-white/90 hover:bg-white/15 hover:text-white/90"
               />
               {previewPages[previewIndex] ? (
                 // eslint-disable-next-line @next/next/no-img-element
