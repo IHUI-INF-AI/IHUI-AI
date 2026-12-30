@@ -294,6 +294,67 @@ describe('store-session-vault 纯逻辑', () => {
     expect(result.detail).toContain('100200585')
   })
 
+  it('快手 SSO 失败但 account_global_token 有效时回退换票，并保留失败响应要清理的 Cookie', async () => {
+    const calls: string[] = []
+    let accountTokenCookie = ''
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://id.kuaishou.com/pc/account/passToken/result?successful=false',
+            'set-cookie': 'userId=; Path=/; Domain=.kuaishou.com; Max-Age=0',
+          },
+        })
+      }
+      if (url === 'https://open.kuaishou.com/account/account_token') {
+        accountTokenCookie = String(
+          (init?.headers as Record<string, string> | undefined)?.Cookie ?? '',
+        )
+        return new Response(
+          JSON.stringify({ result: 1, data: { localTicket: 'fallback-ticket' } }),
+          {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          },
+        )
+      }
+      return new Response(JSON.stringify({ result: 1 }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'set-cookie': 'account_local_token=fresh-local; Path=/; Secure; HttpOnly; SameSite=None',
+        },
+      })
+    }) as typeof fetch
+    const result = await renewStoreSnapshotTokens(
+      kuaishou,
+      {
+        cookies: [
+          {
+            name: 'account_global_token',
+            value: 'global',
+            domain: '.kuaishou.com',
+            path: '/',
+          },
+          { name: 'userId', value: '1001', domain: '.kuaishou.com', path: '/' },
+          { name: 'kuaishou.mp.developer_st', value: 'st', domain: '.kuaishou.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(calls).toHaveLength(3)
+    expect(calls[1]).toBe('https://open.kuaishou.com/account/account_token')
+    expect(accountTokenCookie).toContain('account_global_token=global')
+    expect(accountTokenCookie).toContain('userId=1001')
+    expect(result.ok).toBe(true)
+    expect(result.detail).toContain('sso 未刷新')
+    expect(result.cookies.find((c) => c.name === 'userId')?.value).toBe('1001')
+    expect(result.cookies.find((c) => c.name === 'account_local_token')?.value).toBe('fresh-local')
+  })
+
   it('华为 AGC 探针自动带上团队 ID 与 Cookie 里的 CSRF 校验头', async () => {
     let seen: Record<string, string> = {}
     const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {

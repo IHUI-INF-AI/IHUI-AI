@@ -569,8 +569,11 @@ async function renewKuaishouSnapshot(
       location: res.headers.get('location'),
     }
   }
+  let ssoNote = ''
   try {
-    // 第 1 步：SSO passToken 链（与浏览器隐藏 iframe 相同：passToken 302 → open /rest/infra/sts）
+    // 第 1 步：SSO passToken 链（与浏览器隐藏 iframe 相同：passToken 302 → open /rest/infra/sts）。
+    // 旧快照可能没有 passToken（或已失效），此时不能直接判整条保活失败：只要现有
+    // account_global_token 仍有效，仍可走 account_token → account/sts 换出新的本地账号票据。
     const ssoId = `SSO_${Date.now()}`
     const resultBase = 'https://id.kuaishou.com/pc/account/passToken/result'
     const followUrl = `${resultBase}?successful=true&id=${ssoId}&for=passTokenSuccess`
@@ -594,49 +597,45 @@ async function renewKuaishouSnapshot(
       'https://open.kuaishou.com/console',
       'text/html,application/xhtml+xml,*/*',
     )
-    mergeResponseCookies(ssoRes.headers, 'id.kuaishou.com', '/pass/kuaishou/login/passToken')
+    // 只在确认拿到 passToken 跳转时才合并响应 Cookie；失败跳转（无 passToken 时回到
+    // /pc/account/passToken/result）会带清理 userId 等 Set-Cookie，提前合并会把现有有效账号态弄坏。
     if (!ssoRes.location) {
-      return {
-        ok: false,
-        changed,
-        cookies,
-        detail: `sso passToken 未返回跳转（HTTP ${ssoRes.status}）`,
+      ssoNote = `sso passToken 未返回跳转（HTTP ${ssoRes.status}）`
+    } else {
+      let stsTarget: URL | null = null
+      try {
+        stsTarget = new URL(ssoRes.location, 'https://id.kuaishou.com')
+      } catch {
+        ssoNote = 'sso passToken 跳转地址非法'
+      }
+      if (stsTarget) {
+        if (
+          stsTarget.protocol !== 'https:' ||
+          stsTarget.hostname.toLowerCase() !== 'open.kuaishou.com' ||
+          stsTarget.pathname !== '/rest/infra/sts'
+        ) {
+          ssoNote = `sso passToken 跳转到了非预期地址：${stsTarget.hostname}${stsTarget.pathname}`
+        } else {
+          mergeResponseCookies(ssoRes.headers, 'id.kuaishou.com', '/pass/kuaishou/login/passToken')
+          const stsRes = await request(
+            stsTarget.toString(),
+            'open.kuaishou.com',
+            '/rest/infra/sts',
+            'https://open.kuaishou.com/console',
+            'application/json, text/plain, */*',
+          )
+          if (Number(stsRes.body.result) === 1) {
+            mergeResponseCookies(stsRes.headers, 'open.kuaishou.com', '/rest/infra/sts')
+          } else {
+            ssoNote = `infra sts result=${String(stsRes.body.result ?? stsRes.status)}`
+          }
+        }
       }
     }
-    let stsTarget: URL
-    try {
-      stsTarget = new URL(ssoRes.location, 'https://id.kuaishou.com')
-    } catch {
-      return { ok: false, changed, cookies, detail: 'sso passToken 跳转地址非法' }
-    }
-    if (
-      stsTarget.protocol !== 'https:' ||
-      stsTarget.hostname.toLowerCase() !== 'open.kuaishou.com' ||
-      stsTarget.pathname !== '/rest/infra/sts'
-    ) {
-      return {
-        ok: false,
-        changed,
-        cookies,
-        detail: `sso passToken 跳转到了非预期地址：${stsTarget.hostname}${stsTarget.pathname}`,
-      }
-    }
-    const stsRes = await request(
-      stsTarget.toString(),
-      'open.kuaishou.com',
-      '/rest/infra/sts',
-      'https://open.kuaishou.com/console',
-      'application/json, text/plain, */*',
-    )
-    mergeResponseCookies(stsRes.headers, 'open.kuaishou.com', '/rest/infra/sts')
-    if (Number(stsRes.body.result) !== 1) {
-      return {
-        ok: false,
-        changed,
-        cookies,
-        detail: `infra sts result=${String(stsRes.body.result ?? stsRes.status)}`,
-      }
-    }
+  } catch (error) {
+    ssoNote = `sso passToken 失败：${(error as Error).message.slice(0, 100)}`
+  }
+  try {
     // 第 2 步：账号全局态换一次性 localTicket
     const accountToken = await request(
       'https://open.kuaishou.com/account/account_token',
@@ -656,7 +655,7 @@ async function renewKuaishouSnapshot(
         changed,
         cookies,
         detail:
-          `account_token result=${String(accountToken.body.result ?? accountToken.status)} ${reason}`.trim(),
+          `${ssoNote ? `${ssoNote}；` : ''}account_token result=${String(accountToken.body.result ?? accountToken.status)} ${reason}`.trim(),
       }
     }
     // 第 3 步：localTicket 换新 accountToken
@@ -674,7 +673,9 @@ async function renewKuaishouSnapshot(
       changed,
       cookies,
       detail: ok
-        ? 'sso/account_token/sts ok'
+        ? ssoNote
+          ? `account_token/sts ok（sso 未刷新：${ssoNote}）`
+          : 'sso/account_token/sts ok'
         : `account sts result=${String(accountSts.body.result ?? accountSts.status)} ${String(accountSts.body.error_msg ?? accountSts.body.msg ?? '')}`.trim(),
     }
   } catch (error) {
@@ -682,7 +683,7 @@ async function renewKuaishouSnapshot(
       ok: false,
       changed,
       cookies,
-      detail: `快手续期失败：${(error as Error).message.slice(0, 120)}`,
+      detail: `${ssoNote ? `${ssoNote}；` : ''}快手续期失败：${(error as Error).message.slice(0, 120)}`,
     }
   }
 }
