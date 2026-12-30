@@ -422,14 +422,24 @@ async function fetchGitHubApiFallback(
 // 20s 默认超时会在响应体消费阶段被打断;RSS 单独给 45s。
 const RSS_FETCH_TIMEOUT_MS = 45_000
 
-async function fetchRssXmlOnce(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
+// 两类 UA 各有适用面(2026-12-30 实测):
+// - 脚本 UA:大部分官方博客/站点正常,Facebook(Research)/Microsoft 官方博客只认它;
+// - 浏览器 UA:leiphone 等国内媒体对脚本 UA 限速/403,换浏览器 UA 快 3 倍且稳定 200。
+// 故先脚本 UA,遇 4xx 拒绝或解析失败再换浏览器 UA 重试,不把任一侧钉死。
+const RSS_BOT_UA = 'IHUI-AI-Feed/1.0 (+https://aizhs.top)'
+const RSS_BLOCKED_STATUS = new Set(['400', '401', '403', '406', '429'])
+
+async function fetchRssXmlOnce(
+  url: string,
+  sourceCode: string,
+  userAgent: string,
+): Promise<FetchedFeedItem[]> {
   const res = await fetchWithTimeout(
     url,
     {
       headers: {
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
-        // 浏览器 UA:不少媒体源对脚本 UA 直接 403 / 限速(实测 leiphone 对脚本 UA 慢 3 倍且 403)
-        'User-Agent': UA,
+        'User-Agent': userAgent,
       },
     },
     RSS_FETCH_TIMEOUT_MS,
@@ -457,30 +467,38 @@ async function fetchRssXmlOnce(url: string, sourceCode: string): Promise<Fetched
 
 async function fetchRssXml(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
   let lastErr: unknown
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      return await fetchRssXmlOnce(url, sourceCode)
-    } catch (primaryErr) {
-      lastErr = primaryErr
-      const msg = errorMessage(primaryErr)
-      // 上游偶发截断导致 XML 解析失败(如 "Unclosed root tag")⇒ 重抓一次;
-      // HTTP 状态/超时类错误已由 fetchWithTimeout 内部退避重试,不再叠加。
-      const parseLike = !/返回 \d+|未完成|超时|fetch failed|aborted|timeout/i.test(msg)
-      if (attempt < 2 && parseLike) {
-        await sleep(500)
-        continue
+  const agents = [RSS_BOT_UA, UA]
+  for (let ai = 0; ai < agents.length; ai++) {
+    const userAgent = agents[ai]!
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        return await fetchRssXmlOnce(url, sourceCode, userAgent)
+      } catch (e) {
+        lastErr = e
+        const msg = errorMessage(e)
+        const status = msg.match(/返回 (\d+)/)?.[1]
+        // 4xx 拒绝类(UA 被拦)⇒ 换另一类 UA;截断导致的 XML 解析失败 ⇒ 同 UA 重抓一次。
+        if (status !== undefined) {
+          if (RSS_BLOCKED_STATUS.has(status)) break
+          break
+        }
+        const parseLike = !/未完成|超时|fetch failed|aborted|timeout/i.test(msg)
+        if (parseLike && attempt < 2) {
+          await sleep(500)
+          continue
+        }
+        break
       }
-      // GitHub 源兜底:atom 抓取失败时降级到官方 API(仅 github.com 源触发,其余返回 null)
-      const fallback = await fetchGitHubApiFallback(url, sourceCode).catch((fbErr) => {
-        throw new Error(
-          `RSS XML ${url} 失败(${msg});` +
-            `GitHub API 兜底亦失败(${(fbErr as Error).message})`,
-        )
-      })
-      if (fallback) return fallback
-      throw primaryErr
     }
   }
+  // GitHub 源兜底:atom 抓取失败时降级到官方 API(仅 github.com 源触发,其余返回 null)
+  const finalMsg = errorMessage(lastErr)
+  const fallback = await fetchGitHubApiFallback(url, sourceCode).catch((fbErr) => {
+    throw new Error(
+      `RSS XML ${url} 失败(${finalMsg});` + `GitHub API 兜底亦失败(${(fbErr as Error).message})`,
+    )
+  })
+  if (fallback) return fallback
   throw lastErr
 }
 
@@ -658,8 +676,10 @@ async function fetchZhihuHot(sourceCode: string): Promise<FetchedFeedItem[]> {
     .map((row, idx) => {
       const target = row.target ?? {}
       const rawUrl = target.url ? String(target.url) : ''
-      // API 域名链接转成站内可点地址(question/answer 两类都按 questions 前缀给)
-      const webUrl = rawUrl.replace(/^https?:\/\/api\.zhihu\.com\//, 'https://www.zhihu.com/')
+      // API 域名链接转成站内可点地址(zhihu.com/question/{id},注意是单数 question)
+      const webUrl = rawUrl
+        .replace(/^https?:\/\/api\.zhihu\.com\/questions\//, 'https://www.zhihu.com/question/')
+        .replace(/^https?:\/\/api\.zhihu\.com\//, 'https://www.zhihu.com/')
       const qid = rawUrl.match(/\/questions\/(\d+)/)?.[1]
       return {
         sourceCode,
