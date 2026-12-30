@@ -47,7 +47,7 @@ import {
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
 } from '@/lib/wallet-pay-uri'
-import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
+import { usdtAddressExplorerUrl, usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
 import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
 import {
@@ -829,6 +829,14 @@ export default function FiatAccountView() {
                       复制
                     </Button>
                   </div>
+                  <a
+                    className="inline-block text-label text-primary underline-offset-2 hover:underline"
+                    href={usdtAddressExplorerUrl(usdtOrder.network, usdtOrder.address)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    在区块浏览器核验收款地址 ↗
+                  </a>
                 </div>
                 <div className="space-y-1">
                   <div className="text-label text-muted-foreground">

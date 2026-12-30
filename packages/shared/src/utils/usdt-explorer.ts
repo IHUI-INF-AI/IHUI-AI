@@ -18,4 +18,17 @@ export function usdtTxExplorerUrl(network: string, txHash: string): string {
   }
   return `https://etherscan.io/tx/${txHash}`
 }
+
+/** 平台收款地址 → 区块浏览器地址页链接（付款面板核验用，单一真相源）。 */
+export function usdtAddressExplorerUrl(network: string, address: string): string {
+  if (network === 'TRC20') return `https://tronscan.org/#/address/${address}`
+  if (network === 'POLYGON_USDC') return `https://polygonscan.com/address/${address}`
+  if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') {
+    return `https://www.oklink.com/x-layer/address/${address}`
+  }
+  if (network === 'BSC_USDT' || network === 'BSC_USDC') {
+    return `https://bscscan.com/address/${address}`
+  }
+  return `https://etherscan.io/address/${address}`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

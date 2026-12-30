@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { buildUsdtOrdersCsv, type UsdtOrderCsvInput } from '../usdt-orders-csv'
-import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
+import { usdtAddressExplorerUrl, usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 
 const confirmed: UsdtOrderCsvInput = {
   orderId: 'USDT20261230A1',
@@ -69,6 +69,21 @@ describe('USDT 充值记录 CSV 导出', () => {
     expect(usdtTxExplorerUrl('BSC_USDT', 'b1')).toBe('https://bscscan.com/tx/b1')
     expect(usdtTxExplorerUrl('BSC_USDC', 'b2')).toBe('https://bscscan.com/tx/b2')
     expect(usdtTxExplorerUrl('ERC20_USDC', 'e2')).toBe('https://etherscan.io/tx/e2')
+  })
+
+  it('收款地址浏览器链接按网络分流', () => {
+    expect(usdtAddressExplorerUrl('TRC20', 'Taddr')).toBe('https://tronscan.org/#/address/Taddr')
+    expect(usdtAddressExplorerUrl('ERC20', '0xeth')).toBe('https://etherscan.io/address/0xeth')
+    expect(usdtAddressExplorerUrl('ERC20_USDC', '0xusdc')).toBe(
+      'https://etherscan.io/address/0xusdc',
+    )
+    expect(usdtAddressExplorerUrl('POLYGON_USDC', '0xpoly')).toBe(
+      'https://polygonscan.com/address/0xpoly',
+    )
+    expect(usdtAddressExplorerUrl('XLAYER_USDT', '0xxl')).toBe(
+      'https://www.oklink.com/x-layer/address/0xxl',
+    )
+    expect(usdtAddressExplorerUrl('BSC_USDC', '0xbsc')).toBe('https://bscscan.com/address/0xbsc')
   })
 
   it('USDC 订单行标注 USDC 币种并走对应浏览器链接', () => {
