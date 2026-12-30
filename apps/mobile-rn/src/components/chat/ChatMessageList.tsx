@@ -113,12 +113,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
     paddingLeft: rnSpacing.sm,
   },
-  msgActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: rnSpacing['xs-loose'],
-    paddingHorizontal: rnSpacing.xs,
-  },
   // AI 生成内容显式标识:与操作行同档小字,距气泡 4px,不参与操作按钮热区
   aiGeneratedLabel: {
     marginTop: rnSpacing.xs,
@@ -398,7 +392,6 @@ export function ChatMessageItem({
       <Button
         variant="icon-muted"
         size="icon-xs"
-        style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'pinned')}
         accessibilityLabel={item.pinnedAt ? t('chat.unpin') : t('chat.pin')}
@@ -412,7 +405,6 @@ export function ChatMessageItem({
       <Button
         variant="icon-muted"
         size="icon-xs"
-        style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'bookmarked')}
         accessibilityLabel={item.bookmarkedAt ? t('chat.unbookmark') : t('chat.bookmark')}
@@ -688,7 +680,6 @@ export function ChatMessageItem({
             <Button
               variant="icon-muted"
               size="icon-xs"
-              style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
                 copyText(item.content)
@@ -706,7 +697,6 @@ export function ChatMessageItem({
                 variant="icon-muted"
                 size="icon-xs"
                 iconSize={ICON_SIZES.sm}
-                style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => {
                   void share({
@@ -723,7 +713,6 @@ export function ChatMessageItem({
               <Button
                 variant="icon-muted"
                 size="icon-xs"
-                style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'like')}
                 accessibilityLabel={t('chat.msg.agree')}
@@ -735,7 +724,6 @@ export function ChatMessageItem({
               <Button
                 variant="icon-muted"
                 size="icon-xs"
-                style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'dislike')}
                 accessibilityLabel={t('chat.msg.disagree')}

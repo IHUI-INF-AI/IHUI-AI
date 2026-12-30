@@ -57,7 +57,6 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     publishBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },

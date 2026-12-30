@@ -374,7 +374,7 @@ function LinkText({
     <Button
       variant="ghost"
       size="auto"
-      style={[styles.linkRow, { paddingHorizontal: 0 }]}
+      style={styles.linkRow}
       onPress={() => {
         void openExternal(url)
       }}
