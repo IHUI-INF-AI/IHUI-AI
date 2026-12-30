@@ -40,6 +40,11 @@ interface SidebarHeaderProps {
    * 由 Sidebar 传入 mobileOpen，抽屉打开即关闭该 Tooltip（空内容走单源 Tooltip 的不挂载分支）。
    */
   suppressToggleTooltip?: boolean
+  /**
+   * 侧栏被拖到 120–135px 的紧凑宽度：保留品牌 logo 原宽 80px，只把收回按钮
+   * 收成 24px 宽的窄槽，让按钮留在右侧 8px 内边距内且不再把 logo 挤小/挤靠边。
+   */
+  narrow?: boolean
 }
 
 /**
@@ -107,6 +112,7 @@ export function SidebarHeader({
   onCloseMobile,
   canToggle = true,
   suppressToggleTooltip = false,
+  narrow = false,
 }: SidebarHeaderProps) {
   const t = useTranslations('nav')
   const tc = useTranslations('common')
@@ -291,10 +297,12 @@ export function SidebarHeader({
         // pt-2 pb-0 + items-center:content-box = 44-8-0 = 36px(从 y=8 到 y=44),
         // 折叠按钮(36px)填满 content-box,logo(26px)在 content-box 内居中,
         // 两者中心都在 y=26,与 GlobalTopBar 按钮中心(pt-2+h-9/2=26)垂直对齐(2026-07-30 用户反馈)。
-        // gap-1(4px)下 logo(最大 80) + gap(4) + 按钮(36) = 120px;
-        // 2026-12-31 收窄到 140(可拖到 120):右侧保持 px-2(8px),logo 容器可随剩余宽度等比收缩,
-        // 120 宽时 logo 缩到 64px,收回按钮留在侧栏内、不再贴边/溢出右边线。
+        // gap-1(4px)下 logo(固定 80) + gap(4) + 按钮(36) = 120px,需要侧栏 ≥136px。
+        // 2026-12-31 收窄到 140(可拖到 120):窄于 136px 时不缩 logo(李总明确否决缩小/左偏方案),
+        // 改用 gap-0 + 24px 按钮窄槽:120 宽下 8 + 80 + 0 + 24 + 8 = 120,logo 与 140 宽时逐像素同位,
+        // 按钮右缘留在 112px、右侧仍有 8px 内边距。
         'flex h-[44px] shrink-0 items-center justify-between gap-1 px-2 pt-2 pb-0 mx-0 transition-[padding] duration-200',
+        narrow && 'gap-0',
         // 桌面端按下即可拖拽窗口,显示 move 光标提示;非桌面端不加(避免误导)。
         isDesktop && 'cursor-move',
       )}
@@ -323,7 +331,7 @@ export function SidebarHeader({
             navigate('/')
           }
         }}
-        className="flex min-w-0 max-w-[80px] flex-1 cursor-pointer [&_img]:pointer-events-none"
+        className="flex w-[80px] shrink-0 cursor-pointer [&_img]:pointer-events-none"
       >
         <ThemeLogo
           clickable
@@ -331,7 +339,7 @@ export function SidebarHeader({
           height={26}
           // 2026-10-18 美化:75 → 80。原 25% 的透明度落差在纯白 logo 上会造成"闪一下"的
           // 观感(尤其深色模式白图),80% 保留可感知的可点提示,又不把品牌图压灰。
-          className="h-auto max-h-[26px] w-auto max-w-full min-w-0 transition-opacity hover:opacity-80"
+          className="h-[26px] w-auto max-w-[80px] flex-shrink-0 transition-opacity hover:opacity-80"
         />
       </span>
       {/* 2026-12-27 折叠兜底:展开态专属的收起按钮整块打 data-sidebar-expanded-only,
@@ -353,9 +361,11 @@ export function SidebarHeader({
             // - 图标从 h-3.5 w-3.5 (14px) 加大到 h-5 w-5 (20px),更显眼易点击
             // - 追加 [&>svg]:!h-5 [&>svg]:!w-5 覆盖 TOPBAR_BTN_BASE 末尾的 [&>svg]:!h-3.5 [&>svg]:!w-3.5
             //   (tailwind-merge 同 specificity 后定义胜出,确保 20px 生效)
+            // 2026-12-31 窄宽例外:120–135px 时只收窄横向槽位到 24px(w-6,受鼠标点击/键盘可达),
+            // 图标仍 20px,保证 80px logo 原样不被挤小;≥136px 仍为 36×36。
             // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,
             // 按钮恒 flex(旧规则曾在 640-1023px 把按钮藏成空白)
-            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
+            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle', narrow && 'w-6')}
             aria-label={t('collapse')}
             data-sidebar-toggle=""
           >

@@ -422,20 +422,26 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('const cleared = e.key === null || e.newValue === null')
   })
 
-  it('㉓ 展开态头部在 120px 最小宽下不溢出：logo 可等比收缩，收回按钮保持 px-2 内边距留在侧栏内', () => {
-    // 2026-12-31 李总实测:拖到 120px 后 80+4+36 超过头部内容宽 104px，收回按钮右缘溢出侧栏 8px 贴到边线上。
-    // 修法:logo 容器改为可收缩的 flex-1(min-w-0/max-w-[80px])，logo 图片按剩余宽度等比缩小 (max-w-full/h-auto)，
-    // 头部继续用 justify-between + px-2，按钮右侧保留 8px，120 宽时按钮右缘 112px、不再越界。
+  it('㉓ 展开态头部在 120px 最小宽下不缩 logo：120–135px 改用 24px 收回按钮窄槽，logo 恒 80px 原位', () => {
+    // 2026-12-31 李总两轮实测:① 旧 80+4+36 超过 104px 内容宽，按钮右缘溢出 8px 贴边;
+    // ② 上一版把 logo 缩到 64px 换按钮内收，被李总否决「把我的 logo 顶左边去了，这样不行」。
+    // 最终方案:logo 固定 80px 不缩不左移(与 140px 时逐像素同位);侧栏 <136px 时头部 gap-0、
+    // 收回按钮收成 24px 宽窄槽，120px 下 8+80+0+24+8=120，按钮右缘 112px、右侧 8px 内边距。
     expect(HEADER).toContain(
       "'flex h-[44px] shrink-0 items-center justify-between gap-1 px-2 pt-2 pb-0 mx-0 transition-[padding] duration-200'",
     )
+    expect(HEADER).toContain("narrow && 'gap-0'")
     expect(HEADER).toContain(
-      'className="flex min-w-0 max-w-[80px] flex-1 cursor-pointer [&_img]:pointer-events-none"',
+      'className="flex w-[80px] shrink-0 cursor-pointer [&_img]:pointer-events-none"',
     )
     expect(HEADER).toContain(
-      'className="h-auto max-h-[26px] w-auto max-w-full min-w-0 transition-opacity hover:opacity-80"',
+      'className="h-[26px] w-auto max-w-[80px] flex-shrink-0 transition-opacity hover:opacity-80"',
     )
-    expect(HEADER).not.toContain('max-w-[80px] flex-shrink-0 transition-opacity')
+    expect(HEADER).not.toContain('max-w-full min-w-0')
+    expect(HEADER).toContain("narrow && 'w-6'")
+    expect(SIDEBAR).toContain(
+      'narrow={!effectiveCollapsed && sidebarWidth < SIDEBAR_MAX_WIDTH - 4}',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

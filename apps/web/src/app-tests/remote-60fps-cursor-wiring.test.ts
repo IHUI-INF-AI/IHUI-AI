@@ -20,6 +20,7 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
   it('光标模式按被控端有无系统鼠标决定，不再按控制端是否触屏切光标', () => {
     const signaling = read('apps/web/app/(main)/remote/use-remote-p2p-signaling.ts')
     expect(signaling).toContain('clientCursor: virtualCursorRef.current')
+    expect(signaling).toContain("cursorMode: virtualCursorRef.current ? 'virtual' : 'system'")
     expect(signaling).not.toContain('isCoarsePointerDevice')
     expect(signaling).toContain('rebuild: true')
     const page = read('apps/web/app/(main)/remote/page.tsx')

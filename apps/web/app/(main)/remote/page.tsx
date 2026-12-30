@@ -1586,7 +1586,9 @@ export default function RemotePage() {
             : null
         }
         floating={{
-          visible: immersive && isPhoneUi,
+          // 连接码/扫码远控（移动端 App 固定全屏 WebView 的入口）在连接中、失败、手动断开后
+          // 也必须保留右侧小菜单，否则原生悬浮返回键撤掉后用户没有可见的「退出远控」出口。
+          visible: isPhoneUi && (immersive || Boolean(pairCode) || phase === 'connecting'),
           panelOpen,
           onPanelOpenChange: setPanelOpen,
           phase,

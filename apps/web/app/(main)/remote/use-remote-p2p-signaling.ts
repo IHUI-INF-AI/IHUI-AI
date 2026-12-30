@@ -346,6 +346,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         // 光标模式只看被控端能力：被控电脑有真实系统鼠标时必须由被控端叠真实光标，
         // 只有被控端没有系统光标（非电脑设备）时，控制端才接管虚拟光标。
         clientCursor: virtualCursorRef.current,
+        cursorMode: virtualCursorRef.current ? 'virtual' : 'system',
         // 只有当前确实处于 P2P 直连时，被控端才放开高码率档；中继端/回退态始终按安全档。
         direct: linkRef.current === 'p2p',
         // 声明支持按需关键帧请求：被控端才对 AVCC 启用帧内刷新（去掉每秒大 IDR 尖峰）；

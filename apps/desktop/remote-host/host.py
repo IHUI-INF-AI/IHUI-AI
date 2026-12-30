@@ -5643,7 +5643,12 @@ async def run(
                 active_input_monitor["index"] = req_monitor
                 # 光标模式由被控端能力决定：本机有真实系统鼠标时必须由被控端叠真实光标，
                 # 控制端只能在没有系统光标的设备（未来非电脑被控端）上声明虚拟光标。
-                want_client_cursor = bool(event.get("clientCursor")) and not _host_has_system_cursor()
+                # 仅新版控制端（带 cursorMode）才允许压掉本机真实光标；旧缓存页面仍按旧协议自画本地箭头，
+                # 避免滚动发布窗口期出现「真实鼠标 + 本地假箭头」双光标。
+                viewer_knows_host_cursor = str(event.get("cursorMode") or "") in ("system", "virtual")
+                want_client_cursor = bool(event.get("clientCursor")) and not (
+                    _host_has_system_cursor() and viewer_knows_host_cursor
+                )
                 # 新 AVCC 控制端明确声明能按需请求关键帧，才允许关掉每秒周期 IDR；
                 # 老页面不声明必须继续周期性发 IDR，否则重配/丢帧后的解码器永远等不到关键帧。
                 want_keyframe_req = bool(event.get("keyframeReq")) and not want_fmp4
