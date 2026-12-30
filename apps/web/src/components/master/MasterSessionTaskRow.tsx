@@ -106,10 +106,11 @@ export function MasterSessionTaskRow({
         {controllable && pausable && (
           <Button
             variant="outline"
+            size="xs"
             type="button"
             disabled={busy !== null}
             onClick={() => onControl(run.id, 'pause')}
-            className="inline-flex items-center gap-0.5 rounded border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+            className="inline-flex items-center rounded border border-line-container text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
           >
             <Pause className="h-2.5 w-2.5" aria-hidden />
             {t('pause')}
@@ -118,10 +119,11 @@ export function MasterSessionTaskRow({
         {resumable && (
           <Button
             variant="outline"
+            size="xs"
             type="button"
             disabled={busy !== null}
             onClick={() => onControl(run.id, 'resume')}
-            className="inline-flex items-center gap-0.5 rounded bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
+            className="inline-flex items-center rounded bg-master-green-soft text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
           >
             <Play className="h-2.5 w-2.5" aria-hidden />
             {t('resume')}
@@ -130,6 +132,7 @@ export function MasterSessionTaskRow({
         {controllable && (
           <Button
             variant="outline"
+            size="xs"
             type="button"
             disabled={busy !== null}
             aria-expanded={talkOpen}
@@ -137,7 +140,7 @@ export function MasterSessionTaskRow({
               setTalkOpen((open) => !open)
               setTalkText('')
             }}
-            className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+            className="inline-flex items-center rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talk')}
           </Button>
@@ -145,6 +148,7 @@ export function MasterSessionTaskRow({
         {stoppable && (
           <Button
             variant="outline"
+            size="xs"
             type="button"
             disabled={busy !== null}
             onClick={() => {
@@ -156,7 +160,7 @@ export function MasterSessionTaskRow({
               onControl(run.id, 'stop')
             }}
             className={cn(
-              'inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none transition-colors disabled:opacity-40',
+              'inline-flex items-center rounded-md border border-line-container text-size-badge leading-none transition-colors disabled:opacity-40',
               stopArmed
                 ? 'bg-master-red-soft text-master-red'
                 : 'text-master-ink-subtle hover:bg-master-red-soft hover:text-master-red',
@@ -167,10 +171,11 @@ export function MasterSessionTaskRow({
         )}
         <Button
           variant="outline"
+          size="xs"
           type="button"
           onClick={() => onToggleLogs(run.id)}
           aria-expanded={logsOpen}
-          className="inline-flex items-center gap-0.5 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+          className="inline-flex items-center rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
         >
           <FileText className="h-2.5 w-2.5" aria-hidden />
           {t('logs')}

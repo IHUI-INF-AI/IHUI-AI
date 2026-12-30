@@ -110,7 +110,7 @@ export function RemoteAssistCodeCard({ show, tr }: RemoteAssistCodeCardProps) {
               variant="outline"
               size="xs"
               onClick={() => void copy()}
-              className="gap-0 border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
+              className="border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
             >
               {copied ? tr('assistCodeCopied') : tr('assistCodeCopy')}
             </Button>

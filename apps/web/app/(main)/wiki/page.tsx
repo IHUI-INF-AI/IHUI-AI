@@ -63,7 +63,7 @@ function TreeItem({
       <Button
         type="button"
         onClick={() => onSelect(node.id)}
-        className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
+        className={`font-[weight:inherit] w-full truncate rounded-md text-left text-body ${
           activeId === node.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
         }`}
         style={{ paddingLeft: 8 + depth * 14 }}
@@ -451,7 +451,7 @@ export default function WikiPage() {
                   <Button
                     type="button"
                     onClick={() => setActiveSpaceId(space.id)}
-                    className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
+                    className={`font-[weight:inherit] w-full truncate rounded-md text-left text-body ${
                       activeSpaceId === space.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                     }`}
                   >

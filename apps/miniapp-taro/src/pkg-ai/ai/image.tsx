@@ -234,9 +234,9 @@ export default function ImagePage() {
             {sizes.map((s) => (
               <SharedButton
                 variant="ghost"
-
+                size="sm"
                 key={s.value}
-                className={`py-[12rpx] px-[24rpx] rounded-md text-badge ${
+                className={`rounded-md text-badge ${
                   size === s.value
                     ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
                     : 'bg-secondary text-muted-foreground'
