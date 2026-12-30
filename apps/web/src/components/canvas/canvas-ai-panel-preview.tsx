@@ -14,9 +14,9 @@ const LINE_WIDTHS = ['w-[76%]', 'w-[58%]', 'w-[68%]'] as const
 
 function ChatPreview() {
   return (
-    <div className="flex h-full flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex items-start gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+    <div className="flex h-full min-h-0 flex-col gap-1.5 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-start gap-2">
+        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
           <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
@@ -24,12 +24,12 @@ function ChatPreview() {
           <span className="h-1.5 w-[58%] rounded-xs bg-muted-foreground/15" />
         </div>
       </div>
-      <div className="ml-auto flex w-[66%] flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-2">
+      <div className="ml-auto flex w-[64%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
         <span className="h-1.5 w-full rounded-xs bg-muted-foreground/25" />
         <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/15" />
       </div>
-      <div className="flex items-start gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+      <div className="flex shrink-0 items-start gap-2">
+        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
           <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
@@ -37,7 +37,10 @@ function ChatPreview() {
           <span className="h-1.5 w-[46%] rounded-xs bg-muted-foreground/15" />
         </div>
       </div>
-      <div className="mt-auto flex items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
+      <div className="ml-auto flex w-[46%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
+        <span className="h-1.5 w-full rounded-xs bg-muted-foreground/20" />
+      </div>
+      <div className="mt-auto flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
         <span className="h-2 flex-1 rounded-lg bg-muted-foreground/15" />
         <span className="h-4 w-4 shrink-0 rounded-xs bg-muted-foreground/25" />
       </div>
@@ -47,54 +50,77 @@ function ChatPreview() {
 
 function GoalPreview() {
   return (
-    <div className="flex h-full items-center justify-center gap-4 rounded-lg bg-card p-3">
-      <svg
-        viewBox="0 0 120 120"
-        className="h-full max-h-[108px] w-auto shrink-0"
-        aria-hidden="true"
-      >
-        <circle
-          cx="60"
-          cy="60"
-          r="44"
-          fill="currentColor"
-          fillOpacity="0.12"
-          className="text-muted-foreground/50"
-        />
-        <circle
-          cx="60"
-          cy="60"
-          r="29"
-          fill="currentColor"
-          fillOpacity="0.25"
-          className="text-muted-foreground/50"
-        />
-        <circle
-          cx="60"
-          cy="60"
-          r="15"
-          fill="currentColor"
-          fillOpacity="0.5"
-          className="text-muted-foreground/50"
-        />
-        <circle cx="60" cy="60" r="5" fill="currentColor" className="text-card" />
-        <path
-          d="M60 60 L89 31"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeDasharray="3 4"
-          strokeLinecap="round"
-          className="text-muted-foreground/45"
-        />
-        <circle cx="90" cy="30" r="4" fill="currentColor" className="text-muted-foreground/55" />
-      </svg>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="h-1.5 w-20 rounded-xs bg-muted-foreground/25" />
-        <span className="h-1.5 w-full rounded-xs bg-muted-foreground/15" />
-        <span className="h-1.5 w-4/5 rounded-xs bg-muted-foreground/15" />
-        <div className="flex gap-1.5 pt-1">
-          <span className="h-4 w-10 rounded-md border border-line-divider bg-card" />
-          <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-3">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
+        <span className="h-1.5 w-16 rounded-xs bg-muted-foreground/25" />
+        <span className="ml-auto h-1.5 w-8 rounded-xs bg-muted-foreground/15" />
+      </div>
+      <div className="flex min-h-0 flex-1 items-center gap-3">
+        <div className="flex h-full max-h-[104px] min-h-[72px] w-[88px] shrink-0 items-center justify-center">
+          <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
+            <circle
+              cx="60"
+              cy="60"
+              r="45"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="6"
+              className="text-muted-foreground/15"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="45"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="6"
+              strokeDasharray="196 87"
+              strokeLinecap="round"
+              transform="rotate(-90 60 60)"
+              className="text-muted-foreground/40"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="31"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeDasharray="2 5"
+              className="text-muted-foreground/25"
+            />
+            <circle cx="60" cy="60" r="7" fill="currentColor" className="text-muted-foreground/30" />
+            <circle cx="60" cy="60" r="3" fill="currentColor" className="text-card" />
+            <path
+              d="M60 60 L88 32"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeDasharray="3 4"
+              strokeLinecap="round"
+              className="text-muted-foreground/40"
+            />
+            <circle
+              cx="88"
+              cy="32"
+              r="4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-muted-foreground/45"
+            />
+          </svg>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <span className="h-1.5 w-24 rounded-xs bg-muted-foreground/25" />
+          <span className="h-1.5 w-full rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-5/6 rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-3/5 rounded-xs bg-muted-foreground/15" />
+          <div className="mt-auto flex items-center gap-1.5 pt-1">
+            <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
+            <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
+            <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
+          </div>
         </div>
       </div>
     </div>
@@ -103,10 +129,17 @@ function GoalPreview() {
 
 function StepsPreview() {
   return (
-    <div className="flex h-full flex-col justify-center gap-2.5 rounded-lg bg-card p-2.5">
-      <div className="flex flex-col gap-2 rounded-md border border-line-divider bg-card p-2.5">
-        {LINE_WIDTHS.map((width, index) => (
-          <div key={width} className="flex items-center gap-2">
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
+        <span className="h-1.5 w-16 rounded-xs bg-muted-foreground/25" />
+        <span className="h-3.5 w-9 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card px-2.5">
+        {[0, 1, 2, 3].map((index) => (
+          <div
+            key={index}
+            className="flex min-h-0 flex-1 items-center gap-2 border-b border-line-divider/80 last:border-b-0"
+          >
             <span
               className={cn(
                 'flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border',
@@ -115,23 +148,34 @@ function StepsPreview() {
                   : 'border-line-divider bg-card',
               )}
             >
-              {index < 2 ? <span className="h-1 w-1 rounded-full bg-muted-foreground/45" /> : null}
+              {index < 2 ? (
+                <span className="h-1 w-1 rounded-full bg-muted-foreground/45" />
+              ) : index === 2 ? (
+                <span className="h-px w-1.5 rounded-xs bg-muted-foreground/35" />
+              ) : null}
             </span>
             <span
               className={cn(
                 'h-1.5 rounded-xs',
                 index < 2 ? 'bg-muted-foreground/20' : 'bg-muted-foreground/15',
-                width,
+                index === 0
+                  ? 'w-[80%]'
+                  : index === 1
+                    ? 'w-[62%]'
+                    : index === 2
+                      ? 'w-[74%]'
+                      : 'w-[48%]',
               )}
             />
+            <span className="ml-auto h-3 w-6 shrink-0 rounded-xs bg-muted-soft" />
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2 px-0.5">
+      <div className="flex shrink-0 items-center gap-2 px-0.5">
         <span className="h-1.5 flex-1 overflow-hidden rounded-xs bg-muted-foreground/15">
-          <span className="block h-full w-[64%] rounded-xs bg-muted-foreground/30" />
+          <span className="block h-full w-[56%] rounded-xs bg-muted-foreground/30" />
         </span>
-        <span className="h-1.5 w-7 rounded-xs bg-muted-foreground/15" />
+        <span className="h-1.5 w-7 rounded-xs bg-muted-foreground/20" />
       </div>
     </div>
   )
@@ -139,19 +183,33 @@ function StepsPreview() {
 
 function DocsPreview() {
   return (
-    <div className="flex h-full flex-col justify-center gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-2.5">
-        <div className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded-md border border-line-divider bg-card" />
-          <span className="h-1.5 w-16 rounded-xs bg-muted-foreground/25" />
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card p-2.5">
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+            <span className="h-2 w-1.5 rounded-xs border border-muted-foreground/25" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="h-1.5 w-24 rounded-xs bg-muted-foreground/25" />
+            <span className="h-1 w-12 rounded-xs bg-muted-foreground/15" />
+          </div>
+          <span className="h-3 w-8 shrink-0 rounded-md bg-muted-soft" />
         </div>
-        <span className="h-1.5 w-full rounded-xs bg-muted-foreground/15" />
-        <span className="h-1.5 w-4/5 rounded-xs bg-muted-foreground/15" />
+        <div className="mt-3 flex flex-col gap-1.5">
+          <span className="h-1.5 w-full rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-[92%] rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-[86%] rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-[64%] rounded-xs bg-muted-foreground/15" />
+        </div>
+        <div className="mt-auto flex flex-col gap-1.5 border-t border-line-divider/80 pt-2">
+          <span className="h-1.5 w-[74%] rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-[54%] rounded-xs bg-muted-foreground/15" />
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
+      <div className="flex shrink-0 items-center gap-1.5">
         <span className="h-4 w-10 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-7 rounded-md border border-line-divider bg-card" />
       </div>
     </div>
   )
@@ -159,17 +217,34 @@ function DocsPreview() {
 
 function GraphPreview() {
   return (
-    <div className="flex h-full items-center justify-center rounded-lg bg-card p-2">
+    <div className="flex h-full min-h-0 items-center justify-center rounded-lg bg-card p-2">
       <svg viewBox="0 0 220 130" className="h-full w-full" aria-hidden="true">
-        <g stroke="currentColor" className="text-muted-foreground/30" strokeWidth="1.5" fill="none">
+        <g
+          stroke="currentColor"
+          className="text-muted-foreground/25"
+          strokeWidth="1.25"
+          fill="none"
+        >
           <path d="M56 65 L104 36 L154 56 L172 96 M104 36 L88 100 M56 65 L88 100" />
         </g>
-        <g fill="currentColor" className="text-muted-foreground/60">
-          <circle cx="56" cy="65" r="8" opacity="0.55" />
-          <circle cx="104" cy="36" r="11" opacity="0.22" />
-          <circle cx="154" cy="56" r="9" opacity="0.45" />
-          <circle cx="88" cy="100" r="7" opacity="0.3" />
-          <circle cx="172" cy="96" r="8" opacity="0.22" />
+        <g
+          fill="currentColor"
+          stroke="currentColor"
+          className="text-muted-foreground/45"
+          strokeWidth="1.5"
+        >
+          <circle cx="56" cy="65" r="8" fillOpacity="0.06" />
+          <circle cx="104" cy="36" r="11" fillOpacity="0.12" />
+          <circle cx="154" cy="56" r="9" fillOpacity="0.06" />
+          <circle cx="88" cy="100" r="7" fillOpacity="0.06" />
+          <circle cx="172" cy="96" r="8" fillOpacity="0.06" />
+        </g>
+        <g fill="currentColor" className="text-muted-foreground/50">
+          <circle cx="56" cy="65" r="2.5" />
+          <circle cx="104" cy="36" r="3" />
+          <circle cx="154" cy="56" r="2.5" />
+          <circle cx="88" cy="100" r="2" />
+          <circle cx="172" cy="96" r="2.5" />
         </g>
       </svg>
     </div>
@@ -178,19 +253,22 @@ function GraphPreview() {
 
 function TeamPreview() {
   return (
-    <div className="grid h-full grid-cols-2 grid-rows-2 gap-2 rounded-lg bg-card p-2">
+    <div className="grid h-full min-h-0 grid-cols-2 grid-rows-2 gap-2 rounded-lg bg-card p-2">
       {[0, 1, 2, 3].map((index) => (
         <div
           key={index}
-          className="flex items-center gap-2 rounded-md border border-line-divider bg-card p-2"
+          className="flex min-h-0 items-center gap-2 rounded-md border border-line-divider bg-card p-2"
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-divider bg-card">
             <span className="h-2 w-2 rounded-full bg-muted-foreground/30" />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/25" />
             <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/15" />
           </div>
+          {index === 1 ? (
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/30" />
+          ) : null}
         </div>
       ))}
     </div>
@@ -199,9 +277,9 @@ function TeamPreview() {
 
 function TimelinePreview() {
   return (
-    <div className="relative flex h-full flex-col justify-center gap-3 rounded-lg bg-card p-3">
-      <span className="absolute bottom-4 left-4 top-4 w-px bg-muted-foreground/15" />
-      {[0, 1, 2].map((index) => (
+    <div className="relative flex h-full min-h-0 flex-col justify-between rounded-lg bg-card p-3">
+      <span className="absolute bottom-4 left-[17px] top-4 w-px bg-muted-foreground/15" />
+      {[0, 1, 2, 3].map((index) => (
         <div key={index} className="relative z-10 flex items-center gap-2.5">
           <span
             className={cn(
@@ -215,10 +293,10 @@ function TimelinePreview() {
             className={cn(
               'h-1.5 rounded-xs',
               index === 0 ? 'bg-muted-foreground/25' : 'bg-muted-foreground/15',
-              index === 1 ? 'w-[62%]' : 'w-[76%]',
+              index === 1 ? 'w-[56%]' : index === 3 ? 'w-[48%]' : 'w-[70%]',
             )}
           />
-          <span className="ml-auto h-3 w-8 rounded-xs border border-line-divider bg-card" />
+          <span className="ml-auto h-2.5 w-7 shrink-0 rounded-xs border border-line-divider bg-card" />
         </div>
       ))}
     </div>
@@ -227,12 +305,12 @@ function TimelinePreview() {
 
 function StackPreview() {
   return (
-    <div className="flex h-full flex-col justify-center gap-1.5 rounded-lg bg-card p-2.5">
+    <div className="flex h-full min-h-0 flex-col justify-center gap-2 rounded-lg bg-card p-2.5">
       {[0, 1, 2].map((index) => (
         <div
           key={index}
           className={cn(
-            'flex items-center gap-2 rounded-md border border-line-divider bg-card p-2.5',
+            'flex min-h-0 flex-1 items-center gap-2 rounded-md border border-line-divider bg-card px-2',
             index === 0 && 'ml-4 opacity-70',
             index === 1 && 'ml-2 opacity-85',
           )}
@@ -251,22 +329,30 @@ function StackPreview() {
 function BarsPreview() {
   const bars = [64, 42, 78, 55, 88, 48, 70]
   return (
-    <div className="flex h-full flex-col gap-2.5 rounded-lg bg-card p-3">
-      <div className="flex items-center gap-1.5">
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-3">
+      <div className="flex shrink-0 items-center gap-1.5">
         <span className="h-1.5 w-12 rounded-xs bg-muted-foreground/25" />
         <span className="h-1.5 w-8 rounded-xs bg-muted-foreground/15" />
+        <span className="ml-auto h-4 w-8 rounded-md border border-line-divider bg-card" />
       </div>
-      <div className="flex min-h-0 flex-1 items-end gap-2 border-t border-line-divider pt-2">
+      <div className="flex min-h-0 flex-1 items-end justify-between gap-1.5 border-b border-line-divider pb-1.5">
         {bars.map((height, index) => (
-          <span
-            key={height}
-            style={{ height: `${height}%` }}
-            className={cn(
-              'min-w-0 flex-1 rounded-t-xs',
-              index === 4 ? 'bg-muted-foreground/40' : 'bg-muted-foreground/20',
-            )}
-          />
+          <span key={height} className="flex h-full min-w-0 flex-1 items-end justify-center">
+            <span
+              style={{ height: `${height}%` }}
+              className={cn(
+                'block w-1.5 rounded-t-xs',
+                index === 4 ? 'bg-muted-foreground/30' : 'bg-muted-foreground/15',
+              )}
+            />
+          </span>
         ))}
+      </div>
+      <div className="flex shrink-0 items-center justify-between">
+        <span className="h-1 w-5 rounded-xs bg-muted-foreground/15" />
+        <span className="h-1 w-4 rounded-xs bg-muted-foreground/15" />
+        <span className="h-1 w-6 rounded-xs bg-muted-foreground/15" />
+        <span className="h-1 w-4 rounded-xs bg-muted-foreground/15" />
       </div>
     </div>
   )
@@ -280,11 +366,11 @@ function BoardPreview() {
     { cards: 2, active: false },
   ]
   return (
-    <div className="grid h-full grid-cols-3 gap-2 rounded-lg bg-card p-2">
+    <div className="grid h-full min-h-0 grid-cols-3 gap-2 rounded-lg bg-card p-2">
       {columns.map((column, columnIndex) => (
         <div
           key={columnIndex}
-          className="flex min-w-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-2"
+          className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-2"
         >
           <div className="flex shrink-0 items-center gap-1.5">
             <span
@@ -332,23 +418,37 @@ function BoardPreview() {
 
 function ProgressPreview() {
   return (
-    <div className="flex h-full flex-col justify-center gap-3 rounded-lg bg-card p-3">
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex h-full min-h-0 flex-col gap-2.5 rounded-lg bg-card p-3">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <span className="h-1.5 w-20 rounded-xs bg-muted-foreground/25" />
-        <span className="h-1.5 w-8 rounded-xs bg-muted-foreground/20" />
+        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {[0, 1, 2, 3, 4].map((segment) => (
           <span
             key={segment}
             className={cn(
-              'h-2.5 min-w-0 flex-1 rounded-xs',
+              'h-2 min-w-0 flex-1 rounded-xs',
               segment < 3 ? 'bg-muted-foreground/30' : 'bg-muted-foreground/15',
             )}
           />
         ))}
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5 rounded-md border border-line-divider bg-card px-2.5">
+        {[0, 1, 2].map((index) => (
+          <div key={index} className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/25" />
+            <span
+              className={cn(
+                'h-1.5 rounded-xs bg-muted-foreground/15',
+                index === 0 ? 'w-[68%]' : index === 1 ? 'w-[54%]' : 'w-[60%]',
+              )}
+            />
+            <span className="ml-auto h-1.5 w-5 shrink-0 rounded-xs bg-muted-foreground/20" />
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5">
         <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/15" />
         <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/15" />
       </div>
