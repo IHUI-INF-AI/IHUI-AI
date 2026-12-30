@@ -8,9 +8,11 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -503,5 +505,42 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badSlide.bytes).toBeNull()
     expect(badSlide.reason).toBe('slide-missing')
+  })
+
+  it('读取并改写形状填充与轮廓颜色，可清除', async () => {
+    const original = await makePptx()
+    const seed0 = await extractPptxShapeColorSeed(original)
+    expect(seed0.slides[0]!.shapes).toEqual([])
+    const patched = await patchPptxShapeColors(original, [
+      { slideIndex: 0, sourceIndex: 0, fill: 'FF0000', line: '2563EB' },
+      { slideIndex: 0, sourceIndex: 1, fill: 'F97316' },
+      { slideIndex: 1, sourceIndex: 0, line: '16A34A' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedShapes).toBe(3)
+    const round = await extractPptxShapeColorSeed(patched.bytes!)
+    expect(round.slides[0]!.shapes).toEqual([
+      { sourceIndex: 0, fill: 'FF0000', line: '2563EB' },
+      { sourceIndex: 1, fill: 'F97316' },
+    ])
+    expect(round.slides[1]!.shapes).toEqual([{ sourceIndex: 0, line: '16A34A' }])
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.blocks[0]!.text).toBe('旧标题')
+    const cleared = await patchPptxShapeColors(patched.bytes!, [
+      { slideIndex: 0, sourceIndex: 0, fill: null, line: null },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const round2 = await extractPptxShapeColorSeed(cleared.bytes!)
+    expect(round2.slides[0]!.shapes).toEqual([{ sourceIndex: 1, fill: 'F97316' }])
+    const badColor = await patchPptxShapeColors(original, [
+      { slideIndex: 0, sourceIndex: 0, fill: 'zzz' },
+    ])
+    expect(badColor.bytes).toBeNull()
+    expect(badColor.reason).toBe('invalid-color')
+    const badShape = await patchPptxShapeColors(original, [
+      { slideIndex: 0, sourceIndex: 9, fill: 'FF0000' },
+    ])
+    expect(badShape.bytes).toBeNull()
+    expect(badShape.reason).toBe('shape-missing')
   })
 })

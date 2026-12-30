@@ -124,9 +124,11 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -136,6 +138,9 @@ import {
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
+  type PptxShapeColorEdit,
+  type PptxShapeColorInfo,
+  type PptxShapeColorSeed,
   type PptxShapeGeometry,
   type PptxShapeGeometryEdit,
   type PptxShapeGeometrySeed,
@@ -203,6 +208,24 @@ function pptxGeometryMapOf(seed: PptxShapeGeometrySeed): Map<string, PptxShapeGe
     }
   }
   return map
+}
+
+function pptxShapeColorMapOf(seed: PptxShapeColorSeed): Map<string, PptxShapeColorInfo> {
+  const map = new Map<string, PptxShapeColorInfo>()
+  for (const slide of seed.slides) {
+    for (const shape of slide.shapes) {
+      map.set(`${slide.slideIndex}:${shape.sourceIndex}`, shape)
+    }
+  }
+  return map
+}
+
+function pptxShapeColorLabel(color: string | null | undefined): string {
+  if (color === 'FF0000') return '红'
+  if (color === '2563EB') return '蓝'
+  if (color === '16A34A') return '绿'
+  if (color === 'F97316') return '橙'
+  return '默认'
 }
 
 function xlsxSparklineColorLabel(color: string): string {
@@ -364,6 +387,12 @@ export function OfficeFilePreviewScreen() {
   const [pptxGeometryEdits, setPptxGeometryEdits] = useState<
     Map<string, { x?: number; y?: number; width?: number; height?: number }>
   >(new Map())
+  const [pptxShapeColorSeed, setPptxShapeColorSeed] = useState<Map<string, PptxShapeColorInfo>>(
+    new Map(),
+  )
+  const [pptxShapeColorEdits, setPptxShapeColorEdits] = useState<
+    Map<string, { fill?: string | null; line?: string | null }>
+  >(new Map())
   const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -429,6 +458,8 @@ export function OfficeFilePreviewScreen() {
     setPptxStyleEdits(new Map())
     setPptxGeometrySeed(new Map())
     setPptxGeometryEdits(new Map())
+    setPptxShapeColorSeed(new Map())
+    setPptxShapeColorEdits(new Map())
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -493,6 +524,9 @@ export function OfficeFilePreviewScreen() {
         const geometrySeed = await extractPptxShapeGeometrySeed(bytes)
         setPptxGeometrySeed(pptxGeometryMapOf(geometrySeed))
         setPptxGeometryEdits(new Map())
+        const colorSeed = await extractPptxShapeColorSeed(bytes)
+        setPptxShapeColorSeed(pptxShapeColorMapOf(colorSeed))
+        setPptxShapeColorEdits(new Map())
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2515,6 +2549,21 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveColorEdits: PptxShapeColorEdit[] = []
+    for (const [key, colors] of pptxShapeColorEdits) {
+      if (pptxDeletedBlocks.has(key)) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      liveColorEdits.push({ slideIndex, sourceIndex, ...colors })
+    }
+    if (liveColorEdits.length > 0) {
+      const patched = await patchPptxShapeColors(nextBytes, liveColorEdits)
+      if (!patched.bytes) {
+        setSaveError('演示文稿形状颜色写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (pptxNewBoxes.length > 0) {
       const patched = await appendPptxTextBoxes(
         nextBytes,
@@ -2582,6 +2631,7 @@ export function OfficeFilePreviewScreen() {
       setPptxCellEdits(new Map())
       setPptxStyleEdits(new Map())
       setPptxGeometryEdits(new Map())
+      setPptxShapeColorEdits(new Map())
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2593,11 +2643,18 @@ export function OfficeFilePreviewScreen() {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
       }
-      if (needsRefresh || liveStyleEdits.length > 0 || liveGeometryEdits.length > 0) {
+      if (
+        needsRefresh ||
+        liveStyleEdits.length > 0 ||
+        liveGeometryEdits.length > 0 ||
+        liveColorEdits.length > 0
+      ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
         const refreshedGeometry = await extractPptxShapeGeometrySeed(nextBytes)
         setPptxGeometrySeed(pptxGeometryMapOf(refreshedGeometry))
+        const refreshedColors = await extractPptxShapeColorSeed(nextBytes)
+        setPptxShapeColorSeed(pptxShapeColorMapOf(refreshedColors))
       }
     }
   }, [
@@ -2606,6 +2663,7 @@ export function OfficeFilePreviewScreen() {
     pptxEdits,
     pptxStyleEdits,
     pptxGeometryEdits,
+    pptxShapeColorEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2663,6 +2721,39 @@ export function OfficeFilePreviewScreen() {
     const base = pptxGeometrySeed.get(key)
     if (!base) return null
     return { ...base, ...(pptxGeometryEdits.get(key) ?? {}) }
+  }
+
+  const updatePptxShapeColor = (
+    slideIndex: number,
+    sourceIndex: number,
+    patch: { fill?: string | null; line?: string | null },
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxShapeColorEdits((current) => {
+      const next = new Map(current)
+      next.set(key, { ...(current.get(key) ?? {}), ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const pptxShapeColorsOf = (key: string): { fill?: string | null; line?: string | null } => ({
+    ...(pptxShapeColorSeed.get(key) ?? {}),
+    ...(pptxShapeColorEdits.get(key) ?? {}),
+  })
+
+  const cyclePptxShapeColor = (
+    slideIndex: number,
+    sourceIndex: number,
+    field: 'fill' | 'line',
+    currentColor?: string | null,
+  ): void => {
+    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A', 'F97316']
+    const index = order.indexOf(currentColor ?? null)
+    const next = order[(index + 1) % order.length] ?? null
+    updatePptxShapeColor(slideIndex, sourceIndex, { [field]: next })
   }
 
   const updatePptxBlockStyle = (
@@ -2953,6 +3044,30 @@ export function OfficeFilePreviewScreen() {
         const mapped = oldToNew.get(slideIndex)
         if (mapped === undefined) continue
         next.set(`${mapped}:${sourceIndex}`, geometry)
+      }
+      return next
+    })
+    setPptxShapeColorSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxShapeColorInfo>()
+      for (const [key, colors] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, colors)
+      }
+      return next
+    })
+    setPptxShapeColorEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, { fill?: string | null; line?: string | null }>()
+      for (const [key, colors] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, colors)
       }
       return next
     })
@@ -5080,6 +5195,9 @@ export function OfficeFilePreviewScreen() {
           ) : (
             pptxSeed.slides.map((slide) => {
               const pendingBoxes = pptxNewBoxes.filter((box) => box.slideIndex === slide.slideIndex)
+              const slideShapeKeys = Array.from(pptxGeometrySeed.keys())
+                .filter((key) => key.startsWith(`${slide.slideIndex}:`))
+                .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
               return (
                 <View key={slide.slideIndex} className="gap-1">
                   <View className="flex-row items-center justify-between">
@@ -5123,6 +5241,33 @@ export function OfficeFilePreviewScreen() {
                       </Button>
                     </View>
                   </View>
+                  {slideShapeKeys.length > 0 ? (
+                    <View className="flex-row flex-wrap items-center gap-1">
+                      <Text className="text-xs text-muted-foreground">选择形状：</Text>
+                      {slideShapeKeys.map((shapeKey) => {
+                        const shapeSource = Number(shapeKey.split(':')[1])
+                        const selected = pptxActiveShapeKey === shapeKey
+                        return (
+                          <Button
+                            key={shapeKey}
+                            variant="bare"
+                            size="auto"
+                            onPress={() => setPptxActiveShapeKey(shapeKey)}
+                          >
+                            <Text
+                              className={
+                                selected
+                                  ? 'text-xs font-medium text-primary'
+                                  : 'text-xs text-muted-foreground'
+                              }
+                            >
+                              {`形状 ${shapeSource + 1}`}
+                            </Text>
+                          </Button>
+                        )
+                      })}
+                    </View>
+                  ) : null}
                   {pptxActiveShapeKey && pptxActiveShapeKey.startsWith(`${slide.slideIndex}:`) ? (
                     (() => {
                       const geometry = pptxShapeGeometryOf(pptxActiveShapeKey)
@@ -5134,6 +5279,7 @@ export function OfficeFilePreviewScreen() {
                       const inchY = (geometry.y / 914400).toFixed(1)
                       const inchW = (geometry.width / 914400).toFixed(1)
                       const inchH = (geometry.height / 914400).toFixed(1)
+                      const shapeColors = pptxShapeColorsOf(pptxActiveShapeKey)
                       return (
                         <View className="flex-row flex-wrap items-center gap-1">
                           <Text className="text-xs text-muted-foreground">
@@ -5226,6 +5372,28 @@ export function OfficeFilePreviewScreen() {
                             }
                           >
                             <Text className="text-xs text-primary">高+</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              cyclePptxShapeColor(shapeSlide, shapeSource, 'fill', shapeColors.fill)
+                            }
+                          >
+                            <Text className="text-xs text-primary">
+                              {`填充 ${pptxShapeColorLabel(shapeColors.fill)}`}
+                            </Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              cyclePptxShapeColor(shapeSlide, shapeSource, 'line', shapeColors.line)
+                            }
+                          >
+                            <Text className="text-xs text-primary">
+                              {`轮廓 ${pptxShapeColorLabel(shapeColors.line)}`}
+                            </Text>
                           </Button>
                         </View>
                       )
