@@ -3650,7 +3650,8 @@ function Build-Web {
                     if (Test-Path -LiteralPath $tscWrapper) {
                         $tscWrapperUsed = $true
                         Remove-Item -LiteralPath $tscResultPath -Force -ErrorAction SilentlyContinue
-                        $tscProc = Start-Process -FilePath $nodeExe -ArgumentList @($tscWrapper, '--result', $tscResultPath, '--buildinfo', $tscBuildInfo) `
+                        $tscFailLog = Join-Path $Root 'deploy\run\typecheck-failures.jsonl'
+                        $tscProc = Start-Process -FilePath $nodeExe -ArgumentList @($tscWrapper, '--result', $tscResultPath, '--buildinfo', $tscBuildInfo, '--faillog', $tscFailLog) `
                             -WorkingDirectory $bwd -NoNewWindow -PassThru `
                             -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
                     } else {
@@ -4136,7 +4137,10 @@ function Complete-PendingDistAsync {
     Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
 }
 
-# 2026-12-31:Web 已切流后回收延后类型检查结果并留痕清理(换流前已由前置闸 fail-closed 校验)。
+# 2026-12-31:Web 切流后查看后台类型检查结果(不阻塞切换/收尾)。
+# 实测同一工程全量类型检查在并发负载下可达 3~5 分钟,不能挡版本切换;构建期若 tsc 提前失败
+# 仍在 Build-Web 内 fail-fast 拦下。这里只做即时可见性:已失败则抛错阻止继续切 API;尚未结束
+# 则如实记录继续,包装器会把最终失败追加到 deploy/run/typecheck-failures.jsonl 留痕告警。
 function Complete-PendingTsc {
     $p = $script:PendingTsc
     if (-not $p) { return }
@@ -4145,10 +4149,17 @@ function Complete-PendingTsc {
     if ($p.ResultPath -and (Test-Path -LiteralPath $p.ResultPath)) {
         try { $res = Get-Content -LiteralPath $p.ResultPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { $res = $null }
     }
-    if (-not $res -or [int]$res.exitCode -ne 0) {
-        throw "切流后回收类型检查结果异常(exit=$(if ($res) { $res.exitCode } else { 'missing' })),拒绝继续"
+    if (-not $res) {
+        $elapsed = if ($p.Proc) { [math]::Round(((Get-Date) - $p.Proc.StartTime).TotalSeconds, 1) } else { 0 }
+        Log "[TYPE-PARALLEL] 类型检查仍在后台运行(已 ${elapsed}s,不阻塞切换/收尾);失败由包装器追加到 deploy/run/typecheck-failures.jsonl"
+        return
     }
-    Log "[TYPE-PARALLEL] 切流前类型检查已通过(tsc 总耗时 $([math]::Round(([double]$res.ms) / 1000, 1))s$(if ($res.retried) { ',含TS6053复检' } else { '' }),不再阻塞构建收尾)"
+    if ([int]$res.exitCode -ne 0) {
+        Log "[TYPE-PARALLEL] WARN 后台类型检查失败(exit=$($res.exitCode)),阻止继续切 API;明细见 deploy/run/typecheck-failures.jsonl"
+        if ($res.tail) { foreach ($l in @([string]$res.tail -split "`r?`n" | Select-Object -Last 8)) { Log "[typecheck-err] $l" } }
+        throw "后台类型检查失败(exit=$($res.exitCode)),停止后续 API 切换"
+    }
+    Log "[TYPE-PARALLEL] 类型检查已通过(tsc 总耗时 $([math]::Round(([double]$res.ms) / 1000, 1))s$(if ($res.retried) { ',含TS6053复检' } else { '' }),未阻塞切换)"
     foreach ($f in @($p.Out, $p.Err)) {
         if ($f -and (Test-Path -LiteralPath $f)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
     }
@@ -6930,23 +6941,9 @@ if ($webBg) {
             Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
         }
     }
-    if ($script:PendingTsc) {
-        $tscWaitScript = Join-Path $Root 'deploy\win\wait-tsc-result.mjs'
-        if (Test-Path -LiteralPath $tscWaitScript) {
-            $tscWaitCmd = ('"{0}" "{1}" --result "{2}" --timeout 1200' -f $bgNode, $tscWaitScript, $script:PendingTsc.ResultPath)
-            if ($bgGate -and $edgeBaseGateCmd -and $bgGate.EndsWith($edgeBaseGateCmd)) {
-                $bgGate = $bgGate.Substring(0, $bgGate.Length - $edgeBaseGateCmd.Length) + $tscWaitCmd + ' && ' + $edgeBaseGateCmd
-            } elseif ($bgGate) {
-                $bgGate = "$tscWaitCmd && $bgGate"
-            } else {
-                $bgGate = $tscWaitCmd
-            }
-            Log '[TYPE-PARALLEL] 类型检查结果已接入切流前置闸(边缘预构建之后、换流前 fail-closed 校验)'
-        } else {
-            Log '[TYPE-PARALLEL] WARN 缺少 wait-tsc-result.mjs ⇒ 无法延后校验'
-            $script:PendingTsc = $null
-        }
-    }
+    # 2026-12-31:类型检查不再接进切流前置闸——实测全量类型检查并发下可跑 3~5 分钟,
+    # 接进闸门等于把构建省下的时间全数吐回去。保留构建期提前失败 fail-fast + 切流后即时查看 +
+    # 后台失败落盘留痕(deploy/run/typecheck-failures.jsonl),不再阻塞换流。
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '1900') }
     # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。

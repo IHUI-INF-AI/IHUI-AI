@@ -15,6 +15,7 @@ function val(flag) {
 }
 const resultPath = val('--result');
 const buildInfo = val('--buildinfo');
+const failLog = val('--faillog');
 if (!resultPath || !buildInfo) {
   console.error('用法: node run-tsc-with-result.mjs --result <result.json> --buildinfo <file.tsbuildinfo>');
   process.exit(2);
@@ -77,5 +78,11 @@ if (r.code !== 0 && /TS6053/.test(`${r.out}\n${r.err}`)) {
 const ok = r.code === 0;
 const tail = `${r.err}\n${r.out}`.trim().slice(-1500);
 writeResult(ok ? 0 : 1, { ms: Date.now() - startedAt, retried, signal: r.signal, tail });
+if (!ok && failLog) {
+  try {
+    fs.mkdirSync(path.dirname(failLog), { recursive: true });
+    fs.appendFileSync(failLog, `${JSON.stringify({ at: new Date().toISOString(), ms: Date.now() - startedAt, retried, tail })}\n`);
+  } catch { /* 失败记录写不了也不掩盖退出码 */ }
+}
 console.log(`[TSC-WRAP] 类型检查${ok ? '通过' : `失败(exit=${r.code})`} ${((Date.now() - startedAt) / 1000).toFixed(1)}s${retried ? ' (已复检)' : ''}`);
 process.exit(ok ? 0 : 1);
