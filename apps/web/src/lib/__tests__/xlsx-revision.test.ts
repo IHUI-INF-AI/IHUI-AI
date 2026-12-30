@@ -1003,6 +1003,22 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.protected).toBeUndefined()
   })
 
+  it('RN 底座链路：工作表标签颜色写回后种子读出颜色，清除后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const colored = await patchXlsxSheetFeatures(bytes, [
+      { sheet: '成绩', tabColor: 'EF4444' },
+    ])
+    expect(colored.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(colored.bytes!)
+    expect(seed.sheets[0]!.tabColor).toBe('EF4444')
+    expect(seed.sheets[1]!.tabColor).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(colored.bytes!, [
+      { sheet: '成绩', tabColor: null },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.tabColor).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

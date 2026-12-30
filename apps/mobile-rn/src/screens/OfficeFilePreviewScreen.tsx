@@ -131,6 +131,14 @@ function formatBitableCell(value: unknown): string {
 const DEFAULT_XLSX_COL_WIDTH = 64
 const DEFAULT_XLSX_ROW_HEIGHT = 20
 
+function xlsxTabColorLabel(color: string | undefined): string {
+  if (!color) return '标签色 无'
+  if (color === 'EF4444') return '标签色 红'
+  if (color === '22C55E') return '标签色 绿'
+  if (color === '3B82F6') return '标签色 蓝'
+  return `标签色 #${color}`
+}
+
 function parseXlsxMergeRange(
   ref: string,
 ): { top: number; bottom: number; left: number; right: number } | null {
@@ -1118,6 +1126,7 @@ export function OfficeFilePreviewScreen() {
     hiddenRows: number[]
     hiddenCols: number[]
     protected: boolean
+    tabColor: string | null
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
@@ -1126,6 +1135,7 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: [...next.hiddenRows],
       hiddenCols: [...next.hiddenCols],
       protected: next.protected,
+      tabColor: next.tabColor,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -1136,6 +1146,7 @@ export function OfficeFilePreviewScreen() {
               hiddenRows: next.hiddenRows,
               hiddenCols: next.hiddenCols,
               protected: next.protected,
+              tabColor: next.tabColor ?? undefined,
             }
           : item,
       ),
@@ -1157,7 +1168,29 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: [...(sheet.hiddenRows ?? [])],
       hiddenCols: [...(sheet.hiddenCols ?? [])],
       protected: !(sheet.protected === true),
+      tabColor: sheet.tabColor ?? null,
     })
+  }
+
+  const setXlsxTabColor = (color: string | null): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetFeature({
+      hiddenRows: [...(sheet.hiddenRows ?? [])],
+      hiddenCols: [...(sheet.hiddenCols ?? [])],
+      protected: sheet.protected === true,
+      tabColor: color,
+    })
+  }
+
+  const cycleXlsxTabColor = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const order: (string | null)[] = [null, 'EF4444', '22C55E', '3B82F6']
+    const current = sheet.tabColor ?? null
+    const index = order.indexOf(current)
+    const next = order[(index + 1) % order.length] ?? null
+    setXlsxTabColor(next)
   }
 
   const toggleXlsxActiveRowHidden = (): void => {
@@ -1171,6 +1204,7 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: Array.from(modal).sort((a, b) => a - b),
       hiddenCols: [...(sheet.hiddenCols ?? [])],
       protected: sheet.protected === true,
+      tabColor: sheet.tabColor ?? null,
     })
   }
 
@@ -1185,6 +1219,7 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: [...(sheet.hiddenRows ?? [])],
       hiddenCols: Array.from(modal).sort((a, b) => a - b),
       protected: sheet.protected === true,
+      tabColor: sheet.tabColor ?? null,
     })
   }
 
@@ -1195,6 +1230,7 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: (sheet.hiddenRows ?? []).filter((item) => item !== rowNumber),
       hiddenCols: [...(sheet.hiddenCols ?? [])],
       protected: sheet.protected === true,
+      tabColor: sheet.tabColor ?? null,
     })
   }
 
@@ -1205,6 +1241,7 @@ export function OfficeFilePreviewScreen() {
       hiddenRows: [...(sheet.hiddenRows ?? [])],
       hiddenCols: (sheet.hiddenCols ?? []).filter((item) => item !== col),
       protected: sheet.protected === true,
+      tabColor: sheet.tabColor ?? null,
     })
   }
 
@@ -2588,6 +2625,13 @@ export function OfficeFilePreviewScreen() {
               <Button variant="bare" size="auto" onPress={toggleXlsxProtected}>
                 <Text className="text-sm text-primary">
                   {xlsxSeed.sheets[xlsxSheetIndex]!.protected ? '取消保护' : '保护工作表'}
+                </Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={cycleXlsxTabColor}>
+                <Text className="text-sm text-primary">
+                  {xlsxTabColorLabel(xlsxSeed.sheets[xlsxSheetIndex]!.tabColor)}
                 </Text>
               </Button>
             ) : null}
