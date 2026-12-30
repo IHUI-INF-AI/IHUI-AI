@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw, X } from 'lucide-react'
 import {
   Input,
   Loading,
@@ -287,6 +287,23 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     }
   }, [open, source, paper, orientation, slideLayout, sheetOptions])
 
+  React.useEffect(() => {
+    if (!previewOpen) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setPreviewOpen(false)
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        setPreviewIndex((index) => Math.max(0, index - 1))
+      } else if (event.key === 'ArrowRight') {
+        setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [previewOpen, previewPages.length])
+
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
     result: PrintPagesResult
@@ -385,7 +402,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   aria-label={preview ? t('zoomPreview') : undefined}
                   disabled={!preview}
                   className={cn(
-                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg',
+                    'relative overflow-hidden rounded-xs bg-white shadow-elevation-lg',
                     preview && 'cursor-zoom-in',
                   )}
                   onClick={() => {
@@ -578,7 +595,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       className={SELECT_CLASS}
                       value={duplexSupported ? duplex : 'simplex'}
                       disabled={busyAny || !duplexSupported}
-                      data-tooltip={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
+                      title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
                       onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
                       data-testid="office-print-duplex"
                     >
@@ -878,65 +895,75 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={previewOpen && previewPages.length > 0}
-        onOpenChange={(next) => (next ? undefined : setPreviewOpen(false))}
-      >
-        <DialogContent
-          className="max-w-3xl"
+      {previewOpen && previewPages.length > 0 ? (
+        <div
+          className="fixed inset-0 z-modal flex items-center justify-center bg-black/90"
+          role="dialog"
+          aria-modal="true"
+          aria-label={fileName}
           data-ihui-print-dialog=""
           data-testid="office-print-preview-dialog"
         >
-          <DialogHeader className="space-y-0 pr-9 text-left">
-            <DialogTitle className="truncate text-title font-semibold leading-snug">
-              {fileName}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="flex items-center justify-center rounded-lg bg-black/40 p-4">
-            {previewPages[previewIndex] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={previewPages[previewIndex]}
-                alt=""
-                className="max-h-[60vh] w-auto max-w-full rounded-xs bg-white object-contain shadow-elevation-lg"
-                draggable={false}
-              />
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption text-muted-foreground">
-              {previewIndex + 1} / {previewPages.length}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setPreviewOpen(false)}
+            className="absolute inset-0 cursor-default"
+          />
+          <span className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
+            {fileName}
+          </span>
+          <button
+            type="button"
+            aria-label={t('closePreview')}
+            onClick={() => setPreviewOpen(false)}
+            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-black/50 text-white/90 hover:bg-white/15"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {previewPages[previewIndex] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={previewPages[previewIndex]}
+              alt=""
+              className="relative z-10 max-h-[94vh] max-w-[94vw] object-contain shadow-elevation-lg"
+              draggable={false}
+            />
+          ) : null}
+          {previewPages.length > 1 ? (
+            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-black/55 p-1">
+              <button
                 type="button"
                 disabled={previewIndex <= 0}
                 onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
+                className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t('prevPage')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
+              </button>
+              <span className="min-w-[52px] text-center text-caption text-white/85">
+                {previewIndex + 1} / {previewPages.length}
+              </span>
+              <button
                 type="button"
                 disabled={previewIndex >= previewPages.length - 1}
                 onClick={() =>
                   setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
                 }
+                className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
               >
                 {t('nextPage')}
                 <ChevronRight className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm" type="button" onClick={() => setPreviewOpen(false)}>
-                {t('closePreview')}
-              </Button>
+              </button>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+          ) : (
+            <span className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/85">
+              {previewIndex + 1} / {previewPages.length}
+            </span>
+          )}
+        </div>
+      ) : null}
     </>
   )
 }
