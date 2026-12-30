@@ -59,12 +59,12 @@ interface PayPopupProps {
   onMethodChange?: (method: 'wechat' | 'alipay') => void
 }
 
-const BUTTON_VARIANT_CLASS: Record<PayButtonType, string> = {
-  default: 'pp-pay-button--default',
-  vip: 'pp-pay-button--vip',
-  discount: 'pp-pay-button--discount',
-  subscription: 'pp-pay-button--subscription',
-  gift: 'pp-pay-button--gift',
+const PAY_BUTTON_VARIANT: Record<PayButtonType, 'default' | 'vip' | 'destructive' | 'warning'> = {
+  default: 'default',
+  vip: 'vip',
+  discount: 'destructive',
+  subscription: 'default',
+  gift: 'warning',
 }
 
 export default function PayPopup({
@@ -133,7 +133,7 @@ export default function PayPopup({
   const displayAmount = (amount / 100).toFixed(2)
   const displayOriginal = originalPrice ? (originalPrice / 100).toFixed(2) : ''
 
-  const btnVariantClass = BUTTON_VARIANT_CLASS[payButtonType] ?? BUTTON_VARIANT_CLASS.default
+  const payButtonVariant = PAY_BUTTON_VARIANT[payButtonType] ?? PAY_BUTTON_VARIANT.default
 
   return (
     <View className="fixed inset-none z-[2000] flex items-end" onClick={onClose}>
@@ -206,29 +206,21 @@ export default function PayPopup({
             <View className="flex space-x-md">
               <Button
                 size="lg"
-                variant="ghost"
-                className={`flex-1 border-2 ${
-                  paymentMethod === 'wechat'
-                    ? 'border-line-selected bg-primary/10'
-                    : 'border-line-container'
-                }`}
+                variant={paymentMethod === 'wechat' ? 'default' : 'outline'}
+                className="flex-1"
                 onClick={() => onMethodChange?.('wechat')}
                 hoverClass="opacity-60"
               >
-                <Text className="text-body text-foreground">{tt('pay.wechat', '微信支付')}</Text>
+                {tt('pay.wechat', '微信支付')}
               </Button>
               <Button
                 size="lg"
-                variant="ghost"
-                className={`flex-1 border-2 ${
-                  paymentMethod === 'alipay'
-                    ? 'border-line-selected bg-primary/10'
-                    : 'border-line-container'
-                }`}
+                variant={paymentMethod === 'alipay' ? 'default' : 'outline'}
+                className="flex-1"
                 onClick={() => onMethodChange?.('alipay')}
                 hoverClass="opacity-60"
               >
-                <Text className="text-body text-foreground">{tt('pay.alipay', '支付宝')}</Text>
+                {tt('pay.alipay', '支付宝')}
               </Button>
             </View>
           </View>
@@ -246,29 +238,26 @@ export default function PayPopup({
           {!isFree && !isLimitFree && !isPaid && (
             <Button
               size="lg"
-              variant="ghost"
-              className="flex-1 border border-line-selected bg-[var(--color-muted)]"
+              variant="tertiary"
+              className="flex-1"
               onClick={onPay}
               hoverClass="opacity-60"
             >
-              <Text className="text-body text-warning">{tt('pay.memberFree', '会员免费')}</Text>
+              {tt('pay.memberFree', '会员免费')}
             </Button>
           )}
           {isPaid && (
             <Button
               size="lg"
-              variant="ghost"
-              className={`flex-1 pp-pay-button ${btnVariantClass} ${
-                isLoading ? 'pp-pay-button--loading' : ''
-              }`}
+              variant={payButtonVariant}
+              className="flex-1"
+              disabled={isLoading}
               onClick={handlePay}
               hoverClass="opacity-60"
             >
-              <Text className="text-body text-[var(--color-surface-light)] font-medium">
-                {isLoading
-                  ? tt('pay.paying', '支付中...')
-                  : `${tt('pay.buyNow', '立即支付')} ¥${displayAmount}`}
-              </Text>
+              {isLoading
+                ? tt('pay.paying', '支付中...')
+                : `${tt('pay.buyNow', '立即支付')} ¥${displayAmount}`}
             </Button>
           )}
         </View>

@@ -202,31 +202,21 @@ export default function CheckinAssistant() {
                   <Button
                     size="xs"
                     variant="tertiary"
-                    className={`text-label${busyId === acc.id ? ' opacity-60' : ''}`}
-                    hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
+                    disabled={busyId === acc.id}
                     onClick={() => void checkin(acc)}
                   >
-                    <Text>{t('checkinAssistant.checkin')}</Text>
+                    {t('checkinAssistant.checkin')}
                   </Button>
                   <Button
                     size="xs"
                     variant="tertiary"
-                    className={`text-label${busyId === acc.id ? ' opacity-60' : ''}`}
-                    hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
+                    disabled={busyId === acc.id}
                     onClick={() => void toggle(acc)}
                   >
-                    <Text>
-                      {acc.enabled ? t('checkinAssistant.disable') : t('checkinAssistant.enable')}
-                    </Text>
+                    {acc.enabled ? t('checkinAssistant.disable') : t('checkinAssistant.enable')}
                   </Button>
-                  <Button
-                    size="xs"
-                    variant="tertiary"
-                    className="text-label text-muted-foreground"
-                    hoverClass="opacity-60"
-                    onClick={() => remove(acc)}
-                  >
-                    <Text>{t('checkinAssistant.delete')}</Text>
+                  <Button size="xs" variant="tertiary" onClick={() => remove(acc)}>
+                    {t('checkinAssistant.delete')}
                   </Button>
                 </View>
               </View>
@@ -245,11 +235,9 @@ export default function CheckinAssistant() {
                   size="xs"
                   variant={platform === p ? 'default' : 'tertiary'}
                   key={p}
-                  className={platform === p ? 'text-label' : 'text-label text-muted-foreground'}
-                  hoverClass="opacity-60"
                   onClick={() => setPlatform(p)}
                 >
-                  <Text>{p}</Text>
+                  {p}
                 </Button>
               ))}
             </View>

@@ -4,7 +4,7 @@
 
 // 智能体对话页的小程序专属片段:共享 ChatRoomScreen 的输入栏与内联视频播放器。
 // 由页面经工厂函数注入,页面本体保持薄壳形态。
-import { View, Text, Video } from '@tarojs/components'
+import { View, Video } from '@tarojs/components'
 import type { ReactNode } from 'react'
 import { FocusInput } from '@/components/FocusField'
 import { Button } from '@ihui/ui-native'
@@ -37,12 +37,13 @@ export function createTaroChatComposer(options: TaroChatComposerOptions): ReactN
       />
       <Button
         size="lg"
-        variant="ghost"
-        className={`  bg-primary rounded-md flex items-center justify-center flex-shrink-0 ${disabled ? 'opacity-50' : ''}`}
+        variant="default"
+        className="flex-shrink-0"
+        disabled={disabled}
         onClick={onSend}
         hoverClass="opacity-60"
       >
-        <Text className="text-title font-semibold text-primary-foreground">{sendLabel}</Text>
+        {sendLabel}
       </Button>
     </View>
   )

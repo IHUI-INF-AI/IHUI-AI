@@ -226,13 +226,11 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
         <Button
           size="lg"
           variant="ghost"
-          className={`w-full ${
-            loadingMore ? 'text-muted-foreground' : 'text-foreground'
-          }`}
-          hoverClass={loadingMore ? 'none' : 'opacity-60'}
+          className="w-full"
+          disabled={loadingMore}
           onClick={loadMore}
         >
-          <Text>{t('messageCenter.loadMore')}</Text>
+          {t('messageCenter.loadMore')}
         </Button>
       ) : null}
     </View>

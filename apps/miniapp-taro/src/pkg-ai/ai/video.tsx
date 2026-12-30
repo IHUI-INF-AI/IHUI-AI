@@ -279,7 +279,7 @@ export default function VideoPage() {
                       size="xs"
                       variant={params[p.key] === opt ? 'default' : 'tertiary'}
                       key={opt}
-                      className={`flex-1 ${params[p.key] === opt ? '' : 'text-muted-foreground'}`}
+                      className="flex-1"
                       onClick={() => setParams((prev) => ({ ...prev, [p.key]: opt }))}
                       hoverClass="opacity-60"
                     >

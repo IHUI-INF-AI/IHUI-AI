@@ -269,15 +269,15 @@ export default function QueueInteractionBar({
                     </Text>
                     <Button
                       size="xs"
-                      variant="ghost"
+                      variant="secondary"
                       data-testid={`queue-op-guide-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('guideAria'))}
-                      className="ml-[8rpx] bg-primary/10"
+                      className="ml-[8rpx]"
                       hoverClass="opacity-60"
                       onClick={() => onGuide?.(item.id)}
                     >
-                      <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
+                      {t(qk('guide'))}
                     </Button>
                     <Button
                       size="icon"
