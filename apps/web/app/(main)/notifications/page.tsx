@@ -222,7 +222,7 @@ export default function NotificationsPage() {
               size="sm"
               aria-pressed={unreadOnly}
               onClick={() => setUnreadOnly((v) => !v)}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               <span
                 className={cn(

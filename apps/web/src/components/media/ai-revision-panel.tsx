@@ -880,7 +880,7 @@ export function AiRevisionPanel({
               onClick={() => void exportFile()}
               disabled={accepted.size === 0 || exporting || saving}
               className={cn(
-                'gap-1.5 rounded-md px-3 py-1.5 text-size-caption font-medium shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
+                'gap-1.5 rounded-md px-3 py-1.5 text-size-caption shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
                 totalHunks === 0 && 'ml-auto',
               )}
             >

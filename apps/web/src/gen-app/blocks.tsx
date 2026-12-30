@@ -86,7 +86,7 @@ function GhostButton({
       size="auto"
       type="button"
       className={cn(
-        'items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
+        'items-center gap-2 rounded-[var(--gen-radius)] border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}

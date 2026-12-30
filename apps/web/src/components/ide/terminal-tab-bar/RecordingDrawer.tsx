@@ -49,7 +49,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           size="icon-xs"
           type="button"
           className={cn(
-            'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
+            'flex items-center rounded-md text-muted-foreground transition-colors',
             'hover:bg-background hover:text-foreground',
             open && 'bg-background text-foreground',
           )}

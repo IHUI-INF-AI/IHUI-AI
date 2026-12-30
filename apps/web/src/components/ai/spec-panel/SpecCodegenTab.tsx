@@ -20,7 +20,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
           onClick={p.handleApply}
           disabled={p.applyLoading}
           className={cn(
-            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
+            'shrink-0 gap-1 shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             p.applyLoading && 'cursor-not-allowed opacity-60',
           )}

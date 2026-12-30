@@ -130,7 +130,7 @@ export default function LogsPage() {
               size="sm"
               variant={statusFilter === f.key ? 'default' : 'outline'}
               onClick={() => setStatusFilter(f.key)}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               {t(STATUS_FILTER_KEY[f.key] ?? `statusFilter.${f.key}`)}
             </Button>

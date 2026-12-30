@@ -75,7 +75,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
             size="sm"
             variant={tab === key ? 'default' : 'secondary'}
             onClick={() => setTab(key)}
-            className="shrink-0 whitespace-nowrap"
+            className="shrink-0"
           >
             {t(TAB_LABEL_KEY[key])}
           </Button>

@@ -56,7 +56,7 @@ export function NewsModelCopyButton({
       aria-label={copied ? copiedLabel : label}
       data-tooltip={copied ? copiedLabel : label}
       className={cn(
-        'shrink-0 items-center justify-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
+        'shrink-0 items-center gap-1.5 rounded-md text-size-badge font-medium transition-colors',
         !compact && 'px-2.5 py-1.5',
         tone === 'dark'
           ? 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white'

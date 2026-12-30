@@ -20,7 +20,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           onClick={p.handleAnalyzeImpact}
           disabled={p.impactLoading}
           className={cn(
-            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
+            'shrink-0 gap-1 shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             p.impactLoading && 'cursor-not-allowed opacity-60',
           )}

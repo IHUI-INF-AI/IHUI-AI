@@ -465,7 +465,7 @@ function DataTable<TData>({
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'min-w-8 items-center justify-center rounded-md border border-line-container px-2 text-xs transition-colors',
+                    'min-w-8 items-center rounded-md border border-line-container px-2 text-xs transition-colors',
                     p === currentPageIndex
                       ? 'border-line-selected bg-cta text-cta-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-accent hover:text-foreground',

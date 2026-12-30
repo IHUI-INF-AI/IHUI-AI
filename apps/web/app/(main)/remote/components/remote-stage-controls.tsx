@@ -96,7 +96,7 @@ export function RemoteStageControls({
               ? isPhoneUi
                 ? 'hidden'
                 /* 豁免类别:方向性边缘影 —— 沉浸黑底操作条贴屏幕底边上浮，需要向上的边缘投影；投影档位表只有向下投影，无方向性档 */
-                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
+                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-label text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-end gap-2 text-label'
           }
         >
@@ -200,7 +200,7 @@ export function RemoteStageControls({
             (phoneDeck
               ? 'absolute bottom-2 left-2 right-16 z-30'
               : immersive
-                ? 'absolute inset-x-0 bottom-14 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-5xl'
+                ? 'absolute inset-x-0 bottom-14 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-3xl'
                 : 'relative z-20 w-full')
           }
         >
@@ -219,7 +219,7 @@ export function RemoteStageControls({
               type="button"
               onClick={sendCompose}
               disabled={!compose.trim()}
-              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-xs font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {tr('send')}
@@ -230,18 +230,12 @@ export function RemoteStageControls({
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex shrink-0 items-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <div
-            className={
-              phoneDeck
-                ? 'flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                : 'flex flex-wrap gap-1.5'
-            }
-          >
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {specialKeys.map((key) => (
               <Button
                 size="lg"
@@ -249,7 +243,7 @@ export function RemoteStageControls({
                 key={key.label}
                 type="button"
                 onClick={key.run}
-                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+                className="flex min-w-10 shrink-0 items-center rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
               >
                 {key.label}
               </Button>

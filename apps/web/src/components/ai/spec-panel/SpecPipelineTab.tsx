@@ -25,7 +25,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           onClick={p.handleRunPipeline}
           disabled={p.pipelineLoading || !p.result?.spec}
           className={cn(
-            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
+            'shrink-0 gap-1 shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             (p.pipelineLoading || !p.result?.spec) && 'cursor-not-allowed opacity-60',
           )}
