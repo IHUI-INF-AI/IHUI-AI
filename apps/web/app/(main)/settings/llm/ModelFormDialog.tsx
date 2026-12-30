@@ -272,8 +272,8 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-6 px-1.5 text-label"
+                  size="xs"
+                  className="px-1.5 text-label"
                   onClick={() => setShowAdvanced((s) => !s)}
                 >
                   <Code2 className="mr-1 h-3 w-3" />

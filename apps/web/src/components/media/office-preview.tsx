@@ -543,7 +543,7 @@ function XlsxGrid({
     })
   const pinButton = (pin: PreviewAnnotationPin): React.ReactNode => (
     <Tooltip key={pin.id} content={`${pin.label} · ${pin.body}`}>
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         data-testid="xlsx-annotation-pin"

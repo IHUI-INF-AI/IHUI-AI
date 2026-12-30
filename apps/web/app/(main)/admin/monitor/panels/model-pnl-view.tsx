@@ -2193,7 +2193,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     <option value="coverage">{t('sortCoverage')}</option>
                     <option value="name">{t('sortName')}</option>
                   </NativeSelect>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     disabled={sortKey === 'default'}
@@ -2205,7 +2205,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   >
                     {sortDir === 'desc' ? t('sortDesc') : t('sortAsc')}
                   </Button>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={exportCsv}
@@ -2214,7 +2214,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
                   </Button>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => setDetailCollapsed((v) => !v)}

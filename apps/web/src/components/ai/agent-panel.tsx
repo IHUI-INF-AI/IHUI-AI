@@ -532,7 +532,7 @@ export function AgentPanel() {
                   >
                     <RotateCcw aria-hidden="true" />
                   </Button>
-                  <Button
+                  <Button size="auto"
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}

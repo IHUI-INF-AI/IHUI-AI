@@ -57,7 +57,7 @@ export function MessageVersionMenu({ versions, activeId, onSelect }: MessageVers
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')} side="top">
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => setOpen((v) => !v)}

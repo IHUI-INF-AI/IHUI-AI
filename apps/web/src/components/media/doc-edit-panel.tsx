@@ -3248,7 +3248,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           <span className="text-muted-foreground">{t('mergeCells')}</span>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() =>
                               activeHere &&
                               activeTableCell &&
@@ -3261,13 +3261,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             }
                             disabled={!activeHere || !activeTableCell}
                             data-testid={`doc-edit-table-merge-right-${table.sourceIndex}`}
-                            className="h-6"
+                            className=""
                           >
                             {t('mergeRight')}
                           </Button>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() =>
                               activeHere &&
                               activeTableCell &&
@@ -3280,13 +3280,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             }
                             disabled={!activeHere || !activeTableCell}
                             data-testid={`doc-edit-table-merge-down-${table.sourceIndex}`}
-                            className="h-6"
+                            className=""
                           >
                             {t('mergeDown')}
                           </Button>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() =>
                               activeHere &&
                               activeTableCell &&
@@ -3306,7 +3306,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               )
                             }
                             data-testid={`doc-edit-table-split-${table.sourceIndex}`}
-                            className="h-6"
+                            className=""
                           >
                             {t('splitCell')}
                           </Button>

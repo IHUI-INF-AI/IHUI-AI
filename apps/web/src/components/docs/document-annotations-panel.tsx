@@ -433,8 +433,8 @@ export function DocumentAnnotationsPanel({
                     <div className="flex justify-end gap-1">
                       <Button
                         variant="ghost"
-                        size="sm"
-                        className="h-6 px-1.5 text-size-badge"
+                        size="xs"
+                        className="px-1.5 text-size-badge"
                         onClick={() => {
                           setReplyTarget(null)
                           setReplyBody('')
@@ -443,8 +443,8 @@ export function DocumentAnnotationsPanel({
                         {t('cancel')}
                       </Button>
                       <Button
-                        size="sm"
-                        className="h-6 gap-1 px-1.5 text-size-badge"
+                        size="xs"
+                        className="gap-1 px-1.5 text-size-badge"
                         disabled={!replyBody.trim() || replyBusy}
                         onClick={() => void submitReply(root.id)}
                       >
@@ -463,8 +463,8 @@ export function DocumentAnnotationsPanel({
                   {root.origin === 'ai' && root.anchor ? (
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-6 gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                      size="xs"
+                      className="gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
                       aria-label={t('handoffOneAria')}
                       onClick={() => {
                         const rawAnchor = root.anchor as Record<string, unknown>
@@ -491,8 +491,8 @@ export function DocumentAnnotationsPanel({
                   ) : null}
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-6 gap-1 px-1.5 text-size-badge"
+                    size="xs"
+                    className="gap-1 px-1.5 text-size-badge"
                     onClick={() => {
                       setReplyTarget(root.id)
                       setReplyBody('')
@@ -503,8 +503,8 @@ export function DocumentAnnotationsPanel({
                   </Button>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-6 gap-1 px-1.5 text-size-badge"
+                    size="xs"
+                    className="gap-1 px-1.5 text-size-badge"
                     onClick={() => void toggleStatus(root)}
                   >
                     {root.status === 'resolved' ? (

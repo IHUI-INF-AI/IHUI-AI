@@ -102,14 +102,20 @@ test('h-7 w-7 覆盖必红;档位内 size 必绿;非法 size 必红', () => {
   assert.equal(badSize.length, 1)
   assert.match(badSize[0].bad[0], /size="xl2" 不在档位表/)
 })
-test('白名单对照:同一段源码里 h-5/h-6 放过而 h-7 必拦(豁免通道不得顺手放宽)', () => {
+test('自适应档对照:显式 size="auto" 的 h-5/h-6 放过,未声明 auto 的微标签高度与 h-7 必拦', () => {
+  const ok = `<>
+    <Button size="auto" className="h-5">自适应控件</Button>
+    <Button size="auto" className="h-6 w-6">自适应控件</Button>
+  </>`
+  const badOk = bt.collectViolationsInSource(ok, SIZES).flatMap((v) => v.bad)
+  assert.equal(badOk.length, 0)
   const src = `<>
     <Button className="h-5">表格钮</Button>
-    <Button className="h-6 w-6">表格钮</Button>
+    <Button size="sm" className="h-6 w-6">表格钮</Button>
     <Button className="h-7">违规</Button>
   </>`
   const bad = bt.collectViolationsInSource(src, SIZES).flatMap((v) => v.bad)
-  assert.ok(!bad.includes('h-5') && !bad.includes('h-6') && !bad.includes('w-6'))
+  assert.ok(bad.includes('h-5') && bad.includes('h-6') && bad.includes('w-6'))
   assert.ok(bad.includes('h-7'))
 })
 test('非 Button 元素 h-9 不误伤(Input/div/原生 button/相似组件名)', () => {

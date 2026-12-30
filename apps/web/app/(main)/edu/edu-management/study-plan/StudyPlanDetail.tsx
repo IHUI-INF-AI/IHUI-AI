@@ -441,8 +441,8 @@ export function StudyPlanDetail({
                           <>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 text-label"
+                              size="xs"
+                              className="text-label"
                               onClick={() => onEditItem(item)}
                             >
                               {t('edit')}
@@ -460,16 +460,16 @@ export function StudyPlanDetail({
                           <>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 text-label"
+                              size="xs"
+                              className="text-label"
                               onClick={() => onEditItem(item)}
                             >
                               {t('addNotes')}
                             </Button>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-6 text-label"
+                              size="xs"
+                              className="text-label"
                               onClick={() => onAddSubItem(item.id)}
                             >
                               <Plus className="mr-1 h-3 w-3" />
@@ -515,8 +515,8 @@ export function StudyPlanDetail({
                           {isStudentMode && (
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-5 text-size-badge"
+                              size="xs"
+                              className="text-size-badge"
                               onClick={() => onEditChildItem(child)}
                             >
                               {t('notes')}

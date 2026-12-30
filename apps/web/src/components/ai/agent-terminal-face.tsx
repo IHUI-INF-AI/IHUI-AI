@@ -69,7 +69,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           const on = term.terminal_id === activeId
           return (
             <Tooltip key={term.terminal_id} content={term.command}>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => select(term.terminal_id)}

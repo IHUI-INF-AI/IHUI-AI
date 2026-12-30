@@ -406,7 +406,7 @@ function PlanStepItem({
     isThinking && expanded && explanation ? (
       <div className="flex justify-end">
         <Tooltip side="bottom" content={t('plan.copyReasoning')}>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={handleCopyReasoning}

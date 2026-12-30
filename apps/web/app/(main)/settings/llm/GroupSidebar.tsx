@@ -145,8 +145,8 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
           <div className="flex gap-1">
             <Button
               type="submit"
-              size="sm"
-              className="h-6 flex-1 text-label"
+              size="xs"
+              className="flex-1 text-label"
               disabled={!newGroupName.trim() || createGroupMut.isPending}
             >
               {createGroupMut.isPending ? (
@@ -158,8 +158,8 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-6 text-label"
+              size="xs"
+              className="text-label"
               onClick={() => {
                 setShowAddInput(false)
                 setNewGroupName('')

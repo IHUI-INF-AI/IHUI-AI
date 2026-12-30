@@ -185,9 +185,9 @@ export function CompactionTab() {
                 </pre>
                 {compressedText.length > PREVIEW_LIMIT && (
                   <Button
-                    size="sm"
+                    size="xs"
                     variant="ghost"
-                    className="h-6 px-2 text-size-caption"
+                    className="px-2 text-size-caption"
                     onClick={() => setExpanded((v) => !v)}
                   >
                     {expanded ? 'Collapse' : 'Expand'}

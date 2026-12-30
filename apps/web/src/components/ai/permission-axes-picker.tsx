@@ -76,7 +76,7 @@ function AxisChip({
   onClick: () => void
 }) {
   return (
-    <Button
+    <Button size="auto"
       variant="bare"
       type="button"
       role="radio"
@@ -126,7 +126,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
       <div className="flex items-center gap-1.5">
         <Layers className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-size-caption font-medium text-foreground">{t('axesTitle')}</span>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => setAxes(null)}
@@ -162,7 +162,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
             explicit.sandboxMode === pair.sandboxMode &&
             explicit.approvalPolicy === pair.approvalPolicy
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={preset}
               type="button"

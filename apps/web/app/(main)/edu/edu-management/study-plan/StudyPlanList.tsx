@@ -114,9 +114,9 @@ export function StudyPlanList({
                     <div className="mt-2 flex items-center gap-2">
                       {isUnsplitted && (
                         <Button
-                          size="sm"
+                          size="xs"
                           variant="outline"
-                          className="h-6 text-label"
+                          className="text-label"
                           onClick={(e) => {
                             e.stopPropagation()
                             onAutoSplit(plan.id)
@@ -127,9 +127,9 @@ export function StudyPlanList({
                         </Button>
                       )}
                       <Button
-                        size="sm"
+                        size="xs"
                         variant="ghost"
-                        className="h-6 text-label"
+                        className="text-label"
                         onClick={(e) => {
                           e.stopPropagation()
                           onEditPlan(plan)

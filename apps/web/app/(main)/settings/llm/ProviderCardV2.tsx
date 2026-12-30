@@ -421,8 +421,8 @@ export function ProviderCardV2({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-6 shrink-0 whitespace-nowrap px-2 text-label"
+              size="xs"
+              className="shrink-0 whitespace-nowrap px-2 text-label"
               onClick={() => onAddModel(provider)}
             >
               <Plus className="mr-1 h-3 w-3 shrink-0" />

@@ -344,7 +344,7 @@ export function SidebarHeader({
         <Tooltip content={t('collapse')} side="right">
           <Button
             variant="bare"
-            size="icon-lg"
+            size="icon-xs"
             onClick={onToggleCollapse}
             // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
             // 跟移动端关闭按钮 / 顶栏 Plus 按钮同源(bg-card + hover:bg-accent + text-foreground/80)
@@ -353,7 +353,7 @@ export function SidebarHeader({
             // 2026-08-01 立:用户要求收起按钮默认无背景容器色,用 bg-transparent 覆盖 bg-card。
             // 2026-08-01 立:用户要求"右上角的拉出缩回按钮图标加大,容器大小别变":
             // - 容器 h-9 w-9 (36×36) 保持不变(跟顶栏其他按钮同尺寸)
-            // - 图标从 h-3.5 w-3.5 (14px) 加大到 h-5 w-5 (20px),更显眼易点击
+            // - 图标从 h-3.5 w-3.5 (14px) 加大到   (20px),更显眼易点击
             // - 追加 [&>svg]:!h-5 [&>svg]:!w-5 覆盖 TOPBAR_BTN_BASE 末尾的 [&>svg]:!h-3.5 [&>svg]:!w-3.5
             //   (tailwind-merge 同 specificity 后定义胜出,确保 20px 生效)
             // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,

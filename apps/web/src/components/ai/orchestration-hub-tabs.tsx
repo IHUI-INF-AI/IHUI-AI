@@ -379,7 +379,7 @@ export function DecisionsTab() {
                     </div>
                   )}
                 </div>
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   onClick={() => void handleToggle(pb.id)}

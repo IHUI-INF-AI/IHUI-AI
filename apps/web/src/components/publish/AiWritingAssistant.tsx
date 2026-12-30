@@ -334,8 +334,8 @@ export function AiWritingAssistant({
                                 key={i}
                                 type="button"
                                 variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-size-badge"
+                                size="xs"
+                                className="px-2 text-size-badge"
                                 onClick={() => onApplyTitle(title)}
                               >
                                 {t('ai.apply')} {i + 1}
@@ -345,8 +345,8 @@ export function AiWritingAssistant({
                             <Button
                               type="button"
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-size-badge"
+                              size="xs"
+                              className="px-2 text-size-badge"
                               onClick={() => applyResult(fn, state.result)}
                             >
                               {t('ai.apply')}
@@ -356,8 +356,8 @@ export function AiWritingAssistant({
                             <Button
                               type="button"
                               variant="ghost"
-                              size="sm"
-                              className="h-6 px-2 text-size-badge"
+                              size="xs"
+                              className="px-2 text-size-badge"
                               onClick={() => applyAnalyzeAll(state.data as AiAnalyzeAllResult)}
                             >
                               {t('ai.apply')}
@@ -366,8 +366,8 @@ export function AiWritingAssistant({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-size-badge text-muted-foreground"
+                            size="xs"
+                            className="px-2 text-size-badge text-muted-foreground"
                             onClick={() => triggerFn(fn, false)}
                           >
                             {t('ai.retry')}

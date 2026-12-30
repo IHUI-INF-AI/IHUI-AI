@@ -58,7 +58,7 @@ export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWind
           onInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
         }}
       />
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         onClick={onClose}

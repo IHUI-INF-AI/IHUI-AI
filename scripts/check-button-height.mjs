@@ -140,17 +140,10 @@ function loadValidSizes(root) {
     return new Set(FALLBACK_SIZES)
   }
 }
-// h-7 / h-[36px] 等字面量属"该走档位"的一档;h-5/h-6(20px/24px)豁免,依据不是"待清存量",
-// 而是"同一个高度承载了两种字号"(2026-12-13 立 2xs 档后复核):
-//   · h-6 + text-xs/text-label(12px) → 已由 2xs 档收编,29 处迁完;
-//   · h-6/h-5 + text-size-badge/text-size-caption(10px/11px)→ 微标签层,走 2xs 会把
-//     字号放大到 12px = 真实视觉改动。实测 33 处分三类形态(h-6 px-1.5 14 处 /
-//     h-6 px-2 12 处 / h-5·h-4 4 处),后两类未收敛到同一形态,为它们单独立档会造出
-//     名不副实的孤儿档(§4"新增角色必须同笔有消费方"的反面),因此保留豁免。
-// 结论:h-5/h-6 留在豁免档是有判据的选择,不是漏网 —— 谁要把它移进 SIZE_TOKEN_RE,
-// 先得把微标签层那 33 处处理掉,否则是拿放大字号换账面数字。
-// 2026-12-27 补漏:h-13…h-24 与任意九以上数字高度此前不在正则里(如远程移动端的 h-14 动态高度
-// 曾从门缝漏过),统一收进同一判据;仅保留 h-5/h-6 微标签豁免。
+// h-7 / h-[36px] 等字面量属"该走档位"的一档。
+// 2026-12-30 四档统一收尾:微标签 h-4/h-5/h-6 不再做全局豁免 —— 标准按钮一律走
+// xs/sm/default/lg;确实需要内容自适应几何的控件必须显式写 size="auto"(由 auto 档声明几何归 className)。
+// 这样既消灭了 h-6+sm/xs 这类隐性第五档,又保留图形/色块/贴边小按钮的既有紧凑形态。
 const SIZE_TOKEN_RE = /^(h|w)-(?:[7-9]|[1-9][0-9]+|\[.+\])$/
 const BAD_SIZE_RE = /^(h|w)-/ // h-*/w-* 类(SIZE_TOKEN_RE 已排除紧凑档)
 
@@ -351,6 +344,13 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
     const classes = extractClasses(tag)
     const size = extractSize(tag)
     const bad = classes.filter((c) => BAD_SIZE_RE.test(c) && SIZE_TOKEN_RE.test(c))
+    // 微标签紧凑高度(h-4/h-5/h-6)只允许显式 size="auto" 的自适应按钮使用;
+    // 其余按钮必须走四档(xs 28 / sm 32 / default 36 / lg 40),不再留全局豁免口子。
+    if (size !== 'auto') {
+      for (const c of classes) {
+        if (/^(h|w)-[456]$/.test(c) && !bad.includes(c)) bad.push(c)
+      }
+    }
     const badSize =
       size !== null && !validSizes.has(size)
         ? [`size="${size}" 不在档位表 ${[...validSizes].join('/')}`]
@@ -599,8 +599,8 @@ export function Demo({ isOpen, ...props }) {
         {...props}
         className="h-9"
       >D 多行属性</Button>
-      <Button className="h-5 w-5 px-1">E 白名单紧凑档</Button>
-      <Button className="h-6">F 白名单紧凑档</Button>
+      <Button size="auto" className="h-5 w-5 px-1">E 自适应档紧凑控件</Button>
+      <Button size="auto" className="h-6">F 自适应档紧凑控件</Button>
       {/* <Button className="h-7 w-7">G 块注释里的覆盖</Button> */}
       <Input className="h-9" />
       <div className="h-10 w-11" />
@@ -616,7 +616,7 @@ export function Ok(props) {
       <Button size="icon-xs">合法档位</Button>
       <Button size="sm">合法档位</Button>
       <Button size="zz-mega">夹具表独有档位(回退兜底表没有它,被拦即证明动态解析失效)</Button>
-      <Button className="h-5">白名单紧凑档</Button>
+      <Button size="auto" className="h-5">自适应档紧凑控件</Button>
       <Button {...props}>无 className</Button>
       <Input className="h-9" />
       <div className="h-10 w-11" />
@@ -702,12 +702,20 @@ async function runSelfTest() {
 
     // ── 3 白名单对照:h-5/h-6 放过而 h-7 仍拦(同断言内对照,防豁免通道被顺手放宽) ──
     ck(
-      '白名单对照:E/F 的 h-5 h-6 w-5 未被判红,而同文件 h-7/h-9 判红',
+      '自适应档对照:E/F 显式 auto 的 h-5 h-6 w-5 未被判红,而同文件 h-7/h-9 判红',
       !badFlat.includes('h-5') &&
         !badFlat.includes('h-6') &&
         !badFlat.includes('w-5') &&
         badFlat.includes('h-7') &&
         badFlat.includes('h-9'),
+    )
+    const tinyRed = collectViolationsInSource(
+      '<Button className="h-6">非 auto 微标签</Button>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '非 auto 的 h-6 微标签必红(不再有隐性第五档)',
+      tinyRed.length === 1 && tinyRed[0].bad.includes('h-6'),
     )
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──

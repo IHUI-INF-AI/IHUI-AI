@@ -160,7 +160,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 <div className="ml-auto flex items-center gap-1">
                   <Tooltip content={t('mergeToMain')}>
                     <span className="inline-flex shrink-0">
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         onClick={() => void p.handleMergeBranch(b.name)}
@@ -174,7 +174,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   </Tooltip>
                   <Tooltip content={t('compareMain')}>
                     <span className="inline-flex shrink-0">
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         onClick={() => void p.handleDiffBranch(b.name)}
@@ -188,7 +188,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   </Tooltip>
                   <Tooltip content={t('abandonBranch')}>
                     <span className="inline-flex shrink-0">
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         onClick={() => void p.handleAbandonBranch(b.name)}

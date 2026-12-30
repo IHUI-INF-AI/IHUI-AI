@@ -3864,7 +3864,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               </div>
             ))}
             {sheetsSupported ? (
-              <Button
+              <Button size="auto"
                 type="button"
                 variant="bare"
                 aria-label={t('addSheetAria')}
@@ -5051,11 +5051,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                           </span>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="xs"
                             onClick={() => removeChartDraft(draft)}
                             aria-label={t('chartDelete')}
                             data-testid={`xlsx-edit-chart-delete-${draft.id}`}
-                            className="ml-auto h-6 gap-1 px-1.5 text-size-badge"
+                            className="ml-auto gap-1 px-1.5 text-size-badge"
                           >
                             <Trash2 className="h-3 w-3" />
                             {t('chartDelete')}

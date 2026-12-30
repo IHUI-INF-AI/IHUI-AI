@@ -368,7 +368,7 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
       {/* Phase 17: 跟随事件流按钮(2026-09-22 文案与对话列 chat.jumpToLatest 差异化,消同屏歧义) */}
       {showJumpToLatest && (
         <Tooltip content={t('followEvents')}>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={jumpToLatest}

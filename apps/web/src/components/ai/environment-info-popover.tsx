@@ -186,7 +186,7 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
     <div className="px-3 py-3" data-testid="env-info-error">
       <div className="text-size-label font-medium text-destructive">{t('errorTitle')}</div>
       <div className="mt-1 break-all text-size-label text-muted-foreground">{message}</div>
-      <Button
+      <Button size="auto"
         variant="outline"
         type="button"
         onClick={onRetry}

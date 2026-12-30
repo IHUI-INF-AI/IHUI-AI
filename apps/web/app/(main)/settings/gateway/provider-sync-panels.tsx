@@ -277,11 +277,11 @@ function ResetProviderButton({ provider, disabled }: { provider: string; disable
       <Tooltip content={tm('resetProvider')}>
         <span className="inline-flex">
           <Button
-            size="sm"
+            size="xs"
             variant="ghost"
             onClick={() => setOpen(true)}
             disabled={disabled}
-            className="h-6 px-2 text-size-badge"
+            className="px-2 text-size-badge"
           >
             <RotateCcw className="mr-1 h-3 w-3" />
             {tm('resetProvider')}
@@ -439,10 +439,10 @@ export function SyncStatsCard() {
             {dayOptions.map((opt) => (
               <Button
                 key={opt.value}
-                size="sm"
+                size="xs"
                 variant={days === opt.value ? 'default' : 'outline'}
                 onClick={() => setDays(opt.value)}
-                className="h-6 px-2 text-size-badge"
+                className="px-2 text-size-badge"
               >
                 {opt.label}
               </Button>

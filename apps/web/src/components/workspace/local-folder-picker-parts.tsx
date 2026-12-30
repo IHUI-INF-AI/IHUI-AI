@@ -335,7 +335,7 @@ export function PathNav({
                   {idx > 0 && <span className="select-none text-muted-foreground/30">/</span>}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         onClick={() => onNavigate(bc.path)}
