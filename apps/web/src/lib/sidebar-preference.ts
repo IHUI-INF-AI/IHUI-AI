@@ -14,6 +14,20 @@ export function parseSidebarCollapsed(raw: string | null | undefined): boolean |
   return null
 }
 
+/** 把存储里的原始宽度解析成合法像素值（取整到整数）；非数字或越界返回 null。
+ *  2026-12-30 收口：此前「读值 → 解析 → 夹紧/取整」在 layout.tsx 内联脚本、Sidebar 首次
+ *  effect、storage 监听三处各写一遍，且只有 effect 那份没取整（175.5 能钻进 state）。 */
+export function parseSidebarWidth(
+  raw: string | null | undefined,
+  min: number,
+  max: number,
+): number | null {
+  if (raw === null || raw === undefined || raw === '') return null
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < min || n > max) return null
+  return Math.round(n)
+}
+
 /** 生成写入 document.cookie 的偏好串(path=/ 全站可见,同站 Lax)。 */
 export function buildSidebarCookie(value: boolean): string {
   return `${SIDEBAR_KEY}=${value ? 'true' : 'false'}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax`

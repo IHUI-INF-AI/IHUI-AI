@@ -44,6 +44,30 @@ export function useSidebarLayoutSync({
   // 不让迟到的旧远端值覆盖刚做的调节,并把本地新值上传。
   const localChangedBeforeSyncRef = React.useRef(false)
   const lastSeenKeyRef = React.useRef(sidebarLayoutKey({ width, collapsed }))
+  // 上传队列（2026-12-30 修竞态）：同一时刻只允许一个 PUT 在途（含初次种云），期间到来的
+  // 新快照排队，上一个完成后再按顺序发最新值 —— 否则两个 PUT 并行时先发的可能后到，旧宽度覆盖新宽度。
+  const pendingUploadRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(
+    null,
+  )
+  const uploadInFlightRef = React.useRef(false)
+  function pumpUploadQueue(): void {
+    if (uploadInFlightRef.current) return
+    const target = pendingUploadRef.current
+    if (!target) return
+    pendingUploadRef.current = null
+    uploadInFlightRef.current = true
+    void updateSidebarLayoutPreference(target.snapshot)
+      .then((res) => {
+        if (res?.success) syncedKeyRef.current = target.key
+      })
+      .catch(() => {
+        // 上传失败保留旧基线，下一次改动再试
+      })
+      .finally(() => {
+        uploadInFlightRef.current = false
+        if (pendingUploadRef.current) pumpUploadQueue()
+      })
+  }
 
   React.useEffect(() => {
     if (!userId) return
@@ -82,11 +106,8 @@ export function useSidebarLayoutSync({
         const key = sidebarLayoutKey(current)
         syncedKeyRef.current = key
         if (shouldSeedRemote) {
-          void updateSidebarLayoutPreference(current)
-            .then((res) => {
-              if (!cancelled && res?.success) syncedKeyRef.current = key
-            })
-            .catch(() => {})
+          pendingUploadRef.current = { snapshot: current, key }
+          pumpUploadQueue()
         }
       })
     return () => {
@@ -105,15 +126,45 @@ export function useSidebarLayoutSync({
     if (!userId || !readyRef.current) return
     if (syncedKeyRef.current === key) return
     const timer = setTimeout(() => {
-      void updateSidebarLayoutPreference(snapshot)
-        .then((res) => {
-          if (res?.success) syncedKeyRef.current = key
-        })
-        .catch(() => {
-          // 上传失败保留旧基线，下一次改动再试
-        })
+      pendingUploadRef.current = { snapshot, key }
+      pumpUploadQueue()
     }, 500)
     return () => clearTimeout(timer)
   }, [userId, width, collapsed])
+
+  // 跨设备实时性（2026-12-30 补）：旧实现只在挂载/换号时拉一次远端，另一台设备改了宽度后
+  // 本机不刷新永远看不到。页面重新可见时再拉一次；本机有尚未同步成功的本地改动时不覆盖（本地优先）。
+  React.useEffect(() => {
+    if (!userId || typeof document === 'undefined') return
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || !readyRef.current) return
+      if (uploadInFlightRef.current || pendingUploadRef.current) return
+      const localKey = sidebarLayoutKey({
+        width: widthRef.current,
+        collapsed: collapsedRef.current,
+      })
+      // 有本地改动还没落服务端（syncedKey 落后）⇒ 不回拉，等本地改动先上传
+      if (localKey !== syncedKeyRef.current) return
+      void getSidebarLayoutPreference()
+        .then((res) => {
+          if (!res?.success) return
+          const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
+          if (!remote) return
+          const key = sidebarLayoutKey(remote)
+          const nowKey = sidebarLayoutKey({
+            width: widthRef.current,
+            collapsed: collapsedRef.current,
+          })
+          if (nowKey !== syncedKeyRef.current) return // 拉取途中本地又改了
+          if (key === syncedKeyRef.current) return
+          lastSeenKeyRef.current = key
+          syncedKeyRef.current = key
+          onApplyRemoteRef.current(remote)
+        })
+        .catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [userId, minWidth, maxWidth])
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

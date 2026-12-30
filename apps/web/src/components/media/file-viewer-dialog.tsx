@@ -403,7 +403,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   }
                 : {
                     position: 'fixed',
-                    left: 'var(--sidebar-width, 160px)',
+                    left: 'var(--sidebar-width)',
                     right: 0,
                     top: 50,
                     bottom: 0,

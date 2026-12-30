@@ -193,5 +193,25 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(DROPDOWN_MENU).toContain('mergeEscStackRef')
     expect(DROPDOWN_MENU).toContain('guardEscKeyDown')
   })
+
+  it('⑭ 窄视口拖拽/按键不得翻桌面折叠偏好；手柄触屏可拖；跨设备布局同步接线在位', () => {
+    // 2026-12-30 修复：旧实现在窄视口（桌面 60px 折叠条 / 手机抽屉）对 effectiveCollapsed 调
+    // onToggleCollapse，一拖（甚至轻点）就把桌面端折叠偏好静默翻转并写进 localStorage/cookie。
+    expect(SIDEBAR).toContain("if (surface === 'desktop' && isNarrowViewport) return")
+    expect(SIDEBAR).toContain("if (surface === 'desktop' && collapsed) {")
+    expect(SIDEBAR).toContain("onPointerDown={(e) => handleResizeStart(e, 'desktop')}")
+    expect(SIDEBAR).toContain("onPointerDown={(e) => handleResizeStart(e, 'mobile')}")
+    expect(SIDEBAR).toContain('handleSeparatorKeyDown(e, effectiveCollapsed, !isNarrowViewport)')
+    // 触屏拖拽：手柄必须 touch-none，否则斜向拖动会被浏览器判成滚动并 pointercancel 打断。
+    expect(SIDEBAR.match(/touch-none select-none/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+    // 折叠态 ARIA：valuenow=60 时 valuemin 必须同档，否则 valuenow<valuemin 是非法 ARIA。
+    expect(SIDEBAR).toContain(
+      'aria-valuemin={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_MIN_WIDTH}',
+    )
+    expect(SIDEBAR).toContain('aria-valuetext=')
+    // 跨设备布局同步接线锁：hook 造好了必须真被 Sidebar 调用（2026-12-30 工作区曾被回退丢过一次）。
+    expect(SIDEBAR).toContain("import { useSidebarLayoutSync } from './use-sidebar-layout-sync'")
+    expect(SIDEBAR).toContain('useSidebarLayoutSync({')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

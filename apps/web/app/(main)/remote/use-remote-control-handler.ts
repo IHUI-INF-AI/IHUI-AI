@@ -116,6 +116,28 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     setTransfer,
     setDownloading,
   } = ctx
+  // 会话启动合并：先发起同网段快连，500ms 后再补中继 start。同网段 P2P 实测 0.4 秒
+  // 内视频通道就绪，video.onopen 会直接按直连高码率发 start，只启动一条 30Mbps 管线；
+  // 省掉「先起 8Mbps 中继管线 → 马上拆掉重建 30Mbps」的无谓切换与画面闪断。
+  // 非同网段/快连失败时 500ms 后照常按安全档启动中继，用户几乎无感。
+  const relayStartTimerRef = React.useRef<number | null>(null)
+  const cancelRelayStart = React.useCallback(() => {
+    if (relayStartTimerRef.current !== null) {
+      window.clearTimeout(relayStartTimerRef.current)
+      relayStartTimerRef.current = null
+    }
+  }, [])
+  const startSession = React.useCallback(() => {
+    cancelRelayStart()
+    startP2P()
+    relayStartTimerRef.current = window.setTimeout(() => {
+      relayStartTimerRef.current = null
+      // P2P 已就绪时 video.onopen 已发过直连高码率 start，不再补发中继安全档。
+      if (linkRef.current === 'p2p') return
+      sendStart(true, true)
+    }, 500)
+  }, [cancelRelayStart, linkRef, sendStart, startP2P])
+  React.useEffect(() => cancelRelayStart, [cancelRelayStart])
   // 被控端掉线/重连时旧 P2P 通道已经不可用：必须主动销毁并回到中继态，
   // 否则 host_online 里的 startP2P 会因 linkRef 还是 p2p 直接返回，页面卡在
   // 「等待被控端」而画面其实已经在中继上恢复。
@@ -153,7 +175,11 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         }
         const description = base64ToBytes(String(msg.description ?? ''))
         // 重复 ready（主机重建管线/重连）时先关掉旧解码器，避免残留硬解实例吃显存与解码队列
-        try { decoderRef.current?.close() } catch { /* 已关闭 */ }
+        try {
+          decoderRef.current?.close()
+        } catch {
+          /* 已关闭 */
+        }
         decoderRef.current = null
         const decoder = new VideoDecoder({
           output: onFrame,
@@ -178,22 +204,22 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       }
       if (kind === 'paired') {
         if (!msg.hostOnline) {
+          cancelRelayStart()
           closeP2P()
           setMessage(tr('waitingHost'))
         } else {
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
           // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
           // rebuild=true：若被控端还挂着旧参数管线（如 30fps），连接首帧就纠正到 60fps。
-          sendStart(true, true)
-          // 被控端本来就在线时不会再有 host_online；这里直接发起直连打洞，
-          // 否则稳定在线的主机永远只走中继，浪费低延迟的 P2P 通道。
-          startP2P()
+          // 先打洞再延时补 start：同网段直连上直接按直连高码率起唯一一条管线。
+          startSession()
         }
         return
       }
       if (kind === 'viewer_joined') {
-        // 服务端把"有控制端加入"回推过来时同样补 start（sendStart 内部去重）
-        sendStart()
+        // 服务端把"有控制端加入"回推过来时同样补 start（sendStart 内部去重）。
+        // 快连尝试进行中时交给 startSession 的定时器/video.onopen，避免抢跑 8Mbps 重建。
+        if (linkRef.current !== 'trying') sendStart()
         return
       }
       if (kind === 'host_online') {
@@ -201,8 +227,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         closeP2P()
         setMessage('')
         setPhase('waiting')
-        sendStart(true, true)
-        startP2P()
+        startSession()
         return
       }
       if (kind === 'p2p_answer') {
@@ -225,6 +250,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       if (kind === 'host_offline') {
         // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
         // 新连接一上线自动挂回）；旧 P2P 一并销毁，回来时重新协商。
+        cancelRelayStart()
         closeP2P()
         setMessage(tr('hostOfflineWait'))
         setPhase('waiting')
@@ -454,7 +480,18 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         setMessage(String(msg.message ?? tr('hostError')))
       }
     },
-    [closeP2P, onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P, tr],
+    [
+      cancelRelayStart,
+      closeP2P,
+      onFrame,
+      playAudioChunk,
+      sendStart,
+      setupMse,
+      setLinkState,
+      startP2P,
+      startSession,
+      tr,
+    ],
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

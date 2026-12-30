@@ -92,9 +92,11 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
       const end = video.buffered.end(video.buffered.length - 1)
       // fMP4 分片只进不出会把延迟越拖越大；但突发回灌时队列里还有积压分片，
       // 每轮 updateend 都 seek 会反复重置解码器、造成肉眼卡顿。等队列排空后
-      // 只追一次到最新缓冲末尾前 0.15 秒：稳态队列长度为 0，延迟照旧被压住。
-      if (end - video.currentTime > 0.25 && mseQueueRef.current.length === 0) {
-        video.currentTime = end - 0.15
+      // 只追一次到最新缓冲末尾前 60 毫秒：60fps 稳态 3.6 帧余量足以吃掉实测最大
+      // 47ms 的到达缺口，又比原来 150ms 缓冲少 90ms 的显示延迟。
+      // 140ms 才触发追赶，正常 60ms 稳态不会反复 seek 抖动。
+      if (end - video.currentTime > 0.14 && mseQueueRef.current.length === 0) {
+        video.currentTime = end - 0.06
       }
       // 2026-12-05 实测：手机 Chrome 的 SourceBuffer 配额约 20-30MB，播过的
       // 分片不清理，30 秒左右就 QuotaExceeded —— append 全部失败、画面冻结而

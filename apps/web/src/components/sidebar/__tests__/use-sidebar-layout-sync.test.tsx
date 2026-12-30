@@ -132,5 +132,43 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).toHaveBeenCalledWith({ width: 170, collapsed: true })
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
+
+  it('上传串行化：前一个 PUT 在途时新快照排队，完成后才发最新值，防乱序覆盖', async () => {
+    mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
+    let resolveFirst: ((value: unknown) => void) | undefined
+    mocks.update
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve
+        }),
+      )
+      .mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 165, collapsed: false } },
+    )
+    // 首次种云 PUT 在途（被挂起）
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1))
+
+    rerender({ width: 170, collapsed: true })
+    await flush(560)
+    // 前一个还在途时不得并发发出第二个 PUT（否则先发后到会覆盖新宽度）
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveFirst?.({ success: true, data: { exists: true } })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 170, collapsed: true }))
+    expect(mocks.update).toHaveBeenCalledTimes(2)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

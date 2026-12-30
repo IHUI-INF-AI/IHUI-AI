@@ -692,6 +692,16 @@ class MasterScheduleTool:
                     ),
                     **given,
                 }
+                if (
+                    "dispatchTo" in given
+                    and not str(given.get("dispatchTo") or "").strip()
+                    and not any(key in given for key in ("task", "agents", "steps", "maxRounds"))
+                    and str(given.get("mode") or "").strip() in ("", "single")
+                ):
+                    # 显式把派活/编排退回纯提醒：旧回调里的 mode/task/编排字段只是回填出来的，
+                    # 不清干净会被当成仍然要派活，导致 dispatchTo="" 对流水线等编排不生效。
+                    for key in ("mode", "task", "steps", "agents", "maxRounds"):
+                        merged.pop(key, None)
                 merged = self._normalize_schedule_payload(merged, for_update=True)
                 result = await task_scheduler.update_task(
                     payload["taskId"],

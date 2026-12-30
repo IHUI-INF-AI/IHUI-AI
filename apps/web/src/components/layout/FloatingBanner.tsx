@@ -22,7 +22,7 @@ import { FLOATING_PROMPT_SURFACE_CLASS } from '@/components/common/prompt-surfac
  * 同类提示(连通性、草稿预览等)一律复用本组件,禁止再手写第二套通栏/胶囊样式。
  */
 export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
-  left: 'max(var(--topbar-tags-right, 0px), var(--work-area-left, var(--sidebar-width, 160px)))',
+  left: 'max(var(--topbar-tags-right, 0px), var(--work-area-left, var(--sidebar-width)))',
 }
 
 const FLOATING_BANNER_SURFACE_CLASS = `animate-error-slide-down flex max-w-full items-center gap-2 px-4 py-2.5 text-body text-foreground ${FLOATING_PROMPT_SURFACE_CLASS}`
