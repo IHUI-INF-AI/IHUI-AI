@@ -197,14 +197,17 @@ export default function FiatAccountView() {
       fetchApi<RechargeOrder[]>('/api/fiat-account/recharge-orders'),
       fetchApi<FiatWithdrawal[]>('/api/fiat-account/withdrawals'),
       fetchApi<BankCard[] | { items?: BankCard[] }>('/api/zhihui-value/bank-cards'),
-      fetchApi<{ records: UsdtPaymentRecord[] }>('/api/payment/usdt/orders?page=1&pageSize=10'),
+      // USDT 充值记录属附加信息：单路失败记 null，不拖垮真钱账户主数据加载
+      fetchApi<{ records: UsdtPaymentRecord[] }>(
+        '/api/payment/usdt/orders?page=1&pageSize=10',
+      ).catch(() => null),
     ])
     if (!sumRes.success) throw new Error(errorText(sumRes, '加载真钱账户失败'))
     setSummary(sumRes.data)
     setPayMethod((prev) => pickAvailableFiatPayMethod(sumRes.data.channels, prev) ?? prev)
     setTxs(txRes.success ? txRes.data.items : [])
     setTxTotal(txRes.success ? txRes.data.total : 0)
-    const records = usdtRes.success ? usdtRes.data.records : []
+    const records = usdtRes && usdtRes.success ? usdtRes.data.records : []
     setUsdtRecords(records)
     // 刷新/重进页面时自动恢复未过期的待支付 USDT 订单，不用重新下单
     const resumable = findResumableUsdtOrder(records)
