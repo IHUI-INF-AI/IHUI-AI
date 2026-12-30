@@ -1830,6 +1830,9 @@ importers:
       '@ihui/types':
         specifier: workspace:*
         version: link:../types
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.2
       lucide-react:
         specifier: 1.37.0
         version: 1.37.0(react@19.2.8)

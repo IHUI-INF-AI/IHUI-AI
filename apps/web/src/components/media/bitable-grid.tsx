@@ -169,7 +169,7 @@ function defaultBatchEditValue(field: BitableField): string {
   if (field.type === 'checkbox') return '是'
   if (field.type === 'number') return '0'
   if (field.type === 'date') return new Date().toISOString().slice(0, 10)
-  if (field.type === 'single_select' || field.type === 'multi_select')
+  if (field.type === 'single_select' || field.type === 'multi_select' || field.type === 'person')
     return field.options?.[0] ?? ''
   return ''
 }
@@ -485,7 +485,10 @@ export function BitableGrid({
       : []
   const groupableFields = table.fields.filter(
     (field) =>
-      field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox',
+      field.type === 'single_select' ||
+      field.type === 'multi_select' ||
+      field.type === 'person' ||
+      field.type === 'checkbox',
   )
   const canGroupDashboard = groupableFields.length > 0
   const eligibleFormFields = table.fields.filter((field) => !isBitableComputedField(field))
@@ -624,6 +627,8 @@ export function BitableGrid({
         return t('bitableFieldTypeSingleSelect')
       case 'multi_select':
         return t('bitableFieldTypeMultiSelect')
+      case 'person':
+        return t('bitableFieldTypePerson')
       case 'date':
         return t('bitableFieldTypeDate')
       case 'checkbox':
@@ -1216,7 +1221,11 @@ export function BitableGrid({
         </NativeSelect>
       )
     }
-    if (field.type === 'single_select' || field.type === 'multi_select') {
+    if (
+      field.type === 'single_select' ||
+      field.type === 'multi_select' ||
+      field.type === 'person'
+    ) {
       const options = field.options ?? []
       return (
         <NativeSelect
@@ -1353,7 +1362,8 @@ export function BitableGrid({
         </span>
       )
     }
-    if (field.type === 'multi_select') {
+    if (field.type === 'multi_select' || field.type === 'person') {
+      const isPerson = field.type === 'person'
       const selected = Array.isArray(raw) ? raw : []
       const options = Array.from(new Set([...(field.options ?? []), ...selected]))
       if (isEditable) {
@@ -1362,7 +1372,7 @@ export function BitableGrid({
             role="group"
             aria-label={label}
             className={cn('flex flex-wrap gap-1', inForm ? 'min-w-0' : 'min-w-[9rem]')}
-            data-testid="bitable-multi-select"
+            data-testid={isPerson ? 'bitable-person-field' : 'bitable-multi-select'}
           >
             {options.length === 0 ? (
               <span className="text-label text-muted-foreground">—</span>
@@ -1375,7 +1385,7 @@ export function BitableGrid({
                   key={option}
                   type="button"
                   aria-pressed={active}
-                  data-testid="bitable-multi-option"
+                  data-testid={isPerson ? 'bitable-person-option' : 'bitable-multi-option'}
                   onClick={() =>
                     setValue(
                       active ? selected.filter((item) => item !== option) : [...selected, option],
@@ -2726,7 +2736,9 @@ export function BitableGrid({
               ))}
             </NativeSelect>
           </div>
-          {newFieldType === 'single_select' || newFieldType === 'multi_select' ? (
+          {newFieldType === 'single_select' ||
+          newFieldType === 'multi_select' ||
+          newFieldType === 'person' ? (
             <div className="grid min-w-[12rem] flex-1 gap-1">
               <label htmlFor={`${formId}-options`} className="text-label text-muted-foreground">
                 {t('bitableFieldOptions')}
@@ -4847,7 +4859,9 @@ export function BitableGrid({
                           }
                           className="h-7 text-label"
                         />
-                        {field.type === 'single_select' || field.type === 'multi_select' ? (
+                        {field.type === 'single_select' ||
+                        field.type === 'multi_select' ||
+                        field.type === 'person' ? (
                           <FieldOptionsInput
                             field={field}
                             placeholder={t('bitableFieldOptions')}

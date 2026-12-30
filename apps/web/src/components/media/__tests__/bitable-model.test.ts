@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addBitableAutomation,
   BITABLE_AUTOMATION_MAX_LOGS,
+  BITABLE_FIELD_TYPES,
   BITABLE_CONDITIONAL_FORMATS_MAX,
   addBitableField,
   addBitableRecord,
@@ -2476,6 +2477,55 @@ describe('bitable-model 多维表格文件模型', () => {
     doc = duplicateBitableField(doc, tableId, status.id)
     expect(doc.tables[0]!.fields.map((field) => field.name)).toContain('状态 副本 2')
     expect(duplicateBitableField(doc, tableId, 'missing')).toEqual(doc)
+  })
+
+  it('人员字段：支持多成员、文本转换、CSV 导入导出与序列化往返', () => {
+    expect(BITABLE_FIELD_TYPES).toContain('person')
+    let doc = createBitableDoc('人员字段表')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '参与人', 'person', ['张三', '李四', '王五'])
+    let table = doc.tables[0]!
+    const personField = table.fields.find((field) => field.name === '参与人')!
+    expect(personField.type).toBe('person')
+    expect(personField.options).toEqual(['张三', '李四', '王五'])
+
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    expect(doc.tables[0]!.records[0]!.cells[personField.id]).toEqual([])
+    doc = updateBitableCell(doc, tableId, recordId, personField.id, ['张三', '王五'])
+    table = doc.tables[0]!
+    expect(table.records[0]!.cells[personField.id]).toEqual(['张三', '王五'])
+    expect(bitableResolvedText(table, personField, table.records[0]!, doc)).toBe('张三、王五')
+
+    const round = parseBitable(serializeBitable(doc))
+    const roundField = round.tables[0]!.fields.find((field) => field.name === '参与人')!
+    expect(roundField.type).toBe('person')
+    expect(roundField.options).toEqual(['张三', '李四', '王五'])
+    expect(round.tables[0]!.records[0]!.cells[roundField.id]).toEqual(['张三', '王五'])
+    expect(bitableTableToCsv(round.tables[0]!)).toContain('张三、王五')
+
+    // 已有人员字段导入 CSV：顿号分隔的新成员会并入成员名单
+    let csvDoc = createBitableDoc('导入')
+    const csvTableId = csvDoc.tables[0]!.id
+    csvDoc = addBitableField(csvDoc, csvTableId, '参与人', 'person', ['张三'])
+    const importedCsv = importBitableCsv(csvDoc, csvTableId, '参与人\n张三、王五')
+    const csvTable = importedCsv.doc.tables[0]!
+    const csvField = csvTable.fields.find((field) => field.name === '参与人')!
+    expect(csvTable.records[0]!.cells[csvField.id]).toEqual(['张三', '王五'])
+    expect(csvField.options).toEqual(['张三', '王五'])
+
+    // 文本字段转人员字段：按分隔符拆分已填写的成员
+    let convertDoc = createBitableDoc('转换')
+    const convertTableId = convertDoc.tables[0]!.id
+    const titleField = convertDoc.tables[0]!.fields[0]!
+    convertDoc = addBitableRecord(convertDoc, convertTableId)
+    const convertRecordId = convertDoc.tables[0]!.records[0]!.id
+    convertDoc = updateBitableCell(convertDoc, convertTableId, convertRecordId, titleField.id, '张三、李四')
+    convertDoc = updateBitableField(convertDoc, convertTableId, titleField.id, { type: 'person' })
+    const converted = convertDoc.tables[0]!.fields[0]!
+    expect(converted.type).toBe('person')
+    expect(converted.options).toEqual(['成员一', '成员二'])
+    expect(convertDoc.tables[0]!.records[0]!.cells[titleField.id]).toEqual(['张三', '李四'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

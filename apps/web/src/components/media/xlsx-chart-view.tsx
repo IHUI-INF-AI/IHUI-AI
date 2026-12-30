@@ -8,8 +8,38 @@ import type { XlsxChartPreviewData, XlsxChartType } from '@/lib/xlsx-chart'
 import { rnRadius } from '@ihui/design-tokens'
 
 const COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0891B2']
+const WATERFALL_UP = COLORS[2]!
+const WATERFALL_DOWN = COLORS[1]!
 
-/** 表格图表实时预览：按区域数据绘制柱状/折线/面积/饼图/环形图。 */
+/** 瀑布图单根柱的累计区间：start 为变化前累计值，end 为变化后累计值。 */
+export interface XlsxWaterfallBar {
+  readonly start: number
+  readonly end: number
+  readonly delta: number
+  readonly low: number
+  readonly high: number
+}
+
+/** 按顺序累计数值：正值向上、负值向下，柱底为变化前后累计值中的较小者。 */
+export function xlsxWaterfallBars(values: readonly number[]): XlsxWaterfallBar[] {
+  const bars: XlsxWaterfallBar[] = []
+  let cumulative = 0
+  for (const raw of values) {
+    const delta = Number.isFinite(raw) ? raw : 0
+    const start = cumulative
+    cumulative += delta
+    bars.push({
+      start,
+      end: cumulative,
+      delta,
+      low: Math.min(start, cumulative),
+      high: Math.max(start, cumulative),
+    })
+  }
+  return bars
+}
+
+/** 表格图表实时预览：按区域数据绘制柱状/折线/面积/饼图/环形图/瀑布图。 */
 export function XlsxChartPreview({
   type,
   title,
@@ -24,10 +54,6 @@ export function XlsxChartPreview({
   if (!data || categories.length === 0 || series.length === 0) {
     return <div className="p-3 text-label text-muted-foreground">数据区域无效</div>
   }
-  const maxValue = Math.max(
-    1,
-    ...series.flatMap((item) => item.values.map((value) => Math.abs(value))),
-  )
   const plotLeft = 44
   const plotRight = 392
   const plotTop = 54
@@ -35,6 +61,104 @@ export function XlsxChartPreview({
   const plotW = plotRight - plotLeft
   const plotH = plotBottom - plotTop
   const groupW = plotW / categories.length
+  if (type === 'waterfall') {
+    const bars = xlsxWaterfallBars(series[0]!.values)
+    const minValue = Math.min(0, ...bars.map((bar) => bar.low))
+    const maxValue = Math.max(0, ...bars.map((bar) => bar.high))
+    const span = maxValue - minValue || 1
+    const yOf = (value: number) => plotBottom - ((value - minValue) / span) * plotH
+    const barW = Math.max(4, groupW * 0.58)
+    return (
+      <div data-testid="xlsx-chart-preview" className="rounded-md bg-white">
+        <svg viewBox="0 0 400 240" className="h-auto w-full" preserveAspectRatio="xMidYMid meet">
+          <text x="200" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="#111827">
+            {title.trim() || '图表预览'}
+          </text>
+          <g transform="translate(52, 34)" data-testid="xlsx-chart-waterfall-legend">
+            <rect width="9" height="9" rx={rnRadius.xs} fill={WATERFALL_UP} />
+            <text x="13" y="8.5" fontSize="8" fill="#374151">
+              增加
+            </text>
+            <rect x="56" width="9" height="9" rx={rnRadius.xs} fill={WATERFALL_DOWN} />
+            <text x="69" y="8.5" fontSize="8" fill="#374151">
+              减少
+            </text>
+          </g>
+          <line x1={plotLeft} y1={plotBottom} x2={plotRight} y2={plotBottom} stroke="#D1D5DB" />
+          <line x1={plotLeft} y1={plotTop} x2={plotLeft} y2={plotBottom} stroke="#D1D5DB" />
+          {minValue < 0 ? (
+            <line
+              x1={plotLeft}
+              y1={yOf(0)}
+              x2={plotRight}
+              y2={yOf(0)}
+              stroke="#9CA3AF"
+              strokeDasharray="3 3"
+            />
+          ) : null}
+          <g data-testid="xlsx-chart-waterfall">
+            {bars.map((bar, index) => {
+              const cx = plotLeft + groupW * (index + 0.5)
+              const x = cx - barW / 2
+              const yTop = yOf(bar.high)
+              const yBottom = yOf(bar.low)
+              const height = Math.max(0, yBottom - yTop)
+              const positive = bar.delta >= 0
+              return (
+                <g key={index}>
+                  {index > 0 ? (
+                    <line
+                      x1={plotLeft + groupW * (index - 0.5)}
+                      y1={yOf(bar.start)}
+                      x2={x}
+                      y2={yOf(bar.start)}
+                      stroke="#9CA3AF"
+                      strokeDasharray="2 2"
+                    />
+                  ) : null}
+                  {height > 0 ? (
+                    <rect
+                      data-waterfall-sign={positive ? 'up' : 'down'}
+                      x={x}
+                      y={yTop}
+                      width={barW}
+                      height={height}
+                      fill={positive ? WATERFALL_UP : WATERFALL_DOWN}
+                    />
+                  ) : null}
+                  <text
+                    x={cx}
+                    y={positive ? Math.max(plotTop + 8, yTop - 3) : Math.min(plotBottom - 2, yBottom + 9)}
+                    textAnchor="middle"
+                    fontSize="7"
+                    fill={positive ? '#166534' : '#991B1B'}
+                  >
+                    {bar.delta > 0 ? `+${bar.delta}` : String(bar.delta)}
+                  </text>
+                </g>
+              )
+            })}
+          </g>
+          {categories.map((category, index) => (
+            <text
+              key={index}
+              x={plotLeft + groupW * (index + 0.5)}
+              y={plotBottom + 14}
+              textAnchor="middle"
+              fontSize="7"
+              fill="#4B5563"
+            >
+              {category.slice(0, 5)}
+            </text>
+          ))}
+        </svg>
+      </div>
+    )
+  }
+  const maxValue = Math.max(
+    1,
+    ...series.flatMap((item) => item.values.map((value) => Math.abs(value))),
+  )
   const isDoughnut = type === 'doughnut'
   const isPie = type === 'pie' || isDoughnut
   const isLine = type === 'line' || type === 'area'

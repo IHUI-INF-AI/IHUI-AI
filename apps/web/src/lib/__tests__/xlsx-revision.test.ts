@@ -7,12 +7,14 @@ import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
 import {
   classifyCellInput,
+  extractXlsxEditorSeed,
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
   patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
+  xlsxCellRef,
 } from '../xlsx-revision'
 import { readSpreadsheetModel } from '../spreadsheet-workbook'
 
@@ -800,6 +802,32 @@ describe('classifyCellInput', () => {
     expect(classifyCellInput("'00123")).toEqual({ kind: 'string', value: '00123' })
     expect(classifyCellInput('12.5')).toEqual({ kind: 'number', value: 12.5 })
     expect(classifyCellInput('你好')).toEqual({ kind: 'string', value: '你好' })
+  })
+})
+
+describe('extractXlsxEditorSeed', () => {
+  it('读取各工作表单元格文本，兼容共享字符串与数值', async () => {
+    const seed = await extractXlsxEditorSeed(makeWorkbook())
+    expect(seed.reason).toBeUndefined()
+    expect(seed.sheets.map((sheet) => sheet.name)).toEqual(['成绩', '说明'])
+    expect(seed.sheets[0]!.rows).toEqual([
+      ['姓名', '分数', '备注'],
+      ['张三', '90', ''],
+      ['李四', '85', ''],
+    ])
+    expect(seed.sheets[1]!.rows).toEqual([['说明'], ['保留我']])
+  })
+
+  it('非 xlsx 字节返回空结果与原因', async () => {
+    const seed = await extractXlsxEditorSeed(new Uint8Array([1, 2, 3]))
+    expect(seed.sheets).toEqual([])
+    expect(seed.reason).toBe('not-xlsx')
+  })
+
+  it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
+    expect(xlsxCellRef(0, 0)).toBe('A1')
+    expect(xlsxCellRef(1, 2)).toBe('C2')
+    expect(xlsxCellRef(9, 26)).toBe('AA10')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

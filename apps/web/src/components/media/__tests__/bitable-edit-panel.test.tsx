@@ -33,6 +33,7 @@ const MESSAGES: Record<string, string> = {
   bitableFieldTypeSingleSelect: '单选',
   bitableFieldTypeDate: '日期',
   bitableFieldTypeCheckbox: '复选框',
+  bitableFieldTypePerson: '人员',
   bitableNoOptions: '未选择',
   bitableFieldRequired: '请填写字段名称',
   bitableViews: '视图',
@@ -198,6 +199,73 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     const field = saved.tables[0]!.fields.find((item) => item.name === '优先级')
     expect(field?.type).toBe('single_select')
     expect(field?.options).toEqual(['高', '中', '低'])
+  })
+
+  it('可以新增人员字段并保存成员名单', async () => {
+    const blob = new Blob([serializeBitable(createBitableDoc('任务看板'))], {
+      type: 'application/json',
+    })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="任务看板.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    fireEvent.click(await screen.findByTestId('bitable-open-field-form'))
+    fireEvent.change(screen.getByTestId('bitable-new-field-name'), { target: { value: '参与人' } })
+    fireEvent.change(screen.getByTestId('bitable-new-field-type'), {
+      target: { value: 'person' },
+    })
+    fireEvent.change(screen.getByTestId('bitable-new-field-options'), {
+      target: { value: '张三, 李四' },
+    })
+    fireEvent.click(screen.getByTestId('bitable-submit-field'))
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const field = saved.tables[0]!.fields.find((item) => item.name === '参与人')
+    expect(field?.type).toBe('person')
+    expect(field?.options).toEqual(['张三', '李四'])
+  })
+
+  it('人员字段支持多成员勾选、保存与只读预览展示', async () => {
+    let doc = createBitableDoc('人员协作')
+    const tableId = doc.tables[0]!.id
+    doc = addBitableField(doc, tableId, '参与人', 'person', ['张三', '李四', '王五'])
+    doc = addBitableRecord(doc, tableId)
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="人员协作.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+
+    expect(await screen.findByTestId('bitable-view-bar')).toBeTruthy()
+    expect(screen.getByTestId('bitable-person-field')).toBeTruthy()
+    const zhang = screen.getAllByRole('button', { name: '张三' })[0]!
+    fireEvent.click(zhang)
+    fireEvent.click(screen.getAllByRole('button', { name: '王五' })[0]!)
+    expect(zhang.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByRole('button', { name: '李四' })[0]!.getAttribute('aria-pressed')).toBe(
+      'false',
+    )
+
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    const savedTable = saved.tables[0]!
+    const savedField = savedTable.fields.find((field) => field.name === '参与人')!
+    expect(savedField.type).toBe('person')
+    expect(savedTable.records[0]!.cells[savedField.id]).toEqual(['张三', '王五'])
+
+    cleanup()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => serializeBitable(saved),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<BitablePreview src="/api/workspace/files/team" />)
+    expect(await screen.findByText('张三')).toBeTruthy()
+    expect(screen.getByText('王五')).toBeTruthy()
+    expect(screen.queryByTestId('bitable-person-field')).toBeNull()
   })
 
   it('支持新建看板视图、搜索筛选与保存视图配置', async () => {

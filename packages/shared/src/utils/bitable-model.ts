@@ -20,6 +20,7 @@ export type BitableFieldType =
   | 'number'
   | 'single_select'
   | 'multi_select'
+  | 'person'
   | 'date'
   | 'checkbox'
   | 'attachment'
@@ -36,6 +37,7 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'number',
   'single_select',
   'multi_select',
+  'person',
   'date',
   'checkbox',
   'attachment',
@@ -47,6 +49,17 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'created_time',
   'updated_time',
 ]
+
+/** 人员字段默认成员名单；人员字段与单选/多选一样用 options 保存可选成员。 */
+export const BITABLE_DEFAULT_PERSON_OPTIONS: readonly string[] = ['成员一', '成员二']
+
+function defaultFieldOptions(type: BitableFieldType): string[] {
+  return type === 'person' ? [...BITABLE_DEFAULT_PERSON_OPTIONS] : ['选项一', '选项二']
+}
+
+function isOptionFieldType(type: BitableFieldType): boolean {
+  return type === 'single_select' || type === 'multi_select' || type === 'person'
+}
 
 /** 字段说明最大长度（trim 后截断）。 */
 export const BITABLE_FIELD_DESCRIPTION_MAX = 200
@@ -566,7 +579,10 @@ function isDashboardChart(value: unknown): value is BitableDashboardChart {
 
 function isGroupableField(field: BitableField): boolean {
   return (
-    field.type === 'single_select' || field.type === 'multi_select' || field.type === 'checkbox'
+    field.type === 'single_select' ||
+    field.type === 'multi_select' ||
+    field.type === 'person' ||
+    field.type === 'checkbox'
   )
 }
 
@@ -666,7 +682,7 @@ function normalizeMultiValue(value: unknown): string[] {
 
 function emptyCellValue(type: BitableFieldType): BitableCellValue {
   if (type === 'checkbox') return false
-  if (type === 'multi_select') return []
+  if (type === 'multi_select' || type === 'person') return []
   return ''
 }
 
@@ -737,9 +753,9 @@ export function createBitableField(
     id: makeId('fld'),
     name: name.trim() || '未命名字段',
     type,
-    ...(type === 'single_select' || type === 'multi_select'
+    ...(isOptionFieldType(type)
       ? {
-          options: cleanOptions.length > 0 ? cleanOptions : ['选项一', '选项二'],
+          options: cleanOptions.length > 0 ? cleanOptions : defaultFieldOptions(type),
         }
       : {}),
     ...(type === 'formula' ? { formula: formula.trim() } : {}),
@@ -940,7 +956,7 @@ export function sanitizeBitableFormConfig(
 
 export function isBitableFormValueEmpty(field: BitableField, value: unknown): boolean {
   if (field.type === 'checkbox') return value !== true
-  if (field.type === 'multi_select') {
+  if (field.type === 'multi_select' || field.type === 'person') {
     return normalizeMultiValue(value).length === 0
   }
   if (field.type === 'attachment') {
@@ -1207,9 +1223,9 @@ export function serializeBitable(doc: BitableDoc): string {
           ...field,
           name: field.name.trim() || '未命名字段',
         }
-        if (field.type === 'single_select' || field.type === 'multi_select') {
+        if (isOptionFieldType(field.type)) {
           const options = (field.options ?? []).map((item) => item.trim()).filter(Boolean)
-          next.options = options.length > 0 ? options : ['选项一', '选项二']
+          next.options = options.length > 0 ? options : defaultFieldOptions(field.type)
         } else {
           delete next.options
         }
@@ -2306,13 +2322,13 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
   if (typeof field.description === 'string' && field.description.trim()) {
     base.description = field.description.trim().slice(0, BITABLE_FIELD_DESCRIPTION_MAX)
   }
-  if (field.type === 'single_select' || field.type === 'multi_select') {
+  if (isOptionFieldType(field.type)) {
     const options = Array.isArray(field.options)
       ? field.options
           .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
           .map((item) => item.trim())
       : []
-    base.options = options.length > 0 ? options : ['选项一', '选项二']
+    base.options = options.length > 0 ? options : defaultFieldOptions(field.type)
   }
   if (field.type === 'formula') {
     base.formula = typeof field.formula === 'string' ? field.formula : ''
@@ -2356,7 +2372,7 @@ function parseRecord(raw: unknown, fields: BitableField[], recordIndex: number):
     const value = rawCells[field.id]
     if (field.type === 'checkbox') {
       cells[field.id] = value === true || value === 'true' || value === '是'
-    } else if (field.type === 'multi_select') {
+    } else if (field.type === 'multi_select' || field.type === 'person') {
       cells[field.id] = normalizeMultiValue(value)
     } else if (field.type === 'link') {
       const ids = bitableLinkIds(value)
@@ -2702,7 +2718,11 @@ export function defaultAutomationActionValue(field: BitableField): string {
   if (field.type === 'checkbox') return '是'
   if (field.type === 'number') return '0'
   if (field.type === 'date') return new Date().toISOString().slice(0, 10)
-  if (field.type === 'single_select' || field.type === 'multi_select') {
+  if (
+    field.type === 'single_select' ||
+    field.type === 'multi_select' ||
+    field.type === 'person'
+  ) {
     return field.options?.[0] ?? '选项一'
   }
   return '已处理'
@@ -2844,7 +2864,7 @@ function normalizeCellForField(
   if (field.type === 'checkbox') {
     return value === true || value === '是' || value === 'true'
   }
-  if (field.type === 'multi_select') return normalizeMultiValue(value)
+  if (field.type === 'multi_select' || field.type === 'person') return normalizeMultiValue(value)
   if (field.type === 'link') {
     const ids = bitableLinkIds(value)
     return field.linkMultiple ? ids : (ids[0] ?? '')
@@ -2967,11 +2987,11 @@ export function updateBitableField(
         if (description) next.description = description
         else delete next.description
       }
-      if (nextType === 'single_select' || nextType === 'multi_select') {
-        const options = (patch.options ?? field.options ?? ['选项一', '选项二'])
+      if (isOptionFieldType(nextType)) {
+        const options = (patch.options ?? field.options ?? defaultFieldOptions(nextType))
           .map((item) => item.trim())
           .filter(Boolean)
-        next.options = options.length > 0 ? options : ['选项一', '选项二']
+        next.options = options.length > 0 ? options : defaultFieldOptions(nextType)
       } else {
         delete next.options
       }
@@ -4241,7 +4261,7 @@ export function resolveBitableFieldValue(
   if (field.type !== 'formula') {
     const raw = record.cells[field.id]
     if (field.type === 'checkbox') return raw === true
-    if (field.type === 'multi_select') return normalizeMultiValue(raw)
+    if (field.type === 'multi_select' || field.type === 'person') return normalizeMultiValue(raw)
     if (field.type === 'link') {
       const ids = bitableLinkIds(raw)
       return field.linkMultiple ? ids : (ids[0] ?? '')
@@ -4570,7 +4590,7 @@ export function importBitableCsv(
         cells[field.id] = csvCheckbox(raw)
         return
       }
-      if (field.type === 'multi_select') {
+      if (field.type === 'multi_select' || field.type === 'person') {
         const values = splitMultiValue(raw)
         if (values.length > 0) {
           const options = field.options ?? []
@@ -4772,8 +4792,7 @@ function aggregatePivotValues(values: number[], aggregation: BitablePivotAggrega
 }
 
 function orderedPivotKeys(keys: Set<string>, field: BitableField): string[] {
-  const options =
-    field.type === 'single_select' || field.type === 'multi_select' ? (field.options ?? []) : []
+  const options = isOptionFieldType(field.type) ? (field.options ?? []) : []
   const ordered: string[] = []
   for (const option of options) {
     if (keys.has(option)) {
@@ -4944,7 +4963,7 @@ export function buildBitableDashboard(
     const buckets = new Map<string, number[]>()
     for (const record of records) {
       let keys: string[]
-      if (groupField.type === 'multi_select') {
+      if (groupField.type === 'multi_select' || groupField.type === 'person') {
         const raw = resolveBitableFieldValue(table, groupField, record, new Set(), doc)
         const values = Array.isArray(raw)
           ? raw.filter((item): item is string => typeof item === 'string' && !!item.trim())

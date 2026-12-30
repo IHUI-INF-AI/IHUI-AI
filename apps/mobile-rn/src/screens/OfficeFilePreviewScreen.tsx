@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Diamond, Dot, Square } from 'lucide-react-native'
-import { ScrollView, Text, View } from 'react-native'
+import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
@@ -75,6 +75,19 @@ import {
   updateBitableView,
   type BitableDoc,
 } from '@ihui/shared/utils/bitable-model'
+import {
+  classifyCellInput,
+  extractXlsxEditorSeed,
+  patchXlsxCells,
+  xlsxCellRef,
+  type XlsxCellEdit,
+  type XlsxEditorSeed,
+} from '@ihui/shared/utils/xlsx-revision'
+import {
+  extractDocxEditorSeed,
+  patchDocxParagraphTexts,
+} from '@ihui/shared/utils/docx-revision'
+import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 
 function formatBitableCell(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -120,6 +133,14 @@ export function OfficeFilePreviewScreen() {
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
+  const [officeBytes, setOfficeBytes] = useState<Uint8Array | null>(null)
+  const [docxSeed, setDocxSeed] = useState<{
+    original: string
+    paragraphs: string[]
+  } | null>(null)
+  const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
+  const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
+  const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -137,6 +158,11 @@ export function OfficeFilePreviewScreen() {
     setMindnote(null)
     setBoard(null)
     setBitable(null)
+    setOfficeBytes(null)
+    setDocxSeed(null)
+    setXlsxSeed(null)
+    setXlsxSheetIndex(0)
+    setXlsxEdits(new Map())
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -156,16 +182,30 @@ export function OfficeFilePreviewScreen() {
         },
       )
       if (!response.ok) throw new Error(`加载失败（${response.status}）`)
-      const text = await response.text()
       const lower = name.toLowerCase()
-      if (lower.endsWith('.imind')) {
-        setMindnote(parseMindNote(text))
-      } else if (lower.endsWith('.iboard')) {
-        setBoard(parseBoard(text))
-      } else if (lower.endsWith('.ibase')) {
-        setBitable(parseBitable(text))
+      if (lower.endsWith('.docx')) {
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const seed = await extractDocxEditorSeed(bytes)
+        if (seed.reason) throw new Error('暂不支持解析该文档')
+        setOfficeBytes(bytes)
+        setDocxSeed({ original: seed.paragraphs.join('\n'), paragraphs: [...seed.paragraphs] })
+      } else if (lower.endsWith('.xlsx')) {
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const seed = await extractXlsxEditorSeed(bytes)
+        if (seed.reason) throw new Error('暂不支持解析该表格')
+        setOfficeBytes(bytes)
+        setXlsxSeed(seed)
       } else {
-        throw new Error('暂不支持预览该文件类型')
+        const text = await response.text()
+        if (lower.endsWith('.imind')) {
+          setMindnote(parseMindNote(text))
+        } else if (lower.endsWith('.iboard')) {
+          setBoard(parseBoard(text))
+        } else if (lower.endsWith('.ibase')) {
+          setBitable(parseBitable(text))
+        } else {
+          throw new Error('暂不支持预览该文件类型')
+        }
       }
       setStatus('done')
     } catch (e) {
@@ -173,6 +213,27 @@ export function OfficeFilePreviewScreen() {
       setStatus('error')
     }
   }, [fileId, name])
+
+  const uploadVersion = useCallback(
+    async (uri: string, ext: string, mime: string): Promise<void> => {
+      const form = new FormData()
+      form.append('changeLog', 'RN 编辑保存')
+      const uploadName = name.toLowerCase().endsWith(ext) ? name : `${name}${ext}`
+      form.append('file', { uri, name: uploadName, type: mime } as unknown as Blob)
+      const token = getToken()
+      const response = await fetch(
+        `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
+        {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: 'include',
+          body: form,
+        },
+      )
+      if (!response.ok) throw new Error(`保存失败（${response.status}）`)
+    },
+    [fileId, name],
+  )
 
   const saveSerialized = useCallback(
     async (serialized: string, ext: string) => {
@@ -186,21 +247,7 @@ export function OfficeFilePreviewScreen() {
         await FileSystem.writeAsStringAsync(uri, serialized, {
           encoding: FileSystem.EncodingType.UTF8,
         })
-        const form = new FormData()
-        form.append('changeLog', 'RN 编辑保存')
-        const uploadName = name.toLowerCase().endsWith(ext) ? name : `${name}${ext}`
-        form.append('file', { uri, name: uploadName, type: 'application/json' } as unknown as Blob)
-        const token = getToken()
-        const response = await fetch(
-          `${getBaseUrl()}/api/workspace/files/${encodeURIComponent(fileId)}/versions`,
-          {
-            method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            credentials: 'include',
-            body: form,
-          },
-        )
-        if (!response.ok) throw new Error(`保存失败（${response.status}）`)
+        await uploadVersion(uri, ext, 'application/json')
         setDirty(false)
         setSaveHint('已保存为新版本')
       } catch (e) {
@@ -216,7 +263,44 @@ export function OfficeFilePreviewScreen() {
         setSaving(false)
       }
     },
-    [saving, fileId, name],
+    [saving, uploadVersion],
+  )
+
+  const saveBytes = useCallback(
+    async (bytes: Uint8Array, ext: string, mime: string): Promise<boolean> => {
+      if (saving) return false
+      setSaving(true)
+      setSaveError('')
+      const dir = FileSystem.cacheDirectory
+      const uri = dir ? `${dir}office-${Date.now()}${ext}` : ''
+      try {
+        if (!uri) throw new Error('无法访问临时目录')
+        const buffer = bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer
+        await FileSystem.writeAsStringAsync(uri, arrayBufferToBase64(buffer), {
+          encoding: FileSystem.EncodingType.Base64,
+        })
+        await uploadVersion(uri, ext, mime)
+        setDirty(false)
+        setSaveHint('已保存为新版本')
+        return true
+      } catch (e) {
+        setSaveError(e instanceof Error ? e.message : '保存失败')
+        return false
+      } finally {
+        if (uri) {
+          try {
+            await FileSystem.deleteAsync(uri, { idempotent: true })
+          } catch {
+            // 临时文件清理失败不影响保存结果
+          }
+        }
+        setSaving(false)
+      }
+    },
+    [saving, uploadVersion],
   )
 
   const saveMindnote = useCallback(() => {
@@ -254,6 +338,76 @@ export function OfficeFilePreviewScreen() {
   const saveBitable = useCallback(() => {
     if (bitable) void saveSerialized(serializeBitable(bitable), '.ibase')
   }, [bitable, saveSerialized])
+
+  const saveDocx = useCallback(async () => {
+    if (!docxSeed || !officeBytes) return
+    const merged = docxSeed.paragraphs.join('\n')
+    const patched = await patchDocxParagraphTexts(officeBytes, docxSeed.original, merged)
+    if (!patched.bytes) {
+      setSaveError('文档写回失败')
+      return
+    }
+    if (
+      await saveBytes(
+        patched.bytes,
+        '.docx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      )
+    ) {
+      setOfficeBytes(patched.bytes)
+      setDocxSeed({ original: merged, paragraphs: [...docxSeed.paragraphs] })
+    }
+  }, [docxSeed, officeBytes, saveBytes])
+
+  const saveXlsx = useCallback(async () => {
+    if (!xlsxSeed || !officeBytes || xlsxEdits.size === 0) return
+    const patched = await patchXlsxCells(officeBytes, Array.from(xlsxEdits.values()))
+    if (!patched.bytes) {
+      setSaveError('表格写回失败')
+      return
+    }
+    if (
+      await saveBytes(
+        patched.bytes,
+        '.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
+    ) {
+      setOfficeBytes(patched.bytes)
+      setXlsxEdits(new Map())
+    }
+  }, [xlsxSeed, officeBytes, xlsxEdits, saveBytes])
+
+  const updateXlsxCell = (
+    sheetIndex: number,
+    rowIndex: number,
+    colIndex: number,
+    value: string,
+  ): void => {
+    const sheet = xlsxSeed?.sheets[sheetIndex]
+    if (!sheet) return
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    setXlsxSeed((current) => {
+      if (!current) return current
+      const target = current.sheets[sheetIndex]
+      if (!target) return current
+      const rows = target.rows.map((row, r) =>
+        r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row,
+      )
+      return {
+        ...current,
+        sheets: current.sheets.map((item, i) => (i === sheetIndex ? { ...item, rows } : item)),
+      }
+    })
+    const ref = xlsxCellRef(rowIndex, colIndex)
+    setXlsxEdits((current) => {
+      const next = new Map(current)
+      next.set(`${sheet.name}!${ref}`, { sheet: sheet.name, ref, ...classifyCellInput(value) })
+      return next
+    })
+  }
 
   useEffect(() => {
     void load()
@@ -1011,6 +1165,148 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-sm text-primary">＋ 添加矩形</Text>
             </Button>{' '}
           </View>
+        </ScrollView>
+      ) : docxSeed ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+            gap: rnSpacing.sm,
+          }}
+        >
+          <View className="flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError ||
+                saveHint ||
+                (dirty ? '有未保存修改' : `Word 文档 · ${docxSeed.paragraphs.length} 段`)}
+            </Text>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                if (dirty && !saving) void saveDocx()
+              }}
+            >
+              <Text
+                className={
+                  dirty && !saving
+                    ? 'text-sm font-medium text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                {saving ? '保存中…' : '保存'}
+              </Text>
+            </Button>
+          </View>
+          {docxSeed.paragraphs.length === 0 ? (
+            <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
+          ) : (
+            docxSeed.paragraphs.map((text, index) => (
+              <Input
+                key={index}
+                plain
+                className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                value={text}
+                placeholder={`第 ${index + 1} 段`}
+                onChangeText={(next) => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setDocxSeed((current) =>
+                    current
+                      ? {
+                          ...current,
+                          paragraphs: current.paragraphs.map((item, i) =>
+                            i === index ? next : item,
+                          ),
+                        }
+                      : current,
+                  )
+                }}
+              />
+            ))
+          )}
+        </ScrollView>
+      ) : xlsxSeed ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+            gap: rnSpacing.sm,
+          }}
+        >
+          <View className="flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError ||
+                saveHint ||
+                (dirty ? '有未保存修改' : `电子表格 · ${xlsxSeed.sheets.length} 张工作表`)}
+            </Text>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                if (dirty && !saving && xlsxEdits.size > 0) void saveXlsx()
+              }}
+            >
+              <Text
+                className={
+                  dirty && !saving && xlsxEdits.size > 0
+                    ? 'text-sm font-medium text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                {saving ? '保存中…' : '保存'}
+              </Text>
+            </Button>
+          </View>
+          <View className="flex-row flex-wrap gap-1">
+            {xlsxSeed.sheets.map((sheet, index) => (
+              <Button
+                key={sheet.name}
+                variant="bare"
+                size="auto"
+                onPress={() => setXlsxSheetIndex(index)}
+              >
+                <Text
+                  className={
+                    index === xlsxSheetIndex
+                      ? 'text-sm font-medium text-primary'
+                      : 'text-sm text-muted-foreground'
+                  }
+                >
+                  {sheet.name}
+                </Text>
+              </Button>
+            ))}
+          </View>
+          {xlsxSeed.sheets[xlsxSheetIndex] &&
+          xlsxSeed.sheets[xlsxSheetIndex]!.rows.length > 0 ? (
+            <ScrollView horizontal>
+              <View>
+                {xlsxSeed.sheets[xlsxSheetIndex]!.rows.map((row, rowIndex) => (
+                  <View key={rowIndex} className="flex-row">
+                    {row.map((cell, colIndex) => (
+                      <Input
+                        key={`${rowIndex}-${colIndex}`}
+                        plain
+                        className="w-28 rounded-md border border-border px-1 py-0.5 text-xs text-foreground"
+                        value={cell}
+                        onChangeText={(next) =>
+                          updateXlsxCell(xlsxSheetIndex, rowIndex, colIndex, next)
+                        }
+                      />
+                    ))}
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          ) : (
+            <Text className="text-sm text-muted-foreground">该工作表没有可编辑内容</Text>
+          )}
         </ScrollView>
       ) : bitable ? (
         <ScrollView
