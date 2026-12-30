@@ -667,7 +667,7 @@ export function Leaderboard({ entries }: Props) {
               variant="ghost"
               size="auto"
               onClick={() => setShowColMenu((v) => !v)}
-              className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground [&_svg]:size-2.5"
+              className="text-size-badge text-muted-foreground/70 hover:bg-accent/60 hover:text-foreground [&_svg]:size-2.5"
               aria-label={t('leaderboard.colVisibility')}
             >
               <Settings2 className="h-2.5 w-2.5" />

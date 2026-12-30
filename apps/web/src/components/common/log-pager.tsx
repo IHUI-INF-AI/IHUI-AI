@@ -75,7 +75,7 @@ export function LogPager({
                   type="button"
                   size="sm"
                   variant={item === page ? 'default' : 'outline'}
-                  className="min-w-8 px-2"
+                  className="min-w-8"
                   aria-label={pageAriaLabel?.(item)}
                   aria-current={item === page ? 'page' : undefined}
                   onClick={() => onPageChange(item)}

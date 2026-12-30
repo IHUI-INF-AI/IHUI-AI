@@ -116,7 +116,7 @@ export function MasterPulseHeader({
             size="auto"
             onClick={onOpenSchedule}
             aria-label={t('todoAria')}
-            className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <ListTodo className="h-3 w-3" aria-hidden />
             {t('todo')}
@@ -136,7 +136,7 @@ export function MasterPulseHeader({
             useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
           }}
           aria-label={t('digestAria')}
-          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <History className="h-3 w-3" aria-hidden />
           {t('digest')}
@@ -152,7 +152,7 @@ export function MasterPulseHeader({
               ? t('healthSickAria', { count: sickCount })
               : t('healthAria')
           }
-          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Stethoscope className="h-3 w-3" aria-hidden />
           {t('health')}
@@ -167,7 +167,7 @@ export function MasterPulseHeader({
           size="auto"
           onClick={() => onOpenLedger?.()}
           aria-label={t('ledgerAria')}
-          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <BookOpen className="h-3 w-3" aria-hidden />
           {t('ledger')}
@@ -179,7 +179,7 @@ export function MasterPulseHeader({
           size="auto"
           onClick={() => onOpenExpand?.()}
           aria-label={t('expandAria')}
-          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <UserPlus className="h-3 w-3" aria-hidden />
           {t('expand')}
@@ -189,7 +189,7 @@ export function MasterPulseHeader({
           size="auto"
           onClick={() => onOpenMonetize?.()}
           aria-label={t('monetizeAria')}
-          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Store className="h-3 w-3" aria-hidden />
           {t('monetize')}

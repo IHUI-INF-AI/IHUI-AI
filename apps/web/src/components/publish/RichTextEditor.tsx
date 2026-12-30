@@ -266,7 +266,7 @@ export function RichTextEditor({ value, onChange, placeholder, maxLength }: Rich
               variant={mode === m ? 'default' : 'ghost'}
               size="xs"
               aria-pressed={mode === m}
-              className="font-[weight:inherit] px-2 text-label"
+              className="font-[weight:inherit] text-label"
               onClick={() => switchMode(m)}
             >
               {t(m === 'markdown' ? 'editor.markdown' : 'editor.richText')}

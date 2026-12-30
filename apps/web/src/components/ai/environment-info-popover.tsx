@@ -190,7 +190,7 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
         variant="outline"
         type="button"
         onClick={onRetry}
-        className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-2 text-size-label text-foreground transition-colors hover:bg-accent"
+        className="mt-2 inline-flex h-6 items-center rounded-md border border-line-container text-size-label text-foreground transition-colors hover:bg-accent"
         data-testid="env-info-error-retry"
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />

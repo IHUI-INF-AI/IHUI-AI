@@ -532,7 +532,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           size="auto"
           onClick={() => void handleCopyGitApply()}
           disabled={exporting || diffFiles.length === 0}
-          className="ml-auto shrink-0 gap-1 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-3"
+          className="ml-auto shrink-0 text-muted-foreground hover:bg-muted/60 hover:text-foreground [&_svg]:size-3"
           data-testid="diff-copy-git-apply"
         >
           {exporting ? (
@@ -641,7 +641,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                 variant="ghost"
                 size="auto"
                 onClick={handleRetryLoad}
-                className="shrink-0 gap-1 px-1.5 py-0.5 hover:bg-red-500/15 hover:text-current [&_svg]:size-3"
+                className="shrink-0 hover:bg-red-500/15 hover:text-current [&_svg]:size-3"
                 data-testid="diff-content-retry"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />

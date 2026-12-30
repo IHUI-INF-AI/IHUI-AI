@@ -536,7 +536,7 @@ export function AgentPanel() {
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}
-                    className="inline-flex h-6 items-center gap-1 rounded-md bg-cta px-2 text-caption text-cta-foreground disabled:opacity-40"
+                    className="inline-flex h-6 items-center rounded-md bg-cta text-caption text-cta-foreground disabled:opacity-40"
                   >
                     <Send className="h-3 w-3" />
                     {t('send')}

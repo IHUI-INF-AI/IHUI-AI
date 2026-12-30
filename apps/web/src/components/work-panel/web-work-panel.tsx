@@ -3718,7 +3718,7 @@ export function WebWorkPanel() {
                 aria-label={tw('findMatchCase')}
                 aria-pressed={findMatchCase}
                 onClick={toggleFindMatchCase}
-                className="px-1.5 text-size-badge font-semibold"
+                className="text-size-badge font-semibold"
               >
                 Aa
               </Button>

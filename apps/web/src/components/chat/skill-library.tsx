@@ -406,7 +406,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 disabled={reloading}
                 aria-label={t('reloadSkills')}
                 data-testid="skill-library-reload"
-                className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+                className="text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {reloading ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -427,7 +427,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 disabled={pluginsReloading}
                 aria-label={t('reloadPlugins')}
                 data-testid="skill-library-reload-plugins"
-                className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+                className="text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {pluginsReloading ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -446,7 +446,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
                 setEditing(null)
                 setCreating(true)
               }}
-              className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+              className="text-size-caption text-muted-foreground [&_svg]:size-3"
             >
               <Plus className="h-3 w-3" />
               <span>{t('create')}</span>

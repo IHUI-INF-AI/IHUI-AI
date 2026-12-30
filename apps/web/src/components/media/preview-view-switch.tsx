@@ -200,7 +200,7 @@ export function PreviewViewSwitch({
         <Button
           size="xs"
           variant={mode === 'preview' ? 'secondary' : 'ghost'}
-          className="px-1.5 text-size-badge"
+          className="text-size-badge"
           aria-pressed={mode === 'preview'}
           data-testid="preview-view-preview"
           onClick={() => onModeChange('preview')}
@@ -211,7 +211,7 @@ export function PreviewViewSwitch({
         <Button
           size="xs"
           variant={mode === 'source' ? 'secondary' : 'ghost'}
-          className="px-1.5 text-size-badge"
+          className="text-size-badge"
           aria-pressed={mode === 'source'}
           disabled={sourceDisabled}
           aria-describedby={sourceDisabled ? reasonId : undefined}
