@@ -713,6 +713,24 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(renew.cookies.find((c) => c.name === 'JSESSIONID')?.value).toBe('old')
   })
 
+  it('支付宝账号接口 HTTP 200 但 stat=deny 判 expired，不能当健康', async () => {
+    const fetchImpl = (async () =>
+      new Response(
+        JSON.stringify({
+          stat: 'deny',
+          target: 'https://auth.alipay.com?goto=https%3A%2F%2Fdeveloperportal.alipay.com',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json;charset=utf-8' } },
+      )) as typeof fetch
+    const r = await probeStoreSnapshot(
+      alipay,
+      { cookies: [{ name: 'ALIPAYJSESSIONID', value: 'old', domain: '.alipay.com', path: '/' }] },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r.state).toBe('expired')
+    expect(r.message).toContain('stat=deny')
+  })
+
   it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {
     let called = ''
     let referer = ''

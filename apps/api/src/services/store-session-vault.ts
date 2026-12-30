@@ -874,11 +874,11 @@ async function callAlipayOpenAccount(
     if (stat === 'ok' && typeof data.oid === 'string' && data.oid.length > 0) {
       return { ...base, state: 'alive', message: 'stat=ok' }
     }
-    if (stat === 'fail') {
+    if (stat === 'fail' || stat === 'deny') {
       return {
         ...base,
         state: 'expired',
-        message: `stat=fail ${String(body.msg ?? '')}`.trim().slice(0, 200),
+        message: `${stat === 'deny' ? 'stat=deny' : 'stat=fail'} ${String(body.msg ?? '')}`.trim().slice(0, 200),
       }
     }
     return { ...base, state: 'transient', message: '账号接口返回无法判定' }
