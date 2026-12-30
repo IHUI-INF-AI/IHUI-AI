@@ -113,10 +113,10 @@ export function MasterPulseHeader({
           </Button>
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             onClick={onOpenSchedule}
             aria-label={t('todoAria')}
-            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             <ListTodo className="h-3 w-3" aria-hidden />
             {t('todo')}
@@ -130,13 +130,13 @@ export function MasterPulseHeader({
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => {
             useAiPanelStore.getState().openMaster()
             useMasterFollowupStore.getState().enqueue(DIGEST_PROMPT)
           }}
           aria-label={t('digestAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <History className="h-3 w-3" aria-hidden />
           {t('digest')}
@@ -145,14 +145,14 @@ export function MasterPulseHeader({
             避免「0」被读成「能力为空」；读不到也不画。 */}
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => onOpenHealth?.()}
           aria-label={
             typeof sickCount === 'number' && sickCount > 0
               ? t('healthSickAria', { count: sickCount })
               : t('healthAria')
           }
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Stethoscope className="h-3 w-3" aria-hidden />
           {t('health')}
@@ -164,10 +164,10 @@ export function MasterPulseHeader({
             与其余运营入口统一显示短标签，窄栏也看得懂去向。 */}
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => onOpenLedger?.()}
           aria-label={t('ledgerAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <BookOpen className="h-3 w-3" aria-hidden />
           {t('ledger')}
@@ -176,20 +176,20 @@ export function MasterPulseHeader({
             工作区同一条页签；2026-12-29 起与其余运营入口统一显示短标签，窄栏也看得懂去向。 */}
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => onOpenExpand?.()}
           aria-label={t('expandAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <UserPlus className="h-3 w-3" aria-hidden />
           {t('expand')}
         </Button>
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           onClick={() => onOpenMonetize?.()}
           aria-label={t('monetizeAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Store className="h-3 w-3" aria-hidden />
           {t('monetize')}

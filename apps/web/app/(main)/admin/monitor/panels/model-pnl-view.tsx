@@ -1665,12 +1665,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           >
             <Button
               variant="bare"
-              size="sm"
+              size="auto"
               type="button"
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1680,12 +1680,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </Button>
             <Button
               variant="bare"
-              size="sm"
+              size="auto"
               type="button"
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 viewScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

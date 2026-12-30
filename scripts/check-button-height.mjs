@@ -337,11 +337,12 @@ function isScannedFile(rel) {
 function collectViolationsInSource(src, validSizes, rel = '<memory>') {
   const masked = maskComments(src)
   const violations = []
-  const re = /<Button(?=[\s/>])/g
+  const re = /<(Button|ShareButton|CloseButton|IconButton)(?=[\s/>])/g
   let m
   while ((m = re.exec(masked))) {
     const tag = extractTag(src, m.index)
     if (!tag) continue
+    const tagName = m[1]
     const classes = extractClasses(tag)
     const size = extractSize(tag)
     const bad = classes.filter((c) => BAD_SIZE_RE.test(c) && SIZE_TOKEN_RE.test(c))
@@ -353,7 +354,7 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       }
     }
     const badSize =
-      size !== null && !validSizes.has(size)
+      (tagName === 'Button' || tagName === 'ShareButton') && size !== null && !validSizes.has(size)
         ? [`size="${size}" 不在档位表 ${[...validSizes].join('/')}`]
         : []
     // 尺寸抵消冲突族(宽松取词,覆盖模板串/双引号/常量引用;先剥标签内注释,防注释里的
@@ -375,7 +376,7 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       conflict.push(
         `w-auto 与 ${fixedW.join('/')} 并存(抵消类按书写顺序吃掉固定宽度;固定宽度改走 size 档位)`,
       )
-    if (iconSize && hasHAuto)
+    if (size !== null && size !== 'auto' && hasHAuto)
       conflict.push(`size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`)
     if (iconSize && looseClasses.includes('justify-start'))
       conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
@@ -717,6 +718,14 @@ async function runSelfTest() {
     ck(
       '非 auto 的 h-6 微标签必红(不再有隐性第五档)',
       tinyRed.length === 1 && tinyRed[0].bad.includes('h-6'),
+    )
+    const wrapperRed = collectViolationsInSource(
+      '<ShareButton size="sm" className="h-auto px-2">分享</ShareButton>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '包装按钮 ShareButton 固定 sm 档 + h-auto 必红',
+      wrapperRed.length === 1 && wrapperRed[0].bad.some((b) => b.includes('h-auto')),
     )
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──

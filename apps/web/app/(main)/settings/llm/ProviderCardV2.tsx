@@ -441,8 +441,8 @@ export function ProviderCardV2({
               <Button
                 type="button"
                 variant="link"
-                size="sm"
-                className="ml-1 h-auto p-0 text-label"
+                size="auto"
+                className="ml-1 p-0 text-label"
                 onClick={() => onAddModel(provider)}
               >
                 {t('addFirstModel')}
@@ -534,8 +534,8 @@ export function ProviderCardV2({
                   <Button
                     type="button"
                     variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-label"
+                    size="auto"
+                    className="p-0 text-label"
                     onClick={() => setShowAllModels((v) => !v)}
                   >
                     {showAllModels
