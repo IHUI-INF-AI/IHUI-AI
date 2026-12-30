@@ -144,9 +144,9 @@ export const STATIC_HTML_SCAN_PATHS = [
 const SCAN_PATHS = STATIC_HTML_SCAN_PATHS
 
 const TS_SCAN_RE =
-  /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview)\/.+\.ts$/
+  /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview)\/.+\.(?:ts|mts|mjs)$/
 const DYNAMIC_RUNTIME_SCAN_RE =
-  /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview|apps\/extension\/entrypoints)\/.+\.(?:ts|tsx|js|jsx)$/
+  /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview|apps\/extension\/entrypoints)\/.+\.(?:ts|tsx|mts|js|jsx|mjs|cjs)$/
 const DYNAMIC_CONTROL_CREATE_RE =
   /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)/
 const HTML_SCAN_RE =
