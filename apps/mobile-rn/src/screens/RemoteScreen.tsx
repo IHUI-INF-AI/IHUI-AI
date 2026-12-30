@@ -499,8 +499,6 @@ export function RemoteScreen() {
                 onPress={() => void openAccessibilitySettings()}
                 style={{
                   alignSelf: 'stretch',
-                  paddingHorizontal: 0,
-                  paddingVertical: 0,
                   justifyContent: 'flex-start',
                 }}
               >
@@ -525,8 +523,6 @@ export function RemoteScreen() {
                   onPress={() => void openBatterySettings()}
                   style={{
                     alignSelf: 'stretch',
-                    paddingHorizontal: 0,
-                    paddingVertical: 0,
                     justifyContent: 'flex-start',
                   }}
                 >

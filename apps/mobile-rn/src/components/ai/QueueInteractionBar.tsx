@@ -187,10 +187,7 @@ export function QueueInteractionBar({
                       accessibilityLabel={t(qk('reorderAria'))}
                       accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
                       testID={`queue-op-reorder-up-${index}`}
-                      style={[
-                        styles.opBtn,
-                        (index === 0 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
-                      ]}
+                      style={index === 0 || !reorderVerdict.allowed ? styles.opBtnUnavailable : undefined}
                       onPress={() => {
                         if (!reorderVerdict.allowed) {
                           setDeniedHint({ action: 'reorder', reason: 'queueChanged' })
@@ -210,11 +207,7 @@ export function QueueInteractionBar({
                         disabled: !reorderVerdict.allowed || index === items.length - 1,
                       }}
                       testID={`queue-op-reorder-down-${index}`}
-                      style={[
-                        styles.opBtn,
-                        (index === items.length - 1 || !reorderVerdict.allowed) &&
-                          styles.opBtnUnavailable,
-                      ]}
+                      style={index === items.length - 1 || !reorderVerdict.allowed ? styles.opBtnUnavailable : undefined}
                       onPress={() => {
                         if (!reorderVerdict.allowed) {
                           setDeniedHint({ action: 'reorder', reason: 'queueChanged' })
@@ -360,9 +353,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   guideBtn: {
-  },
-  opBtn: {
-    padding: rnSpacing['2xs'],
   },
   opBtnUnavailable: {
     opacity: BUTTON_DISABLED_OPACITY,
