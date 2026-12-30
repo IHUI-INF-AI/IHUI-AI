@@ -178,19 +178,42 @@ describe('store-session-vault 纯逻辑', () => {
     ).toBe('expired')
   })
 
-  it('快手开放平台用 localTicket 换新 accountToken，续期后 Cookie 落库', async () => {
+  it('快手开放平台先走 SSO/STS 刷新凭据，再用 localTicket 换新 accountToken', async () => {
     const calls: string[] = []
-    let stsCookie = ''
+    let accountTokenCookie = ''
+    let stsQuery = ''
     const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input)
       calls.push(url)
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://open.kuaishou.com/rest/infra/sts?followUrl=ok&setRootDomain=true',
+            'set-cookie': 'passToken=id-fresh; Path=/; Domain=id.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
+      if (url.startsWith('https://open.kuaishou.com/rest/infra/sts?')) {
+        return new Response(JSON.stringify({ result: 1, sid: 'kuaishou.mp.developer' }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie':
+              'kuaishou.mp.developer_st=fresh-st; Path=/; Domain=.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
       if (url === 'https://open.kuaishou.com/account/account_token') {
+        accountTokenCookie = String(
+          (init?.headers as Record<string, string> | undefined)?.Cookie ?? '',
+        )
         return new Response(JSON.stringify({ result: 1, data: { localTicket: 'ticket a/b' } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         })
       }
-      stsCookie = String((init?.headers as Record<string, string> | undefined)?.Cookie ?? '')
+      stsQuery = url
       return new Response(JSON.stringify({ result: 1, data: {} }), {
         status: 200,
         headers: {
@@ -203,35 +226,70 @@ describe('store-session-vault 纯逻辑', () => {
       kuaishou,
       {
         cookies: [
-          { name: 'account_global_token', value: 'global', domain: '.kuaishou.com', path: '/' },
+          {
+            name: 'account_global_token',
+            value: 'global',
+            domain: 'open.kuaishou.com',
+            hostOnly: true,
+            path: '/',
+          },
           { name: 'accountToken', value: 'old', domain: '.kuaishou.com', path: '/' },
         ],
       },
       { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
     )
-    expect(calls).toHaveLength(2)
-    expect(calls[1]).toContain('/rest/portal/account/sts?ticket=ticket%20a%2Fb')
-    expect(stsCookie).toContain('account_global_token=global')
+    expect(calls).toHaveLength(4)
+    expect(calls[0]).toContain('id.kuaishou.com/pass/kuaishou/login/passToken')
+    expect(calls[1]).toContain('open.kuaishou.com/rest/infra/sts')
+    expect(accountTokenCookie).toContain('account_global_token=global')
+    expect(accountTokenCookie).toContain('kuaishou.mp.developer_st=fresh-st')
+    expect(stsQuery).toContain('/rest/portal/account/sts?ticket=ticket%20a%2Fb')
     expect(result.ok).toBe(true)
     expect(result.changed).toBe(true)
     expect(result.cookies.find((c) => c.name === 'accountToken')?.value).toBe('fresh-token')
   })
 
   it('快手开放平台 global token 失效时续期明确报失败', async () => {
-    const fetchImpl = (async () =>
-      new Response(
+    let n = 0
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input)
+      n += 1
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://open.kuaishou.com/rest/infra/sts?followUrl=ok',
+            'set-cookie': 'passToken=id-fresh; Path=/; Domain=id.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
+      if (url.startsWith('https://open.kuaishou.com/rest/infra/sts?')) {
+        return new Response(JSON.stringify({ result: 1 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(
         JSON.stringify({ result: 100200585, error_msg: 'ACCOUNT_INVALID_GLOBAL_TOKEN' }),
         { status: 200, headers: { 'content-type': 'application/json' } },
-      )) as typeof fetch
+      )
+    }) as typeof fetch
     const result = await renewStoreSnapshotTokens(
       kuaishou,
       {
         cookies: [
-          { name: 'account_global_token', value: 'bad', domain: '.kuaishou.com', path: '/' },
+          {
+            name: 'account_global_token',
+            value: 'bad',
+            domain: 'open.kuaishou.com',
+            hostOnly: true,
+            path: '/',
+          },
         ],
       },
       { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
     )
+    expect(n).toBe(3)
     expect(result.ok).toBe(false)
     expect(result.detail).toContain('100200585')
   })
