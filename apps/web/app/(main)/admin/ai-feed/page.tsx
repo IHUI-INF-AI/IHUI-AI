@@ -100,8 +100,10 @@ export default function AiFeedHealthPage() {
   })
 
   const list = data ?? []
-  const byStatus = (s: string | null) => list.filter((x) => x.source.lastFetchStatus === s)
-  const errorCount = byStatus('error').length
+  // 只统计启用中源:已停用源保留着历史失败状态,不能算进"采集失败源"(否则 14 个停用旧源把汇总顶成 16)
+  const errorCount = list.filter(
+    (x) => x.source.enabled && x.source.lastFetchStatus === 'error',
+  ).length
   const enabledCount = list.filter((x) => x.source.enabled).length
   const totalItems = list.reduce((a, x) => a + x.itemCount, 0)
 
@@ -173,10 +175,14 @@ export default function AiFeedHealthPage() {
                     <div className="flex items-center gap-2">
                       <span className="truncate text-body font-medium">{s.sourceName}</span>
                       <Badge variant="outline">{s.sourceCode}</Badge>
-                      <Badge variant={statusVariant(s.lastFetchStatus)}>
-                        {statusLabel(s.lastFetchStatus)}
-                      </Badge>
-                      {!s.enabled && <Badge variant="secondary">{t('disabled')}</Badge>}
+                      {/* 已停用源只显示"已停用":其历史失败/跳过状态不代表当前采集失灵 */}
+                      {s.enabled ? (
+                        <Badge variant={statusVariant(s.lastFetchStatus)}>
+                          {statusLabel(s.lastFetchStatus)}
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary">{t('disabled')}</Badge>
+                      )}
                     </div>
                     <p className="mt-1 line-clamp-1 text-label text-muted-foreground">
                       {t('meta', {
