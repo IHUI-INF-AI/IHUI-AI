@@ -577,11 +577,10 @@ export default function InputArea({
                       size="icon"
                       variant="ghost"
                       key={i}
-                      className="text-title"
                       onClick={() => handleEmojiPick(e)}
                       hoverClass="opacity-60"
                     >
-                      <Text>{e}</Text>
+                      <Text className="text-title">{e}</Text>
                     </Button>
                   ))}
                 </View>
@@ -878,11 +877,10 @@ export default function InputArea({
                 size="icon-xl"
                 variant="ghost"
                 key={i}
-                className="text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
               >
-                <Text>{e}</Text>
+                <Text className="text-display">{e}</Text>
               </Button>
             ))}
           </View>

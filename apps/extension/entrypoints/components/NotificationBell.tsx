@@ -77,7 +77,7 @@ export function NotificationBell({ initialCount = 0, onOpen }: NotificationBellP
   return (
     <Button
       size="icon-xs"
-      variant="bare"
+      variant="ghost"
       type="button"
       className="relative text-inherit"
       onClick={onOpen}

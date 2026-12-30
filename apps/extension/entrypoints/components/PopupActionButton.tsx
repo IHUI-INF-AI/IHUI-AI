@@ -21,14 +21,11 @@ interface PopupActionButtonProps {
   ariaLabel?: string
 }
 
-const BTN_BASE =
-  'justify-start text-xs cursor-pointer text-left w-full relative font-[inherit] transition-colors duration-100 disabled:opacity-50 disabled:cursor-not-allowed'
-
-const VARIANT_CLASS: Record<NonNullable<PopupActionButtonProps['variant']>, string> = {
-  default: 'border border-line-container bg-card text-foreground',
-  primary: 'border-none bg-cta text-cta-foreground font-medium',
-  danger: 'border border-line-danger bg-card text-destructive',
-}
+const VARIANT_MAP = {
+  default: 'outline',
+  primary: 'default',
+  danger: 'destructive-outline',
+} as const
 
 export function PopupActionButton({
   label,
@@ -39,15 +36,14 @@ export function PopupActionButton({
   badge,
   ariaLabel,
 }: PopupActionButtonProps) {
-  // button-exempt: popup 快捷操作行沿用 default/primary/danger 三态语义底色
   return (
     <Button
       size="sm"
-      variant="bare"
+      variant={VARIANT_MAP[variant]}
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`${BTN_BASE} ${VARIANT_CLASS[variant]}`}
+      className="relative w-full justify-start text-left"
       aria-label={ariaLabel || label}
       data-ihui-action={label}
     >

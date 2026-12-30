@@ -349,7 +349,7 @@ function SidepanelInner() {
             <TooltipTrigger asChild>
               <Button
                 size="icon-xs"
-                variant="bare"
+                variant="ghost"
                 type="button"
                 className="relative shrink-0 text-inherit hover:opacity-70"
                 onClick={() => setVisible(true)}
