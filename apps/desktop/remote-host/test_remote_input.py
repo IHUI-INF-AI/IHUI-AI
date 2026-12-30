@@ -163,10 +163,23 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("cam.grab(new_frame_only=False, copy=False)", source)
         self.assertNotIn("cam.grab(new_frame_only=False)\n", source)
 
+    def test_capture_pacing_uses_high_resolution_waitable_timer(self) -> None:
+        source = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("waiter = HighResWaiter()", source)
+        self.assertIn("waiter.wait(rest)", source)
+        self.assertIn("waiter.close()", source)
+        waiter_source = inspect.getsource(host.HighResWaiter)
+        self.assertIn("CreateWaitableTimerExW", waiter_source)
+        self.assertIn("0x00000002", waiter_source)
+        self.assertIn("time.sleep(seconds)", waiter_source)
+
     def test_static_frame_reuses_converted_i420_for_touch_client(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         self.assertIn('frame is avcc_yuv_cache["frame"]', source)
         self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
+        self.assertIn('avcc_yuv_cache["cursor"] = cursor_key', source)
+        self.assertIn("cursor_overlay_state(self.monitor)", source)
+        self.assertIn("def state_key", inspect.getsource(host.CursorOverlay))
 
     def test_avcc_defaults_cap_width_to_1080p_and_bitrate_by_direct_mode(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
@@ -327,6 +340,10 @@ class P2POutboxTests(unittest.TestCase):
         self.assertFalse(session.active)
         self.assertFalse(session.send_unit(b"frame"))
         self.assertEqual(session._outbox_bytes, 0)
+
+    def test_host_websocket_disables_permessage_deflate_for_video_lanes(self) -> None:
+        source = inspect.getsource(host._connect_host_lane)
+        self.assertIn('"compression": None', source)
 
     def test_drain_loop_has_real_yield_and_channel_backpressure(self) -> None:
         source = inspect.getsource(host.P2PSession.drain_loop)

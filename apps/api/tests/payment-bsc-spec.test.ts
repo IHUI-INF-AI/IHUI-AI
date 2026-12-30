@@ -6,6 +6,10 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  ARBITRUM_CHAIN_ID,
+  ARBITRUM_CONTRACT_ADDRESSES,
+  BASE_CHAIN_ID,
+  BASE_CONTRACT_ADDRESSES,
   BSC_CHAIN_ID,
   BSC_CONTRACT_ADDRESSES,
 } from '@ihui/shared/constants/payment'
@@ -48,11 +52,30 @@ describe('BNB Chain 链上支付规格锁', () => {
     expect(usdtPaymentChannelCode('XLAYER_USDC')).toBe('usdc_xlayer')
     expect(usdtPaymentChannelCode('BSC_USDT')).toBe('usdt_bsc')
     expect(usdtPaymentChannelCode('BSC_USDC')).toBe('usdc_bsc')
+    expect(usdtPaymentChannelCode('BASE_USDC')).toBe('usdc_base')
+    expect(usdtPaymentChannelCode('ARBITRUM_USDC')).toBe('usdc_arbitrum')
     expect(service).toContain('recordPaymentAttempt(channelCode)')
     expect(service).toContain('recordPaymentSuccess(channelCode)')
     expect(service).toContain('recordPaymentAmount(channelCode, amountMinorUnits)')
     expect(service).toContain("recordPaymentSample(channelCode, 'attempt')")
     expect(service).toContain("recordPaymentSample(channelCode, 'success')")
+  })
+
+  it('Base / Arbitrum One 原生 USDC 合约与 chainId 单一真相源且为 6 位精度', () => {
+    expect(BASE_CONTRACT_ADDRESSES.USDC).toBe('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')
+    expect(ARBITRUM_CONTRACT_ADDRESSES.USDC).toBe('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')
+    expect(BASE_CHAIN_ID).toBe(8453)
+    expect(ARBITRUM_CHAIN_ID).toBe(42161)
+    const base = specBlock('BASE_USDC')
+    expect(base).toContain('decimals: 6')
+    expect(base).toContain("rpcEnv: 'BASE_RPC_URL'")
+    expect(base).toContain('logBlockSpan: 2_000')
+    expect(base).toContain('maxLogChunks: 40')
+    const arb = specBlock('ARBITRUM_USDC')
+    expect(arb).toContain('decimals: 6')
+    expect(arb).toContain("rpcEnv: 'ARBITRUM_RPC_URL'")
+    expect(arb).toContain('logBlockSpan: 2_000')
+    expect(arb).toContain('maxLogChunks: 40')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

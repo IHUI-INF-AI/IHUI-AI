@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  ARBITRUM_USDC_CONTRACT,
+  BASE_USDC_CONTRACT,
   BSC_USDC_CONTRACT,
   BSC_USDT_CONTRACT,
   ERC20_USDC_CONTRACT,
@@ -11,6 +13,8 @@ import {
   POLYGON_USDC_CONTRACT,
   XLAYER_USDC_CONTRACT,
   XLAYER_USDT_CONTRACT,
+  buildArbitrumUsdcPayUri,
+  buildBaseUsdcPayUri,
   buildBscUsdcPayUri,
   buildBscUsdtPayUri,
   buildErc20UsdcPayUri,
@@ -109,6 +113,24 @@ describe('BNB Chain USDT / USDC 非托管钱包直付链接（EIP-681，18 位�
     expect(BSC_USDC_CONTRACT).toBe('0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d')
     expect(uri).toBe(
       `ethereum:${BSC_USDC_CONTRACT}@56/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000000000000000`,
+    )
+  })
+})
+
+describe('Base / Arbitrum One 原生 USDC 非托管钱包直付链接（EIP-681，6 位小数）', () => {
+  it('Base USDC 链接带 chainId 8453 与精确金额', () => {
+    const uri = buildBaseUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(BASE_USDC_CONTRACT).toBe('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')
+    expect(uri).toBe(
+      `ethereum:${BASE_USDC_CONTRACT}@8453/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000`,
+    )
+  })
+
+  it('Arbitrum One USDC 链接带 chainId 42161 与精确金额', () => {
+    const uri = buildArbitrumUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', 1)
+    expect(ARBITRUM_USDC_CONTRACT).toBe('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')
+    expect(uri).toBe(
+      `ethereum:${ARBITRUM_USDC_CONTRACT}@42161/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000`,
     )
   })
 })

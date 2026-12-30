@@ -21,6 +21,8 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  ARBITRUM_CONTRACT_ADDRESSES,
+  BASE_CONTRACT_ADDRESSES,
   BSC_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
@@ -44,6 +46,8 @@ import {
   isPolygonChainQueryConfigured,
   isXLayerChainQueryConfigured,
   isBscChainQueryConfigured,
+  isBaseChainQueryConfigured,
+  isArbitrumChainQueryConfigured,
   isUsdtTxHashFormat,
 } from '../services/payment-usdt-service.js'
 
@@ -55,7 +59,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -68,7 +72,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -117,6 +121,8 @@ function withChainQueryReady<T extends object>(config: T) {
       polygonUsdc: isPolygonChainQueryConfigured(),
       xlayer: isXLayerChainQueryConfigured(),
       bsc: isBscChainQueryConfigured(),
+      base: isBaseChainQueryConfigured(),
+      arbitrum: isArbitrumChainQueryConfigured(),
     },
   }
 }
@@ -505,6 +511,20 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                   isErc20Address(config.bscUsdcAddress) &&
                   isBscChainQueryConfigured(),
               },
+              BASE_USDC: {
+                available:
+                  enabled('BASE_USDC') &&
+                  !!config.baseUsdcAddress &&
+                  isErc20Address(config.baseUsdcAddress) &&
+                  isBaseChainQueryConfigured(),
+              },
+              ARBITRUM_USDC: {
+                available:
+                  enabled('ARBITRUM_USDC') &&
+                  !!config.arbitrumUsdcAddress &&
+                  isErc20Address(config.arbitrumUsdcAddress) &&
+                  isArbitrumChainQueryConfigured(),
+              },
             },
           }),
         )
@@ -552,6 +572,14 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.bscUsdcAddress && isErc20Address(config.bscUsdcAddress)
             ? config.bscUsdcAddress
             : null
+        const baseUsdcAddress =
+          config.baseUsdcAddress && isErc20Address(config.baseUsdcAddress)
+            ? config.baseUsdcAddress
+            : null
+        const arbitrumUsdcAddress =
+          config.arbitrumUsdcAddress && isErc20Address(config.arbitrumUsdcAddress)
+            ? config.arbitrumUsdcAddress
+            : null
         return reply.send(
           success({
             networks: {
@@ -594,6 +622,16 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 address: bscUsdcAddress,
                 contract: BSC_CONTRACT_ADDRESSES.USDC,
                 explorer: 'https://bscscan.com/address/',
+              },
+              BASE_USDC: {
+                address: baseUsdcAddress,
+                contract: BASE_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://basescan.org/address/',
+              },
+              ARBITRUM_USDC: {
+                address: arbitrumUsdcAddress,
+                contract: ARBITRUM_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://arbiscan.io/address/',
               },
             },
           }),

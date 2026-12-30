@@ -74,7 +74,9 @@ export async function createFiatUsdtRecharge(
     | 'XLAYER_USDT'
     | 'XLAYER_USDC'
     | 'BSC_USDT'
-    | 'BSC_USDC',
+    | 'BSC_USDC'
+    | 'BASE_USDC'
+    | 'ARBITRUM_USDC',
 ) {
   if (!Number.isInteger(amountCents) || amountCents < 100) {
     throw new FiatAccountError('充值金额至少 1 元')
@@ -107,22 +109,30 @@ export async function createFiatUsdtRecharge(
                     ? 'usdc_xlayer'
                     : network === 'BSC_USDT'
                       ? 'usdt_bsc'
-                      : 'usdc_bsc',
+                      : network === 'BSC_USDC'
+                        ? 'usdc_bsc'
+                        : network === 'BASE_USDC'
+                          ? 'usdc_base'
+                          : 'usdc_arbitrum',
       orderType: FIAT_RECHARGE_ORDER_TYPE,
       targetTitle:
         network === 'ERC20_USDC'
           ? '真钱账户充值（USDC ERC20）'
           : network === 'POLYGON_USDC'
             ? '真钱账户充值（USDC Polygon）'
-          : network === 'XLAYER_USDT'
-            ? '真钱账户充值（USDT X Layer）'
-            : network === 'XLAYER_USDC'
-              ? '真钱账户充值（USDC X Layer）'
-              : network === 'BSC_USDT'
-                ? '真钱账户充值（USDT BNB Chain）'
-                : network === 'BSC_USDC'
-                  ? '真钱账户充值（USDC BNB Chain）'
-                  : `真钱账户充值（USDT ${network}）`,
+            : network === 'XLAYER_USDT'
+              ? '真钱账户充值（USDT X Layer）'
+              : network === 'XLAYER_USDC'
+                ? '真钱账户充值（USDC X Layer）'
+                : network === 'BSC_USDT'
+                  ? '真钱账户充值（USDT BNB Chain）'
+                  : network === 'BSC_USDC'
+                    ? '真钱账户充值（USDC BNB Chain）'
+                    : network === 'BASE_USDC'
+                      ? '真钱账户充值（USDC Base）'
+                      : network === 'ARBITRUM_USDC'
+                        ? '真钱账户充值（USDC Arbitrum）'
+                        : `真钱账户充值（USDT ${network}）`,
     })
   } catch (e) {
     // 订单凭证落库失败则撤销刚创建的待支付 USDT 单，避免无凭证悬空单。

@@ -43,6 +43,8 @@ import {
   buildBscUsdcPayUri,
   buildBscUsdtPayUri,
   buildErc20UsdcPayUri,
+  buildArbitrumUsdcPayUri,
+  buildBaseUsdcPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
@@ -141,6 +143,8 @@ interface UsdtCreateData {
     | 'XLAYER_USDC'
     | 'BSC_USDT'
     | 'BSC_USDC'
+    | 'BASE_USDC'
+    | 'ARBITRUM_USDC'
   amount: number
   expiresAt: string
   rate?: number
@@ -159,6 +163,8 @@ interface UsdtPaymentRecord {
     | 'XLAYER_USDC'
     | 'BSC_USDT'
     | 'BSC_USDC'
+    | 'BASE_USDC'
+    | 'ARBITRUM_USDC'
   amount: string
   amountPaid: string
   txHash: string | null
@@ -185,7 +191,9 @@ function isUsdcNetwork(network: string): boolean {
     network === 'POLYGON_USDC' ||
     network === 'ERC20_USDC' ||
     network === 'XLAYER_USDC' ||
-    network === 'BSC_USDC'
+    network === 'BSC_USDC' ||
+    network === 'BASE_USDC' ||
+    network === 'ARBITRUM_USDC'
   )
 }
 
@@ -195,6 +203,8 @@ function onchainNetworkLabel(network: string): string {
   if (network === 'ERC20_USDC') return 'ERC20'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer'
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Chain'
+  if (network === 'BASE_USDC') return 'Base'
+  if (network === 'ARBITRUM_USDC') return 'Arbitrum'
   return network
 }
 
@@ -206,6 +216,8 @@ function onchainNetworkStepLabel(network: string): string {
   if (network === 'POLYGON_USDC') return 'Polygon（Polygon PoS）'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer（OKX）'
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Smart Chain（币安链）'
+  if (network === 'BASE_USDC') return 'Base'
+  if (network === 'ARBITRUM_USDC') return 'Arbitrum One'
   return network
 }
 
@@ -457,7 +469,9 @@ export default function FiatAccountView() {
         payMethod === 'usdt_xlayer' ||
         payMethod === 'usdc_xlayer' ||
         payMethod === 'usdt_bsc' ||
-        payMethod === 'usdc_bsc'
+        payMethod === 'usdc_bsc' ||
+        payMethod === 'usdc_base' ||
+        payMethod === 'usdc_arbitrum'
       ) {
         const network =
           payMethod === 'usdt_trc20'
@@ -474,7 +488,11 @@ export default function FiatAccountView() {
                     ? 'XLAYER_USDC'
                     : payMethod === 'usdt_bsc'
                       ? 'BSC_USDT'
-                      : 'BSC_USDC'
+                      : payMethod === 'usdc_bsc'
+                        ? 'BSC_USDC'
+                        : payMethod === 'usdc_base'
+                          ? 'BASE_USDC'
+                          : 'ARBITRUM_USDC'
         const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
           method: 'POST',
           body: JSON.stringify({ amountCents, network }),
@@ -863,7 +881,9 @@ export default function FiatAccountView() {
                 usdtOrder.network === 'XLAYER_USDT' ||
                 usdtOrder.network === 'XLAYER_USDC' ||
                 usdtOrder.network === 'BSC_USDT' ||
-                usdtOrder.network === 'BSC_USDC' ? (
+                usdtOrder.network === 'BSC_USDC' ||
+                usdtOrder.network === 'BASE_USDC' ||
+                usdtOrder.network === 'ARBITRUM_USDC' ? (
                   <div className="space-y-1">
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
@@ -898,10 +918,20 @@ export default function FiatAccountView() {
                                       usdtOrder.address,
                                       Number(usdtOrder.amount).toFixed(6),
                                     )
-                                  : buildErc20UsdtPayUri(
-                                      usdtOrder.address,
-                                      Number(usdtOrder.amount).toFixed(6),
-                                    )
+                                  : usdtOrder.network === 'BASE_USDC'
+                                    ? buildBaseUsdcPayUri(
+                                        usdtOrder.address,
+                                        Number(usdtOrder.amount).toFixed(6),
+                                      )
+                                    : usdtOrder.network === 'ARBITRUM_USDC'
+                                      ? buildArbitrumUsdcPayUri(
+                                          usdtOrder.address,
+                                          Number(usdtOrder.amount).toFixed(6),
+                                        )
+                                      : buildErc20UsdtPayUri(
+                                          usdtOrder.address,
+                                          Number(usdtOrder.amount).toFixed(6),
+                                        )
                       }
                     >
                       在 EVM 钱包中打开付款（自动带入金额）

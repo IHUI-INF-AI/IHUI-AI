@@ -39,8 +39,24 @@ export const BSC_CONTRACT_ADDRESSES = {
   USDC: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
 } as const
 
+/** Base（Coinbase L2，chainId 8453）上的原生 USDC 合约（6 位小数）。 */
+export const BASE_CONTRACT_ADDRESSES = {
+  USDC: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+} as const
+
+/** Arbitrum One（以太坊 L2，chainId 42161）上的原生 USDC 合约（6 位小数）。 */
+export const ARBITRUM_CONTRACT_ADDRESSES = {
+  USDC: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+} as const
+
 /** BNB Smart Chain 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const BSC_CHAIN_ID = 56
+
+/** Base 主网 chainId（EIP-681 钱包付款链接使用）。 */
+export const BASE_CHAIN_ID = 8453
+
+/** Arbitrum One 主网 chainId（EIP-681 钱包付款链接使用）。 */
+export const ARBITRUM_CHAIN_ID = 42161
 
 /** X Layer 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const XLAYER_CHAIN_ID = 196
@@ -60,6 +76,8 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdc_xlayer: 'USDC（X Layer）',
   usdt_bsc: 'USDT（BNB Chain）',
   usdc_bsc: 'USDC（BNB Chain）',
+  usdc_base: 'USDC（Base）',
+  usdc_arbitrum: 'USDC（Arbitrum）',
   bank_card: '银行卡',
   paypal: 'PayPal',
 }
