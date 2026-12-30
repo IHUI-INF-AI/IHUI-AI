@@ -135,7 +135,7 @@ test('推送中继安装脚本覆盖当前 origin(ssh GitHub) 与 gitee 远端,�
   assert.match(setup, /path\.join\(GATE_ROOT, `\$\{remoteName\}\.git`\)/)
 })
 
-test('极简专业工具风画布:工具栏收口、左下视图胶囊与低倍率灰块/中性连线单源不回退', () => {
+test('极简专业工具风画布:工具栏收口、左下视图工具条与低倍率灰块/中性连线单源不回退', () => {
   const workbench = read('apps/web/src/components/canvas/infinite-canvas-workbench.tsx')
   assert.match(workbench, /<CanvasToolbar/)
   assert.match(workbench, /<CanvasViewDock/)
@@ -154,9 +154,11 @@ test('极简专业工具风画布:工具栏收口、左下视图胶囊与低倍�
 
   const dock = read('apps/web/src/components/canvas/canvas-view-dock.tsx')
   for (const id of ['canvas-view-dock', 'canvas-undo', 'canvas-redo', 'canvas-zoom-out', 'canvas-zoom-percent', 'canvas-zoom-in', 'canvas-fit-view']) {
-    assert.match(dock, new RegExp(`data-testid="${id}"`), `左下视图胶囊缺少 ${id}`)
+    assert.match(dock, new RegExp(`data-testid="${id}"`), `左下视图工具条缺少 ${id}`)
   }
 
+  assert.match(dock, /rounded-lg/)
+  assert.doesNotMatch(dock, /rounded-(?:full|pill)\b/)
   const nodeCard = read('apps/web/src/components/canvas/canvas-node-card.tsx')
   assert.match(nodeCard, /const overview = overviewZoom && !selected/)
   assert.match(nodeCard, /data-canvas-overview=/)

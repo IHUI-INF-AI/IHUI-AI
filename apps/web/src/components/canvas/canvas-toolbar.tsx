@@ -93,7 +93,7 @@ function syncChip(
 /**
  * 无限画布顶部工具栏(极简专业工具风):
  * 只保留侧栏开关、画布标题、同步状态、更多菜单与保存;
- * 撤销重做/缩放/适配下沉到画布左下角悬浮胶囊(canvas-view-dock.tsx),
+ * 撤销重做/缩放/适配下沉到画布左下角悬浮工具条(canvas-view-dock.tsx),
  * 自动排版与导入 AI 面板收进「更多」菜单,保存只在有改动或出错时点亮。
  */
 export function CanvasToolbar({
