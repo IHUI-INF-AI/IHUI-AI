@@ -7,6 +7,7 @@ import { getSidebarLayoutPreference, updateSidebarLayoutPreference } from '@ihui
 import {
   parseSidebarLayoutPreference,
   sidebarLayoutKey,
+  sidebarLayoutPreferenceNeedsNormalization,
   type SidebarLayoutSnapshot,
 } from './sidebar-layout-sync'
 
@@ -39,6 +40,9 @@ export function useSidebarLayoutSync({
   widthRef.current = width
   const collapsedRef = React.useRef(collapsed)
   collapsedRef.current = collapsed
+  const userIdRef = React.useRef(userId)
+  userIdRef.current = userId
+  const aliveRef = React.useRef(true)
   const onApplyRemoteRef = React.useRef(onApplyRemote)
   onApplyRemoteRef.current = onApplyRemote
   const readyRef = React.useRef(false)
@@ -56,6 +60,11 @@ export function useSidebarLayoutSync({
   // 旧实现清掉计时器就把这次改动丢了，云端仍是旧值、下次挂载会被旧值覆盖。卸载时用它补发。
   const dirtyRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(null)
   const uploadInFlightRef = React.useRef(false)
+  const uploadInFlightKeyRef = React.useRef<string | null>(null)
+  // 上传失败后的自动退避重试：旧实现只在用户再次编辑 / 标签重新可见 / 网络恢复时才重试，
+  // 页面一直可见且接口 500 或超时时云端会长期落后。这里在页面存活期间按指数退避自动补传。
+  const retryTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryAttemptRef = React.useRef(0)
   // 初次拉取是否失败过：失败时会把当前本机基线误标成「已同步」，后续可见性拉取若确认云端
   // 从未设置过布局，必须把这份本机布局补种上云，否则它永远没有机会上行。
   const initialFetchFailedRef = React.useRef(false)
@@ -67,6 +76,38 @@ export function useSidebarLayoutSync({
   // 用 ref 合并同一 tick 内连续到达的宽度/折叠两条 storage 事件，避免只记到最后一条导致基线错位。
   const localSnapshotRef = React.useRef<SidebarLayoutSnapshot>({ width, collapsed })
   localSnapshotRef.current = { width, collapsed }
+  const clearRetryTimer = React.useCallback((): void => {
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+  }, [])
+  // 仅按最新本机值重传，不重放已经过期的失败快照；退避 2s → 4s → 8s → 16s → 上限 30s。
+  function scheduleUploadRetry(): void {
+    if (!aliveRef.current || !userIdRef.current || retryTimerRef.current !== null) return
+    const attempt = (retryAttemptRef.current += 1)
+    const delay = Math.min(30000, 2000 * 2 ** Math.min(attempt - 1, 4))
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null
+      if (!aliveRef.current || !userIdRef.current) return
+      if (uploadInFlightRef.current) {
+        scheduleUploadRetry()
+        return
+      }
+      if (pendingUploadRef.current) {
+        pumpUploadQueue()
+        return
+      }
+      const latest = { width: widthRef.current, collapsed: collapsedRef.current }
+      const latestKey = sidebarLayoutKey(latest)
+      if (latestKey === syncedKeyRef.current) {
+        retryAttemptRef.current = 0
+        return
+      }
+      pendingUploadRef.current = { snapshot: latest, key: latestKey }
+      pumpUploadQueue()
+    }, delay)
+  }
   const adoptExternalLayout = React.useCallback(
     (patch: { width?: number; collapsed?: boolean }) => {
       const next = {
@@ -75,16 +116,26 @@ export function useSidebarLayoutSync({
       }
       localSnapshotRef.current = next
       const key = sidebarLayoutKey(next)
-      syncedKeyRef.current = key
       lastSeenKeyRef.current = key
-      pendingUploadRef.current = null
       dirtyRef.current = null
       uploadGenerationRef.current += 1
+      clearRetryTimer()
+      retryAttemptRef.current = 0
+      // 跨标签采纳的是另一标签刚写进 localStorage 的最新值；但若本标签还有一个旧 PUT 在途，
+      // 那个旧请求仍可能晚到并覆盖服务端。等它结束后必须补传一次外部新值，不能直接当已同步。
+      // 补传未成功前基线保持 null，否则补传失败时自动重试会把“本地=同值”误判成已同步而放弃。
+      if (uploadInFlightRef.current && userIdRef.current) {
+        syncedKeyRef.current = null
+        pendingUploadRef.current = { snapshot: next, key }
+      } else {
+        syncedKeyRef.current = key
+        pendingUploadRef.current = null
+      }
       // 初次拉取还在途时收到另一标签的存储同步：这份值比在途的旧云端响应更新，
       // 必须当成本地最新基线，别让随后返回的旧远端把它盖回去。
       if (!readyRef.current) localChangedBeforeSyncRef.current = true
     },
-    [],
+    [clearRetryTimer],
   )
   // 显式标记「拉取在飞期间用户亲手改了布局」：挂载时 width/collapsed 从 localStorage/cookie 的
   // 恢复不是用户编辑，不能因为 restore 改了两者就丢弃远端更新；只有真实拖拽/按键/折叠才标记本地优先。
@@ -92,34 +143,47 @@ export function useSidebarLayoutSync({
     localChangedBeforeSyncRef.current = true
   }, [])
   function pumpUploadQueue(): void {
-    if (uploadInFlightRef.current) return
+    if (uploadInFlightRef.current || !userIdRef.current) return
     const target = pendingUploadRef.current
     if (!target) return
+    clearRetryTimer()
     pendingUploadRef.current = null
     uploadInFlightRef.current = true
+    uploadInFlightKeyRef.current = target.key
     const generation = uploadGenerationRef.current
+    const handleFailure = () => {
+      if (generation !== uploadGenerationRef.current) return
+      // 失败时若已有更新的快照排队，finally 会立刻发新值；否则按退避计划自动重试。
+      if (!pendingUploadRef.current) scheduleUploadRetry()
+    }
     void updateSidebarLayoutPreference(target.snapshot)
       .then((res) => {
-        if (generation === uploadGenerationRef.current && res?.success) {
-          syncedKeyRef.current = target.key
-          if (dirtyRef.current?.key === target.key) dirtyRef.current = null
-          // 上传在途期间用户又改回/改成另一个布局：change effect 可能因它暂时等于旧基线而没排队，
-          // 这里按最新本机值补排一次，避免旧上传晚到把云端和本机拉开到下次可见/改布局才纠正。
-          const latest = { width: widthRef.current, collapsed: collapsedRef.current }
-          const latestKey = sidebarLayoutKey(latest)
-          // 若已有待传队列或防抖计时（dirtyRef 非空），交给既有队列即可；只有“改回旧基线、effect 已清空 dirty”
-          // 这种情况才需在此补排，避免重复 PUT。
-          if (latestKey !== target.key && !dirtyRef.current && !pendingUploadRef.current) {
-            dirtyRef.current = { snapshot: latest, key: latestKey }
-            pendingUploadRef.current = { snapshot: latest, key: latestKey }
-          }
+        if (generation !== uploadGenerationRef.current) return
+        if (!res?.success) {
+          handleFailure()
+          return
+        }
+        retryAttemptRef.current = 0
+        clearRetryTimer()
+        syncedKeyRef.current = target.key
+        if (dirtyRef.current?.key === target.key) dirtyRef.current = null
+        // 上传在途期间用户又改回/改成另一个布局：change effect 可能因它暂时等于旧基线而没排队，
+        // 这里按最新本机值补排一次，避免旧上传晚到把云端和本机拉开到下次可见/改布局才纠正。
+        const latest = { width: widthRef.current, collapsed: collapsedRef.current }
+        const latestKey = sidebarLayoutKey(latest)
+        // 若已有待传队列或防抖计时（dirtyRef 非空），交给既有队列即可；只有“改回旧基线、effect 已清空 dirty”
+        // 这种情况才需在此补排，避免重复 PUT。
+        if (latestKey !== target.key && !dirtyRef.current && !pendingUploadRef.current) {
+          dirtyRef.current = { snapshot: latest, key: latestKey }
+          pendingUploadRef.current = { snapshot: latest, key: latestKey }
         }
       })
       .catch(() => {
-        // 上传失败保留旧基线，下一次改动再试
+        handleFailure()
       })
       .finally(() => {
         uploadInFlightRef.current = false
+        uploadInFlightKeyRef.current = null
         if (pendingUploadRef.current) pumpUploadQueue()
       })
   }
@@ -133,17 +197,22 @@ export function useSidebarLayoutSync({
       readyRef.current = false
       pendingUploadRef.current = null
       dirtyRef.current = null
+      clearRetryTimer()
+      retryAttemptRef.current = 0
       localChangedBeforeSyncRef.current = false
       initialFetchFailedRef.current = false
       return
     }
     let cancelled = false
     let appliedKey: string | null = null
+    let normalizedRemote: SidebarLayoutSnapshot | null = null
     let shouldSeedRemote = false
     let fetchedOk = false
     // 换号/重新登录:上一位用户的同步基线不能沿用到新账号,在途旧请求的结果也作废。
     uploadGenerationRef.current += 1
     pullSeqRef.current += 1
+    clearRetryTimer()
+    retryAttemptRef.current = 0
     syncedKeyRef.current = null
     pendingUploadRef.current = null
     dirtyRef.current = null
@@ -169,6 +238,14 @@ export function useSidebarLayoutSync({
           }
           appliedKey = sidebarLayoutKey(remote)
           lastSeenKeyRef.current = appliedKey
+          if (sidebarLayoutPreferenceNeedsNormalization(res.data?.layout, remote)) {
+            normalizedRemote = remote
+          }
+          // 先把镜像 ref 追上即将应用的远端值：归一化回写可能紧随其后完成，
+          // 不能让上传成功回调把尚未重渲染的旧本机值误判成“用户刚改的新布局”再补传一次。
+          widthRef.current = remote.width
+          collapsedRef.current = remote.collapsed
+          localSnapshotRef.current = remote
           onApplyRemoteRef.current(remote)
         } else {
           shouldSeedRemote = true
@@ -183,7 +260,15 @@ export function useSidebarLayoutSync({
         readyRef.current = true
         const current = { width: widthRef.current, collapsed: collapsedRef.current }
         if (appliedKey) {
-          syncedKeyRef.current = appliedKey
+          if (normalizedRemote) {
+            // 云端存了越界/小数宽度：前端归一后回写一次，避免云端长期保留非法档位，
+            // 每台设备都要重复夹紧；回写前不把基线标成已同步，失败时交给自动重试。
+            syncedKeyRef.current = null
+            pendingUploadRef.current = { snapshot: normalizedRemote, key: appliedKey }
+            pumpUploadQueue()
+          } else {
+            syncedKeyRef.current = appliedKey
+          }
           return
         }
         const key = sidebarLayoutKey(current)
@@ -231,7 +316,14 @@ export function useSidebarLayoutSync({
     }
     dirtyRef.current = { snapshot, key }
     const timer = setTimeout(() => {
-      if (syncedKeyRef.current === key) return
+      if (
+        syncedKeyRef.current === key ||
+        uploadInFlightKeyRef.current === key ||
+        pendingUploadRef.current?.key === key ||
+        retryTimerRef.current !== null
+      ) {
+        return
+      }
       pendingUploadRef.current = { snapshot, key }
       pumpUploadQueue()
     }, 500)
@@ -241,7 +333,10 @@ export function useSidebarLayoutSync({
   // 防抖等待期间卸载（轻壳路由、关闭组件等）不丢最后一次本地改动：复用上传队列串行泵，
   // 若已有旧 PUT 在途，会等它结束后再发最新快照，避免并发乱序用旧值覆盖新值。
   React.useEffect(() => {
+    aliveRef.current = true
     return () => {
+      aliveRef.current = false
+      clearRetryTimer()
       // 侧栏卸载后不再接受在途的可见性拉取：响应回来若继续 onApplyRemote，会把旧远端值写进
       // localStorage/cookie，甚至覆盖新挂载侧栏里用户刚做的布局。
       pullSeqRef.current += 1
@@ -297,8 +392,17 @@ export function useSidebarLayoutSync({
           const key = sidebarLayoutKey(remote)
           if (key === syncedKeyRef.current) return
           lastSeenKeyRef.current = key
-          syncedKeyRef.current = key
+          widthRef.current = remote.width
+          collapsedRef.current = remote.collapsed
+          localSnapshotRef.current = remote
           onApplyRemoteRef.current(remote)
+          if (sidebarLayoutPreferenceNeedsNormalization(res.data?.layout, remote)) {
+            syncedKeyRef.current = null
+            pendingUploadRef.current = { snapshot: remote, key }
+            pumpUploadQueue()
+          } else {
+            syncedKeyRef.current = key
+          }
         })
         .catch(() => {})
     }

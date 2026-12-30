@@ -1941,6 +1941,12 @@ iframe::-webkit-scrollbar {
     opacity: 1;
   }
 }
+/* 侧栏拖拽手柄同样适配无 hover 的触屏：手机抽屉/平板看不到悬停态，细线常显才可知可拖。 */
+@media (hover: none), (pointer: coarse) {
+  [data-sidebar-resize-handle] .resize-handle-line {
+    opacity: 1;
+  }
+}
 /* hover 命中区 / 键盘聚焦 / 拖拽中:线条完全显现并带蓝色光晕(明暗统一) */
 .group:hover .resize-handle-line,
 .group:focus-within .resize-handle-line,
@@ -2068,6 +2074,11 @@ iframe::-webkit-scrollbar {
   /* 展开态 header 居中（长 logo 已由 data-sidebar-expanded-only 整块隐藏） */
   aside[data-viewport-collapsed='true'] [data-sidebar-header-expanded] {
     justify-content: center;
+  }
+  /* 窄视口 SSR 首帧仍会输出桌面手柄（React 水合前 isNarrowViewport 恒为 false），
+     媒体查询先把它藏掉并移出命中/焦点顺序，别等水合后才卸载。 */
+  aside[data-main-sidebar] [data-sidebar-desktop-handle] {
+    display: none;
   }
 
   /* 折叠态导航项强制居中 + 正方形(覆盖展开态的 w-full + flex-row) */

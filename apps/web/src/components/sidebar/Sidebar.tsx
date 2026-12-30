@@ -553,9 +553,11 @@ const Sidebar = React.memo(function Sidebar({
             setSidebarWidth(last)
           }
         }
-        if (latest !== startWidth) markEditedOnce()
+        if (latest !== startWidth) {
+          markEditedOnce()
+          persistSidebarWidth(latest)
+        }
         setIsResizing(false)
-        persistSidebarWidth(latest)
         removeListeners()
       }
       const finishPointer = (ev: PointerEvent) => {
@@ -581,7 +583,8 @@ const Sidebar = React.memo(function Sidebar({
           }
         }
         if (persist) {
-          persistSidebarWidth(widthToPersist)
+          // 没有真正拖出位移（单击手柄 / 拖回原宽）时不重复写偏好。
+          if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)
         } else {
           // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。
           setSidebarWidth(startWidth)
@@ -683,18 +686,24 @@ const Sidebar = React.memo(function Sidebar({
   // 同时告知同步 hook 这是已落盘的外部值，不再重复 PUT 云端。
   React.useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === SIDEBAR_WIDTH_STORAGE_KEY) {
-        const parsed = parseSidebarWidth(e.newValue, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
-        if (parsed === null) return
-        adoptExternalLayout({ width: parsed })
-        setSidebarWidth(parsed)
-        return
+      // storage.clear() 触发 key === null / newValue === null：回到默认布局，别让本标签停在旧值。
+      const cleared = e.key === null || e.newValue === null
+      if (e.key === SIDEBAR_WIDTH_STORAGE_KEY || e.key === null) {
+        const parsed = cleared
+          ? SIDEBAR_WIDTH
+          : parseSidebarWidth(e.newValue, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
+        if (parsed !== null) {
+          adoptExternalLayout({ width: parsed })
+          setSidebarWidth(parsed)
+        }
+        if (e.key === SIDEBAR_WIDTH_STORAGE_KEY) return
       }
-      if (e.key === SIDEBAR_KEY) {
-        const parsed = parseSidebarCollapsed(e.newValue)
-        if (parsed === null) return
-        adoptExternalLayout({ collapsed: parsed })
-        setCollapsed(parsed)
+      if (e.key === SIDEBAR_KEY || e.key === null) {
+        const parsed = cleared ? false : parseSidebarCollapsed(e.newValue)
+        if (parsed !== null) {
+          adoptExternalLayout({ collapsed: parsed })
+          setCollapsed(parsed)
+        }
       }
     }
     window.addEventListener('storage', onStorage)
@@ -1073,6 +1082,8 @@ const Sidebar = React.memo(function Sidebar({
             2026-12-30 命中区 8px→12px 更好抓;双击复位默认宽;拖动中在手柄右侧显示当前宽度读数气泡。 */}
         {!isNarrowViewport && (
           <div
+            data-sidebar-desktop-handle=""
+            data-sidebar-resize-handle=""
             onPointerDown={(e) => handleResizeStart(e, 'desktop')}
             onDoubleClick={(e) => {
               e.preventDefault()
@@ -1144,7 +1155,9 @@ const Sidebar = React.memo(function Sidebar({
             // 改 overflow-y-auto → overflow-hidden,让 nav 自己处理 overflow-y-auto
             // 之前 aside 整体 overflow-y-auto,内容超长时 footer 被推下屏幕外不可见
             // 现在 footer (shrink-0) 固定在底部,nav (flex-1 overflow-y-auto) 独立滚动
-            'fixed inset-y-0 left-0 z-modal flex flex-col overflow-hidden bg-background shadow-elevation-xl transition-transform duration-200 ease-out outline-none min-[1024px]:hidden',
+            // 2026-12-30 修复：裁剪下放到内层内容容器，aside 自身不再 overflow-hidden，
+            // 否则右侧 12px 拖拽手柄越出抽屉的 6px 会被裁掉，实际只剩抽屉内 6px 命中区。
+            'fixed inset-y-0 left-0 z-modal flex flex-col bg-background shadow-elevation-xl transition-transform duration-200 ease-out outline-none min-[1024px]:hidden',
             mobileEntered ? 'translate-x-0' : '-translate-x-full',
           )}
           style={{
@@ -1155,15 +1168,20 @@ const Sidebar = React.memo(function Sidebar({
                 : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
           }}
         >
-          {/* collapsed 恒 false(2026-09-09 统一):抽屉 160px+ 宽恒展开布局,
-              不接用户桌面折叠偏好;header mobile 分支本身忽略该值,此处显式传 false 保持语义一致 */}
-          <SidebarHeaderMemo variant="mobile" collapsed={false} onCloseMobile={onCloseMobile} />
-          {/* 同桌面:relative 包裹层 + 滚动淡出(移动抽屉菜单同样需要上下边缘无硬切) */}
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {navContent(mobileNavId, mobileNavRef, 'mobile', false)}
-            <ScrollEdgeFades scrollRef={mobileNavRef} />
+          <div
+            data-sidebar-mobile-drawer-content=""
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            {/* collapsed 恒 false(2026-09-09 统一):抽屉 160px+ 宽恒展开布局,
+                不接用户桌面折叠偏好;header mobile 分支本身忽略该值,此处显式传 false 保持语义一致 */}
+            <SidebarHeaderMemo variant="mobile" collapsed={false} onCloseMobile={onCloseMobile} />
+            {/* 同桌面:relative 包裹层 + 滚动淡出(移动抽屉菜单同样需要上下边缘无硬切) */}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {navContent(mobileNavId, mobileNavRef, 'mobile', false)}
+              <ScrollEdgeFades scrollRef={mobileNavRef} />
+            </div>
+            {mobileFooter}
           </div>
-          {mobileFooter}
           {/* 移动端拖拽手柄(2026-07-31 第十五次新增):复用 desktop 同款结构
             - onPointerDown 兼容鼠标 + 触屏,无需额外 touch event listener
             - 命中区 w-3 (12px),right-[-6px] 跨越 aside 右边缘(2026-12-30 与桌面端一起加宽)
@@ -1171,6 +1189,7 @@ const Sidebar = React.memo(function Sidebar({
             - 范围自动跟随 SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH(即几何档 drawerWidth..sidebarMaxWidth),跟 web 统一
             - 双击复位默认宽 + 拖动中宽度读数气泡,与桌面端同一套微交互 */}
           <div
+            data-sidebar-resize-handle=""
             onPointerDown={(e) => handleResizeStart(e, 'mobile')}
             onDoubleClick={(e) => {
               e.preventDefault()

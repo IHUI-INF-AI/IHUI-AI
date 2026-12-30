@@ -28,6 +28,20 @@ export function parseSidebarLayoutPreference(
   return { width, collapsed: record.collapsed }
 }
 
+/**
+ * 云端原始宽度是否需要归一后回写。
+ * 服务端只做 100..400 安全校验，旧客户端/脏数据可能存了 UI 档位之外或带小数的值；
+ * 前端应用前会夹紧/取整，但若不回写，云端会一直保留越界值，每台新设备都重复夹一次。
+ */
+export function sidebarLayoutPreferenceNeedsNormalization(
+  raw: unknown,
+  normalized: SidebarLayoutSnapshot,
+): boolean {
+  if (!raw || typeof raw !== 'object') return false
+  const width = (raw as Record<string, unknown>).width
+  return typeof width === 'number' && width !== normalized.width
+}
+
 /** 布局偏好比较键:用于跨设备上行去重,避免把刚应用下来的远端值回声写回。 */
 export function sidebarLayoutKey(snapshot: SidebarLayoutSnapshot): string {
   return `${snapshot.width}:${snapshot.collapsed ? '1' : '0'}`

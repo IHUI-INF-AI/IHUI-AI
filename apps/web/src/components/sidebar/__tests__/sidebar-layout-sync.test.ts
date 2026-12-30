@@ -3,7 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { parseSidebarLayoutPreference, sidebarLayoutKey } from '../sidebar-layout-sync'
+import {
+  parseSidebarLayoutPreference,
+  sidebarLayoutKey,
+  sidebarLayoutPreferenceNeedsNormalization,
+} from '../sidebar-layout-sync'
 
 describe('侧栏布局偏好解析(跨设备同步)', () => {
   it('合法值按几何档夹紧并保留折叠态', () => {
@@ -33,6 +37,25 @@ describe('侧栏布局偏好解析(跨设备同步)', () => {
   it('比较键区分宽度与折叠态', () => {
     expect(sidebarLayoutKey({ width: 170, collapsed: true })).toBe('170:1')
     expect(sidebarLayoutKey({ width: 170, collapsed: false })).toBe('170:0')
+  })
+
+  it('越界/小数宽度识别为需要归一后回写，正常值不回声上传', () => {
+    const normalized = parseSidebarLayoutPreference({ width: 100, collapsed: false }, 160, 180)
+    expect(normalized).toEqual({ width: 160, collapsed: false })
+    expect(
+      sidebarLayoutPreferenceNeedsNormalization({ width: 100, collapsed: false }, normalized!),
+    ).toBe(true)
+    const rounded = parseSidebarLayoutPreference({ width: 175.5, collapsed: true }, 160, 180)
+    expect(rounded).toEqual({ width: 176, collapsed: true })
+    expect(
+      sidebarLayoutPreferenceNeedsNormalization({ width: 175.5, collapsed: true }, rounded!),
+    ).toBe(true)
+    expect(
+      sidebarLayoutPreferenceNeedsNormalization({ width: 172, collapsed: true }, {
+        width: 172,
+        collapsed: true,
+      }),
+    ).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

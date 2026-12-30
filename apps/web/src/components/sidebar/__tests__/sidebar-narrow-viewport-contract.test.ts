@@ -258,7 +258,9 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       'React.useEffect(() => {\n    resizeCleanupRef.current?.(false)\n  }, [isNarrowViewport])',
     )
     // 跨断点打断时组件仍在，只摘监听不够：还必须还原起拖宽度、退出拖拽态并清读数气泡，否则过渡时长/气泡永久卡在拖拽态。
-    expect(SIDEBAR).toContain('if (persist) {\n          persistSidebarWidth(widthToPersist)')
+    expect(SIDEBAR).toContain(
+      'if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)',
+    )
     expect(SIDEBAR).toContain(
       '// 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。\n          setSidebarWidth(startWidth)\n          setIsResizing(false)\n          clearWidthReadoutFlash()',
     )
@@ -268,7 +270,7 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain("window.addEventListener('pointercancel', finishPointer)")
     // 只有宽度真的变化才声明本地编辑优先，单击拿焦点/拖到下限外不能丢弃在途远端布局。
     expect(SIDEBAR).toContain('if (next !== startWidth) markEditedOnce()')
-    expect(SIDEBAR).toContain('if (latest !== startWidth) markEditedOnce()')
+    expect(SIDEBAR).toContain('if (latest !== startWidth) {\n          markEditedOnce()')
     // 卸载时若还有一帧没合入，落盘值也要带上最后一段位移。
     expect(SIDEBAR).toContain(
       'widthToPersist = clampSidebarWidth(startWidth + (latestClientX - startX))',
@@ -329,7 +331,7 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       /'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',[\s\S]{0,600}?'px-2',/,
     )
     // 头/尾本来就靠对称 padding + items-center/justify-center 居中(head px-1 / footer px-2);nav 用回同档 px-2
-    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0'")
+    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
     expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
   })
 
@@ -366,6 +368,30 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       ),
     ) as { aiChat: { history: string } }
     expect(EN.aiChat.history).toBe('Chat History')
+  })
+  it('㉑ 触屏/窄屏手柄与被裁问题：抽屉裁剪下放内层、手柄常显、SSR 水合前桌面手柄由 CSS 隐藏', () => {
+    // 移动抽屉 aside 自身不再 overflow-hidden（否则右侧越出 6px 的命中区被裁掉一半），
+    // 裁剪交给内层内容容器，手柄作为 aside 兄弟节点可完整命中。
+    expect(SIDEBAR).not.toContain(
+      "'fixed inset-y-0 left-0 z-modal flex flex-col overflow-hidden bg-background shadow-elevation-xl transition-transform duration-200 ease-out outline-none min-[1024px]:hidden'",
+    )
+    expect(SIDEBAR).toContain(
+      "'fixed inset-y-0 left-0 z-modal flex flex-col bg-background shadow-elevation-xl transition-transform duration-200 ease-out outline-none min-[1024px]:hidden'",
+    )
+    expect(SIDEBAR).toContain('data-sidebar-mobile-drawer-content=""')
+    expect(SIDEBAR).toContain('flex min-h-0 flex-1 flex-col overflow-hidden')
+    expect(SIDEBAR.match(/data-sidebar-resize-handle=""/g)).toHaveLength(2)
+    expect(SIDEBAR).toContain('data-sidebar-desktop-handle=""')
+    expect(CSS).toContain("aside[data-main-sidebar] [data-sidebar-desktop-handle]")
+    expect(CSS).toMatch(/@media \(hover: none\), \(pointer: coarse\) \{[\s\S]{0,220}?\[data-sidebar-resize-handle\] \.resize-handle-line/)
+  })
+
+  it('㉒ 同步边界：无位移拖拽不写偏好、storage.clear 回默认、窄屏水合前手柄不占焦点', () => {
+    expect(SIDEBAR).toContain(
+      'if (latest !== startWidth) {\n          markEditedOnce()\n          persistSidebarWidth(latest)\n        }',
+    )
+    expect(SIDEBAR).toContain('if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)')
+    expect(SIDEBAR).toContain('const cleared = e.key === null || e.newValue === null')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

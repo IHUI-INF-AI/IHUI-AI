@@ -634,7 +634,7 @@ describe('useSidebarLayoutSync', () => {
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
-  it('采纳外部布局后，在途旧上传用完不得把同步基线改回旧值', async () => {
+  it('采纳外部布局后，在途旧上传用完会补传外部新值收敛云端，联网不重复回声', async () => {
     mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
     let resolveSeed: ((value: unknown) => void) | undefined
     mocks.update
@@ -667,10 +667,78 @@ describe('useSidebarLayoutSync', () => {
       resolveSeed?.({ success: true, data: { exists: true } })
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    // 旧请求晚到不得覆盖已采纳的同步基线；否则联网/可见恢复时会误以为 172 未同步而上行。
+    // 旧 165 PUT 命中服务端后会把云端落回旧宽度，必须自动补传已采纳的外部新值 172。
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2))
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 172, collapsed: false })
     await act(async () => {
       window.dispatchEvent(new Event('online'))
     })
+    await flush(560)
+    expect(mocks.update).toHaveBeenCalledTimes(2)
+  })
+
+  it('上传失败后按退避自动重试，页面持续可见也能收敛，无需等下一次改动', async () => {
+    vi.useFakeTimers()
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    mocks.update
+      .mockRejectedValueOnce(new Error('server 500'))
+      .mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    rerender({ width: 170, collapsed: false })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+
+    // 第一次失败后无需网络事件或用户改动，2s 退避后自动重试成功。
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(mocks.update).toHaveBeenCalledTimes(2)
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+  })
+
+  it('云端越界宽度归一应用后自动回写一次归一值，避免云端长期保留脏档位', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 100, collapsed: false }, exists: true },
+    })
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await waitFor(() => expect(onApplyRemote).toHaveBeenCalledWith({ width: 160, collapsed: false }))
+    await waitFor(() =>
+      expect(mocks.update).toHaveBeenCalledWith({ width: 160, collapsed: false }),
+    )
+    rerender({ width: 160, collapsed: false })
     await flush(560)
     expect(mocks.update).toHaveBeenCalledTimes(1)
   })
