@@ -34,9 +34,10 @@ export function DesktopOpenedFileHost() {
         }
         st.closePanel()
         void import('@/lib/tauri-bridge').then(({ destroyDockedBrowser }) => destroyDockedBrowser())
+        // 本地文件只显示文件名：完整 Windows 路径又长又技术化，会把标题栏撑乱
+        // （2026-12-31 李总指出）；路径仍留在 target 的取件闭包里，不出现在界面上。
         setTarget({
           name: file.name,
-          subtitle: file.path,
           load: () => loadDesktopOpenedFileBlob(file.path),
         })
       }),

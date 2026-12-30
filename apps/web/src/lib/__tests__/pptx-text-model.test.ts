@@ -9,7 +9,15 @@ import {
   appendPptxTextBoxes,
   duplicatePptxSlide,
   extractPptxChartSeed,
+  extractPptxAnimationSeed,
   extractPptxImageSeed,
+  extractPptxLayoutSeed,
+  extractPptxRichTextSeed,
+  patchPptxAnimations,
+  patchPptxChartObjects,
+  patchPptxImageLifecycle,
+  patchPptxRichTextRuns,
+  patchPptxSlideLayouts,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
@@ -166,6 +174,7 @@ async function makePptx(): Promise<Uint8Array> {
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
       <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
       <Relationship Id="rIdChart" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+      <Relationship Id="rIdLayout" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
     </Relationships>`,
   )
   zip.file('ppt/charts/chart1.xml', chartXml())
@@ -173,7 +182,25 @@ async function makePptx(): Promise<Uint8Array> {
     'ppt/slides/_rels/slide1.xml.rels',
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
       <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/>
+      <Relationship Id="rIdLayout" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
     </Relationships>`,
+  )
+  zip.file(
+    'ppt/slideLayouts/slideLayout1.xml',
+    `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld name="标题版式"><p:spTree/></p:cSld></p:sldLayout>`,
+  )
+  zip.file(
+    'ppt/slideLayouts/slideLayout2.xml',
+    `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld name="内容版式"><p:spTree/></p:cSld></p:sldLayout>`,
+  )
+  zip.file(
+    'ppt/slideLayouts/_rels/slideLayout1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`,
+  )
+  zip.file('ppt/slideMasters/slideMaster1.xml', '<p:sldMaster xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+  zip.file(
+    '[Content_Types].xml',
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>`,
   )
   zip.file(
     'ppt/notesSlides/notesSlide1.xml',
@@ -1122,5 +1149,177 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(xml).toContain('show="0"')
     const shown = await patchPptxSlideHidden(hidden.bytes!, [{ slideIndex: 1, hidden: false }])
     expect((await extractPptxSlideHiddenSeed(shown.bytes!)).slides[1]!.hidden).toBe(false)
+  })
+
+  it('读取并改写局部文字 run 的字号/加粗/斜体/下划线/颜色/字体', async () => {
+    const original = await makePptx()
+    const zip = await JSZip.loadAsync(original)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    zip.file(
+      'ppt/slides/slide1.xml',
+      xml.replace(
+        '<a:r><a:rPr lang="zh-CN" sz="3600" b="1"/><a:t>旧标题</a:t></a:r>',
+        '<a:r><a:rPr lang="zh-CN" sz="3600" b="1"/><a:t>旧</a:t></a:r><a:r><a:rPr lang="zh-CN" sz="2000"/><a:t>标题</a:t></a:r>',
+      ),
+    )
+    const withRuns = await zip.generateAsync({ type: 'uint8array' })
+    const seed = await extractPptxRichTextSeed(withRuns)
+    const runs = seed.slides[0]!.runs.filter((run) => run.sourceIndex === 1)
+    expect(runs).toEqual([
+      { sourceIndex: 1, paragraphIndex: 0, runIndex: 0, text: '旧', bold: true, fontSizePt: 36 },
+      { sourceIndex: 1, paragraphIndex: 0, runIndex: 1, text: '标题', fontSizePt: 20 },
+    ])
+    const patched = await patchPptxRichTextRuns(withRuns, [
+      {
+        slideIndex: 0,
+        sourceIndex: 1,
+        paragraphIndex: 0,
+        runIndex: 1,
+        italic: true,
+        underline: true,
+        fontSizePt: 24,
+        color: 'ff0000',
+        fontFace: '黑体',
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.changedRuns).toBe(1)
+    const round = (await extractPptxRichTextSeed(patched.bytes!)).slides[0]!.runs.filter(
+      (run) => run.sourceIndex === 1,
+    )
+    expect(round[0]).toMatchObject({ text: '旧', bold: true, fontSizePt: 36 })
+    expect(round[1]).toMatchObject({
+      text: '标题',
+      italic: true,
+      underline: true,
+      fontSizePt: 24,
+      color: 'FF0000',
+      fontFace: '黑体',
+    })
+    const bad = await patchPptxRichTextRuns(withRuns, [
+      { slideIndex: 0, sourceIndex: 1, paragraphIndex: 0, runIndex: 1, color: '红' },
+    ])
+    expect(bad.reason).toBe('invalid-style')
+  })
+
+  it('新增与删除图片并支持 SVG/WebP 等格式', async () => {
+    const original = await makePptx()
+    const svgUrl = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"></svg>')}`
+    const added = await patchPptxImageLifecycle(original, [
+      { kind: 'add', slideIndex: 0, dataUrl: svgUrl, name: '新图' },
+    ])
+    expect(added.reason).toBeUndefined()
+    expect(added.changedImages).toBe(1)
+    const seed = await extractPptxImageSeed(added.bytes!)
+    expect(seed.slides[0]!.images).toHaveLength(1)
+    expect(seed.slides[0]!.images[0]).toMatchObject({
+      name: '新图',
+      format: 'svg',
+      width: 120 * 9525,
+      height: 60 * 9525,
+    })
+    const zip = await JSZip.loadAsync(added.bytes!)
+    const types = await zip.file('[Content_Types].xml')!.async('string')
+    expect(types).toContain('Extension="svg"')
+    const removed = await patchPptxImageLifecycle(added.bytes!, [
+      { kind: 'remove', slideIndex: 0, imageIndex: 0 },
+    ])
+    expect((await extractPptxImageSeed(removed.bytes!)).slides[0]!.images).toEqual([])
+    expect((await extractPptxImageSeed(removed.bytes!)).slides[1]!.images).toHaveLength(1)
+  })
+
+  it('图表支持增删系列、切换类型以及新增/删除图表对象', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxChartSeed(original)
+    const base = seed.slides[1]!.charts[0]!
+    const addedSeries = await patchPptxChartData(original, [
+      {
+        chartPath: base.chartPath,
+        data: {
+          ...base.data,
+          series: [...base.data.series, { name: '三季度', values: [0, 0] }],
+        },
+      },
+    ])
+    expect(addedSeries.reason).toBeUndefined()
+    const round = await extractPptxChartSeed(addedSeries.bytes!)
+    expect(round.slides[1]!.charts[0]!.data.series.map((item) => item.name)).toEqual([
+      '一季度',
+      '二季度',
+      '三季度',
+    ])
+    expect(round.slides[1]!.charts[0]!.data.series[2]!.values).toEqual([0, 0])
+    const removedSeries = await patchPptxChartData(addedSeries.bytes!, [
+      {
+        chartPath: base.chartPath,
+        data: { ...base.data, series: [base.data.series[0]!] },
+      },
+    ])
+    expect(
+      (await extractPptxChartSeed(removedSeries.bytes!)).slides[1]!.charts[0]!.data.series,
+    ).toHaveLength(1)
+
+    const addedChart = await patchPptxChartObjects(original, [
+      { kind: 'add', slideIndex: 0, data: base.data },
+    ])
+    expect(addedChart.reason).toBeUndefined()
+    const slide0Charts = (await extractPptxChartSeed(addedChart.bytes!)).slides[0]!.charts
+    expect(slide0Charts).toHaveLength(1)
+    const typed = await patchPptxChartObjects(addedChart.bytes!, [
+      { kind: 'type', slideIndex: 0, chartIndex: 0, chartType: 'line' },
+    ])
+    expect((await extractPptxChartSeed(typed.bytes!)).slides[0]!.charts[0]!.data.chartType).toBe(
+      'line',
+    )
+    const removed = await patchPptxChartObjects(typed.bytes!, [
+      { kind: 'remove', slideIndex: 0, chartIndex: 0 },
+    ])
+    expect((await extractPptxChartSeed(removed.bytes!)).slides[0]!.charts).toEqual([])
+  })
+
+  it('读取版式列表并切换幻灯片版式', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxLayoutSeed(original)
+    expect(seed.layouts.map((item) => item.name)).toEqual(['标题版式', '内容版式'])
+    expect(seed.layouts[0]!.masterPath).toBe('ppt/slideMasters/slideMaster1.xml')
+    expect(seed.slides[0]!.currentLayoutPath).toBe('ppt/slideLayouts/slideLayout1.xml')
+    const switched = await patchPptxSlideLayouts(original, [
+      { slideIndex: 0, layoutPath: 'ppt/slideLayouts/slideLayout2.xml' },
+    ])
+    expect(switched.reason).toBeUndefined()
+    expect(switched.changedSlides).toBe(1)
+    expect((await extractPptxLayoutSeed(switched.bytes!)).slides[0]!.currentLayoutPath).toBe(
+      'ppt/slideLayouts/slideLayout2.xml',
+    )
+    expect((await extractPptxTextSeed(switched.bytes!)).slides[0]!.blocks[0]!.text).toBe('旧标题')
+    const missing = await patchPptxSlideLayouts(original, [
+      { slideIndex: 0, layoutPath: 'ppt/slideLayouts/slideLayout9.xml' },
+    ])
+    expect(missing.reason).toBe('layout-missing')
+  })
+
+  it('设置、读取与清除幻灯片对象动画时间轴', async () => {
+    const original = await makePptx()
+    const patched = await patchPptxAnimations(original, [
+      {
+        slideIndex: 0,
+        animations: [
+          { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
+          { sourceIndex: 2, effect: 'spin', trigger: 'withPrevious', durationMs: 400 },
+        ],
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.changedSlides).toBe(1)
+    expect((await extractPptxAnimationSeed(patched.bytes!)).slides[0]!.animations).toEqual([
+      { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
+      { sourceIndex: 2, effect: 'spin', trigger: 'withPrevious', durationMs: 400 },
+    ])
+    const cleared = await patchPptxAnimations(patched.bytes!, [{ slideIndex: 0, animations: [] }])
+    expect((await extractPptxAnimationSeed(cleared.bytes!)).slides[0]!.animations).toEqual([])
+    const bad = await patchPptxAnimations(original, [
+      { slideIndex: 0, animations: [{ sourceIndex: 1, effect: 'fade', trigger: 'onClick', durationMs: 1 }] },
+    ])
+    expect(bad.reason).toBe('invalid-animation')
   })
 })

@@ -1,0 +1,195 @@
+#!/usr/bin/env node
+/**
+ * Gitee 核心代码快照同步器（默认 dry-run）。
+ *
+ * 规则唯一真相源：scripts/data/gitee-core-manifest.json。
+ * - 只从指定源提交读取核心路径，不 checkout、不复制工作树；
+ * - 生成一个无父提交的单提交快照（不带历史、分支、标签）；
+ * - 核心树哈希与上次同步状态一致时跳过；
+ * - 推送前做黑名单/体积门禁，推送使用 --force-with-lease；
+ * - 失败只返回非零，不影响本机部署与 GitHub 备份。
+ *
+ * 用法：
+ *   node scripts/gitee-core-sync.mjs --source HEAD --dry-run
+ *   node scripts/gitee-core-sync.mjs --source HEAD --apply
+ */
+import { execFileSync } from 'node:child_process'
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const MANIFEST_PATH = join(ROOT, 'scripts', 'data', 'gitee-core-manifest.json')
+const STATE_PATH = join(ROOT, '.cache', 'gitee-core-sync-state.json')
+const DEFAULT_REMOTE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI.git'
+const GIT_ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+
+function parseArgs(argv) {
+  const out = { source: 'HEAD', apply: false, remote: DEFAULT_REMOTE, maxMb: null, state: STATE_PATH, help: false }
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]
+    if (a === '--source') out.source = String(argv[(i += 1)] || '')
+    else if (a === '--apply') out.apply = true
+    else if (a === '--dry-run') out.apply = false
+    else if (a === '--remote') out.remote = String(argv[(i += 1)] || '')
+    else if (a === '--max-mb') out.maxMb = Number(argv[(i += 1)] || '')
+    else if (a === '--state') out.state = String(argv[(i += 1)] || '')
+    else if (a === '--help') out.help = true
+  }
+  return out
+}
+
+function runGit(args, opts = {}) {
+  const res = execFileSync('git', args, {
+    cwd: ROOT,
+    env: { ...GIT_ENV, ...(opts.env || {}) },
+    encoding: opts.encoding === 'buffer' ? 'buffer' : 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    input: opts.input,
+  })
+  return res
+}
+
+function allowPath(p, manifest) {
+  const norm = p.replace(/\\/g, '/')
+  if (manifest.excludePrefixes.some((x) => norm === x.replace(/\/$/, '') || norm.startsWith(x))) return false
+  if ((manifest.excludeExtensions || []).some((ext) => norm.toLowerCase().endsWith(ext.toLowerCase()))) return false
+  if (manifest.excludeRegex.some((re) => new RegExp(re).test(norm))) return false
+  if (manifest.includeFiles.includes(norm)) return true
+  return manifest.includeDirs.some((d) => norm === d || norm.startsWith(d + '/'))
+}
+
+function readManifest() {
+  const m = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
+  if (!Array.isArray(m.includeDirs) || !Array.isArray(m.includeFiles)) throw new Error('manifest 缺少 includeDirs/includeFiles')
+  return m
+}
+
+function parseTree(commit, manifest) {
+  const raw = runGit(['ls-tree', '-r', '-z', commit], { encoding: 'buffer' }).toString('utf8')
+  const entries = []
+  for (const part of raw.split('\0')) {
+    if (!part) continue
+    const tab = part.indexOf('\t')
+    if (tab < 0) continue
+    const meta = part.slice(0, tab).split(' ')
+    const pathText = part.slice(tab + 1)
+    if (meta.length < 3) continue
+    if (meta[1] !== 'blob') continue
+    if (!allowPath(pathText, manifest)) continue
+    entries.push({ mode: meta[0], sha: meta[2], path: pathText })
+  }
+  entries.sort((a, b) => a.path.localeCompare(b.path))
+  if (entries.length === 0) throw new Error('白名单过滤后 0 个文件，拒绝生成空快照')
+  const bad = entries.filter((e) => manifest.excludePrefixes.some((x) => e.path === x.replace(/\/$/, '') || e.path.startsWith(x)))
+  if (bad.length) throw new Error(`黑名单门禁失败: ${bad.slice(0, 3).map((x) => x.path).join(', ')}`)
+  return entries
+}
+
+function buildSnapshot(commit, entries, manifest, maxMb) {
+  const tmp = mkdtempSync(join(tmpdir(), 'ihui-gitee-core-'))
+  const idx = join(tmp, 'index')
+  try {
+    const lines = entries.map((e) => `${e.mode} ${e.sha}\t${e.path}`).join('\n') + '\n'
+    runGit(['update-index', '--index-info'], { env: { GIT_INDEX_FILE: idx }, input: lines })
+    const tree = runGit(['write-tree'], { env: { GIT_INDEX_FILE: idx } }).trim()
+    const sized = runGit(['ls-tree', '-r', '-l', tree]).trim().split('\n').filter(Boolean)
+    let bytes = 0
+    for (const line of sized) {
+      const m = /^\d+ blob [0-9a-f]+\s+(\d+)\t/.exec(line)
+      if (m) bytes += Number(m[1])
+    }
+    const mb = bytes / 1024 / 1024
+    const limit = maxMb || Number(manifest.maxUncompressedMB || 160)
+    if (!Number.isFinite(mb) || mb > limit) {
+      throw new Error(`体积门禁失败: 核心快照 ${mb.toFixed(1)}MB > 上限 ${limit}MB`)
+    }
+    const fmt = runGit(['show', '-s', '--format=%an%n%ae%n%cn%n%ce%n%aI%n%cI', commit]).trim().split('\n')
+    const msg = `chore(gitee-mirror): 核心源码快照\n\nsource_sha=${commit}\ncore_tree=${tree}`
+    const commitOut = runGit(['commit-tree', tree, '-m', msg], {
+      env: {
+        GIT_AUTHOR_NAME: fmt[0] || 'IHUI',
+        GIT_AUTHOR_EMAIL: fmt[1] || 'noreply@aizhs.top',
+        GIT_COMMITTER_NAME: fmt[2] || fmt[0] || 'IHUI',
+        GIT_COMMITTER_EMAIL: fmt[3] || fmt[1] || 'noreply@aizhs.top',
+        GIT_AUTHOR_DATE: fmt[4] || '',
+        GIT_COMMITTER_DATE: fmt[5] || '',
+      },
+    }).trim()
+    return { tree, commit: commitOut, files: entries.length, bytes, mb }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+function readState(statePath = STATE_PATH) {
+  try { return JSON.parse(readFileSync(statePath, 'utf8')) } catch { return null }
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2))
+  if (args.help) {
+    console.log('用法: node scripts/gitee-core-sync.mjs [--source HEAD] [--dry-run|--apply] [--remote URL] [--max-mb N]')
+    return 0
+  }
+  const manifest = readManifest()
+  const commit = runGit(['rev-parse', `${args.source}^{commit}`]).trim()
+  const entries = parseTree(commit, manifest)
+  const snap = buildSnapshot(commit, entries, manifest, args.maxMb)
+  const summary = {
+    source: commit,
+    coreTree: snap.tree,
+    snapshotCommit: snap.commit,
+    files: snap.files,
+    uncompressedMB: Number(snap.mb.toFixed(2)),
+    apply: args.apply,
+  }
+  if (!args.apply) {
+    console.log(JSON.stringify({ ok: true, dryRun: true, ...summary }, null, 2))
+    return 0
+  }
+  const lockPath = `${args.state}.lock`
+  mkdirSync(dirname(args.state), { recursive: true })
+  let lockFd = null
+  try {
+    lockFd = openSync(lockPath, 'wx')
+    writeFileSync(lockFd, String(process.pid))
+  } catch (e) {
+    if (e && e.code === 'EEXIST') throw new Error(`同步锁已存在（单写入者门禁）: ${lockPath}`)
+    throw e
+  }
+  try {
+    return applySnapshot(args, commit, snap, summary)
+  } finally {
+    try { if (lockFd !== null) closeSync(lockFd) } catch {}
+    try { unlinkSync(lockPath) } catch {}
+  }
+}
+
+function applySnapshot(args, commit, snap, summary) {
+  const prev = readState(args.state)
+  if (prev && prev.source === commit && prev.snapshotCommit === snap.commit) {
+    console.log(JSON.stringify({ ok: true, skipped: 'same-source-and-snapshot', ...summary }, null, 2))
+    return 0
+  }
+  if (prev && prev.coreTree === snap.tree) {
+    console.log(JSON.stringify({ ok: true, skipped: 'same-core-tree', ...summary }, null, 2))
+    return 0
+  }
+  const remoteRef = runGit(['ls-remote', args.remote, 'refs/heads/main']).trim()
+  const remoteSha = remoteRef ? remoteRef.split(/\s+/)[0] : ''
+  const pushArgs = ['push', '--no-verify', args.remote, `${snap.commit}:refs/heads/main`]
+  if (remoteSha) pushArgs.push(`--force-with-lease=refs/heads/main:${remoteSha}`)
+  runGit(pushArgs)
+  writeFileSync(args.state, JSON.stringify({ ...summary, remoteBefore: remoteSha, updatedAt: new Date().toISOString() }, null, 2))
+  console.log(JSON.stringify({ ok: true, pushed: snap.commit, ...summary }, null, 2))
+  return 0
+}
+
+try {
+  process.exitCode = main()
+} catch (err) {
+  console.error(JSON.stringify({ ok: false, error: String(err?.message || err) }))
+  process.exitCode = 1
+}

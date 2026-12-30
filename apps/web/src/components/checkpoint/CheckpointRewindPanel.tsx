@@ -145,8 +145,8 @@ export default function CheckpointRewindPanel({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           type="button"
           onClick={() => void load()}
           disabled={loading}
@@ -169,8 +169,8 @@ export default function CheckpointRewindPanel({
                 })}
               </span>
               <Button
-                variant="bare"
-                size="auto"
+                variant="outline"
+                size="xs"
                 type="button"
                 onClick={() => void onRestore(cp.checkpoint_id)}
                 disabled={restoring}

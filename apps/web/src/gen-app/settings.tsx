@@ -358,12 +358,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             公开页
           </a>
           <Button
-            variant="bare"
-            size="auto"
+            variant="default"
+            size="default"
             type="button"
             onClick={() => void publish()}
             disabled={busy === 'publish'}
-            className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+            className="gap-2"
           >
             {busy === 'publish' ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -424,12 +424,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               />
               <div className="flex flex-wrap gap-2">
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="default"
+                  size="default"
                   type="button"
                   onClick={() => void generate()}
                   disabled={busy === 'generate'}
-                  className="gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                  className="gap-2"
                 >
                   {busy === 'generate' ? (
                     <Loading iconOnly size="md" className="h-4 w-4" />
@@ -476,12 +476,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 发布后自动上架到生成应用广场
               </label>
               <Button
-                variant="bare"
-                size="auto"
+                variant="default"
+                size="default"
                 type="button"
                 onClick={() => void saveBasic()}
                 disabled={busy === 'basic'}
-                className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                className="gap-2"
               >
                 {busy === 'basic' ? (
                   <Loading iconOnly size="md" className="h-4 w-4" />
@@ -747,8 +747,8 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   className="font-[weight:inherit] min-w-0 flex-1 rounded-md border border-line-container px-3 py-2.5 text-body h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="default"
+                  size="default"
                   type="button"
                   onClick={() =>
                     void run('permission-add', async () => {
@@ -764,7 +764,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       setUserId('')
                     })
                   }
-                  className="gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white"
+                  className="gap-2"
                 >
                   <Plus className="h-4 w-4" />
                   添加数据协作者
@@ -1163,12 +1163,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="default"
+                    size="default"
                     type="button"
                     onClick={() => void saveCode()}
                     disabled={busy === 'code-save'}
-                    className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                    className="gap-2"
                   >
                     {busy === 'code-save' ? (
                       <Loading iconOnly size="md" className="h-4 w-4" />

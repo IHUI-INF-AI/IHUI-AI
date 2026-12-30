@@ -142,12 +142,12 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
               </div>
             </div>
             <Button
-              variant="bare"
+              variant="immersive"
               size="icon-lg"
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
-              className="flex shrink-0 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+              className="active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>

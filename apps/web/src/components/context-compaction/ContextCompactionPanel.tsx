@@ -60,8 +60,8 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <strong>{t('title')}</strong>
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           type="button"
           onClick={() => void load()}
           disabled={loading}

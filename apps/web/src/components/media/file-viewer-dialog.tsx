@@ -148,6 +148,56 @@ function isInsideFloatingOverlay(target: EventTarget | null): boolean {
   return !viewer || !viewer.contains(overlay)
 }
 
+interface ViewerHeaderActionProps {
+  readonly icon: React.ReactNode
+  /** 悬停提示与无障碍名(业务中文文案) */
+  readonly label: string
+  /** 宽档才显示的按钮文字;省略则始终只显示图标 */
+  readonly text?: string
+  /** 文字显隐阈值(容器查询;标题栏自身是 @container) */
+  readonly textClassName?: string
+  readonly active?: boolean
+  readonly disabled?: boolean
+  readonly onClick?: () => void
+  readonly testId?: string
+}
+
+/**
+ * 查看器标题栏动作:统一「幽灵底 + 悬停提示」形态。
+ * 宽档带文字、窄档收成图标(文字节点 display:none,aria-label 仍可读),
+ * 保证标题栏永远只有一行,不会被一串带文字的按钮挤成三层(2026-12-31 李总指出)。
+ */
+function ViewerHeaderAction({
+  icon,
+  label,
+  text,
+  textClassName,
+  active,
+  disabled,
+  onClick,
+  testId,
+}: ViewerHeaderActionProps) {
+  return (
+    <Tooltip content={label}>
+      <span className="inline-flex shrink-0">
+        <Button
+          variant={active ? 'secondary' : 'ghost'}
+          size={text ? 'xs' : 'icon-xs'}
+          disabled={disabled}
+          onClick={onClick}
+          aria-label={label}
+          data-testid={testId}
+        >
+          {icon}
+          {text ? (
+            <span className={cn('font-[weight:inherit] hidden', textClassName)}>{text}</span>
+          ) : null}
+        </Button>
+      </span>
+    </Tooltip>
+  )
+}
+
 export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
@@ -560,222 +610,146 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         >
           <DialogHeader
             data-file-viewer-header=""
-            className={isWorkspace ? '  px-4 py-2 pr-12' : 'pr-8'}
+            className={cn(
+              'flex flex-row items-center gap-3 space-y-0 text-left @container',
+              isWorkspace ? 'border-b border-line-divider px-4 py-2 pr-12' : 'pr-10',
+            )}
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
-                {target ? (
-                  <div className="font-[weight:inherit] flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                      {previewExtOf(target.name).toUpperCase() || 'FILE'}
-                    </span>
-                    {size > 0 ? <span className="tabular-nums">{formatBytes(size)}</span> : null}
-                    {target.subtitle ? (
-                      <Tooltip content={target.subtitle}>
-                        <span className="max-w-[40ch] truncate">{target.subtitle}</span>
-                      </Tooltip>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
-                {aiAvailable ? (
-                  <Tooltip content={t('aiAnalyze')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant={panel === 'ai' ? 'secondary' : 'ghost'}
-                        size="sm"
-                        disabled={!blob}
-                        onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
-                        aria-label={t('aiAnalyze')}
-                      >
-                        <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('aiAnalyze')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {minutesAvailable ? (
-                  <Tooltip content={t('minutesEntry')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant={panel === 'minutes' ? 'secondary' : 'ghost'}
-                        size="sm"
-                        disabled={!blob}
-                        onClick={() =>
-                          setPanel((value) => (value === 'minutes' ? null : 'minutes'))
-                        }
-                        aria-label={t('minutesEntry')}
-                        data-testid="file-viewer-minutes"
-                      >
-                        <FileText className="h-4 w-4" />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('minutesEntry')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {aiAvailable ? (
-                  <Tooltip content={t('aiRevise')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant={panel === 'revision' ? 'secondary' : 'ghost'}
-                        size="sm"
-                        disabled={!blob}
-                        onClick={() =>
-                          setPanel((value) => (value === 'revision' ? null : 'revision'))
-                        }
-                        aria-label={t('aiRevise')}
-                      >
-                        <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('aiRevise')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {canEditDocument ? (
-                  <Tooltip content={editLabel}>
-                    <span className="inline-flex">
-                      <Button
-                        variant={panel === 'edit' ? 'secondary' : 'ghost'}
-                        size="sm"
-                        disabled={!blob}
-                        onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
-                        aria-label={editLabel}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('edit')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {isPrintableExt(editableExt) ? (
-                  <Tooltip content={t('print')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!blob || printPreparing}
-                        onClick={() => void openPrint()}
-                        aria-label={t('print')}
-                        data-testid="file-viewer-print"
-                      >
-                        {printPreparing ? (
-                          <Loading iconOnly size="md" className="h-4 w-4" />
-                        ) : (
-                          <Printer className="h-4 w-4" />
-                        )}
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('print')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {target?.fileId ? (
-                  <Tooltip content={t('shareFile')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant={panel === 'share' ? 'secondary' : 'ghost'}
-                        size="sm"
-                        onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
-                        aria-label={t('shareFile')}
-                        data-testid="file-viewer-share"
-                      >
-                        <ShareGlyph className="h-4 w-4" aria-hidden />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('shareFile')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {target?.fileId ? (
-                  <Tooltip content={t('versionHistory')}>
-                    <Button
-                      variant={panel === 'versions' ? 'secondary' : 'ghost'}
-                      size="sm"
-                      onClick={() =>
-                        setPanel((value) => (value === 'versions' ? null : 'versions'))
-                      }
-                      aria-label={t('versionHistory')}
-                    >
-                      <History className="h-4 w-4" />
-                      <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        {t('versionHistory')}
-                      </span>
-                    </Button>
-                  </Tooltip>
-                ) : null}
-                {aiAvailable ? (
-                  <Tooltip content={t('aiContinueChat')}>
-                    <span className="inline-flex">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!blob}
-                        onClick={continueInChat}
-                        aria-label={t('aiContinueChat')}
-                      >
-                        <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                        <span className="font-[weight:inherit] hidden text-label sm:inline">
-                          {t('aiContinueChat')}
-                        </span>
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {annotations?.onOpen ? (
-                  <Tooltip content={t('annotations')}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={annotations.onOpen}
-                      aria-label={t('annotations')}
-                    >
-                      <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                      <span className="font-[weight:inherit] hidden text-label sm:inline">
-                        {t('annotationsShort')}
-                      </span>
-                    </Button>
-                  </Tooltip>
-                ) : null}
-                <Tooltip content={t('download')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={!url}
-                      onClick={download}
-                      aria-label={t('download')}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <DialogTitle className="truncate text-title font-semibold">
+                {target?.name ?? ''}
+              </DialogTitle>
+              {target ? (
+                <div className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-medium">
+                    {previewExtOf(target.name).toUpperCase() || 'FILE'}
                   </span>
-                </Tooltip>
-                <Tooltip content={expanded ? t('exitFullscreen') : t('fullscreen')}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setExpanded((v) => !v)}
-                    aria-label={expanded ? t('exitFullscreen') : t('fullscreen')}
-                  >
-                    {expanded ? (
-                      <Minimize2 className="h-4 w-4" />
+                  {size > 0 ? (
+                    <span className="shrink-0 tabular-nums">{formatBytes(size)}</span>
+                  ) : null}
+                  {target.subtitle ? (
+                    <Tooltip content={target.subtitle}>
+                      <span className="min-w-0 truncate">{target.subtitle}</span>
+                    </Tooltip>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
+              {canEditDocument ? (
+                <ViewerHeaderAction
+                  icon={<Pencil className="h-4 w-4" />}
+                  label={editLabel}
+                  text={t('edit')}
+                  textClassName="@[560px]:inline"
+                  active={panel === 'edit'}
+                  disabled={!blob}
+                  onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
+                />
+              ) : null}
+              {isPrintableExt(editableExt) ? (
+                <ViewerHeaderAction
+                  icon={
+                    printPreparing ? (
+                      <Loading iconOnly size="md" className="h-4 w-4" />
                     ) : (
-                      <Maximize2 className="h-4 w-4" />
-                    )}
-                  </Button>
-                </Tooltip>
-              </div>
+                      <Printer className="h-4 w-4" />
+                    )
+                  }
+                  label={t('print')}
+                  text={t('print')}
+                  textClassName="@[560px]:inline"
+                  disabled={!blob || printPreparing}
+                  onClick={() => void openPrint()}
+                  testId="file-viewer-print"
+                />
+              ) : null}
+              {(canEditDocument || isPrintableExt(editableExt)) &&
+              (aiAvailable || minutesAvailable) ? (
+                <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+              ) : null}
+              {aiAvailable ? (
+                <ViewerHeaderAction
+                  icon={<Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
+                  label={t('aiAnalyze')}
+                  text={t('aiAnalyze')}
+                  textClassName="@[860px]:inline"
+                  active={panel === 'ai'}
+                  disabled={!blob}
+                  onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
+                />
+              ) : null}
+              {minutesAvailable ? (
+                <ViewerHeaderAction
+                  icon={<FileText className="h-4 w-4" />}
+                  label={t('minutesEntry')}
+                  text={t('minutesEntry')}
+                  textClassName="@[860px]:inline"
+                  active={panel === 'minutes'}
+                  disabled={!blob}
+                  onClick={() => setPanel((value) => (value === 'minutes' ? null : 'minutes'))}
+                  testId="file-viewer-minutes"
+                />
+              ) : null}
+              {aiAvailable ? (
+                <ViewerHeaderAction
+                  icon={<MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
+                  label={t('aiRevise')}
+                  text={t('aiRevise')}
+                  textClassName="@[860px]:inline"
+                  active={panel === 'revision'}
+                  disabled={!blob}
+                  onClick={() => setPanel((value) => (value === 'revision' ? null : 'revision'))}
+                />
+              ) : null}
+              {aiAvailable ? (
+                <ViewerHeaderAction
+                  icon={<MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
+                  label={t('aiContinueChat')}
+                  text={t('aiContinueChat')}
+                  textClassName="@[860px]:inline"
+                  disabled={!blob}
+                  onClick={continueInChat}
+                />
+              ) : null}
+              <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+              {target?.fileId ? (
+                <ViewerHeaderAction
+                  icon={<ShareGlyph className="h-4 w-4" aria-hidden />}
+                  label={t('shareFile')}
+                  active={panel === 'share'}
+                  onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
+                  testId="file-viewer-share"
+                />
+              ) : null}
+              {target?.fileId ? (
+                <ViewerHeaderAction
+                  icon={<History className="h-4 w-4" />}
+                  label={t('versionHistory')}
+                  active={panel === 'versions'}
+                  onClick={() => setPanel((value) => (value === 'versions' ? null : 'versions'))}
+                />
+              ) : null}
+              {annotations?.onOpen ? (
+                <ViewerHeaderAction
+                  icon={<MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
+                  label={t('annotations')}
+                  onClick={annotations.onOpen}
+                />
+              ) : null}
+              <ViewerHeaderAction
+                icon={<Download className="h-4 w-4" />}
+                label={t('download')}
+                disabled={!url}
+                onClick={download}
+              />
+              <ViewerHeaderAction
+                icon={
+                  expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />
+                }
+                label={expanded ? t('exitFullscreen') : t('fullscreen')}
+                onClick={() => setExpanded((v) => !v)}
+              />
             </div>
           </DialogHeader>
           {panel === 'share' && target?.fileId ? (

@@ -5977,6 +5977,234 @@ export async function patchDocxRichParagraphs(
   }
 }
 
+export interface DocxRichTextRunInfo {
+  readonly paragraphIndex: number
+  readonly runIndex: number
+  readonly text: string
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly strike?: boolean
+  readonly superscript?: boolean
+  readonly subscript?: boolean
+  readonly fontSize?: number
+  readonly fontFamily?: string
+  readonly color?: string
+  readonly highlight?: string
+}
+
+export interface DocxRichTextParagraphInfo {
+  readonly paragraphIndex: number
+  readonly runs: readonly DocxRichTextRunInfo[]
+}
+
+export interface DocxRichTextSeed {
+  readonly paragraphs: readonly DocxRichTextParagraphInfo[]
+  /** 与 extractDocxEditorSeed 同口径的正文段落下标（不含表格单元格段落）。 */
+  readonly bodyParagraphIndexes: readonly number[]
+  readonly reason?: DocxPatchReason
+}
+
+export interface DocxRichTextRunEdit {
+  readonly paragraphIndex: number
+  readonly runIndex: number
+  readonly bold?: boolean | null
+  readonly italic?: boolean | null
+  readonly underline?: boolean | null
+  readonly strike?: boolean | null
+  readonly superscript?: boolean | null
+  readonly subscript?: boolean | null
+  readonly fontSize?: number | null
+  readonly fontFamily?: string | null
+  readonly color?: string | null
+  readonly highlight?: string | null
+}
+
+export type DocxRichTextPatchReason = DocxPatchReason | 'paragraph-missing' | 'run-missing' | 'invalid-style'
+
+export interface DocxRichTextPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: DocxRichTextPatchReason
+  readonly changedRuns?: number
+}
+
+function docxTextRunInfoOf(
+  paragraphIndex: number,
+  runXml: string,
+): Omit<DocxRichTextRunInfo, 'runIndex'> {
+  const rPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(runXml)?.[1] ?? ''
+  const fontRaw =
+    /w:eastAsia="([^"]*)"/.exec(rPr)?.[1] ?? /w:ascii="([^"]*)"/.exec(rPr)?.[1] ?? ''
+  const fontSizeRaw = /<w:sz\b[^>]*w:val="([0-9.]+)"/.exec(rPr)?.[1]
+  const fontSize = fontSizeRaw ? Number(fontSizeRaw) / 2 : undefined
+  const color = normalizeColor(/<w:color\b[^>]*w:val="([^"]*)"/.exec(rPr)?.[1])
+  const highlight = normalizeColor(/<w:shd\b[^>]*w:fill="([^"]*)"/.exec(rPr)?.[1])
+  const vertAlign = /<w:vertAlign\b[^>]*w:val="([^"]*)"/.exec(rPr)?.[1]
+  return {
+    paragraphIndex,
+    text: runText(runXml),
+    ...(tagPresent(rPr, 'b') ? { bold: true } : {}),
+    ...(tagPresent(rPr, 'i') ? { italic: true } : {}),
+    ...(tagPresent(rPr, 'u') ? { underline: true } : {}),
+    ...(tagPresent(rPr, 'strike') ? { strike: true } : {}),
+    ...(vertAlign === 'superscript' ? { superscript: true } : {}),
+    ...(vertAlign === 'subscript' ? { subscript: true } : {}),
+    ...(fontSize && Number.isFinite(fontSize) ? { fontSize } : {}),
+    ...(fontRaw ? { fontFamily: decodeHtmlEntities(fontRaw) } : {}),
+    ...(color ? { color } : {}),
+    ...(highlight ? { highlight } : {}),
+  }
+}
+
+function docxTextRunsOf(paragraphXml: string): string[] {
+  const masked = maskDocxTextboxes(paragraphXml)
+  const runs: string[] = []
+  for (const match of masked.matchAll(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g)) {
+    const original = paragraphXml.slice(match.index ?? 0, (match.index ?? 0) + match[0].length)
+    if (!runText(match[0]).length) continue
+    runs.push(original)
+  }
+  return runs
+}
+
+/** 读取正文各段落的文字 run 级格式（段落下标与 extractDocxEditorSeed.paragraphs 对齐）。 */
+export async function extractDocxRichTextSeed(data: Uint8Array): Promise<DocxRichTextSeed> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { paragraphs: [], bodyParagraphIndexes: [], reason: loaded.reason }
+  const nodes = parseParagraphs(loaded.xml).filter((node) => node.text.trim().length > 0)
+  if (nodes.length === 0) {
+    return { paragraphs: [], bodyParagraphIndexes: [] }
+  }
+  const tableRegions = documentTableRegions(loaded.xml)
+  const bodyParagraphIndexes = nodes
+    .map((_, index) => index)
+    .filter((index) => {
+      const node = nodes[index]!
+      return !tableRegions.some((region) => node.start >= region.start && node.start < region.end)
+    })
+  const paragraphs: DocxRichTextParagraphInfo[] = []
+  for (let paragraphIndex = 0; paragraphIndex < nodes.length; paragraphIndex += 1) {
+    const runs = docxTextRunsOf(nodes[paragraphIndex]!.xml).map((runXml, runIndex) => ({
+      ...docxTextRunInfoOf(paragraphIndex, runXml),
+      runIndex,
+    }))
+    paragraphs.push({ paragraphIndex, runs })
+  }
+  return { paragraphs, bodyParagraphIndexes }
+}
+
+function rewriteDocxRunStyle(runXml: string, edit: DocxRichTextRunEdit): string {
+  const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(runXml)
+  let rPr = rPrMatch?.[1] ?? ''
+  const toggle = (name: string, value: boolean | null | undefined, extra = ''): void => {
+    if (value === undefined) return
+    if (value === null || value === false) rPr = removeWordTag(rPr, name)
+    else rPr = applyMark(rPr, name, true, extra)
+  }
+  toggle('b', edit.bold)
+  toggle('i', edit.italic)
+  toggle('u', edit.underline, ' w:val="single"')
+  toggle('strike', edit.strike)
+  if (edit.superscript !== undefined || edit.subscript !== undefined) {
+    rPr = removeWordTag(rPr, 'vertAlign')
+    if (edit.superscript) rPr += '<w:vertAlign w:val="superscript"/>'
+    else if (edit.subscript) rPr += '<w:vertAlign w:val="subscript"/>'
+  }
+  if (edit.fontSize !== undefined) {
+    rPr = removeWordTag(rPr, 'sz')
+    rPr = removeWordTag(rPr, 'szCs')
+    if (edit.fontSize !== null) {
+      const half = Math.round(edit.fontSize * 2)
+      rPr += `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`
+    }
+  }
+  if (edit.fontFamily !== undefined) {
+    rPr = removeWordTag(rPr, 'rFonts')
+    if (edit.fontFamily) {
+      const family = escapeXmlAttr(edit.fontFamily.trim())
+      rPr = `<w:rFonts w:ascii="${family}" w:hAnsi="${family}" w:eastAsia="${family}" w:cs="${family}"/>${rPr}`
+    }
+  }
+  if (edit.color !== undefined) {
+    rPr = removeWordTag(rPr, 'color')
+    if (edit.color) rPr += `<w:color w:val="${edit.color}"/>`
+  }
+  if (edit.highlight !== undefined) {
+    rPr = removeWordTag(rPr, 'shd')
+    if (edit.highlight) {
+      rPr += `<w:shd w:val="clear" w:color="auto" w:fill="${edit.highlight}"/>`
+    }
+  }
+  const nextRPr = rPr ? `<w:rPr>${rPr}</w:rPr>` : ''
+  if (rPrMatch) return runXml.replace(rPrMatch[0], nextRPr)
+  const open = /^<w:r(?:\s+[^>]*)?>/.exec(runXml)?.[0]
+  if (!open) return runXml
+  return `${open}${nextRPr}${runXml.slice(open.length)}`
+}
+
+/** 只改写指定段落内某个文字 run 的字符格式，不影响同段其他 run。 */
+export async function patchDocxRichTextRuns(
+  data: Uint8Array,
+  edits: readonly DocxRichTextRunEdit[],
+): Promise<DocxRichTextPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedRuns: 0 }
+  const normalizedEdits: DocxRichTextRunEdit[] = []
+  for (const edit of edits) {
+    if (edit.fontSize !== undefined && edit.fontSize !== null) {
+      if (!Number.isFinite(edit.fontSize) || edit.fontSize < 1 || edit.fontSize > 400) {
+        return { bytes: null, reason: 'invalid-style' }
+      }
+    }
+    if (edit.fontFamily !== undefined && edit.fontFamily !== null) {
+      if (!edit.fontFamily.trim() || edit.fontFamily.length > 80 || /["<>]/.test(edit.fontFamily)) {
+        return { bytes: null, reason: 'invalid-style' }
+      }
+    }
+    let color = edit.color
+    if (color !== undefined && color !== null) {
+      color = normalizeColor(color)
+      if (!color) return { bytes: null, reason: 'invalid-style' }
+    }
+    let highlight = edit.highlight
+    if (highlight !== undefined && highlight !== null) {
+      highlight = normalizeColor(highlight)
+      if (!highlight) return { bytes: null, reason: 'invalid-style' }
+    }
+    normalizedEdits.push({ ...edit, ...(color !== undefined ? { color } : {}), ...(highlight !== undefined ? { highlight } : {}) })
+  }
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  try {
+    let xml = loaded.xml
+    let changedRuns = 0
+    for (let editIndex = 0; editIndex < normalizedEdits.length; editIndex += 1) {
+      const edit = normalizedEdits[editIndex]!
+      const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
+      const node = nodes[edit.paragraphIndex]
+      if (!node) return { bytes: null, reason: 'paragraph-missing' }
+      const masked = maskDocxTextboxes(node.xml)
+      const runMatches = Array.from(masked.matchAll(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g)).filter(
+        (match) => runText(match[0]).length > 0,
+      )
+      const target = runMatches[edit.runIndex]
+      if (!target || target.index === undefined) return { bytes: null, reason: 'run-missing' }
+      const start = target.index
+      const end = start + target[0].length
+      const originalRun = node.xml.slice(start, end)
+      const nextRun = rewriteDocxRunStyle(originalRun, edit)
+      if (nextRun === originalRun) continue
+      const nextParagraph = node.xml.slice(0, start) + nextRun + node.xml.slice(end)
+      xml = xml.slice(0, node.start) + nextParagraph + xml.slice(node.end)
+      changedRuns += 1
+    }
+    loaded.zip.file('word/document.xml', xml)
+    const bytes = await loaded.zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedRuns }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 /** 该段落是否属于某个 hunk 的删除区间。 */
 function isDeletedIndex(diff: ReturnType<typeof computeHunkDiff>, index: number): boolean {
   return diff.hunks.some((hunk) => index >= hunk.oldStart && index < hunk.oldEnd)
