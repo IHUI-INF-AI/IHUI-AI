@@ -7,6 +7,7 @@
  */
 import QRCode from 'qrcode'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
+import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 
 export interface ShareShellFile {
   path: string
@@ -173,6 +174,15 @@ export async function injectShareShell(html: string, cfg: ShareShellConfig): Pro
     cli: cli,
     owner: Boolean(cfg.owner),
   })
+  const controlsStyle = staticHtmlControlsStyleTag()
+  let output = html
+  if (/<head[^>]*>/i.test(output)) {
+    output = output.replace(/<head[^>]*>/i, (m) => `${m}${controlsStyle}`)
+  } else if (/<\/head>/i.test(output)) {
+    output = output.replace(/<\/head>/i, `${controlsStyle}</head>`)
+  } else {
+    output = `${controlsStyle}${output}`
+  }
   const style = `<style data-magpie-share-shell>${SHARE_SHELL_CSS}</style>`
   const markup = shellMarkup(cfg, qrSvg)
   const script = `<script data-magpie-share-shell>(function(){
@@ -237,6 +247,6 @@ if(!links.length){lsec.appendChild(el('div','mss-empty','还没有邀请链接')
 var unlock=$('mss-owner-key-unlock');if(unlock){unlock.addEventListener('click',function(){var inp=$('mss-owner-key-input');var val=inp?inp.value.trim():'';if(!val){setAccessStatus('请先输入店主密钥');return}ownerKey=val;loadAccess()})}
 })();</script>`
   const injected = `${style}${markup}${script}`
-  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, `${injected}</body>`)
-  return `${html}${injected}`
+  if (/<\/body>/i.test(output)) return output.replace(/<\/body>/i, `${injected}</body>`)
+  return `${output}${injected}`
 }

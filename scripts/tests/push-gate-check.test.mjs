@@ -565,15 +565,14 @@ test('Web 端新增裸 input/textarea/select → 推送接收端拦截；共享 
   }
 })
 
-test('桌面静态壳控件未继承 shell-controls.css 基座 → 推送接收端拦截', async () => {
+test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送接收端拦截', async () => {
   const repo = makeRepo()
-  const validShellCss =
-    'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; }\nbutton:disabled { opacity: 0.55; cursor: not-allowed; }\nbutton:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\ninput, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\n'
   try {
     const base = commitFiles(
       repo,
       {
-        'apps/desktop/src-tauri/shell/shell-controls.css': validShellCss,
+        'apps/desktop/src-tauri/shell/shell-controls.css':
+          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
       },
       'base shell css',
     )
@@ -592,7 +591,7 @@ test('桌面静态壳控件未继承 shell-controls.css 基座 → 推送接收�
       ref: 'refs/heads/main',
     })
     assert.equal(r1.ok, false)
-    assert.match(r1.errors.join('\n'), /桌面静态壳控件单源红线/)
+    assert.match(r1.errors.join('\n'), /桌面静态壳表单控件单源红线/)
     assert.match(r1.errors.join('\n'), /\[D1\]/)
 
     const badCss = commitFiles(
@@ -615,9 +614,10 @@ test('桌面静态壳控件未继承 shell-controls.css 基座 → 推送接收�
     const clean = commitFiles(
       repo,
       {
-        'apps/desktop/src-tauri/shell/shell-controls.css': validShellCss,
+        'apps/desktop/src-tauri/shell/shell-controls.css':
+          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
         'apps/desktop/src-tauri/shell/desktop-hud.html':
-          '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /><button type="button">ok</button></body></html>\n',
+          '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /></body></html>\n',
       },
       'clean shell controls',
     )
@@ -628,41 +628,6 @@ test('桌面静态壳控件未继承 shell-controls.css 基座 → 推送接收�
       ref: 'refs/heads/main',
     })
     assert.equal(r3.ok, true, r3.errors.join('\n'))
-
-    const badButtonHtml = commitFiles(
-      repo,
-      {
-        'apps/desktop/src-tauri/shell/desktop-hud.html':
-          '<html><head><style>.x{}</style></head><body><button type="button">ok</button></body></html>\n',
-      },
-      'shell html with button but no shared css',
-    )
-    const r4 = await checkPush({
-      cwd: repo.dir,
-      oldrev: clean,
-      newrev: badButtonHtml,
-      ref: 'refs/heads/main',
-    })
-    assert.equal(r4.ok, false)
-    assert.match(r4.errors.join('\n'), /\[D1\]/)
-
-    const badButtonCss = commitFiles(
-      repo,
-      {
-        'apps/desktop/src-tauri/shell/shell-controls.css':
-          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
-      },
-      'shell css missing button base and focus',
-    )
-    const r5 = await checkPush({
-      cwd: repo.dir,
-      oldrev: badButtonHtml,
-      newrev: badButtonCss,
-      ref: 'refs/heads/main',
-    })
-    assert.equal(r5.ok, false)
-    assert.match(r5.errors.join('\n'), /\[D3\]/)
-    assert.match(r5.errors.join('\n'), /\[D4\]/)
   } finally {
     await cleanup(repo.dir)
   }
@@ -681,7 +646,7 @@ test('RN 端新增手写纯图标按钮 → 推送接收端按 RN 单源门拦�
           files: {},
         }),
         'apps/mobile-rn/src/components/ok.tsx':
-          "export const Ok = () => <Button variant=\"icon-muted\" size=\"icon\" />;\n",
+          'export const Ok = () => <Button variant="icon-muted" size="icon" />;\n',
       },
       'base rn clean',
     )
@@ -689,7 +654,7 @@ test('RN 端新增手写纯图标按钮 → 推送接收端按 RN 单源门拦�
       repo,
       {
         'apps/mobile-rn/src/components/bad.tsx':
-          "export const Bad = () => <Tappable onPress={go}><RefreshCw size={20} /></Tappable>;\n",
+          'export const Bad = () => <Tappable onPress={go}><RefreshCw size={20} /></Tappable>;\n',
       },
       'add hand rolled icon button',
     )
@@ -707,7 +672,7 @@ test('RN 端新增手写纯图标按钮 → 推送接收端按 RN 单源门拦�
       repo,
       {
         'apps/mobile-rn/src/components/bad.tsx':
-          "export const Ok = () => <Button variant=\"icon-muted\" size=\"icon\" />;\n",
+          'export const Ok = () => <Button variant="icon-muted" size="icon" />;\n',
       },
       'use shared button',
     )
@@ -739,7 +704,7 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
       repo,
       {
         'apps/miniapp-taro/src/components/bad-form.tsx':
-          "import { Input } from '@tarojs/components'\nexport const Bad = () => <Input value=\"\" />;\n",
+          'import { Input } from \'@tarojs/components\'\nexport const Bad = () => <Input value="" />;\n',
       },
       'add direct taro input',
     )
@@ -819,3 +784,108 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
   }
 })
 
+test('服务端/静态 HTML 控件单源（push-gate 接收端）：绕过基座拦截，走共享基座放行，删除真相源拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const { extractStaticControlsSource, renderStaticControlsBlock, STATIC_CONTROLS_SOURCE_REL } =
+      await import('../lib/static-html-controls-source.mjs')
+    const sourceTs = fs.readFileSync(
+      fileURLToPath(
+        new URL('../../packages/shared/src/design/static-html-controls.ts', import.meta.url),
+      ),
+      'utf8',
+    )
+    const block = renderStaticControlsBlock(extractStaticControlsSource(sourceTs))
+    const goodHtml = `<!doctype html><html><head>${block}</head><body><button>OK</button></body></html>\n`
+    const base = commitFiles(
+      repo,
+      {
+        [STATIC_CONTROLS_SOURCE_REL]: sourceTs,
+        'apps/web/public/downloads/ok.html': goodHtml,
+      },
+      'base static controls',
+    )
+    const badHtml = commitFiles(
+      repo,
+      {
+        'apps/web/public/downloads/bad.html':
+          '<!doctype html><html><head><style>button{color:red}</style></head><body><button>BAD</button></body></html>\n',
+      },
+      'bare static html controls',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: badHtml,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /服务端\/静态 HTML 控件单源红线/)
+    assert.match(r1.errors.join('\n'), /\[S2\]/)
+
+    const cleanHtml = commitFiles(
+      repo,
+      { 'apps/web/public/downloads/bad.html': goodHtml },
+      'sync static html controls',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badHtml,
+      newrev: cleanHtml,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, true, r2.errors.join('\n'))
+
+    const badTs = commitFiles(
+      repo,
+      {
+        'apps/api/src/routes/bad-page.ts':
+          "export const html = '<!doctype html><html><body><button>BAD</button></body></html>'\n",
+      },
+      'bare ts static page',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: cleanHtml,
+      newrev: badTs,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, false)
+    assert.match(r3.errors.join('\n'), /服务端\/静态 HTML 控件单源红线/)
+    assert.match(r3.errors.join('\n'), /\[S1\]/)
+
+    const cleanTs = commitFiles(
+      repo,
+      {
+        'apps/api/src/routes/bad-page.ts':
+          "import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\n" +
+          'export const html = `<!doctype html><html><head>${staticHtmlControlsStyleTag()}</head><body><button>OK</button></body></html>`\n',
+      },
+      'use shared static controls tag',
+    )
+    const r4 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badTs,
+      newrev: cleanTs,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4.ok, true, r4.errors.join('\n'))
+
+    const deleted = commitFiles(
+      repo,
+      { [STATIC_CONTROLS_SOURCE_REL]: null },
+      'delete static controls source',
+    )
+    const r5 = await checkPush({
+      cwd: repo.dir,
+      oldrev: cleanTs,
+      newrev: deleted,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r5.ok, false)
+    assert.match(r5.errors.join('\n'), /服务端\/静态 HTML 控件单源红线/)
+    assert.match(r5.errors.join('\n'), /唯一真相源缺失/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
