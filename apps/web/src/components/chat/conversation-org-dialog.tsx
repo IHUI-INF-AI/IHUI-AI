@@ -21,7 +21,6 @@ import {
   type ConversationOrgMeta,
 } from '@ihui/shared'
 
-import { cn } from '@/lib/utils'
 import { ConversationFolderAdmin } from '@/components/chat/conversation-folder-admin'
 import {
   Button,

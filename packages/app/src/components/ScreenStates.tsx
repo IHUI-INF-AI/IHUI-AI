@@ -17,8 +17,6 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import {
-  SCREEN_STATES_STATE_BTN_PAD_X_PX,
-  SCREEN_STATES_STATE_BTN_PAD_Y_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 import {
