@@ -152,10 +152,10 @@
   color: var(--color-primary);
 }
 
-/* ===== 注册按钮(AuthButton 组件用,对齐 RN submitBtn:brandAccent 灰蓝底 + 圆角 12 + 高 50) ===== */
+/* ===== 注册按钮(AuthButton 组件用,对齐 RN submitBtn:brandAccent 灰蓝底 + 圆角 12 + 高 40) ===== */
 .login-btn {
   width: 100%;
-  height: calc(var(--spacing-2xs) * 25);
+  height: 80rpx;
   margin-top: var(--spacing-lg);
 }
 

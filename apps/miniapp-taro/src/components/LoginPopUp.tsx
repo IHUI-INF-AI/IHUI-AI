@@ -19,7 +19,7 @@ import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { Button as SharedButton, Checkbox } from '@ihui/ui-native'
 
-import { FONT_WEIGHTS, taroControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS } from '@ihui/design-tokens'
 
 import { rpx, toUnit } from '@/utils/rpx'
 
@@ -527,7 +527,7 @@ export default function LoginPopUp({
               style={{
                 paddingTop: 0,
                 paddingBottom: 0,
-                height: rpx(taroControlHeight.touch),
+                height: rpx(80),
                 background: 'var(--color-primary)',
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}

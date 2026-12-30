@@ -1059,19 +1059,19 @@
   display: inline-block;
   position: relative;
   margin-left: var(--spacing-sm-loose);
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
+  width: 56rpx;
+  height: 56rpx;
 }
 .share-button {
   opacity: 0;
   position: relative;
   z-index: 1;
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
+  width: 56rpx;
+  height: 56rpx;
 }
 .share-icon {
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
+  width: 56rpx;
+  height: 56rpx;
   display: inline-block;
   position: absolute;
   left: 0;

@@ -1300,8 +1300,8 @@ iframe#webpack-dev-server-client-overlay {
 }
 
 .cs-float-btn {
-  width: var(--glyph-2xl);
-  height: var(--glyph-2xl);
+  width: 80rpx;
+  height: 80rpx;
   padding: 0;
   margin: 0;
   background: var(--color-cta);
