@@ -262,7 +262,15 @@ export async function syncOnce(opts = {}) {
     if (CLOUD_AUTHORITATIVE.has(providerCode) && !forcePush) {
       const cloudNotOlder =
         cloudSavedAt !== null && (localSavedAt === null || localSavedAt <= cloudSavedAt)
-      if (cloud.healthStatus === 'healthy' || (cloud.canKeepalive === true && cloudNotOlder)) {
+      // 支付宝的自动同步会刷新本机 savedAt 但内容仍是浏览器旧副本；只要云端有快照就由云端独占，
+      // 即使云端短暂 unknown/down 也不自动倒灌，只有真重新登录后手工 --force-push 才覆盖。
+      const alipayCloudOwned =
+        providerCode === 'alipay-open' && cloud.canKeepalive === true && cloudSavedAt !== null
+      if (
+        alipayCloudOwned ||
+        cloud.healthStatus === 'healthy' ||
+        (cloud.canKeepalive === true && cloudNotOlder)
+      ) {
         skipped.push(`${providerCode}(云端自持)`)
         continue
       }

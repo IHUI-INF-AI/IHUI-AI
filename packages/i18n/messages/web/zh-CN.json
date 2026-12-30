@@ -46346,7 +46346,11 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
+<<<<<<< acefe0a7ddc6c05af998bff6cc3a51dd52ef7cf8
     "exitRemote": "退出远程控制",
+=======
+    "exitRemote": "退出远控",
+>>>>>>> 47bbac798c4e3b9e7eee577d4a39a887cf691bd7
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "工具",
