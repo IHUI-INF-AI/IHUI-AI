@@ -57,7 +57,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
               type="button"
               variant={selectedPlatform === p ? 'default' : 'ghost'}
               size="xs"
-              className="px-2 text-xs"
+              className="font-[weight:inherit] text-label"
               onClick={() => setSelectedPlatform(p)}
             >
               {t(`preview.${p}` as never)}
@@ -98,7 +98,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
             background so the brand hex colors render on their native light background
             in both light and dark mode. */}
         <div
-          className={cn('p-3 text-sm leading-relaxed bg-white text-[#222]', platformClass.wrapper)}
+          className={cn('font-[weight:inherit] p-3 text-body leading-relaxed bg-white text-[#222]', platformClass.wrapper)}
         >
           <h1 className={cn('mb-2 text-base font-bold', platformClass.title)}>
             {title || t('previewUntitled')}
@@ -106,7 +106,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
           <MarkdownBody
             content={debouncedContent}
             invert={false}
-            className={cn(RICH_TEXT_PROSE_CLASS, 'text-sm leading-relaxed')}
+            className={cn(RICH_TEXT_PROSE_CLASS, 'font-[weight:inherit] text-body leading-relaxed')}
           />
         </div>
       </div>

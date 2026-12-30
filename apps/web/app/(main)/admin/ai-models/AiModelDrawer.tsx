@@ -162,7 +162,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
                   key={value}
                   size="xs"
                   variant={window === value ? 'default' : 'ghost'}
-                  className="px-2 text-label"
+                  className="text-label"
                   onClick={() => {
                     setWindow(value)
                     setModel(null)

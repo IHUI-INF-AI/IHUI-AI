@@ -206,7 +206,7 @@ export function DockLibraryModal({
               size="xs"
               variant={tab === 'bookmarks' ? 'secondary' : 'ghost'}
               onClick={() => setTab('bookmarks')}
-              className="gap-1"
+              
             >
               <Bookmark aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryBookmarks')}
@@ -223,7 +223,7 @@ export function DockLibraryModal({
               size="xs"
               variant={tab === 'history' ? 'secondary' : 'ghost'}
               onClick={() => setTab('history')}
-              className="gap-1"
+              
             >
               <History aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryHistory')}
@@ -240,7 +240,7 @@ export function DockLibraryModal({
               size="xs"
               variant={tab === 'extensions' ? 'secondary' : 'ghost'}
               onClick={() => setTab('extensions')}
-              className="gap-1"
+              
             >
               <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />
               {t('libraryExtensions')}

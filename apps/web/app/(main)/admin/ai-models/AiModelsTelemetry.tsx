@@ -203,7 +203,7 @@ export function AiModelsTelemetry({
                   key={value}
                   variant={window === value ? 'default' : 'ghost'}
                   size="xs"
-                  className="px-1.5 text-size-caption"
+                  className="text-size-caption"
                   onClick={() => onWindowChange(value)}
                 >
                   {value}

@@ -233,7 +233,7 @@ export function CanvasToolbar({
       size="sm"
       variant={emphasizedSave ? 'default' : 'outline'}
       data-testid="canvas-save"
-      className="px-2.5 text-size-caption"
+      className="text-size-caption"
       onClick={onSave}
       disabled={sync.saving}
     >

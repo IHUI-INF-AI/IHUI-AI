@@ -126,7 +126,7 @@ export function AnalyticsDashboard({
             type="button"
             variant={period === p ? 'default' : 'outline'}
             size="xs"
-            className="px-3 text-label"
+            className="text-label"
             onClick={() => onPeriodChange(p)}
           >
             {t(

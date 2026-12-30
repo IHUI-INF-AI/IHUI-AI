@@ -297,7 +297,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
               type="button"
               variant={range === r ? 'default' : 'ghost'}
               size="default"
-              className="px-3 text-label"
+              className="text-label"
               onClick={() => setRange(r)}
             >
               {r === 'today' ? t('today') : r}

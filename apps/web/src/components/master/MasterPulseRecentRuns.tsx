@@ -194,7 +194,7 @@ export function MasterPulseRecentRuns({
                         event.stopPropagation()
                         askMaster(t('askWhyPrompt', { runId: run.id, agentName }))
                       }}
-                      className="mr-1 mt-1 shrink-0 gap-1 px-1.5 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft-3 hover:text-master-ink [&_svg]:size-3"
+                      className="mr-1 mt-1 shrink-0 text-size-caption text-master-ink-subtle hover:bg-master-soft-3 hover:text-master-ink [&_svg]:size-3"
                     >
                       <Sparkles className="h-3 w-3" aria-hidden />
                       {t('askWhyAction')}

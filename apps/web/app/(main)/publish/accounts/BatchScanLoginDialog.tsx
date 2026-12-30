@@ -681,7 +681,7 @@ export function BatchScanLoginDialog({
                 <Button size="auto"
                   type="button"
                   variant={mode === 'internal' ? 'default' : 'outline'}
-                  className="flex-col gap-1 py-2"
+                  className="flex-col"
                   onClick={() => {
                     modeRef.current = 'internal'
                     setMode('internal')
@@ -693,7 +693,7 @@ export function BatchScanLoginDialog({
                 <Button size="auto"
                   type="button"
                   variant={mode === 'external' ? 'default' : 'outline'}
-                  className="flex-col gap-1 py-2"
+                  className="flex-col"
                   onClick={() => {
                     modeRef.current = 'external'
                     setMode('external')

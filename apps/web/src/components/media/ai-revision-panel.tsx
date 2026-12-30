@@ -823,7 +823,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </Button>
@@ -832,7 +832,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </Button>
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-size-caption hover:bg-muted disabled:opacity-40"
+              className="inline-flex items-center rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}

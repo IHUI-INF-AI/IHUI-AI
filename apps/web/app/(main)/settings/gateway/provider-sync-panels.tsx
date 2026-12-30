@@ -442,7 +442,7 @@ export function SyncStatsCard() {
                 size="xs"
                 variant={days === opt.value ? 'default' : 'outline'}
                 onClick={() => setDays(opt.value)}
-                className="px-2 text-size-badge"
+                className="text-size-badge"
               >
                 {opt.label}
               </Button>
