@@ -50510,6 +50510,7 @@
     "chartTypeLine": "折れ線グラフ",
     "chartTypePie": "円グラフ",
     "chartTypeArea": "面グラフ",
+    "chartTypeScatter": "散布図",
     "chartTitleLabel": "グラフのタイトル",
     "chartTitlePlaceholder": "グラフのタイトルを入力",
     "chartRangeLabel": "データ範囲",

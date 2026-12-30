@@ -50520,6 +50520,7 @@
     "chartTypeLine": "折線圖",
     "chartTypePie": "圓餅圖",
     "chartTypeArea": "區域圖",
+    "chartTypeScatter": "散佈圖",
     "chartTitleLabel": "圖表標題",
     "chartTitlePlaceholder": "輸入圖表標題",
     "chartRangeLabel": "資料範圍",

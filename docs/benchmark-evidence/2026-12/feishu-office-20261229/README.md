@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 117 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 118 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -944,6 +944,13 @@
 - `apps/web/src/components/media/doc-edit-panel.tsx`：文档批注、脚注、目录区改原生 `<details>` 折叠面板，默认收起只显示「批注、脚注与目录」标题行，展开后原编辑与操作控件全部保留
 - 配合第 111 轮页面设置折叠、第 116 轮表格区折叠，文档编辑器所有大体量低频设置区均默认收纳为一行，正文编辑首屏显著减负
 - 验证：Prettier 通过；`doc-edit-panel.test.tsx` 沿用 26/27 结果（既有 Checkbox 存量失败不变）
+
+### 第一百一十八轮落地（2026-12-30 追加）：电子表格散点图
+
+- `apps/web/src/lib/xlsx-chart.ts`：`XlsxChartType` 新增 `scatter`；生成标准 OOXML `<c:scatterChart>`（`xVal` 取区域首列、`yVal` 取后续数值列），使用双数值轴 `valAx`；解析已有图表时识别 `scatterChart`
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：插入图表与编辑已有图表类型两个下拉均新增「散点图」选项
+- `packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json`：新增 `chartTypeScatter` 五语言文案
+- 验证：`xlsx-edit-panel.test.tsx` 6/6 通过、`xlsx-chart.test.ts` 7/7 通过；Prettier 通过
 
 ## 七、复现方式
 

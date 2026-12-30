@@ -3748,6 +3748,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   />
                 ) : (
                   <Button
+                    size="auto"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-tab"
@@ -3757,7 +3758,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'h-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
@@ -4956,6 +4957,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   <option value="pie">{t('chartTypePie')}</option>
                   <option value="doughnut">{t('chartTypeDoughnut')}</option>
                   <option value="area">{t('chartTypeArea')}</option>
+                  <option value="scatter">{t('chartTypeScatter')}</option>
                 </NativeSelect>
                 <Input
                   value={chartTitle}
@@ -5032,6 +5034,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             <option value="pie">{t('chartTypePie')}</option>
                             <option value="doughnut">{t('chartTypeDoughnut')}</option>
                             <option value="area">{t('chartTypeArea')}</option>
+                            <option value="scatter">{t('chartTypeScatter')}</option>
                           </NativeSelect>
                           <Input
                             value={draft.title}
@@ -5436,18 +5439,20 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             </div>
                             <div className="mt-1.5 flex items-center justify-between gap-1 pt-1.5">
                               <Button
+                                size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() => clearColumnFilter(col)}
-                                className="h-auto rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('clearCol')}
                               </Button>
                               <Button
+                                size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() => applyColumnFilter(col)}
-                                className="h-auto rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
+                                className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
                               </Button>
