@@ -186,11 +186,15 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       } catch {
         return
       }
-      for (let i = 0; i < list.length; i++) convertOne(list[i])
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i]
+        if (item) convertOne(item)
+      }
       try {
         const svgTitles = root.querySelectorAll('svg > title')
         for (let j = 0; j < svgTitles.length; j++) {
           const st = svgTitles[j]
+          if (!st) continue
           const svg = st.parentElement
           if (!svg) continue
           const txt = (st.textContent || '').trim()
@@ -210,13 +214,12 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
           const mo = new ObserverCtor(function (mutations) {
             for (let i = 0; i < mutations.length; i++) {
               const m = mutations[i]
-              if (!m) continue
               if (m.type === 'attributes' && m.attributeName === 'title' && m.target && m.target.nodeType === 1) {
                 convertOne(m.target as Element)
               } else if (m.addedNodes && m.addedNodes.length) {
                 for (let j = 0; j < m.addedNodes.length; j++) {
                   const n = m.addedNodes[j]
-                  if (n && n.nodeType === 1) neutralize(n as Element)
+                  if (n.nodeType === 1) neutralize(n as Element)
                 }
               }
             }
