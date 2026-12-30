@@ -23206,6 +23206,74 @@ const PREWARM_POOL_TARGET: usize = 2;
 static PREWARM_STATE: AtomicU8 = AtomicU8::new(PREWARM_NONE);
 /// 预暖补位线程是否正在运行（同一时刻只允许一个补位线程串行建标签）。
 static PREWARM_BUILDING: AtomicBool = AtomicBool::new(false);
+/// 隐藏常驻预暖位专用：本机回环热身 HTTP 端口。预暖空白页在后台 fetch 一次，把停靠浏览器
+/// 独立 WebView2 进程里的 NetworkService/URLRequest 管线提前跑热——停靠浏览器与主界面
+/// 分属不同浏览器进程，主界面加载首页暖不到它；实测不热身时全新启动后的首次外链导航
+/// 会在 NavigationStarting 之后多等约 7~9ms 才把请求发到网络层，热身后首击与连击一致。
+static DOCK_NETWARM_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+
+fn dock_netwarm_port() -> u16 {
+    let port = DOCK_NETWARM_PORT.load(Ordering::SeqCst);
+    if port != 0 {
+        return port;
+    }
+    static INIT: OnceLock<u16> = OnceLock::new();
+    *INIT.get_or_init(|| {
+        let listener = match std::net::TcpListener::bind("127.0.0.1:0") {
+            Ok(l) => l,
+            Err(_) => return 0,
+        };
+        let port = listener.local_addr().map(|a| a.port()).unwrap_or(0);
+        if port != 0 {
+            let spawned = std::thread::Builder::new()
+                .name("ihui-dock-netwarm".to_string())
+                .spawn(move || {
+                    use std::io::{Read, Write};
+                    for stream in listener.incoming() {
+                        let Ok(mut s) = stream else { continue };
+                        let _ = s.set_read_timeout(Some(std::time::Duration::from_millis(200)));
+                        let mut buf = [0u8; 512];
+                        let _ = s.read(&mut buf);
+                        let _ = s.write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\nok",
+                        );
+                        let _ = s.flush();
+                    }
+                });
+            if spawned.is_ok() {
+                DOCK_NETWARM_PORT.store(port, Ordering::SeqCst);
+            } else {
+                return 0;
+            }
+        }
+        port
+    })
+}
+
+fn warm_dock_network_on_tab(app: &AppHandle, tab_id: u64) {
+    let port = dock_netwarm_port();
+    if port == 0 {
+        return;
+    }
+    let app_t = app.clone();
+    let label = tab_label(tab_id);
+    let _ = std::thread::Builder::new()
+        .name("ihui-dock-netwarm-eval".to_string())
+        .spawn(move || {
+            for delay in [120u64, 360] {
+                std::thread::sleep(std::time::Duration::from_millis(delay));
+                if !state(&app_t).prewarm_ids.contains(&tab_id) {
+                    break;
+                }
+                if let Some(wv) = app_t.get_webview(&label) {
+                    let js = format!(
+                        "fetch('http://127.0.0.1:{port}/warm',{{mode:'no-cors',cache:'no-store'}}).catch(function(){{}});"
+                    );
+                    let _ = wv.eval(js);
+                }
+            }
+        });
+}
 /// 2026-12-30(稳定两位数再压·亮窗让路):预暖接管路径把「排亮窗」闭包暂存到
 /// 这里，等 WebView2 的 NavigationStarting 回调真正到达后再执行。实测原先把亮窗
 /// 闭包和 Navigate 同时丢进主线程队列，两者抢跑：约一半点击是亮窗先跑到，ShowWindow
@@ -23462,6 +23530,9 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
     let spawn_res = std::thread::Builder::new()
         .name("ihui-dock-prewarm".to_string())
         .spawn(move || {
+            // 2026-12-30(首击个位数):站点移动端模式表首次访问才从磁盘加载(实测首击
+            // 多付 1.1~2.0ms)。在后台预暖线程提前暖好，绝不压到用户首击热链上。
+            let _ = site_modes_store(&app);
             cleanup_stale_prewarm_tabs(&app);
             loop {
                 if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
@@ -23535,6 +23606,7 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                                 let _ = ensure_service_worker_autoattach(app_sw, id).await;
                             });
                         }
+                        warm_dock_network_on_tab(&app, id);
                     }
                     Ok(None) => break,
                     Err(e) => {
