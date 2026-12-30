@@ -110,14 +110,10 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             const avatar = resolveWebAssetUrl(agent.agentAvatar)
             const name = agent.agentName || '?'
             return (
-              <Button
-                size="auto"
-                variant="bare"
+              <View
                 key={agent.id}
                 hoverClass="opacity-60"
                 onClick={() => navigateTo(agent, idx)}
-                ariaRole="button"
-                ariaLabel={name}
                 style={{
                   width: rpx(448),
                   flexShrink: 0,
@@ -202,7 +198,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                     </Text>
                   </View>
                 </View>
-              </Button>
+              </View>
             )
           })}
         </View>

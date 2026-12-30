@@ -460,10 +460,9 @@ export default function ModelConfigDialog({
             </Text>
             {onPromoteToDefaults ? (
               <Button
-                size="auto"
+                size="xs"
                 variant="ghost"
                 className="shrink-0"
-                style={{ borderRadius: 0 }}
                 hoverClass="opacity-60"
                 onClick={onPromoteToDefaults}
               >
@@ -826,9 +825,7 @@ export default function ModelConfigDialog({
           {/* 4 个上传按钮 */}
           <View className="flex items-center justify-between py-sm">
             {uploadItems.map((it) => (
-              <Button
-                size="auto"
-                variant="ghost"
+              <View
                 key={it.key}
                 className="flex flex-col items-center"
                 onClick={() => (it.key === 'audio' ? setShowAudioMenu(true) : handleUpload(it.key))}
@@ -887,7 +884,7 @@ export default function ModelConfigDialog({
                 <Text className="text-label text-muted-foreground mt-xs">
                   {it.name || it.label}
                 </Text>
-              </Button>
+              </View>
             ))}
           </View>
 
@@ -944,13 +941,10 @@ export default function ModelConfigDialog({
                   />
                 </View>
                 {/* 克隆音色 - 上传音频文件 */}
-                <Button
-                  size="auto"
-                  variant="ghost"
+                <View
                   className="flex items-center rounded-md border border-line-container"
                   style={{
                     ...modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit),
-
                     paddingLeft: 0,
                     paddingRight: 0,
                   }}
@@ -988,7 +982,7 @@ export default function ModelConfigDialog({
                     size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
                     color="var(--color-muted-foreground)"
                   />
-                </Button>
+                </View>
               </View>
             </View>
           )}

@@ -148,9 +148,9 @@ export default function PayPopup({
             {title || tt('pay.purchaseContent', '购买内容')}
           </Text>
           <Button
-            size="auto"
+            size="xs"
             variant="ghost"
-            className="text-body text-muted-foreground"
+            className="text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
           >

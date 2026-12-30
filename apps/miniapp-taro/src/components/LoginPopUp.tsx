@@ -47,7 +47,6 @@ import {
   LOGIN_POPUP_ICON_BADGE_SIZE_PX,
   LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX,
   LOGIN_POPUP_ICON_GLYPH_FONT_PX,
-  LOGIN_POPUP_AGREEMENT_FONT_PX,
   LOGIN_POPUP_AGREEMENT_GAP_PX,
   LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_AGREEMENT_MARK_PX,
@@ -275,14 +274,12 @@ export default function LoginPopUp({
         />
         {/* 右上 × 关闭(矢量 LineIcon,与 RN lucide X 同槽) */}
         <SharedButton
-          size="auto"
-          variant="bare"
-          className="absolute flex items-center justify-center"
+          size="icon"
+          variant="ghost"
+          className="absolute"
           style={{
             top: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
             right: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
-            width: rpx(64),
-            height: rpx(64),
           }}
           ariaRole="button"
           ariaLabel={tt('common.close', '关闭')}
@@ -536,22 +533,14 @@ export default function LoginPopUp({
           {/* 网页授权登录(G-957):一行收起入口,点一下由宿主页打开 web 中转页。 */}
           {onWebAuthLogin ? (
             <SharedButton
-              size="auto"
-              variant="bare"
-              className="justify-start"
+              size="lg"
+              variant="ghost"
+              className="w-full justify-start text-muted-foreground"
               style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={onWebAuthLogin}
               hoverClass="opacity-60"
             >
-              <Text
-                className="text-label text-muted-foreground"
-                style={{
-                  lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
-                  fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
-                }}
-              >
-                {tt('login.webAuthLogin', '网页授权登录')}
-              </Text>
+              {tt('login.webAuthLogin', '网页授权登录')}
             </SharedButton>
           ) : null}
 
@@ -589,9 +578,9 @@ export default function LoginPopUp({
                         {tt('login.password', '密码')}
                       </Text>
                       <SharedButton
-                        size="auto"
-                        variant="bare"
-                        className="text-label text-muted-foreground"
+                        size="xs"
+                        variant="ghost"
+                        className="text-muted-foreground"
                         hoverClass="opacity-60"
                         onClick={() => Taro.navigateTo({ url: '/pages/forgot-password/index' })}
                       >
@@ -613,15 +602,9 @@ export default function LoginPopUp({
                     />
                   </View>
                   <SharedButton
-                    size="auto"
-                    variant="bare"
-                    className="w-full px-lg rounded-md !border-none text-center"
-                    style={{
-                      paddingTop: 0,
-                      paddingBottom: 0,
-                      height: rpx(80),
-                      background: 'var(--color-primary)',
-                    }}
+                    size="lg"
+                    variant="default"
+                    className="w-full"
                     hoverClass="opacity-60"
                     onClick={async () => {
                       if (pwdSubmitting) return
@@ -645,24 +628,17 @@ export default function LoginPopUp({
                       }
                     }}
                   >
-                    <Text
-                      className="text-primary-foreground font-medium"
-                      style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-                    >
+                    <Text className="font-medium text-[var(--color-cta-foreground)]">
                       {pwdSubmitting ? tt('login.logging', '登录中…') : tt('login.login', '登录')}
                     </Text>
                   </SharedButton>
                 </>
               ) : (
                 <SharedButton
-                  size="auto"
-                  variant="bare"
-                  className="text-label text-muted-foreground justify-start"
+                  size="lg"
+                  variant="ghost"
+                  className="w-full justify-start text-muted-foreground"
                   hoverClass="opacity-60"
-                  style={{
-                    lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
-                    fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
-                  }}
                   onClick={() => setPwdOpen(true)}
                 >
                   {tt('login.passwordLogin', '密码登录')}
@@ -701,15 +677,9 @@ export default function LoginPopUp({
                     />
                   </View>
                   <SharedButton
-                    size="auto"
-                    variant="bare"
-                    className="w-full px-lg rounded-md !border-none text-center"
-                    style={{
-                      paddingTop: 0,
-                      paddingBottom: 0,
-                      height: rpx(80),
-                      background: 'var(--color-primary)',
-                    }}
+                    size="lg"
+                    variant="default"
+                    className="w-full"
                     hoverClass="opacity-60"
                     onClick={async () => {
                       if (tokenSubmitting) return
@@ -735,10 +705,7 @@ export default function LoginPopUp({
                       }
                     }}
                   >
-                    <Text
-                      className="text-primary-foreground font-medium"
-                      style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-                    >
+                    <Text className="font-medium text-[var(--color-cta-foreground)]">
                       {tokenSubmitting
                         ? tt('login.verifying', '验证中…')
                         : tt('login.loginByToken', '用令牌登录')}
@@ -759,14 +726,10 @@ export default function LoginPopUp({
                 </>
               ) : (
                 <SharedButton
-                  size="auto"
-                  variant="bare"
-                  className="text-label text-muted-foreground justify-start"
+                  size="lg"
+                  variant="ghost"
+                  className="w-full justify-start text-muted-foreground"
                   hoverClass="opacity-60"
-                  style={{
-                    lineHeight: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
-                    fontSize: toUnit(LOGIN_POPUP_NOTE_FONT_PX),
-                  }}
                   onClick={() => setTokenOpen(true)}
                 >
                   {tt('login.useAccessToken', '用访问令牌登录')}
@@ -778,9 +741,9 @@ export default function LoginPopUp({
           {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框复用共享 @ihui/ui-native Checkbox。 */}
           {onAgreeChange ? (
             <SharedButton
-              size="auto"
-              variant="bare"
-              className="w-full flex items-center justify-center"
+              size="sm"
+              variant="ghost"
+              className="w-full"
               style={{
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
                 gap: toUnit(LOGIN_POPUP_AGREEMENT_GAP_PX),
@@ -793,10 +756,7 @@ export default function LoginPopUp({
                 boxSize={LOGIN_POPUP_CHECKBOX_SIZE_PX}
                 markSize={LOGIN_POPUP_AGREEMENT_MARK_PX}
               />
-              <Text
-                className="text-muted-foreground"
-                style={{ fontSize: toUnit(LOGIN_POPUP_AGREEMENT_FONT_PX) }}
-              >
+              <Text className="text-label text-muted-foreground">
                 {tt('login.agreement', '登录即代表同意《用户协议》和《隐私政策》')}
               </Text>
             </SharedButton>
@@ -813,53 +773,37 @@ export default function LoginPopUp({
             >
               {onSave ? (
                 <SharedButton
-                  size="auto"
-                  variant="ghost"
-                  className="flex-1 bg-primary rounded-md flex items-center justify-center"
-                  style={{ height: rpx(80) }}
+                  size="lg"
+                  variant="default"
+                  className="flex-1"
                   onClick={() => onSave?.({ avatar, nickname })}
                   hoverClass="opacity-60"
                 >
-                  <Text
-                    className="text-primary-foreground font-medium"
-                    style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-                  >
+                  <Text className="font-medium text-[var(--color-cta-foreground)]">
                     {tt('common.save', '保存')}
                   </Text>
                 </SharedButton>
               ) : null}
               {onBindPhone ? (
                 <SharedButton
-                  size="auto"
-                  variant="ghost"
-                  className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: rpx(80) }}
+                  size="lg"
+                  variant="outline"
+                  className="flex-1"
                   onClick={onBindPhone}
                   hoverClass="opacity-60"
                 >
-                  <Text
-                    className="text-foreground font-medium"
-                    style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-                  >
-                    {tt('user.bindPhone', '绑定手机')}
-                  </Text>
+                  <Text className="font-medium">{tt('user.bindPhone', '绑定手机')}</Text>
                 </SharedButton>
               ) : null}
               {onLogout ? (
                 <SharedButton
-                  size="auto"
-                  variant="ghost"
-                  className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: rpx(80) }}
+                  size="lg"
+                  variant="outline"
+                  className="flex-1"
                   onClick={onLogout}
                   hoverClass="opacity-60"
                 >
-                  <Text
-                    className="text-foreground font-medium"
-                    style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-                  >
-                    {tt('common.logout', '登出')}
-                  </Text>
+                  <Text className="font-medium">{tt('common.logout', '登出')}</Text>
                 </SharedButton>
               ) : null}
             </View>
