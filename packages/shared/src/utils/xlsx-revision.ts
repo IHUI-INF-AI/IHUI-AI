@@ -3588,4 +3588,98 @@ export async function patchXlsxChartObjects(
   }
 }
 
+export type XlsxPivotAggregate = 'sum' | 'count' | 'average'
+
+export interface XlsxPivotSummarySpec {
+  readonly sourceSheet: string
+  /** 分组列（0 基），默认第一列。 */
+  readonly rowField: number
+  /** 数值汇总列（0 基），默认第二列。 */
+  readonly valueField: number
+  readonly aggregate?: XlsxPivotAggregate
+  /** 目标工作表名，默认「透视汇总」；重名时自动追加序号。 */
+  readonly targetSheet?: string
+}
+
+export interface XlsxPivotSummaryResult extends XlsxPatchResult {
+  readonly targetSheet?: string
+  readonly groups?: number
+}
+
+/** 按分组列对数据区（不含表头）聚合生成新的「透视汇总」工作表（纯数值汇总，不依赖真实 pivot 对象）。 */
+export async function createXlsxPivotSummary(
+  data: Uint8Array,
+  spec: XlsxPivotSummarySpec,
+): Promise<XlsxPivotSummaryResult> {
+  if (!Number.isInteger(spec.rowField) || spec.rowField < 0 || !Number.isInteger(spec.valueField) || spec.valueField < 0) {
+    return { bytes: null, reason: 'invalid-cell' }
+  }
+  const aggregate = spec.aggregate ?? 'sum'
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  const sourcePath = sheetPaths.get(spec.sourceSheet)
+  if (!sourcePath) return { bytes: null, reason: 'invalid-sheet' }
+  const sharedEntry = zip.file('xl/sharedStrings.xml')
+  const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
+  const sourceXml = await zip.file(sourcePath)!.async('string')
+  const { rows } = readSeedSheetCells(sourceXml, sharedStrings, 5000, 100)
+  if (rows.length === 0) return { bytes: null, reason: 'invalid-cell' }
+  interface Bucket { sum: number; count: number }
+  const buckets = new Map<string, Bucket>()
+  for (let r = 1; r < rows.length; r += 1) {
+    const row = rows[r] ?? []
+    const key = (row[spec.rowField] ?? '').trim()
+    if (!key) continue
+    const rawValue = (row[spec.valueField] ?? '').trim()
+    const numeric = rawValue !== '' && Number.isFinite(Number(rawValue)) ? Number(rawValue) : 0
+    const bucket = buckets.get(key) ?? { sum: 0, count: 0 }
+    if (rawValue !== '' && Number.isFinite(Number(rawValue))) {
+      bucket.sum += numeric
+      bucket.count += 1
+    }
+    buckets.set(key, bucket)
+  }
+  if (buckets.size === 0) return { bytes: null, reason: 'invalid-cell' }
+  const baseName = (spec.targetSheet?.trim() || '透视汇总').slice(0, 28)
+  let targetSheet = baseName
+  let seq = 2
+  while (sheetPaths.has(targetSheet)) {
+    targetSheet = `${baseName}${seq}`.slice(0, 31)
+    seq += 1
+  }
+  const rowHeader = (rows[0]?.[spec.rowField] ?? '分组').trim() || '分组'
+  const valueHeader = (rows[0]?.[spec.valueField] ?? '数值').trim() || '数值'
+  const aggLabel = aggregate === 'count' ? '计数' : aggregate === 'average' ? '平均值' : '求和'
+  const output: string[][] = [[rowHeader, `${aggLabel}:${valueHeader}`]]
+  for (const [key, bucket] of Array.from(buckets.entries()).sort((a, b) => a[0].localeCompare(b[0], 'zh-CN'))) {
+    const value =
+      aggregate === 'count'
+        ? bucket.count
+        : aggregate === 'average'
+          ? bucket.count > 0
+            ? Math.round((bucket.sum / bucket.count) * 1e10) / 1e10
+            : 0
+          : Math.round(bucket.sum * 1e10) / 1e10
+    output.push([key, String(value)])
+  }
+  const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
+  if (!added.bytes) return { bytes: null, reason: added.reason }
+  const edits: XlsxCellEdit[] = []
+  for (let r = 0; r < output.length; r += 1) {
+    for (let c = 0; c < output[r]!.length; c += 1) {
+      edits.push({ sheet: targetSheet, ref: `${colLetters(c)}${r + 1}`, kind: 'string', value: output[r]![c]! })
+    }
+  }
+  const filled = await patchXlsxCells(added.bytes, edits)
+  if (!filled.bytes) return { bytes: null, reason: filled.reason }
+  return { bytes: filled.bytes, targetSheet, groups: buckets.size }
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
