@@ -197,6 +197,15 @@ describe('真钱账户界面业务中文标签', () => {
     expect(comp).toContain('/api/payment/usdt/public-addresses')
   })
 
+  it('多币种扩充：USDC（Polygon）渠道接入下单、钱包直付链接与记录展示', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const walletUri = read('src/lib/wallet-pay-uri.ts')
+    expect(userPage).toContain('POLYGON_USDC')
+    expect(userPage).toContain('usdc_polygon')
+    expect(userPage).toContain('buildPolygonUsdcPayUri')
+    expect(walletUri).toContain('USDC_CONTRACT_ADDRESSES.POLYGON')
+  })
+
   it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")

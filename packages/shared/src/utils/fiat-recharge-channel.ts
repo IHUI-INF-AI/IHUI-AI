@@ -6,7 +6,7 @@
  * 充值渠道选择与智能推荐（Web 页面与 API 推荐端点共用的单一真相源）。
  */
 
-export type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
+export type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20' | 'usdc_polygon'
 
 interface FiatRechargeChannelOption {
   code: string
@@ -20,6 +20,7 @@ const FIAT_PAY_METHODS: ReadonlySet<string> = new Set([
   'alipay',
   'usdt_trc20',
   'usdt_erc20',
+  'usdc_polygon',
 ])
 
 function isFiatPayMethod(code: string): code is FiatPayMethod {
@@ -70,6 +71,10 @@ export function recommendFiatPayMethod(
   const erc20 = available.find((item) => item.code === 'usdt_erc20')
   if (erc20) {
     return { code: erc20.code, name: erc20.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const usdc = available.find((item) => item.code === 'usdc_polygon')
+  if (usdc) {
+    return { code: usdc.code, name: usdc.name, reason: '当前唯一可用的链上渠道' }
   }
   return null
 }

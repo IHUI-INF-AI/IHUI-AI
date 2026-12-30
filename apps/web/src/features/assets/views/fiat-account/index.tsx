@@ -38,7 +38,7 @@ import {
   recommendFiatPayMethod,
   type FiatPayMethod,
 } from '@ihui/shared/utils/fiat-recharge-channel'
-import { buildErc20UsdtPayUri } from '@/lib/wallet-pay-uri'
+import { buildErc20UsdtPayUri, buildPolygonUsdcPayUri } from '@/lib/wallet-pay-uri'
 import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
 import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
@@ -124,7 +124,7 @@ interface PaymentCreateData {
 interface UsdtCreateData {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20'
+  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC'
   amount: number
   expiresAt: string
   rate?: number
@@ -134,7 +134,7 @@ interface UsdtCreateData {
 interface UsdtPaymentRecord {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20'
+  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC'
   amount: string
   amountPaid: string
   txHash: string | null
@@ -383,19 +383,28 @@ export default function FiatAccountView() {
     const amountCents = yuan * 100
     setBusy('recharge')
     try {
-      if (payMethod === 'usdt_trc20' || payMethod === 'usdt_erc20') {
-        const network = payMethod === 'usdt_trc20' ? 'TRC20' : 'ERC20'
+      if (
+        payMethod === 'usdt_trc20' ||
+        payMethod === 'usdt_erc20' ||
+        payMethod === 'usdc_polygon'
+      ) {
+        const network =
+          payMethod === 'usdt_trc20'
+            ? 'TRC20'
+            : payMethod === 'usdt_erc20'
+              ? 'ERC20'
+              : 'POLYGON_USDC'
         const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
           method: 'POST',
           body: JSON.stringify({ amountCents, network }),
         })
         if (!r.success) {
-          toast.error(errorText(r, '创建 USDT 充值订单失败'))
+          toast.error(errorText(r, '创建链上充值订单失败'))
           return
         }
         setUsdtOrderStatus('pending')
         setUsdtOrder(r.data)
-        toast.success('USDT 充值订单已创建，请按页面显示的金额转账')
+        toast.success('链上充值订单已创建，请按页面显示的金额转账')
         return
       }
       const subject = encodeURIComponent('真钱账户充值')
@@ -657,7 +666,10 @@ export default function FiatAccountView() {
             {usdtOrder ? (
               <div className="space-y-2.5 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold">支付 USDT（{usdtOrder.network}）</div>
+                  <div className="font-semibold">
+                    支付 {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}（
+                    {usdtOrder.network === 'POLYGON_USDC' ? 'Polygon' : usdtOrder.network}）
+                  </div>
                   <span className="text-label text-muted-foreground">
                     {usdtOrderStatus === 'expired'
                       ? '已过期'
@@ -700,7 +712,8 @@ export default function FiatAccountView() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold tabular-nums">
-                      {Number(usdtOrder.amount).toFixed(6)} USDT
+                      {Number(usdtOrder.amount).toFixed(6)}{' '}
+                      {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}
                     </span>
                     <Button
                       type="button"
@@ -712,14 +725,21 @@ export default function FiatAccountView() {
                     </Button>
                   </div>
                 </div>
-                {usdtOrder.network === 'ERC20' ? (
+                {usdtOrder.network === 'ERC20' || usdtOrder.network === 'POLYGON_USDC' ? (
                   <div className="space-y-1">
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
-                      href={buildErc20UsdtPayUri(
-                        usdtOrder.address,
-                        Number(usdtOrder.amount).toFixed(6),
-                      )}
+                      href={
+                        usdtOrder.network === 'POLYGON_USDC'
+                          ? buildPolygonUsdcPayUri(
+                              usdtOrder.address,
+                              Number(usdtOrder.amount).toFixed(6),
+                            )
+                          : buildErc20UsdtPayUri(
+                              usdtOrder.address,
+                              Number(usdtOrder.amount).toFixed(6),
+                            )
+                      }
                     >
                       在 EVM 钱包中打开付款（自动带入金额）
                     </a>
@@ -729,7 +749,8 @@ export default function FiatAccountView() {
                   </div>
                 ) : null}
                 <p className="text-label text-muted-foreground">
-                  请在 30 分钟内通过 {usdtOrder.network}{' '}
+                  请在 30 分钟内通过{' '}
+                  {usdtOrder.network === 'POLYGON_USDC' ? 'Polygon' : usdtOrder.network}{' '}
                   网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
                 </p>
                 <details className="rounded-md bg-muted/40 px-3 py-2 text-label">
@@ -737,11 +758,18 @@ export default function FiatAccountView() {
                     从币安 / 欧易提币到这里？点开看步骤
                   </summary>
                   <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-muted-foreground">
-                    <li>打开币安或欧易 App → 资产 → 提币 → 选择 USDT</li>
+                    <li>
+                      打开币安或欧易 App → 资产 → 提币 → 选择{' '}
+                      {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}
+                    </li>
                     <li>
                       网络选择{' '}
                       <span className="font-medium">
-                        {usdtOrder.network === 'TRC20' ? 'TRC20（波场）' : 'ERC20（以太坊）'}
+                        {usdtOrder.network === 'TRC20'
+                          ? 'TRC20（波场）'
+                          : usdtOrder.network === 'ERC20'
+                            ? 'ERC20（以太坊）'
+                            : 'Polygon（Polygon PoS）'}
                       </span>
                       ，粘贴上方收款地址
                     </li>
@@ -857,7 +885,9 @@ export default function FiatAccountView() {
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="font-medium">
-                      {Number(o.amount).toFixed(6)} USDT（{o.network}）
+                      {Number(o.amount).toFixed(6)}{' '}
+                      {o.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}（
+                      {o.network === 'POLYGON_USDC' ? 'Polygon' : o.network}）
                       {Number(o.amountPaid) > 0
                         ? ` · 实付 ${Number(o.amountPaid).toFixed(6)}`
                         : ''}

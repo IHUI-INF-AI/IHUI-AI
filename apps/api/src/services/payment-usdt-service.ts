@@ -35,7 +35,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
-import { USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -70,8 +70,35 @@ const TRC20_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.TRC20
 /** ERC20 USDT 合约地址(以太坊主网 USDT 代币合约,单一真相源 @ihui/shared/constants/payment) */
 const ERC20_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
 
-/** 支持的网络列表 */
-const SUPPORTED_NETWORKS = ['TRC20', 'ERC20'] as const
+/** Polygon USDC 合约地址(Polygon PoS 原生 USDC,单一真相源 @ihui/shared/constants/payment) */
+const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
+
+/** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC) */
+const SUPPORTED_NETWORKS = ['TRC20', 'ERC20', 'POLYGON_USDC'] as const
+
+/** 每个 EVM 网络的链上配置(USDT-ERC20 与 USDC-Polygon 复用同一套 JSON-RPC 取证逻辑) */
+type EvmUsdtNetwork = 'ERC20' | 'POLYGON_USDC'
+interface EvmNetworkSpec {
+  network: EvmUsdtNetwork
+  coin: 'USDT' | 'USDC'
+  contract: string
+  /** 读取 JSON-RPC 节点列表的环境变量名 */
+  rpcEnv: string
+}
+const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
+  ERC20: {
+    network: 'ERC20',
+    coin: 'USDT',
+    contract: ERC20_USDT_CONTRACT,
+    rpcEnv: 'ERC20_RPC_URL',
+  },
+  POLYGON_USDC: {
+    network: 'POLYGON_USDC',
+    coin: 'USDC',
+    contract: POLYGON_USDC_CONTRACT,
+    rpcEnv: 'POLYGON_RPC_URL',
+  },
+}
 
 /** 金额精确匹配容差(USDT 6-8 位小数,浮点比较误差容限) */
 const AMOUNT_EPS = 1e-4
@@ -102,12 +129,17 @@ const ERC20_TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a116
 const ERC20_RPC_LOG_BLOCK_SPAN = 2_000
 const ERC20_RPC_MAX_LOG_CHUNKS = 40
 
-/** 读取配置的 ERC20 JSON-RPC 节点列表(仅 http/https) */
-function getErc20RpcUrls(): string[] {
-  return (process.env.ERC20_RPC_URL ?? '')
+/** 读取某个 EVM 网络的 JSON-RPC 节点列表(仅 http/https) */
+function getEvmRpcUrls(spec: EvmNetworkSpec): string[] {
+  return (process.env[spec.rpcEnv] ?? '')
     .split(/[\s,]+/)
     .map((u) => u.trim())
     .filter((u) => /^https?:\/\//i.test(u))
+}
+
+/** 读取配置的 ERC20 JSON-RPC 节点列表(仅 http/https) */
+function getErc20RpcUrls(): string[] {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.ERC20)
 }
 
 /**
@@ -116,6 +148,11 @@ function getErc20RpcUrls(): string[] {
  */
 export function isErc20ChainQueryConfigured(): boolean {
   return getErc20RpcUrls().length > 0 || Boolean(process.env.ETHERSCAN_API_KEY)
+}
+
+/** Polygon USDC 链上确认能力是否已配置:配了公共节点 POLYGON_RPC_URL 即可(零成本)。 */
+export function isPolygonChainQueryConfigured(): boolean {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.POLYGON_USDC).length > 0
 }
 
 /**
@@ -233,17 +270,18 @@ export function assertUsdtAddressFormat(network: string, address: string): void 
       { statusCode: 400 },
     )
   }
-  if (net === 'ERC20') {
+  if (net === 'ERC20' || net === 'POLYGON_USDC') {
     if (isErc20Address(address)) return
+    const envName = net === 'ERC20' ? 'USDT_ERC20_ADDRESS' : 'USDC_POLYGON_ADDRESS'
     throw Object.assign(
       new Error(
-        'ERC20 充值地址格式非法(应为 0x 开头 + 40 位十六进制字符,共 42 位);' +
-          '请核对环境变量 USDT_ERC20_ADDRESS 的取值,为避免脏数据入账已拒绝',
+        `${net} 充值地址格式非法(应为 0x 开头 + 40 位十六进制字符,共 42 位);` +
+          `请核对环境变量 ${envName} 的取值,为避免脏数据入账已拒绝`,
       ),
       { statusCode: 400 },
     )
   }
-  // 未知网络(非 TRC20/ERC20)不在本函数职责内,显式放行而非漏判
+  // 未知网络(非 TRC20/ERC20/POLYGON_USDC)不在本函数职责内,显式放行而非漏判
   return
 }
 
@@ -262,6 +300,8 @@ interface UsdtPaymentConfig {
   trc20Address: string | null
   /** ERC20 固定充值地址(从 env 读取) */
   erc20Address: string | null
+  /** Polygon USDC 固定充值地址(从 env 读取) */
+  polygonUsdcAddress: string | null
 }
 
 interface CreateUsdtPaymentResult {
@@ -451,6 +491,7 @@ export async function getUsdtPaymentConfig(): Promise<UsdtPaymentConfig> {
     supportedNetworks,
     trc20Address: process.env.USDT_TRC20_ADDRESS ?? null,
     erc20Address: process.env.USDT_ERC20_ADDRESS ?? null,
+    polygonUsdcAddress: process.env.USDC_POLYGON_ADDRESS ?? null,
   }
 }
 
@@ -536,10 +577,21 @@ export async function createUsdtPayment(
   if (!config.supportedNetworks.includes(upperNetwork)) {
     throw Object.assign(new Error(`${upperNetwork} 充值通道暂未开放`), { statusCode: 400 })
   }
-  const address = upperNetwork === 'TRC20' ? config.trc20Address : config.erc20Address
+  const address =
+    upperNetwork === 'TRC20'
+      ? config.trc20Address
+      : upperNetwork === 'ERC20'
+        ? config.erc20Address
+        : config.polygonUsdcAddress
   if (!address) {
+    const envName =
+      upperNetwork === 'TRC20'
+        ? 'USDT_TRC20_ADDRESS'
+        : upperNetwork === 'ERC20'
+          ? 'USDT_ERC20_ADDRESS'
+          : 'USDC_POLYGON_ADDRESS'
     throw Object.assign(
-      new Error(`${upperNetwork} 充值地址未配置(请设置环境变量 USDT_${upperNetwork}_ADDRESS)`),
+      new Error(`${upperNetwork} 充值地址未配置(请设置环境变量 ${envName})`),
       {
         statusCode: 500,
       },
@@ -679,6 +731,13 @@ export async function checkUsdtPaymentStatus(orderId: string): Promise<UsdtPayme
       detection = await checkTrc20Payment(order.address, expectedAmount, sinceTimestamp)
     } else if (order.network === 'ERC20') {
       detection = await checkErc20Payment(order.address, expectedAmount, sinceTimestamp)
+    } else if (order.network === 'POLYGON_USDC') {
+      detection = await checkEvmPaymentViaRpc(
+        EVM_NETWORK_SPECS.POLYGON_USDC,
+        order.address,
+        expectedAmount,
+        sinceTimestamp,
+      )
     }
   } catch (err) {
     // F-509:链上查询故障 ≠ 业务待确认。旧实现把「上游不可用」降级成一条普通 pending,
@@ -823,7 +882,7 @@ async function checkErc20Payment(
   sinceTimestamp: number,
 ): Promise<BlockchainDetection | null> {
   if (getErc20RpcUrls().length > 0) {
-    return checkErc20PaymentViaRpc(address, expectedAmount, sinceTimestamp)
+    return checkEvmPaymentViaRpc(EVM_NETWORK_SPECS.ERC20, address, expectedAmount, sinceTimestamp)
   }
   const apiKey = process.env.ETHERSCAN_API_KEY
   const candidates: BlockchainDetection[] = []
@@ -933,8 +992,9 @@ async function fetchTrc20LatestBlock(): Promise<number> {
  * 获取 ERC20(Etherscan)链当前最新区块高度(确认数计算用)。
  */
 async function fetchErc20LatestBlock(): Promise<number> {
-  if (getErc20RpcUrls().length > 0) {
-    const hex = await erc20RpcCall<string>('eth_blockNumber', [])
+  const spec = EVM_NETWORK_SPECS.ERC20
+  if (getEvmRpcUrls(spec).length > 0) {
+    const hex = await evmRpcCall<string>(spec, 'eth_blockNumber', [])
     const n = parseHexQuantity(hex)
     if (n === null) throw new Error('ERC20 RPC eth_blockNumber 响应异常')
     return n
@@ -1083,7 +1143,7 @@ async function verifyErc20OnChain(
   assertUsdtAddressFormat('ERC20', address)
 
   if (getErc20RpcUrls().length > 0) {
-    return verifyErc20OnChainViaRpc(txHash, expectedAmount, address)
+    return verifyEvmOnChainViaRpc(EVM_NETWORK_SPECS.ERC20, txHash, expectedAmount, address)
   }
 
   const apiKey = process.env.ETHERSCAN_API_KEY
@@ -1187,6 +1247,14 @@ export async function verifyUsdtOnChain(
   try {
     if (net === 'TRC20') return await verifyTrc20OnChain(txHash, expectedAmount, address)
     if (net === 'ERC20') return await verifyErc20OnChain(txHash, expectedAmount, address)
+    if (net === 'POLYGON_USDC') {
+      return await verifyEvmOnChainViaRpc(
+        EVM_NETWORK_SPECS.POLYGON_USDC,
+        txHash,
+        expectedAmount,
+        address,
+      )
+    }
     return {
       verified: false,
       reason: `不支持的网络 ${network}`,
@@ -1753,10 +1821,10 @@ interface EthBlockHeader {
   timestamp?: string
 }
 
-/** 调用 ERC20 JSON-RPC 节点,按配置顺序自动切换备选节点 */
-async function erc20RpcCall<T>(method: string, params: unknown[]): Promise<T> {
-  const urls = getErc20RpcUrls()
-  if (urls.length === 0) throw new Error('ERC20 节点地址未配置')
+/** 调用 EVM JSON-RPC 节点,按配置顺序自动切换备选节点 */
+async function evmRpcCall<T>(spec: EvmNetworkSpec, method: string, params: unknown[]): Promise<T> {
+  const urls = getEvmRpcUrls(spec)
+  if (urls.length === 0) throw new Error(`${spec.network} 节点地址未配置`)
   let lastErr: unknown = null
   for (const url of urls) {
     try {
@@ -1765,18 +1833,18 @@ async function erc20RpcCall<T>(method: string, params: unknown[]): Promise<T> {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       })
-      if (!response.ok) throw new Error(`ERC20 RPC 返回 ${response.status}`)
+      if (!response.ok) throw new Error(`${spec.network} RPC 返回 ${response.status}`)
       const payload = (await response.json()) as JsonRpcResponse<T>
       if (payload.error) {
-        throw new Error(`ERC20 RPC 错误: ${payload.error.message ?? 'unknown'}`)
+        throw new Error(`${spec.network} RPC 错误: ${payload.error.message ?? 'unknown'}`)
       }
-      if (payload.result === undefined) throw new Error('ERC20 RPC 响应异常')
+      if (payload.result === undefined) throw new Error(`${spec.network} RPC 响应异常`)
       return payload.result
     } catch (err) {
       lastErr = err
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error('ERC20 RPC 请求失败')
+  throw lastErr instanceof Error ? lastErr : new Error(`${spec.network} RPC 请求失败`)
 }
 
 /** 解析 JSON-RPC 十六进制数量(0x…) */
@@ -1796,9 +1864,9 @@ function erc20AddressTopic(address: string): string {
   return `0x${address.slice(2).toLowerCase().padStart(64, '0')}`
 }
 
-/** 解析一条 USDT Transfer 日志的实收金额(USDT);不是转入平台的 USDT 日志返回 null */
-function parseUsdtTransferLog(log: EthLog, toTopic: string): number | null {
-  if ((log.address ?? '').toLowerCase() !== ERC20_USDT_CONTRACT.toLowerCase()) return null
+/** 解析一条代币 Transfer 日志的实收金额;不是目标代币合约转入平台的日志返回 null */
+function parseEvmTransferLog(spec: EvmNetworkSpec, log: EthLog, toTopic: string): number | null {
+  if ((log.address ?? '').toLowerCase() !== spec.contract.toLowerCase()) return null
   const topics = log.topics ?? []
   if (topics.length < 3) return null
   if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) return null
@@ -1809,13 +1877,13 @@ function parseUsdtTransferLog(log: EthLog, toTopic: string): number | null {
 }
 
 /** 读取指定区块号的时间戳(毫秒) */
-async function fetchErc20BlockTimestampMs(blockNumber: number): Promise<number> {
-  const header = await erc20RpcCall<EthBlockHeader | null>('eth_getBlockByNumber', [
+async function fetchEvmBlockTimestampMs(spec: EvmNetworkSpec, blockNumber: number): Promise<number> {
+  const header = await evmRpcCall<EthBlockHeader | null>(spec, 'eth_getBlockByNumber', [
     toHexQuantity(blockNumber),
     false,
   ])
   const ts = parseHexQuantity(header?.timestamp)
-  if (ts === null) throw new Error('ERC20 区块时间查询失败')
+  if (ts === null) throw new Error(`${spec.network} 区块时间查询失败`)
   return ts * 1000
 }
 
@@ -1824,13 +1892,14 @@ async function fetchErc20BlockTimestampMs(blockNumber: number): Promise<number> 
  * 从最新区块向前分片(每片 2000 块),覆盖到订单创建时间即停;候选交易再按区块时间复核,
  * 排除同一分片里早于下单时间的旧转账。逻辑与 Etherscan 版保持一致:精确金额 + 跳过已占用 txHash。
  */
-async function checkErc20PaymentViaRpc(
+async function checkEvmPaymentViaRpc(
+  spec: EvmNetworkSpec,
   address: string,
   expectedAmount: number,
   sinceTimestamp: number,
 ): Promise<BlockchainDetection | null> {
-  const latest = parseHexQuantity(await erc20RpcCall<string>('eth_blockNumber', []))
-  if (latest === null) throw new Error('ERC20 RPC eth_blockNumber 响应异常')
+  const latest = parseHexQuantity(await evmRpcCall<string>(spec, 'eth_blockNumber', []))
+  if (latest === null) throw new Error(`${spec.network} RPC eth_blockNumber 响应异常`)
 
   const toTopic = erc20AddressTopic(address)
   const totals = new Map<string, { txHash: string; amount: number; blockNumber: number }>()
@@ -1839,18 +1908,18 @@ async function checkErc20PaymentViaRpc(
 
   for (let chunk = 0; chunk < ERC20_RPC_MAX_LOG_CHUNKS && toBlock >= 0; chunk++) {
     const fromBlock = Math.max(0, toBlock - ERC20_RPC_LOG_BLOCK_SPAN + 1)
-    const logs = await erc20RpcCall<EthLog[]>('eth_getLogs', [
+    const logs = await evmRpcCall<EthLog[]>(spec, 'eth_getLogs', [
       {
-        address: ERC20_USDT_CONTRACT,
+        address: spec.contract,
         fromBlock: toHexQuantity(fromBlock),
         toBlock: toHexQuantity(toBlock),
         topics: [ERC20_TRANSFER_TOPIC, null, toTopic],
       },
     ])
-    if (!Array.isArray(logs)) throw new Error('ERC20 日志响应异常')
+    if (!Array.isArray(logs)) throw new Error(`${spec.network} 日志响应异常`)
 
     for (const log of logs) {
-      const amount = parseUsdtTransferLog(log, toTopic)
+      const amount = parseEvmTransferLog(spec, log, toTopic)
       if (amount === null) continue
       const bn = parseHexQuantity(log.blockNumber)
       const txHash = log.transactionHash ?? ''
@@ -1865,7 +1934,7 @@ async function checkErc20PaymentViaRpc(
       covered = true
       break
     }
-    if ((await fetchErc20BlockTimestampMs(fromBlock)) <= sinceTimestamp) {
+    if ((await fetchEvmBlockTimestampMs(spec, fromBlock)) <= sinceTimestamp) {
       covered = true
       break
     }
@@ -1874,7 +1943,7 @@ async function checkErc20PaymentViaRpc(
 
   if (!covered) {
     throw new Error(
-      `ERC20 日志超过 ${ERC20_RPC_MAX_LOG_CHUNKS} 个分片仍未覆盖订单创建时间,存在漏单风险,需人工核对`,
+      `${spec.network} 日志超过 ${ERC20_RPC_MAX_LOG_CHUNKS} 个分片仍未覆盖订单创建时间,存在漏单风险,需人工核对`,
     )
   }
 
@@ -1887,7 +1956,7 @@ async function checkErc20PaymentViaRpc(
   for (const item of exactMatches) {
     let tsMs = tsCache.get(item.blockNumber)
     if (tsMs === undefined) {
-      tsMs = await fetchErc20BlockTimestampMs(item.blockNumber)
+      tsMs = await fetchEvmBlockTimestampMs(spec, item.blockNumber)
       tsCache.set(item.blockNumber, tsMs)
     }
     if (tsMs < sinceTimestamp) continue
@@ -1902,21 +1971,25 @@ async function checkErc20PaymentViaRpc(
  * eth_getTransactionReceipt 取交易回执,校验执行成功、USDT 合约 Transfer 日志收款地址与金额,
  * eth_blockNumber 算确认数;标准与 Etherscan 版完全一致。
  */
-async function verifyErc20OnChainViaRpc(
+async function verifyEvmOnChainViaRpc(
+  spec: EvmNetworkSpec,
   txHash: string,
   expectedAmount: number,
   address: string,
 ): Promise<OnChainVerification> {
-  const minConf = config.USDT_CONFIRM_ERC20_MIN
+  const minConf =
+    spec.network === 'ERC20'
+      ? config.USDT_CONFIRM_ERC20_MIN
+      : (config.POLYGON_CONFIRM_MIN ?? 32)
   const notFoundReason = '未在平台地址转入记录中找到该交易(可能绑定他人或地址错误)'
   const fail = (
     reason: string,
     amountOnChain: number | null,
     to: string | null,
     confirmations: number | null,
-  ) => ({ verified: false, reason, network: 'ERC20', txHash, amountOnChain, to, confirmations })
+  ) => ({ verified: false, reason, network: spec.network, txHash, amountOnChain, to, confirmations })
 
-  const receipt = await erc20RpcCall<EthReceipt | null>('eth_getTransactionReceipt', [txHash])
+  const receipt = await evmRpcCall<EthReceipt | null>(spec, 'eth_getTransactionReceipt', [txHash])
   if (!receipt) return fail(notFoundReason, null, null, null)
   if (receipt.status === '0x0') {
     return fail('链上交易执行失败(已回滚),未入账', null, null, null)
@@ -1930,7 +2003,7 @@ async function verifyErc20OnChainViaRpc(
   let totalRaw = 0n
   let found = false
   for (const log of receipt.logs ?? []) {
-    if ((log.address ?? '').toLowerCase() !== ERC20_USDT_CONTRACT.toLowerCase()) continue
+    if ((log.address ?? '').toLowerCase() !== spec.contract.toLowerCase()) continue
     const topics = log.topics ?? []
     if (topics.length < 3) continue
     if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) continue
@@ -1952,7 +2025,7 @@ async function verifyErc20OnChainViaRpc(
     )
   }
 
-  const latest = parseHexQuantity(await erc20RpcCall<string>('eth_blockNumber', []))
+  const latest = parseHexQuantity(await evmRpcCall<string>(spec, 'eth_blockNumber', []))
   const confirmations = latest !== null && latest >= blockNumber ? latest - blockNumber + 1 : null
   if (minConf > 0 && (confirmations === null || confirmations < minConf)) {
     if (confirmations === null) {
@@ -1969,7 +2042,7 @@ async function verifyErc20OnChainViaRpc(
   return {
     verified: true,
     reason: '链上取证校验通过',
-    network: 'ERC20',
+    network: spec.network,
     txHash,
     amountOnChain,
     to: address,

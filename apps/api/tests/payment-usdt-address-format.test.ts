@@ -48,12 +48,15 @@ const ERC20_SAMPLE = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 
 const origTron = process.env.USDT_TRC20_ADDRESS
 const origErc = process.env.USDT_ERC20_ADDRESS
+const origPoly = process.env.USDC_POLYGON_ADDRESS
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
   else process.env.USDT_TRC20_ADDRESS = origTron
   if (origErc === undefined) delete process.env.USDT_ERC20_ADDRESS
   else process.env.USDT_ERC20_ADDRESS = origErc
+  if (origPoly === undefined) delete process.env.USDC_POLYGON_ADDRESS
+  else process.env.USDC_POLYGON_ADDRESS = origPoly
   vi.clearAllMocks()
 })
 
@@ -125,6 +128,16 @@ describe('assertUsdtAddressFormat — 400 语义与ERC20 放行', () => {
     // 拒因必须点 ERC20 自己的规则,不是拿 TRC20 的正则去拒它
     expect(err.message).toContain('ERC20')
     expect(err.message).not.toContain('波场')
+  })
+
+  it('POLYGON_USDC 复用 EVM 地址正则:合法放行,非法 400 并指向 USDC_POLYGON_ADDRESS', () => {
+    const sample = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+    expect(() => assertUsdtAddressFormat('POLYGON_USDC', sample)).not.toThrow()
+    expect(() => assertUsdtAddressFormat('polygon_usdc', sample)).not.toThrow()
+    const err = catchErr(() => assertUsdtAddressFormat('POLYGON_USDC', 'T' + 'a'.repeat(33)))
+    expect(err.statusCode).toBe(400)
+    expect(err.message).toContain('USDC_POLYGON_ADDRESS')
+    expect(err.message).not.toContain('USDT_ERC20_ADDRESS')
   })
 })
 
@@ -206,6 +219,30 @@ describe('createUsdtPayment — 「未配置」500与「格式非法」400 是�
     expect((err as { statusCode?: number }).statusCode).toBe(400)
     expect(err.message).toContain('暂未开放')
     expect(mockInsertValues).not.toHaveBeenCalled()
+  })
+
+  it('POLYGON_USDC 未配置 ⇒ 500;配置合法 ⇒ 放行并落库该网络', async () => {
+    const sample = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+    delete process.env.USDC_POLYGON_ADDRESS
+    const err = await createUsdtPayment('u1', 1000, 'POLYGON_USDC').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(err).toBeInstanceOf(Error)
+    if (!(err instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((err as { statusCode?: number }).statusCode).toBe(500)
+    expect(err.message).toContain('USDC_POLYGON_ADDRESS')
+    expect(mockInsertValues).not.toHaveBeenCalled()
+
+    process.env.USDC_POLYGON_ADDRESS = sample
+    const r = await createUsdtPayment('u1', 1000, 'POLYGON_USDC')
+    expect(r.address).toBe(sample)
+    expect(r.network).toBe('POLYGON_USDC')
+    expect(mockInsertValues).toHaveBeenCalledTimes(1)
+    expect(mockInsertValues.mock.calls[0]![0]).toMatchObject({
+      address: sample,
+      network: 'POLYGON_USDC',
+      status: 'pending',
+    })
   })
 })
 

@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   ETHEREUM_USDT_CONTRACT,
+  POLYGON_USDC_CONTRACT,
   buildErc20UsdtPayUri,
+  buildPolygonUsdcPayUri,
   usdtAmountToMicroUnits,
 } from '../wallet-pay-uri'
 
@@ -34,6 +36,16 @@ describe('ERC20 非托管钱包直付链接（EIP-681）', () => {
   it('金额为数字时与字符串一致', () => {
     expect(buildErc20UsdtPayUri('0xabc', 1.5)).toBe(
       `ethereum:${ETHEREUM_USDT_CONTRACT}@1/transfer?address=0xabc&uint256=1500000`,
+    )
+  })
+})
+
+describe('Polygon USDC 非托管钱包直付链接（EIP-681）', () => {
+  it('链接带 USDC 合约、Polygon 链 ID(137)与精确金额(6 位小数)', () => {
+    const uri = buildPolygonUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(POLYGON_USDC_CONTRACT).toBe('0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')
+    expect(uri).toBe(
+      `ethereum:${POLYGON_USDC_CONTRACT}@137/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000`,
     )
   })
 })
