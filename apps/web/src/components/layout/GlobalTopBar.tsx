@@ -66,9 +66,9 @@ import { useIsMobile } from '@/hooks/use-media-query'
 import { TopBarBackButton, WindowControlButton, RestoreIcon } from './topbar-controls'
 
 /**
- * 顶栏双击最小化的排除表：只有"自己握着双击语义"的控件才拦。
+ * 顶栏双击最大化/还原的排除表：只有"自己握着双击语义"的控件才拦。
  * 与 window-drag.ts 的 INTERACTIVE_SELECTOR 有意不同 —— 拖窗要排除 <a>(标签自带
- * HTML5 draggable 排序)，双击最小化不该排除：标签/logo 双击没有原生动作，
+ * HTML5 draggable 排序)，双击最大化不该排除：标签/logo 双击没有原生动作，
  * 整条顶栏才是用户嘴里的"窗口顶部区域"。
  */
 const TOP_BAR_DOUBLE_CLICK_EXCLUDE =
@@ -139,7 +139,7 @@ const PLUS_MENU_GROUPS: Array<{
  *   提升到 GlobalShell 全局层级,让 marketing / auth / sso / forbidden / login 等所有路由
  *   都能看到常驻顶栏(用户决策:严格全站显示含 marketing/auth)。
  * - 替代原 MainShell 顶栏的 Globe 入口:统一从 Plus 弹窗触发"内置浏览器"(workPanel toggle)。
- * - 桌面端(Tauri)能力:8 方向 resize + 窗口控制按钮 + 拖拽区域 + 双击最小化
+ * - 桌面端(Tauri)能力:8 方向 resize + 窗口控制按钮 + 拖拽区域 + 双击最大化/还原
  *   全部跟原 MainShell 保持一致,只是位置上移到 GlobalTopBar。
  *
  * 布局:
@@ -221,8 +221,8 @@ export function GlobalTopBar() {
   const effectiveWindowInactive = closeAskOpen ? undefined : windowFocused ? undefined : 'true'
   const effectiveDimActive = closeAskOpen ? false : dimActive
 
-  // 拖拽 + 双击最小化:拖拽实现见 lib/window-drag.ts(2026-09-21 按下即拖改造);
-  // 双击的收口见下方捕获阶段 effect(2026-12-09 李总要求双击顶栏空白区最小化)。
+  // 拖拽 + 双击最大化/还原:拖拽实现见 lib/window-drag.ts(2026-09-21 按下即拖改造);
+  // 双击的收口见下方捕获阶段 effect(2026-12-30 李总要求恢复 Windows 标准:最大化/还原)。
 
   // 监听 Tauri 最大化事件
   React.useEffect(() => {
@@ -547,8 +547,13 @@ export function GlobalTopBar() {
   const handleDragRegionMouseDown = makeWindowDragHandler(isDesktop)
 
   /**
-   * 顶栏双击 → **最小化**(2026-12-09 李总实报"双击窗口顶部区域不能触发最小化";
-   * 2026-12-10 二轮把范围从"空白区"放大到"整条顶栏减真控件")。
+   * 顶栏双击 → **最大化 / 还原**(Windows 标准行为:双击标题栏在当前屏幕工作区
+   * 的"最大化"与"还原原尺寸"之间切换)。
+   *
+   * 2026-12-30 李总实报"双击顶部区域不会自动适配当前屏幕大小,现在一双击直接缩回
+   * 桌面任务栏":2026-12-09/12-10 曾按当时反馈把双击做成最小化;现按李总最新要求
+   * 改回 toggle。与右上角最大化按钮共用 `toggleMaximizeWindow`(单一真相源),
+   * 不另写一套最大化/还原。
    *
    * 为什么不用 `onDoubleClick` 收口:顶栏带 `data-tauri-drag-region`,
    * Tauri 注入的 drag.js 在**每个 mousedown** 上就发 `start_dragging` 进原生移动循环,
@@ -558,8 +563,8 @@ export function GlobalTopBar() {
    *
    * 收口点因此放在 document 的**捕获阶段**:自己按时间/位移判双击,命中就
    * stopPropagation 把 drag.js 的第二次 `internal_toggle_maximize` 和 React 冒泡
-   * 一起掐掉,再发一次 minimize。单击不拦截 —— 原生拖拽仍然是按下即跟手,不回到
-   * "位移 3px 才启动、窗口滞后约 40px" 的旧路径(见 TagsView 同名注释的实测)。
+   * 一起掐掉,再由这里只发一次 toggleMaximizeWindow。单击不拦截 —— 原生拖拽仍然是
+   * 按下即跟手,不回到"位移 3px 才启动、窗口滞后约 40px"的旧路径(见 TagsView 同名注释的实测)。
    */
   React.useEffect(() => {
     if (!isDesktop) return
@@ -582,7 +587,7 @@ export function GlobalTopBar() {
       // 空白区实际只剩标签右侧那一小段（标签是 <a>、logo/按钮都在排除表里），
       // 用户双击标签行或左半段自然毫无反应。双击收口改为"整条顶栏减去真控件"：
       // 按钮/输入/下拉/role=button 有自己的单击语义，双击照旧；标签(<a>)与 logo
-      // 双击没有原生语义，直接让位给最小化。
+      // 双击没有原生语义，直接让位给最大化/还原。
       if (target.closest(TOP_BAR_DOUBLE_CLICK_EXCLUDE)) return
       const now = Date.now()
       const prev = lastTopbarPressRef.current
@@ -595,7 +600,11 @@ export function GlobalTopBar() {
         lastTopbarPressRef.current = null
         e.stopPropagation()
         e.preventDefault()
-        void minimizeWindow()
+        void toggleMaximizeWindow()
+          .then((next) => setIsMaximized(next))
+          .catch((err: unknown) => {
+            console.warn('[GlobalTopBar] 顶栏双击最大化/还原失败:', err)
+          })
         return
       }
       lastTopbarPressRef.current = { at: now, x: e.screenX, y: e.screenY }
