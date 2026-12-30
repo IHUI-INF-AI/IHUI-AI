@@ -74,6 +74,8 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       isPolygonChainQueryConfigured,
       isXLayerChainQueryConfigured,
       isBscChainQueryConfigured,
+      isBaseChainQueryConfigured,
+      isArbitrumChainQueryConfigured,
     } = await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
@@ -115,6 +117,16 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.bscUsdcAddress) &&
       isErc20Address(cfg.bscUsdcAddress as string) &&
       isBscChainQueryConfigured()
+    const baseUsdcAvailable =
+      cfg.supportedNetworks.includes('BASE_USDC') &&
+      Boolean(cfg.baseUsdcAddress) &&
+      isErc20Address(cfg.baseUsdcAddress as string) &&
+      isBaseChainQueryConfigured()
+    const arbitrumUsdcAvailable =
+      cfg.supportedNetworks.includes('ARBITRUM_USDC') &&
+      Boolean(cfg.arbitrumUsdcAddress) &&
+      isErc20Address(cfg.arbitrumUsdcAddress as string) &&
+      isArbitrumChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
     const usdcNote = `按当前 1 USDC = ${rate} 元折算（与美元 1:1 锚定），链上确认到账后进入真钱账户本金`
@@ -178,6 +190,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       available: bscUsdcAvailable,
       note: bscUsdcAvailable ? usdcNote : 'USDC（BNB Chain）收款地址或公共节点未配置',
     })
+    channels.push({
+      code: 'usdc_base',
+      name: 'USDC（Base）',
+      kind: 'crypto',
+      available: baseUsdcAvailable,
+      note: baseUsdcAvailable ? usdcNote : 'USDC（Base）收款地址或公共节点未配置',
+    })
+    channels.push({
+      code: 'usdc_arbitrum',
+      name: 'USDC（Arbitrum）',
+      kind: 'crypto',
+      available: arbitrumUsdcAvailable,
+      note: arbitrumUsdcAvailable ? usdcNote : 'USDC（Arbitrum）收款地址或公共节点未配置',
+    })
   } catch {
     channels.push({
       code: 'usdt_trc20',
@@ -231,6 +257,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
     channels.push({
       code: 'usdc_bsc',
       name: 'USDC（BNB Chain）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_base',
+      name: 'USDC（Base）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_arbitrum',
+      name: 'USDC（Arbitrum）',
       kind: 'crypto',
       available: false,
       note: 'USDC 收款配置读取失败，请稍后重试',
