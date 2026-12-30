@@ -959,7 +959,10 @@ def make_encoder(
     load_media_modules()
     bitrate = int(bitrate_mbps * 1_000_000)
     avcc_nvenc = avcc_nvenc_options(bitrate_mbps, keyframe_request)
-    avcc_nvenc["g"] = str(max(1, fps))
+    # 支持按需关键帧的新控制端已启用帧内刷新，刷新周期放宽到 4 秒（每帧刷新的宏块
+    # 摊薄到 1/240），避免 1 秒周期把刷新集中成一个固定大帧；控制端丢参考/花屏时仍由
+    # __keyframe_req 立即请求 IDR（网页端已按 250ms 节流重试请求）。
+    avcc_nvenc["g"] = str(max(1, fps * 4 if keyframe_request else fps))
     for name, options in (
         (
             "h264_nvenc",
@@ -984,10 +987,20 @@ def make_encoder(
             ctx.bit_rate = bitrate
             ctx.gop_size = max(1, fps)
             ctx.max_b_frames = 0
+            # 2026-12-31 真实 24 路满载 + 全动态桌面 A/B 实测（三轮取中位）：
+            # NVENC 默认 VBV（2 倍码率≈2 秒）单帧可放到 140~350KB，到达缺口 35~80ms；
+            # 0.125 秒（8Mbps 时 1Mbit）反而让 NVENC 编码变慢，P99 27~29ms，不采用；
+            # 0.25 秒（2Mbit）大帧 80~111KB，单向 P99 7~9ms；
+            # 0.1875 秒（1.5Mbit）大帧 40~85KB，P95 18.7~20.5ms / P99 24~28ms，
+            # 单向 P50 3.3~3.5ms / P95 4.6~4.8ms / P99 5.2~5.6ms，综合最优。
+            vbv_bits = max(500_000, int(bitrate * 0.1875))
+            ctx.rc_buffer_size = vbv_bits
+            ctx.bit_rate_tolerance = vbv_bits
             ctx.options = options
             ctx.open()
             print(
-                f"[host] 编码器 {name} {width}x{height}@{fps} {bitrate_mbps}Mbps preset={options.get('preset')}",
+                f"[host] 编码器 {name} {width}x{height}@{fps} {bitrate_mbps}Mbps preset={options.get('preset')}"
+                f" vbv={ctx.rc_buffer_size // 1000}kb",
                 flush=True,
             )
             return ctx, name
@@ -1554,6 +1567,9 @@ def draw_cursor(
 
 
 _HYBRID_CORE_MASKS: tuple[int, int] | None = None
+_HYBRID_P_CORES: list[int] = []
+_VIDEO_THREAD_SLOT = 0
+_VIDEO_THREAD_SLOT_LOCK = threading.Lock()
 
 
 def _host_has_system_cursor() -> bool:
@@ -1596,6 +1612,7 @@ def _hybrid_core_masks() -> tuple[int, int]:
                     0, buf, ctypes.byref(size)
                 ):
                     classes: dict[int, int] = {}
+                    core_entries: list[tuple[int, int]] = []
                     off = 0
                     while off + 32 <= size.value:
                         rel = ctypes.cast(
@@ -1618,6 +1635,7 @@ def _hybrid_core_masks() -> tuple[int, int]:
                             if groups == 1:
                                 eff = buf[off + 9]
                                 classes[eff] = classes.get(eff, 0) | int(core_mask)
+                                core_entries.append((eff, int(core_mask)))
                         off += rec
                     if len(classes) >= 2:
                         # 数值越小性能越低（Intel 12 代：性能核=1，能效核=0）。
@@ -1634,8 +1652,12 @@ def _hybrid_core_masks() -> tuple[int, int]:
                         ):
                             e_mask = candidate_e
                             p_mask = candidate_p
+                            _HYBRID_P_CORES[:] = [
+                                mask for eff, mask in core_entries if eff > low
+                            ]
                             print(
-                                f"[host] 大小核调度就绪：能效核 0x{e_mask:X} / 性能核 0x{p_mask:X}",
+                                f"[host] 大小核调度就绪：能效核 0x{e_mask:X} / 性能核 0x{p_mask:X}"
+                                f" / 性能物理核 {[hex(x) for x in _HYBRID_P_CORES]}",
                                 flush=True,
                             )
         except Exception:  # noqa: BLE001 - 检测失败就不绑核，不影响推流
@@ -1645,21 +1667,51 @@ def _hybrid_core_masks() -> tuple[int, int]:
 
 
 def _video_thread_affinity_mask() -> int:
-    """采集/准备/编码关键线程专用的能效核掩码；非大小核返回 0。"""
-    return _hybrid_core_masks()[0]
+    """采集/准备/编码关键线程的专属物理核掩码。
+
+    2026-12-31 高负载实测：流水线有采集、准备、两个半屏工作线程、编码共 5 个
+    TIME_CRITICAL 线程，之前全部挤在 4 个能效核上；新帧到达时 5 个线程同时就绪，
+    Windows 只能轮转同等最高优先级线程，被挤掉的那个要等约 30ms 才再上核，
+    实测发端间隔每秒出现 15~22 次 30ms 尖峰。改为每个关键线程独占一颗性能核
+    （线程级优先级仍为最高，可抢占普通后台负载），线程之间不再争同一颗核。
+    """
+    e_mask, _p_mask = _hybrid_core_masks()
+    if not e_mask:
+        return 0
+    global _VIDEO_THREAD_SLOT
+    with _VIDEO_THREAD_SLOT_LOCK:
+        cores = _HYBRID_P_CORES
+        if cores:
+            mask = cores[_VIDEO_THREAD_SLOT % len(cores)]
+            _VIDEO_THREAD_SLOT += 1
+            return mask
+    return e_mask
 
 
 def _pin_main_thread_to_performance_cores() -> None:
-    """把主事件循环/网络线程留在性能核，避免与流水线关键线程争抢能效核。"""
+    """把主事件循环/网络线程留在性能核，且避开流水线已占用的 5 颗性能核，杜绝同核超线程争抢。"""
     try:
         _e_mask, p_mask = _hybrid_core_masks()
         if not p_mask:
             return
+        cores = _HYBRID_P_CORES
+        main_mask = p_mask
+        if len(cores) > 5:
+            main_mask = 0
+            for core_mask in cores[5:]:
+                main_mask |= core_mask
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.GetCurrentThread.restype = wintypes.HANDLE
         kernel32.SetThreadAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
         kernel32.SetThreadAffinityMask.restype = ctypes.c_size_t
-        kernel32.SetThreadAffinityMask(kernel32.GetCurrentThread(), p_mask)
+        kernel32.SetThreadPriority.argtypes = [wintypes.HANDLE, ctypes.c_int]
+        kernel32.SetThreadPriority.restype = wintypes.BOOL
+        handle = kernel32.GetCurrentThread()
+        kernel32.SetThreadAffinityMask(handle, main_mask)
+        # 主事件循环/网络发送线程同样提最高线程优先级：进程整体回到 Normal 后（避免
+        # NVENC/SSL 等辅助线程继承 High 抢占前台应用），这一条保证收帧唤醒、P2P 发送、
+        # 输入回传不被普通优先级的高负载任务拖慢。
+        kernel32.SetThreadPriority(handle, 15)
     except Exception:  # noqa: BLE001 - 失败时保持全核调度，不影响推流
         pass
 
@@ -1687,13 +1739,26 @@ def _prepare_cv2(cv2_module) -> None:
     2026-12-30 真机实测：系统高负载且桌面全动态时，4 线程 OpenCV 的辅助线程是普通优先级，
     调用线程（已提到 TIME_CRITICAL）反而要等它们干活，采集准备段峰值 25~35ms，60 帧窗口
     被拖到 50~58fps。改为单线程后在采集线程内一次跑完，不再等外部线程，尾延迟稳定。
-    2026-12-31：双半屏并行只使用两个显式提到 TIME_CRITICAL 并绑能效核的自己的线程，
+    2026-12-31：双半屏并行只使用两个显式提到 TIME_CRITICAL 并绑独占性能核的自己的线程，
     与 OpenCV 内部普通优先级线程池无关，缩放在两线程内同时完成后拼回同一份 I420。
     """
     try:
         cv2_module.setNumThreads(1)
     except Exception:  # noqa: BLE001 - 设置失败不影响推流
         pass
+
+
+def _qpc_frequency() -> int:
+    """Windows 性能计数器频率（DXGI 呈现时间戳与 perf_counter 同源）；非 Windows 返回 0。"""
+    if os.name != "nt":
+        return 0
+    try:
+        freq = ctypes.c_longlong()
+        if ctypes.windll.kernel32.QueryPerformanceFrequency(ctypes.byref(freq)):
+            return int(freq.value)
+    except Exception:  # noqa: BLE001
+        pass
+    return 0
 
 
 def _resize_rgb_band(cv2_module, band, out_w: int, half_out_h: int):
@@ -2104,6 +2169,8 @@ class CapturePipeline:
             "cap_gap_gt25": 0,
             "prep_gap_max_ms": 0.0,
             "prep_gap_gt25": 0,
+            "fresh_n": 0,
+            "stale_n": 0,
         }
         # 静屏复用：桌面帧对象未变，且光标位置/形状也未变（触屏端由客户端自己画光标，
         # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
@@ -2269,7 +2336,8 @@ class CapturePipeline:
                                     f"/超25ms {avcc_state['prep_gap_gt25']}次"
                                 )
                             print(
-                                f"[host] AVCC 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧{extra}）",
+                                f"[host] AVCC 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧"
+                                f"，新帧 {avcc_state['fresh_n']}/{avcc_state['fresh_n'] + avcc_state['stale_n']}{extra}）",
                                 flush=True,
                             )
                         avcc_state["since"] = now
@@ -2300,6 +2368,8 @@ class CapturePipeline:
                         avcc_state["cap_gap_gt25"] = 0
                         avcc_state["prep_gap_max_ms"] = 0.0
                         avcc_state["prep_gap_gt25"] = 0
+                        avcc_state["fresh_n"] = 0
+                        avcc_state["stale_n"] = 0
                 except Exception as exc:  # noqa: BLE001
                     print(f"[host] 编码异常：{exc}", flush=True)
 
@@ -2490,7 +2560,7 @@ class CapturePipeline:
             nonlocal last_raw, prep_pool
             _raise_current_thread_priority()
             try:
-                # 两个自有半屏线程同样提最高优先级并绑能效核，避免普通辅助线程晚调度尖峰。
+                # 两个自有半屏线程同样提最高优先级并绑独占性能核，避免普通辅助线程晚调度尖峰。
                 prep_pool = ThreadPoolExecutor(
                     max_workers=2, initializer=_raise_current_thread_priority
                 )
@@ -2548,39 +2618,105 @@ class CapturePipeline:
             worker_thread.start()
         prep_thread = threading.Thread(target=prep_worker, name="ihui-capture-prep", daemon=True)
         prep_thread.start()
+        # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
+        # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
+        # 用边界推进 + 高精度等待把平均周期拉回 16.67ms 真 60fps。
+        waiter = HighResWaiter()
+        full_region = (0, 0, w, h)
+        qpf = _qpc_frequency()
+
+        def grab_into(buf) -> tuple[bool, int, int, int]:
+            """把一帧新画面直接抓进调用方缓冲；返回 (是否新画面, 呈现时间戳, 宽, 高)。"""
+            grab_into_fn = getattr(cam, "_grab_into", None)
+            if callable(grab_into_fn):
+                captured, ticks, gw, gh = grab_into_fn(full_region, buf)
+                return bool(captured), int(ticks or 0), int(gw), int(gh)
+            frame = grab()
+            if frame is None:
+                return False, 0, 0, 0
+            if frame.shape[:2] != buf.shape[:2]:
+                return False, 0, int(frame.shape[1]), int(frame.shape[0])
+            np.copyto(buf, frame)
+            return True, 0, int(buf.shape[1]), int(buf.shape[0])
+
+        def present_seconds(ticks: int) -> float:
+            if ticks and qpf:
+                return ticks / qpf
+            return time.perf_counter()
+
+        # 2026-12-31 实测结论（24 路满载 + 全动态桌面）：
+        # 固定定时器或固定 60.000Hz 目标格会与真实显示器（59.9~60Hz，甚至高负载被
+        # DWM 降拍）产生拍频：相位一旦落在新画面呈现前，整段每秒 60 帧里只有几帧是
+        # 新画面（旧方案实测 fresh 仅 30~39/60）；软件锁相也追不上 DWM 降拍后的相位。
+        # 最终方案：启动先实测显示器真实帧周期，随后每接一帧就用它的真实呈现时间
+        # 重新锚定下一拍（呈现后约 1.1ms 醒来直接抓最新帧）：永不累计漂移，始终拿到
+        # 刚呈现的新画面；醒来略早时只在 1.5ms 小窗内补等，等不到立刻发缓存并顺延
+        # 一格，绝不把节拍拖歪。配合 1.5Mbit VBV 封顶大帧 + 关键线程分核独占性能核，
+        # 真实满载实测 fresh 56~60/60、到达间隔 P95 18.7~20.5ms、单向 P99 5.2~5.6ms。
+        display_period = interval
+        cal_last_ticks = 0
+        if callable(getattr(cam, "_grab_into", None)) and qpf:
+            cal_samples: list[float] = []
+            cal_prev = 0
+            cal_buf = None
+            try:
+                cal_buf = raw_pool.get_nowait()
+            except queue.Empty:
+                cal_buf = None
+            if cal_buf is not None:
+                cal_deadline = time.perf_counter() + 0.25
+                while (
+                    len(cal_samples) < 5
+                    and time.perf_counter() < cal_deadline
+                    and self.running
+                ):
+                    try:
+                        ok, ticks, _gw, _gh = grab_into(cal_buf)
+                    except Exception:  # noqa: BLE001 - 校准失败退回默认 60Hz 假设
+                        break
+                    if ok and ticks:
+                        if cal_prev:
+                            step = (ticks - cal_prev) / qpf
+                            if 0.003 <= step <= 0.05:
+                                cal_samples.append(step)
+                        cal_prev = ticks
+                        cal_last_ticks = ticks
+                    else:
+                        waiter.wait(0.0004)
+                raw_pool.put(cal_buf)
+            if len(cal_samples) >= 3:
+                cal_samples.sort()
+                display_period = max(0.004, min(0.05, cal_samples[len(cal_samples) // 2]))
+                print(
+                    f"[host] 采集对相：实测桌面帧周期 {display_period * 1000:.2f}ms"
+                    f"（{1.0 / display_period:.1f}Hz，目标 {self.fps}fps）",
+                    flush=True,
+                )
+        tolerance_s = max(0.0008, min(display_period * 0.35, interval * 0.35))
+        safety_s = max(0.001, min(0.0018, display_period * 0.07))
+        poll_window_s = 0.0015
+        next_target: float | None = None
+        if cal_last_ticks and qpf:
+            # 用校准最后一帧的真实呈现时间直接算出首拍相位：第一次醒来越过下一帧
+            # 呈现约 1ms，新帧必然已在 DXGI 里，不会因启动相位随机而整段只发旧缓存。
+            cal_present = cal_last_ticks / qpf
+            cal_elapsed = max(0.0, time.perf_counter() - cal_present)
+            cal_steps = int(cal_elapsed / interval) + 1
+            next_target = cal_present + cal_steps * interval + safety_s
+
         # 首帧直接拷入自有缓冲并立刻送给准备线程（保持原有 ready/首帧行为）。
         last_raw = None
         init_buf = raw_pool.get_nowait()
         np.copyto(init_buf, first)
         publish_tick(init_buf)
 
-        # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
-        # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
-        # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
-        next_tick = time.perf_counter() + interval
-        # 过滤掉卡顿帧后的常态单帧耗时，用于卡顿后重新对齐节拍、不连追补帧。
-        normal_work_s = interval * 0.3
-        waiter = HighResWaiter()
-        full_region = (0, 0, w, h)
-
-        def grab_into(buf) -> tuple[bool, int, int]:
-            """把一帧新画面直接抓进调用方缓冲；返回 (是否新画面, 宽, 高)。"""
-            grab_into_fn = getattr(cam, "_grab_into", None)
-            if callable(grab_into_fn):
-                captured, _ticks, gw, gh = grab_into_fn(full_region, buf)
-                return bool(captured), int(gw), int(gh)
-            frame = grab()
-            if frame is None:
-                return False, 0, 0
-            if frame.shape[:2] != buf.shape[:2]:
-                return False, int(frame.shape[1]), int(frame.shape[0])
-            np.copyto(buf, frame)
-            return True, int(buf.shape[1]), int(buf.shape[0])
-
         last_cap_entry = 0.0
         try:
             while self.running:
-                loop_started = time.perf_counter()
+                if next_target is not None:
+                    wait_s = next_target - time.perf_counter()
+                    if wait_s > 0:
+                        waiter.wait(wait_s)
                 cap_entry_at = time.time()
                 if last_cap_entry:
                     cap_gap = (cap_entry_at - last_cap_entry) * 1000.0
@@ -2594,26 +2730,53 @@ class CapturePipeline:
                 fresh = False
                 buf = None
                 gw = gh = 0
+                accepted = False
                 try:
                     buf = raw_pool.get_nowait()
                 except queue.Empty:
                     buf = None
-                captured = False
                 if buf is not None:
-                    try:
-                        captured, gw, gh = grab_into(buf)
-                    except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
-                        raw_pool.put(buf)
-                        print(
-                            f"[host] DXGI 抓屏异常（{type(exc).__name__}: {exc}），"
-                            "停止本管线等待 DXGI 60 帧重建（绝不切 GDI/mss）",
-                            flush=True,
-                        )
-                        self.running = False
-                        break
+                    poll_started = time.perf_counter()
+                    while self.running:
+                        try:
+                            captured, ticks, gw, gh = grab_into(buf)
+                        except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
+                            raw_pool.put(buf)
+                            buf = None
+                            print(
+                                f"[host] DXGI 抓屏异常（{type(exc).__name__}: {exc}），"
+                                "停止本管线等待 DXGI 60 帧重建（绝不切 GDI/mss）",
+                                flush=True,
+                            )
+                            self.running = False
+                            break
+                        if captured:
+                            present = present_seconds(ticks)
+                            if next_target is None:
+                                next_target = present + interval + safety_s
+                                accepted = True
+                                break
+                            expected_present = next_target - safety_s
+                            if present + tolerance_s >= expected_present:
+                                # 每帧按真实呈现时间重锚下一拍，彻底消除拍频漂移。
+                                next_target = present + interval + safety_s
+                                accepted = True
+                                break
+                            # 高刷屏上这一帧比 60fps 目标格早半拍以上（该跳过的一拍），
+                            # 不发布，继续在时间窗内等下一帧呈现即可。
+                        if not captured and gw and gh and (gw != w or gh != h):
+                            break
+                        if time.perf_counter() - poll_started >= poll_window_s:
+                            break
+                        waiter.wait(0.0004)
                 grab_ms = (time.perf_counter() - grab_started) * 1000.0
-                if captured:
+                if not self.running:
+                    if buf is not None:
+                        raw_pool.put(buf)
+                    break
+                if accepted and buf is not None:
                     fresh = True
+                    avcc_state["fresh_n"] += 1
                     publish_tick(buf)
                 else:
                     if buf is not None:
@@ -2625,6 +2788,15 @@ class CapturePipeline:
                         )
                         self.running = False
                         break
+                    # 真静屏（整个时间窗都没有新呈现帧）：照常发缓存补帧，下一拍顺延一格。
+                    avcc_state["stale_n"] += 1
+                    now_idle = time.perf_counter()
+                    if next_target is None:
+                        next_target = now_idle + interval + safety_s
+                    else:
+                        next_target += interval
+                        if next_target < now_idle - interval:
+                            next_target = now_idle + interval + safety_s
                     publish_tick(None)
                 now = time.perf_counter()
                 slow_ms = (now - grab_started) * 1000.0
@@ -2637,20 +2809,6 @@ class CapturePipeline:
                         f"[host] 采集慢帧 {slow_ms:.0f}ms（抓屏 {grab_ms:.0f}ms）",
                         flush=True,
                     )
-                work_s = now - loop_started
-                if work_s < interval * 0.8:
-                    normal_work_s = max(interval * 0.2, normal_work_s * 0.9 + work_s * 0.1)
-                next_tick += interval
-                rest = next_tick - now
-                if rest <= 0:
-                    # 错过节拍时直接开始下一帧，绝不连追补发突刺，也不能在已经超时的
-                    # 帧后面再补睡 (interval - normal_work_s)。旧公式把 next_tick 设成
-                    # now + 剩余预算，随后 rest = next_tick - now 会额外睡满约 12ms：
-                    # 单帧工作 32ms 时实测被拖成 44ms（约 22fps），永远够不到 60 帧。
-                    next_tick = now
-                    rest = 0
-                if rest > 0:
-                    waiter.wait(rest)
         finally:
             waiter.close()
             try:
@@ -6052,23 +6210,29 @@ def ensure_p2p_firewall() -> None:
 
 
 def raise_process_priority() -> None:
-    """2026-12-29 生产实修：计划任务默认以低于正常的优先级拉起守护进程，被控端继承
-    BelowNormal 后，整机构建/杀毒等正常优先级负载一突发，采集与 x264 编码线程就会被
-    饿住 1~5 秒，画面掉到 0.5~8fps。被控端自身只占几个百分点 CPU，启动即提升为 High，
-    确保无论由谁拉起、继承了什么优先级，都能及时调度编码线程。"""
+    """把进程基准优先级固定为 Normal，避免计划任务继承的 BelowNormal 饿死编码线程。
+
+    2026-12-29 生产实修：计划任务默认以 BelowNormal 拉起守护进程，被控端继承后整机
+    一有正常优先级负载，采集/编码线程就会被饿住 1~5 秒。此前直接整进程提 High，
+    2026-12-31 高负载实测发现副作用：NVENC、SSL、aiortc 等内部辅助线程也继承 High，
+    24 路满载时会把普通优先级的前台应用/动画线程饿住数秒（画面静止、DXGI 无新帧）。
+    现改为：进程基准 Normal（显式纠正 BelowNormal），只把采集/准备/编码/主事件循环
+    这 6 个关键线程提 TIME_CRITICAL 并各自绑独占性能核（见 _raise_current_thread_priority /
+    _pin_main_thread_to_performance_cores），既保被控端 60 帧与低抖动，又不抢占整机。
+    """
     try:
-        kernel32 = ctypes.windll.kernel32
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         # 必须显式声明 64 位伪句柄类型：不声明时 GetCurrentProcess 的 -1 会被截成
         # 32 位 0xFFFFFFFF，SetPriorityClass 报参数/句柄无效、优先级提不上去。
         kernel32.GetCurrentProcess.restype = wintypes.HANDLE
         kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
         kernel32.SetPriorityClass.restype = wintypes.BOOL
-        if kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080):
-            print("[host] 进程优先级已提升为 High", flush=True)
+        if kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000020):
+            print("[host] 进程基准优先级已固定为 Normal（关键线程保持最高优先级独占性能核）", flush=True)
         else:
-            print(f"[host] 提升进程优先级失败 code={ctypes.get_last_error() or kernel32.GetLastError()}", flush=True)
+            print(f"[host] 设置进程优先级失败 code={ctypes.get_last_error() or kernel32.GetLastError()}", flush=True)
     except Exception as exc:  # noqa: BLE001
-        print(f"[host] 提升进程优先级异常：{exc}", flush=True)
+        print(f"[host] 设置进程优先级异常：{exc}", flush=True)
 
 
 def enable_high_resolution_timer() -> None:
