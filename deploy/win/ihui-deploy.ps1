@@ -3212,8 +3212,6 @@ function Build-Web {
     $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
-    $prevPrebuildSkipExt = $env:IHUI_PREBUILD_SKIP_EXTENSION
-    $prevPrebuildOnlyExt = $env:IHUI_PREBUILD_ONLY_EXTENSION
     $prevApkUrl = $env:NEXT_PUBLIC_DOWNLOAD_APK_URL
     $prevApkVer = $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION
     $prevApkDate = $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE
@@ -3250,8 +3248,6 @@ function Build-Web {
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
     $env:IHUI_EXT_BUILD_STAMP = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\extension-build.stamp'
-    $env:IHUI_PREBUILD_SKIP_EXTENSION = '1'
-    Remove-Item Env:\IHUI_PREBUILD_ONLY_EXTENSION -ErrorAction SilentlyContinue
     $prevNodeOptions = $env:NODE_OPTIONS
     $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
     $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
@@ -3582,28 +3578,7 @@ function Build-Web {
                 }
             }
             if (-not $tscProc) { Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue }
-            $extBgProc = $null; $extBgOut = ''; $extBgErr = ''; $extBgSw = $null
             try {
-                if ($nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\web-prebuild.mjs'))) {
-                    $extBgOut = Join-Path $env:TEMP "ihui-ext-prebuild-$PID-try$try-out.log"
-                    $extBgErr = Join-Path $env:TEMP "ihui-ext-prebuild-$PID-try$try-err.log"
-                    Remove-Item -LiteralPath $extBgOut, $extBgErr -Force -ErrorAction SilentlyContinue
-                    $prevOnlyExtLaunch = $env:IHUI_PREBUILD_ONLY_EXTENSION
-                    $env:IHUI_PREBUILD_ONLY_EXTENSION = '1'
-                    try {
-                        $extBgSw = [Diagnostics.Stopwatch]::StartNew()
-                        $extBgProc = Start-Process -FilePath $nodeExe -ArgumentList 'scripts/web-prebuild.mjs' `
-                            -WorkingDirectory $CleanBuildWt -NoNewWindow -PassThru `
-                            -RedirectStandardOutput $extBgOut -RedirectStandardError $extBgErr
-                        try { $extBgProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
-                        Log '[EXT-ASYNC] 扩展预构建与下载同步已后台启动,与 next build 并行(切流前回收)'
-                    } catch {
-                        Log "[EXT-ASYNC] WARN 后台启动失败:$($_.Exception.Message)"
-                        $extBgProc = $null
-                    } finally {
-                        if ($null -eq $prevOnlyExtLaunch) { Remove-Item Env:\IHUI_PREBUILD_ONLY_EXTENSION -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_ONLY_EXTENSION = $prevOnlyExtLaunch }
-                    }
-                }
                 if ($nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\check-i18n-production-preflight.mjs'))) {
                     $env:IHUI_DEFER_I18N_PREFLIGHT = '1'
                     $env:IHUI_I18N_MAP_ALREADY_SYNCED = '1'
@@ -3862,26 +3837,6 @@ function Build-Web {
                 Log "[BUILD-RETRY] 命中已知偶发 CSS 解析失败特征 ⇒ 保留重试"
             }
             $ok = ($exitCode -eq 0) -and (Test-Path "$bwd\.next-$DistDir\BUILD_ID")
-            if ($extBgProc) {
-                Log '[EXT-ASYNC] next build 结束,回收并行扩展预构建结果...'
-                $extBgDeadline = [DateTime]::UtcNow.AddMinutes(5)
-                while (-not $extBgProc.HasExited -and [DateTime]::UtcNow -lt $extBgDeadline) {
-                    Update-DeployLockHeartbeat
-                    Start-Sleep -Milliseconds 200
-                }
-                if (-not $extBgProc.HasExited) {
-                    try { & taskkill /PID $extBgProc.Id /T /F 2>&1 | Out-Null } catch { }
-                    Log '[EXT-ASYNC] WARN 并行扩展预构建超时(5分钟),本轮沿用已有扩展产物'
-                } else {
-                    $extExit = 0
-                    try { $extExit = $extBgProc.ExitCode } catch { $extExit = 1 }
-                    foreach ($el in @(Get-Content $extBgOut, $extBgErr -ErrorAction SilentlyContinue | Where-Object { "$_".Trim() } | Select-Object -Last 12)) { Log "[EXT-ASYNC] $el" }
-                    if ($extExit -ne 0) { Log "[EXT-ASYNC] WARN 并行扩展预构建退出码=$extExit(可选腿,不阻断构建)" }
-                    else { Log "[EXT-ASYNC] 并行扩展预构建完成(隐藏耗时共 $([math]::Round($extBgSw.Elapsed.TotalSeconds,1))s,与 next build 重叠)" }
-                }
-                $extBgProc = $null
-                foreach ($__extTmp in @($extBgOut, $extBgErr)) { if ($__extTmp -and (Test-Path -LiteralPath $__extTmp)) { Remove-Item -LiteralPath $__extTmp -Force -ErrorAction SilentlyContinue } }
-            }
             Update-DeployLockHeartbeat      # try 结束再续一次:上一行之后还要跑 Tail 读日志与判定
             if ($ok) {
                 # 必需键单独问一次(判据与三态见 Test-RequiredKeyInlined 头注):上面那道探针是
@@ -4031,13 +3986,6 @@ function Build-Web {
         if ($null -eq $prevSkipCleanDist) { Remove-Item Env:\IHUI_SKIP_CLEAN_DIST -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_CLEAN_DIST = $prevSkipCleanDist }
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
         if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
-        if ($null -eq $prevPrebuildSkipExt) { Remove-Item Env:\IHUI_PREBUILD_SKIP_EXTENSION -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_SKIP_EXTENSION = $prevPrebuildSkipExt }
-        if ($null -eq $prevPrebuildOnlyExt) { Remove-Item Env:\IHUI_PREBUILD_ONLY_EXTENSION -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_ONLY_EXTENSION = $prevPrebuildOnlyExt }
-        if ($extBgProc) {
-            try { if (-not $extBgProc.HasExited) { & taskkill /PID $extBgProc.Id /T /F 2>&1 | Out-Null } } catch { }
-            $extBgProc = $null
-        }
-        foreach ($__extTmp in @($extBgOut, $extBgErr)) { if ($__extTmp -and (Test-Path -LiteralPath $__extTmp)) { Remove-Item -LiteralPath $__extTmp -Force -ErrorAction SilentlyContinue } }
         if ($null -eq $prevTurboFsCache) { Remove-Item Env:\IHUI_TURBO_FS_CACHE -ErrorAction SilentlyContinue } else { $env:IHUI_TURBO_FS_CACHE = $prevTurboFsCache }
         if ($null -eq $prevApkUrl) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_URL -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = $prevApkUrl }
         if ($null -eq $prevApkVer) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_VERSION -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = $prevApkVer }
