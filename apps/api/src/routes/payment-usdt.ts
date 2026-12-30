@@ -98,6 +98,19 @@ const configPatchSchema = z
 // 路由定义
 // =============================================================================
 
+/** 后台配置响应统一附带链上确认节点就绪状态（GET 与 PATCH 同形，避免切换开关后提示丢失）。 */
+function withChainQueryReady<T extends object>(config: T) {
+  return {
+    ...config,
+    chainQueryReady: {
+      trc20: true,
+      erc20: isErc20ChainQueryConfigured(),
+      polygonUsdc: isPolygonChainQueryConfigured(),
+      xlayer: isXLayerChainQueryConfigured(),
+    },
+  }
+}
+
 const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
   // ===== 1. POST /payment/usdt/create — 用户创建充值订单 =====
   server.post(
@@ -302,18 +315,7 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
     async (_request, reply) => {
       try {
         const config = await getUsdtPaymentConfig()
-        return reply.send(
-          success({
-            ...config,
-            // 链上确认节点是否已配置：后台据此提示运维「节点未配置时该渠道不会对用户显示」
-            chainQueryReady: {
-              trc20: true,
-              erc20: isErc20ChainQueryConfigured(),
-              polygonUsdc: isPolygonChainQueryConfigured(),
-              xlayer: isXLayerChainQueryConfigured(),
-            },
-          }),
-        )
+        return reply.send(success(withChainQueryReady(config)))
       } catch (e) {
         _request.log.error(e)
         return reply.status(500).send(error(500, '查询配置失败'))
@@ -336,7 +338,7 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
 
       try {
         const config = await setUsdtPaymentConfig(parsed.data, userId)
-        return reply.send(success(config))
+        return reply.send(success(withChainQueryReady(config)))
       } catch (e) {
         request.log.error(e)
         return reply.status(500).send(error(500, '修改配置失败'))
