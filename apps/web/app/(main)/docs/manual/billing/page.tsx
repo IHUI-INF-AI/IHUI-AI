@@ -4,6 +4,7 @@
 
 import type { Metadata } from 'next'
 import { ManualNav, chapters } from '../_manual-nav'
+import { PublicUsdtAddresses } from './PublicUsdtAddresses'
 import {
   Users,
   Building2,
@@ -234,6 +235,7 @@ export default function ManualBillingPage() {
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <strong>智汇值有效期</strong>:兑换后的智汇值长期有效;每日赠送的 100 智汇值(价值 1 元)当天有效,跨日清零。
           </p>
+          <PublicUsdtAddresses />
         </div>
       </section>
 

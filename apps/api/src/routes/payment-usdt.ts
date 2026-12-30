@@ -14,11 +14,13 @@
  * 6. GET    /admin/payment/usdt/config   — 管理员查看配置
  * 7. PATCH  /admin/payment/usdt/config   — 管理员修改配置
  * 8. GET    /payment/usdt/public-config  — 公开:各网络收款方式可用性(G-944 fail-closed,只回布尔)
+ * 9. GET    /payment/usdt/public-addresses — 公开:平台各网络收款地址(仅合法地址,不回显坏值)
  *
  * 复用 payment-usdt-service.ts + system_configs 表(category='usdt_payment')。
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
+import { USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
 import { secretsEqual } from '../plugins/internal-service-token.js'
@@ -348,6 +350,42 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         _request.log.error(e)
         return reply.status(500).send(error(500, '查询配置失败'))
+      }
+    },
+  )
+
+  // ===== 9. GET /payment/usdt/public-addresses — 公开:平台各网络收款地址 =====
+  // 收款地址本身是公开信息(赞助页也已公示);只回合法地址,env 缺失或形态非法一律 null,
+  // 绝不把脏值回显出去(与 public-config 的「坏值不回显」同一取向)。
+  server.get(
+    '/payment/usdt/public-addresses',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (_request, reply) => {
+      try {
+        const config = await getUsdtPaymentConfig()
+        const trcAddress =
+          config.trc20Address && isTronAddress(config.trc20Address) ? config.trc20Address : null
+        const ercAddress =
+          config.erc20Address && isErc20Address(config.erc20Address) ? config.erc20Address : null
+        return reply.send(
+          success({
+            networks: {
+              TRC20: {
+                address: trcAddress,
+                contract: USDT_CONTRACT_ADDRESSES.TRC20,
+                explorer: 'https://tronscan.org/#/address/',
+              },
+              ERC20: {
+                address: ercAddress,
+                contract: USDT_CONTRACT_ADDRESSES.ERC20,
+                explorer: 'https://etherscan.io/address/',
+              },
+            },
+          }),
+        )
+      } catch (e) {
+        _request.log.error(e)
+        return reply.status(500).send(error(500, '查询收款地址失败'))
       }
     },
   )
