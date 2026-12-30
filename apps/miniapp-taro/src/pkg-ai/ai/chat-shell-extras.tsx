@@ -236,7 +236,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
 
   const headerNode = (
     <View className="nav-bar safe-area-bottom" style={{ background: 'transparent' }}>
-      <View variant="bare" className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
+      <View className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
