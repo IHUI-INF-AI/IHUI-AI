@@ -20,7 +20,7 @@ export interface IntelligentAssistantProps {
   isLoggedIn?: boolean
   /** 点击充值按钮回调 */
   onRecharge?: () => void
-  /** 小方形象地址(可选;缺省使用官方招手小方) */
+  /** 小方形象地址(可选;缺省使用品牌招手小方) */
   robotImage?: string
 }
 
