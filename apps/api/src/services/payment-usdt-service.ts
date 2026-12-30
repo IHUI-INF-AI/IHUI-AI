@@ -1592,13 +1592,15 @@ export async function confirmUsdtPayment(
     const newBalance = Number(credited.balanceCents)
 
     // 3. 记录流水(token_flows,opType=0 充值,幂等键 relatedOrderNo + opType)
+    const coin =
+      order.network === 'POLYGON_USDC' || order.network === 'XLAYER_USDC' ? 'USDC' : 'USDT'
     await tx.insert(zhihuiValueTransactions).values({
       userId: updated.userId,
       type: 'earn',
       source: 'recharge',
       amountCents: tokensCredited,
       balanceAfterCents: newBalance,
-      description: `USDT 充值(${order.network}) ${amountPaid} USDT`,
+      description: `${coin} 充值(${order.network}) ${amountPaid} ${coin}`,
       relatedOrderNo: orderId,
       createdAt: now,
     })
