@@ -42,6 +42,7 @@ import { buildErc20UsdtPayUri } from '@/lib/wallet-pay-uri'
 import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
 import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
+import { findResumableUsdtOrder } from '@/lib/usdt-pending-order'
 
 interface FiatSummary {
   account: {
@@ -122,17 +123,19 @@ interface UsdtCreateData {
   network: 'TRC20' | 'ERC20'
   amount: number
   expiresAt: string
-  rate: number
-  amountCents: number
+  rate?: number
+  amountCents?: number
 }
 
 interface UsdtPaymentRecord {
   orderId: string
+  address: string
   network: 'TRC20' | 'ERC20'
   amount: string
   amountPaid: string
   txHash: string | null
   status: 'pending' | 'confirmed' | 'expired'
+  expiresAt: string
   createdAt: string
   confirmedAt: string | null
 }
@@ -197,7 +200,23 @@ export default function FiatAccountView() {
     setPayMethod((prev) => pickAvailableFiatPayMethod(sumRes.data.channels, prev) ?? prev)
     setTxs(txRes.success ? txRes.data.items : [])
     setTxTotal(txRes.success ? txRes.data.total : 0)
-    setUsdtRecords(usdtRes.success ? usdtRes.data.records : [])
+    const records = usdtRes.success ? usdtRes.data.records : []
+    setUsdtRecords(records)
+    // 刷新/重进页面时自动恢复未过期的待支付 USDT 订单，不用重新下单
+    const resumable = findResumableUsdtOrder(records)
+    if (resumable) {
+      setUsdtOrder((prev) =>
+        prev
+          ? prev
+          : {
+              orderId: resumable.orderId,
+              address: resumable.address,
+              network: resumable.network,
+              amount: Number(resumable.amount),
+              expiresAt: resumable.expiresAt,
+            },
+      )
+    }
     const nextOrders = orderRes.success ? orderRes.data : []
     setOrders(nextOrders)
     setRechargeOrderNo(

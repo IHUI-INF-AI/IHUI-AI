@@ -159,6 +159,13 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('ERC20（以太坊）')
   })
 
+  it('刷新/重进页面自动恢复未过期待支付 USDT 订单', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('findResumableUsdtOrder')
+    expect(userPage).toContain('@/lib/usdt-pending-order')
+    expect(userPage).toContain('自动恢复未过期的待支付 USDT 订单')
+  })
+
   it('USDT 充值记录可导出 CSV（含链上交易哈希与区块浏览器链接）', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('buildUsdtOrdersCsv')
