@@ -837,6 +837,24 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[2]!.rows[0]![0]).toBe('新建表内容')
   })
 
+  it('RN 底座链路：工作表改名并按新名写入单元格，重新提取以新名呈现', async () => {
+    const bytes = makeWorkbook()
+    const restructured = await patchXlsxSheetStructure(bytes, {
+      add: ['汇总'],
+      rename: [{ from: '说明', to: '备注' }],
+    })
+    expect(restructured.reason).toBeUndefined()
+    const withCell = await patchXlsxCells(restructured.bytes!, [
+      { sheet: '备注', ref: 'A2', kind: 'string', value: '保留我（改）' },
+      { sheet: '汇总', ref: 'B2', kind: 'number', value: 12 },
+    ])
+    expect(withCell.bytes).toBeTruthy()
+    const round = await extractXlsxEditorSeed(withCell.bytes!)
+    expect(round.sheets.map((sheet) => sheet.name)).toEqual(['成绩', '备注', '汇总'])
+    expect(round.sheets[1]!.rows[1]![0]).toBe('保留我（改）')
+    expect(round.sheets[2]!.rows[1]![1]).toBe('12')
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

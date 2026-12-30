@@ -159,6 +159,8 @@ export function OfficeFilePreviewScreen() {
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
   const [xlsxDeletedSheets, setXlsxDeletedSheets] = useState<string[]>([])
+  const [xlsxRenames, setXlsxRenames] = useState<Map<string, string>>(new Map())
+  const [xlsxRenameDraft, setXlsxRenameDraft] = useState<string | null>(null)
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -187,6 +189,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
     setXlsxDeletedSheets([])
+    setXlsxRenames(new Map())
+    setXlsxRenameDraft(null)
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -457,16 +461,26 @@ export function OfficeFilePreviewScreen() {
 
   const saveXlsx = useCallback(async () => {
     if (!xlsxSeed || !officeBytes) return
-    const hasStructureChange = xlsxAddedSheets.length > 0 || xlsxDeletedSheets.length > 0
+    const hasStructureChange =
+      xlsxAddedSheets.length > 0 || xlsxDeletedSheets.length > 0 || xlsxRenames.size > 0
     if (xlsxEdits.size === 0 && !hasStructureChange) return
     let nextBytes: Uint8Array = officeBytes
     if (hasStructureChange) {
       const patched = await patchXlsxSheetStructure(nextBytes, {
         ...(xlsxAddedSheets.length > 0 ? { add: xlsxAddedSheets } : {}),
         ...(xlsxDeletedSheets.length > 0 ? { delete: xlsxDeletedSheets } : {}),
+        ...(xlsxRenames.size > 0
+          ? {
+              rename: Array.from(xlsxRenames.entries()).map(([to, from]) => ({ from, to })),
+            }
+          : {}),
       })
       if (!patched.bytes) {
-        setSaveError('工作表结构写回失败')
+        setSaveError(
+          patched.reason === 'invalid-sheet-name'
+            ? '工作表名称不合法或重复'
+            : '工作表结构写回失败',
+        )
         return
       }
       nextBytes = patched.bytes
@@ -490,8 +504,9 @@ export function OfficeFilePreviewScreen() {
       setXlsxEdits(new Map())
       setXlsxAddedSheets([])
       setXlsxDeletedSheets([])
+      setXlsxRenames(new Map())
     }
-  }, [xlsxSeed, officeBytes, xlsxEdits, xlsxAddedSheets, xlsxDeletedSheets, saveBytes])
+  }, [xlsxSeed, officeBytes, xlsxEdits, xlsxAddedSheets, xlsxDeletedSheets, xlsxRenames, saveBytes])
 
   const updateXlsxCell = (
     sheetIndex: number,
@@ -542,6 +557,7 @@ export function OfficeFilePreviewScreen() {
     })
     setXlsxSheetIndex(xlsxSeed.sheets.length)
     setXlsxAddedSheets((current) => [...current, name])
+    setXlsxRenameDraft(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -566,10 +582,17 @@ export function OfficeFilePreviewScreen() {
         }
         return next
       })
+      setXlsxRenameDraft(null)
       if (xlsxAddedSheets.includes(name)) {
         setXlsxAddedSheets((current) => current.filter((item) => item !== name))
       } else {
-        setXlsxDeletedSheets((current) => [...current, name])
+        const originName = xlsxRenames.get(name) ?? name
+        setXlsxRenames((current) => {
+          const next = new Map(current)
+          next.delete(name)
+          return next
+        })
+        setXlsxDeletedSheets((current) => [...current, originName])
       }
       setDirty(true)
       setSaveHint('')
@@ -579,6 +602,74 @@ export function OfficeFilePreviewScreen() {
       { text: '取消', style: 'cancel' },
       { text: '删除', style: 'destructive', onPress: confirmDelete },
     ])
+  }
+
+  const renameXlsxSheet = (oldName: string, rawNewName: string): boolean => {
+    if (!xlsxSeed) return false
+    const newName = rawNewName.trim()
+    if (!newName) {
+      setSaveError('工作表名称不能为空')
+      return false
+    }
+    if (/[\\/:*?[\]]/.test(newName)) {
+      setSaveError('工作表名称不能包含 \\ / : * ? [ ]')
+      return false
+    }
+    if (newName.length > 31) {
+      setSaveError('工作表名称不能超过 31 个字符')
+      return false
+    }
+    if (newName === oldName) return true
+    if (
+      xlsxSeed.sheets.some(
+        (item) => item.name !== oldName && item.name.toLowerCase() === newName.toLowerCase(),
+      )
+    ) {
+      setSaveError('已存在同名工作表')
+      return false
+    }
+    if (!xlsxSeed.sheets.some((item) => item.name === oldName)) return false
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item) =>
+        item.name === oldName ? { ...item, name: newName } : item,
+      ),
+    })
+    setXlsxEdits((current) => {
+      const next = new Map<string, XlsxCellEdit>()
+      for (const [key, value] of current) {
+        if (value.sheet === oldName) {
+          const ref = key.slice(oldName.length + 1)
+          next.set(`${newName}!${ref}`, { ...value, sheet: newName })
+        } else {
+          next.set(key, value)
+        }
+      }
+      return next
+    })
+    if (xlsxAddedSheets.includes(oldName)) {
+      setXlsxAddedSheets((current) =>
+        current.map((item) => (item === oldName ? newName : item)),
+      )
+    } else {
+      setXlsxRenames((current) => {
+        const next = new Map(current)
+        let origin = oldName
+        for (const [to, from] of current) {
+          if (to === oldName) {
+            origin = from
+            next.delete(to)
+            break
+          }
+        }
+        next.set(newName, origin)
+        return next
+      })
+    }
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    return true
   }
 
   const savePptx = useCallback(async () => {
@@ -712,6 +803,12 @@ export function OfficeFilePreviewScreen() {
     Array.isArray(multiPickerRecord.cells[multiPickerField.id])
       ? (multiPickerRecord.cells[multiPickerField.id] as string[])
       : []
+
+  const xlsxCanSave =
+    xlsxEdits.size > 0 ||
+    xlsxAddedSheets.length > 0 ||
+    xlsxDeletedSheets.length > 0 ||
+    xlsxRenames.size > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -1552,23 +1649,12 @@ export function OfficeFilePreviewScreen() {
               variant="bare"
               size="auto"
               onPress={() => {
-                if (
-                  dirty &&
-                  !saving &&
-                  (xlsxEdits.size > 0 ||
-                    xlsxAddedSheets.length > 0 ||
-                    xlsxDeletedSheets.length > 0)
-                )
-                  void saveXlsx()
+                if (dirty && !saving && xlsxCanSave) void saveXlsx()
               }}
             >
               <Text
                 className={
-                  dirty &&
-                  !saving &&
-                  (xlsxEdits.size > 0 ||
-                    xlsxAddedSheets.length > 0 ||
-                    xlsxDeletedSheets.length > 0)
+                  dirty && !saving && xlsxCanSave
                     ? 'text-sm font-medium text-primary'
                     : 'text-sm text-muted-foreground'
                 }
@@ -1583,7 +1669,10 @@ export function OfficeFilePreviewScreen() {
                 key={sheet.name}
                 variant="bare"
                 size="auto"
-                onPress={() => setXlsxSheetIndex(index)}
+                onPress={() => {
+                  setXlsxRenameDraft(null)
+                  setXlsxSheetIndex(index)
+                }}
               >
                 <Text
                   className={
@@ -1599,6 +1688,18 @@ export function OfficeFilePreviewScreen() {
             <Button variant="bare" size="auto" onPress={addXlsxSheet}>
               <Text className="text-sm text-primary">＋ 新建工作表</Text>
             </Button>
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  setSaveError('')
+                  setXlsxRenameDraft(xlsxSeed.sheets[xlsxSheetIndex]!.name)
+                }}
+              >
+                <Text className="text-sm text-primary">重命名</Text>
+              </Button>
+            ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSeed.sheets[xlsxSheetIndex] ? (
               <Button
                 variant="bare"
@@ -1609,6 +1710,39 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
           </View>
+          {xlsxRenameDraft !== null && xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="flex-row items-center gap-1">
+              <Input
+                plain
+                className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                value={xlsxRenameDraft}
+                placeholder="输入新的工作表名称"
+                onChangeText={setXlsxRenameDraft}
+              />
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  const currentName = xlsxSeed.sheets[xlsxSheetIndex]!.name
+                  if (renameXlsxSheet(currentName, xlsxRenameDraft)) {
+                    setXlsxRenameDraft(null)
+                  }
+                }}
+              >
+                <Text className="text-sm text-primary">确定</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  setXlsxRenameDraft(null)
+                  setSaveError('')
+                }}
+              >
+                <Text className="text-sm text-muted-foreground">取消</Text>
+              </Button>
+            </View>
+          ) : null}
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           xlsxSeed.sheets[xlsxSheetIndex]!.rows.length > 0 ? (
             <ScrollView horizontal>
