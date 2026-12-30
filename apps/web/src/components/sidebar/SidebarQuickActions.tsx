@@ -4,7 +4,8 @@
 
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
+import { useNavigateWithProgress } from '@/stores/navigation'
 import { useTranslations } from 'next-intl'
 import { Package, Clock, PackageOpen, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -61,7 +62,8 @@ export function SidebarQuickActions({
   // 2026-10-30 G3 产物中心:入口文案放 artifacts.* 命名空间(与页面词同源,不动 nav)
   const tart = useTranslations('artifacts')
   const pathname = usePathname()
-  const router = useRouter()
+  // 2026-12-30:与侧栏其余导航入口统一走带进度反馈的导航,不再裸 router.push 静默等待
+  const navigate = useNavigateWithProgress()
   const aiPanelOpen = useAiPanelStore((s) => s.open)
   // 2026-11-28 用户定档:总管不再单独做页,作为 AI 面板的一种内容形态;
   // 侧边栏入口放在「新建任务」上方,点击 = 打开面板 + 切到总管。
@@ -100,7 +102,7 @@ export function SidebarQuickActions({
               type="button"
               onClick={() => {
                 openMaster()
-                router.push('/master')
+                navigate('/master')
                 onCloseMobile()
               }}
               aria-label={tchat('masterTitle')}
@@ -125,7 +127,7 @@ export function SidebarQuickActions({
             type="button"
             onClick={() => {
               openMaster()
-              router.push('/master')
+              navigate('/master')
               onCloseMobile()
             }}
             aria-pressed={masterActive}
