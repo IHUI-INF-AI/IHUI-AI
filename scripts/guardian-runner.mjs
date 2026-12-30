@@ -7738,6 +7738,44 @@ const checks = [
       '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
     ].join('\n'),
   },
+  // 364 中文截断文字顶部裁切守门(2026-12-31 李总定规,blocking):
+  //   leading-none 把行高压到 1,中文字形自然行盒比它高;同元素或祖先一旦叠加 truncate /
+  //   overflow-hidden / line-clamp / text-ellipsis,就会真实裁掉中文字形顶部(120px 侧栏实拍事故)。
+  //   判据单一真相源 = scripts/lib/text-glyph-clip-scan.mjs(回归测试直接 import 同一模块),
+  //   缺省判 HEAD blob(--staged ⇒ 索引 blob;--worktree 供 web-prebuild 构建面与人工复核)。
+  //   四通道硬拦:pre-commit --staged / guardian 全量 / push 门 364p / Web 构建 web-prebuild;
+  //   无跳过变量,不允许 --no-verify 或环境变量绕过。
+  {
+    id: '364',
+    label: '🔤 中文截断文字顶部裁切守门(截断链路叠加 leading-none 即红)',
+    script: 'check-text-glyph-clip.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/src/',
+      'apps/web/app/',
+      'apps/extension/entrypoints/',
+      'apps/miniapp-taro/src/',
+      'packages/ui-react/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'packages/app/src/',
+      'packages/design-tokens/src/',
+      'scripts/check-text-glyph-clip.mjs',
+      'scripts/lib/text-glyph-clip-scan.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = 某处截断文字(truncate / overflow-hidden / overflow-clip / line-clamp / text-ellipsis)',
+      '     自身或祖先又带了 leading-none;中文字形顶部会被溢出隐藏裁平。',
+      '     改法:删掉那条链路上的 leading-none,让 text-* 自带行高生效;',
+      '     只有固定高度且不含截断文字的徽章/图标/数字才允许 leading-none。',
+      '     判据与豁免边界见 docs/UI_GUIDELINES.md §4.7。',
+      '     单独复验:node scripts/check-text-glyph-clip.mjs --worktree',
+      '     本门无跳过变量:修完再提交,不要试图绕过。',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
@@ -9573,6 +9611,37 @@ const pushGateChecks = [
       "           UI 层用 semanticIconComponent('skill'|'aiMagic')/semanticIconName 取。",
       '     单独复验:node scripts/check-semantic-icons.mjs',
       '     紧急跳过(不推荐):HUSKY_SKIP_SEMANTIC_ICONS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
+  // --- 364p (2026-12-31 新增,中文截断文字顶部裁切守门,push 门,blocking) ---
+  // 与主门 364 共用同一脚本与同一判据(text-glyph-clip-scan.mjs),无跳过变量;
+  // pre-push 以 HEAD 面复核整仓,防 --no-verify 提交把 leading-none 截顶缺陷带进远端。
+  {
+    id: '364p',
+    label: '🔤 中文截断文字顶部裁切守门(push 复核)',
+    script: 'check-text-glyph-clip.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/src/',
+      'apps/web/app/',
+      'apps/extension/entrypoints/',
+      'apps/miniapp-taro/src/',
+      'packages/ui-react/src/',
+      'packages/ui-native/src/',
+      'packages/shared/src/',
+      'packages/app/src/',
+      'packages/design-tokens/src/',
+      'scripts/check-text-glyph-clip.mjs',
+      'scripts/lib/text-glyph-clip-scan.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = HEAD 面存在「截断链路叠加 leading-none」,中文字形顶部会被裁平。',
+      '     修法见 docs/UI_GUIDELINES.md §4.7:删掉截断链路上的 leading-none。',
+      '     单独复验:node scripts/check-text-glyph-clip.mjs',
+      '     本门无跳过变量。',
       '',
     ].join('\n'),
   },

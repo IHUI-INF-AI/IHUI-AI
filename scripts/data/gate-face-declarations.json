@@ -1189,6 +1189,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-text-glyph-clip.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,默认 HEAD 面,仅 --worktree 读工作区(web-prebuild 与人工复核);判据单一来源 scripts/lib/text-glyph-clip-scan.mjs,2026-12-31 建门时登记"
+    },
     "scripts/check-theme-prop-wiring.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

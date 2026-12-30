@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// 中文截断文字顶部裁切守门(2026-12-31,门 360):与回归测试共用 scripts/lib/text-glyph-clip-scan.mjs 判据。
+// 中文截断文字顶部裁切守门(2026-12-31,门 364 / push 364p):与回归测试共用 scripts/lib/text-glyph-clip-scan.mjs 判据。
 //
 // 为什么要有这道门:leading-none 把 line-height 压到 1,中文字形的自然行盒比它高;一旦同元素或
 // 祖先同时有 truncate / overflow-hidden / line-clamp,隐藏溢出就会真实裁掉文字顶部。只修一个
-// 组件必然回潮,所以把「leading-none 不得参与任何截断文字链路」做成提交链与 Web 构建双重硬门。
+// 组件必然回潮,所以把「leading-none 不得参与任何截断文字链路」做成提交链、guardian 全量、push 门与 Web 构建硬门。
 //
 // 用法:
-//   node scripts/check-text-glyph-clip.mjs              # 判 HEAD 面(默认,guardian/手工全量)
+//   node scripts/check-text-glyph-clip.mjs              # 判 HEAD 面(默认,guardian 全量 / push 364p / 手工)
 //   node scripts/check-text-glyph-clip.mjs --staged     # 判索引面(pre-commit)
-//   node scripts/check-text-glyph-clip.mjs --worktree   # 判工作区(仅人工)
+//   node scripts/check-text-glyph-clip.mjs --worktree   # 判工作区(web-prebuild 构建硬门 / 人工复核)
 //   node scripts/check-text-glyph-clip.mjs --self-test  # 固定正反样本
 // 退出码:0 通过 / 1 发现违规 / 2 未判定或脚本异常
 import path from 'node:path'
