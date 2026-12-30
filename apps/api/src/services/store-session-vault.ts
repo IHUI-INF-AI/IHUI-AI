@@ -1552,11 +1552,16 @@ export async function probeStoreSessionNow(
   }
   const now = new Date()
   const nowSec = deps.nowSec ?? Math.floor(now.getTime() / 1000)
-  const result = await probeStoreSnapshot(platform, snapshot, { ...deps, nowSec })
-  await persistProbeResult(row, snapshot, result, now)
+  const renewed = await renewStoreSnapshotTokens(platform, snapshot, { ...deps, nowSec })
+  const effective = renewed.changed
+    ? { ...snapshot, cookies: renewed.cookies, renewedAt: nowSec }
+    : snapshot
+  const result = await probeStoreSnapshot(platform, effective, { ...deps, nowSec })
+  const persistResult = renewed.changed ? { ...result, cookiesChanged: true } : result
+  await persistProbeResult(row, snapshot, persistResult, now)
   const updatedSnapshot: StoreSessionSnapshot = result.cookiesChanged
     ? { ...snapshot, cookies: result.cookies, renewedAt: nowSec }
-    : snapshot
+    : effective
   const nextRow: typeof row = {
     ...row,
     healthStatus:
