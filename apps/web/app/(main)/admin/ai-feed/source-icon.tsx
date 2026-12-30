@@ -98,7 +98,7 @@ export function AiFeedSourceIcon({ sourceCode, icon, name, color }: AiFeedSource
 
   if (src && !failed) {
     return (
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-black/10">
+      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5">
         {/* 站内静态官方图标，按原始比例 object-contain 展示 */}
         <img
           src={src}
