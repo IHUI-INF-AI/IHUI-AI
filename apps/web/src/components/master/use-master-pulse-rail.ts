@@ -42,7 +42,7 @@ export interface MasterPulseRailProps {
    */
   onOpen?: (
     view: 'tasks' | 'approvals' | 'artifacts',
-    opts?: { statusGroup?: 'running' | 'failed'; runId?: string },
+    opts?: { statusGroup?: 'active' | 'running' | 'failed'; runId?: string },
   ) => void
   /** 打开全员体检（2026-12-14）：只读账本，独立一档，不混进注册台那几个视图。 */
   onOpenHealth?: () => void

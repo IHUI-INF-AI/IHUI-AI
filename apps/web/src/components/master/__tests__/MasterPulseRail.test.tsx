@@ -202,7 +202,7 @@ describe('MasterPulseRail', () => {
     fireEvent.click(screen.getByRole('button', { name: '失败 3 条，查看任务' }))
     expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'failed' })
     fireEvent.click(screen.getByRole('button', { name: '在跑 1 条，查看任务' }))
-    expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'running' })
+    expect(onOpen).toHaveBeenCalledWith('tasks', { statusGroup: 'active' })
   })
 
   it('未同步时点一下立刻重试，不必干等 30 秒', () => {

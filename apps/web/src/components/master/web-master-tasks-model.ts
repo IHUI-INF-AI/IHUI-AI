@@ -13,13 +13,15 @@ import {
   type MasterStatusTone,
 } from '@ihui/shared'
 
-export type WebMasterTaskStatusGroup = 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
+export type WebMasterTaskStatusGroup =
+  'active' | 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
 
 export const RUNNING = new Set(['queued', 'running', 'paused'])
 export const BLOCKED = 'blocked'
 export const ENDED_OTHER = new Set(['canceled', 'timeout'])
 
 export const GROUP_MATCH: Record<WebMasterTaskStatusGroup, (status: string) => boolean> = {
+  active: (status) => isMasterRunActive(status),
   running: (status) => RUNNING.has(status),
   blocked: (status) => status === BLOCKED,
   failed: (status) => status === 'failed',

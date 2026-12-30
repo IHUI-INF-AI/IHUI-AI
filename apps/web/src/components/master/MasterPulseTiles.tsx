@@ -42,7 +42,7 @@ export function MasterPulseTiles({
       bg: 'bg-master-green-soft',
       onClick: guest
         ? () => openLoginDialogOnce('/master')
-        : () => onOpen?.('tasks', { statusGroup: 'running' }),
+        : () => onOpen?.('tasks', { statusGroup: 'active' }),
     },
     {
       key: 'pending',

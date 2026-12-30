@@ -41,6 +41,7 @@ export type MasterTaskStatusGroup = WebMasterTaskStatusGroup
 
 /** 右栏数字卡点进来时顶部那行提示用的人话。 */
 const STATUS_GROUP_KEYS: Record<MasterTaskStatusGroup, string> = {
+  active: 'statusRunning',
   running: 'statusRunning',
   blocked: 'statusBlocked',
   failed: 'statusFailed',

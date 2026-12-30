@@ -254,7 +254,7 @@ export function MasterPulseActiveRuns({
       {activeRuns.length > 4 ? (
         <TapTarget
           type="button"
-          onClick={() => onOpen?.('tasks', { statusGroup: 'running' })}
+          onClick={() => onOpen?.('tasks', { statusGroup: 'active' })}
           className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle transition hover:text-master-ink"
         >
           {t('moreActive', { count: activeRuns.length - 4 })}

@@ -73,6 +73,22 @@ describe('web-master-tasks-model 纯函数', () => {
         trimmedQuery: '周报',
       }).map((r) => r.id),
     ).toEqual(['a-2'])
+    const allStatuses = [
+      run('b-1', 'queued'),
+      run('b-2', 'running'),
+      run('b-3', 'paused'),
+      run('b-4', 'blocked'),
+      run('b-5', 'failed'),
+      run('b-6', 'succeeded'),
+    ]
+    expect(
+      filterTaskRuns({
+        sorted: allStatuses,
+        hierarchyIds: new Set(),
+        statusGroup: 'active',
+        trimmedQuery: '',
+      }).map((r) => r.id),
+    ).toEqual(['b-1', 'b-2', 'b-3', 'b-4'])
   })
 
   it('分组：固定为受阻 / 在跑 / 失败 / 成功 / 其他结束五组', () => {
