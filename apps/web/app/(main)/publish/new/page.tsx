@@ -280,10 +280,10 @@ function NewPublishPage() {
           {tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1 rounded-md px-3 py-2">
               {tags.map((tag) => (
-                <Button
+                <Button size="auto"
                   key={tag}
                   variant="ghost"
-                  className="h-auto bg-muted px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="bg-muted px-2 py-0.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                 >
                   #{tag} ×

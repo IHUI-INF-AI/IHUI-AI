@@ -96,14 +96,12 @@ export default function FigmaImportPage() {
       <section className="space-y-3 rounded-lg bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {TARGETS.map((k) => (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={k}
               type="button"
               onClick={() => setTarget(k)}
-              className={cn(
-                'h-auto',
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
+              className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
                 target === k
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-accent',

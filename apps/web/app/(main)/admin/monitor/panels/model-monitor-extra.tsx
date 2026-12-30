@@ -1901,13 +1901,13 @@ export function ConnectivityAnalysisPanel({
             role="group"
             aria-label={t('scopeSwitchAria')}
           >
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => setDataScope('all')}
               aria-pressed={dataScope === 'all'}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
+                'rounded-md px-1.5 py-0.5 transition-colors',
                 dataScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1915,13 +1915,13 @@ export function ConnectivityAnalysisPanel({
             >
               {t('scopeAllCalls')}
             </Button>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => setDataScope('external')}
               aria-pressed={dataScope === 'external'}
               className={cn(
-                'h-auto rounded-md px-1.5 py-0.5 transition-colors',
+                'rounded-md px-1.5 py-0.5 transition-colors',
                 dataScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

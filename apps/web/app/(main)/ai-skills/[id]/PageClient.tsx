@@ -237,7 +237,7 @@ export default function AiSkillDetailPage() {
           </a>
         )}
         {/* 导出按钮 */}
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={async () => {
@@ -261,7 +261,7 @@ export default function AiSkillDetailPage() {
               toast.error(t('exportError'))
             }
           }}
-          className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+          className="inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" />
           {t('exportBtn')}

@@ -125,7 +125,7 @@ export function RepoWikiPanel() {
           const Icon = CATEGORY_ICON[cat]
           const count = cards.filter((c) => c.category === cat).length
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={cat}
               type="button"
@@ -133,9 +133,7 @@ export function RepoWikiPanel() {
               aria-selected={active === cat}
               data-testid={`wiki-tab-${cat}`}
               onClick={() => setActive(cat)}
-              className={cn(
-                'h-auto',
-                'flex items-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
+              className={cn('flex items-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
                 active === cat
                   ? 'bg-accent font-medium text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
@@ -212,15 +210,13 @@ export function RepoWikiPanel() {
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
         </Button>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           data-testid="wiki-auto-toggle"
           onClick={toggleAutoCapture}
           aria-pressed={autoCapture}
-          className={cn(
-            'h-auto',
-            'flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label transition-colors hover:bg-accent',
+          className={cn('flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label transition-colors hover:bg-accent',
             autoCapture && 'bg-accent font-medium text-accent-foreground',
           )}
         >

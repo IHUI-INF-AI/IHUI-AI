@@ -520,13 +520,13 @@ export function Leaderboard({ entries }: Props) {
             className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5"
           >
             {(['table', 'frontier'] as const).map((mode) => (
-              <Button
+              <Button size="auto"
                 key={mode}
                 variant="bare"
                 type="button"
                 aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
-                className={`h-auto rounded-md px-2.5 py-1 text-size-caption font-medium transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-size-caption font-medium transition-colors ${
                   viewMode === mode
                     ? 'bg-cta text-cta-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -543,7 +543,7 @@ export function Leaderboard({ entries }: Props) {
       {/* 分类 Tab */}
       <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-3 py-2">
         {CATEGORY_TABS.map((tab) => (
-          <Button
+          <Button size="auto"
             variant="bare"
             key={tab.key}
             type="button"
@@ -551,7 +551,7 @@ export function Leaderboard({ entries }: Props) {
               setActiveVendor(null)
               setActiveCategory(tab.key)
             }}
-            className={`h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
               activeCategory === tab.key
                 ? 'bg-cta text-cta-foreground'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -758,7 +758,7 @@ export function Leaderboard({ entries }: Props) {
                   {searchQuery || activeVendor || activeSlice !== 'all' ? (
                     <div className="space-y-2">
                       <p>{t('leaderboard.noMatch')}</p>
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         onClick={() => {
@@ -766,7 +766,7 @@ export function Leaderboard({ entries }: Props) {
                           setActiveVendor(null)
                           setActiveSlice('all')
                         }}
-                        className="h-auto inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                       >
                         {t('leaderboard.clearFilter')}
                       </Button>

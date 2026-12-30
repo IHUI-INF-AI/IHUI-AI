@@ -70,12 +70,12 @@ export function AppListPage({ titleKey, items }: AppListPageProps) {
         {items.map((item) => {
           const isExternal = !item.to && !!item.externalUrl
           return (
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               key={item.titleKey}
               type="button"
               onClick={() => handleClick(item)}
               disabled={item.comingSoon}
-              className={`h-auto gap-0 group flex flex-col items-start gap-1 p-3 text-left rounded-md border border-line-container bg-card transition-colors ${
+              className={`gap-0 group flex flex-col items-start gap-1 p-3 text-left rounded-md border border-line-container bg-card transition-colors ${
                 item.comingSoon
                   ? 'opacity-50 cursor-not-allowed'
                   : 'cursor-pointer hover:border-line-container hover:bg-muted/50'

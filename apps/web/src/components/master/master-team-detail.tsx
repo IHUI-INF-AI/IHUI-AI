@@ -26,11 +26,11 @@ export function MasterTeamDetail({
   return (
     <div className={`flex h-full min-h-0 flex-col overflow-auto ${className}`}>
       <div className="flex shrink-0 items-center gap-2 px-4 py-3 sm:px-6">
-        <Button
+        <Button size="auto"
           type="button"
           variant="bare"
           onClick={backToList}
-          className="h-auto gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
+          className="gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {t('teamsBackToList')}

@@ -347,12 +347,12 @@ export function InlineDiffCard({
           {/* D88:文件级(=全部 hunk)暂存 / 还原入口 */}
           {!isTerminal && hunks.length > 0 && (
             <>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="h-auto shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}
@@ -381,14 +381,12 @@ export function InlineDiffCard({
             className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
             data-testid="inline-diff-mode"
           >
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
-              className={cn(
-                'h-auto',
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+              className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'unified'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -398,14 +396,12 @@ export function InlineDiffCard({
               <Rows2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.unified')}</span>
             </Button>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
-              className={cn(
-                'h-auto',
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+              className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
                 mode === 'split'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -555,13 +551,13 @@ export function InlineDiffCard({
         )}
         {/* P3 #30:文件级评论入口(整体性意见,不绑定具体行)。已终止态下仍可评论(返工需求常在拒绝后提出) */}
         {!isApplying && (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() =>
               setCommentTarget((prev) => (prev && prev.line === undefined ? null : {}))
             }
-            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
             data-testid="diff-comment-file-action"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />

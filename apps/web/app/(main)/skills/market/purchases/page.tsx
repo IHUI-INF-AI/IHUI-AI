@@ -205,11 +205,11 @@ export default function MySkillPurchasesPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {item.canRequestRefund ? (
-                        <Button
+                        <Button size="auto"
                           variant="bare"
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="h-auto inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="inline-flex items-center gap-1 rounded-md border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected'

@@ -112,10 +112,10 @@ export default function DistributionPage() {
               <div>{t('page.distribution.guidance2')}</div>
               <div>{t('page.distribution.guidance3')}</div>
             </div>
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               type="button"
               onClick={() => openInWeb('/distribution')}
-              className="h-auto gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+              className="gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
             >
               {t('page.distribution.open')} ↗
             </Button>
@@ -132,10 +132,10 @@ export default function DistributionPage() {
               <div>{t('page.distribution.guidance2')}</div>
               <div>{t('page.distribution.guidance3')}</div>
             </div>
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               type="button"
               onClick={() => openInWeb('/distribution')}
-              className="h-auto gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+              className="gap-0 mt-2 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
             >
               {t('page.distribution.open')} ↗
             </Button>

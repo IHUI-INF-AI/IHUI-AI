@@ -176,11 +176,11 @@ export function MasterReportInbox({
           {guest ? (
             <div className="px-3 py-5 text-center">
               <p className="text-label leading-5 text-master-ink-muted">{t('guestHint')}</p>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => openLoginDialogOnce('/master')}
-                className="mt-2 inline-flex h-auto items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink transition-colors hover:bg-master-soft"
+                className="mt-2 inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink transition-colors hover:bg-master-soft"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden />
                 {t('guestLogin')}
@@ -191,11 +191,11 @@ export function MasterReportInbox({
           ) : v.reportsQuery.isError ? (
             <div className="px-3 py-5 text-center">
               <p className="text-label text-master-ink-muted">{t('loadFailed')}</p>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
-                className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="mt-1.5 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 {t('reload')}
               </Button>

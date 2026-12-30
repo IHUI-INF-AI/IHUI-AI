@@ -582,7 +582,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'button') return null
   const variant = block.variant ?? 'primary'
   return (
-    <Button
+    <Button size="auto"
       variant="bare"
       type="button"
       disabled={pending}
@@ -591,9 +591,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
         setPending(true)
         void runAction(block.action).finally(() => setPending(false))
       }}
-      className={cn(
-        'h-auto',
-        'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+      className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
         pending && 'opacity-60',
         variant === 'primary'
           ? 'bg-cta text-cta-foreground hover:bg-cta/90'

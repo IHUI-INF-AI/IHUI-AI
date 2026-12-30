@@ -120,14 +120,12 @@ export function ConversationOrgDialog({
             {folders.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {folders.map((f) => (
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     key={f}
                     type="button"
                     onClick={() => setFolderInput(f)}
-                    className={cn(
-                      'h-auto',
-                      'inline-flex max-w-full items-center rounded-md border border-line-container px-1.5 py-0.5 text-size-caption transition-colors',
+                    className={cn('inline-flex max-w-full items-center rounded-md border border-line-container px-1.5 py-0.5 text-size-caption transition-colors',
                       'hover:bg-muted',
                     )}
                   >

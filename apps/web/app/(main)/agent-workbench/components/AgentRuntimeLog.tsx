@@ -245,7 +245,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   </span>
                 </Tooltip>
               )}
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => {
@@ -253,7 +253,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   setConnectionError(null)
                   setRetryKey((k) => k + 1)
                 }}
-                className="h-auto ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
+                className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
               </Button>

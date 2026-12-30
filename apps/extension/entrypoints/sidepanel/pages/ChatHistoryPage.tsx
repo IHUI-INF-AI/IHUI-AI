@@ -75,10 +75,10 @@ export default function ChatHistoryPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </Button>
@@ -92,10 +92,10 @@ export default function ChatHistoryPage() {
         <h3 className="m-0 text-sm font-semibold">{t('chat.history')}</h3>
         <div className="flex items-center gap-1.5">
           {/* D28 会话导入入口:与「历史对话」同页,导入完成后回到本页即为刷新后的列表 */}
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="h-auto gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
           >
             {t('conversationImport.entry')}
           </Button>
@@ -118,23 +118,23 @@ export default function ChatHistoryPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="font-medium text-sm flex-1 min-w-0 truncate">{c.title || '—'}</div>
                 <div className="shrink-0 flex items-center gap-1">
-                  <Button variant="bare"
+                  <Button size="auto" variant="bare"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       openItemInWeb(`/chat?conversationId=${encodeURIComponent(c.id)}`)
                     }}
-                    className="h-auto gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('apps.openInWeb')}
                   </Button>
-                  <Button variant="bare"
+                  <Button size="auto" variant="bare"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       void onDelete(c.id)
                     }}
-                    className="h-auto gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('common.delete')}
                   </Button>

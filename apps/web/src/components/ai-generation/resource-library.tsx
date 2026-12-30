@@ -221,21 +221,21 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
               {t('page', { current: currentPage, total: totalPages })}
             </p>
             <div className="flex gap-2">
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage <= 1}
-                className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                className="rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
               >
                 {t('prev')}
               </Button>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages}
-                className="h-auto rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                className="rounded-md border border-line-container px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
               >
                 {t('next')}
               </Button>

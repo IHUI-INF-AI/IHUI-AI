@@ -117,14 +117,14 @@ export function MasterConsoleNav<K extends string>({
                   className="mx-1 h-4 shrink-0"
                 />
               ) : null}
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 data-master-console-tab={item.key}
                 onClick={() => onSelect(item.key)}
                 onKeyDown={onTabKeyDown}
                 aria-current={active ? 'page' : undefined}
-                className={`h-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
                   active
                     ? 'bg-master-ink font-medium text-master-ink-foreground'
                     : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'

@@ -59,10 +59,10 @@ export function WorkspacePicker() {
         data-testid="ext-workspace-picker"
       >
         <span className="min-w-0 flex-1 truncate text-foreground">{workspace.name}</span>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           aria-label={t('agent.clear')}
-          className="h-auto gap-0 shrink-0 cursor-pointer rounded-md border border-line-container bg-transparent p-1 text-muted-foreground hover:bg-muted/60"
+          className="gap-0 shrink-0 cursor-pointer rounded-md border border-line-container bg-transparent p-1 text-muted-foreground hover:bg-muted/60"
           data-testid="ext-workspace-clear"
           onClick={() => clearActiveWorkspace()}
         >
@@ -74,9 +74,9 @@ export function WorkspacePicker() {
 
   return (
     <div className="flex flex-col" data-testid="ext-workspace-picker">
-      <Button variant="bare"
+      <Button size="auto" variant="bare"
         type="button"
-        className="h-auto gap-0 w-fit cursor-pointer rounded-md border border-line-container bg-transparent px-2 py-1 text-xs text-muted-foreground hover:bg-muted/60"
+        className="gap-0 w-fit cursor-pointer rounded-md border border-line-container bg-transparent px-2 py-1 text-xs text-muted-foreground hover:bg-muted/60"
         data-testid="ext-workspace-pick"
         onClick={() => {
           void handlePick()

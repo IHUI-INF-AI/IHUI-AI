@@ -376,8 +376,12 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       conflict.push(
         `w-auto 与 ${fixedW.join('/')} 并存(抵消类按书写顺序吃掉固定宽度;固定宽度改走 size 档位)`,
       )
-    if (size !== null && size !== 'auto' && hasHAuto)
-      conflict.push(`size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`)
+    if (size !== 'auto' && hasHAuto)
+      conflict.push(
+        size !== null
+          ? `size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`
+          : '未声明 size 却用 h-auto 覆盖默认高度档(内容自适应必须显式 size="auto")',
+      )
     if (iconSize && looseClasses.includes('justify-start'))
       conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
     const inlineStyle =
@@ -748,6 +752,14 @@ async function runSelfTest() {
       new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
     )
     ck('显式 auto 档允许内联自定义几何', inlineOk.length === 0)
+    const bareHAutoRed = collectViolationsInSource(
+      '<Button variant="bare" className="h-auto px-2 py-1">按钮</Button>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '未声明 size 的 bare 按钮用 h-auto 覆盖默认高度必红',
+      bareHAutoRed.length === 1 && bareHAutoRed[0].bad.some((b) => b.includes('h-auto')),
+    )
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──
     ck(

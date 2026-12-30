@@ -192,16 +192,14 @@ export function MasterCockpitHeader({
           const label = t(item.labelKey)
           const active = pane === item.key
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={item.key}
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
               aria-label={label}
-              className={cn(
-                'h-auto',
-                'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-size-label transition',
+              className={cn('inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-size-label transition',
                 active
                   ? 'bg-master-surface font-medium text-master-ink shadow-elevation-sm'
                   : 'text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink',

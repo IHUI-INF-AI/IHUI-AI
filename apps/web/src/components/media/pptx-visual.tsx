@@ -1337,13 +1337,13 @@ export function PptxPreview({
       ) : null}
       <div className="flex items-center justify-end gap-1 bg-background px-3 py-1.5">
         {documentId && deck.slides.length > 1 ? (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label={tv('aiReviewFullBtn')}
-            className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -1353,13 +1353,13 @@ export function PptxPreview({
             {tv('aiReviewFullBtn')}
           </Button>
         ) : null}
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => openSlideshowAt(0)}
           disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
-          className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Play className="h-3.5 w-3.5" />
           {t('pptxSlideshow')}

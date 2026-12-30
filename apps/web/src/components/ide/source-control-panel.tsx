@@ -241,11 +241,11 @@ export function SourceControlPanel() {
     <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <div ref={branchRef} className="relative">
-          <Button
+          <Button size="auto"
             variant="bare"
             onClick={() => setBranchOpen(!branchOpen)}
             disabled={switchingBranch}
-            className="h-auto flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
+            className="flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
           >
             <GitBranch
               className={cn('h-3.5 w-3.5 text-muted-foreground', switchingBranch && 'animate-spin')}
@@ -345,13 +345,13 @@ export function SourceControlPanel() {
           rows={2}
           className="w-full resize-none rounded-md border border-line-container bg-background px-2 py-1 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={handleCommit}
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="h-auto mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {committing ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

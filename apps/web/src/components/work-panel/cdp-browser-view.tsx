@@ -847,24 +847,24 @@ export function CdpBrowserView({
         </div>
       )}
       {/* 开发者工具(F12):浮动按钮 + 控制台日志 + JS 执行(2026-08-17) */}
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="h-auto absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 inline-flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
         {t('devTools')}
       </Button>
       {/* D42 点选元素开关:开启后注入采集脚本,点中元素 → 样式面板 */}
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         onClick={() => setPickMode((o) => !o)}
         aria-pressed={pickMode}
         data-testid="pick-element-toggle"
-        className={`h-auto absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
+        className={`absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
           pickMode
             ? 'border-line-selected bg-cta text-cta-foreground'
             : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'

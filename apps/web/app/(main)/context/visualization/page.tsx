@@ -50,11 +50,11 @@ export default function ContextVisualizationPage() {
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('vizTitle')}</h1>
           <p className="mt-0.5 text-body text-muted-foreground">{t('vizSubtitle')}</p>
         </div>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => void vizQ.refetch()}
-          className="h-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}

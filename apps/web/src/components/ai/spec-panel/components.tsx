@@ -114,14 +114,12 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
       {/* 对比当前 */}
       <Tooltip content={t('regenCompare')}>
         <span className="inline-flex">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={p.handleDiff}
             disabled={p.diffLoading}
-            className={cn(
-              'h-auto',
-              'flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
+            className={cn('flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
               p.diffLoading && 'cursor-not-allowed opacity-60',
             )}
           >

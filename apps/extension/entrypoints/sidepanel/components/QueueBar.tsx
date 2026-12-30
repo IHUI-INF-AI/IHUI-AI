@@ -117,9 +117,9 @@ export default function QueueBar({
       data-testid="ext-queue-bar"
       aria-label={t(`${OPS_NS}.ariaLabel`)}
     >
-      <Button variant="bare"
+      <Button size="auto" variant="bare"
         type="button"
-        className="h-auto gap-0 flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+        className="gap-0 flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
         aria-expanded={expanded}
         aria-label={t(`${OPS_NS}.${expanded ? 'collapseQueue' : 'expandQueue'}`)}
         data-testid="ext-queue-toggle"

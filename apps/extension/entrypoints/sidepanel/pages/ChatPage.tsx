@@ -1377,13 +1377,13 @@ export default function ChatPage() {
           style={{ display: isAdmin ? undefined : 'none' }}
           className={`inline-flex shrink-0 items-center rounded-md bg-muted p-0.5 ${isAdmin ? '' : 'hidden'}`}
         >
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             role="radio"
             aria-checked={poolScope === 'personal'}
             disabled={!hasPersonalModels}
             onClick={() => handlePoolScopeChange('personal')}
-            className={`h-auto gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'personal'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'
@@ -1391,12 +1391,12 @@ export default function ChatPage() {
           >
             {t('chat.poolScopePersonal')}
           </Button>
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             role="radio"
             aria-checked={poolScope === 'ops'}
             onClick={() => handlePoolScopeChange('ops')}
-            className={`h-auto gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
               poolScope === 'ops'
                 ? 'bg-card text-foreground font-medium'
                 : 'bg-transparent text-muted-foreground hover:text-foreground'
@@ -1483,10 +1483,10 @@ export default function ChatPage() {
           {error}
           {/* G-152(WorkBuddy 一手对齐):错误必须带**动作**,只说"请稍后重试"等于让用户自己重打 */}
           {retryText ? (
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               type="button"
               data-testid="retry-last-turn"
-              className="h-auto gap-0 ml-2 rounded-md px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
+              className="gap-0 ml-2 rounded-md px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
               onClick={() => {
                 setError('')
                 void onSend(retryText)

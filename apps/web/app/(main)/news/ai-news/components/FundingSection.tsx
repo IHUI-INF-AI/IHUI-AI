@@ -115,12 +115,12 @@ export function FundingSection({ items }: Props) {
             {t('funding.sortLabel')}:
           </span>
           {(['date', 'amount'] as const).map((field) => (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={field}
               type="button"
               onClick={() => toggleSort(field)}
-              className={`h-auto inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
+              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
                 sortField === field
                   ? 'bg-foreground text-background'
                   : 'bg-muted text-muted-foreground hover:bg-accent'

@@ -70,11 +70,11 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
               {t('tunnelHandshaking')}
             </p>
           ) : null}
-          <Button
+          <Button size="auto"
             type="button"
             variant="link"
             onClick={onManual}
-            className="h-auto px-0 py-0 font-[weight:inherit] text-label text-muted-foreground underline-offset-2"
+            className="px-0 py-0 font-[weight:inherit] text-label text-muted-foreground underline-offset-2"
           >
             {t('fillManually')}
           </Button>

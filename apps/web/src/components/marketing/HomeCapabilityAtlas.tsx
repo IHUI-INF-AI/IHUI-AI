@@ -136,23 +136,23 @@ export function HomeCapabilityAtlas() {
           role="group"
           aria-label={t('title')}
         >
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             aria-pressed={activeDomain === ALL}
             onClick={() => pickDomain(ALL)}
-            className={`h-auto px-0 py-0 gap-0 justify-start ${CHIP_BASE} ${activeDomain === ALL ? CHIP_ON : CHIP_OFF}`}
+            className={`px-0 py-0 gap-0 justify-start ${CHIP_BASE} ${activeDomain === ALL ? CHIP_ON : CHIP_OFF}`}
           >
             {t('all')} · {CAPABILITY_TOTAL}
           </Button>
           {CAPABILITY_DOMAINS.map((d) => {
             const active = activeDomain === d.id
             return (
-              <Button variant="bare"
+              <Button size="auto" variant="bare"
                 key={d.id}
                 type="button"
                 aria-pressed={active}
                 onClick={() => pickDomain(d.id)}
-                className={`h-auto px-0 py-0 gap-0 justify-start ${CHIP_BASE} ${active ? CHIP_ON : CHIP_OFF}`}
+                className={`px-0 py-0 gap-0 justify-start ${CHIP_BASE} ${active ? CHIP_ON : CHIP_OFF}`}
               >
                 {d.name}
               </Button>

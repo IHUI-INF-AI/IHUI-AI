@@ -124,11 +124,11 @@ export default function LoginPage({ onSuccess }: Props) {
         {/* 2026-08-01 立:SSO 一键授权登录入口。
             放在 LoginForm 上方,用户已在 web 端登录时无需再输账号密码,
             点击后 chrome.identity.launchWebAuthFlow 弹出 web SSO 授权页 */}
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           onClick={handleSsoLogin}
           disabled={ssoLoading}
-          className="h-auto gap-0 login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-line-container bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
+          className="gap-0 login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-line-container bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
         >
           {ssoLoading ? (
             <>

@@ -143,16 +143,14 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
         const Icon = ref.icon === 'read' ? FileText : ref.icon === 'edit' ? Edit3 : FilePen
         const delta = deltas.get(normalizePath(ref.path))
         return (
-          <Button
+          <Button size="auto"
             variant="bare"
             key={ref.path}
             type="button"
             onClick={() => handleOpen(ref)}
             aria-label={ref.action ? `${actionText[ref.action]} ${ref.path}` : ref.path}
             data-testid={`file-chip-${ref.name}`}
-            className={cn(
-              'h-auto',
-              // 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-[calc(var(--spacing-2xs)_-_1px)] + 11px + leading-none)
+            className={cn(// 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-[calc(var(--spacing-2xs)_-_1px)] + 11px + leading-none)
               'inline-flex max-w-full items-center gap-1 rounded-md border border-line-divider px-1 py-[calc(var(--spacing-2xs)_-_1px)]',
               'text-size-caption leading-none transition-colors hover:bg-muted/60',
             )}

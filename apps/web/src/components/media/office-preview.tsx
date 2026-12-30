@@ -31,7 +31,7 @@ import {
 } from './preview-view-switch'
 import { PptxPreview } from './pptx-visual'
 import type { WorkBook } from 'xlsx'
-import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Loading, TapTarget, Button, buttonVariants } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { HoverPreviewCard } from '@/components/ai/progress-sections/hover-preview-card'
 import {
@@ -54,6 +54,10 @@ import {
 } from './office-preview-helpers'
 
 // ---------------------------------------------------------------- docx ----
+
+/** DOCX 动态批注钉与 XLSX 批注钉共用的视觉标记(交互基座分别由 buttonVariants / Button 提供)。 */
+const ANNOTATION_PIN_VISUAL_CLASS =
+  'inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[length:calc(var(--text-badge)_-_1px)] leading-none text-violet-700'
 
 interface DocxBodyProps {
   readonly data: ArrayBuffer
@@ -263,16 +267,13 @@ function DocxBody({
       // 该动态批注钉已有自己的 HoverPreviewCard(同 TOOLTIP_SURFACE/MOTION 源),告知全局自动提示层不要重复弹文字气泡
       marker.setAttribute('data-unified-tooltip', 'true')
       marker.textContent = '●'
-      // 视觉与共享 Button 的 xlsx 批注钉同源(Tailwind 语义类 + 共享聚焦环令牌),
+      // 动态 DOM 按钮同样走共享 Button 基座(buttonVariants),视觉标记与 XLSX 批注钉共用同一常量;
       // 这里仅保留第三方 docx-preview DOM 内定位所需的几何内联样式。
-      marker.className = [
-        'inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-violet-700',
-        'text-[length:calc(var(--text-badge)_-_1px)] leading-none',
-        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+      marker.className = cn(
+        buttonVariants({ variant: 'bare', size: 'auto' }),
+        ANNOTATION_PIN_VISUAL_CLASS,
         pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
-      ]
-        .filter(Boolean)
-        .join(' ')
+      )
       marker.style.position = 'absolute'
       marker.style.right = '2px'
       marker.style.top = `${2 + pinSlot * 18}px`
@@ -549,7 +550,8 @@ function XlsxGrid({
         }}
         className={cn(
           'h-auto',
-          'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-[length:calc(var(--text-badge)_-_1px)] leading-none text-violet-700',
+          'ml-1',
+          ANNOTATION_PIN_VISUAL_CLASS,
           pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
         )}
       >
@@ -938,14 +940,14 @@ export function OfficePreview({
               }
             >
               <span className="inline-flex">
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   data-testid="office-ai-full-review"
                   onClick={() => void runOfficeFullReview()}
                   disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -996,12 +998,12 @@ export function OfficePreview({
           )}
           {status === 'lazy' && (
             <div className="flex items-center justify-center p-6">
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

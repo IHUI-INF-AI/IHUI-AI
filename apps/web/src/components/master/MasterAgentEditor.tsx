@@ -132,12 +132,12 @@ export function MasterAgentEditor({
 
         <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`h-auto inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
+              className={`inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
                 tab === key
                   ? 'bg-master-canvas font-medium text-master-ink'
                   : 'text-master-ink-muted hover:bg-master-soft-2'
@@ -192,12 +192,12 @@ export function MasterAgentEditor({
 
         {tab === 'edit' && detail && !readOnly && (
           <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               {t('cancel')}
             </Button>
@@ -218,11 +218,11 @@ export function MasterAgentEditor({
         )}
         {tab === 'edit' && detail && readOnly && (
           <footer className="flex shrink-0 justify-end px-5 py-3">
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={onClose}
-              className="h-auto rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+              className="rounded-md border border-line-container px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
             >
               {t('closeBtn')}
             </Button>

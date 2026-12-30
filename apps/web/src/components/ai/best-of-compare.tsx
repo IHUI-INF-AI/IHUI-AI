@@ -132,14 +132,12 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
         </span>
         <span className="flex-1" />
         {candidates.length > 1 && (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             data-testid="best-of-diff-toggle"
             onClick={() => setDiffMode((v) => !v)}
-            className={cn(
-              'h-auto',
-              'flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 transition-colors',
+            className={cn('flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 transition-colors',
               diffMode ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-accent',
             )}
           >

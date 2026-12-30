@@ -171,11 +171,11 @@ export function EditorEmptyState() {
                 </Button>
               )}
               {QUICK_ACTIONS.map((item) => (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   key={item.labelKey}
                   onClick={() => setActiveView(item.view)}
-                  className="h-auto flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                  className="flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
                   <item.icon className="h-3.5 w-3.5" />
                   <span>{t(item.labelKey)}</span>

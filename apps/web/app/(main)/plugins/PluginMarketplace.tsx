@@ -418,14 +418,14 @@ export function PluginMarketplace() {
               },
               { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
             ].map((tab) => (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 key={tab.key}
                 type="button"
                 aria-pressed={status === tab.key}
                 onClick={() => updatePrefs({ status: status === tab.key ? 'all' : tab.key })}
                 className={cn(
-                  'h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+                  'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
                   status === tab.key
                     ? 'bg-foreground/10 text-foreground'
                     : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -471,14 +471,14 @@ export function PluginMarketplace() {
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <p className="text-body font-medium text-muted-foreground">{t('emptyTitle')}</p>
           <p className="mt-1 text-label text-muted-foreground/70">{t('emptyDesc')}</p>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => {
               setQueryInput('')
               updatePrefs({ source: 'all', status: 'all', category: 'all' })
             }}
-            className="h-auto mt-4 rounded-md bg-foreground/10 px-3 py-1.5 text-label font-medium text-foreground hover:bg-foreground/15"
+            className="mt-4 rounded-md bg-foreground/10 px-3 py-1.5 text-label font-medium text-foreground hover:bg-foreground/15"
           >
             {t('emptyReset')}
           </Button>
@@ -558,11 +558,11 @@ export function PluginMarketplace() {
           </div>
           {remainingMarketCount > 0 && (
             <div className="mt-4 flex justify-center">
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => setMarketLimit((n) => n + MARKET_PAGE_SIZE)}
-                className="h-auto rounded-md border border-line-divider bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                className="rounded-md border border-line-divider bg-background px-4 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
               >
                 <span>{t('loadMoreCount', { count: remainingMarketCount })}</span>
               </Button>

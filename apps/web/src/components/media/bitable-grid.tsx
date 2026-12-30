@@ -1370,7 +1370,7 @@ export function BitableGrid({
             {options.map((option) => {
               const active = selected.includes(option)
               return (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   key={option}
                   type="button"
@@ -1382,7 +1382,7 @@ export function BitableGrid({
                     )
                   }
                   className={cn(
-                    'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
+                    'rounded-md border px-2 py-0.5 text-label transition-colors',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
@@ -1472,7 +1472,7 @@ export function BitableGrid({
               {targetRecords.map((item) => {
                 const active = ids.includes(item.id)
                 return (
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     key={item.id}
                     type="button"
@@ -1482,7 +1482,7 @@ export function BitableGrid({
                       setValue(active ? ids.filter((id) => id !== item.id) : [...ids, item.id])
                     }
                     className={cn(
-                      'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
+                      'rounded-md border px-2 py-0.5 text-label transition-colors',
                       active
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted',

@@ -349,11 +349,11 @@ export function AppsClient() {
               >
                 {t('open')}
               </Link>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => void handleDelete(app)}
-                className="h-auto font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-muted"
+                className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-muted"
               >
                 {t('delete')}
               </Button>

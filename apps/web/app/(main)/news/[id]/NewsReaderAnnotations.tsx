@@ -275,11 +275,11 @@ export function NewsReaderAnnotations({
                         : 'border-line-container bg-card hover:bg-muted/40',
                     )}
                   >
-                    <Button
+                    <Button size="auto"
                       type="button"
                       variant="ghost"
                       aria-expanded={active}
-                      className="h-auto w-full items-start justify-start gap-2 whitespace-normal rounded-md p-0 text-left font-normal hover:bg-transparent"
+                      className="w-full items-start justify-start gap-2 whitespace-normal rounded-md p-0 text-left font-normal hover:bg-transparent"
                       onClick={() => setActiveId(active ? null : item.id)}
                     >
                       <NoteSwatch color={item.color} />

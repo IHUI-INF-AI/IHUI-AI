@@ -31,12 +31,10 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
       </header>
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1 w-fit">
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={() => setTab('circles')}
-          className={cn(
-            'h-auto',
-            'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
+          className={cn('flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
             tab === 'circles'
               ? 'bg-background text-foreground shadow-elevation-sm'
               : 'text-muted-foreground hover:text-foreground',
@@ -48,12 +46,10 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
             <span className="text-label text-muted-foreground">{circlesTotal}</span>
           )}
         </Button>
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={() => setTab('asks')}
-          className={cn(
-            'h-auto',
-            'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
+          className={cn('flex items-center gap-1.5 rounded-md px-4 py-1.5 text-body font-medium transition-colors',
             tab === 'asks'
               ? 'bg-background text-foreground shadow-elevation-sm'
               : 'text-muted-foreground hover:text-foreground',

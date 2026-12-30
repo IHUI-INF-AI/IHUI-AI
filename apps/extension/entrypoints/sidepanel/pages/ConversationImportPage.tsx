@@ -228,11 +228,11 @@ export default function ConversationImportPage() {
     <div className="p-3 md:p-4 flex flex-col gap-2.5">
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('conversationImport.title')}</h3>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => navigate('/chat/history')}
-          className="h-auto gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('conversationImport.backToHistory')}
         </Button>
@@ -247,7 +247,7 @@ export default function ConversationImportPage() {
             {IMPORT_SOURCES.map((s) => {
               const active = source === s.value
               return (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   key={s.value}
                   type="button"
@@ -259,7 +259,7 @@ export default function ConversationImportPage() {
                     setOutcome(null)
                     setPreview(null)
                   }}
-                  className={`h-auto gap-0 flex flex-col items-start gap-1 rounded-md border border-line-container px-2 py-2 text-left transition-colors ${
+                  className={`gap-0 flex flex-col items-start gap-1 rounded-md border border-line-container px-2 py-2 text-left transition-colors ${
                     active
                       ? 'border-line-selected bg-primary/5 text-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-muted/50'
@@ -302,13 +302,13 @@ export default function ConversationImportPage() {
                 })}
               </p>
             )}
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               data-testid="import-parse-btn"
               onClick={() => void onParse()}
               disabled={!file || parsing || committing}
-              className="h-auto gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {parsing ? t('conversationImport.parsing') : t('conversationImport.parse')}
             </Button>
@@ -338,11 +338,11 @@ export default function ConversationImportPage() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <p className="m-0 text-sm font-medium">{t('conversationImport.previewTitle')}</p>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={toggleAll}
-                    className="h-auto gap-0 text-xs text-primary hover:underline cursor-pointer"
+                    className="gap-0 text-xs text-primary hover:underline cursor-pointer"
                   >
                     {selected.size === preview.conversations.length
                       ? t('conversationImport.deselectAll')
@@ -420,13 +420,13 @@ export default function ConversationImportPage() {
                   })}
                 </div>
 
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   data-testid="import-commit-btn"
                   onClick={() => void onCommit()}
                   disabled={selected.size === 0 || committing}
-                  className="h-auto gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {committing
                     ? t('conversationImport.committing', {
@@ -466,7 +466,7 @@ export default function ConversationImportPage() {
             )}
             <div className="flex flex-wrap gap-1.5">
               {outcome.imported > 0 && outcome.firstConversationId && (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   data-testid="import-open-conversation"
@@ -475,16 +475,16 @@ export default function ConversationImportPage() {
                       `/chat?conversationId=${encodeURIComponent(outcome.firstConversationId as string)}`,
                     )
                   }
-                  className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                 >
                   {t('conversationImport.openConversation')}
                 </Button>
               )}
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => navigate('/chat/history')}
-                className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
               >
                 {t('conversationImport.backToHistory')}
               </Button>

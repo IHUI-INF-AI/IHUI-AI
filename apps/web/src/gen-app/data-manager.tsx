@@ -251,11 +251,11 @@ export function AppDataManager({
               }}
             />
           </label>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => void load()}
-            className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             {t('refresh')}
@@ -310,11 +310,11 @@ export function AppDataManager({
         ) : error && records.length === 0 ? (
           <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-16 text-body text-slate-500">
             <span>{t('recordsLoadFailed')}</span>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => void load()}
-              className="h-auto inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className="h-4 w-4" />
               {t('reload')}
@@ -369,22 +369,22 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (
                       <div className="flex gap-2">
-                        <Button
+                        <Button size="auto"
                           variant="bare"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'approved')}
-                          className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
+                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {t('approve')}
                         </Button>
-                        <Button
+                        <Button size="auto"
                           variant="bare"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'rejected')}
-                          className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
+                          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {t('reject')}
@@ -407,21 +407,21 @@ export function AppDataManager({
         <div className="font-[weight:inherit] flex items-center justify-between gap-3 text-body text-slate-500">
           <span>{t('pageInfo', { page, totalPages, total })}</span>
           <div className="flex gap-2">
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               disabled={loading || page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               {t('prevPage')}
             </Button>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               disabled={loading || page >= totalPages}
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              className="h-auto rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               {t('nextPage')}
             </Button>

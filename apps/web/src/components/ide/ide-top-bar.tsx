@@ -68,12 +68,10 @@ export function IDETopBar() {
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-1 bg-muted/30 px-2">
-      <Button
+      <Button size="auto"
         variant="bare"
         onClick={() => setActiveTopTab('editor')}
-        className={cn(
-          'h-auto',
-          'flex items-center gap-1.5 rounded-md px-3 py-1 text-label font-medium transition-colors',
+        className={cn('flex items-center gap-1.5 rounded-md px-3 py-1 text-label font-medium transition-colors',
           activeTopTab === 'editor'
             ? 'bg-background text-foreground'
             : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',

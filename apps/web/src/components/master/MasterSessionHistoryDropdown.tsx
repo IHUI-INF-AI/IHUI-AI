@@ -89,11 +89,11 @@ export function MasterSessionHistoryDropdown({
         <p className="font-[weight:inherit] text-label text-master-ink-muted">
           {t('sessionListFailed')}
         </p>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={onRetry}
-          className="mt-1.5 h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+          className="mt-1.5 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
         >
           {t('sessionRetry')}
         </Button>
@@ -135,12 +135,12 @@ export function MasterSessionHistoryDropdown({
       />
       {hasNextPage ? (
         <div className="mt-1 rounded-md bg-master-canvas px-2 py-1.5 text-center">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
-            className="h-auto rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
+            className="rounded-md px-2 py-0.5 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
           >
             {isFetchingNextPage ? t('sessionLoadingMore') : t('sessionLoadMore')}
           </Button>

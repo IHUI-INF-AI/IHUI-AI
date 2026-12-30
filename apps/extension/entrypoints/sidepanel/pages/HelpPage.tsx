@@ -33,10 +33,10 @@ export default function HelpPage() {
         const isOpen = openIdx === idx
         return (
           <Card key={faq.title} className="hover:bg-muted/50 transition-colors">
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               type="button"
               onClick={() => setOpenIdx(isOpen ? null : idx)}
-              className="h-auto gap-0 w-full flex items-center justify-between gap-2 px-4 py-3 text-left bg-transparent border-none cursor-pointer"
+              className="gap-0 w-full flex items-center justify-between gap-2 px-4 py-3 text-left bg-transparent border-none cursor-pointer"
             >
               <span className="text-sm font-medium">{t(faq.title)}</span>
               <span aria-hidden className="text-muted-foreground text-xs">

@@ -58,10 +58,10 @@ export default function AnnouncementsPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </Button>
@@ -117,12 +117,12 @@ export default function AnnouncementsPage() {
                     </p>
                   )}
                   <div className="mt-1.5 flex items-center justify-end">
-                    <Button variant="bare"
+                    <Button size="auto" variant="bare"
                       type="button"
                       onClick={() =>
                         openItemInWeb(`/news/announcements/${encodeURIComponent(a.id)}`)
                       }
-                      className="h-auto gap-0 text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
+                      className="gap-0 text-size-caption text-primary cursor-pointer hover:underline bg-transparent border-none p-0"
                     >
                       {t('apps.openInWeb')} ↗
                     </Button>

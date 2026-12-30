@@ -57,12 +57,12 @@ export function PromptPolishNotice({ state, onRetry }: PromptPolishNoticeProps) 
         <span data-testid="prompt-polish-restart">{t('restartHint')}</span>
       ) : null}
       {canRetry(state) ? (
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           data-testid="prompt-polish-retry"
           onClick={onRetry}
-          className="h-auto shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-caption text-amber-800 transition-colors hover:bg-amber-500/25 dark:text-amber-200"
+          className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-caption text-amber-800 transition-colors hover:bg-amber-500/25 dark:text-amber-200"
         >
           {t('action.retry')}
         </Button>

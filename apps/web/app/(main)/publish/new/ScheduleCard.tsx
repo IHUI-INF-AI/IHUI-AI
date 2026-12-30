@@ -39,13 +39,11 @@ export function ScheduleCard({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <Label>{t('new.schedule')}</Label>
         <div className="flex gap-2">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('now')}
-            className={cn(
-              'h-auto',
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+            className={cn('inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'now'
                 ? 'border-line-selected bg-primary/5 text-foreground'
                 : 'border-line-container text-muted-foreground hover:bg-accent',
@@ -54,13 +52,11 @@ export function ScheduleCard({
             <Zap className="h-4 w-4" />
             {t('new.submitNow')}
           </Button>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('schedule')}
-            className={cn(
-              'h-auto',
-              'inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+            className={cn('inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'schedule'
                 ? 'border-line-selected bg-primary/5 text-foreground'
                 : 'border-line-container text-muted-foreground hover:bg-accent',

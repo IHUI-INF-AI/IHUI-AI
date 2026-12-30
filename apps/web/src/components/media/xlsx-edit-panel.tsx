@@ -3747,8 +3747,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 ) : (
-                  <Button
-                    size="auto"
+                  <Button size="auto"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-tab"
@@ -4957,7 +4956,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   <option value="pie">{t('chartTypePie')}</option>
                   <option value="doughnut">{t('chartTypeDoughnut')}</option>
                   <option value="area">{t('chartTypeArea')}</option>
-                  <option value="scatter">{t('chartTypeScatter')}</option>
                 </NativeSelect>
                 <Input
                   value={chartTitle}
@@ -5034,7 +5032,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             <option value="pie">{t('chartTypePie')}</option>
                             <option value="doughnut">{t('chartTypeDoughnut')}</option>
                             <option value="area">{t('chartTypeArea')}</option>
-                            <option value="scatter">{t('chartTypeScatter')}</option>
                           </NativeSelect>
                           <Input
                             value={draft.title}
@@ -5438,8 +5435,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               ))}
                             </div>
                             <div className="mt-1.5 flex items-center justify-between gap-1 pt-1.5">
-                              <Button
-                                size="auto"
+                              <Button size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() => clearColumnFilter(col)}
@@ -5447,8 +5443,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                               >
                                 {t('clearCol')}
                               </Button>
-                              <Button
-                                size="auto"
+                              <Button size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() => applyColumnFilter(col)}

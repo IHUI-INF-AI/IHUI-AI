@@ -424,11 +424,11 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}
                   </Button>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => handleLearnFeedback('harmful')}
-                    className="h-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
+                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
                   >
                     {t('harmful')}
                   </Button>
