@@ -877,11 +877,12 @@ export function CdpBrowserView({
       {pipSupported && (
         <Button
           type="button"
+          size="xs"
           onClick={handleTogglePip}
           aria-pressed={pipActive}
           aria-label={pipActive ? t('pipMonitorActive') : t('pipMonitor')}
           data-testid="cdp-pip-toggle"
-          className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
+          className={`absolute right-2 top-[68px] z-20 inline-flex items-center rounded-md border border-line-container text-size-badge shadow-elevation-sm transition-colors ${
             pipOn
               ? 'border-line-selected bg-cta text-cta-foreground'
               : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'

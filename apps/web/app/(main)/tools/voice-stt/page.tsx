@@ -184,6 +184,7 @@ export default function VoiceSttPage() {
           ) : (
             <Button
               variant="outline"
+              size="auto"
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex w-full flex-col items-center rounded-md border-2 border-dashed border-line-container py-10 text-center transition-colors hover:border-line-container-strong hover:bg-accent"

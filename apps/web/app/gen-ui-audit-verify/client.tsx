@@ -129,6 +129,7 @@ export function VerifyClient() {
           />
           <Button
             variant="outline"
+            size="auto"
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}

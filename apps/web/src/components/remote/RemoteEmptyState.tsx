@@ -56,7 +56,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             type="button"
             onClick={onAddSuggestion}
             disabled={busy || loading}
-            className="flex items-center gap-1.5 rounded-md bg-cta py-2.5 text-body text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="flex items-center rounded-md bg-cta text-body text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {busy || loading ? (
               <Loading iconOnly size="sm" />
@@ -101,7 +101,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
           <Button
             type="button"
             onClick={onManual}
-            className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 text-label text-cta-foreground transition-opacity hover:opacity-90"
+            className="flex items-center rounded-md bg-cta text-label text-cta-foreground transition-opacity hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('newSsh')}
