@@ -225,10 +225,9 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}
       {hasMore ? (
         <Button
-          size="auto"
+          size="lg"
           variant="ghost"
-
-          className={`block text-center text-body py-[20rpx] ${
+          className={`w-full ${
             loadingMore ? 'text-muted-foreground' : 'text-foreground'
           }`}
           hoverClass={loadingMore ? 'none' : 'opacity-60'}

@@ -533,14 +533,12 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       <View className="tool-icons">
         {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
         <Button
-          size="auto"
+          size="icon-xs"
           variant="bare"
-          className="tool-icon flex items-center justify-center"
           hoverClass="opacity-60"
           ariaRole="button"
           ariaLabel={t('slashCmd.paletteTitle')}
           onClick={() => setInputValue('/')}
-          style={{ width: rpx(56), height: rpx(56) }}
         >
           <Text
             className="font-semibold text-muted-foreground"
@@ -550,6 +548,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           </Text>
         </Button>
         <Button
+          size="icon-xs"
           variant="bare"
           ariaLabel={t('ai.materialPopup.title')}
           hoverClass="opacity-60"
@@ -558,6 +557,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           <Image src={floderInputIcon} className="tool-icon w-[40rpx] h-[40rpx]" mode="aspectFit" />
         </Button>
         <Button
+          size="icon-xs"
           variant="bare"
           ariaLabel={t('aiSkill.title')}
           ariaRole="button"
@@ -579,6 +579,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         {/* 模型参数入口(2026-12-07 接活):与上方工具图标同族,矢量 LineIcon,字色 muted-foreground。
             点开挂载 ModelConfigDialog(default 变体);不 stopPropagation 会穿透输入区聚焦。 */}
         <Button
+          size="icon-xs"
           variant="bare"
           ariaLabel={tt('model.configTitle', '模型配置')}
           ariaRole="button"

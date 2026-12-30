@@ -338,11 +338,10 @@ export default function VoicePage() {
           </Text>
           {SPEEDS.map((s) => (
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
-
               key={s}
-              className={`py-[12rpx] px-[20rpx] rounded-md text-label ${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
+              className={`${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setSpeed(s)}
               hoverClass="opacity-60"
             >
@@ -356,11 +355,10 @@ export default function VoicePage() {
           </Text>
           {TIMBRES.map((tb) => (
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
-
               key={tb}
-              className={`py-[12rpx] px-[20rpx] rounded-md text-label ${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
+              className={`${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setTimbre(tb)}
               hoverClass="opacity-60"
             >

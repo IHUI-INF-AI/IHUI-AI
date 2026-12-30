@@ -149,15 +149,14 @@ export default function MyStudy() {
         <View className="flex gap-[12rpx] px-[20rpx] pb-[16rpx] flex-shrink-0">
           {TABS(tt).map((tab) => (
             <Button
-              size="auto"
+              size="sm"
               key={tab.key}
               variant="ghost"
-              className={`flex-1 flex items-center justify-center py-[12rpx] rounded-md text-body ${
+              className={`flex-1 ${
                 activeTab === tab.key
                   ? 'bg-cta text-cta-foreground font-semibold'
                   : 'bg-card text-muted-foreground'
               }`}
-
               hoverClass="opacity-60"
               onClick={() => onTabChange(tab.key)}
             >

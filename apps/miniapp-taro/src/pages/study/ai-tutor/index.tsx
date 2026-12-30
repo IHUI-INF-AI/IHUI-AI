@@ -107,13 +107,10 @@ export default function AiTutor() {
         <View className="flex flex-row px-[20rpx] py-[16rpx] gap-[12rpx]">
           {MODES.map((m) => (
             <Button
-              size="auto"
+              size="sm"
               key={m}
               variant="ghost"
-              className={`px-[24rpx] py-[12rpx] rounded-md ${
-                mode === m ? 'bg-primary' : 'bg-card'
-              }`}
-
+              className={mode === m ? 'bg-primary' : 'bg-card'}
               hoverClass="opacity-60"
               onClick={() => setMode(m)}
             >

@@ -267,11 +267,10 @@ export default function DeveloperIndex() {
         <View className="flex flex-row px-[20rpx] py-[16rpx] gap-[16rpx]">
           {STATUS_TABS.map((tab) => (
             <Button
-              size="auto"
+              size="sm"
               variant="ghost"
-
               key={tab.id}
-              className={`px-[24rpx] py-[10rpx] rounded-md bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
+              className={`bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
               onClick={() => onChangeStatus(tab.id)}
               hoverClass="opacity-60"
             >
@@ -300,9 +299,7 @@ export default function DeveloperIndex() {
           />
           <Button
             size="lg"
-            variant="ghost"
-
-            className="rounded-md bg-primary flex items-center justify-center"
+            variant="default"
             onClick={onSearchConfirm}
             hoverClass="opacity-60"
           >
@@ -318,11 +315,10 @@ export default function DeveloperIndex() {
           <View className="flex flex-row px-[20rpx] pb-[12rpx] gap-[12rpx]">
             {SUB_TABS.map((tab) => (
               <Button
-                size="auto"
+                size="xs"
                 variant="ghost"
-
                 key={tab.id}
-                className={`px-[16rpx] py-[6rpx] rounded-md${status === tab.id ? ' bg-muted' : ''}`}
+                className={`${status === tab.id ? 'bg-muted' : ''}`}
                 onClick={() => onChangeStatus(tab.id)}
                 hoverClass="opacity-60"
               >
