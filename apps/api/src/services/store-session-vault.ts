@@ -1255,14 +1255,15 @@ export async function runStoreSessionKeepaliveOnce(
       timeoutMs: opts.timeoutMs,
       nowSec: Math.floor(now.getTime() / 1000),
     })
-    if (renewed.ok && renewed.changed) {
+    if (renewed.changed) {
       effective = {
         ...snapshot,
         cookies: renewed.cookies,
         renewedAt: Math.floor(now.getTime() / 1000),
       }
-      refreshed += 1
-    } else if (!renewed.ok) {
+      if (renewed.ok) refreshed += 1
+    }
+    if (!renewed.ok) {
       refreshFailed += 1
       renewError = `${platform.providerCode}:${renewed.detail}`.slice(0, 240)
     }
