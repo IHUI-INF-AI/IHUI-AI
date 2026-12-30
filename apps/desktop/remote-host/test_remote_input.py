@@ -101,9 +101,10 @@ class ClientCursorSkipTests(unittest.TestCase):
             self.assertFalse(host._host_has_system_cursor())
         source = inspect.getsource(host)
         self.assertIn(
-            'want_client_cursor = bool(event.get("clientCursor")) and not _host_has_system_cursor()',
+            'want_client_cursor = bool(event.get("clientCursor")) and not (',
             source,
         )
+        self.assertIn('viewer_knows_host_cursor = str(event.get("cursorMode") or "") in ("system", "virtual")', source)
         self.assertIn("&platform=windows&systemCursor={system_cursor_flag}", source)
 
     def test_all_capture_paths_skip_system_cursor_when_host_has_no_system_cursor(self) -> None:
