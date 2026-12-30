@@ -304,7 +304,7 @@ function scanHtmlStringTitle(src) {
   let m
   while ((m = re.exec(src)) !== null) {
     const tag = m[1]
-    if (/^(iframe|html|head|title|Document)$/i.test(tag)) continue
+    if (/^(iframe|html|head|title|Document|outline|opml|rss|channel)$/i.test(tag)) continue
     if (!/^[a-z][a-z0-9-]*$/.test(tag)) continue
     const before = src.slice(0, m.index)
     const line = (before.match(/\n/g) || []).length + 1
@@ -481,6 +481,7 @@ if (process.argv.includes('--self-test')) {
     ["const html = `<iframe title=\"x\"></iframe>`\n", 0, 'TS HTML 字符串 iframe title 豁免'],
     ["const title = /<span title=\"([^\"]+)\">/.exec(s)\n", 0, 'TS 正则字面量 title= 不误报'],
     ["const html = `<div\n  class=\"x\"\n  title=\"x\">x</div>`\n", 1, 'TS 多行 HTML 字符串原生 title'],
+    ["const opml = `<outline text=\"A\" title=\"A\" xmlUrl=\"https://x\"></outline>`\n", 0, 'OPML outline title 不误报'],
   ]
   for (const [src, expected, label] of htmlStringCases) {
     const got = scanHtmlStringTitle(src).length

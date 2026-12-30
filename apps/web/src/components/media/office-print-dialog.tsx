@@ -599,7 +599,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       className={SELECT_CLASS}
                       value={duplexSupported ? duplex : 'simplex'}
                       disabled={busyAny || !duplexSupported}
-                      title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
+                      data-tooltip={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
                       onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
                       data-testid="office-print-duplex"
                     >
@@ -909,6 +909,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               data-ihui-print-dialog=""
               data-testid="office-print-preview-dialog"
             >
+              {/* icon-label-exempt: 点击周围空白关闭预览的遮罩层，aria-hidden 装饰按钮；关闭动作由带 aria-label 的关闭按钮承担 */}
               <Button
                 variant="bare"
                 size="auto"

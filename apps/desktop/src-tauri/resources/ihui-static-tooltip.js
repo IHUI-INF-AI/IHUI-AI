@@ -127,13 +127,15 @@
                     const mo = new ObserverCtor(function (mutations) {
                         for (let i = 0; i < mutations.length; i++) {
                             const m = mutations[i];
+                            if (!m)
+                                continue;
                             if (m.type === 'attributes' && m.attributeName === 'title' && m.target && m.target.nodeType === 1) {
                                 convertOne(m.target);
                             }
                             else if (m.addedNodes && m.addedNodes.length) {
                                 for (let j = 0; j < m.addedNodes.length; j++) {
                                     const n = m.addedNodes[j];
-                                    if (n.nodeType === 1)
+                                    if (n && n.nodeType === 1)
                                         neutralize(n);
                                 }
                             }
