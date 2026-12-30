@@ -912,6 +912,27 @@ export default function FiatAccountView() {
                     </Button>
                   </div>
                 </div>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    void copyText(
+                      [
+                        `网络：${onchainNetworkLabel(usdtOrder.network)}`,
+                        `币种：${isUsdcNetwork(usdtOrder.network) ? 'USDC' : 'USDT'}`,
+                        `金额：${Number(usdtOrder.amount).toFixed(6)} ${
+                          isUsdcNetwork(usdtOrder.network) ? 'USDC' : 'USDT'
+                        }`,
+                        `收款地址：${usdtOrder.address}`,
+                        `订单号：${usdtOrder.orderId}`,
+                      ].join('\n'),
+                      '支付信息',
+                    )
+                  }
+                >
+                  复制全部支付信息
+                </Button>
                 {usdtOrder.network === 'ERC20' ||
                 usdtOrder.network === 'ERC20_USDC' ||
                 usdtOrder.network === 'POLYGON_USDC' ||

@@ -82,6 +82,8 @@ describe('真钱账户界面业务中文标签', () => {
     expect(adminPage).toContain('usdtTxExplorerUrl')
     expect(adminPage).toContain('/api/admin/payment/usdt/chain-health')
     expect(adminPage).toContain('checkUsdtHealth')
+    expect(adminPage).toContain('usdtOrderStatus')
+    expect(adminPage).toContain('usdtOrdersFilterAll')
     for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       expect(read(`../../packages/i18n/messages/web/${lang}.json`)).toContain('usdtVerifyBtn')
     }
@@ -172,6 +174,7 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('usdtPaymentStatusHint')
     expect(userPage).not.toContain('（txHash）')
     expect(userPage).toContain('placeholder="粘贴链上交易哈希"')
+    expect(userPage).toContain('复制全部支付信息')
   })
 
   it('充值渠道分「常用支付 / 链上支付（自选）」两组，由服务端 kind 字段决定', () => {
