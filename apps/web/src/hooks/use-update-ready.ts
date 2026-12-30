@@ -20,6 +20,10 @@ import {
 } from '@/lib/tauri-bridge'
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
+// 下载阶段偶发断流（error decoding response body）时不能让用户等下一个 4 小时周期或手动重试：
+// 失败后自动退避重试，直到下载校验就绪。与后端 stage 锁配合，重复调用不会并发写盘。
+const STAGE_RETRY_BASE_MS = 15 * 1000
+const STAGE_RETRY_MAX_MS = 5 * 60 * 1000
 
 const EMPTY: UpdateV2Status = {
   supported: false,
@@ -80,23 +84,23 @@ export function useUpdateReady() {
     }
   }, [presentReadyWindow])
 
-  const checkAndStage = React.useCallback(async () => {
+  const checkAndStage = React.useCallback(async (): Promise<boolean> => {
     const local = await refreshLocal()
     if (local?.ready) {
       // 本地 ready 也要低频联网复核：服务端可能已撤版/给出更强回退目标。
       // 30 分钟内只读本地，避免每次窗口聚焦都打 feed。
       const now = Date.now()
-      if (now - lastReadyProbe.current < 30 * 60 * 1000) return
+      if (now - lastReadyProbe.current < 30 * 60 * 1000) return true
       lastReadyProbe.current = now
     } else {
       lastReadyProbe.current = 0
     }
     try {
       const checked = await updateV2Check()
-      if (!mounted.current) return
+      if (!mounted.current) return true
       setStatus(checked)
-      if (!checked.supported || checked.ready || !checked.available) return
-      if (checked.requiresBootstrap) return
+      if (!checked.supported || checked.ready || !checked.available) return true
+      if (checked.requiresBootstrap) return true
       // 新版本或服务端建议回退：后台暂存，不弹任何进度。
       if (checked.kind === 'update' || checked.kind === 'rollback') {
         await updateV2Stage()
@@ -104,8 +108,10 @@ export function useUpdateReady() {
         // 防止 ready 事件在监听器挂载前就发完（首启自动暂存正是这条路径）。
         await refreshLocal()
       }
+      return true
     } catch (err) {
       console.warn('[update-v2] check failed:', err)
+      return false
     }
   }, [refreshLocal])
 
@@ -114,6 +120,37 @@ export function useUpdateReady() {
     mounted.current = true
     let disposed = false
     let unlisten: (() => void) | undefined
+    let retryTimer: number | null = null
+    let retryAttempt = 0
+    let inFlight = false
+
+    const runCheck = async () => {
+      if (disposed || inFlight) return
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer)
+        retryTimer = null
+      }
+      inFlight = true
+      try {
+        const settled = await checkAndStage()
+        if (disposed) return
+        if (settled) {
+          retryAttempt = 0
+          return
+        }
+        const delay = Math.min(
+          STAGE_RETRY_BASE_MS * 2 ** Math.min(retryAttempt, 5),
+          STAGE_RETRY_MAX_MS,
+        )
+        retryAttempt += 1
+        retryTimer = window.setTimeout(() => {
+          retryTimer = null
+          void runCheck()
+        }, delay)
+      } finally {
+        inFlight = false
+      }
+    }
 
     const boot = async () => {
       try {
@@ -172,15 +209,15 @@ export function useUpdateReady() {
           }
         }
       })
-      await checkAndStage()
+      await runCheck()
     }
     void boot()
 
-    const timer = window.setInterval(() => void checkAndStage(), CHECK_INTERVAL_MS)
+    const timer = window.setInterval(() => void runCheck(), CHECK_INTERVAL_MS)
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void checkAndStage()
+      if (document.visibilityState === 'visible') void runCheck()
     }
-    const onManualCheck = () => void checkAndStage()
+    const onManualCheck = () => void runCheck()
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('desktop-check-update', onManualCheck)
 
@@ -188,6 +225,7 @@ export function useUpdateReady() {
       disposed = true
       mounted.current = false
       window.clearInterval(timer)
+      if (retryTimer !== null) window.clearTimeout(retryTimer)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('desktop-check-update', onManualCheck)
       unlisten?.()
