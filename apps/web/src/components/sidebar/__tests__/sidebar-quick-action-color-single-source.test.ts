@@ -412,7 +412,7 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
 
   it('⑰ 任务卡头部计数徽章与图标簇分离：窄侧栏内图标可折行，排序按钮不再被裁到侧栏外', () => {
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-total-badge"')
-    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('gap-x-1 gap-y-1 px-1.5 pb-1')
+    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('gap-x-1 gap-y-1 px-1 pb-1')
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain(
       'ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1',
     )

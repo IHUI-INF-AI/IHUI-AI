@@ -1450,8 +1450,9 @@ function SidebarChatHistoryContent({
         {/* 2026-12-30 实测补：160px 窄侧栏里任务卡内宽仅 132px，计数徽章 + 4 枚 28px 图标
             （有分组时 5 枚）再塞进一个 shrink-0 图标簇会横向溢出，最右排序按钮被裁到卡片外。
             计数徽章单独留在标题行，图标簇自身可折行并贴右对齐：宽侧栏仍单行，窄侧栏自动换行，
-            横向/纵向间距都只认 4px（gap-1），按钮不再越界。 */}
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
+            横向/纵向间距都只认 4px（gap-1）；头部左右内边距取 4px，160px 侧栏里 4 枚图标
+            124px 正好一行排下不溢出，有分组筛选的 5 枚时再折行，按钮不再越界。 */}
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span className="min-w-0 truncate">{tc('history')}</span>
           {total > 0 && (
             <span
