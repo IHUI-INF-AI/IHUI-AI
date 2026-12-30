@@ -76,65 +76,51 @@ function run(label, command, args, { optional = false, cwd = root } = {}) {
   return true;
 }
 
-// 2026-12-30 极致提速:扩展构建与扩展下载同步(实测 11~15s)不参与 next build 编译,
-// 部署链把它拆到后台与 next build 并行执行(切流前回收),主 prebuild 用
-// IHUI_PREBUILD_SKIP_EXTENSION=1 跳过扩展腿,后台子进程用 IHUI_PREBUILD_ONLY_EXTENSION=1
-// 只跑扩展腿;手工/独立构建不设变量时行为完全不变。
-const extOnlyMode = process.env.IHUI_PREBUILD_ONLY_EXTENSION === '1';
-const skipExtMode = !extOnlyMode && process.env.IHUI_PREBUILD_SKIP_EXTENSION === '1';
 const degraded = [];
-if (!extOnlyMode) {
-  run('ensure-lobehub-lucide', process.execPath, [resolve(webDir, 'scripts/ensure-lobehub-lucide.mjs')], { cwd: webDir });
+// 2026-12-18 构建提速:部署净面已在 Build-Web 前按指纹重建过全部 workspace 包的 dist,
+// 这里跳过 `@ihui/extension...` 的依赖闭包(此前每轮重复重建 7 个包 ≈39s),只构建扩展本体(≈13s)。
+// 独立/手工构建不设该环境变量时仍走完整闭包,行为不变。
+const extFilter = process.env.IHUI_PREBUILD_EXT_ONLY === '1' ? '@ihui/extension' : '@ihui/extension...';
+const extStampFile = process.env.IHUI_EXT_BUILD_STAMP || '';
+run('ensure-lobehub-lucide', process.execPath, [resolve(webDir, 'scripts/ensure-lobehub-lucide.mjs')], { cwd: webDir });
+if (process.env.IHUI_DEFER_I18N_PREFLIGHT === '1') {
+  // 部署链路已先行同步净面路由词库映射，并把 i18n 预检放到与 next build 并行执行；
+  // 这里不再串行等 24s，只确保构建使用的生成物已稳定落盘。
+  console.log('[web-prebuild] i18n-preflight 延后与 next build 并行执行（映射已同步）');
+} else {
+  run('i18n-preflight', process.execPath, [resolve(root, 'scripts/check-i18n-production-preflight.mjs')], { cwd: root });
 }
-if (!extOnlyMode) {
-  if (process.env.IHUI_DEFER_I18N_PREFLIGHT === '1') {
-    // 部署链路已先行同步净面路由词库映射，并把 i18n 预检放到与 next build 并行执行；
-    // 这里不再串行等 24s，只确保构建使用的生成物已稳定落盘。
-    console.log('[web-prebuild] i18n-preflight 延后与 next build 并行执行（映射已同步）');
-  } else {
-    run('i18n-preflight', process.execPath, [resolve(root, 'scripts/check-i18n-production-preflight.mjs')], { cwd: root });
+let extSkip = false;
+let extFp = '';
+if (extFilter === '@ihui/extension' && extStampFile) {
+  try {
+    extFp = fingerprintExtensionSource();
+    const prev = existsSync(extStampFile) ? readFileSync(extStampFile, 'utf8').trim() : '';
+    const outputOk = existsSync(resolve(extDir, '.output/chrome-mv3/manifest.json'));
+    if (prev && prev === extFp && outputOk) {
+      extSkip = true;
+      console.log(`[web-prebuild] extension-build 跳过 扩展源码指纹未变(${extFp.slice(0, 12)})且产物在位`);
+    }
+  } catch (err) {
+    console.warn(`[web-prebuild] extension-build 指纹判定失败(继续正常构建):${err?.message || err}`);
   }
 }
-if (!skipExtMode) {
-  // 2026-12-18 构建提速:部署净面已在 Build-Web 前按指纹重建过全部 workspace 包的 dist,
-  // 这里跳过 `@ihui/extension...` 的依赖闭包(此前每轮重复重建 7 个包 ≈39s),只构建扩展本体(≈13s)。
-  // 独立/手工构建不设该环境变量时仍走完整闭包,行为不变。
-  const extFilter = process.env.IHUI_PREBUILD_EXT_ONLY === '1' ? '@ihui/extension' : '@ihui/extension...';
-  const extStampFile = process.env.IHUI_EXT_BUILD_STAMP || '';
-  let extSkip = false;
-  let extFp = '';
-  if (extFilter === '@ihui/extension' && extStampFile) {
+if (!extSkip) {
+  if (!run('extension-build', pnpm, ['--filter', extFilter, 'build'], { optional: true })) {
+    degraded.push('extension-build');
+  } else if (extFilter === '@ihui/extension' && extStampFile && extFp) {
     try {
-      extFp = fingerprintExtensionSource();
-      const prev = existsSync(extStampFile) ? readFileSync(extStampFile, 'utf8').trim() : '';
-      const outputOk = existsSync(resolve(extDir, '.output/chrome-mv3/manifest.json'));
-      if (prev && prev === extFp && outputOk) {
-        extSkip = true;
-        console.log(`[web-prebuild] extension-build 跳过 扩展源码指纹未变(${extFp.slice(0, 12)})且产物在位`);
-      }
-    } catch (err) {
-      console.warn(`[web-prebuild] extension-build 指纹判定失败(继续正常构建):${err?.message || err}`);
-    }
-  }
-  if (!extSkip) {
-    if (!run('extension-build', pnpm, ['--filter', extFilter, 'build'], { optional: true })) {
-      degraded.push('extension-build');
-    } else if (extFilter === '@ihui/extension' && extStampFile && extFp) {
-      try {
-        mkdirSync(dirname(extStampFile), { recursive: true });
-        writeFileSync(extStampFile, `${extFp}\n`, 'utf8');
-      } catch {}
-    }
-  }
-  if (!run('sync-downloads', process.execPath, [resolve(root, 'scripts/sync-downloads.mjs'), '--platform=extension'], { optional: true, cwd: webDir })) {
-    degraded.push('sync-downloads');
+      mkdirSync(dirname(extStampFile), { recursive: true });
+      writeFileSync(extStampFile, `${extFp}\n`, 'utf8');
+    } catch {}
   }
 }
-if (!extOnlyMode) {
-  run('stamp-sw-version', process.execPath, [resolve(root, 'scripts/stamp-sw-version.mjs')], { cwd: webDir });
-  if (!run('sync-pdfjs-worker', process.execPath, [resolve(webDir, 'scripts/sync-pdfjs-worker.mjs')], { optional: true, cwd: webDir })) {
-    degraded.push('sync-pdfjs-worker');
-  }
+if (!run('sync-downloads', process.execPath, [resolve(root, 'scripts/sync-downloads.mjs'), '--platform=extension'], { optional: true, cwd: webDir })) {
+  degraded.push('sync-downloads');
+}
+run('stamp-sw-version', process.execPath, [resolve(root, 'scripts/stamp-sw-version.mjs')], { cwd: webDir });
+if (!run('sync-pdfjs-worker', process.execPath, [resolve(webDir, 'scripts/sync-pdfjs-worker.mjs')], { optional: true, cwd: webDir })) {
+  degraded.push('sync-pdfjs-worker');
 }
 
 if (degraded.length > 0) {
