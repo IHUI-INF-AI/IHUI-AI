@@ -441,7 +441,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
             {ANNOTATION_COLORS.map((option) => (
               <Button
                 variant="bare"
-                size="auto"
+                size="icon-xs"
                 key={option.value}
                 type="button"
                 role="radio"
@@ -450,11 +450,12 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 onClick={() => setColor(option.value)}
                 data-testid={`image-annotator-color-${option.value.slice(1)}`}
                 className={cn(
-                  'h-5 w-5 border border-line-container transition-shadow',
-                  option.className,
+                  'border border-line-container transition-shadow',
                   color === option.value && 'ring-2 ring-line-focus ring-offset-1',
                 )}
-              />
+              >
+                <span className={cn('h-5 w-5 rounded-sm', option.className)} />
+              </Button>
             ))}
           </div>
 

@@ -145,13 +145,13 @@ export function HomeBanner() {
         {SLIDES.map((_, idx) => (
           <Button
             variant="bare"
-            size="auto"
+            size="icon-xs"
             key={idx}
             type="button"
             role="tab"
             aria-selected={idx === current}
             onClick={() => goTo(idx)}
-            className="flex h-5 px-0.5"
+            className="flex items-center justify-center"
             aria-label={t('switchTo', { index: idx + 1 })}
           >
             <span
