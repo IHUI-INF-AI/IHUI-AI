@@ -168,7 +168,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     openAll: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',

@@ -460,7 +460,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: rnSpacing.md,
     },
     actionPrimaryText: {
       fontSize: rnType.label.size,

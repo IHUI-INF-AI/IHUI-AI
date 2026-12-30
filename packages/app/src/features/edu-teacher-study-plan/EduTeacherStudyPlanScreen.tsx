@@ -1117,7 +1117,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     modalItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
-    modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
+    modalCancel: { marginTop: rnSpacing.md, alignItems: 'center' },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
     formPanel: {
       maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加

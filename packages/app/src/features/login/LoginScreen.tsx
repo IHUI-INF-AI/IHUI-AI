@@ -1841,7 +1841,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.primary,
     },
     historyClear: {
-      paddingVertical: rnSpacing['sm-loose'],
       alignItems: 'center',
     },
     historyClearText: {

@@ -497,7 +497,6 @@ function createStyles(tk: AppThemeTokens) {
     fuseBlock: { gap: rnSpacing.xs } as ViewStyle,
     fuseBtn: {
       alignSelf: 'flex-start',
-      paddingVertical: rnSpacing.xs,
     } as ViewStyle,
     fuseBtnText: {
       color: tk.text.primary,

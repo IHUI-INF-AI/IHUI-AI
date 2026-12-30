@@ -479,7 +479,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
     },
     bubbleUserText: { color: tk.brand.ctaForeground },
-    reasoningToggle: { paddingVertical: rnSpacing['2xs'] },
+    reasoningToggle: { },
     reasoningToggleText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

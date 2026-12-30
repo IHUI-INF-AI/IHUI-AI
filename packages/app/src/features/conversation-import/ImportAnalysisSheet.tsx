@@ -383,7 +383,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     browseToggle: {
       justifyContent: 'flex-start',
-      paddingVertical: rnSpacing['xs-loose'],
     },
     browseBox: {
       gap: rnSpacing['xs-loose'],

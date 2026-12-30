@@ -374,7 +374,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // button-exempt: 选择器触发钮是墨色描边(borderColor: primary=tk.line.selected)的表单触发器，非通用按钮档
     pickerBtn: {
-      paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.selected,

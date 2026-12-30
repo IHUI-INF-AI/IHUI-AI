@@ -174,7 +174,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
   },
   msgAlertRetryText: {
     fontSize: rnType.label.size,

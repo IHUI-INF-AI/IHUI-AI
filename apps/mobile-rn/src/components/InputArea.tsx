@@ -1323,12 +1323,14 @@ const styles = StyleSheet.create({
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: rnSpacing.xs,
     // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
     // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
     maxWidth: CAT_CHIP_MAX_WIDTH_PX,
     minWidth: rnSpacing['2xs'] * 42,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
+    paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
   },
   catChipText: {
     // web 触发钮 text-sm(14) 同源档,取输入字号表;font-medium → 500
@@ -1361,6 +1363,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   sendInShell: {
+    paddingHorizontal: 0,
   },
 
   inputColumn: {

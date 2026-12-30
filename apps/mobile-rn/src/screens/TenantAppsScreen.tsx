@@ -282,9 +282,7 @@ export function TenantAppsScreen() {
             value={tenantKey}
             onChangeText={saveTenantKey}
             placeholder={t('tenantApps.tenantPlaceholder')}
-           
             autoCapitalize="none"
-           
           />
           <View style={styles.actionRow}>
             <Button
@@ -348,9 +346,7 @@ export function TenantAppsScreen() {
                 value={app.appId}
                 onChangeText={(v) => patchApp(app.platform, { appId: v })}
                 placeholder={meta.appIdLabel}
-               
                 autoCapitalize="none"
-               
               />
               <Input
                 value={secrets[app.platform] ?? ''}
@@ -358,10 +354,8 @@ export function TenantAppsScreen() {
                 placeholder={
                   app.configured ? `已配置（${app.appSecretMasked}），留空沿用` : 'App Secret'
                 }
-               
                 secureTextEntry
                 autoCapitalize="none"
-               
               />
               {meta.extra.map((field) => (
                 <Input
@@ -371,9 +365,7 @@ export function TenantAppsScreen() {
                     patchApp(app.platform, { extra: { ...app.extra, [field.key]: v } })
                   }
                   placeholder={field.label}
-                 
                   autoCapitalize="none"
-                 
                 />
               ))}
 
@@ -429,7 +421,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
 actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
-    paddingVertical: rnSpacing.xs,
   },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
 })

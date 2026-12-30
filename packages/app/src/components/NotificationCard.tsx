@@ -197,7 +197,6 @@ export function createCardStyles(tk: AppThemeTokens) {
       // 已在卡片壳内,不再自带底色(此前铺 surface.card 是为了压过卡片外侧的页底,
       // 在壳内反而会盖掉未读态的 success.light 底色);只留内边距与圆角。
       alignSelf: 'center',
-      paddingVertical: rnSpacing.sm,
     },
     actionText: {
       fontSize: rnType.bodySm.size,

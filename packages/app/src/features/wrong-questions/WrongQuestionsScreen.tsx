@@ -199,13 +199,9 @@ export function WrongQuestionsScreen({
         </View>
         {showExamIdSlot ? (
           <Input
-           
             value={examId}
             onChangeText={onExamIdChange}
-           
-           
             placeholder={examIdPlaceholder}
-           
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel={examIdPlaceholder}
@@ -388,7 +384,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actions: { flexDirection: 'row', gap: rnSpacing.lg, paddingTop: rnSpacing.xs },
     actionBtn: {
-      paddingVertical: rnSpacing.xs,
     },
     actionText: {
       fontSize: rnType.label.size,

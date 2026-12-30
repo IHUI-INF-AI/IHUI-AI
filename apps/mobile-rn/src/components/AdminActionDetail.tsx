@@ -640,5 +640,5 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   textarea: { minHeight: rnSpacing['2xs'] * 36, textAlignVertical: 'top' },
-  deleteLink: { paddingVertical: rnSpacing.xs },
+  deleteLink: { },
 })

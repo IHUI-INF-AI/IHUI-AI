@@ -222,7 +222,6 @@ function createStyles(tk: AppThemeTokens) {
     actionRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     actionBtn: {
       flex: 1,
-      paddingVertical: rnSpacing.sm,
       alignItems: 'center',
     },
     resetText: {

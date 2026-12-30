@@ -223,7 +223,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-start',
-      paddingVertical: rnSpacing['2xs'],
       minHeight: rnSpacing['3xl'],
     },
     linkText: {

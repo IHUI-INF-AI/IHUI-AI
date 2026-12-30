@@ -375,7 +375,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     copyBtn: {
-      paddingVertical: rnSpacing.xs,
     },
     copyBtnText: {
       fontSize: rnType.label.size,

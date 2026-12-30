@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  licenseLink: { paddingVertical: rnSpacing.xs },
+  licenseLink: { },
   badge: { fontSize: rnType.caption.size },
   price: {
     fontSize: rnType.body.size,

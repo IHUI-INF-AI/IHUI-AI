@@ -751,7 +751,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     linkBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: rnSpacing['2xs'],
     },
     linkBtnText: {
       fontSize: rnType.label.size,

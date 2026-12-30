@@ -554,7 +554,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: rnSpacing['xs-loose'],
   },
   openPillText: {
     fontSize: rnType.label.size,

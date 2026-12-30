@@ -371,7 +371,6 @@ function createStyles(tk: AppThemeTokens) {
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
     },
     actionDisabled: { opacity: 0.5 },
     actionSolidText: {

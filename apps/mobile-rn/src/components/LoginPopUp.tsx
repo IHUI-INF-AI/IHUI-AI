@@ -810,6 +810,7 @@ const styles = StyleSheet.create({
   },
   // 会员升级金标:金底走共享 Button vip 变体,这里只留胶囊左右内距
   upgradeButton: {
+    paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
   },
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,

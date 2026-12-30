@@ -205,7 +205,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      padding: rnSpacing['md-loose'],
     },
     rowLabel: {
       fontSize: rnType.title.size,

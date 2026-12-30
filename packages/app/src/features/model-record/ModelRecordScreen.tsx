@@ -631,7 +631,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     copyBtn: {
-      paddingVertical: rnSpacing['2xs'],
     },
     copyText: {
       fontSize: rnType.caption.size,

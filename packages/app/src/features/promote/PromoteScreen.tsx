@@ -250,7 +250,6 @@ function createStyles(tk: AppThemeTokens) {
     linkActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
     linkBtn: {
       flex: 1,
-      paddingVertical: rnSpacing.sm,
       alignItems: 'center',
     },
     // 分享钮底是 surface.card(亮白/暗深),与 linkBtn 同用一档文字时原先取 surface.light —— 亮色主题下

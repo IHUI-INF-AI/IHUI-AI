@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['2xs'],
   },
   guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
-  guideLink: { alignSelf: 'flex-start', paddingVertical: rnSpacing['2xs'] },
+  guideLink: { alignSelf: 'flex-start', },
   guideLinkRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
   accountRow: {
     alignItems: 'center',

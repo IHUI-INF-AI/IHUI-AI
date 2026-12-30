@@ -582,7 +582,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
     },
     cashEntryLabel: {
       fontSize: rnType.body.size,
@@ -596,7 +595,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     cashBackLink: {
       alignSelf: 'flex-start',
-      paddingVertical: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },
     cashBackText: {
@@ -668,7 +666,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     allRow: {
       alignSelf: 'flex-end',
-      paddingVertical: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },
     allText: {

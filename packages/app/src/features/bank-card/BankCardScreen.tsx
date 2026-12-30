@@ -473,7 +473,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    actionBtn: { paddingVertical: rnSpacing['2xs'] },
+    actionBtn: { },
     actionText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -497,7 +497,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
-    confirmCancel: { paddingVertical: rnSpacing['2xs'], },
+    confirmCancel: { },
     confirmDeleteText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

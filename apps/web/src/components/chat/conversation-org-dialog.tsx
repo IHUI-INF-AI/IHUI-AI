@@ -121,12 +121,12 @@ export function ConversationOrgDialog({
               <div className="flex flex-wrap gap-1">
                 {folders.map((f) => (
                   <Button
-                    size="auto"
+                    size="xs"
                     variant="bare"
                     key={f}
                     type="button"
                     onClick={() => setFolderInput(f)}
-                    className="h-7 max-w-full rounded-md border border-line-container px-2 text-size-caption transition-colors hover:bg-muted"
+                    className="max-w-full rounded-md border border-line-container text-size-caption transition-colors hover:bg-muted"
                   >
                     <span className="min-w-0 truncate">{f}</span>
                   </Button>
