@@ -39,6 +39,7 @@ from ..core.relay_errors import (
     is_relay_error_body,
     relay_error_message,
 )
+from ..middleware.llm_metrics import is_quota_exhaustion_error
 from .mcp_server import mcp_server
 from .memory import memory_store
 from .stage_telemetry import StageRecord, StageRecorder
@@ -1619,10 +1620,28 @@ _TRANSIENT_MODEL_FAILURE_MARKERS = (
     "HTTP 503",
 )
 
+# 号池整池冷却/额度用尽不是瞬时抖动：绝不能原地睡眠重试同一个坏模型，
+# 必须立即切下一个降级候选（2026-12-30 李总「上游冷却马上自动切号」）。
+_MODEL_COOLDOWN_FAILURE_MARKERS = (
+    "都在冷却",
+    "冷却中",
+    "credit-cooldown",
+    "credit_cooldown",
+    "credit cooldown",
+)
+
 
 def _is_transient_model_failure_text(text: str) -> bool:
-    """账号池并发/上游抖动类报错：先原地重试主模型，别急着切走并把它冷却 90 秒。"""
-    low = str(text or "").lower()
+    """账号池并发/上游抖动类报错：先原地重试主模型，别急着切走并把它冷却 90 秒。
+
+    额度用尽/号池整池冷却没有原地重试价值：返回 False 让调用方直接走降级链。
+    """
+    raw = str(text or "")
+    low = raw.lower()
+    if any(marker in low for marker in _MODEL_COOLDOWN_FAILURE_MARKERS):
+        return False
+    if is_quota_exhaustion_error(raw):
+        return False
     return any(marker.lower() in low for marker in _TRANSIENT_MODEL_FAILURE_MARKERS)
 
 

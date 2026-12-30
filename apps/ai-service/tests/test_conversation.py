@@ -890,6 +890,48 @@ async def test_master_transient_rate_limit_retries_primary_before_fallback(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "error_message",
+    [
+        "litellm.RateLimitError: 号池 6 个可用账号都在冷却/额度用尽中,最近恢复时间 2026/12/30 08:10:00",
+        "litellm.RateLimitError: HTTP 429 - {\"error\":{\"code\":14018,\"msg\":\"额度已用尽，请购买加量包\"}}",
+    ],
+)
+async def test_master_cooling_or_quota_exhausted_switches_immediately(
+    monkeypatch: pytest.MonkeyPatch, error_message: str
+) -> None:
+    """号池整池冷却/额度用尽：不原地重试主模型，立即切下一个候选并冷却主模型。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "primary-cooling":
+            return {"error": True, "error_message": error_message}
+        return {"content": "降级候选立即顶上", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="你好",
+        session_id="cooling-immediate-switch-session",
+        model="primary-cooling",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-healthy"],
+    )
+    assert calls == ["primary-cooling", "fallback-healthy"]
+    assert "降级候选立即顶上" in result.final_response
+    assert tier_mod.is_master_model_cooling("primary-cooling")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
 async def test_master_primary_timeout_goes_straight_to_fallback_without_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
