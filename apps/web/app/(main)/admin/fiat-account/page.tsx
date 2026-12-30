@@ -20,6 +20,7 @@ import {
   fiatRechargeStatusLabel,
   fiatTxSourceLabel,
   fiatTxTypeLabel,
+  usdtPaymentStatusLabel,
 } from '@/lib/fiat-labels'
 import { FiatWithdrawalsTab } from '../orders/FiatWithdrawalsTab'
 
@@ -133,6 +134,30 @@ const CHANNEL_ENV_HINT: Record<string, { addressEnv: string; rpcEnv?: string }> 
   BSC_USDC: { addressEnv: 'USDC_BSC_ADDRESS', rpcEnv: 'BSC_RPC_URL' },
 }
 
+const USDT_NETWORK_LABEL: Record<string, string> = {
+  TRC20: 'USDT（TRC20）',
+  ERC20: 'USDT（ERC20）',
+  ERC20_USDC: 'USDC（ERC20）',
+  POLYGON_USDC: 'USDC（Polygon）',
+  XLAYER_USDT: 'USDT（X Layer）',
+  XLAYER_USDC: 'USDC（X Layer）',
+  BSC_USDT: 'USDT（BNB Chain）',
+  BSC_USDC: 'USDC（BNB Chain）',
+}
+const usdtNetworkLabel = (network: string) => USDT_NETWORK_LABEL[network] ?? network
+
+interface UsdtOrderRow {
+  orderId: string
+  userId: string
+  network: string
+  amount: string
+  amountPaid: string
+  status: string
+  txHash: string | null
+  createdAt: string
+  confirmedAt: string | null
+}
+
 export default function AdminFiatAccountPage() {
   const translate = useTranslations('admin.fiatAccount')
   const bucketLabel = (b: string) => translate(BUCKET_LABEL_KEY[b] ?? 'bucketGift')
@@ -158,6 +183,9 @@ export default function AdminFiatAccountPage() {
   >('')
   const [usdtRateInput, setUsdtRateInput] = React.useState('')
   const [usdtRateBusy, setUsdtRateBusy] = React.useState(false)
+  const [usdtOrders, setUsdtOrders] = React.useState<UsdtOrderRow[]>([])
+  const [usdtVerifyHashes, setUsdtVerifyHashes] = React.useState<Record<string, string>>({})
+  const [usdtVerifyBusyId, setUsdtVerifyBusyId] = React.useState('')
 
   React.useEffect(() => {
     if (usdtConfig) setUsdtRateInput(String(usdtConfig.rate))
@@ -182,6 +210,10 @@ export default function AdminFiatAccountPage() {
         const r = await fetchApi<UsdtConfig>('/api/admin/payment/usdt/config')
         if (!r.success) throw new Error(r.error || translate('usdtLoadFailed'))
         setUsdtConfig(r.data)
+        const orders = await fetchApi<{ records: UsdtOrderRow[] }>(
+          '/api/admin/payment/usdt/orders?page=1&pageSize=20',
+        ).catch(() => null)
+        setUsdtOrders(orders && orders.success ? (orders.data.records ?? []) : [])
         return
       }
       const qs = new URLSearchParams({ page: '1', pageSize: '50' })
@@ -257,6 +289,33 @@ export default function AdminFiatAccountPage() {
       toast.error(toFriendlyOr(e, translate('usdtSaveFailed')))
     } finally {
       setUsdtRateBusy(false)
+    }
+  }
+
+  const verifyUsdtOrder = async (orderId: string) => {
+    if (usdtVerifyBusyId) return
+    const txHash = (usdtVerifyHashes[orderId] ?? '').trim()
+    if (!txHash) {
+      toast.error(translate('usdtVerifyMissing'))
+      return
+    }
+    setUsdtVerifyBusyId(orderId)
+    try {
+      const r = await fetchApi<{ status: string; pendingReason?: string }>(
+        `/api/admin/payment/usdt/orders/${encodeURIComponent(orderId)}/verify-tx`,
+        { method: 'POST', body: JSON.stringify({ txHash }) },
+      )
+      if (!r.success) {
+        toast.error(r.error || translate('usdtVerifyFailed'))
+        return
+      }
+      toast.success(r.data.pendingReason || translate('usdtVerifyDone'))
+      setUsdtVerifyHashes((prev) => ({ ...prev, [orderId]: '' }))
+      setRefreshToken((x) => x + 1)
+    } catch (e) {
+      toast.error(toFriendlyOr(e, translate('usdtVerifyFailed')))
+    } finally {
+      setUsdtVerifyBusyId('')
     }
   }
 
@@ -512,20 +571,7 @@ export default function AdminFiatAccountPage() {
                                   : network === 'BSC_USDT'
                                     ? usdtConfig.bscUsdtAddress
                                     : usdtConfig.bscUsdcAddress
-                    const networkLabel =
-                      network === 'ERC20_USDC'
-                        ? 'USDC（ERC20）'
-                        : network === 'POLYGON_USDC'
-                          ? 'USDC（Polygon）'
-                          : network === 'XLAYER_USDT'
-                            ? 'USDT（X Layer）'
-                            : network === 'XLAYER_USDC'
-                              ? 'USDC（X Layer）'
-                              : network === 'BSC_USDT'
-                                ? 'USDT（BNB Chain）'
-                                : network === 'BSC_USDC'
-                                  ? 'USDC（BNB Chain）'
-                                  : `USDT（${network}）`
+                    const networkLabel = usdtNetworkLabel(network)
                     const nodeReady = usdtConfig.chainQueryReady
                       ? network === 'ERC20'
                         ? usdtConfig.chainQueryReady.erc20
@@ -598,6 +644,71 @@ export default function AdminFiatAccountPage() {
                     >
                       {usdtRateBusy ? '…' : translate('usdtRateSave')}
                     </Button>
+                  </div>
+
+                  <div className="mt-2 space-y-2 border-t border-line-divider pt-3">
+                    <div>
+                      <div className="font-semibold">{translate('usdtOrdersTitle')}</div>
+                      <p className="text-label text-muted-foreground">
+                        {translate('usdtOrdersDesc')}
+                      </p>
+                    </div>
+                    {usdtOrders.length === 0 ? (
+                      <p className="text-label text-muted-foreground">
+                        {translate('usdtOrdersEmpty')}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {usdtOrders.map((o) => {
+                          const canVerify = o.status === 'pending' || o.status === 'expired'
+                          return (
+                            <div
+                              key={o.orderId}
+                              className="space-y-1.5 rounded-md border border-line-divider px-3 py-2 text-label"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-medium">
+                                  {usdtNetworkLabel(o.network)} · {o.amount} ·{' '}
+                                  {usdtPaymentStatusLabel(o.status)}
+                                </div>
+                                <div className="text-muted-foreground">
+                                  {timeText(o.createdAt)}
+                                </div>
+                              </div>
+                              <div className="break-all text-muted-foreground">
+                                订单号：{o.orderId}
+                                {o.txHash ? ` · 哈希：${o.txHash}` : ''}
+                              </div>
+                              {canVerify ? (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Input
+                                    className="min-w-0 flex-1"
+                                    value={usdtVerifyHashes[o.orderId] ?? ''}
+                                    onChange={(e) =>
+                                      setUsdtVerifyHashes((prev) => ({
+                                        ...prev,
+                                        [o.orderId]: e.target.value,
+                                      }))
+                                    }
+                                    placeholder={translate('usdtVerifyPlaceholder')}
+                                  />
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={usdtVerifyBusyId === o.orderId}
+                                    onClick={() => void verifyUsdtOrder(o.orderId)}
+                                  >
+                                    {usdtVerifyBusyId === o.orderId
+                                      ? translate('usdtVerifyBusy')
+                                      : translate('usdtVerifyBtn')}
+                                  </Button>
+                                </div>
+                              ) : null}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : null}

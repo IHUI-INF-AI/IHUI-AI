@@ -180,8 +180,8 @@
       "ctrl3": "Switch to Review mode",
       "ctrl4": "Switch to spec mode",
       "ctrl5": "Switch to ask mode",
-      "ctrlAltV": "Xiaofang Voice: start / stop recording",
-      "ctrlAltB": "Xiaofang Voice: auto-playback toggle",
+      "ctrlAltV": "Voice: start/stop recording",
+      "ctrlAltB": "Voice: auto-playback toggle",
       "ctrlAltH": "Xiaofang desktop control: open / hide"
     }
   },
@@ -8618,6 +8618,15 @@
       "footer": "Note: When the tax bureau requires SMS verification, the system cannot receive SMS on your behalf and will prompt \"Re-login required\". After that one manual connection, later filings, payments, and certificate requests use the hosted session without re-entering any parameters."
     },
     "fiatAccount": {
+      "usdtOrdersTitle": "On-chain recharge orders (latest 20)",
+      "usdtOrdersDesc": "Verify a transaction hash submitted by a user; credit is issued automatically only after on-chain amount, receiving address and confirmations all pass.",
+      "usdtOrdersEmpty": "No on-chain recharge orders yet",
+      "usdtVerifyPlaceholder": "Paste transaction hash (TRON 64 hex, EVM 0x + 64 hex)",
+      "usdtVerifyBtn": "Verify and credit",
+      "usdtVerifyBusy": "Verifying…",
+      "usdtVerifyMissing": "Enter the transaction hash",
+      "usdtVerifyDone": "Verification completed",
+      "usdtVerifyFailed": "Verification failed",
       "tabOverview": "Funds overview",
       "tabWithdrawals": "Withdrawal review",
       "tabAccounts": "User accounts",
@@ -25103,6 +25112,7 @@
       "bitableDeleteRecords": "Delete selected records",
       "bitableClearSelection": "Clear selection",
       "bitableFieldTypeMultiSelect": "Multi-select",
+      "bitableFieldTypePerson": "Person",
       "bitableFieldTypeAttachment": "Attachment",
       "bitableFieldTypeFormula": "Formula",
       "bitableFieldTypeLink": "Linked record",
@@ -45616,7 +45626,7 @@
     "gotIt": "Got it",
     "emptyAskAiLabel": "Ask the Master what to do",
     "emptyAskAiPrompt": "My Master task list is empty. Based on the run ledger, tell me how to get started: if nothing has been dispatched yet, give me one minimal, ready-to-dispatch task; if tasks were dispatched but the list was cleared, tell me how to find them again.",
-    "filteredHint": "No “{label}” tasks.",
+    "filteredHint": "No “{label}” tasks. Click “View all” above to see every task.",
     "controlSummary": "Stuck task? Control it precisely by ID",
     "loadFailed": "Could not load tasks. Check your connection and try again",
     "clearMemoryFailed": "Could not clear the conversation history",

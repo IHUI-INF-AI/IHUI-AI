@@ -169,4 +169,41 @@ describe('POST /payment/usdt/order/:id/submit-tx', () => {
     expect(body.data.pendingReason).toContain('金额不一致')
   })
 })
+
+describe('POST /api/admin/payment/usdt/orders/:id/verify-tx', () => {
+  function adminVerify(orderId: string, txHash: string) {
+    return server.inject({
+      method: 'POST',
+      url: `/api/admin/payment/usdt/orders/${orderId}/verify-tx`,
+      payload: { txHash },
+    })
+  }
+
+  it('管理员人工核对走同一链上取证链路，按订单 ID 查单（不限定用户）', async () => {
+    mocks.getDetail.mockResolvedValue({
+      orderId: 'USDTADMIN1',
+      userId: 'u9',
+      network: 'BSC_USDT',
+      status: 'pending',
+      txHash: null,
+    })
+    mocks.confirm.mockResolvedValue({
+      orderId: 'USDTADMIN1',
+      status: 'confirmed',
+      tokensCredited: 500,
+      fiatCreditedCents: 500,
+    })
+    const res = await adminVerify('USDTADMIN1', EVM_OK_HASH)
+    expect(res.statusCode).toBe(200)
+    expect(mocks.getDetail).toHaveBeenCalledWith('USDTADMIN1', undefined)
+    expect(mocks.confirm).toHaveBeenCalledWith('USDTADMIN1', EVM_OK_HASH)
+  })
+
+  it('管理员核对不存在的订单 ⇒ 404 且不触发取证', async () => {
+    mocks.getDetail.mockResolvedValue(null)
+    const res = await adminVerify('USDTADMIN404', TRON_OK_HASH)
+    expect(res.statusCode).toBe(404)
+    expect(mocks.confirm).not.toHaveBeenCalled()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
