@@ -72,6 +72,17 @@ export const SIDEBAR_MENU_ITEM_CLASS = `${SIDEBAR_MENU_ITEM_BASE_CLASS} text-mut
 export const SIDEBAR_MENU_ITEM_ACTIVE_CLASS =
   'bg-cta text-cta-foreground font-semibold hover:bg-cta hover:text-cta-foreground'
 
+/** 侧边栏分组折叠标题（「自定义」「热门」「更多」共用唯一几何与字号口径）
+ *  - 同样经由 SidebarMenuItem variant="section" 走共享 Button 基座，不再散落裸 TapTarget；
+ *  - 与菜单行保持同一 h-9 / px-2.5 左边界，分组标题比菜单项更克制：小号分区标题 + 弱灰；
+ *  - 箭头统一 16px 靠右，点击整行折叠；展开态专属行由 data-sidebar-expanded-only 控制。
+ */
+export const SIDEBAR_SECTION_TOGGLE_CLASS =
+  'flex h-9 min-w-0 w-full flex-1 items-center justify-start gap-2 rounded-md px-2.5 text-left section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-4'
+
+/** 分组折叠箭头统一样式：靠右、16px、状态颜色由调用方用语义色覆盖方向/高亮。 */
+export const SIDEBAR_SECTION_CHEVRON_CLASS = 'ml-auto shrink-0 transition-[transform,color]'
+
 /** 侧边栏图标型动作按钮的统一颜色口径（折叠条 / 标题行 + 号 / 行内拖拽删除等共用） */
 export const SIDEBAR_ICON_ACTION_CLASS =
   'text-muted-foreground transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground'

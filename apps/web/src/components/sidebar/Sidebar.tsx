@@ -31,7 +31,9 @@ import { NavGroupSection } from './NavGroupSection'
 import { CustomNavSection } from './CustomNavSection'
 import { SidebarHeader } from './SidebarHeader'
 import { ScrollEdgeFades } from '@/components/common/ScrollEdgeFades'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import { SidebarQuickActions } from './SidebarQuickActions'
+import { SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
 import { useNavVisibilityFilter } from './use-nav-visibility'
 import {
   SIDEBAR_COLLAPSE_EVENT,
@@ -49,7 +51,7 @@ import {
   SIDEBAR_COLLAPSED_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
-import { Loading, TapTarget } from '@ihui/ui-react'
+import { Loading } from '@ihui/ui-react'
 import { resolveMoreExpanded, toggleSidebarMoreState } from './sidebar-more-state'
 
 /** 侧栏宽度夹紧到几何档范围（拖拽与键盘调节共用同一判据）。 */
@@ -683,27 +685,28 @@ const Sidebar = React.memo(function Sidebar({
         {/* 「更多」收纳行(2026-12-04,P2-7):展开态才渲染 —— 折叠图标条上文字开关
           无处安放,且 60px 条本身不承担"减少行数"的目标;那里仍平铺图标。 */}
         {!collapsedState && secondaryGroups.length > 0 && (
-          <TapTarget
+          <SidebarMenuItem
             type="button"
+            variant="section"
             onClick={toggleMore}
             aria-expanded={showSecondaryGroups}
             aria-controls={moreGroupContentId}
             data-testid="sidebar-more-toggle"
             data-sidebar-expanded-only
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
           >
-            <ChevronDown
-              className={cn(
-                'h-3.5 w-3.5 shrink-0 transition-transform duration-(--duration-unified) ease-unified',
-                showSecondaryGroups && 'rotate-180',
-              )}
-              aria-hidden="true"
-            />
             <span className="min-w-0 flex-1 truncate">{t('moreGroupLabel')}</span>
             <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/60">
               {secondaryGroups.reduce((n, g) => n + g.items.length, 0)}
             </span>
-          </TapTarget>
+            <ChevronDown
+              className={cn(
+                SIDEBAR_SECTION_CHEVRON_CLASS,
+                'duration-(--duration-unified) ease-unified',
+                showSecondaryGroups && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </SidebarMenuItem>
         )}
 
         <div id={moreGroupContentId} className="space-y-1">

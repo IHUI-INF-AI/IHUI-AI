@@ -10,9 +10,9 @@ import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { SIDEBAR_QUICK_ICON_CLASS } from '@/lib/nav-styles'
+import { SIDEBAR_QUICK_ICON_CLASS, SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
 import { SidebarMenuItem } from './SidebarMenuItem'
@@ -219,28 +219,29 @@ const CustomNavSection = React.memo(function CustomNavSection({
   )
   return (
     <div data-sidebar-expanded-only className="pt-2">
-      {/* 标题行字号/内边距对齐紧邻的「热门」等可折叠分组标题(text-sm、pb/pt-1.5);
-          此前 text-xs 比所有邻居弱一档,视觉上像另一层东西。
-          标题本身是折叠开关(与热门/管理一致),+ 号按钮 24×24 独立点击区,
-          避免嵌套按钮:标题按钮只负责展开/收起,加号只负责打开添加弹层。 */}
-      <div data-sidebar-expanded-only className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1.5">
-        <TapTarget
+      {/* 分组标题与「热门」「更多」共用 SidebarMenuItem variant="section" 同一套几何/字号;
+          + 号按钮 24×24 独立点击区,避免嵌套按钮:标题只负责展开/收起,加号只负责打开添加弹层。 */}
+      <div data-sidebar-expanded-only className="flex items-center gap-1.5 pr-2.5">
+        <SidebarMenuItem
+          type="button"
+          variant="section"
           onClick={toggleOpen}
           aria-expanded={open}
           aria-label={t('customGroup')}
           data-testid="nav-custom-toggle"
-          className="group/cgrp flex min-w-0 flex-1 items-center gap-1.5 rounded-md text-left"
+          data-sidebar-expanded-only
+          className="group/cgrp"
         >
-          <span className="min-w-0 whitespace-nowrap text-left section-title-sm uppercase tracking-wider text-muted-foreground/60">
-            {t('customGroup')}
-          </span>
+          <span className="min-w-0 whitespace-nowrap text-left uppercase">{t('customGroup')}</span>
           <ChevronDown
             className={cn(
-              'ml-auto h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform group-hover/cgrp:text-muted-foreground',
+              SIDEBAR_SECTION_CHEVRON_CLASS,
+              'text-muted-foreground/40 group-hover/cgrp:text-muted-foreground',
               !open && '-rotate-90',
             )}
+            aria-hidden="true"
           />
-        </TapTarget>
+        </SidebarMenuItem>
         <Tooltip content={t('customAddTitle')}>
           <Button
             variant="bare"

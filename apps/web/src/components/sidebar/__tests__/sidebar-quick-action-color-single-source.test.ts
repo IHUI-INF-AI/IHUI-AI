@@ -28,6 +28,9 @@ const CUSTOM_NAV_SORTABLE_LIST_SRC = readFileSync(
   join(HERE, '..', 'CustomNavSortableList.tsx'),
   'utf8',
 )
+const SIDEBAR_SRC = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
+const NAV_GROUP_SECTION_SRC = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
+const SIDEBAR_USER_ROW_SRC = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
 
 /** 从源码里取某个导出常量的右值文本(常量之间以空行分隔,模板字面量也吃得下) */
 function readConstSource(name: string): string {
@@ -124,8 +127,17 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('NAV_ITEM_BASE_CLASS')
     expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('NAV_CHILD_CLASS')
 
-    // 自定义栏:折叠 + 按钮 + 展开态空态引导行
-    expect(countMatches(CUSTOM_NAV_SECTION_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(2)
+    // 自定义栏:分组标题 + 折叠 + 按钮 + 展开态空态引导行
+    expect(countMatches(CUSTOM_NAV_SECTION_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(3)
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain('<TapTarget')
+
+    // 分组折叠标题(热门/更多)与底部账号/登录行:同一菜单组件,禁止再散落裸 TapTarget
+    expect(countMatches(NAV_GROUP_SECTION_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(1)
+    expect(NAV_GROUP_SECTION_SRC).not.toContain('<TapTarget')
+    expect(countMatches(SIDEBAR_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(1)
+    expect(SIDEBAR_SRC).not.toContain('<TapTarget')
+    expect(countMatches(SIDEBAR_USER_ROW_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(2)
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('<TapTarget')
 
     // 折叠条底部动作
     expect(countMatches(SIDEBAR_RAIL_ACTIONS_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(1)
@@ -136,7 +148,22 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(CUSTOM_NAV_SORTABLE_LIST_SRC).not.toContain('hover:bg-foreground/10')
   })
 
-  it('⑩ 旧的双套命名常量已收口为指向同一真相源的兼容别名', () => {
+  it('⑩ 分组折叠标题也归 SidebarMenuItem variant="section" 单源,不再各写一套 TapTarget 样式', () => {
+    expect(SIDEBAR_MENU_ITEM_SRC).toContain('SIDEBAR_SECTION_TOGGLE_CLASS')
+    expect(SIDEBAR_MENU_ITEM_SRC).toContain("variant?: 'item' | 'child' | 'section'")
+    const sectionTokens = tokens(readConstSource('SIDEBAR_SECTION_TOGGLE_CLASS'))
+    expect(sectionTokens).toContain('h-9')
+    expect(sectionTokens).toContain('px-2.5')
+    expect(sectionTokens).toContain('justify-start')
+    expect(sectionTokens).toContain('section-title-sm')
+    expect(sectionTokens).toContain('[&_svg]:size-4')
+    for (const src of [NAV_GROUP_SECTION_SRC, CUSTOM_NAV_SECTION_SRC, SIDEBAR_SRC]) {
+      expect(src).toContain('variant="section"')
+      expect(src).not.toContain('<TapTarget')
+    }
+  })
+
+  it('⑪ 旧的双套命名常量已收口为指向同一真相源的兼容别名', () => {
     for (const name of [
       'SIDEBAR_QUICK_ITEM_CLASS',
       'SIDEBAR_QUICK_ITEM_ACTIVE_CLASS',
