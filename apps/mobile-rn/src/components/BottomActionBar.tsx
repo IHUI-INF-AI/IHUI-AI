@@ -250,7 +250,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
       accessibilityLabel={action.label}
     >
       {isLoading ? (
-        <Loading size={ICON_SIZES.md} color={tokens.text.primary} />
+        <Loading size={ICON_SIZES.xl} color={tokens.text.primary} />
       ) : (
         <Text style={styles.iconButtonEmoji} allowFontScaling={false}>
           {icon}

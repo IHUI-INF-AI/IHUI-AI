@@ -501,7 +501,7 @@ export function MoneyCtaButton({
               )}
             </Svg>
             <Icon
-              size={compact ? ICON_SIZES.sm : ICON_SIZES.md}
+              size={ICON_SIZES.md}
               color={gold ? GOLD : INK}
               strokeWidth={2.2}
             />
@@ -518,7 +518,7 @@ export function MoneyCtaButton({
             {title}
           </Text>
           {compact ? (
-            <ChevronRight size={ICON_SIZES.sm} color={gold ? INK : GOLD} strokeWidth={2.6} />
+            <ChevronRight size={ICON_SIZES.md} color={gold ? INK : GOLD} strokeWidth={2.6} />
           ) : (
             <View
               style={[styles.arrowTile, gold ? styles.arrowTileGold : styles.arrowTileObsidian]}

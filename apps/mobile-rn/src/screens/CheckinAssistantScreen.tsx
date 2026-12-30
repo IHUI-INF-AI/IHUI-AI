@@ -224,7 +224,7 @@ export default function CheckinAssistantScreen() {
                   onPress={() => void checkin(acc)}
                   accessibilityLabel={t('checkinAssistant.checkin')}
                 >
-                  <CalendarCheck size={ICON_SIZES.md} color={tokens.text.primary} />
+                  <CalendarCheck size={ICON_SIZES.xl} color={tokens.text.primary} />
                 </Button>
                 <Button
                   variant="tertiary"
@@ -237,9 +237,9 @@ export default function CheckinAssistantScreen() {
                   }
                 >
                   {acc.enabled ? (
-                    <X size={ICON_SIZES.md} color={tokens.text.primary} />
+                    <X size={ICON_SIZES.xl} color={tokens.text.primary} />
                   ) : (
-                    <Check size={ICON_SIZES.md} color={tokens.text.primary} />
+                    <Check size={ICON_SIZES.xl} color={tokens.text.primary} />
                   )}
                 </Button>
                 <Button
@@ -249,7 +249,7 @@ export default function CheckinAssistantScreen() {
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}
                 >
-                  <Trash2 size={ICON_SIZES.md} color={tokens.text.secondary} />
+                  <Trash2 size={ICON_SIZES.xl} color={tokens.text.secondary} />
                 </Button>
               </View>
             </View>
