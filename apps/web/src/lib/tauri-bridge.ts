@@ -445,8 +445,24 @@ export async function bringMainWindowToFront(): Promise<void> {
 /** 最小化主窗口。非 Tauri 环境静默忽略。 */
 export async function minimizeWindow(): Promise<void> {
   if (!isTauri()) return
+  const native = await callMainWindowAction('minimize')
+  if (native !== null) return
   const label = getCurrentWindow().label
   await invoke('plugin:window|minimize', { label })
+}
+
+/**
+ * 确认已接住宿主的关窗询问(2026-12-30 立)。
+ * 返回 true 表示 Rust 侧确有一条**尚未 ack** 的挂起询问(页面重载丢了事件时,调用方据此补投)。
+ */
+export async function ackCloseAsk(): Promise<boolean> {
+  if (!isTauri()) return false
+  try {
+    return Boolean(await invoke<boolean>(DESKTOP_COMMANDS.ackCloseAsk))
+  } catch {
+    // 旧壳没有这条命令:保持旧行为(仅 30s 兜底),不抛错打断事件链
+    return false
+  }
 }
 
 /**
@@ -499,6 +515,25 @@ async function getWindowDisplayState(): Promise<WindowDisplayState> {
   }
 }
 
+/**
+ * 主窗三键/最大化切换的原生 Win32 单一入口(2026-12-30 立)。
+ * 宿主缺该命令(旧壳)返回 null,调用方回退旧 plugin 命令保持兼容。
+ * 为什么不再直接走 plugin:window|toggle_maximize / minimize:主窗由 Win32 原生点亮,
+ * tao 进程内 VISIBLE 标志与真实窗口脱节,tao apply_diff 会先 ShowWindow(SW_HIDE)
+ * 把窗口藏掉再重写 GWL_STYLE —— 双击顶栏/最大化按钮点一下窗口就"缩回任务栏"。
+ */
+async function callMainWindowAction(
+  action: 'toggle_maximize' | 'minimize' | 'close',
+): Promise<boolean | null> {
+  if (!isTauri()) return null
+  try {
+    const result = await invoke<boolean>(DESKTOP_COMMANDS.mainWindowAction, { action })
+    return Boolean(result)
+  } catch {
+    return null
+  }
+}
+
 /** 切换最大化/还原(双击标题栏等场景)。非 Tauri 环境静默忽略。 */
 export async function toggleMaximizeWindow(): Promise<boolean> {
   if (!isTauri()) return false
@@ -508,6 +543,8 @@ export async function toggleMaximizeWindow(): Promise<boolean> {
     await toggleFullscreen()
     return false
   }
+  const native = await callMainWindowAction('toggle_maximize')
+  if (native !== null) return native
   const label = getCurrentWindow().label
   await invoke('plugin:window|toggle_maximize', { label })
   return (await getWindowDisplayState()) !== 'normal'
@@ -522,6 +559,8 @@ export async function isWindowMaximized(): Promise<boolean> {
 /** 关闭主窗口(实际行为由 Rust 端 on_window_event 决定:最小化到托盘而非退出)。 */
 export async function closeWindow(): Promise<void> {
   if (!isTauri()) return
+  const native = await callMainWindowAction('close')
+  if (native !== null) return
   const label = getCurrentWindow().label
   await invoke('plugin:window|close', { label })
 }

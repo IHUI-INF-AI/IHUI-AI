@@ -19,6 +19,7 @@ import {
   minimizeWindow,
   toggleMaximizeWindow,
   closeWindow,
+  ackCloseAsk,
   isAutostartEnabled,
   enableAutostart,
   disableAutostart,
@@ -488,11 +489,24 @@ export function useDesktopEvents(): void {
 
       // 2026-09-28 立:宿主询问「点关闭按钮要怎么办」。转成 window 事件给
       // CloseChoiceDialog 消费(它负责恰好一次地答复 resolve_close_choice)。
-      // 刻意不带 id、不做去重:这条链是 continuous 实时链,页面没挂载监听时事件即丢,
-      // 那是投递面的事实 —— 宿主等不到答复会走它自己的 3s 兜底,而不是由前端补发。
+      // 2026-12-30 补 ack 链:Rust 看门狗只在"前端根本没接住询问"时兜底(30s),
+      // 一旦这里收到事件就先 ack_close_ask 解除看门狗,把决策时间交还给人 ——
+      // 否则用户看弹窗超过 30s / 页面中途自动更新重载,窗口会被兜底直接隐藏。
       unlistenCloseRequested = await listen('desktop-close-requested', () => {
+        void ackCloseAsk()
         window.dispatchEvent(new CustomEvent('desktop-close-requested'))
       })
+      // 监听注册前若已有一条未 ack 的关窗询问(事件在页面重载窗口期丢了),
+      // ack_close_ask 返回 true 并顺手置 acked:这里按同一条 CustomEvent 补投给弹窗,
+      // 不再让 Rust 看门狗 30s 后把用户窗口兜底隐藏。旧壳无该命令时静默忽略。
+      try {
+        const hadPendingCloseAsk = await ackCloseAsk()
+        if (hadPendingCloseAsk) {
+          window.dispatchEvent(new CustomEvent('desktop-close-requested'))
+        }
+      } catch {
+        // 旧壳没有 ack_close_ask:保持原有实时事件链
+      }
 
       // 宿主侧偏好已变更(托盘改主题 / 在别处改设置)⇒ 归一后原样再派发,
       // 让设置页与托盘显示的是同一份有效值(不在这里改语义、不做本地纠正)

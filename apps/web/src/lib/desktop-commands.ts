@@ -79,6 +79,10 @@ export const DESKTOP_COMMANDS = {
   resizeWindowBy: 'resize_window_by',
   /** 查询主窗显示态 normal/maximized/fullscreen(顶层窗口按钮图标;owner: tauri-bridge) */
   windowDisplayState: 'window_display_state',
+  /** 主窗三键/双击顶层原生 Win32 动作 toggle_maximize/minimize/close(owner: tauri-bridge) */
+  mainWindowAction: 'main_window_action',
+  /** 关窗询问弹窗已被前端接住(解除 Rust 30s 兜底隐藏看门狗;owner: tauri-bridge) */
+  ackCloseAsk: 'ack_close_ask',
   /** 托盘状态与未读数(owner: tauri-bridge) */
   setTrayStatus: 'set_tray_status',
   /** 阻止系统休眠开关(owner: wake-lock) */

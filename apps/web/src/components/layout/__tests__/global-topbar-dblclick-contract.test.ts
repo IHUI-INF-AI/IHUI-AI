@@ -1,4 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // @vitest-environment node
 
@@ -46,7 +48,9 @@ describe('顶栏双击 → 最大化/还原(契约锁)', () => {
   })
 
   it('③ 命中范围=整条顶栏减真控件(clientY ≤ 顶栏下沿,排除表不含 a 标签)', () => {
-    expect(DBLCLICK_EFFECT).toContain('if (e.clientY > barRect.bottom) return')
+    expect(DBLCLICK_EFFECT).toContain('if (e.clientY > barRect.bottom) {')
+    // 2026-12-30:落在顶栏外/真控件上时必须清掉上一枚按下记录,否则陈旧配对会误触双击。
+    expect(DBLCLICK_EFFECT).toContain('lastTopbarPressRef.current = null')
     expect(DBLCLICK_EFFECT).toContain('target.closest(TOP_BAR_DOUBLE_CLICK_EXCLUDE)')
     const excludeMatch = GLOBAL_TOPBAR.match(
       /const TOP_BAR_DOUBLE_CLICK_EXCLUDE =\s*\n?\s*'([^']*)'/,
@@ -65,4 +69,22 @@ describe('顶栏双击 → 最大化/还原(契约锁)', () => {
     expect(end).toBeGreaterThan(start)
     expect(GLOBAL_TOPBAR.slice(start, end)).toContain('await toggleMaximizeWindow()')
   })
+
+  it('⑤ 等待第二次物理按键松开后再最大化,且顶栏/侧栏头部不再挂原生 drag-region', () => {
+    // 2026-12-30 真实鼠标实测:第二次按下仍按着时发 SC_MAXIMIZE 会被系统吞掉,
+    // 必须在 mouseup 后(或合成事件 buttons===0)再切;否则窗口原地不动。
+    expect(DBLCLICK_EFFECT).toContain('if (e.buttons === 0)')
+    expect(DBLCLICK_EFFECT).toContain("window.addEventListener('mouseup', fire, true)")
+    // Tauri drag.js 的首次 mousedown 同步 start_dragging 模态循环会堵主线程 IPC,
+    // 且其第二次 internal_toggle_maximize 走 tao apply_diff 会把主窗 SW_HIDE。
+    // 顶栏/标签条/侧栏头部必须统一走共享 makeWindowDragHandler(首次位移 >3px)。
+    const tags = readFileSync(join(HERE, '..', 'TagsView.tsx'), 'utf8')
+    const sidebar = readFileSync(join(HERE, '..', '..', 'sidebar', 'SidebarHeader.tsx'), 'utf8')
+    for (const src of [GLOBAL_TOPBAR, tags, sidebar]) {
+      // 只允许注释里出现说明文字,不允许 JSX 属性 data-tauri-drag-region 残留
+      expect(src).not.toMatch(/^\s*data-tauri-drag-region\s*$/m)
+      expect(src).not.toMatch(/\sdata-tauri-drag-region(?=[\s/>])/)
+    }
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -15,12 +15,16 @@
 #![cfg(target_os = "windows")]
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, IsZoomed, SetWindowLongPtrW, SetWindowPos,
     GWL_STYLE, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
-    SM_CXSCREEN, SM_CYSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    WM_NCCALCSIZE, WM_NCHITTEST, WS_THICKFRAME,
+    NCCALCSIZE_PARAMS, SM_CXSCREEN, SM_CYSCREEN, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_NCCALCSIZE, WM_NCHITTEST, WM_STYLECHANGING,
+    WS_THICKFRAME,
 };
 
 const HIT_SUBCLASS_ID: usize = 0xB0DE;
@@ -96,8 +100,48 @@ unsafe extern "system" fn edge_hit_proc(
     // 只清 WS_THICKFRAME 不够 —— 客户区仍比外框小 7/1/8/8。这里直接拦下
     // WM_NCCALCSIZE 返回 0,告诉系统"客户区就是整个窗口矩形",WebView2 才有
     // 可能铺到物理边缘。
+    //
+    // 2026-12-30 修正(最大化溢出工作区):不缩放窗口最大化时,Windows 会把外框
+    // 放大一圈不可见缩放边框(-7..+7 逻辑像素)好让阴影/拉伸有地方画;无条件返回 0
+    // 会让客户区跟着这圈溢出 —— 实测 3440×1356 工作区上客户区变成 3464×1380
+    // (x=-12..3452,顶边=-12),底部压到任务栏下面 12px、网页视口左右各多 7 CSS px。
+    // 最大化时把客户区钉回当前显示器的**可用工作区**(rcWork,屏幕坐标,已扣任务栏):
+    // 普通态保持"客户区=窗口矩形",最大化态"客户区=工作区",两种形态都不越界。
     if msg == WM_NCCALCSIZE {
+        if IsZoomed(hwnd).as_bool() {
+            if let Some(work) = work_area_rect(hwnd) {
+                if wparam.0 != 0 {
+                    let params = lparam.0 as *mut NCCALCSIZE_PARAMS;
+                    if !params.is_null() {
+                        unsafe {
+                            (*params).rgrc[0] = work;
+                        }
+                    }
+                } else {
+                    let rect = lparam.0 as *mut RECT;
+                    if !rect.is_null() {
+                        unsafe {
+                            *rect = work;
+                        }
+                    }
+                }
+            }
+        }
         return LRESULT(0);
+    }
+    // 2026-12-30:tao 的 set_visible/set_maximized/set_always_on_top 等会调用
+    // SetWindowLongW(GWL_STYLE, to_window_styles()) 把 WS_THICKFRAME 写回来(并且
+    // 在它内部 VISIBLE 标志与真实窗口脱节时顺手把 WS_VISIBLE 抹掉,窗口直接消失)。
+    // 这里在样式真正落盘前把 WS_THICKFRAME 拦掉,保证任何 Tauri 侧样式重写之后
+    // 主窗仍是无缩放边框的;清 WS_VISIBLE 的根因由窗口操作改走 Win32 命令根治。
+    if msg == WM_STYLECHANGING {
+        let ss = lparam.0 as *mut STYLESTRUCT;
+        if !ss.is_null() {
+            unsafe {
+                (*ss).styleNew &= !(WS_THICKFRAME.0 as u32);
+            }
+        }
+        return DefSubclassProc(hwnd, msg, wparam, lparam);
     }
     if msg == WM_NCHITTEST && !IsZoomed(hwnd).as_bool() {
         let mut r = RECT::default();
@@ -126,5 +170,20 @@ unsafe extern "system" fn edge_hit_proc(
         }
     }
     DefSubclassProc(hwnd, msg, wparam, lparam)
+}
+
+/// 取窗口所在显示器的可用工作区(rcWork,物理像素、屏幕坐标)。
+/// 取不到显示器/信息时返回 None(调用方保持系统默认客户区,不拿整屏矩形冒判)。
+unsafe fn work_area_rect(hwnd: HWND) -> Option<RECT> {
+    let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    if monitor.0.is_null() {
+        return None;
+    }
+    let mut info: MONITORINFO = std::mem::zeroed();
+    info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+    if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+        return None;
+    }
+    Some(info.rcWork)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -199,12 +199,12 @@ export function SidebarHeader({
     return (
       // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 同展开态:Tauri 窗口按下即拖拽
       <div
-        data-tauri-drag-region
         className={cn(
           // 与展开态同源:品牌区与下方导航之间不再画发丝分隔线(AGENTS.md §4 禁分割线)。
-          // 2026-12-30 间距收口:折叠态 footer 内边距改为 pt-2 pb-0、导航容器 pt-1,
-          // 展开按钮底边到首枚菜单行严格 4px(此前 pb-1(4)+导航 pt-2(8)=12px，比其他按钮间距大三倍)。
-          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0',
+          // 折叠态 header 高度仍由内容撑开(36+4+36 + pt/pb);原先那条 border 只加 1px 且落在
+          // 盒模型内,去掉后内容区从 43px 回到 44px,按钮 36px 依旧居中,
+          // 「拉出按钮与用户行无重叠」那条守门不受影响(两者分处上下、间距以整屏计)。
+          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0',
           isDesktop && 'cursor-move',
         )}
         onMouseDown={handleLogoMouseDown}
@@ -216,15 +216,13 @@ export function SidebarHeader({
             2026-09-21 用户要求去掉遮罩容器圆角:该 PNG 自身已是 22% 圆角 + 四角透明的成品图
             (2534px 上约 558px 半径,缩到 36px ≈ 8px),再套 rounded-xl(12px)比图自身更圆,
             会把黑底四角切出缺口露出底色。
-            2026-09-22 与展开态统一:改用 span[role=button] 而非 <button> —— Tauri 拖拽脚本
-            跳过 img/button 等原生可交互标签(实测挂在 img 上零位移、挂在 div/span 上 1:1),
-            故把 img 置 pointer-events-none、拖窗属性与点击挂在本层 span;键盘可达性由
-            tabIndex + Enter/Space 补齐,不靠豁免 lint。 */}
+            2026-09-22 与展开态统一:改用 span[role=button] 而非 <button> —— 共享拖拽路径
+            makeWindowDragHandler 按 INTERACTIVE_SELECTOR 排除 button,但 data-window-drag
+            显式 opt-in 可由本层接管;img 置 pointer-events-none,拖窗与点击都落在本层。 */}
         <span
           role="button"
           tabIndex={0}
           aria-label="IHUI AI"
-          data-tauri-drag-region
           data-window-drag
           onClick={() => navigate('/')}
           onKeyDown={(e) => {
@@ -283,7 +281,6 @@ export function SidebarHeader({
       // 该区间 CSS 已强制 aside 60px,长 logo 会与折叠按钮重叠(2026-09-09 修复)。
       // hydration 后 React 切到折叠态分支(方形 logo + 展开按钮),此标记不再存在。
       data-sidebar-header-expanded
-      data-tauri-drag-region
       className={cn(
         // header 高 44px(保持不变,新建任务按钮位置不动)。
         // 2026-10-23:原先靠 `border-b border-line-divider` 把品牌区与下方导航分层,AGENTS.md §4 禁分割线,
@@ -304,13 +301,10 @@ export function SidebarHeader({
       <span
         data-sidebar-logo
         data-sidebar-expanded-only
-        // 拖窗属性必须挂在"真正承接 mousedown 的元素"上:Tauri 的拖拽脚本会跳过
-        // img 这类原生可拖标签(实测挂在 img 上完全不生效),故把 img 置为
-        // pointer-events-none,让按下落到本 span;点击语义随之上移到本层。
-        // 用 span+role 而非 <button>:button 标签同样在 Tauri 拖拽脚本的跳过名单里。
-        data-tauri-drag-region
-        // 双保险:原生拖拽生效时模态循环会吃掉 mousemove(JS 路径自然不触发);
-        // 若 Tauri 也跳过 role=button,则退到 JS 位移阈值路径,不至于完全拖不动
+        // 2026-12-30:已移除 data-tauri-drag-region(其原生模态拖拽循环会堵住主线程
+        // IPC,使"双击顶部最大化"失效);这里用 data-window-drag 显式加入共享拖拽路径
+        // makeWindowDragHandler(首次位移 >3px 才 startWindowDrag),点击与双击都不被吞。
+        // img 置 pointer-events-none,让按下落到本 span;点击语义随之上移到本层。
         data-window-drag
         role="button"
         tabIndex={0}
@@ -352,7 +346,7 @@ export function SidebarHeader({
             // 2026-08-01 立:用户要求收起按钮默认无背景容器色,用 bg-transparent 覆盖 bg-card。
             // 2026-08-01 立:用户要求"右上角的拉出缩回按钮图标加大,容器大小别变":
             // - 容器 h-9 w-9 (36×36) 保持不变(跟顶栏其他按钮同尺寸)
-            // - 图标从 h-3.5 w-3.5 (14px) 加大到   (20px),更显眼易点击
+            // - 图标从 h-3.5 w-3.5 (14px) 加大到 h-5 w-5 (20px),更显眼易点击
             // - 追加 [&>svg]:!h-5 [&>svg]:!w-5 覆盖 TOPBAR_BTN_BASE 末尾的 [&>svg]:!h-3.5 [&>svg]:!w-3.5
             //   (tailwind-merge 同 specificity 后定义胜出,确保 20px 生效)
             // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,

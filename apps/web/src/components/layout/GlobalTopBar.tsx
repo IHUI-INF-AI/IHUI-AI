@@ -555,16 +555,17 @@ export function GlobalTopBar() {
    * 改回 toggle。与右上角最大化按钮共用 `toggleMaximizeWindow`(单一真相源),
    * 不另写一套最大化/还原。
    *
-   * 为什么不用 `onDoubleClick` 收口:顶栏带 `data-tauri-drag-region`,
-   * Tauri 注入的 drag.js 在**每个 mousedown** 上就发 `start_dragging` 进原生移动循环,
-   * 第二个 mousedown 又被 drag.js 判成 `internal_toggle_maximize` —— 一次双击里
-   * "拖拽接管 + 两次最大化和还原"互相抵消,用户看到的就是**毫无反应**(实测:
-   * 双击后窗口只从 1656×681 退回 1590×729 的还原矩形,既没最大化也没最小化)。
+   * 为什么不用 `onDoubleClick` 收口:顶栏已禁用 Tauri 原生 `data-tauri-drag-region`,
+   * 拖拽统一走 `makeWindowDragHandler`(首次位移 >3px 才启动)。历史教训:Tauri 注入的
+   * drag.js 会在每个 mousedown 同步 invoke 模态 `start_dragging`,第二次 mousedown 又被
+   * drag.js 判成 `internal_toggle_maximize`(走 tao apply_diff 会把 visible:false 主窗
+   * SW_HIDE,看起来就是缩回任务栏)。顶栏与标签栏都不得再挂该属性。
    *
    * 收口点因此放在 document 的**捕获阶段**:自己按时间/位移判双击,命中就
-   * stopPropagation 把 drag.js 的第二次 `internal_toggle_maximize` 和 React 冒泡
-   * 一起掐掉,再由这里只发一次 toggleMaximizeWindow。单击不拦截 —— 原生拖拽仍然是
-   * 按下即跟手,不回到"位移 3px 才启动、窗口滞后约 40px"的旧路径(见 TagsView 同名注释的实测)。
+   * stopPropagation 把 React 冒泡一起掐掉,再由这里只发一次 toggleMaximizeWindow。
+   * 另:真实双击的第二次 mousedown 时鼠标键仍按着,Windows 会吞掉按下期间发出的
+   * WM_SYSCOMMAND/SC_MAXIMIZE,所以真实按键要等一次 mouseup 再切(合成事件直接切);
+   * 单击不拦截 —— 拖拽走共享位移阈值路径,点击与双击都不被吞。
    */
   React.useEffect(() => {
     if (!isDesktop) return
@@ -582,29 +583,61 @@ export function GlobalTopBar() {
       // bar.contains(target) 恒为 false,顶部 50px 里只剩最上面一条 10px 缝能用。
       const barRect = bar.getBoundingClientRect()
       if (!barRect.height) return
-      if (e.clientY > barRect.bottom) return
+      if (e.clientY > barRect.bottom) {
+        lastTopbarPressRef.current = null
+        return
+      }
       // 2026-12-10 李总二轮反馈"双击顶部区域没反应"：只认"空白区"太窄 ——
       // 空白区实际只剩标签右侧那一小段（标签是 <a>、logo/按钮都在排除表里），
       // 用户双击标签行或左半段自然毫无反应。双击收口改为"整条顶栏减去真控件"：
       // 按钮/输入/下拉/role=button 有自己的单击语义，双击照旧；标签(<a>)与 logo
       // 双击没有原生语义，直接让位给最大化/还原。
-      if (target.closest(TOP_BAR_DOUBLE_CLICK_EXCLUDE)) return
+      if (target.closest(TOP_BAR_DOUBLE_CLICK_EXCLUDE)) {
+        // 2026-12-30:点在真控件上时要清掉上一枚配对,否则"顶栏空白按一下→按钮里点一下"
+        // 可能被时间/位移窗误配成一次双击(按钮被错误吞掉或触发最大化)。
+        lastTopbarPressRef.current = null
+        return
+      }
       const now = Date.now()
       const prev = lastTopbarPressRef.current
-      if (
-        prev &&
-        now - prev.at <= DOUBLE_CLICK_MS &&
-        Math.abs(e.screenX - prev.x) <= DOUBLE_CLICK_SLOP_PX &&
-        Math.abs(e.screenY - prev.y) <= DOUBLE_CLICK_SLOP_PX
-      ) {
+      let isDouble = false
+      if (prev) {
+        isDouble =
+          e.detail >= 2 ||
+          (now - prev.at <= DOUBLE_CLICK_MS &&
+            Math.abs(e.screenX - prev.x) <= DOUBLE_CLICK_SLOP_PX &&
+            Math.abs(e.screenY - prev.y) <= DOUBLE_CLICK_SLOP_PX)
+      }
+      if (isDouble) {
         lastTopbarPressRef.current = null
         e.stopPropagation()
         e.preventDefault()
-        void toggleMaximizeWindow()
-          .then((next) => setIsMaximized(next))
-          .catch((err: unknown) => {
-            console.warn('[GlobalTopBar] 顶栏双击最大化/还原失败:', err)
-          })
+        const applyToggle = () => {
+          void toggleMaximizeWindow()
+            .then((next) => setIsMaximized(next))
+            .catch((err: unknown) => {
+              console.warn('[GlobalTopBar] 顶栏双击最大化/还原失败:', err)
+            })
+        }
+        // 2026-12-30 实测(Windows 真鼠标):第二次按下还按着时同步发 WM_SYSCOMMAND
+        // SC_MAXIMIZE,系统会把这次最大化当成按下期间的手势吞掉(命令返回 false,窗口
+        // 不动);必须等第二次物理按键松开(mouseup)后再切。合成事件/无按键按下
+        // (buttons===0)直接执行;真实双击走一次 window 捕获 mouseup,另设 2s 兜底
+        // 防 mouseup 丢失(例如鼠标在窗外松开)。
+        if (e.buttons === 0) {
+          applyToggle()
+          return
+        }
+        let fired = false
+        const fire = () => {
+          if (fired) return
+          fired = true
+          window.removeEventListener('mouseup', fire, true)
+          window.clearTimeout(timer)
+          void Promise.resolve().then(applyToggle)
+        }
+        const timer = window.setTimeout(fire, 2000)
+        window.addEventListener('mouseup', fire, true)
         return
       }
       lastTopbarPressRef.current = { at: now, x: e.screenX, y: e.screenY }
@@ -722,10 +755,13 @@ export function GlobalTopBar() {
         // 标签 a/Min/Max/Close)均自带 cursor-pointer,自动覆盖父级 move 指针:
         // 空白区 → move 提示可拖;按钮/链接 → pointer 提示可点。
         className="pb-1 pr-2 min-[1024px]:pb-1.5 shrink-0 select-none cursor-move"
-        // 原生拖拽区:Tauri 注入脚本在 mousedown 当下即启动窗口移动循环,零 IPC 往返延迟。
-        // (JS 里 invoke start_dragging 有 ~50-90ms 启动延迟,实测会吃掉手势前几十像素,
-        //  用户感知为"要按一会才跟手"。)按元素生效:子按钮/标签不带此属性,点击不受影响。
-        data-tauri-drag-region
+        // 2026-12-30 禁止给顶栏挂 data-tauri-drag-region:Tauri 注入的 drag.js 在第一次
+        // 真实 mousedown 就同步 invoke start_dragging 进原生模态移动循环;第二次点击的
+        // 主线程 IPC(main_window_action)被这个循环堵住,页面捕获到了双击却无法最大化;
+        // 且 drag.js 自己第二次发的 plugin:window|internal_toggle_maximize 会走 tao
+        // apply_diff 先 SW_HIDE 主窗,正是"双击顶栏缩回任务栏/没反应"的根因。
+        // 拖拽统一走下方 onMouseDown=makeWindowDragHandler(首次位移 >3px 才启动),双击
+        // 统一走 document 捕获阶段的 toggleMaximizeWindow,两条链互不打架。
         data-global-topbar=""
         ref={dragRegionRef}
         onMouseDown={handleDragRegionMouseDown}
@@ -740,7 +776,6 @@ export function GlobalTopBar() {
         <div
           {...WORKSPACE_TAG_BAR_MARKER}
           ref={topbarInnerRef}
-          data-tauri-drag-region
           className="flex h-9 items-center gap-1"
         >
           {/* 0. Xiaofang 启动钮(桌面端独占):放在标签栏最左侧、搜索按钮前面第一个,

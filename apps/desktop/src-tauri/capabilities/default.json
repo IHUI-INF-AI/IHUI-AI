@@ -295,6 +295,8 @@
     "allow-start-resize",
     "allow-resize-window-by",
     "allow-window-display-state",
+    "allow-main-window-action",
+    "allow-ack-close-ask",
     "allow-toggle-fullscreen",
     "allow-toggle-always-on-top",
     "allow-git-workspace-diff",

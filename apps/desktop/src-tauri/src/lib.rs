@@ -751,22 +751,84 @@ fn toggle_fullscreen(window: tauri::WebviewWindow) -> Result<bool, IpcError> {
     Ok(!fs)
 }
 
+/// 主窗窗口控制(最小化/最大化·还原/关闭)的**原生 Win32 单一入口**。
+///
+/// 2026-12-30 立(李总实报"双击顶部直接缩回桌面任务栏,置顶/最小化最大化/关闭按钮
+/// 也有相关问题"):根因是启动时主窗由 Win32 原生点亮,tao 进程内 VISIBLE 标志一直是
+/// false;网页/命令一调 `plugin:window|toggle_maximize` / `minimize` / `set_always_on_top`
+/// 就走 tao `apply_diff` —— 先按标志 `ShowWindow(SW_HIDE)` 把可见窗口藏掉,再重写
+/// GWL_STYLE 把 WS_THICKFRAME 加回来。现象就是点一下窗口消失、随后最小化按钮/置顶
+/// 也各坏一半。窗口三键统一改走这里(与原生自绘窗控 `window_chrome::invoke_button`
+/// 同一个实现),绕开 tao 标志账;并顺手把去掉的缩放边框样式归一。
+#[tauri::command]
+fn main_window_action(action: String, app: tauri::AppHandle) -> Result<bool, String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "main window not found".to_string())?;
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, IsZoomed, GA_ROOT};
+        let raw = window.hwnd().map_err(|e| format!("main hwnd: {e}"))?;
+        let root = unsafe { GetAncestor(windows::Win32::Foundation::HWND(raw.0), GA_ROOT) };
+        if root.0.is_null() {
+            return Err("main root hwnd not found".to_string());
+        }
+        match action.as_str() {
+            "toggle_maximize" => {
+                unsafe { window_chrome::invoke_button(root, 1) };
+                Ok(unsafe { IsZoomed(root) }.as_bool())
+            }
+            "minimize" => {
+                unsafe { window_chrome::invoke_button(root, 0) };
+                Ok(false)
+            }
+            "close" => {
+                unsafe { window_chrome::invoke_button(root, 2) };
+                Ok(false)
+            }
+            other => Err(format!("未知窗口动作: {other}")),
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        match action.as_str() {
+            "toggle_maximize" => {
+                if window.is_maximized().unwrap_or(false) {
+                    let _ = window.unmaximize();
+                } else {
+                    let _ = window.maximize();
+                }
+                Ok(window.is_maximized().unwrap_or(false))
+            }
+            "minimize" => {
+                let _ = window.minimize();
+                Ok(false)
+            }
+            "close" => {
+                let _ = window.close();
+                Ok(false)
+            }
+            other => Err(format!("未知窗口动作: {other}")),
+        }
+    }
+}
+
 /// 切换窗口置顶状态(P2:AI 对话悬浮场景,2026-07-27 立)。
 /// 返回切换后的置顶状态(true=置顶,false=普通)。
 ///
 /// 2026-11-18 修订:切换结果必须**同时落成用户偏好**(`always_on_top`)。此前只改运行期状态、
 /// 不写盘,于是"关掉置顶"这件事在重启后没有任何交代 —— 用户实报"默认就置顶"时,
 /// 既查不到是偏好还是残留,也没有可回退的开关。
+/// 2026-12-30 再修:以**真实 WS_EX_TOPMOST 位**为当前态(不读 tao 进程内标志),再经
+/// `write_desktop_prefs` 统一落窗+落盘+广播(不在这里另调 set_always_on_top,否则会触发
+/// tao 的 apply_diff 把主窗隐藏)。
 #[tauri::command]
 fn toggle_always_on_top(
     window: tauri::WebviewWindow,
     app: tauri::AppHandle,
 ) -> Result<bool, IpcError> {
-    let current = window.is_always_on_top().unwrap_or(false);
+    let current = window_chrome::real_topmost(&window).unwrap_or(false);
     let next = !current;
-    window
-        .set_always_on_top(next)
-        .map_err(|e| IpcError::internal(format!("set_always_on_top: {e}")))?;
     // 落盘失败不挡本次切换(运行期已生效),由 write_desktop_prefs 打错误日志;
     // 下一次点这枚按钮仍能改回来 —— 不容许"一次 IO 失败把开关焊死"。
     let _ = write_desktop_prefs(
@@ -4502,7 +4564,20 @@ fn clip_main_to_client(win: &tauri::WebviewWindow) {
     if client.right <= 0 || client.bottom <= 0 {
         return;
     }
-    let rgn = unsafe { CreateRectRgn(0, 0, client.right, client.bottom) };
+    // 2026-12-30:最大化时 NCCALCSIZE 已把客户区钉回工作区,客户区原点可能不再等于
+    // 窗口矩形原点(Windows 保留一圈屏幕外的不可见缩放边框,窗口矩形 -12..+12)。
+    // SetWindowRgn 用的是**窗口坐标**,必须把客户区原点相对窗口左上角的偏移加进去,
+    // 否则区域会错位(旧实现直接 0..client 宽高,贴着窗口左上角把真正的右边/底边裁掉)。
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+    let mut wr = RECT::default();
+    let mut origin = POINT { x: 0, y: 0 };
+    let _ = unsafe { GetWindowRect(hwnd, &mut wr) };
+    let _ = unsafe { ClientToScreen(hwnd, &mut origin) };
+    let ox = origin.x - wr.left;
+    let oy = origin.y - wr.top;
+    let rgn = unsafe { CreateRectRgn(ox, oy, ox + client.right, oy + client.bottom) };
     if rgn.is_invalid() {
         return;
     }
@@ -4518,7 +4593,7 @@ fn clip_main_to_client(win: &tauri::WebviewWindow) {
             RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN,
         );
         log::info!(
-            "[clip] raw={raw:?} root={hwnd:?} client={}x{} result={result}",
+            "[clip] raw={raw:?} root={hwnd:?} client={}x{} origin=({ox},{oy}) result={result}",
             client.right,
             client.bottom
         );
@@ -5373,6 +5448,12 @@ struct CloseGateState {
     /// 有一次询问挂着;看门狗与 `resolve_close_choice` **各自把它置 false 来认领**,
     /// 保证一次询问只落一个终态(不会出现"兜底 hide 完又跟着答一次 quit")。
     pending: bool,
+    /// 前端已确认收到询问(监听回调里 ack)。2026-12-30 立:旧逻辑只看 pending,
+    /// 用户只是看弹窗/页面中途自动更新重载导致弹窗卸载,30s 到点看门狗照样把窗口
+    /// 兜底隐藏(李总实报"弹窗还在/点了关闭窗口自己缩回任务栏")。acked=true 表示
+    /// 前端确实接住了这条事件,决策时间交还给人:看门狗只在"无人 ack"的机器故障
+    /// (监听没注册/webview 卡死)时兜底,不再替用户做决定。
+    acked: bool,
     /// 前端给的选择原文("hide"/"quit"/"cancel"),仅用于把状态交代清楚,判定不读它。
     answer: Option<String>,
     generation: u64,
@@ -5399,8 +5480,31 @@ fn begin_close_ask(app: &tauri::AppHandle) -> u64 {
     let mut st = lock_close_gate(&gate);
     st.generation += 1;
     st.answer = None;
+    st.acked = false;
     st.pending = true;
     st.generation
+}
+
+/// 前端确认已收到本次关窗询问。每次 begin_close_ask 都会重置 acked=false,
+/// 所以前端每收到一次 `desktop-close-requested` 都必须 ack(重复事件也 ack)。
+fn mark_close_ask_acked(app: &tauri::AppHandle) -> bool {
+    let gate = app.state::<CloseGate>();
+    let mut st = lock_close_gate(&gate);
+    if !st.pending || st.acked {
+        return false;
+    }
+    st.acked = true;
+    let generation = st.generation;
+    drop(st);
+    gate.answered.notify_all();
+    log::info!("[desktop-prefs] 关窗询问已被前端接住(acked, generation={generation}),看门狗解除");
+    true
+}
+
+/// 命令:前端关窗询问监听回调内调用,确认已接住事件。
+#[tauri::command]
+fn ack_close_ask(app: tauri::AppHandle) -> bool {
+    mark_close_ask_acked(&app)
 }
 
 /// 命令侧认领这次询问并记下答案。返回 None = 已经没有挂账(超时兜底先认领走了)。
@@ -5438,7 +5542,7 @@ fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
         let waited = gate.answered.wait_timeout_while(
             lock_close_gate(&gate),
             deadline.saturating_duration_since(Instant::now()),
-            |s| s.generation == generation && s.pending && s.answer.is_none(),
+            |s| s.generation == generation && s.pending && s.answer.is_none() && !s.acked,
         );
         let mut st = match waited {
             Ok((guard, _timed_out)) => guard,
@@ -5450,7 +5554,11 @@ fn spawn_close_ask_watchdog(app: tauri::AppHandle, generation: u64) {
         if !st.pending {
             return; // 前端已答复,动作由 resolve_close_choice 落,这里不重复
         }
+        if st.acked {
+            return; // 前端已接住询问:决策时间交还给人,看门狗不再兜底
+        }
         st.pending = false; // 认领掉这次决策,此后迟到的答复只会被记一笔
+        st.acked = false;
         drop(st);
         // 与本仓「不得有静默无终态路径」同一条禁令:兜底要落,而且要说清为什么落。
         let tray_present = app.tray_by_id("main").is_some();
@@ -5525,8 +5633,13 @@ fn write_desktop_prefs(
     }
 
     // 置顶档是「窗口行为」而非托盘行为:改动必须立刻落到窗口上。
+    // 2026-12-30:除了偏好值翻转,真实 WS_EX_TOPMOST 位与目标值不一致时也要落一次
+    // (外部工具/历史残留把真实置顶位改了而偏好没变,只比偏好就会漏修)。
     // 关掉这一支同时清真实 WS_EX_TOPMOST(见 apply_always_on_top 的注释)。
-    if current.always_on_top != next.always_on_top {
+    let real_topmost = app
+        .get_webview_window("main")
+        .and_then(|w| window_chrome::real_topmost(&w));
+    if current.always_on_top != next.always_on_top || real_topmost != Some(next.always_on_top) {
         apply_always_on_top(app, next.always_on_top);
     }
 
@@ -5547,9 +5660,11 @@ fn write_desktop_prefs(
 
 /// 把置顶偏好落到主窗口上。**唯一实现**:启动路径与偏好写入路径共用。
 ///
-/// 关掉时必须走原生的 `force_not_topmost`,不能只 `set_always_on_top(false)`:
-/// tao 的标志若本来就是 false,而真实 `WS_EX_TOPMOST` 是旧进程/外部留下的,
-/// 那次调用的 diff 为空,窗口会继续盖住其他程序(2026-11-18 用户实报的那一型)。
+/// 2026-12-30 根治:无论开还是关都只走原生 Win32 Z 序(`force_topmost` /
+/// `force_not_topmost`),不再调 `WebviewWindow::set_always_on_top` —— 后者经 tao
+/// 进程内标志账,主窗 VISIBLE 标志与真实窗口脱节时会先把窗口 ShowWindow(SW_HIDE)
+/// 再重写样式(李总实报"点置顶窗口缩回任务栏"的根因之一)。开/关两个方向都用真实
+/// WS_EX_TOPMOST 位配对的同一套原生实现,不再有"关时清残留、开时只改标志"的不对称。
 fn apply_always_on_top(app: &tauri::AppHandle, enabled: bool) {
     let Some(window) = app.get_webview_window("main") else {
         log::warn!(
@@ -5557,13 +5672,15 @@ fn apply_always_on_top(app: &tauri::AppHandle, enabled: bool) {
         );
         return;
     };
-    if let Err(e) = window.set_always_on_top(enabled) {
-        log::warn!("[desktop-prefs] set_always_on_top({enabled}) 失败: {e}");
-    }
-    if !enabled {
+    if enabled {
+        window_chrome::force_topmost(&window);
+    } else {
         window_chrome::force_not_topmost(&window);
     }
-    log::info!("[desktop-prefs] always_on_top={enabled}(按用户显式偏好落地)");
+    log::info!(
+        "[desktop-prefs] always_on_top={enabled}(按用户显式偏好落地), 真实位={:?}",
+        window_chrome::real_topmost(&window)
+    );
 }
 
 #[cfg(test)]
@@ -8836,32 +8953,10 @@ pub(crate) fn startup_trace_enabled() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-static STARTUP_TRACE_APP_ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-#[cfg(target_os = "windows")]
-static STARTUP_TRACE_PENDING: std::sync::Mutex<Vec<(u128, u128, String)>> =
-    std::sync::Mutex::new(Vec::new());
-
-/// 运行期标识就绪后调用（`context.config().identifier`）：先补写此前缓存的启动阶段，
-/// 之后所有追踪统一落 `%LOCALAPPDATA%\{identifier}\logs\`。dev 壳因此绝不会把
-/// 启动日志写进生产 `com.ihui.desktop` 目录（G-921 隔离要求）。
-#[cfg(target_os = "windows")]
-pub(crate) fn set_startup_trace_identifier(identifier: &str) {
-    if STARTUP_TRACE_APP_ID.set(identifier.to_string()).is_err() {
+pub(crate) fn startup_trace(stage: &str) {
+    if !startup_trace_enabled() {
         return;
     }
-    let pending = {
-        let mut q = STARTUP_TRACE_PENDING
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        std::mem::take(&mut *q)
-    };
-    for (ms, cpu_ms, stage) in pending {
-        write_startup_trace_line(ms, cpu_ms, &stage);
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn write_startup_trace_line(ms: u128, cpu_ms: u128, stage: &str) {
     use std::io::Write;
     let dir = match std::env::var_os("IHUI_TRACE_DIR") {
         Some(custom) if !custom.is_empty() => std::path::PathBuf::from(custom),
@@ -8869,12 +8964,7 @@ fn write_startup_trace_line(ms: u128, cpu_ms: u128, stage: &str) {
             let Some(local) = std::env::var_os("LOCALAPPDATA") else {
                 return;
             };
-            let Some(identifier) = STARTUP_TRACE_APP_ID.get() else {
-                return;
-            };
-            std::path::PathBuf::from(local)
-                .join(identifier)
-                .join("logs")
+            std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs")
         }
     };
     let _ = std::fs::create_dir_all(&dir);
@@ -8883,57 +8973,42 @@ fn write_startup_trace_line(ms: u128, cpu_ms: u128, stage: &str) {
         .append(true)
         .open(dir.join("startup-timing.log"))
     {
-        let _ = writeln!(file, "{ms} {stage} [cpu={cpu_ms}ms]");
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        // 内核态 + 用户态 CPU 毫秒数：负载高的机器上墙钟会被调度放大，CPU 读数才能分清
+        // 是「我们自己算得久」还是「被别的进程挤占」。
+        let (cpu_user_ms, cpu_kernel_ms) = unsafe {
+            use windows::Win32::Foundation::FILETIME;
+            use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+            let mut creation = FILETIME::default();
+            let mut exit = FILETIME::default();
+            let mut kernel = FILETIME::default();
+            let mut user = FILETIME::default();
+            if GetProcessTimes(
+                GetCurrentProcess(),
+                &mut creation,
+                &mut exit,
+                &mut kernel,
+                &mut user,
+            )
+            .is_ok()
+            {
+                let to_ms = |t: FILETIME| {
+                    (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) / 10_000
+                };
+                (to_ms(user), to_ms(kernel))
+            } else {
+                (0, 0)
+            }
+        };
+        let _ = writeln!(
+            file,
+            "{ms} {stage} [cpu={}ms]",
+            cpu_user_ms + cpu_kernel_ms
+        );
     }
-}
-
-#[cfg(target_os = "windows")]
-pub(crate) fn startup_trace(stage: &str) {
-    if !startup_trace_enabled() {
-        return;
-    }
-    let ms = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0);
-    // 内核态 + 用户态 CPU 毫秒数：负载高的机器上墙钟会被调度放大，CPU 读数才能分清
-    // 是「我们自己算得久」还是「被别的进程挤占」。必须在调用当场采样，不能等补写。
-    let cpu_ms = unsafe {
-        use windows::Win32::Foundation::FILETIME;
-        use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
-        let mut creation = FILETIME::default();
-        let mut exit = FILETIME::default();
-        let mut kernel = FILETIME::default();
-        let mut user = FILETIME::default();
-        if GetProcessTimes(
-            GetCurrentProcess(),
-            &mut creation,
-            &mut exit,
-            &mut kernel,
-            &mut user,
-        )
-        .is_ok()
-        {
-            let to_ms = |t: FILETIME| -> u128 {
-                (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) as u128 / 10_000
-            };
-            to_ms(user) + to_ms(kernel)
-        } else {
-            0
-        }
-    };
-    // 运行期 identifier 还没从 Tauri 配置取到（generate_context 之前）时先缓存，
-    // 避免像旧实现那样写死生产标识、把 dev 日志写进生产目录。
-    if STARTUP_TRACE_APP_ID.get().is_none() {
-        let mut q = STARTUP_TRACE_PENDING
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        if q.len() < 64 {
-            q.push((ms, cpu_ms, stage.to_string()));
-        }
-        return;
-    }
-    write_startup_trace_line(ms, cpu_ms, stage);
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -9045,9 +9120,6 @@ pub fn run() {
         }
     }
     let app_identifier = context.config().identifier.clone();
-    crate::app_identity::set(&app_identifier);
-    #[cfg(target_os = "windows")]
-    set_startup_trace_identifier(&app_identifier);
     // 三十五压（冷启动外链环境保活预热）：拿到 identifier 后立刻起后台 STA 线程创建
     // dock-profile 环境并**保持存活+持续抽消息**（不 drop），把 WebView2 浏览器进程与
     // preflight/纯原生主窗创建重叠；主线程随后 add_child 复用热进程，避免底层浏览器冷启。
@@ -9567,6 +9639,25 @@ pub fn run() {
                             clip_main_to_client(&win);
                             // 最大化 → 还原:Windows 还原的是"最大化之前的尺寸",那可能是
                             // 在另一块屏/另一套缩放下的值。翻转这一刻按当前屏重夹一次。
+                            // 2026-12-30:判据用 Win32 IsZoomed(TAO 的 is_maximized 读进程内
+                            // 标志账,原生 WM_SYSCOMMAND/任务栏最大化都不经过它,会漏翻转)。
+                            #[cfg(target_os = "windows")]
+                            let maxed = {
+                                use windows::Win32::UI::WindowsAndMessaging::{
+                                    GetAncestor, IsZoomed, GA_ROOT,
+                                };
+                                win.hwnd()
+                                    .ok()
+                                    .map(|raw| {
+                                        let root = unsafe {
+                                            GetAncestor(windows::Win32::Foundation::HWND(raw.0), GA_ROOT)
+                                        };
+                                        !root.0.is_null()
+                                            && unsafe { IsZoomed(root) }.as_bool()
+                                    })
+                                    .unwrap_or(false)
+                            };
+                            #[cfg(not(target_os = "windows"))]
                             let maxed = win.is_maximized().unwrap_or(false);
                             let was = {
                                 let mut last = LAST_MAXIMIZED
@@ -9997,6 +10088,10 @@ pub fn run() {
             // 2026-11-24:zip 更新不经过安装器，启动时把卸载项 DisplayVersion
             // 对齐到当前载荷版本（三处版本漂移的收口之一；无权限则静默）。
             update_v2::sync_display_version(app.handle());
+            // 单版本铁律：旧 Launcher 可能把 versions/staged 的 pending 丢掉，
+            // 启动时按 ready 标记恢复 pending；健康观察窗后清空 previous 并删除旧版本目录。
+            update_v2::resume_staged_on_startup(app.handle());
+            update_v2::spawn_single_version_gc(app.handle());
             // 2026-11-24:自启注册项必须指向 Launcher；旧插件写的是当前 payload 绝对路径。
             update_v2::sync_autostart(app.handle());
             // F-123:标签上限等设置必须在任何建标签路径之前进内存(默认 12/6 不变)。
@@ -10902,6 +10997,8 @@ pub fn run() {
             start_resize,
             resize_window_by,
             window_display_state,
+            main_window_action,
+            ack_close_ask,
             toggle_fullscreen,
             toggle_always_on_top,
             screenshot_screen,

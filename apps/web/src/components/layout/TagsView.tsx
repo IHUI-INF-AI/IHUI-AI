@@ -929,11 +929,11 @@ export function TagsView() {
       className="flex h-full min-w-0 flex-1 items-center gap-1"
     >
       <div
-        // data-tauri-drag-region 按"按下目标恰为该元素"生效:顶栏中间这块 flex-1 空白
-        // 属于本容器而非 GlobalTopBar 外层 div,不标属性就只会走 JS 位移阈值兜底路径,
-        // 窗口会恒定滞后约 40px(手感即"推着不动、停一下才跟上")。标签 a 自带 HTML5
-        // 拖拽排序,不在此元素上,故不受影响。
-        data-tauri-drag-region
+        // 2026-12-30:不再挂 data-tauri-drag-region。Tauri drag.js 的第一次真实 mousedown
+        // 会同步 invoke start_dragging 进原生模态移动循环,堵住主线程 IPC,导致顶栏
+        // 第二次点击的最大化命令无法执行/被 tao 隐藏主窗。拖拽由 GlobalTopBar 根元素
+        // 的 makeWindowDragHandler(首次位移 >3px 才启动)统一接管,双击由 document
+        // 捕获阶段统一 toggleMaximizeWindow;本容器只保留滚动与裁剪布局职责。
         // 2026-10-12 修复「桌面端右上角窗口三按钮与标签行重叠」:
         // - 根因:本行是 flex-1 的 flex item,overflow:visible 时自动最小尺寸 = min-content
         //   (子标签 whitespace-nowrap + TOPBAR_BTN_BASE shrink-0 撑出 972px),于是行盒被

@@ -94,7 +94,7 @@ use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, GetAncestor, GetClientRect, GetForegroundWindow,
     GetWindowLongPtrW,
-    GetWindowRect, IsWindowVisible, IsZoomed, KillTimer, LoadCursorW, RegisterClassW, SendMessageW,
+    GetWindowRect, IsIconic, IsWindowVisible, IsZoomed, KillTimer, LoadCursorW, RegisterClassW, SendMessageW,
     SetForegroundWindow, SetTimer,
     SetWindowLongPtrW, SetWindowPos, ShowWindow, UpdateLayeredWindow, GWLP_USERDATA, GWL_EXSTYLE,
     IDC_ARROW,
@@ -102,7 +102,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, ULW_ALPHA,
     WINDOW_EX_STYLE, WINDOW_STYLE,
     WNDCLASSW, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CLOSE, WM_DESTROY, WM_DPICHANGED,
-    HWND_NOTOPMOST,
+    HWND_NOTOPMOST, HWND_TOPMOST,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SETCURSOR, WM_SHOWWINDOW, WM_SYSCOMMAND,
     WM_TIMER, WM_WINDOWPOSCHANGED, WS_CLIPSIBLINGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_EX_TOPMOST,
@@ -624,6 +624,36 @@ pub fn force_not_topmost<W: CaptionWindowOps>(window: &W) {
 #[cfg(not(target_os = "windows"))]
 pub fn force_not_topmost<W>(_window: &W) {}
 
+/// 把窗口按**真实句柄**放上 Windows 置顶层(WS_EX_TOPMOST)。
+///
+/// 2026-12-30 立:开启置顶不能走 `WebviewWindow::set_always_on_top(true)`。
+/// 那条路经 tao 的标志账 -> `apply_diff`:主窗是 `visible:false` 建成、由原生 Win32
+/// 点亮的,tao 的 VISIBLE 标志可能还是 false,一旦有标志差异它就先 `ShowWindow(SW_HIDE)`
+/// 再重写 GWL_STYLE —— 实测点置顶/最大化会直接把窗口藏没(用户看到"缩回任务栏")。
+/// 这里绕开 tao,直接 SetWindowPos 改 Z 序;与 `force_not_topmost` 同一套原生实现配对。
+#[cfg(target_os = "windows")]
+pub fn force_topmost<W: CaptionWindowOps>(window: &W) {
+    let Some(hwnd) = window.cap_hwnd() else {
+        log::warn!("[window-chrome] force_topmost 取不到 HWND ⇒ 本次未设置置顶层");
+        return;
+    };
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+        );
+    }
+}
+
+/// 非 Windows 平台没有置顶层 ⇒ 无操作。
+#[cfg(not(target_os = "windows"))]
+pub fn force_topmost<W>(_window: &W) {}
+
 /// 读**真实**的 `WS_EX_TOPMOST`(不读 tao 的进程内标志账)。
 ///
 /// 立项原因:`force_not_topmost` 是"无论如何都清",而焦点校正那种高频路径不能盲清
@@ -750,21 +780,52 @@ pub fn refresh_on_maximize_toggle<W: CaptionWindowOps>(window: &W) {
     let now_full = window.cap_is_fullscreen();
     let full_flipped =
         fullscreen_slot(&label).swap(now_full, std::sync::atomic::Ordering::Relaxed) != now_full;
-    if !max_flipped && !full_flipped {
-        return;
-    }
     let raw = overlay_slot(&label).load(std::sync::atomic::Ordering::Relaxed);
     if raw == 0 {
         return;
     }
+    let owner = window.cap_hwnd();
+    let owner_iconic = owner
+        .map(|h| unsafe { IsIconic(h).as_bool() })
+        .unwrap_or(false);
+    let owner_visible = owner
+        .map(|h| unsafe { IsWindowVisible(h).as_bool() })
+        .unwrap_or(false);
     let overlay = HWND(raw as *mut core::ffi::c_void);
-    unsafe {
-        if now_full {
-            let _ = ShowWindow(overlay, SW_HIDE);
-        } else {
-            let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
-            sync_overlay(overlay, true);
+    // 2026-12-30 修正(最小化时原生窗控幽灵可见):窗口最小化/隐藏时 owner 被系统移到
+    // -32000 屏外,其 owned overlay 本应随之隐藏;但旧逻辑一看到"最大化 false"就把
+    // overlay 重新 ShowWindow(SW_SHOWNOACTIVATE),结果最小化后 overlay 仍 vis=True 跟着
+    // 跑到屏外(-31935,-31986),从任务栏恢复时又会和宿主显隐不同步。所有显示分支
+    // 必须先过 owner 可见且未最小化这一关。
+    if now_full || owner_iconic || !owner_visible {
+        if unsafe { IsWindowVisible(overlay).as_bool() } {
+            unsafe {
+                let _ = ShowWindow(overlay, SW_HIDE);
+            }
         }
+        if max_flipped || full_flipped {
+            log::info!(
+                "[window-chrome] 窗控字形同步:最大化={now_max} 全屏={now_full} iconic={owner_iconic} owner可见={owner_visible} 重绘=false(overlay 已隐藏)"
+            );
+        }
+        return;
+    }
+    if !max_flipped && !full_flipped {
+        // 最大化态/普通态没翻转,但窗口可能刚从最小化或隐藏恢复:overlay 若被藏着就补亮。
+        if !unsafe { IsWindowVisible(overlay).as_bool() } {
+            unsafe {
+                let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
+                sync_overlay(overlay, true);
+            }
+            log::info!(
+                "[window-chrome] 窗控随宿主恢复显示:最大化={now_max} iconic={owner_iconic}"
+            );
+        }
+        return;
+    }
+    unsafe {
+        let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
+        sync_overlay(overlay, true);
     }
     log::info!(
         "[window-chrome] 窗控字形同步:最大化={now_max} 全屏={now_full} 重绘={}",
@@ -1554,11 +1615,29 @@ unsafe extern "system" fn owner_subclass_proc(
     if ref_data != 0 {
         let overlay = HWND(ref_data as *mut core::ffi::c_void);
         match msg {
-            WM_WINDOWPOSCHANGED => sync_overlay(overlay, false),
+            WM_WINDOWPOSCHANGED => {
+                // 2026-12-30:最小化/隐藏时 owner 被移到屏外,overlay 必须跟着藏起来;
+                // 否则它保持 WS_VISIBLE 悬在屏外,-32000 坐标的"幽灵窗"在恢复时和宿主
+                // 不同步。显示回到前台由 WM_SHOWWINDOW / refresh_on_maximize_toggle 补亮。
+                if IsIconic(hwnd).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                    if IsWindowVisible(overlay).as_bool() {
+                        let _ = ShowWindow(overlay, SW_HIDE);
+                    }
+                } else {
+                    sync_overlay(overlay, false);
+                }
+            }
             WM_ACTIVATE => render_overlay(overlay),
-            WM_DPICHANGED => sync_overlay(overlay, true),
+            WM_DPICHANGED => {
+                if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
+                    sync_overlay(overlay, true);
+                }
+            }
             WM_SHOWWINDOW => {
-                if wparam.0 != 0 {
+                // WM_SHOWWINDOW 是"即将显示"通知,此刻 IsWindowVisible(hwnd) 仍可能为
+                // false;不能再拿它当条件,否则恢复显示时反而把 overlay 藏掉(从托盘/
+                // 隐藏恢复后顶栏三钮消失)。只认 wparam 显示意图 + 非最小化。
+                if wparam.0 != 0 && !IsIconic(hwnd).as_bool() {
                     let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
                     sync_overlay(overlay, true);
                 } else {
@@ -1603,7 +1682,7 @@ unsafe fn request_hover_tracking(hwnd: HWND, state: &mut OverlayState) {
 }
 
 #[cfg(target_os = "windows")]
-unsafe fn invoke_button(owner: HWND, index: i32) {
+pub(crate) unsafe fn invoke_button(owner: HWND, index: i32) {
     match index {
         0 => {
             let _ = SendMessageW(

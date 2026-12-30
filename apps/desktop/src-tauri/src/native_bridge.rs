@@ -51,6 +51,10 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "reset_window_state",
     "resize_window_by",
     "window_display_state",
+    // 2026-12-30:主窗三键/双击走原生 Win32 入口(绕开 tao apply_diff 把主窗藏掉)。
+    "main_window_action",
+    // 2026-12-30:关窗询问前端已挂载确认(解除 30s 看门狗兜底隐藏)。
+    "ack_close_ask",
     "set_tray_status",
     "set_sleep_prevention",
     "update_v2_sync_autostart",

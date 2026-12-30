@@ -44,7 +44,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 2026-12-27:增 net_accel_watch_8k(「网络加速 · 8K」一键看 8K 在线视频),预算 40→41;同属网络加速模块。
 // 2026-12-30:增 relay_pool_login_local(预设提示词弹窗按号池账号登录/切换本机客户端),
 // 预算 41→42;壳侧强制平台白名单+uid 校验+原生确认窗,不收任意命令/路径。
-const BRIDGE_BUDGET = 42
+// 2026-12-30:增 main_window_action / ack_close_ask(桌面主窗原生最大化/还原/最小化/关闭
+// 动作与关窗询问已接住应答;绕开 tao 对 visible:false 主窗的隐藏缺陷),预算 42→44。
+const BRIDGE_BUDGET = 44
 
 function gitGrepLines(pattern, paths) {
   try {
