@@ -19,7 +19,7 @@
 //!   主程序下次启动写入新令牌即恢复。
 //!
 //! 入口全部挂在既有 `desktop_hud_action` 窄桥(不新增 Tauri 命令/IPC 白名单):
-//! - `watch-daemon:start[:会话标识]` 开启(默认关闭,显式授权;并把偏好写入 skydive-settings),
+//! - `watch-daemon:start[:会话标识]` 开启(默认关闭,显式授权;并把偏好写入 xiaofang-settings),
 //! - `watch-daemon:stop` 关闭(清偏好、写停止标志并回收侧车进程、停原生引擎),
 //! - `watch-daemon:status` 查询运行态(连接/上送帧数/最近错误,侧车模式读侧车状态文件)。
 //! 应用启动时若 `watch_daemon_enabled` 为真,`lib.rs` setup 会自动恢复;配合托盘常驻与
@@ -306,7 +306,7 @@ pub fn start(app: AppHandle, session: Option<&str>) -> Result<Value, String> {
             .unwrap_or_default();
         (generation, stop_flag, continuity_id)
     };
-    if let Err(error) = crate::desktop_skydive_settings::set_watch_daemon_enabled(true) {
+    if let Err(error) = crate::desktop_xiaofang_settings::set_watch_daemon_enabled(true) {
         log::warn!("[watch-daemon] 持久化看屏守护偏好失败: {error}");
     }
     match spawn_sidecar(&app, &session, &continuity_id) {
@@ -371,7 +371,7 @@ fn stop_with_app(app: Option<&AppHandle>) -> Value {
     }
     if was_running {
         let _ = crate::desktop_background_watch::handle_action("watch-engine:stop");
-        if let Err(error) = crate::desktop_skydive_settings::set_watch_daemon_enabled(false) {
+        if let Err(error) = crate::desktop_xiaofang_settings::set_watch_daemon_enabled(false) {
             log::warn!("[watch-daemon] 清除看屏守护偏好失败: {error}");
         }
         log::info!("[watch-daemon] 已停止原生常驻看屏守护");

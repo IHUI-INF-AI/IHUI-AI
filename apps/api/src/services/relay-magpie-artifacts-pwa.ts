@@ -7,6 +7,7 @@
  */
 import { createHash } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
+import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 
 const ARTIFACT_PWA_ICON_SIZES = [192, 512] as const
 
@@ -206,14 +207,16 @@ export function artifactAppIconPng(title: string, id: string, size: number): Buf
 export function artifactAppWorkerJs(id: string, title: string): string {
   const safeId = id
   const safeTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const offline = [
-    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${safeTitle || safeId}</title>`,
-    '<style>html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 system-ui,sans-serif}main{text-align:center;padding:24px}</style>',
-    '</head><body><main><h1>暂时连不上 Magpie</h1><p>这个应用需要本机的 Magpie 在运行，3 秒后会自动重试。</p></main>',
-    '<script>setTimeout(function(){location.reload()},3000)</script></body></html>',
-  ].join('')
+  const offline = ensureStaticHtmlControlsStyleTag(
+    [
+      '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      `<title>${safeTitle || safeId}</title>`,
+      '<style>html{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.6 system-ui,sans-serif}main{text-align:center;padding:24px}</style>',
+      '</head><body><main><h1>暂时连不上 Magpie</h1><p>这个应用需要本机的 Magpie 在运行，3 秒后会自动重试。</p></main>',
+      '<script>setTimeout(function(){location.reload()},3000)</script></body></html>',
+    ].join(''),
+  )
   const escaped = offline.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')
   return `/* Magpie artifact app worker ${safeId} */
 self.addEventListener('install',function(){self.skipWaiting()});
@@ -238,7 +241,10 @@ export function injectArtifactPwaHead(html: string, id: string, pinned: boolean)
       ? ''
       : `<script>try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/a/${id}/_api/app-sw.js',{scope:'/a/${id}/'});}}catch(e){}</script>`,
   ].join('')
-  if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, `${tags}</head>`)
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
-  return `${tags}${html}`
+  const withControls = ensureStaticHtmlControlsStyleTag(html)
+  if (/<\/head>/i.test(withControls)) return withControls.replace(/<\/head>/i, `${tags}</head>`)
+  if (/<head\b[^>]*>/i.test(withControls)) {
+    return withControls.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
+  }
+  return `${tags}${withControls}`
 }

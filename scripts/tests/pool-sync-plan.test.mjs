@@ -573,11 +573,11 @@ test('㉗ 生产权威平台:本地独有的 WorkBuddy 行不允许推生产,记
 
 test('⑬ 防漂移:ESM 镜像的 provider 清单必须与 TS 唯一真相源逐项一致', () => {
   const src = readFileSync(
-    path.join(ROOT, 'apps', 'api', 'src', 'services', 'relay-account-format.ts'),
+    path.join(ROOT, 'packages', 'types', 'src', 'relay-providers.ts'),
     'utf8',
   )
   const m = /export const RELAY_PROVIDERS = \[([\s\S]*?)\] as const/.exec(src)
-  assert.ok(m, '未在 relay-account-format.ts 找到 RELAY_PROVIDERS 定义')
+  assert.ok(m, '未在 packages/types/src/relay-providers.ts 找到 RELAY_PROVIDERS 定义')
   const tsList = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])
   assert.deepEqual(
     RELAY_PROVIDER_CODES,

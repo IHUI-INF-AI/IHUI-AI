@@ -1017,7 +1017,7 @@ describe('artifact runtime HTTP api', () => {
     expect(json(removeFile)).toEqual({ version: 4 })
     const pageV4 = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@4/` })
     expect(pageV4.body).toContain('<p>two</p>')
-    expect(pageV4.body).not.toContain('v1')
+    expect(pageV4.body).not.toContain('app.js')
 
     const metaRes = await post('meta', {
       t: token,

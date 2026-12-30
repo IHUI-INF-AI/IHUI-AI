@@ -517,7 +517,7 @@ export function resolveModelVendorAsset(input: ModelVendorInput): ModelVendorAss
  * 允许 `@cf/qwen/qwen2.5-...` 这类多段路径：只留最后一段模型本体。
  */
 const UPSTREAM_ROUTE_PREFIX_RE =
-  /^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|trae(?=[/:])|qoder(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))[\s/:_-]+(?:[a-z0-9._-]+\/)*/i
+  /^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|trae(?=[/:])|qoder(?=[/:])|qwenwork(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))[\s/:_-]+(?:[a-z0-9._-]+\/)*/i
 
 /**
  * 上游只给内部代号、但代号含义确定的模型，展示名在这里一次性收口。
@@ -664,6 +664,7 @@ const PROVIDER_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   trae: 'Trae',
   codearts: 'CodeArts',
   cursor: 'Cursor',
+  qwenwork: '千问办公',
   opencode: 'OpenCode',
   opencode_zen: 'OpenCode Zen',
   zcode: 'Zcode',
@@ -917,6 +918,7 @@ export const VENDOR_LABEL: Record<string, string> = {
   grokbot: 'GrokBot',
   raccoon: 'Raccoon',
   cursor: 'Cursor',
+  qwenwork: '千问办公',
 }
 
 /**

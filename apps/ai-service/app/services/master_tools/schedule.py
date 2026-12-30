@@ -241,6 +241,16 @@ class MasterScheduleTool:
         mode = str(payload.get("mode") or "").strip()
         text = str(payload.get("text") or "").strip()
         task = str(payload.get("task") or "").strip()
+        if mode == "single" and not dispatch_to:
+            # 工具参数面是 strict，模型常把 mode 填成中性占位 "single"；没有 dispatchTo
+            # 就不是单人派活：纯提醒（含停用/改时间）当没给，避免把提醒误当派活而崩。
+            if task:
+                raise MasterToolError(
+                    "SCHEDULE_DISPATCH_TARGET_REQUIRED",
+                    "mode=single 单人派活必须同时给 dispatchTo（派给哪个智能体）；只提醒请去掉 mode 和 task",
+                )
+            payload.pop("mode", None)
+            mode = ""
         workflow = bool(mode) and mode != "single"
         if workflow and mode not in _WORKFLOW_MODES:
             raise MasterToolError(
@@ -305,15 +315,17 @@ class MasterScheduleTool:
         """create / update 共用的回调构造：从参数形状生成调度器要的 callback。"""
         title = str(payload.get("title") or "").strip()
         dispatch_mode = str(payload.get("mode") or "").strip()
-        if payload.get("dispatchTo") or dispatch_mode:
+        dispatch_target = str(payload.get("dispatchTo") or "").strip()
+        is_workflow_mode = bool(dispatch_mode) and dispatch_mode != "single"
+        if dispatch_target or is_workflow_mode:
             # 自动派活/工作流：回调走内部工具 `master_scheduled_dispatch`（不暴露给 LLM 的
             # 隐藏 handler）。args 全部由服务端构造，用户只能给 dispatchTo/task/mode/steps/agents
             # 的值，无法注入 tool_name 或任意回调参数 —— 不放大既有 mcp_tool 回调面。
             dispatch_args: dict[str, Any] = {
                 "__user_id": user_id,
-                "task": payload["task"],
+                "task": str(payload.get("task") or ""),
             }
-            if dispatch_mode and dispatch_mode != "single":
+            if is_workflow_mode:
                 dispatch_args["mode"] = dispatch_mode
                 if payload.get("steps"):
                     dispatch_args["steps"] = payload["steps"]

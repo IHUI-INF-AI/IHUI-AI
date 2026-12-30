@@ -18,6 +18,7 @@ import { TextDecoder } from 'node:util'
 import { artifactsDir } from './relay-magpie-artifacts.js'
 import { allowArtifactMinuteRate } from './relay-magpie-artifacts-rate.js'
 import { ELEVATION_CSS, rnRadius } from '@ihui/design-tokens'
+import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
 export const ARTIFACT_MAX_ASSET = 20 << 20
@@ -836,13 +837,17 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
     if (!usesJsxBundle) jsxTags += `<script>${ARTIFACT_TSX_RUNNER_JS}</script>`
   }
   const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${jsxTags}`
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
-  if (/<html\b[^>]*>/i.test(html))
-    return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tags}</head>`)
-  const dt = /<!doctype[^>]*>/i.exec(html)
-  if (dt)
-    return `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
-  return `<head>${tags}</head>${html}`
+  let out: string
+  if (/<head\b[^>]*>/i.test(html)) out = html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
+  else if (/<html\b[^>]*>/i.test(html))
+    out = html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tags}</head>`)
+  else {
+    const dt = /<!doctype[^>]*>/i.exec(html)
+    if (dt) {
+      out = `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
+    } else out = `<head>${tags}</head>${html}`
+  }
+  return ensureStaticHtmlControlsStyleTag(out)
 }
 
 /**
@@ -5200,13 +5205,13 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
     if(host){
       wrap=document.createElement("div");
-      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%";
+      wrap.style.cssText="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:var(--radius-xl,12px);border:1px solid rgba(128,128,128,.28);background:Canvas;color:CanvasText;box-sizing:border-box;min-height:44px;width:100%;font:13px/1.3 system-ui,sans-serif";
       input=document.createElement("input");
       input.type="text";input.placeholder="Ask\u2026";
-      input.style.cssText="flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:14px/1.3 system-ui,sans-serif";
+      input.style.cssText="flex:1;min-width:0;border:0;background:transparent;color:inherit";
       btn=document.createElement("button");
       btn.type="button";btn.textContent="Send";
-      btn.style.cssText="border:0;border-radius:var(--radius-md,6px);padding:5px 10px;background:#0a84ff;color:#fff;font:500 13px/1 system-ui,sans-serif;cursor:pointer";
+      btn.style.cssText="border:0;border-radius:var(--radius-md,6px);padding:5px 10px;background:#0a84ff;color:#fff";
       var send=function(){
         var txt=input.value.trim();if(!txt||working)return;
         input.value="";working=true;btn.disabled=true;emit();
@@ -5242,6 +5247,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
   }
   var ui=freeze({share:function(o){return makeUIControl("share",o)},comment:function(o){return makeUIControl("comment",o)},people:function(o){return makeUIControl("people",o)},composer:makeUIComposer});
   if(uiServed&&typeof customElements!=="undefined"&&typeof HTMLElement!=="undefined"){
+    var uiBaseCss=(function(){try{var el=document.querySelector&&document.querySelector("style[data-ihui-static-controls]");return el&&el.textContent||""}catch(_){return""}})();
     var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 system-ui,sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,transparent)}:host([open]) button{background:color-mix(in srgb,currentColor 14%,transparent)}";
     ["share","comment","people"].forEach(function(kind){
       var tag="claude-"+kind;
@@ -5250,7 +5256,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
         constructor(){
           super();
           var sr=this.attachShadow({mode:"open"});
-          var st=document.createElement("style");st.textContent=UI_STYLE;
+          var st=document.createElement("style");st.textContent=UI_STYLE+uiBaseCss;
           this._btn=document.createElement("button");this._btn.type="button";this._state=null;this._ctl=null;
           sr.append(st,document.createElement("slot"),this._btn);
           this._btn.addEventListener("click",function(){
@@ -5289,7 +5295,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
         constructor(){
           super();
           var sr=this.attachShadow({mode:"open"});
-          var st=document.createElement("style");st.textContent=":host{display:block;max-width:100%}@media print{:host{display:none}}";
+          var st=document.createElement("style");st.textContent=":host{display:block;max-width:100%}@media print{:host{display:none}}"+uiBaseCss;
           this._seat=document.createElement("div");
           sr.append(st,this._seat,document.createElement("slot"));
         }

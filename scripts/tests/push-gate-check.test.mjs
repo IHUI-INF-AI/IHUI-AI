@@ -871,6 +871,41 @@ test('服务端/静态 HTML 控件单源（push-gate 接收端）：绕过基座
     })
     assert.equal(r4.ok, true, r4.errors.join('\n'))
 
+    const badWrapper = commitFiles(
+      repo,
+      {
+        'apps/api/src/services/relay-magpie-artifacts-runtime.ts':
+          'export function injectArtifactRuntime(html: string): string { return `<head>${html}</head>` }\n',
+      },
+      'artifact html wrapper bypasses static controls',
+    )
+    const r4b = await checkPush({
+      cwd: repo.dir,
+      oldrev: cleanTs,
+      newrev: badWrapper,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4b.ok, false)
+    assert.match(r4b.errors.join('\n'), /服务端\/静态 HTML 控件单源红线/)
+    assert.match(r4b.errors.join('\n'), /\[S4\]/)
+
+    const cleanWrapper = commitFiles(
+      repo,
+      {
+        'apps/api/src/services/relay-magpie-artifacts-runtime.ts':
+          "import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\n" +
+          'export function injectArtifactRuntime(html: string): string { return ensureStaticHtmlControlsStyleTag(`<head>${html}</head>`) }\n',
+      },
+      'artifact html wrapper injects shared static controls',
+    )
+    const r4c = await checkPush({
+      cwd: repo.dir,
+      oldrev: badWrapper,
+      newrev: cleanWrapper,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4c.ok, true, r4c.errors.join('\n'))
+
     const deleted = commitFiles(
       repo,
       { [STATIC_CONTROLS_SOURCE_REL]: null },
@@ -878,7 +913,7 @@ test('服务端/静态 HTML 控件单源（push-gate 接收端）：绕过基座
     )
     const r5 = await checkPush({
       cwd: repo.dir,
-      oldrev: cleanTs,
+      oldrev: cleanWrapper,
       newrev: deleted,
       ref: 'refs/heads/main',
     })

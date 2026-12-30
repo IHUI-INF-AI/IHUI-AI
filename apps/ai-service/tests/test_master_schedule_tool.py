@@ -813,6 +813,20 @@ async def test_update_only_time_keeps_original_callback(fake_scheduler: FakeSche
 
 
 @pytest.mark.asyncio
+async def test_update_reminder_ignores_single_mode_placeholder(fake_scheduler: FakeScheduler) -> None:
+    """strict 参数面回填 mode=single 时，改纯提醒不能误判成派活并崩 KeyError。"""
+    fake_scheduler.tasks["task-1"] = _seed()
+    envelope = await MasterScheduleTool().handle(
+        {"action": "update", "taskId": "task-1", "dailyAt": "10:30", "mode": "single"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    call = fake_scheduler.update_calls[0]
+    assert call["callback"] == {"type": "master_notify", "userId": "user-1", "text": "原来的话"}
+
+
+@pytest.mark.asyncio
 async def test_update_text_keeps_dispatch_target(fake_scheduler: FakeScheduler) -> None:
     fake_scheduler.tasks["task-1"] = _seed(
         callback={

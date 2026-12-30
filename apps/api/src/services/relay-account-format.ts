@@ -113,6 +113,7 @@ export const RELAY_ACCOUNT_PHONE_KEYS: Record<RelayProviderCode, readonly string
   raccoon: ['phone'],
   // Cursor(2026-11-14 收录):本机 state.vscdb 提取器只解 JWT 的 email/name,无手机号维度
   cursor: ['phone'],
+  qwenwork: ['phone', 'user.phone'],
 }
 
 /**
@@ -141,6 +142,7 @@ export const RELAY_ACCOUNT_NAME_KEYS: Record<RelayProviderCode, readonly string[
   raccoon: ['name'],
   // Cursor:JWT claims 的 email 优先,其次 name;提取器两者都没有时以 `cursor:<sub 尾8>` 兜底
   cursor: ['email', 'name'],
+  qwenwork: ['name', 'user.name', 'user.nickname', 'user.username', 'user.email'],
 }
 
 /** 统一名入库列宽上限(与 `ai_relay_account_pool.name` 及 applyPhoneCompletion 同值) */
@@ -789,6 +791,7 @@ const RELAY_IMPORT_CREDENTIAL_SLOTS: Record<RelayProviderCode, RelayCredentialSl
   raccoon: [{ top: ['token'] }],
   // Cursor:state.vscdb 解出的 accessToken 折成顶层 token(refreshToken/machineId 另存,2026-11-14)
   cursor: [{ top: ['token'] }],
+  qwenwork: [{ top: ['token'] }],
 }
 
 /**
@@ -811,6 +814,7 @@ const RELAY_IMPORT_SHAPE_REASON: Record<RelayProviderCode, string> = {
   grokbot: 'GrokBot 本机凭证为 sandSealedFile 密封串,无明文 token 可导入(待解封方案取证)',
   raccoon: '小浣熊导入缺少 token(auth.json 形状不符或 access_token 为空)',
   cursor: 'Cursor 导入缺少 token(state.vscdb 形状不符或 accessToken 解密为空)',
+  qwenwork: '千问办公导入缺少 token(auth-v2.dat 登录态缺失或 token 为空)',
 }
 
 /** 形状认不出时的预检 issue code(按平台;validateAccountExport 用) */
@@ -829,6 +833,7 @@ const RELAY_IMPORT_SHAPE_ISSUE_CODE: Record<RelayProviderCode, string> = {
   grokbot: 'grokbot-sealed',
   raccoon: 'missing-token',
   cursor: 'missing-token',
+  qwenwork: 'missing-token',
 }
 
 /** 凭据槽位命中(只报键名;值由调用方自行加密,不得回显) */

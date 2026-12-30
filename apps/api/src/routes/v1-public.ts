@@ -1155,6 +1155,7 @@ const RELAY_LOOPBACK_LABELS: Record<RelayProviderCode, string> = {
   grokbot: 'Grok Bot',
   raccoon: '小浣熊 Raccoon',
   cursor: 'Cursor',
+  qwenwork: '千问办公',
 }
 const RELAY_LOOPBACK_MODEL_FAMILIES = [
   // 2026-12-23:单一真相源接 RELAY_PROVIDERS —— ai-service account_pool_route 的

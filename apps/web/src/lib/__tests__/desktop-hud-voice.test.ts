@@ -16,7 +16,7 @@ vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
   captureDesktopWatchFrame,
-  getDesktopSkydiveLauncherState,
+  getDesktopXiaofangLauncherState,
   nextDesktopWatchDisplayIndex,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
@@ -25,7 +25,7 @@ import {
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
-  toggleDesktopSkydiveLauncher,
+  toggleDesktopXiaofangLauncher,
   touchDesktopBackgroundWatch,
 } from '@/lib/desktop-hud-voice'
 
@@ -108,7 +108,7 @@ describe('HUD 本地口令命中事件桥', () => {
       working: false,
       settings: { hudShortcut: 'Ctrl+Shift+Space' },
     })
-    await expect(getDesktopSkydiveLauncherState()).resolves.toEqual({
+    await expect(getDesktopXiaofangLauncherState()).resolves.toEqual({
       visible: true,
       working: false,
       shortcut: 'Ctrl+Shift+Space',
@@ -123,7 +123,7 @@ describe('HUD 本地口令命中事件桥', () => {
       working: false,
       hudShortcut: 'Ctrl+Alt+Space',
     })
-    await expect(toggleDesktopSkydiveLauncher()).resolves.toEqual({
+    await expect(toggleDesktopXiaofangLauncher()).resolves.toEqual({
       visible: true,
       working: false,
       shortcut: 'Ctrl+Alt+Space',
@@ -134,9 +134,9 @@ describe('HUD 本地口令命中事件桥', () => {
 
   it('旧桌面壳或异常响应时启动钮状态静默返回 null', async () => {
     invokeMock.mockResolvedValueOnce({ ok: true })
-    await expect(getDesktopSkydiveLauncherState()).resolves.toBeNull()
+    await expect(getDesktopXiaofangLauncherState()).resolves.toBeNull()
     invokeMock.mockRejectedValueOnce(new Error('unsupported action'))
-    await expect(toggleDesktopSkydiveLauncher()).resolves.toBeNull()
+    await expect(toggleDesktopXiaofangLauncher()).resolves.toBeNull()
   })
 
   it('syncDesktopHudVoice 把持续看屏状态与当前前台窗口一并传给桌面壳', async () => {

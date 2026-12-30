@@ -471,6 +471,16 @@ export const GLOBAL_INFLIGHT_TTL_MS = DEFAULT_SOCKET_IDLE_TIMEOUT_MS + GLOBAL_IN
  */
 export const GLOBAL_INFLIGHT_HEARTBEAT_MS = 60_000
 
+/**
+ * 单账号在途键的短 TTL/快心跳（2026-12-30 根治冷却恢复后的“假满载”）：
+ * 实测 API 进程重启会留下 inflight=3 的 Redis 计数键，旧口径要等全局 10 分钟 TTL
+ * 过期，这期间即使账号冷却已恢复也会一直报“并发已达上限”，切号链全被挡住。
+ * 账号键改为 60 秒 TTL + 15 秒心跳：活进程长流照样续期，崩溃/重启后最多 1 分钟
+ * 自动回收，不再拖垮冷却前的号池。
+ */
+export const ACCOUNT_INFLIGHT_TTL_MS = 60_000
+export const ACCOUNT_INFLIGHT_HEARTBEAT_MS = 15_000
+
 /** acquire 的可选覆盖项(测试/排障用;生产一律走上面的单源常量)。 */
 export interface GlobalInflightOptions {
   /** 安全网 TTL 覆盖;<=0/非有限数 ⇒ 回落 GLOBAL_INFLIGHT_TTL_MS */
@@ -704,10 +714,14 @@ export async function tryAcquireAccountInflight(
   cap: number,
   opts?: GlobalInflightOptions,
 ): Promise<GlobalInflightHandle | null> {
+  const accountOpts: GlobalInflightOptions = opts ?? {
+    ttlMs: ACCOUNT_INFLIGHT_TTL_MS,
+    heartbeatMs: ACCOUNT_INFLIGHT_HEARTBEAT_MS,
+  }
   return acquireInflightAtKey(
     `${KEY_PREFIX_ACCOUNT_INFLIGHT}${accountId}`,
     cap,
-    opts,
+    accountOpts,
     {
       get: () => accountInflightFallback.get(accountId) ?? 0,
       set: (v) => {

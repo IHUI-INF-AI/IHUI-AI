@@ -55,6 +55,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   grokbot: 'GrokBot',
   raccoon: 'Raccoon',
   cursor: 'Cursor',
+  qwenwork: '千问办公',
   ihui: '智汇AI',
 }
 

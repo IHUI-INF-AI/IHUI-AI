@@ -70,7 +70,7 @@ export function useInlineEdit() {
     const modelChannel = useChatStore.getState().currentModelChannel
     const userId = useAuthStore.getState().user?.id ?? ''
     const workspacePath = useAiPanelStore.getState().activeWorkspace?.path
-    // 2026-12-24(官方 Skydive 对齐第六批):IDE 行内改写属于工具型调用,
+    // 2026-12-24(小方能力对齐第六批):IDE 行内改写属于工具型调用,
     // 同样附加桌面端自定义长期指令;普通浏览器/旧壳返回空串,请求体不变。
     const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()
 

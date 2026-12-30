@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
-//! 桌面协作条 HUD —— 2026-12-23 立(Skydive 类实时电脑操作的产品界面层)。
+//! 桌面协作条 HUD —— 2026-12-23 立(桌面助手类实时电脑操作的产品界面层)。
 //!
 //! 定位:AI 在操作电脑或和用户语音对话时,屏幕顶部居中出现一条液态玻璃胶囊。
 //! 它只负责「让用户随时知道 AI 在干什么、随时一步停下」,不承载业务逻辑:
@@ -59,7 +59,7 @@ struct HudState {
     dismissed: bool,
     /// 语音已结束、但电脑控制还在活跃窗口内:等活跃窗口结束且仍空闲时由后台定时自动收起 HUD。
     auto_hide_when_idle: bool,
-    /// 麦克风静音态(官方 Skydive 同款随时静音/恢复,不断开语音会话)。
+    /// 麦克风静音态(外部对标产品 同款随时静音/恢复,不断开语音会话)。
     muted: bool,
     /// Windows 等价官方 Mac 的 Cmd+D:true 表示打字模式(HUD 文字框打开、麦克风静音、回车走 VoiceStream 文字回合)。
     typing_mode: bool,
@@ -248,9 +248,9 @@ fn hud_position_for_corner(
     win_w: f64,
     win_h: f64,
     top_margin: f64,
-    corner: crate::desktop_skydive_settings::HudCorner,
+    corner: crate::desktop_xiaofang_settings::HudCorner,
 ) -> (i32, i32, f64, f64) {
-    use crate::desktop_skydive_settings::HudCorner;
+    use crate::desktop_xiaofang_settings::HudCorner;
     let scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {
@@ -274,8 +274,8 @@ fn hud_position_for_corner(
 }
 
 /// 把窗口中心相对显示器中心的位置归类为居中/左角/右角;10% 容差避免居中附近小抖动粘角。
-fn classify_hud_corner(win_center_x: i32, mon_center_x: i32, mon_w: i32) -> crate::desktop_skydive_settings::HudCorner {
-    use crate::desktop_skydive_settings::HudCorner;
+fn classify_hud_corner(win_center_x: i32, mon_center_x: i32, mon_w: i32) -> crate::desktop_xiaofang_settings::HudCorner {
+    use crate::desktop_xiaofang_settings::HudCorner;
     let dead_zone = (mon_w / 10).max(24);
     if win_center_x < mon_center_x - dead_zone {
         HudCorner::Left
@@ -295,7 +295,7 @@ fn hud_snap_target(
     scale: f64,
     win_x: i32,
     win_w_phys: i32,
-) -> (i32, i32, crate::desktop_skydive_settings::HudCorner) {
+) -> (i32, i32, crate::desktop_xiaofang_settings::HudCorner) {
     let mon_center_x = mon_x.saturating_add(mon_w / 2);
     let win_center_x = win_x.saturating_add(win_w_phys / 2);
     let corner = classify_hud_corner(win_center_x, mon_center_x, mon_w);
@@ -332,7 +332,7 @@ fn hud_position_for(
         win_w,
         win_h,
         top_margin,
-        crate::desktop_skydive_settings::HudCorner::Center,
+        crate::desktop_xiaofang_settings::HudCorner::Center,
     )
 }
 
@@ -341,9 +341,9 @@ fn current_snapshot() -> Value {
         Ok(guard) => guard.clone(),
         Err(_) => HudState::default(),
     };
-    let speed = crate::desktop_skydive_settings::action_speed();
-    let settings = crate::desktop_skydive_settings::current();
-    let shortcut = crate::desktop_skydive_settings::effective_hud_shortcut();
+    let speed = crate::desktop_xiaofang_settings::action_speed();
+    let settings = crate::desktop_xiaofang_settings::current();
+    let shortcut = crate::desktop_xiaofang_settings::effective_hud_shortcut();
     let mut computer = crate::desktop_computer::status_json();
     attach_screen_watch_to_computer(&st, &mut computer);
     json!({
@@ -378,17 +378,17 @@ fn current_snapshot() -> Value {
     })
 }
 
-fn skydive_working() -> bool {
+fn xiaofang_working() -> bool {
     let status = crate::desktop_computer::status_json();
     status.get("inFlight").and_then(Value::as_bool).unwrap_or(false)
         || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// 侧栏 Skydive 启动钮状态快照(对齐官方 Codex:visible/working 决定提示与动作)。
+/// 侧栏 Xiaofang 启动钮状态快照(对齐官方 Codex:visible/working 决定提示与动作)。
 fn launcher_snapshot(app: &AppHandle) -> Value {
     let mut snapshot = current_snapshot();
     snapshot["visible"] = json!(hud_window_visible(app));
-    snapshot["working"] = json!(skydive_working());
+    snapshot["working"] = json!(xiaofang_working());
     snapshot
 }
 
@@ -420,8 +420,8 @@ const HUD_PROFILE_DIR: &str = "desktop-hud-profile";
 pub const STATS_WINDOW_LABEL: &str = "desktop-stats";
 const STATS_PROFILE_DIR: &str = "desktop-stats-profile";
 /// 桌面操控设置窗口 label(能力文件 `capabilities/desktop-settings.json` 按此授权)。
-pub const SETTINGS_WINDOW_LABEL: &str = "desktop-skydive-settings";
-const SETTINGS_PROFILE_DIR: &str = "desktop-skydive-settings-profile";
+pub const SETTINGS_WINDOW_LABEL: &str = "desktop-xiaofang-settings";
+const SETTINGS_PROFILE_DIR: &str = "desktop-xiaofang-settings-profile";
 
 fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     let dir = app.path().app_local_data_dir().ok()?.join(HUD_PROFILE_DIR);
@@ -536,7 +536,7 @@ fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
             let scale = monitor.scale_factor();
             let pos = *monitor.position();
             let size = *monitor.size();
-            let corner = crate::desktop_skydive_settings::hud_corner();
+            let corner = crate::desktop_xiaofang_settings::hud_corner();
             let (px, py, _, _) = hud_position_for_corner(
                 pos.x,
                 pos.y,
@@ -746,10 +746,10 @@ fn remember_hud_corner(app: &AppHandle, win: &tauri::WebviewWindow) {
     let win_center_x = pos.x.saturating_add((win_size.width as i32) / 2);
     let mon_center_x = mon_pos.x.saturating_add(mon_w / 2);
     let corner = classify_hud_corner(win_center_x, mon_center_x, mon_w);
-    if crate::desktop_skydive_settings::hud_corner() == corner {
+    if crate::desktop_xiaofang_settings::hud_corner() == corner {
         return;
     }
-    if let Err(error) = crate::desktop_skydive_settings::set_hud_corner(corner.as_str()) {
+    if let Err(error) = crate::desktop_xiaofang_settings::set_hud_corner(corner.as_str()) {
         log::warn!("[desktop-hud] 保存贴角位置失败: {error}");
     }
 }
@@ -788,8 +788,8 @@ fn snap_hud_to_nearest_corner(
         pos.x,
         size.width as i32,
     );
-    if crate::desktop_skydive_settings::hud_corner() != corner {
-        crate::desktop_skydive_settings::set_hud_corner(corner.as_str())?;
+    if crate::desktop_xiaofang_settings::hud_corner() != corner {
+        crate::desktop_xiaofang_settings::set_hud_corner(corner.as_str())?;
     }
     if (pos.x - px).abs() > 1 || (pos.y - py).abs() > 1 {
         win.set_position(PhysicalPosition::new(px, py))
@@ -1088,7 +1088,7 @@ fn register_hud_shortcut_binding(app: &AppHandle, shortcut: &str) -> Result<(), 
 
 /// 启动时注册语音/打字切换快捷键(Windows 等价 Mac 的 Cmd+D);固定组合键,不占改键存储。
 pub fn install_hud_mode_shortcut(app: &AppHandle, shortcut: &str) -> Result<String, String> {
-    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(shortcut)?;
+    let normalized = crate::desktop_xiaofang_settings::normalize_hud_shortcut(shortcut)?;
     app.global_shortcut()
         .on_shortcut(normalized.as_str(), |app, _shortcut, event| {
             if event.state == ShortcutState::Pressed {
@@ -1103,7 +1103,7 @@ pub fn install_hud_mode_shortcut(app: &AppHandle, shortcut: &str) -> Result<Stri
 
 /// 启动时注册已配置/默认的协作条快捷键,并记住当前注册值供后续改键注销。
 pub fn install_initial_hud_shortcut(app: &AppHandle, shortcut: &str) -> Result<String, String> {
-    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(shortcut)?;
+    let normalized = crate::desktop_xiaofang_settings::normalize_hud_shortcut(shortcut)?;
     ensure_not_reserved_mode_shortcut(&normalized)?;
     register_hud_shortcut_binding(app, &normalized)?;
     if let Ok(mut guard) = HUD_SHORTCUT.lock() {
@@ -1114,15 +1114,15 @@ pub fn install_initial_hud_shortcut(app: &AppHandle, shortcut: &str) -> Result<S
 
 /// 设置页改键:先注册新键成功再注销旧键,失败保留旧键;持久化失败则撤回新键并尝试恢复旧键。
 pub fn apply_hud_shortcut(app: &AppHandle, raw: &str) -> Result<String, String> {
-    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(raw)?;
+    let normalized = crate::desktop_xiaofang_settings::normalize_hud_shortcut(raw)?;
     ensure_not_reserved_mode_shortcut(&normalized)?;
     let previous = HUD_SHORTCUT.lock().ok().and_then(|guard| guard.clone());
     if previous.as_deref() == Some(normalized.as_str()) {
-        crate::desktop_skydive_settings::set_hud_shortcut(&normalized)?;
+        crate::desktop_xiaofang_settings::set_hud_shortcut(&normalized)?;
         return Ok(normalized);
     }
     register_hud_shortcut_binding(app, &normalized)?;
-    if let Err(error) = crate::desktop_skydive_settings::set_hud_shortcut(&normalized) {
+    if let Err(error) = crate::desktop_xiaofang_settings::set_hud_shortcut(&normalized) {
         let _ = app.global_shortcut().unregister(normalized.as_str());
         if let Some(prev) = previous.as_deref() {
             let _ = register_hud_shortcut_binding(app, prev);
@@ -1566,25 +1566,25 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
             set_hud_typing_mode(&app, false);
         }
         "speed" => {
-            let current = crate::desktop_skydive_settings::action_speed();
+            let current = crate::desktop_xiaofang_settings::action_speed();
             let next = match current {
-                crate::desktop_skydive_settings::ActionSpeed::Deliberate => "balanced",
-                crate::desktop_skydive_settings::ActionSpeed::Balanced => "fast",
-                crate::desktop_skydive_settings::ActionSpeed::Fast => "deliberate",
+                crate::desktop_xiaofang_settings::ActionSpeed::Deliberate => "balanced",
+                crate::desktop_xiaofang_settings::ActionSpeed::Balanced => "fast",
+                crate::desktop_xiaofang_settings::ActionSpeed::Fast => "deliberate",
             };
-            crate::desktop_skydive_settings::set_action_speed(next)?;
+            crate::desktop_xiaofang_settings::set_action_speed(next)?;
         }
         other if other.starts_with("speed:") => {
             let target = other.strip_prefix("speed:").unwrap_or("").trim();
-            crate::desktop_skydive_settings::set_action_speed(target)?;
+            crate::desktop_xiaofang_settings::set_action_speed(target)?;
         }
         other if other.starts_with("pointer:") => {
             let target = other.strip_prefix("pointer:").unwrap_or("").trim();
-            crate::desktop_skydive_settings::set_pointer_speed(target)?;
+            crate::desktop_xiaofang_settings::set_pointer_speed(target)?;
         }
         other if other.starts_with("model-speed:") => {
             let target = other.strip_prefix("model-speed:").unwrap_or("").trim();
-            crate::desktop_skydive_settings::set_model_speed(target)?;
+            crate::desktop_xiaofang_settings::set_model_speed(target)?;
         }
         other if other.starts_with("shortcut:") => {
             // 快捷键保留原始大小写(如 Ctrl+Alt+K),不能从 lower 里取正文。
@@ -1593,14 +1593,14 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
         }
         other if other.starts_with("corner:") => {
             let target = other.strip_prefix("corner:").unwrap_or("").trim();
-            crate::desktop_skydive_settings::set_hud_corner(target)?;
+            crate::desktop_xiaofang_settings::set_hud_corner(target)?;
         }
         other if other.starts_with("instructions:") => {
             // 自定义指令保留原始大小写与换行,不能从 lower 里取正文。
             let text = raw
                 .get("instructions:".len()..)
                 .unwrap_or("");
-            crate::desktop_skydive_settings::set_custom_instructions(text)?;
+            crate::desktop_xiaofang_settings::set_custom_instructions(text)?;
         }
         other if other.starts_with("voice-text:") => {
             // 语音会话活跃时把 HUD 本地文字框的话投给主窗口 VoiceStream 文字回合;
@@ -1892,7 +1892,7 @@ mod tests {
 
     #[test]
     fn hud_corner_position_left_and_right_keep_top_margin() {
-        use crate::desktop_skydive_settings::HudCorner;
+        use crate::desktop_xiaofang_settings::HudCorner;
         let (lx, ly, _, _) =
             hud_position_for_corner(0, 0, 1920, 1080, 1.0, 540.0, 72.0, 14.0, HudCorner::Left);
         assert_eq!((lx, ly), (14, 14));
@@ -1907,7 +1907,7 @@ mod tests {
 
     #[test]
     fn hud_corner_position_clamps_on_narrow_monitor() {
-        use crate::desktop_skydive_settings::HudCorner;
+        use crate::desktop_xiaofang_settings::HudCorner;
         let (lx, _, _, _) =
             hud_position_for_corner(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0, HudCorner::Left);
         let (rx, _, _, _) =
@@ -1965,7 +1965,7 @@ mod tests {
 
     #[test]
     fn hud_corner_classifies_window_position_with_center_dead_zone() {
-        use crate::desktop_skydive_settings::HudCorner;
+        use crate::desktop_xiaofang_settings::HudCorner;
         // 1920 屏:中心 960,死区 192;拖到左半区记 Left,右半区记 Right,居中附近记 Center。
         assert_eq!(classify_hud_corner(200, 960, 1920), HudCorner::Left);
         assert_eq!(classify_hud_corner(1700, 960, 1920), HudCorner::Right);
@@ -1978,7 +1978,7 @@ mod tests {
 
     #[test]
     fn hud_snap_target_snaps_dragged_window_to_nearest_top_anchor() {
-        use crate::desktop_skydive_settings::HudCorner;
+        use crate::desktop_xiaofang_settings::HudCorner;
         // 1920 屏拖到左侧 → 左上角 14px 留边;拖到右侧 → 右上角;居中附近 → 顶部居中。
         let (lx, ly, lc) = hud_snap_target(0, 0, 1920, 1080, 1.0, -150, 580);
         assert_eq!((lx, ly, lc), (14, 14, HudCorner::Left));

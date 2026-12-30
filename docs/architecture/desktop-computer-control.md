@@ -90,22 +90,22 @@ desktop_computer 安全内核
 
 ## 7. 桌面协作条 HUD
 
-`desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 Skydive 类顶部悬浮胶囊:
+`desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 同类桌面助手顶部悬浮胶囊:
 
 - **窗口形态**:580×72 逻辑像素(页面内宽 564;随操作记录/统计/设置等按钮逐步加宽),默认目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
-- **贴角记忆**:用户把 HUD 拖到左侧或右侧后,收起时由 `remember_hud_corner` 按窗口中心与当前显示器中心比较归类为 `left / right / center`(居中 10% 死区避免小抖动粘角),只改变时写入 `skydive-settings.json` 的 `hud_corner`;下次唤起 `place_window_on_monitor` 按记忆贴顶部左/右上角并保留 14px 边距,窄屏与负坐标副屏自动收进屏内;默认仍居中。
+- **贴角记忆**:用户把 HUD 拖到左侧或右侧后,收起时由 `remember_hud_corner` 按窗口中心与当前显示器中心比较归类为 `left / right / center`(居中 10% 死区避免小抖动粘角),只改变时写入 `xiaofang-settings.json` 的 `hud_corner`;下次唤起 `place_window_on_monitor` 按记忆贴顶部左/右上角并保留 14px 边距,窄屏与负坐标副屏自动收进屏内;默认仍居中。
 - **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;`awaiting` 与本机 `MessageBoxW` 安全确认框同生命周期(`status_json().awaiting`);按钮提供恢复、急停、收起、查看操作记录。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`,查看操作记录会还原并聚焦主窗口、发出 `desktop-ai-timeline-open` 事件打开现有 `DockAiTimelineModal`;语音已结束且电脑未在操作时恢复后自动收起。
 - **自动收起**:语音结束当下若电脑仍在操作活跃窗口内,先保留 HUD;`desktop_hud_window` 的后台半秒巡检在活跃窗口结束且没有急停/接管/等待确认时自动隐藏,不会把一条静止的「待命」胶囊长期留在桌面上。手动点「收起」或从托盘/按钮「显示」后不触发自动隐藏,下一次语音活跃态照常自动弹出。**非语音入口**(文本对话等)触发电脑操作时也会经 `notify_computer_activity` 自动弹出 HUD,不抢焦点,并同样在操作活跃窗口结束后自动收起。
 - **实时字幕**:`desktop_hud_voice_update` 可选 `caption` 字段携带当前一句(聆听/思考时是用户说的,回答时是 AI 正在答的),Rust 侧折叠空白并截断 120 字,空闲/关闭时清空;HUD 在状态副标题里以「你说：… / 我说：…」单行省略展示,不改变胶囊尺寸。
 - **最近动作、结果与待确认**:`desktop_computer::status_json()` 新增 `lastAction`(最近一次动作中文摘要,如「在 (935, 479) 左键 点击」「滚动鼠标 竖向 -3 格」;动作真正开始前就先写入,执行/截屏期间 HUD 即显示当前这一步并清掉上一笔结果)、`lastOutcome`(`ok` 成功 / `blocked` 被仅指引或预演模式挡下 / `declined` 李总在本机确认框取消 / `timed_out` 确认框 20 秒无人操作自动取消 / `failed` 执行失败)、`lastReason`(未成功时的一句话原因,错误码统一翻成人话,不暴露内部细节)、`pendingAction`(正在等待本机确认框批准的动作摘要,确认框关闭/超时即清空)、`pendingSecondsLeft`(距确认框自动取消还剩多少秒,向上取整)与 `inFlight`(当前动作是否仍在执行;结束后转 `false`,让 HUD 分清“正在操作”与“刚做完”)与 `focusWindow`(动作开始/被挡下时前台窗口的简短标签:优先窗口标题、没有标题时用应用名,去控制字符并截断 24 字;只在本地 HUD 显示,不写入操作时间线,避免把文档标题带进导出记录);`active` 窗口外或恢复后自动清空。HUD 的「正在操作电脑」态按结果分别显示:`ok` 且 `inFlight=false` 显示「已完成 / 动作」并停下行进声纹,`ok` 且仍在执行显示「正在操作电脑 / 动作」,`blocked` 显示「没有执行 / 未执行：…」,`declined` 显示「已取消 / 未执行：…」,`timed_out` 显示「没等到确认 / 未执行：…」,`failed` 显示「操作没成功 / 原因」,不再用上一笔成功动作冒充当前状态;有 `focusWindow` 时副标题以「窗口 · 动作/待确认：…」标出在哪里操作;同时按结果切换主题色(`failed` 红、`declined`/`timed_out` 琥珀、`blocked` 中性灰、`ok` 保持蓝色)并停掉完成后的流动声纹;「等你确认」态标题显示剩余秒数(如「等你确认 18 秒」),副标题优先显示「待确认：…」。被模式挡下或取消的动作不计入成功动作,仅作短暂结果反馈并继续受急停/重试安全门约束。
-- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline|stats|settings|mute|speed:|corner:|instructions:|mode:)`、`desktop_skydive_settings_get`;远程能力表只放行语音同步、模型用量、关闭与只读设置读取四条窄桥,急停/恢复/收起/打开操作记录/保存设置仅本地 HUD 或设置窗口能力可调。
-- **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,启动前用 `getDesktopSkydiveSettings()` 读取自定义长期指令并随 `start` 帧上送,不另建第二套语音状态机。
-- **集中设置窗口**:`desktop-skydive-settings` 独立本地窗口(页面 `shell/desktop-settings.html/js`,能力 `capabilities/desktop-settings.json`,独立 profile `desktop-skydive-settings-profile`)从 HUD 齿轮按钮打开;一页管理操作速度三档、协作条位置、自定义长期指令(1200 字计数)与快捷键一览,底部显示“仅保存在本机”与保存状态;`desktop_hud_action` 新增 `corner:/instructions:` 保存到现有 `skydive-settings.json`。
+- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline|stats|settings|mute|speed:|corner:|instructions:|mode:)`、`desktop_xiaofang_settings_get`;远程能力表只放行语音同步、模型用量、关闭与只读设置读取四条窄桥,急停/恢复/收起/打开操作记录/保存设置仅本地 HUD 或设置窗口能力可调。
+- **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,启动前用 `getDesktopXiaofangSettings()` 读取自定义长期指令并随 `start` 帧上送,不另建第二套语音状态机。
+- **集中设置窗口**:`desktop-xiaofang-settings` 独立本地窗口(页面 `shell/desktop-settings.html/js`,能力 `capabilities/desktop-settings.json`,独立 profile `desktop-xiaofang-settings-profile`)从 HUD 齿轮按钮打开;一页管理操作速度三档、协作条位置、自定义长期指令(1200 字计数)与快捷键一览,底部显示“仅保存在本机”与保存状态;`desktop_hud_action` 新增 `corner:/instructions:` 保存到现有 `xiaofang-settings.json`。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
 
 ### 7.1 AI 指针高亮层
 
-`desktop_cursor_overlay.rs` + `shell/desktop-cursor.html` / `desktop-cursor.js` 让用户看见 AI 的手落在屏幕哪里(Skydive 类可见反馈):
+`desktop_cursor_overlay.rs` + `shell/desktop-cursor.html` / `desktop-cursor.js` 让用户看见 AI 的手落在屏幕哪里(同类桌面助手可见反馈):
 
 - **触发面**:只在 `desktop_computer::execute_mutating` 的 `mouse_move`、`mouse_click`、`mouse_scroll` 真正执行成功后调用 `desktop_cursor_overlay::pulse(kind, x, y)`;只读动作、被安全门拒绝的动作、`dry_run`/`guide` 均不亮。
 - **窗口形态**:72×72 逻辑像素透明置顶小窗 `desktop-cursor-overlay`,以动作点为中心定位(按 `monitor_from_point` 取动作点所在显示器缩放,兼容多显示器混合 DPI);复用 `browser_pip_window::apply_pip_window_styles` / `show_pip_window_without_activating`,设置 `set_ignore_cursor_events(true)` 鼠标穿透,复用 `desktop_hud_window::exclude_from_capture` 从截屏排除,独立 WebView2 profile `desktop-cursor-overlay-profile`。
@@ -124,7 +124,7 @@ desktop_computer 安全内核
 
 ### 7.3 AI 屏幕标注层(overlay_annotate)
 
-`desktop_annotation_overlay.rs` + `shell/desktop-annotation.html` / `desktop-annotation.js` 让 AI 不只动手,还能在真实屏幕上直接指出目标(Skydive 类「边想边指」):
+`desktop_annotation_overlay.rs` + `shell/desktop-annotation.html` / `desktop-annotation.js` 让 AI 不只动手,还能在真实屏幕上直接指出目标(同类桌面助手「边想边指」):
 
 - **窗口形态**:全虚拟屏幕覆盖的透明置顶窗口 `desktop-annotation-overlay`(用 `GetSystemMetrics` 的 `SM_XVIRTUALSCREEN/SM_YVIRTUALSCREEN/SM_CXVIRTUALSCREEN/SM_CYVIRTUALSCREEN` 覆盖多显示器),鼠标穿透、不抢焦点、不进任务栏;复用 `exclude_from_capture` 从截屏排除,不会污染模型下一帧截图;独立 WebView2 profile `desktop-annotation-overlay-profile`。
 - **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注、`freehand` 自由画笔(2–400 个轨迹点,别名 `pen`,相邻点中位点二次曲线平滑);文案最多 60 字。默认 `persist=false` 显示 2600ms(800–8000ms)后自动消失,新临时标注覆盖旧临时标注,临时标注到期只清临时层;传 `persist=true` 时常驻保留(最多 24 条,超限丢最旧,可叠加),直到单条点 ×、说「清除标注」或调用 `overlay_clear`;保持旧点击穿透、独立 profile 与截屏排除不变。
@@ -166,7 +166,7 @@ desktop_computer 安全内核
 
 ## 8. 本地快捷命令执行链路与 Windows 控件定位(平台独占:Windows 桌面端)
 
-`desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
+`desktop_quick_commands.rs` 是 同类桌面助手「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
 - **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、四角分屏(窗口放左上角/右上角/左下角/右下角)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、鼠标相对拖拽(把鼠标向右/左/上/下拖 N 像素)、拖拽与相对拖拽支持左/中/右键、窗口切换(下一个窗口 Alt+Tab / 上一个窗口反向 Alt+Shift+Tab)与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点击控件(按第 N 个或标签，支持左/中/右键与单击/双击/三击)、按标签点击、悬停到控件(按标签或序号定位后只移指针不点击)、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑与浏览器快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/另存为/打开文件/新建窗口/纯文本粘贴/新标签页/重新打开标签页/强制刷新/历史记录/地址栏/下载内容/添加书签/开发者工具/第 1-9 个标签页切换/回车/取消/空格/退格/制表符/上下左右方向键)、组合键/单键、打开应用、关闭/最小化/最大化/还原窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点;多步口令还剥离句首「首先/先/再」这类连接词,「先打开记事本，再输入 你好」「首先截图然后最小化窗口」与无连接词写法等价,命令正文中的「先/再」保持原样。
@@ -651,50 +651,50 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:Rust 5 个桌面模块单测合计 103 项通过(另 2 项真实桌面端到端验收默认忽略)——`desktop_quick_commands` 37(新增 `parses_window_edge_anchor_aliases` 并扩充 `parses_window_center_or_monitor_with_size_aliases`)、`desktop_computer` 48(新增 `窗口贴边对齐参数校验与几何计算`)、`desktop_hud_window` 10、`desktop_privacy` 4、`desktop_uia` 4;AI 服务观察/小计划/快判测试 28 项通过(新增 `test_desktop_act_routes_window_anchor_schema`);动作契约守门 20 项(动作清单 10 个)、桌面通道注册表 34/34、HUD 统计脚本 `node --check` 通过。
 - **真实桌面端到端验收**:在 `窗口居中与相对移动真实窗口端到端验收` 末尾追加本地口令「把窗口对齐到屏幕右边」与「把窗口对齐到屏幕右下角」;贴右回执为 `{"anchor":"right","height":520,"width":760,"windowAction":"move_window","x":960,"y":76}`,贴右下角回执为 `{"anchor":"bottom-right","height":520,"width":760,"windowAction":"move_window","x":960,"y":152}`;结束回读真实窗口矩形 `(960, 152, 760, 520)` 与回执一致;手动运行 1 passed(约 0.57 秒)。
 
-### 8.52 官方 Skydive 对齐第一批:操作速度、静音、清除标注、HUD 全局快捷键(平台独占:Windows 桌面端)
+### 8.52 桌面操控能力迭代第一批:操作速度、静音、清除标注、HUD 全局快捷键(平台独占:Windows 桌面端)
 
-按官方 OpenAI Skydive 帮助文档逐项对照(完整对照与剩余差距见 `docs/architecture/skydive-official-parity.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
+按外部桌面助手公开帮助文档逐项对照(完整对照与剩余差距见 `docs/architecture/xiaofang-desktop-control-capabilities.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
 
-- **操作速度三档**:新增 `desktop_skydive_settings.rs`,持久化 `action_speed`(默认 `balanced`)到 `<app_config_dir>/skydive-settings.json`,启动 `init` 读盘、热路径只读内存;`deliberate`/`balanced`/`fast` 分别控制连点间隔 40/18/8ms、打字逐字延迟 18/4/0ms、分段粘贴间隔 12/4/0ms、拖拽默认时长 600/350/200ms。HUD 标题旁速度徽章点击循环三档(或 `fireAction('speed:<值>')` 直设),回执即时刷新;`overlay_clear` 与只读观察不受速度影响。
+- **操作速度三档**:新增 `desktop_xiaofang_settings.rs`,持久化 `action_speed`(默认 `balanced`)到 `<app_config_dir>/xiaofang-settings.json`,启动 `init` 读盘、热路径只读内存;`deliberate`/`balanced`/`fast` 分别控制连点间隔 40/18/8ms、打字逐字延迟 18/4/0ms、分段粘贴间隔 12/4/0ms、拖拽默认时长 600/350/200ms。HUD 标题旁速度徽章点击循环三档(或 `fireAction('speed:<值>')` 直设),回执即时刷新;`overlay_clear` 与只读观察不受速度影响。
 - **麦克风静音**:HUD 语音活跃时显示麦克风按钮,点击翻转静音并经 `desktop-hud-toggle-mute` 事件同步主窗;Web `useRealtimeVoice` 新增 `muted`/`toggleMute`,静音时采集回调直接丢弃上行帧并清零音量,不关闭语音连接、不打断 AI 当前任务;对话胶囊同批补静音按钮;语音会话结束或切换活跃态自动解除静音;`desktop-hud-voice.ts` 新增 `onDesktopHudToggleMute` 统一订阅,供 HUD 与胶囊共用一份状态出口。
 - **常驻标注与清除**:`overlay_annotate` 新增可选 `persist`(默认 false),常驻标注最多 12 条叠加保留;新增会话动作/本地口令「清除标注」清除全部标注,`DESKTOP_SESSION_ACTIONS` 4→5、MCP `desktop_act` 白名单与 schema 同批加入 `overlay_clear`,不新增工具名。
 - **HUD 全局快捷键**:启动时注册系统级 `Ctrl+Alt+H` 切换 HUD 显隐(`IHUI_DESKTOP_HUD_SHORTCUT` 可覆盖,注册失败只记日志不阻断启动);隐藏复用现有 `mark_dismissed`,再次显示清 dismissed 并 `ensure_hud_window`,与 X 最小化、双击 Esc 急停共存。
 - **HUD 宽度**:随静音按钮与速度徽章,窗口宽 492→540、页面内宽 476→524,保持顶部居中与拖拽/贴角不变。
-- **验证**:Rust 7 个模块单测 109 项通过(另 2 项真实窗口端到端验收默认忽略)——`desktop_skydive_settings` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_hud_window` 10、`desktop_annotation_overlay` 4、`desktop_privacy` 4、`desktop_uia` 4;真实窗口 E2E 1 项通过(含贴右/贴右下回读);Web 实时语音 hook 测试 12 项通过(新增静音切换不关闭连接断言);AI 服务四文件测试 35 项通过(含新增 `test_desktop_act_routes_overlay_clear_and_persist_schema`);HUD/标注/统计脚本 `node --check`、动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过。
+- **验证**:Rust 7 个模块单测 109 项通过(另 2 项真实窗口端到端验收默认忽略)——`desktop_xiaofang_settings` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_hud_window` 10、`desktop_annotation_overlay` 4、`desktop_privacy` 4、`desktop_uia` 4;真实窗口 E2E 1 项通过(含贴右/贴右下回读);Web 实时语音 hook 测试 12 项通过(新增静音切换不关闭连接断言);AI 服务四文件测试 35 项通过(含新增 `test_desktop_act_routes_overlay_clear_and_persist_schema`);HUD/标注/统计脚本 `node --check`、动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过。
 - **已知边界(第一批收官时口径;设置面板与自定义指令的语音注入已在 §8.54 补齐,其余仍缺)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删、模型速度档、用量阈值提示、独立鼠标速度仍未实现;详见官方对照文档。
 
-### 8.53 官方 Skydive 对齐第二批:HUD 贴角记忆、标注自定义配色(平台独占:Windows 桌面端)
+### 8.53 桌面操控能力迭代第二批:HUD 贴角记忆、标注自定义配色(平台独占:Windows 桌面端)
 
 沿官方对照表第二、三、九项继续原地补齐,不新增 Tauri 命令/能力、不改网页十动作契约:
 
-- **HUD 贴角记忆**:`desktop_skydive_settings.rs` 的 `SkydiveSettings` 新增 `hud_corner`(`center/left/right`,默认 `center`,兼容旧配置缺字段);`desktop_hud_window.rs` 抽出纯函数 `classify_hud_corner` 与 `hud_position_for_corner`,收起前 `remember_hud_corner` 按窗口中心相对当前显示器中心归类(10% 死区),只在角落变化时落盘;下次唤起复用 `place_window_on_monitor` 按 `hud_corner` 贴顶左/右并留 14px 边距,窄屏/负坐标副屏钳制在屏内。`desktop_skydive_settings` 新增 3 项单测(旧配置回落居中、三种角落解析、持久化),`desktop_hud_window` 新增 3 项单测(左右角坐标、窄屏钳制、位置归类)。
+- **HUD 贴角记忆**:`desktop_xiaofang_settings.rs` 的 `XiaofangSettings` 新增 `hud_corner`(`center/left/right`,默认 `center`,兼容旧配置缺字段);`desktop_hud_window.rs` 抽出纯函数 `classify_hud_corner` 与 `hud_position_for_corner`,收起前 `remember_hud_corner` 按窗口中心相对当前显示器中心归类(10% 死区),只在角落变化时落盘;下次唤起复用 `place_window_on_monitor` 按 `hud_corner` 贴顶左/右并留 14px 边距,窄屏/负坐标副屏钳制在屏内。`desktop_xiaofang_settings` 新增 3 项单测(旧配置回落居中、三种角落解析、持久化),`desktop_hud_window` 新增 3 项单测(左右角坐标、窄屏钳制、位置归类)。
 - **标注自定义配色**:`desktop_annotation_overlay.rs` 为 `AnnotationSpec` 增加 `accent_color / text_color / background_color`,统一 `color_param` 值校验,只放行 `#RGB` / `#RRGGBB` 并转小写;`payload`/回执透传三色;`desktop-annotation.js` 增加 `hexRgb/rgbaOf/colorOf`,在框、聚光、箭头(线+箭头与光晕)、圆点、文字标签(背景/字色/描边)上应用,预览新增 `?preview=custom`。MCP `overlay_annotate` schema 增加三色属性(`pattern` 与 Rust 校验一致),同时去掉 `desktop_act` 枚举里重复的 `overlay_clear`。不触碰标注层点击穿透、截屏排除与零 IPC 边界。
-- **验证(2026-12-24 现读)**:Rust 7 个桌面模块单测 **115 passed, 2 ignored**——`desktop_skydive_settings` 5、`desktop_annotation_overlay` 5、`desktop_hud_window` 13、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件测试 **35 passed**;`node --check` 标注脚本通过;动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过;内置浏览器真实打开 `desktop-annotation.html?preview=custom` 读取计算样式确认橙色框与深色文字标签生效并截图验收。
-- **复用说明**:未新建第二套设置或标注通道,全部扩展现有 `desktop_skydive_settings` 持久化、`desktop_hud_window` 定位/收起路径、`desktop_annotation_overlay` 参数校验与 `desktop-annotation.js` 渲染层;未新增 Tauri 命令、能力权限或桌面动作。
+- **验证(2026-12-24 现读)**:Rust 7 个桌面模块单测 **115 passed, 2 ignored**——`desktop_xiaofang_settings` 5、`desktop_annotation_overlay` 5、`desktop_hud_window` 13、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件测试 **35 passed**;`node --check` 标注脚本通过;动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过;内置浏览器真实打开 `desktop-annotation.html?preview=custom` 读取计算样式确认橙色框与深色文字标签生效并截图验收。
+- **复用说明**:未新建第二套设置或标注通道,全部扩展现有 `desktop_xiaofang_settings` 持久化、`desktop_hud_window` 定位/收起路径、`desktop_annotation_overlay` 参数校验与 `desktop-annotation.js` 渲染层;未新增 Tauri 命令、能力权限或桌面动作。
 
-### 8.54 官方 Skydive 对齐第三批:集中设置面板与自定义长期指令(平台独占:Windows 桌面端)
+### 8.54 桌面操控能力迭代第三批:集中设置面板与自定义长期指令(平台独占:Windows 桌面端)
 
 沿官方对照表第 9、10、14 项继续原地补齐,不改网页十动作契约,不新增模型工具名:
 
-- **设置窗口**:新增 `shell/desktop-settings.html/js` 与 `capabilities/desktop-settings.json`(仅 `desktop-skydive-settings` 本地窗口,不开放远程 origin);复用 `open_stats_window` 的独立 profile 窗口模式新增 `open_settings_window`;HUD 末尾新增齿轮按钮 `btn-settings`(外框 540→580、内宽 524→564),调用 `desktop_hud_action("settings")`。页面在 `?preview=1` 下展示示例数据且不写入本机设置,真实窗口通过 `desktop_skydive_settings_get` 读、经 `desktop_hud_action` 的 `speed:<值>` / `corner:<值>` / `instructions:<原文>` 保存。
-- **持久化与边界**:`desktop_skydive_settings.rs` 的 `SkydiveSettings` 新增 `custom_instructions`(默认空字符串,兼容旧配置缺字段),`normalized()` 统一 `\r\n`/`\r` 换行、去首尾空白并截断到 1200 字,`set_custom_instructions` 写盘;新增只读命令 `desktop_skydive_settings_get` 返回 `actionSpeed/actionSpeedLabel/hudCorner/customInstructions`,同步登记到 `lib.rs`、`build.rs` 命令表、`native_bridge.rs`(36 项,摘要 `f3ad0336`)、Web 注册表(预算 36)与默认能力。`desktop_hud_action` 的匹配改用小写副本,但 `instructions:` 正文从原始 `raw` 切片,保留大小写与换行。
-- **自定义长期指令注入**:`desktop-hud-voice.ts` 新增 `getDesktopSkydiveSettings()` 只读桥;`use-realtime-voice.ts` 启动连接前读取本机指令,非空时随 `VoiceStreamClient.start({ autoCommit: true, customInstructions })` 首帧上送(类型同批补进 `packages/api-client` 的 `voice-stream.ts`);`voice_stream.py` 的 `start` 帧按 `thread_id` 绑定指令并记录所属语音会话,退出时只清自己写的那份;直连模型把指令拼进 system prompt 末尾并写明“仅作偏好补充、不得覆盖身份/安全/工具/权限规则、与当轮冲突以当轮为准”,引擎回落路径把指令包在本轮输入前;指令文本不写日志。
-- **验证(2026-12-24 现读)**:Rust 8 模块单测 **118 passed, 2 ignored**——`desktop_skydive_settings` 5、`desktop_hud_window` 13、`desktop_annotation_overlay` 5、`native_bridge` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件 **47 passed**(新增 `test_voice_custom_instructions.py` 5 项与 WS start 绑定/清理 1 项);Web 两文件 **19 passed**(`use-realtime-voice` 12 项含自定义指令入首帧断言、`native-bridge-handshake` 7 项);动作契约守门 20 项(动作 10 个)、桌面通道注册表 36/36、`node --check` 设置/HUD 脚本通过;内置浏览器真实打开 `desktop-settings.html?preview=1` 核对 528 宽内容区与 597 高无滚动、切换“快速”后 `aria-checked=true` 且保存按钮给出预览态提示,并打开新版 HUD 预览确认 564 内宽、齿轮等 7 个按钮全部可见。
-- **复用说明**:设置窗口复用现有 HUD 动作通道、`skydive-settings.json` 持久化与统计窗口的独立 profile 窗口模式;语音桥复用 `desktop-hud-voice.ts` 的动态 invoke 与探测方式;指令注入扩展现有 `_VOICE_LIGHT_SYSTEM_PROMPT` 拼接与 `_engine_prompt` 回落路径,未另建会话存储或第二套实时语音协议。
+- **设置窗口**:新增 `shell/desktop-settings.html/js` 与 `capabilities/desktop-settings.json`(仅 `desktop-xiaofang-settings` 本地窗口,不开放远程 origin);复用 `open_stats_window` 的独立 profile 窗口模式新增 `open_settings_window`;HUD 末尾新增齿轮按钮 `btn-settings`(外框 540→580、内宽 524→564),调用 `desktop_hud_action("settings")`。页面在 `?preview=1` 下展示示例数据且不写入本机设置,真实窗口通过 `desktop_xiaofang_settings_get` 读、经 `desktop_hud_action` 的 `speed:<值>` / `corner:<值>` / `instructions:<原文>` 保存。
+- **持久化与边界**:`desktop_xiaofang_settings.rs` 的 `XiaofangSettings` 新增 `custom_instructions`(默认空字符串,兼容旧配置缺字段),`normalized()` 统一 `\r\n`/`\r` 换行、去首尾空白并截断到 1200 字,`set_custom_instructions` 写盘;新增只读命令 `desktop_xiaofang_settings_get` 返回 `actionSpeed/actionSpeedLabel/hudCorner/customInstructions`,同步登记到 `lib.rs`、`build.rs` 命令表、`native_bridge.rs`(36 项,摘要 `f3ad0336`)、Web 注册表(预算 36)与默认能力。`desktop_hud_action` 的匹配改用小写副本,但 `instructions:` 正文从原始 `raw` 切片,保留大小写与换行。
+- **自定义长期指令注入**:`desktop-hud-voice.ts` 新增 `getDesktopXiaofangSettings()` 只读桥;`use-realtime-voice.ts` 启动连接前读取本机指令,非空时随 `VoiceStreamClient.start({ autoCommit: true, customInstructions })` 首帧上送(类型同批补进 `packages/api-client` 的 `voice-stream.ts`);`voice_stream.py` 的 `start` 帧按 `thread_id` 绑定指令并记录所属语音会话,退出时只清自己写的那份;直连模型把指令拼进 system prompt 末尾并写明“仅作偏好补充、不得覆盖身份/安全/工具/权限规则、与当轮冲突以当轮为准”,引擎回落路径把指令包在本轮输入前;指令文本不写日志。
+- **验证(2026-12-24 现读)**:Rust 8 模块单测 **118 passed, 2 ignored**——`desktop_xiaofang_settings` 5、`desktop_hud_window` 13、`desktop_annotation_overlay` 5、`native_bridge` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件 **47 passed**(新增 `test_voice_custom_instructions.py` 5 项与 WS start 绑定/清理 1 项);Web 两文件 **19 passed**(`use-realtime-voice` 12 项含自定义指令入首帧断言、`native-bridge-handshake` 7 项);动作契约守门 20 项(动作 10 个)、桌面通道注册表 36/36、`node --check` 设置/HUD 脚本通过;内置浏览器真实打开 `desktop-settings.html?preview=1` 核对 528 宽内容区与 597 高无滚动、切换“快速”后 `aria-checked=true` 且保存按钮给出预览态提示,并打开新版 HUD 预览确认 564 内宽、齿轮等 7 个按钮全部可见。
+- **复用说明**:设置窗口复用现有 HUD 动作通道、`xiaofang-settings.json` 持久化与统计窗口的独立 profile 窗口模式;语音桥复用 `desktop-hud-voice.ts` 的动态 invoke 与探测方式;指令注入扩展现有 `_VOICE_LIGHT_SYSTEM_PROMPT` 拼接与 `_engine_prompt` 回落路径,未另建会话存储或第二套实时语音协议。
 
-### 8.55 官方 Skydive 对齐第四批:侧栏桌面操控菜单、文字对话长期指令、可改快捷键、独立鼠标速度(平台独占:Windows 桌面端)
+### 8.55 桌面操控能力迭代第四批:侧栏桌面操控菜单、文字对话长期指令、可改快捷键、独立鼠标速度(平台独占:Windows 桌面端)
 
 沿官方对照表第 1、7、9、10、14 项原地补齐,不改网页十动作契约,不新增模型工具名:
 
-- **侧栏独立桌面操控菜单**:新增 `apps/web/src/components/sidebar/sidebar-desktop-skydive.ts`(四项纯映射:打开协作条/桌面操控设置/停止桌面操控/恢复桌面操控),`SidebarUserRow.tsx` 在 `mounted && isTauri()` 下同时注入已登录与未登录头像菜单,点击先关菜单再调既有 `desktop_hud_action`;`desktop-hud-voice.ts` 新增 `runDesktopHudAction(action)` 统一走 `invoke('desktop_hud_action', { action })` 并返回布尔,失败由侧栏已有 toast 提示。五语词典补 `nav.desktopSkydiveShow/Settings/Stop/Resume/Unavailable`;默认能力 `capabilities/default.json` 补既有 `allow-desktop-hud-action`,使主窗可调用同一动作入口。
-- **自定义长期指令覆盖网页文字对话**:新增 `apps/web/src/lib/desktop-custom-instructions.ts`,复用 `getDesktopSkydiveSettings().customInstructions`,统一换行/去空白/按字符截断 1200 字,包成带边界与优先级说明的偏好补充段(不覆盖身份/安全/工具/权限,当轮优先,不复述指令本身);接入 `send-message.ts` 首答、`send-answer.ts` 追问续答、`resume-stream.ts` 断流续传三条主链路;非桌面端或旧壳返回空串,请求体与接线前一致。
-- **可改全局快捷键**:`desktop_skydive_settings.rs` 增 `hud_shortcut` 与 `normalize_hud_shortcut`(至少 Ctrl 或 Alt、单一主键 A-Z/0-9/F1–F24、固定顺序 `Ctrl+Alt+Shift+Key`),`effective_hud_shortcut()` 优先用户保存值,否则 `IHUI_DESKTOP_HUD_SHORTCUT`/默认 `Ctrl+Alt+H`;`desktop_hud_window.rs` 新增 `install_initial_hud_shortcut`/`apply_hud_shortcut`,改键先注册新键成功后注销旧键,持久化失败撤回新键并恢复旧键;`lib.rs` 启动钩子改用该helper;`desktop_hud_action` 增 `shortcut:<原文>`(保留大小写);设置窗口快捷键卡改为点击录制(支持 Ctrl/Alt/Shift + 字母/数字/F1–F24,至少 Ctrl 或 Alt,Esc 取消)。
-- **独立鼠标速度档**:`SkydiveSettings` 增 `pointer_speed` 三档 `PointerSpeed`(slow/standard/fast)与 `scale_drag_ms`(慢 1.5×、标准 1×、快 0.6×,限制 80–3000ms);`desktop_computer.rs` 的 `drag_duration_ms` 未显式传 `durationMs` 时按 `操作速度默认拖拽时长 × 鼠标速度比例` 计算,显式 `durationMs` 保持模型指定值;`desktop_hud_action` 增 `pointer:<值>`;设置窗口扩为五张卡(操作速度/鼠标速度/协作条位置/自定义长期指令/快捷键,窗口 560×720,页面内容高约 687 无滚动),`desktop_skydive_settings_get` 与 HUD 快照同批返回 `pointerSpeed/pointerSpeedLabel/hudShortcut`。
-- **桥登记**:`desktop-commands.ts` 新增 `desktopHudAction: 'desktop_hud_action'`,同步 `native_bridge.rs`、`scripts/check-desktop-invoke-registry.mjs` 与 `native-bridge-handshake.test.ts`;桥清单 36→**37 项**,摘要 `f3ad0336`→`c41bdf85`,预算 37。未新增 Tauri 命令(复用既有 `desktop_hud_action`/`desktop_skydive_settings_get`)。
-- **验证(2026-12-24 现读)**:Rust 本批 4 模块 **70 passed, 2 ignored**——`desktop_skydive_settings` 7、`desktop_hud_window` 13、`native_bridge` 2、`desktop_computer` 48;Web 三文件 **12 passed**(`desktop-custom-instructions` 3、`sidebar-desktop-skydive` 2、`native-bridge-handshake` 7),改动 Web 文件 ESLint 通过;动作契约守门 20 项/10 动作通过;HUD/设置脚本 `node --check` 通过;内置浏览器真实打开 `desktop-settings.html?preview=1`,核对五卡无滚动、点选鼠标速度“快速”与录制 `Ctrl+Alt+K` 均即时显示选中/已记录,截图为 `desktop-settings-batch4.png`。
-- **复用说明**:侧栏四项复用 `desktop_hud_action`/`runDesktopHudAction`;文字对话复用 `getDesktopSkydiveSettings` 并接在 `buildAiStyleDirective` 同一系统提示词合并位置;快捷键复用既有 `tauri-plugin-global-shortcut` 通道与 `lib.rs` 启动注册点;鼠标速度复用 `drag_duration_ms` 单一默认时长入口;设置页复用既有设置窗口与 `skydive-settings.json`,未另建状态存储。平台独占:Windows 桌面端(Web 端桌面壳专属入口,RN 端不暴露桌面操控入口)。
+- **侧栏独立桌面操控菜单**:新增 `apps/web/src/components/sidebar/sidebar-desktop-xiaofang.ts`(四项纯映射:打开协作条/桌面操控设置/停止桌面操控/恢复桌面操控),`SidebarUserRow.tsx` 在 `mounted && isTauri()` 下同时注入已登录与未登录头像菜单,点击先关菜单再调既有 `desktop_hud_action`;`desktop-hud-voice.ts` 新增 `runDesktopHudAction(action)` 统一走 `invoke('desktop_hud_action', { action })` 并返回布尔,失败由侧栏已有 toast 提示。五语词典补 `nav.desktopXiaofangShow/Settings/Stop/Resume/Unavailable`;默认能力 `capabilities/default.json` 补既有 `allow-desktop-hud-action`,使主窗可调用同一动作入口。
+- **自定义长期指令覆盖网页文字对话**:新增 `apps/web/src/lib/desktop-custom-instructions.ts`,复用 `getDesktopXiaofangSettings().customInstructions`,统一换行/去空白/按字符截断 1200 字,包成带边界与优先级说明的偏好补充段(不覆盖身份/安全/工具/权限,当轮优先,不复述指令本身);接入 `send-message.ts` 首答、`send-answer.ts` 追问续答、`resume-stream.ts` 断流续传三条主链路;非桌面端或旧壳返回空串,请求体与接线前一致。
+- **可改全局快捷键**:`desktop_xiaofang_settings.rs` 增 `hud_shortcut` 与 `normalize_hud_shortcut`(至少 Ctrl 或 Alt、单一主键 A-Z/0-9/F1–F24、固定顺序 `Ctrl+Alt+Shift+Key`),`effective_hud_shortcut()` 优先用户保存值,否则 `IHUI_DESKTOP_HUD_SHORTCUT`/默认 `Ctrl+Alt+H`;`desktop_hud_window.rs` 新增 `install_initial_hud_shortcut`/`apply_hud_shortcut`,改键先注册新键成功后注销旧键,持久化失败撤回新键并恢复旧键;`lib.rs` 启动钩子改用该helper;`desktop_hud_action` 增 `shortcut:<原文>`(保留大小写);设置窗口快捷键卡改为点击录制(支持 Ctrl/Alt/Shift + 字母/数字/F1–F24,至少 Ctrl 或 Alt,Esc 取消)。
+- **独立鼠标速度档**:`XiaofangSettings` 增 `pointer_speed` 三档 `PointerSpeed`(slow/standard/fast)与 `scale_drag_ms`(慢 1.5×、标准 1×、快 0.6×,限制 80–3000ms);`desktop_computer.rs` 的 `drag_duration_ms` 未显式传 `durationMs` 时按 `操作速度默认拖拽时长 × 鼠标速度比例` 计算,显式 `durationMs` 保持模型指定值;`desktop_hud_action` 增 `pointer:<值>`;设置窗口扩为五张卡(操作速度/鼠标速度/协作条位置/自定义长期指令/快捷键,窗口 560×720,页面内容高约 687 无滚动),`desktop_xiaofang_settings_get` 与 HUD 快照同批返回 `pointerSpeed/pointerSpeedLabel/hudShortcut`。
+- **桥登记**:`desktop-commands.ts` 新增 `desktopHudAction: 'desktop_hud_action'`,同步 `native_bridge.rs`、`scripts/check-desktop-invoke-registry.mjs` 与 `native-bridge-handshake.test.ts`;桥清单 36→**37 项**,摘要 `f3ad0336`→`c41bdf85`,预算 37。未新增 Tauri 命令(复用既有 `desktop_hud_action`/`desktop_xiaofang_settings_get`)。
+- **验证(2026-12-24 现读)**:Rust 本批 4 模块 **70 passed, 2 ignored**——`desktop_xiaofang_settings` 7、`desktop_hud_window` 13、`native_bridge` 2、`desktop_computer` 48;Web 三文件 **12 passed**(`desktop-custom-instructions` 3、`sidebar-desktop-xiaofang` 2、`native-bridge-handshake` 7),改动 Web 文件 ESLint 通过;动作契约守门 20 项/10 动作通过;HUD/设置脚本 `node --check` 通过;内置浏览器真实打开 `desktop-settings.html?preview=1`,核对五卡无滚动、点选鼠标速度“快速”与录制 `Ctrl+Alt+K` 均即时显示选中/已记录,截图为 `desktop-settings-batch4.png`。
+- **复用说明**:侧栏四项复用 `desktop_hud_action`/`runDesktopHudAction`;文字对话复用 `getDesktopXiaofangSettings` 并接在 `buildAiStyleDirective` 同一系统提示词合并位置;快捷键复用既有 `tauri-plugin-global-shortcut` 通道与 `lib.rs` 启动注册点;鼠标速度复用 `drag_duration_ms` 单一默认时长入口;设置页复用既有设置窗口与 `xiaofang-settings.json`,未另建状态存储。平台独占:Windows 桌面端(Web 端桌面壳专属入口,RN 端不暴露桌面操控入口)。
 
-### 8.56 官方 Skydive 对齐第五批:标注自由画笔、悬停小 × 单删、常驻上限 24(平台独占:Windows 桌面端)
+### 8.56 桌面操控能力迭代第五批:标注自由画笔、悬停小 × 单删、常驻上限 24(平台独占:Windows 桌面端)
 
 沿官方对照表第 5 项原地补齐标注交互余项,复用现有标注窗口与 `desktop_hud_action`,不新增 Tauri 命令/模型工具名/桥清单条目:
 
@@ -705,7 +705,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:Rust `desktop_annotation_overlay` **7 passed**(新增“自由画笔校验轨迹点并带出坐标与id”“悬停命中按缩放半径选中最近的删除按钮”)、`desktop_computer` **48 passed, 2 ignored**(含自由画笔摘要断言)、`desktop_hud_window` **13 passed**;AI 服务 `test_desktop_act_routes_overlay_clear_and_persist_schema` **1 passed**(因并发会话改坏 `tests/conftest.py`,用 `--noconftest` 单跑,不声称整套 AI 测试通过);`node --check desktop-annotation.js` 通过;内置浏览器真实打开 `desktop-annotation.html?preview=freehand` 确认平滑橙色曲线+目标按钮框+悬停小 ×,点击 × 后只剩按钮框,截图 `annotation-freehand-delete.png` 与 `annotation-single-delete-after.png`。真实 Tauri 窗口的鼠标 hover 端到端尚未实机跑过。
 - **复用说明**:自由画笔/悬停/单删全部扩展现有 `desktop_annotation_overlay.rs`、`desktop-annotation.js/html` 与 `desktop_hud_window.rs` 的 `desktop_hud_action`,未新建第二套标注窗、未新增 Tauri 命令/权限条目到桥清单(仍 37 项、摘要 `c41bdf85`、预算 37);仅新增标注页专属本地能力文件复用既有命令权限。平台独占:Windows 桌面端。
 
-### 8.57 官方 Skydive 对齐第六批:自定义长期指令覆盖写作助手与行内改写(平台独占:Windows 桌面端设置来源)
+### 8.57 桌面操控能力迭代第六批:自定义长期指令覆盖写作助手与行内改写(平台独占:Windows 桌面端设置来源)
 
 沿官方对照表第 10 项原地扩展,复用现有 `loadDesktopCustomInstructionsDirective` 与 `streamChat`/发布端点通道,不新增设置存储或第二套指令构造:
 
@@ -714,9 +714,9 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **IDE 行内改写**:`use-inline-edit.ts` 在调用 `streamChat` 前读取同一 helper,非空时以 `extraBody.systemPrompt` 附加;多轮上下文消息与 `metadata/workspacePath` 不变。
 - **AI 服务透传**:`app/routers/publish.py` 的 7 个 `Ai*Request` 模型新增 `system_prompt: str = Field(default="", max_length=4000)`,路由把其传给 `AiWritingService` 对应方法;`ai_assistant.py` 各公开方法(含 `astream_*` 与 `analyze_all` 的 5 个子调用)新增可选 `system_prompt`,统一走 `_complete/_astream` 的 `_normalized_system_prompt`(去空白、空串不发 system 消息、最长 4000 字)。
 - **验证(2026-12-24 现读)**:`tests/test_ai_assistant.py` **59 passed**(含新增批量分析 system_prompt 透传 5 子调用与空白 system 不发消息);`py_compile` 通过;因并发会话改坏 `tests/conftest.py`,`test_publish_ai_endpoints.py` 无法整文件运行,改为直调 7 个路由处理函数确认 `system_prompt` 全部透传且超 4000 字被 Pydantic 拒绝(退出码 0);Web `desktop-custom-instructions.test.ts` **4 passed**(含新增写作助手/行内改写接线断言)。
-- **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`(同一份 `skydive-settings.json` 读取)、`streamChat` 的 `extraBody` 通道、`api-client` 发布端点和 `AiWritingService._complete/_astream` 的 system 参数;未新增设置存储、第二套指令文案或模型工具名。平台独占:Windows 桌面端设置来源;Web 文字对话/写作助手链路仍在 Web 端运行,RN 端不读取本机桌面设置。
+- **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`(同一份 `xiaofang-settings.json` 读取)、`streamChat` 的 `extraBody` 通道、`api-client` 发布端点和 `AiWritingService._complete/_astream` 的 system 参数;未新增设置存储、第二套指令文案或模型工具名。平台独占:Windows 桌面端设置来源;Web 文字对话/写作助手链路仍在 Web 端运行,RN 端不读取本机桌面设置。
 
-### 8.58 官方 Skydive 对齐第七批:自定义长期指令覆盖 Best-of-N 零散工具(平台独占:Windows 桌面端设置来源)
+### 8.58 桌面操控能力迭代第七批:自定义长期指令覆盖 Best-of-N 零散工具(平台独占:Windows 桌面端设置来源)
 
 沿官方对照表第 10 项补齐输入框零散工具,复用既有 `loadDesktopCustomInstructionsDirective` 与 `runBestOfN` 单一 REST 出口,零后端改动:
 
@@ -726,7 +726,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:新增 `apps/web/src/api/best-of-api.test.ts` **2 passed**(有指令前置 system 消息、无指令原请求体不变);`desktop-custom-instructions.test.ts` **5 passed**(新增 `/polish`/`runBestOfN` 接线断言),合计 **7 passed**;改动三文件 ESLint 通过。
 - **复用说明**:复用同一份桌面设置读取 helper 与 `runBestOfN` 统一通道,不新建第二套 Best-of-N 客户端;平台独占:Windows 桌面端设置来源。
 
-### 8.59 官方 Skydive 对齐第八批:自定义长期指令覆盖自媒体专用生成(平台独占:Windows 桌面端设置来源)
+### 8.59 桌面操控能力迭代第八批:自定义长期指令覆盖自媒体专用生成(平台独占:Windows 桌面端设置来源)
 
 沿官方对照表第 10 项继续扩展,复用既有桌面指令 helper 与自媒体斜杠命令,不新增设置存储或第二套分发:
 
@@ -746,7 +746,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:`desktop-hud-ask.test.ts` **3 passed**、`realtime-voice-portal.test.tsx` **4 passed**;四文件 ESLint 通过;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 与五语 JSON 解析通过;内置浏览器真实打开 `desktop-hud.html?preview=draft` 核对「转草稿」按钮和点击后“已放进对话框草稿”占位提示,截图 `hud-draft-before.png` / `hud-draft-after.png`。
 - **复用说明**:复用既有 `ihui:hud-ask` → `appendHudAsk` 输入框草稿链与 Rust `desktop_hud_ask`;未新增 Tauri 命令/权限、未新增第二套输入框写入或自动发送逻辑。平台独占:Windows 桌面端 HUD(Web 胶囊按钮为 Web 端通用,普通浏览器无语音流时不显示转写入口)。
 
-### 8.61 官方 Skydive 对齐第十批:实时语音会话内打字回合 + 主输入框草稿带入(平台独占:Web/Windows 桌面端实时语音)
+### 8.61 桌面操控能力迭代第十批:实时语音会话内打字回合 + 主输入框草稿带入(平台独占:Web/Windows 桌面端实时语音)
 
 沿官方对照表第 2 项继续缩小“同一会话文字与语音自由切换”差距,复用既有 VoiceStream 通道、`useRealtimeVoice` 状态机、服务端 `_run_turn` 与分句 TTS、输入区 paneId 匹配:
 
@@ -758,7 +758,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:AI 服务 `tests/test_voice_stream_ws.py` **11 passed**(新增文字回合跳过 STT、文字打断旧语音回合、开始前/空文字/超长校验;因并发会话改坏 `tests/conftest.py`,用 `--noconftest -o addopts=""` 单文件运行,不声称整套 AI 测试通过);Web `realtime-voice-draft.test.ts` **3 passed** + `realtime-voice-portal.test.tsx` **7 passed**(合计 **10 passed**);api-client `tests/voice-stream-text.test.ts` **2 passed**;8 个改动/新 Web 文件 ESLint 退出码 0、Prettier 通过。内置浏览器真实打开本地隔离 Vite 组件预览台(真实组件/真实样式,仅用聆听态模拟与草稿响应模拟)核对展开打字行、带入草稿后发送清空,截图 `voice-capsule-type-empty.png` / `voice-capsule-type-draft.png`;未做真实麦克风端到端语音会话验收。
 - **复用说明**:复用既有 `VoiceStreamClient` WebSocket、`useRealtimeVoice` 状态机、服务端 `_run_turn` 与分句 TTS、输入区 paneId 匹配与草稿状态;新增的只是 `sendTextTurn`/`sendText` 与 `realtime-voice-draft.ts` 窄桥,未新增 Tauri 命令/权限或 GUI 工具名。平台边界:实时语音流属 Web/Windows 桌面端,RN `VoicePanel.tsx` 只有三态 UI、无 `VoiceStreamClient`,不添加假按钮。
 
-### 8.62 官方 Skydive 对齐第十一批:HUD 本地文字框接入实时语音文字回合(平台独占:Windows 桌面端 HUD + Web 实时语音)
+### 8.62 桌面操控能力迭代第十一批:HUD 本地文字框接入实时语音文字回合(平台独占:Windows 桌面端 HUD + Web 实时语音)
 
 沿官方对照表第 2 项“同一会话文字与语音自由切换”继续收口,复用既有 `desktop_hud_action` 通道、`useRealtimeVoice.sendText` 与 VoiceStream `text` 帧,不新增 Tauri 命令、权限或第二套语音协议:
 
@@ -769,7 +769,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 cargo test --lib desktop_background_watch
 - **复用说明**:复用既有 `desktop_hud_action` 窄桥、`onDesktopHud*` 事件订阅模式、`useRealtimeVoice.sendText`、VoiceStream `text` 帧与现有 HUD 按钮/面板布局;未新增 Tauri 命令/权限、未建第二套语音客户端或输入框写入逻辑。平台边界:Windows 桌面端 HUD 与主窗实时语音 hook(Web/桌面端共用),RN `VoicePanel.tsx` 无 `VoiceStreamClient`,不加假入口。
 
-### 8.63 官方 Skydive 对齐第十二批:主输入框草稿一键发给语音并清空(平台独占:Web 实时语音胶囊 + 主输入框,桌面端共用)
+### 8.63 桌面操控能力迭代第十二批:主输入框草稿一键发给语音并清空(平台独占:Web 实时语音胶囊 + 主输入框,桌面端共用)
 
 沿官方对照表第 2 项“同一会话文字与语音自由切换”继续收口,把第十批“草稿带入语音输入行后还要再按一次发送、且不清空主输入框”两步操作合成一步。复用既有 `ihui:voice-draft-query` 只读草稿桥、`useRealtimeVoice.sendText` 与 VoiceStream `text` 帧,只新增迁走回执事件与快照一致性校验,不新增 Tauri 命令、权限或第二套草稿状态:
 
@@ -779,7 +779,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:因共享工作树被并发会话改脏且 i18n 工作树版本与 HEAD 不一致,本批在 `apps/web/.batch12-tmp` 以源码/五语快照 + 真实 `@ihui/ui-react` 跑隔离 Vitest:`realtime-voice-draft.test.ts` **6 passed** + `realtime-voice-portal.test.tsx` **8 passed**,合计 **14 passed**;覆盖迁走事件仅在窗格回执后成功、无确认/空原文拒绝、快照不一致拒绝、一键发送并清空主输入框、发送失败保留草稿并提示、无草稿提示。改动与新增的 5 个 Web/测试文件 ESLint 退出码 0。内置浏览器真实打开 `http://localhost:8898/batch12-preview/index.html` 隔离预览页(渲染真实 `RealtimeVoiceDialog` 组件与真实样式,只把语音连接替换为聆听态模拟、主输入框接到页面底部模拟输入框):展开文字输入行时草稿按钮为“把输入框草稿发给语音”,底部模拟输入框显示“把三条要点整理成待办 / 待发送”;点击后胶囊进入“我想想”并显示该草稿,主输入框清空、状态变“已迁走”;截图 `voice-draft-send-before.png` / `voice-draft-send-after.png`。未做真实麦克风到语音服务端的端到端验收,不把隔离预览当端到端实拍。
 - **复用说明**:复用既有 `ihui:voice-draft-query` 草稿桥、`useMessageInputController` 的 `matchesPaneEvent`/`setValue` 与自适应高度逻辑、`useRealtimeVoice.sendText`、VoiceStream `text` 帧、既有胶囊按钮与五语 i18n 结构;新增仅为 `VOICE_DRAFT_CONSUME_EVENT` 迁走回执与 `matchesVoiceDraftSnapshot` 校验,未建第二套草稿状态、语音客户端或 Tauri 命令。平台边界:Web 实时语音胶囊与主输入框 hooks(Web/Windows 桌面端共用),RN `VoicePanel.tsx` 无 `VoiceStreamClient`,不加假入口。
 
-### 8.64 官方 Skydive 对齐第十三批:Windows 等价 Cmd+D 语音/打字全局切换(平台独占:Windows 桌面端 HUD)
+### 8.64 桌面操控能力迭代第十三批:Windows 等价 Cmd+D 语音/打字全局切换(平台独占:Windows 桌面端 HUD)
 
 沿官方对照表第 2 项“同一会话文字与语音自由切换”继续收口,补齐官方 Mac `Cmd+D` 在 Windows 的等价固定键 `Ctrl+Alt+D`。复用既有 `desktop_hud_action` 窄桥、`desktop-hud-toggle-mute` 静音事件、`useRealtimeVoice` 静音链路与 VoiceStream `text` 帧,不新增 Tauri 命令、权限或第二套语音协议:
 
@@ -790,7 +790,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:`cargo test --lib desktop_hud_window::tests --no-run` 在 MSVC 环境**编译通过**(新增“仅语音态 listening/thinking/speaking 允许切换打字模式并同步静音/解除静音”“Ctrl+Alt+D 不可被协作条改键复用”两条单测);本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),因此不写成 Rust 单测 passed。`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 与 `desktop-settings.js` 通过;相关 Web 回归 `desktop-hud-voice.test.ts` **3 passed** + `use-realtime-voice.test.ts` **13 passed**,合计 **16 passed**。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=typing` 与 `desktop-settings.html?preview=1` 截图 `hud-typing-mode.png`、`desktop-settings-mode-shortcut.png`。该 HUD 预览为静态聆听态模拟,不是真实 Tauri 全局快捷键/真实语音服务端到端验收。
 - **复用说明**:复用既有 `desktop_hud_action` 窄桥、`desktop-hud-toggle-mute` 静音事件、`useRealtimeVoice` 静音逻辑、`desktop-hud-voice-text` 与 VoiceStream `text` 帧、HUD 口令栏和设置页快捷键卡片;新增仅为固定模式快捷键注册、打字模式状态、前台窗口还原与两个纯函数单测,未新增 Tauri 命令/权限、第二套输入框或第二套语音协议。平台边界:Windows 桌面端 HUD(主窗静音链路为 Web/桌面端共用)。
 
-### 8.65 官方 Skydive 对齐第十四批:双击 Esc 急停对齐 1 秒并修复计时重臂(平台独占:Windows 桌面端)
+### 8.65 桌面操控能力迭代第十四批:双击 Esc 急停对齐 1 秒并修复计时重臂(平台独占:Windows 桌面端)
 
 沿官方对照表第 7 项“停止:连按两次 Esc”对齐官方帮助的“1 秒内连按两次”,同时修复旧实现的一个真实安全缺陷。复用既有 `desktop_computer.rs` 守护线程、`desktop-computer-state` 事件与设置页快捷键卡片,不新增 Tauri 命令、权限或第二套急停通道:
 
@@ -800,7 +800,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:`cargo test --lib desktop_computer::tests --no-run` 在 MSVC 环境**编译通过**(新增“双击 Esc 在一秒窗内触发且过期后重新计时”单测,覆盖 1001ms 过期后重臂、恰好 1000ms 触发);本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),不写成 Rust 单测 passed。内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1`,核对快捷键卡片显示「1 秒内连按两次立即急停 Esc Esc」且布局未挤压,截图 `desktop-settings-esc-window.png`。未做真实 Tauri 守护线程按键端到端验收。
 - **复用说明**:复用既有 `desktop_computer.rs` 后台守护线程、`desktop-computer-state` 事件与设置页快捷键卡片;新增仅为 1 个内部纯函数、常量窗口调整和 1 条单测,未新增 Tauri 命令/权限、配置字段或第二套停止链路。平台独占:Windows 桌面端。
 
-### 8.66 官方 Skydive 对齐第十五批:待命打字开场直接发给主助手(平台独占:Windows 桌面端 HUD + Web/桌面端草稿通道)
+### 8.66 桌面操控能力迭代第十五批:待命打字开场直接发给主助手(平台独占:Windows 桌面端 HUD + Web/桌面端草稿通道)
 
 沿官方“Windows/Mac 可以直接用打字请求开场”口径,把第十三批的 `Ctrl+Alt+D` 从“语音会话内切换”扩展到“待命时直接打字开场”。复用既有 `desktop_hud_ask` 窄桥、`desktop-hud-ask` 事件、`sessionStorage` 暂存、`useChatStore` 的 `draftInput+draftAutoSend` 自动发送 effect 与 HUD 口令栏,不新增 Tauri 命令、权限或第二套发送协议:
 
@@ -811,7 +811,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:`cargo test --lib desktop_hud_window::tests --no-run` 在 MSVC 环境**编译通过**(新增待命允许打字开场、不静音、不挂自动收起以及待命打字时电脑活动不收起的断言);本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),不写成 Rust 单测 passed。`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 通过;隔离 Vitest 运行 `desktop-hud-ask.test.ts` **4 passed**。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=typing-idle`,输入「帮我整理桌面上的文件」按回车后页面显示「已发给主助手（预览）」,截图 `hud-typing-idle-before.png` / `hud-typing-idle-after.png`;打开 `desktop-settings.html?preview=1` 核对新说明已渲染。该 HUD 预览为静态页面模拟,未做真实 Tauri 全局快捷键与主窗自动发送的端到端验收。
 - **复用说明**:复用既有 `desktop_hud_ask` 窄桥、`desktop-hud-ask` 事件、`sessionStorage` 暂存、`draftInput+draftAutoSend` 自动发送 effect、`submitAndDismissLinkPreview` 与 HUD 口令栏;新增仅为待命打字判定、`autoSend` 参数/透传字段、`takePendingHudAskRequest` 读取函数和 `?preview=typing-idle` 预览态,未新增 Tauri 命令/权限、第二套输入框或第二套发送协议。平台边界:待命打字开场为 Windows 桌面端;主窗透传与草稿自动发送为 Web/桌面端共用。
 
-### 8.67 官方 Skydive 对齐第十六批:语音连续多轮与思考中直接改口(平台独占:Windows 桌面端 HUD + 实时语音链路)
+### 8.67 桌面操控能力迭代第十六批:语音连续多轮与思考中直接改口(平台独占:Windows 桌面端 HUD + 实时语音链路)
 
 沿官方“你可以在它工作时给出新指令(语音或文字)”与同一会话连续对话口径,修复实时语音流 `voice_stream.py` 的状态机缺陷,并补上“AI 还在思考、尚未出声时用户再开口就能改口”。复用既有 VoiceStream 协议帧(`stt` / `final` / `interrupted` / `turn_end`)、既有能量 VAD 阈值 `VOICED_RMS_THRESHOLD`、节奏常量 `FRAME_HOP_MS` / `MIN_VOICED_MS` / `SEGMENT_TAIL_SILENCE_MS`、`use-realtime-voice.ts` 客户端局部打断与 HUD 状态快照,不新增协议帧类型、Tauri 命令或第二套语音通道:
 
@@ -821,9 +821,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:隔离覆盖目录跑 `apps/ai-service/.venv/Scripts/python.exe -m pytest tests/test_voice_stream_ws.py --noconftest -o addopts="" -q` → **13 passed**(原 11 条 + 新增 2 条);连同既有 `tests/test_voice_barge_in.py` 合并跑为 **28 passed**。`test_auto_commit_runs_second_voice_turn_without_manual_commit` 两轮全程不发手动 `commit`,断言两轮 `stt` 与第二轮 `final` 都到达;`test_thinking_barge_in_cancels_reply_and_uses_new_speech` 首轮模型故意等 10 秒且不发音频,3 帧人声后收到 `interrupted(reason=barge_in)` 且新话拿到新回复,旧回合的迟到回复不出现。改前探针实测首轮结束后第二轮无任何事件返回。`node --check desktop-hud.js` 通过;五语言 JSON 解析通过;`py_compile` 通过。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=barge-in`,核对思考态可见副标题为「可直接改口 · 你说：等等，先别发，改成只整理三行」(窄条按既有省略规则截断尾字,关键提示“可直接改口”在可见首位),截图 `hud-barge-in.png`。该预览为静态页面模拟,未做真实麦克风到语音服务端的端到端验收。
 - **复用说明**:复用既有 VoiceStream 文本帧与 `interrupted` 帧、`voice_barge_in` 单一常量、`use-realtime-voice` 现有局部打断、HUD 状态快照与 `realtimeVoiceHintThinking` 文案键;新增仅为 `turn` 完成态回收、`turn_audio_started`/`barge_voiced_ms` 两个状态量、思考阶段服务端打断分支、两条协议测试和 `?preview=barge-in` 预览态,未新增 Tauri 命令/权限、协议帧类型或第二套语音/输入通道。平台边界:服务端语音流与 Web 语音胶囊为 Web/桌面端共用;HUD 预览为 Windows 桌面端。
 
-### 8.68 官方 Skydive 对齐第十七批:HUD 暂停/接管态按回车恢复(平台独占:Windows 桌面端 HUD)
+### 8.68 桌面操控能力迭代第十七批:HUD 暂停/接管态按回车恢复(平台独占:Windows 桌面端 HUD)
 
-沿官方帮助“移动鼠标或打字可让 Skydive 暂停……按 Return 可恢复”的口径,在现有 HUD 协作条上补上暂停/接管后的键盘恢复入口。此前 HUD 提示只让用户点「恢复」或说“继续”,使用真键盘时按回车没有反应;本批不新增恢复通道,让键盘回车复用既有 `desktop_hud_action("resume")` 动作,与「恢复」按钮、侧栏菜单恢复、`session_resume` 走同一份状态机:
+沿“移动鼠标或打字可暂停……按 Return 可恢复”的口径,在现有 HUD 协作条上补上暂停/接管后的键盘恢复入口。此前 HUD 提示只让用户点「恢复」或说“继续”,使用真键盘时按回车没有反应;本批不新增恢复通道,让键盘回车复用既有 `desktop_hud_action("resume")` 动作,与「恢复」按钮、侧栏菜单恢复、`session_resume` 走同一份状态机:
 
 - **键盘恢复入口**:`apps/desktop/src-tauri/shell/desktop-hud.js` 新增文档级 `keydown` 监听,只在当前阶段为 `stopped`(已急停)或 `takeover`(你已接管)时生效;回车后调用既有 `fireAction('resume')`,不新增 Tauri 命令、权限或恢复接口。
 - **防误触边界**:输入框 / 文本域 / 下拉框 / 按钮 / 链接聚焦时跳过,交给控件默认行为;命令栏打开(`hud.dataset.command === 'open'`)或打字模式(`lastTypingMode`)时不抢回车,中文输入法组字(`isComposing`)、长按重复(`repeat`)与带 Ctrl/Alt/Meta/Shift 修饰键时不触发,避免把输入、打字发送或组合键误当成恢复。
@@ -832,7 +832,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 退出码 0;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused`——先向临时输入框派发回车,页面仍保持「已急停」(不会误恢复);清除焦点后在文档主体按回车,AX 状态从「已急停 / 电脑控制已停 · 按回车恢复」变为「我在听 / 你说：继续刚才的任务」,恢复按钮消失并出现「立即急停」;截图为 `hud-paused-before.png` / `hud-paused-after.png`。该预览为静态页面模拟态,未做真实 Tauri HUD 窗口聚焦与真实急停/接管状态的端到端验收。
 - **复用说明**:复用既有 `desktop_hud_action("resume")`、`fireAction`、`currentPhase` 状态机与 HUD 暂停/接管提示布局,新增的只是文档级回车监听、两条提示文案与 `?preview=paused` 预览态;未新增 Tauri 命令/权限、配置字段、快捷键注册或第二套恢复逻辑。平台独占:Windows 桌面端 HUD。
 
-### 8.69 官方 Skydive 对齐第十八批:多屏看屏默认跟随前台窗口所在屏幕(平台独占:Windows 桌面端)
+### 8.69 桌面操控能力迭代第十八批:多屏看屏默认跟随前台窗口所在屏幕(平台独占:Windows 桌面端)
 
 官方帮助未展开多屏选屏细节;本批按“用户正在看的屏幕就是前台窗口所在那块”补齐多屏连续性,让未指定 `displayIndex` 的截屏不再固定抓主屏。显式指定 `displayIndex` 的调用保持原语义,`move_window` 等窗口操作仍走 `select_display(None)` 的主屏语义,不互相影响:
 
@@ -843,9 +843,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-24 现读)**:隔离目录用 MSVC 2022 BuildTools 执行 `cargo test --lib desktop_computer::tests --no-run` **编译通过**(含新增用例“截屏默认跟随前台窗口所在显示器_显式序号与离屏回落主屏”及更新后的时间线断言);`rustfmt --edition 2021 --emit stdout` 解析退出码 0;本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),不写成 Rust 单测 passed。隔离目录运行 `pytest --noconftest -o addopts="" -q tests/test_local_computer_display_follow.py tests/test_desktop_observe_controls.py tests/test_desktop_fast_plan.py tests/test_desktop_session_tools.py` → **33 passed**(其中本批新增 3 条);`py_compile` 通过;`tests/test_local_computer.py` 3 条旧用例因当前 HEAD 已无 `mcp_server._computer_local_fallback` 而失败(基线既有,与本次改动无关)。内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1`,AX 核对“看屏范围”标题、副标题与说明文案,截图 `desktop-settings-display-follow.png`;静态预览只验证页面布局与文案,未做真实多显示器硬件上的 Tauri 截屏端到端验收。
 - **复用说明**:复用既有 `external_foreground_hwnd`、`GetWindowRect`/`IsIconic`、`select_display`、`monitor_index_for_window`、`screenshot_meta`/`attach_meta`、变化帧缓存、时间线摘要与 `local_computer` 的 mss 回退;本轮新增仅为同一模块内的 `foreground_window_rect`/`monitor_index_containing_window`/`select_screenshot_display`/`screenshot_frame_key`、Python `_foreground_window_rect`/`_select_local_monitor`、接口描述与设置页信息卡,未新增 Tauri 命令/权限、工具名、配置字段或第二套截屏通道。平台独占:Windows 桌面端 Tauri 与本地 Python 回退;Web/RN 仅共享 MCP 描述变化。
 
-### 8.70 官方 Skydive 对齐第十九批:实时语音直接驱动桌面操作(平台独占:Windows 桌面端 + ai-service)
+### 8.70 桌面操控能力迭代第十九批:实时语音直接驱动桌面操作(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 的帮助文档描述“一边看屏幕一边说话动手”;本批先补最小可用的一步:语音回合不再是纯文本聊天,在命中桌面口令或询问当前屏幕时,先读一次前台窗口标题、应用名与可见控件摘要,桌面指令直接交给既有 `desktop_act(goal=...)` 快判规划、原生安全门与本机确认执行。本批不新建动作通道、工具名或 Tauri 命令,也不把截图 base64 塞给文本语音模型:
+外部桌面助手 的帮助文档描述“一边看屏幕一边说话动手”;本批先补最小可用的一步:语音回合不再是纯文本聊天,在命中桌面口令或询问当前屏幕时,先读一次前台窗口标题、应用名与可见控件摘要,桌面指令直接交给既有 `desktop_act(goal=...)` 快判规划、原生安全门与本机确认执行。本批不新建动作通道、工具名或 Tauri 命令,也不把截图 base64 塞给文本语音模型:
 
 - **单一前台窗口读取出口**:`apps/ai-service/app/services/mcp_server.py` 新增 `_tool_desktop_active_window_snapshot(include_controls, include_windows, timeout)`,内部仍调既有 `_tool_agent_control("computer", "active_window", ...)` 并解析 `result.data`;`_tool_desktop_observe` 改为调用该 helper,参数透传与原回执字段 `activeWindow`/`activeWindowError` 保持不变。实时语音只读 `active_window`,刻意不调 `_tool_desktop_observe` 的截屏链路,避免与主智能体争抢有界图片暂存并多花截屏开销。
 - **语音桌面桥**:新增 `apps/ai-service/app/services/voice_desktop_actions.py`,提供四段纯函数与两个绑定主体的调用:① `looks_like_desktop_command` 用口语桌面动词与显式提问词做保守启发式,过滤“怎么/如何/为什么/步骤是什么/？”等知识问答,但保留“能帮我打开记事本吗”这类客气祈使句;② `needs_screen_context` 只在桌面指令或明确指代当前屏幕/窗口/按钮/控件时触发读屏,普通闲聊不多付延迟;③ `summarize_active_window` 输出有界摘要(标题、应用名、最多 12 个去重可见控件及 `click_index` 序号,总长 700 字),遇到含“隐私/拦截/密码”的 `controlsError` 只回“当前窗口受隐私保护,不能读取窗口内容和控件”,不泄露标题、应用名或控件;④ `speak_desktop_result` 把成功回执的 `steps` 折成口语播报(最多念前 3 步、超出加“等共 N 步”),`keyboard_type` 只说“输入了文字”,不朗读输入内容;`desktop_failure_reply` 把错误码映射成人话并隐藏英文技术报错。`read_screen_context(user_id)` 在 `security_principal_scope` 内 2.6 秒总超时读取前台窗口,离线/超时/异常返回空串;`run_desktop_goal(goal, user_id, observation)` 绑定主体调用既有 `_tool_desktop_act({"goal": ..., "observation": ...})`,得到 `NOT_DESKTOP_GOAL` 返回 `None` 回落普通聊天,其它失败播报人话原因,取消信号原样抛出。
@@ -854,9 +854,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **23 passed**(覆盖正反启发式、屏幕上下文正反例、隐私屏蔽、口语播报不念输入文字、错误码话术、主体绑定与观察透传、快判返回 `NOT_DESKTOP_GOAL` 回落、取消传播、画面读取失败返回空串、WS 文字回合桌面动作/屏幕问答/闲聊 4 参兼容/回落聊天/失败话术);既有相关回归 `test_voice_stream_ws.py`、`test_voice_custom_instructions.py`、`test_desktop_observe_controls.py`、`test_desktop_fast_plan.py`、`test_desktop_session_tools.py`、`test_desktop_plan_steps.py` 合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=voice-action` 核对 HUD 操作中文案并截图 `hud-voice-action.png`。
 - **复用说明**:复用既有 `_tool_agent_control("computer", "active_window")`、`_tool_desktop_act(goal)` → `desktop_fast_plan.stream_desktop_plan` 流式快判 → `_validate_desktop_plan` → 原生安全门/本机确认整条链、`security_principal_scope` 主体上下文、`_run_turn` 的 TTS/打断/`turn_end` 流水线、HUD 既有 `derivePhase` 与 `computer` 快照字段;新增仅为同一 `mcp_server` 内的 `_tool_desktop_active_window_snapshot` 抽取、一个语音桥模块、`voice_stream` 的回合包装和 HUD 静态预览分支,未新增桌面动作、工具名、Tauri 命令/权限、帧类型或第二套看屏/执行通道。**边界**:当前是按需读取前台窗口文本摘要,不是官方那种持续视频流/后台常驻看屏;语音口令仍是一次性交给既有快判执行,不支持执行途中边做边逐步改口;未做真实 Tauri 桌面 + 真实麦克风到服务端的端到端验收,预览截图只是 HUD 静态页面模拟态。
 
-### 8.71 官方 Skydive 对齐第二十批:语音会话复用屏幕摘要与连续桌面口令(平台独占:Windows 桌面端 + ai-service)
+### 8.71 桌面操控能力迭代第二十批:语音会话复用屏幕摘要与连续桌面口令(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 的“一边看屏一边连续说”在同一场会话里会反复追问或改口令;第十九批每轮语音都要重新读一次前台窗口,而且“点确定/点它”这类没有桌面动词的短口令进不了旧启发式。本批只做**会话级按需复用**与**连续短口令**,不新增后台轮询、截屏或视频流:
+外部桌面助手 的“一边看屏一边连续说”在同一场会话里会反复追问或改口令;第十九批每轮语音都要重新读一次前台窗口,而且“点确定/点它”这类没有桌面动词的短口令进不了旧启发式。本批只做**会话级按需复用**与**连续短口令**,不新增后台轮询、截屏或视频流:
 
 - **4 秒会话级短缓存**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `ScreenContextCache(ttl_s=4.0, clock=time.monotonic)`,只在内存保存最近一次前台窗口摘要与时间戳,`get()` 过期或空串自动返回空,`set("")`/`clear()` 立即清空;新增 `resolve_screen_context(text, user_id, cache=None, force=False)`,仍先经 `needs_screen_context` 判断,缓存新鲜时直接返回摘要不调 UIA 读取,过期、被清空或 `force=True` 时才走既有 `read_screen_context`;读取失败返回空串时同步清掉旧摘要,避免拿过期控件乱点。缓存不落盘、不跨连接共享。
 - **语音连接局部生命周期**:`apps/ai-service/app/routers/voice_stream.py` 在 `voice_stream_ws` 建连接时新建一个 `ScreenContextCache`,传给 `_voice_turn_stream(..., screen_cache=None)`,连接关闭随局部变量释放,不引入全局字典、不改 VoiceStream 帧协议、TTS 分句、打断或 `turn_end`。同一连接内先说“我屏幕上现在是什么窗口”再看下一轮“点确定”,4 秒内复用上一轮摘要少读一次 UIA;一旦桌面动作返回非空结果(成功或失败)立即清空缓存,下一轮重新读取最新窗口状态;普通闲聊不读屏也不动缓存。
@@ -865,9 +865,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **28 passed**(本批新增 5 条:连续短口令正反例与“点外卖”不误判、缓存 TTL/清除、`resolve_screen_context` 命中/清空/过期/闲聊不读屏、读取失败清旧缓存、WS 同连接三轮“看屏→点确定→再点取消”验证第二轮复用缓存且动作后重读);既有语音/桌面回归六文件(`test_voice_stream_ws.py`、`test_voice_custom_instructions.py`、`test_desktop_observe_controls.py`、`test_desktop_fast_plan.py`、`test_desktop_session_tools.py`、`test_desktop_plan_steps.py`)合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;`node scripts/check-desktop-computer-actions-parity.mjs` 通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=voice-followup` 核对并截图 `hud-voice-followup.png`。
 - **复用说明**:复用既有 `read_screen_context`(`active_window` 原生桥与 `security_principal_scope` 2.6 秒超时)、`needs_screen_context`、`run_desktop_goal` → `desktop_act(goal)` 流式快判/安全门/本机确认整条链、`_voice_turn_stream` 的 TTS/打断/`turn_end` 流水线、HUD 既有 `derivePhase` 与 `computer` 快照字段;新增仅为同模块内的 `ScreenContextCache`/`resolve_screen_context`、口令辅助函数、每连接局部缓存变量、5 条测试与 HUD 静态预览分支,未新增桌面动作、工具名、Tauri 命令/权限、帧类型、后台看屏任务或第二套执行通道。**边界**:仍是同一语音连接内 4 秒按需复用上一轮前台窗口文本摘要,不是常驻看屏/持续视频流,不支持执行途中边做边逐步改口,也没有多屏同时理解;未做真实 Tauri 桌面 + 真实麦克风到服务端的端到端验收,预览截图只是 HUD 静态模拟态。
 
-### 8.72 官方 Skydive 对齐第二十一批:语音急停/继续与执行中打断自动急停(平台独占:Windows 桌面端 + ai-service)
+### 8.72 桌面操控能力迭代第二十一批:语音急停/继续与执行中打断自动急停(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 支持执行中打断、停止后继续;前二十批语音回合虽能被新话取消,但取消时不会给桌面安全内核补发急停,语音/文字路径也没有“停/继续”短口令。本批复用既有 `session_status` / `session_stop` / `session_resume` 三个桌面会话工具补上这两处缺口:
+外部桌面助手 支持执行中打断、停止后继续;前二十批语音回合虽能被新话取消,但取消时不会给桌面安全内核补发急停,语音/文字路径也没有“停/继续”短口令。本批复用既有 `session_status` / `session_stop` / `session_resume` 三个桌面会话工具补上这两处缺口:
 
 - **短口令单一出口**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `desktop_control_command`,只认短句式“停/停下/停一下/停止/停止操作/停手/别动/别动了/急停/暂停/stop”等急停词与“继续/恢复/继续操作/继续执行/恢复操作/恢复桌面操控/接着来/resume/continue”等恢复词,先剥礼貌前缀与句末标点,长度上限 24 字;“点停止”“停止播放”“继续写文章”等仍走点按钮或普通聊天,不抢语义。
 - **语音直接急停/恢复**:`run_desktop_control` 在 `security_principal_scope` 内调用既有 `_TOOL_HANDLERS` 的 `session_status`(1.2 秒短门控):命中“停”时,已急停/接管回“已经停手了”,当前没在操作电脑回“现在没有在操作电脑，不用停”,确有 `active/inFlight/awaiting` 才调用既有 `session_stop` 并回“好了，已经停手了；弄完说“继续””;命中“继续”时只在 `stopped` 或 `userTaken` 为真才调用既有 `session_resume`(原生本机确认仍保留,不能由模型自行清掉急停或接管态),确认成功回“好了，继续操作电脑”,拒绝/超时走既有 `USER_DECLINED`/`CONFIRM_TIMEOUT` 人话;电脑没暂停时“继续”原样回落普通聊天,不劫持日常对话。
@@ -876,9 +876,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **35 passed**(本批新增 7 条:短口令正反例、活动时急停→继续、未操作与未暂停/用户拒绝恢复、状态读取失败人话、`_voice_turn_stream` 取消时自动急停并清缓存、WS 同连接“停→继续”走既有会话工具、WS 未暂停时“继续”回落聊天);既有语音/桌面回归六文件合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused` 核对并截图 `hud-voice-stopped.png`。
 - **复用说明**:复用既有 `_TOOL_HANDLERS` 的 `session_status`/`session_stop`/`session_resume`(内部仍走 `_tool_agent_control("computer", ...)` 与本机确认)、`security_principal_scope`、`desktop_failure_reply` 错误话术、`ScreenContextCache.clear`、`_voice_turn_stream` 回合流水线与 HUD 既有 `copyFor`;HUD 本地口令仍由既有 Rust 解析执行,本批只给服务端语音/文字回合补短口令入口,两侧最终都调用同一安全内核动作。新增仅为同模块控制口令与取消清理函数、`_voice_turn_stream` 分支、7 条测试与两处 HUD 文案,未新增桌面动作、工具名、Tauri 命令/权限、帧类型或第二套安全内核。**边界**:仍是硬停/本机确认恢复,不能在同一次桌面动作流中无感改道;未做真实 Tauri 桌面 + 真实麦克风到服务端的端到端验收,预览截图只是 HUD 静态模拟态。
 
-### 8.73 官方 Skydive 对齐第二十二批:语音会话持续看屏模式(平台独占:Windows 桌面端 + ai-service)
+### 8.73 桌面操控能力迭代第二十二批:语音会话持续看屏模式(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 会持续看着屏幕;前二十一批只在语音口令/问屏时按需读一次前台窗口摘要。本批补上“语音会话内显式开启的持续看屏”:用户说“开始看屏/看着屏幕/持续看屏/盯着屏幕”后,同一语音连接约每 2 秒自动刷新一次当前前台窗口与可见控件摘要,开启期间每轮对话都带当前摘要,不再只靠关键词触发。
+外部桌面助手 会持续看着屏幕;前二十一批只在语音口令/问屏时按需读一次前台窗口摘要。本批补上“语音会话内显式开启的持续看屏”:用户说“开始看屏/看着屏幕/持续看屏/盯着屏幕”后,同一语音连接约每 2 秒自动刷新一次当前前台窗口与可见控件摘要,开启期间每轮对话都带当前摘要,不再只靠关键词触发。
 
 - **开启/停止口令单一出口**:`voice_desktop_actions.py` 新增 `desktop_watch_command`,只认短句式“看着屏幕/看着我的屏幕/开始看屏/开始看屏幕/持续看屏/持续看屏幕/盯着屏幕/一直看着屏幕/实时看屏/看住屏幕/watch screen/keep watching”与“别看了/不用看了/停止看屏/不要看屏幕/别看屏幕/不用看屏了/别盯着了/关掉看屏/stop watching”等,最多 24 字并先剥礼貌前缀和句末标点;“帮我看看屏幕上是什么”“看着屏幕点确定”等一次性问屏或带动作句不抢。未开启看屏时用户说“别看了”原样回落普通聊天,不劫持日常对话。
 - **持续看屏器复用既有链路**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `ScreenWatcher`,复用既有 `read_screen_context`(既有 `active_window` 原生桥、`security_principal_scope`、隐私屏蔽、2.2 秒读取超时与 2.6 秒外层超时)和同一 `ScreenContextCache`;开启时同步完成首次读取并立即回话,之后按 `SCREEN_WATCH_INTERVAL_S = 2.0` 固定节拍轮询,读到摘要写入同一缓存、读不到或异常就清空旧摘要;只读前台窗口标题、应用名与最多 12 个可见控件文字,不截屏、不录像、不读键鼠。首次读不到(桌面端离线/电脑控制未开等)会停表并明确播报“现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。”,不假装在看。
@@ -887,18 +887,18 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **41 passed**(本批新增 6 条:短口令正反例、看屏器首读/唤醒重读/停表清缓存、开启/已开启/停止/首读为空、WS 持续看屏把最新摘要带进普通聊天且“别看了”停表、说“停”联动停看屏、首读为空立即停表);既有语音/桌面回归六文件合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching.png`(580×72,文案未截断,静态模拟态)。
 - **复用说明**:复用既有 `read_screen_context`、`ScreenContextCache`、`security_principal_scope`、`desktop_control_command`/`run_desktop_control`、`_voice_turn_stream`/`_direct_stream` 回合流水线、HUD `derivePhase`/`copyFor`;未新增桌面动作、工具名、Tauri 命令/权限、协议帧、第二套看屏读取或后台常驻服务。**边界**:仍是语音连接内、用户显式开启后的前台窗口文字摘要轮询,不是官方的持续视频流/截图流;无语音连接时不看屏,不同时理解多块屏幕,也不会在后台自行找时机操作;真实 Tauri 桌面+麦克风端到端验收仍未跑。
 
-### 8.74 官方 Skydive 对齐第二十三批:急停后直接说新桌面指令,本机确认恢复并自动重试一次(平台独占:Windows 桌面端 + ai-service)
+### 8.74 桌面操控能力迭代第二十三批:急停后直接说新桌面指令,本机确认恢复并自动重试一次(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 在执行中能随时改方向;前二十二批打断后会先急停,语音里说新指令必须先说“继续”并本机确认恢复,再重新说一遍目标。本批补上“急停后直接说新桌面目标”:确认恢复后自动接上这句新指令,不必重复说两遍;仍是本机确认恢复,不是不经确认的无缝改道。
+外部桌面助手 在执行中能随时改方向;前二十二批打断后会先急停,语音里说新指令必须先说“继续”并本机确认恢复,再重新说一遍目标。本批补上“急停后直接说新桌面目标”:确认恢复后自动接上这句新指令,不必重复说两遍;仍是本机确认恢复,不是不经确认的无缝改道。
 
 - **新口令自动接恢复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `_has_executed_desktop_steps` 与 `_retry_desktop_goal_after_resume`;`run_desktop_goal` 收到既有 `desktop_act(goal)` 返回 `USER_TAKEOVER` 且回执没有任何已完成步骤时,在 `security_principal_scope` 内先读既有 `session_status`,仅当 `stopped` 或 `userTaken` 为真才调用既有 `session_resume`(原生本机确认保留,不会由模型自行清急停/接管态);确认成功后把同一句新目标只重试一次,成功照既有 `speak_desktop_result` 口语播报。拒绝/超时分别走既有 `USER_DECLINED`/`CONFIRM_TIMEOUT` 人话;状态并非暂停/接管、状态读取失败、或回执里已有动作步骤时不自动弹恢复确认,保留原失败话术,避免重复点击或输入。
 - **HUD 文案**:`apps/desktop/src-tauri/shell/desktop-hud.js` 只改既有急停/接管语音提示为“已停 · 说“继续”或新指令”/“已暂停 · 说“继续”或新指令”,复用 580 宽协作条;不新增预览参数、状态字段或协议帧。
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **45 passed**(本批新增 4 条:急停态确认恢复后自动重试一次、本机拒绝不重试、非暂停态与已有步骤不自动弹确认、WS 端到端急停后直接说新目标确认恢复并播报结果);既有语音/桌面回归六文件合计 **53 passed**;`py_compile`、`node --check desktop-hud.js` 与桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused` 核对并截图 `hud-voice-new-goal.png`(静态模拟态,未做真实 Tauri+麦克风端到端验收)。
 - **复用说明**:复用既有 `_call_desktop_session` 的 `session_status`/`session_resume`、原生本机确认、`_tool_desktop_act(goal)` 快判/安全门、`security_principal_scope`、`desktop_failure_reply`/`speak_desktop_result` 与 HUD `copyFor`;未新增桌面动作、工具名、Tauri 命令/权限、帧类型、第二套安全内核或后台任务。平台独占:Windows 桌面端 + ai-service 实时语音链路。
 
-### 8.75 官方 Skydive 对齐第二十四批:一次同时观察多块屏幕并随本轮送达多图(平台独占:Windows 桌面端 + ai-service)
+### 8.75 桌面操控能力迭代第二十四批:一次同时观察多块屏幕并随本轮送达多图(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 能跨应用、多屏理解屏幕;此前只能一次看一块屏(默认跟随前台窗口所在屏,或显式指定 `displayIndex`)。本批在既有 `desktop_observe` 上原地扩展“一次调用看多块屏”,把每块屏截图按请求顺序作为独立图片随本轮送达模型,不新增工具名、桌面动作或 Tauri 命令,也不是持续视频流:
+外部桌面助手 能跨应用、多屏理解屏幕;此前只能一次看一块屏(默认跟随前台窗口所在屏,或显式指定 `displayIndex`)。本批在既有 `desktop_observe` 上原地扩展“一次调用看多块屏”,把每块屏截图按请求顺序作为独立图片随本轮送达模型,不新增工具名、桌面动作或 Tauri 命令,也不是持续视频流:
 
 - **多屏参数与边界**:`apps/ai-service/app/services/mcp_server.py` 的 `desktop_observe` 新增 `displayIndices`(非空整数数组,1–4 项,取值 0–15,不可重复,与 `displayIndex`/`allDisplays` 互斥)与 `allDisplays`(布尔,默认 false,与 `displayIndex`/`displayIndices` 互斥)。`displayIndices` 按给定顺序逐块复用既有 `_tool_agent_control("computer", "screenshot_screen", {...,"displayIndex": idx})`;`allDisplays` 先拍主屏并从回执 `displays` 布局元数据发现屏幕总数,按 0–3 顺序最多截前 4 块,超过 4 块回执 `displaysTruncated=true`;端侧未返回 `displays` 布局时原样保留单图并带 `multiDisplay=false` 与 `multiDisplayUnavailable` 说明,不假装看过所有屏幕。默认不传这两个参数时保持原单屏行为与 `includeWindow`/`includeControls`/`includeWindows` 透传不变。
 - **回执与按序多图**:多屏回执返回 `multiDisplay=true`、`displayIndices`、`screens`(每块含 `displayIndex`/`ok`,失败带 `error`/`errorCode`,成功带 `width`/`height`/`display`/`displaySelection`/`origin`/`coordinateSpace`/`image` 或 `imageError`)、`partial`(有成功也有失败)、`images`(成功屏图片元数据,严格按请求顺序)、兼容保留顶层 `image` 为第一张成功图,并附 `multiDisplayNote` 说明 screens 与 images 一一对应、动作需按各屏 `displayIndex`/坐标执行;`includeWindow` 仍只读一次前台窗口挂 `activeWindow`。全部屏失败时 `ok=false` 但仍保留 `displayIndices`/`screens` 方便排障。
@@ -908,9 +908,9 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录新测试 `tests/test_desktop_observe_multi_display.py` **6 passed**(schema 参数与描述、`displayIndices` 按序多屏与 `images` 顺序、`allDisplays` 发现 5 块截前 4 块并标截断、部分失败与全部失败及 8 种非法参数不触达端侧、`collect_image_ids` 多图去重保序、`AgentLoopV2` 在管理员角色与“看看两块屏”只读轮里把两张屏图放进同一条 user 视觉消息且 tool 正文不含 base64);相关回归 `test_desktop_observe_multi_display.py` + `test_desktop_observe_controls.py` + `test_local_computer_display_follow.py` + `test_screenshot_image_delivery.py` + `test_read_image_tool.py` + `test_readonly_observe_tools.py` + `test_desktop_session_tools.py` + `test_voice_desktop_actions.py` 合计 **105 passed**;既有语音/桌面六文件回归 **53 passed**;`py_compile` 通过;内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1` 核对“看屏范围”新文案并截图 `desktop-settings-multi-display.png`。未做真实多显示器硬件上的 Tauri 截屏端到端验收,也未跑真实语音连接多屏截图端到端。
 - **复用说明**:复用既有 `desktop_observe` 与 `_tool_agent_control("computer","screenshot_screen")`、端侧 `displays` 布局回执、`_deliver_inline_image`/`tool_image_delivery` 图片暂存与 `build_image_followup_message` 多模态注入、`AgentLoopV2`/`llm.py` 既有注入点、`_READONLY_OBSERVE_TOOLS` 观察工具语义与设置页信息卡;新增仅为同工具内的 `displayIndices`/`allDisplays` 参数、多屏回执组装与 `collect_image_ids` 对 `images` 列表的兼容,未新增工具名、桌面动作、Tauri 命令/权限、第二套截屏或图片注入通道。**边界**:仍是按需一次性观察(最多 4 块屏),不是官方持续视频流/截图流;`allDisplays` 依赖端侧返回 `displays` 布局元数据,不返回时只回单屏并明确标注;语音持续看屏 `ScreenWatcher` 仍只轮询前台窗口文字摘要,不读多屏也不截屏。
 
-### 8.76 官方 Skydive 对齐第二十五批:语音里一次看多块屏并口语概括每块内容(平台独占:Windows 桌面端 + ai-service)
+### 8.76 桌面操控能力迭代第二十五批:语音里一次看多块屏并口语概括每块内容(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 能跨应用、多屏理解屏幕;第二十四批已让 `desktop_observe` 一次观察最多 4 块屏并把多张截图随本轮送达主模型,但语音回合此前只读前台窗口文字摘要,用户说“看看所有屏幕/同时看两块屏”仍只得到当前窗口的信息。本批复用`desktop_observe(allDisplays)`与`vision_analyze`,把多屏截图转成逐屏口语概括,不新增工具名、桌面动作、Tauri 命令或第二套图片通道,也不是持续视频流:
+外部桌面助手 能跨应用、多屏理解屏幕;第二十四批已让 `desktop_observe` 一次观察最多 4 块屏并把多张截图随本轮送达主模型,但语音回合此前只读前台窗口文字摘要,用户说“看看所有屏幕/同时看两块屏”仍只得到当前窗口的信息。本批复用`desktop_observe(allDisplays)`与`vision_analyze`,把多屏截图转成逐屏口语概括,不新增工具名、桌面动作、Tauri 命令或第二套图片通道,也不是持续视频流:
 
 - **多屏口令识别**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `desktop_screen_view_command`:只认同时包含多屏范围词(所有/全部/每个/两块/多块/多屏等)、屏幕名词与查看动词的短句,例如“看看所有屏幕”“同时看两块屏”“把所有屏幕都看一遍”;含点击/打开/输入/拖动/截屏等动作动词的句子不抢,单屏问句(如“我屏幕上现在是什么窗口”)仍走原读屏上下文流程,急停/继续口令仍优先处理。
 - **复用多屏观察与看图链路**:`apps/ai-service/app/routers/voice_stream.py` 的 `_voice_turn_stream` 在急停/继续判断之后、普通看屏缓存之前识别该口令,调用 `voice_desktop_actions.run_desktop_screen_view`;该函数在既有 `security_principal_scope(user_id)` 内调用既有 `mcp_server._tool_desktop_observe({"allDisplays": True, "includeWindow": False, "timeout": 4000})`,复用第二十四批 `_desktop_observe_multi` 的最多 4 块屏发现/截屏/暂存结果;再按屏用既有 `take_images_with_report` 取出暂存图片,把 data URL 交给既有 `mcp_server._tool_vision_analyze(image_url=..., task=...)` 生成中文口语摘要。视觉摘要只以文字回传语音回合,不把截图 base64 送进文本语音模型。
@@ -919,20 +919,20 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **51 passed**(原 45 条 + 本批 6 条:多屏口令正反例、按序两屏取图并绑定用户、无布局回退单屏、隐私/部分看图失败、观察超时、WS 回合命中多屏口令后短路桌面与普通聊天);语音与多屏相关八文件回归 → **111 passed**;语音流/自定义指令/首段切句回归 → **21 passed**;`py_compile` 通过;`node scripts/check-desktop-computer-actions-parity.mjs` 通过(20 项检查、10 个动作);内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1` 核对新文案并截图 `desktop-settings-voice-multi-screen.png`(560×118,真实静态页面,不是运行时语音/Tauri 截图)。未做真实多显示器硬件上的 Tauri 截屏端到端验收,未跑真实语音连接多屏看图端到端。
 - **复用说明**:复用既有 `desktop_observe(allDisplays)`/`_desktop_observe_multi`、`_tool_vision_analyze`、`tool_image_delivery` 暂存与 `take_images_with_report`、`security_principal_scope`、`desktop_failure_reply`/既有失败话术与设置页信息卡;新增仅多屏语音口令识别、逐屏摘要编排与口语回执,未新增工具名、桌面动作、Tauri 命令/权限、帧类型、第二套截屏、第二套看图调用或后台任务。**边界**:仍是按需一次性多屏概括(最多 4 块屏,继承自 `allDisplays`),不是持续多屏视频流/截图流;语音持续看屏 `ScreenWatcher` 仍只轮询前台窗口文字摘要,不截屏。平台独占:Windows 桌面端 + ai-service。
 
-### 8.77 官方 Skydive 对齐第二十六批:模型速度两档(默认/最快)接入设置页与实时语音链路(平台独占:Windows 桌面端 + ai-service)
+### 8.77 桌面操控能力迭代第二十六批:模型速度两档(默认/最快)接入设置页与实时语音链路(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 在操作速度三档之外还有模型速度 Default / Fastest / Pro 500;本批只补零付费的默认 / 最快两档,不照搬 Pro 500 订阅付费档,也不宣称网页文字对话同步切换:
+外部桌面助手 在操作速度三档之外还有模型速度 Default / Fastest / Pro 500;本批只补零付费的默认 / 最快两档,不照搬 Pro 500 订阅付费档,也不宣称网页文字对话同步切换:
 
-- **设置与持久化**:`apps/desktop/src-tauri/src/desktop_skydive_settings.rs` 新增 `ModelSpeed` 枚举(default/fastest,默认 default,兼容旧设置文件缺字段回落默认)、`set_model_speed`,并在 `desktop_skydive_settings_get` 回执增加 `modelSpeed/modelSpeedLabel`;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `model-speed:<值>` 分派,复用既有 HUD 动作通道,未新增 Tauri 命令或权限。
+- **设置与持久化**:`apps/desktop/src-tauri/src/desktop_xiaofang_settings.rs` 新增 `ModelSpeed` 枚举(default/fastest,默认 default,兼容旧设置文件缺字段回落默认)、`set_model_speed`,并在 `desktop_xiaofang_settings_get` 回执增加 `modelSpeed/modelSpeedLabel`;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `model-speed:<值>` 分派,复用既有 HUD 动作通道,未新增 Tauri 命令或权限。
 - **设置页**:`apps/desktop/src-tauri/shell/desktop-settings.html/js` 在鼠标速度下新增「模型速度」两档卡(默认/最快),保存时经 `desktop_hud_action` 写入 `model-speed:<值>`;页面说明写明只作用于实时语音回答(含语音回落引擎),不改网页文字对话里已有的总管模型档位,最快档走现有免费快档模型,不提供订阅付费档。
 - **语音启动帧**:`apps/web/src/lib/desktop-hud-voice.ts` 补 `modelSpeed/modelSpeedLabel` 类型;`use-realtime-voice.ts` 启动前读取本机设置,仅最快档随 `VoiceStreamClient.start` 发送 `modelSpeed:'fastest'`,默认档不写该字段,旧协议与既有测试替身保持兼容;`packages/api-client/src/endpoints/voice-stream.ts` 的 start 入参同步补可选 `modelSpeed?: 'default' | 'fastest'`。
 - **服务端选模型**:`apps/ai-service/app/routers/voice_stream.py` 按 `thread_id + voice session` 绑定 `_VOICE_MODEL_SPEED`,会话收尾只清本会话那份;最快档解析 `master_model_tier.resolve_master_model("fast")` 得到既有免费快档模型,直连可用性检查、`llm_direct.stream_reply(model=...)` 与本机保底判断都使用该模型;回落引擎路径在 `_voice_engine_prompt` 用 `set_current_tier("fast")` 打上快档上下文,结束后立即 reset;默认档保持旧的无参 `available()/stream_reply(messages)` 调用与旧选模型行为,解析快档失败也回落默认模型并写日志。
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_stream_ws.py` → **17 passed**(本批新增 4 条:start 绑定/清理、值归一别名、最快档直连传快档模型且默认档旧签名不变、最快档回落引擎 fast 上下文并恢复 auto);语音流/桌面动作/自定义指令/首段切句回归 → **76 passed**;Web `use-realtime-voice.test.ts` → **14 passed**(新增最快档 start 帧带 `modelSpeed:'fastest'`、默认档不带);`py_compile`、`node --check desktop-settings.js`、动作契约守门通过。Rust 完整 crate `cargo test --lib` 编译通过;本机测试可执行因 VC 运行库入口点错误 `0xc0000139` 未能启动,改用剥离 Tauri 壳的同源设置模块独立 Rust 工程跑通 **8 passed**(含本批模型速度解析/别名/旧设置文件回落默认/持久化)。内置浏览器真实打开 `desktop-settings.html?preview=1` 核对并截图 `desktop-settings-model-speed.png`(真实静态页面预览;未做真实语音连接下的首响/时延对比验收)。
-- **复用说明**:复用既有 `SkydiveSettings`/`skydive-settings.json`、`desktop_hud_action`、`getDesktopSkydiveSettings`、`VoiceStreamClient.start`、`_VOICE_CUSTOM_INSTRUCTIONS` 的 `thread_id + session` 绑定与清理模式、`resolve_master_model("fast")`/`set_current_tier` 与设置页卡片样式;未新增 Tauri 命令/权限、桌面动作、工具名、帧类型或第二套模型路由。平台独占:Windows 桌面端 + ai-service。
+- **复用说明**:复用既有 `XiaofangSettings`/`xiaofang-settings.json`、`desktop_hud_action`、`getDesktopXiaofangSettings`、`VoiceStreamClient.start`、`_VOICE_CUSTOM_INSTRUCTIONS` 的 `thread_id + session` 绑定与清理模式、`resolve_master_model("fast")`/`set_current_tier` 与设置页卡片样式;未新增 Tauri 命令/权限、桌面动作、工具名、帧类型或第二套模型路由。平台独占:Windows 桌面端 + ai-service。
 
-### 8.78 官方 Skydive 对齐第二十七批:持续看屏变化感知与“刚才变了什么”上下文(平台独占:Windows 桌面端 + ai-service)
+### 8.78 桌面操控能力迭代第二十七批:持续看屏变化感知与“刚才变了什么”上下文(平台独占:Windows 桌面端 + ai-service)
 
-官方 Skydive 能持续看屏理解变化;第二十二批的 `ScreenWatcher` 已按约 2 秒轮询前台窗口文字摘要,但只保存最新摘要,不告诉模型前后发生了什么变化。本批在既有 `ScreenContextCache` 和语音回合注入链路上原地扩展变化感知,不新增后台任务、协议帧、Tauri 命令或第二套看屏通道:
+外部桌面助手 能持续看屏理解变化;第二十二批的 `ScreenWatcher` 已按约 2 秒轮询前台窗口文字摘要,但只保存最新摘要,不告诉模型前后发生了什么变化。本批在既有 `ScreenContextCache` 和语音回合注入链路上原地扩展变化感知,不新增后台任务、协议帧、Tauri 命令或第二套看屏通道:
 
 - **变化对比**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `describe_screen_change`:比较相邻两次只读摘要,前台窗口标题/应用切换时生成“前台窗口从「旧」切到「新」”,同一窗口里可见控件增删时生成“同一窗口里新增控件…，少了控件…”,其它摘要差异回落“屏幕里的内容有更新”,单句上限 120 字;只使用已经允许回传的摘要字段,不读额外屏幕内容。
 - **短时记忆**:`ScreenContextCache` 新增 `get_change()`/`get_with_change()` 与 12 秒 `SCREEN_CHANGE_TTL_S`;`set()` 发现摘要变化时记录最近变化,同一摘要重复轮询不复位也不清掉变化提示,`clear()` 同时清空摘要与变化说明;`get()` 仍只返回纯摘要,不破坏连续短口令与既有调用。
@@ -942,7 +942,7 @@ cargo test --lib desktop_background_watch
 - **复用说明**:复用既有 `ScreenWatcher`/`ScreenContextCache`/`resolve_screen_context`、`_voice_turn_stream` 语音上下文注入、`_compose_voice_user_prompt` 与设置页卡片;未新增工具名、桌面动作、Tauri 命令/权限、帧类型、后台定时器或第二套截屏。平台独占:Windows 桌面端 + ai-service。
 
 
-### 8.79 官方 Skydive 对齐第二十八批:实时看屏状态真正接入 HUD 并保留动作进度(平台独占:Windows 桌面端 + ai-service + Web)
+### 8.79 桌面操控能力迭代第二十八批:实时看屏状态真正接入 HUD 并保留动作进度(平台独占:Windows 桌面端 + ai-service + Web)
 
 第二十二批的持续看屏只在 HUD 的 `?preview=watch` 静态预览里显示“正在看屏”,真实语音会话开启看屏后 Rust 侧 `HudState` 与 `current_snapshot()` 从未收到状态。本批沿既有语音流、`desktop_hud_voice_update` 与 HUD 快照原地打通真实链路,不新增 Tauri 命令、屏幕采集或第二套看屏通道:
 
@@ -954,7 +954,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-25 现读)**:隔离目录四文件回归(`test_voice_desktop_actions.py`、`test_voice_stream_ws.py`、`test_voice_custom_instructions.py`、`test_voice_first_segment.py`)→ **79 passed, 1 warning**(新增 `ScreenWatcher` 开始/窗口切换/停止通知顺序测试,既有持续看屏 WS 用例补 `screen_watch` 帧断言);隔离 Web 单测(`desktop-hud-voice.test.ts` 3、`use-realtime-voice.test.ts` 15)→ **18 passed**;`py_compile`、`node --check desktop-hud.js` 通过;Rust 桌面端 `cargo check --lib --offline` 通过(26.77s);完整 `cargo test --lib screen_watch_state` 测试二进制编译通过(51.70s),本机仍因 VC 运行库入口点错误 `0xc0000139` 无法启动,改用从本批源码原样抽取的同源函数与单测在独立 Rust 工程跑通 **1 passed**;内置浏览器真实打开 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching-b28.png`(仍是静态页面预览,真实语音连接端到端未跑)。
 - **复用说明**:复用既有 `ScreenWatcher`/`poll_once`/`stop`、语音 WebSocket 文本帧通道与 `VoiceStreamEvent`、`useRealtimeVoice` 的 HUD 同步 effect、`syncDesktopHudVoice`/`desktop_hud_voice_update`、HUD `computer.watching`/`focusWindow` 快照字段与 `derivePhase`;未新增 Tauri 命令/权限、桌面动作、工具名、第二套看屏或第二套 HUD 状态存储。平台独占:Windows 桌面端 + ai-service + Web。
 
-### 8.80 官方 Skydive 对齐第二十九批:多屏看屏拼图与坏图回落(平台独占:Windows 桌面端 + ai-service)
+### 8.80 桌面操控能力迭代第二十九批:多屏看屏拼图与坏图回落(平台独占:Windows 桌面端 + ai-service)
 
 第二十八批的多屏看屏只把截图按序逐块交给视觉模型,模型看不到屏幕布局关系。本批在既有语音看屏链路上原地补多屏拼图,不新增工具名、桌面动作或通道:
 
@@ -962,7 +962,7 @@ cargo test --lib desktop_background_watch
 - **数据面**:继续复用 `desktop_observe(allDisplays)`、`take_images_with_report` 与 `vision_analyze`,不改截图、暂存或工具协议。
 - **验证**:`tests/test_voice_desktop_actions.py` 新增多屏拼图与坏图回落用例;本轮隔离目录复跑该文件 **60 passed**(2026-12-25 现读);`py_compile` 通过。
 
-### 8.81 官方 Skydive 对齐第三十批:连续看屏变化帧按需上送 + 服务端后台视觉摘要(平台独占:Windows 桌面端 + ai-service + Web)
+### 8.81 桌面操控能力迭代第三十批:连续看屏变化帧按需上送 + 服务端后台视觉摘要(平台独占:Windows 桌面端 + ai-service + Web)
 
 第二十二/二十七批的持续看屏只轮询前台窗口文字摘要,没有画面理解。本批沿既有语音流与 HUD 动作窄桥补“变化帧按需上送 + 服务端后台视觉摘要进入下一轮”,不新增 Tauri 命令、桌面动作或第二套截屏通道:
 
@@ -971,18 +971,18 @@ cargo test --lib desktop_background_watch
 - **服务端上下文**:`apps/ai-service` 新增 `LiveScreenFrameContext`,看屏未开启时拒绝帧;开启时只保留最新一帧并在后台调用既有 `vision_analyze` 生成 120 字内摘要,下一轮语音/文字回合把“连续看屏最新画面”并入上下文;连接关闭即取消任务并清空。
 - **验证**:Python 四例、Web 三例、api-client 两例与 Rust 纯函数单测;当时隔离现读 Python **60 passed**、Web **21 passed**、api-client **4 passed**、Rust 隔离编译通过且纯函数 **1 passed**。
 
-### 8.82 官方 Skydive 对齐第三十一批:静态副屏无新帧回落为无变化 + 真实双显示器取帧 E2E(平台独占:Windows 桌面端)
+### 8.82 桌面操控能力迭代第三十一批:静态副屏无新帧回落为无变化 + 真实双显示器取帧 E2E(平台独占:Windows 桌面端)
 
 - **静态屏回落**:`desktop_hud_window.rs` 的 `watch-frame` 窄桥在 WGC 1.8 秒内未采到新帧(`EXECUTION_FAILED` 且信息含“WGC 在”)时返回 `{"changed":false}`,由前端按“本周期画面没变”跳过上送;其它截屏错误仍原样报错,不吞异常。
 - **真实双显示器验收(2026-12-25 04:09 本机现读)**:真实 Tauri 桌面端(`IHUI_STORE_EXTERNAL_BROWSER=1`、`IHUI_DESKTOP_COMPUTER_CONTROL=1`,CDP 连接真实窗口)调用 `desktop_hud_action` 的 `watch-frame:0` / `watch-frame:1` / `watch-frame`;两块真实显示器分别取到 **960×540**、**960×402** 的 PNG 变化帧,移动窗口后再次取到新帧,静态屏返回 `changed:false`,最终 `BOTH_DISPLAYS_CAPTURE true`。证据:`watch-frame-result.json`、`tauri-main.png`;本批复用同一 `screenshot_screen` 抓帧实现,没有单独第二套取帧代码。
 
-### 8.83 官方 Skydive 对齐第三十二批:全局快捷键与标注悬停单删真实 Tauri 端到端 + 点击穿透修复(平台独占:Windows 桌面端)
+### 8.83 桌面操控能力迭代第三十二批:全局快捷键与标注悬停单删真实 Tauri 端到端 + 点击穿透修复(平台独占:Windows 桌面端)
 
 - **快捷键真实端到端**:真实 Tauri 桌面端由 OS 级按键注入触发 `Ctrl+Alt+D`,HUD 状态回读 `before` 打字模式=false、`afterOn` 打字模式=true、`afterOff` 打字模式=false,`ok:true`(证据:`hotkey-result.json`);这条是待命态打字开场开/关真实链路,不是浏览器模拟按键。
 - **标注点击穿透修复**:`desktop_annotation_overlay.rs` 新增 Windows 专用 `set_click_through`,直接切 `WS_EX_TRANSPARENT` 并 `SetWindowPos(SWP_FRAMECHANGED)`,替代 Tauri `set_ignore_cursor_events`(预热窗 `visible(false)` 建出后由 Win32 显示,状态不同步会误把窗口隐藏),四处显隐/悬停点统一改走该函数;新增仅在环境变量 `IHUI_ANNOTATION_DEBUG_PORT` 为纯数字时生效的标注层 CDP 测试钩子,生产不设即无行为。
 - **标注真实端到端**:真实 Tauri 窗口创建常驻标注后,OS `SendInput` 把指针移到小 × 命中圈,标注页显示悬停删除按钮;再次真实点击后 DOM 列表删除该条,Rust 二次 `remove` 返回“这条标注已经不在了”,证明点击由真实鼠标事件命中单条删除;证据:`annotation-result.json`、`annotation-before-click.png`、`annotation-hover.png`(2026-12-25 现读 `ok:true`、`clickEvent:true`、`domRemoved:true`)。
 
-### 8.84 官方 Skydive 对齐第三十三批:模型速度默认/最快两档真实语音时延对比与快档配置纠偏(平台独占:Windows 桌面端 + ai-service)
+### 8.84 桌面操控能力迭代第三十三批:模型速度默认/最快两档真实语音时延对比与快档配置纠偏(平台独占:Windows 桌面端 + ai-service)
 
 - **对比方法**:用隔离最新 ai-service 切片启动 `voice_only_app:app`(端口 8899),通过真实 `ws://127.0.0.1:8899/api/voice/stream` 交替跑默认/最快各 4 轮,每轮新建 WS,发送文字回合“请用一句简短的话向我问好。”,记录模型首字 `engineMs`、首段真实音频 `firstRealAudioMs` 与整轮 `totalMs`。
 - **实测中位数**:
@@ -991,14 +991,14 @@ cargo test --lib desktop_background_watch
 - **配置纠偏**:实测发现本地 `.env` 与 `.env.example` 的 `MASTER_FAST_MODEL=Doubao-Seed-2.1-Turbo`/`deepseek-v4-pro` 在当前 `ihui_relay` 分组均 404;该分组 22 个可用模型中 `mimo-v2.6-flash` 流式首字 1.5–1.9s 最快可用。本批把 `.env.example` 与本地 `.env` 改为 `mimo-v2.6-flash`;生产部署若启用最快档需在对应 ai-service 环境配置同名变量,未在本批改动生产配置或重启生产进程。
 - **验证证据**:`voice-latency-result.json`、`voice_latency.log`;对比脚本 `voice_latency.mjs`。
 
-### 8.85 官方 Skydive 对齐第三十四批:语音看屏真实连接验收与看屏超时放宽(平台独占:Windows 桌面端 + ai-service)
+### 8.85 桌面操控能力迭代第三十四批:语音看屏真实连接验收与看屏超时放宽(平台独占:Windows 桌面端 + ai-service)
 
 - **超时放宽**:`voice_desktop_actions.py` 的 `SCREEN_VIEW_OBSERVE_TIMEOUT_S` 6.0→**20.0 秒**、`SCREEN_VIEW_VISION_TIMEOUT_S` 8.0→**35.0 秒**;原 8 秒视觉超时在本机冷启动路由+视觉模型(实测单次约 8–17 秒)时会把成功请求误判为失败,20 秒覆盖最多 4 块屏顺序截屏。
 - **真实语音连接 E2E(单活动显示器)**:隔离最新语音服务经真实 WS 发送“同时看看我的两块屏幕”,服务端走 `desktop_observe(allDisplays)` → 真实 Tauri 桌面原生桥 → 本地协议兼容模拟 API(转发 `agent_control` 通知)→ 真实截屏 2560×1440(约 570–666KB)→ 真实视觉模型摘要 → 口语回复;最终回复“现在看到 1 块屏:屏幕上打开的是……”,`ok:true`,无致命错误、无 TTS 错误,最终 `engineMs` 8535.6ms、`totalMs` 26184.8ms;直接调用 `run_desktop_screen_view` 另测 17.06 秒返回真实单屏摘要。
 - **为什么是单屏**:本机 2026-12-25 11:25 重启后当前仅 1 块活动显示器(GameViewer 虚拟副屏未激活),因此当次真实语音连接复测只覆盖 1 块真实屏;双显示器真实取帧由第三十一批真实 Tauri E2E 覆盖(display0 960×540、display1 960×402、`BOTH_DISPLAYS_CAPTURE true`),多屏拼图与逐屏/部分失败逻辑由 `test_voice_desktop_actions.py` **60 passed** 覆盖。未把单屏实测写成双物理屏语音全链路已验收。
 - **验证证据**:`voice-single-fallback-result.json`、`screen-6-d0.png`、`probe_screen_view` 输出;隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过。
 
-### 8.86 官方 Skydive 对齐第三十五批:真实音频输入双屏语音看屏 + 多屏缩图(平台独占:Windows 桌面端 + ai-service)
+### 8.86 桌面操控能力迭代第三十五批:真实音频输入双屏语音看屏 + 多屏缩图(平台独占:Windows 桌面端 + ai-service)
 
 第三十四批已跑通单活动显示器上的真实语音 WS 看屏;随后本机恢复两块活动显示器,按原生分辨率(2560×1440 与 3440×1440)取图时,视觉模型单图摘要约 23 秒,双屏拼图及逐屏调用在 35 秒视觉超时内失败,回落成“看清了 1 块、第1块屏没看清”。本批原地补真实音频输入双屏验收与多屏缩图:
 
@@ -1007,7 +1007,7 @@ cargo test --lib desktop_background_watch
 - **真实音频输入双屏 E2E**:离线 `edge-tts` 合成中文口令“同时看看我的两块屏幕”→ 16k 单声道 PCM 2.54 秒(128 个 20ms 音频帧,非文字帧、非真实麦克风采集)→ 真实 `/api/voice/stream` → 真实 SenseVoice 转写“同时看看我的2块屏幕。”( `sttMs` 138.3ms、`preStt=true` )→ 真实 Tauri 桌面桥两块活动显示器真实截屏(display0 `\\.\DISPLAY1` 2560×1440 缩为 1280×720、display1 `\\.\DISPLAY2` 3440×1440 缩为 1280×536,协议 `displays=2` )→ 真实视觉模型拼图摘要 → 口语回复“现在看到 2 块屏，拼成一张图一起看的：第1块屏……；第2块屏……”。E2E `ok:true`,无致命错误、无 TTS 错误,`engineMs` 19829.2ms、`totalMs` 20735.2ms;优化前同一真实双屏语音链路 `engineMs` 86.7 秒且回复“看清了 1 块、第1块屏没看清”。
 - **验证与证据**:隔离 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **60 passed**;`py_compile` 通过;证据 `voice-real-audio-result.json`、`voice_real_audio6.log`、`screen-3-d0.png`、`screen-4-d1.png`。**边界**:仍是显式口令触发的按需双屏看屏,不是持续多屏视频流;本轮输入是真实 PCM 音频流,但语音由离线合成产生,不是真实麦克风设备采集;真实麦克风到主窗自动发送仍未做。
 
-### 8.87 官方 Skydive 对齐第三十六批:持续看屏多屏轮询与服务端按屏摘要汇总(平台独占:Windows 桌面端 + ai-service + Web)
+### 8.87 桌面操控能力迭代第三十六批:持续看屏多屏轮询与服务端按屏摘要汇总(平台独占:Windows 桌面端 + ai-service + Web)
 
 - **背景**:第三十批的持续看屏每 2.5 秒只调用 `watch-frame` 跟随前台单屏;Tauri 侧 `desktop_hud_window.rs` 已有 `watch-frame` / `watch-frame:<显示器序号>` 窄桥且截屏回执带 `displays` 元数据与 `displayIndex`,Web 端 `captureDesktopWatchFrame(displayIndex?)` 也早已支持指定显示器;本批原地扩展轮询与服务端上下文,不改 Tauri 命令、不改 `screen_frame` 帧协议、不新增第二套看屏链路。
 - **前端采集**:`apps/web/src/lib/desktop-hud-voice.ts` 的 `DesktopWatchFrame` 新增可选 `displayCount`;新增常量 `MAX_DESKTOP_WATCH_DISPLAYS=4` 与纯函数 `nextDesktopWatchDisplayIndex(lastDisplayIndex, displayCount)`(单屏或旧壳无屏数返回 `undefined` 保持跟随前台屏;多屏按 `last % min(count,4) + 1` 轮询);`captureDesktopWatchFrame` 从回执 `displays` 数组长度取 `displayCount`,变化帧、未变化帧与截图缺失帧都保留 `displayIndex/displayCount`,供下一拍推进。
@@ -1017,7 +1017,7 @@ cargo test --lib desktop_background_watch
 - **边界**:本批只完成代码与隔离单测,未新增真实双显示器上的持续看屏多屏轮询 E2E;持续看屏仍是显式开启后的 2.5 秒变化帧采样,不是持续视频流,轮询上限为前 4 块屏;真实物理麦克风设备采集到主窗自动发送仍未做。
 - **复用说明**:复用桌面壳既有 `watch-frame:<显示器序号>` 窄桥与 `displays` 回执、`captureDesktopWatchFrame`、VoiceStream 既有 `screen_frame` 文本帧、`LiveScreenFrameContext` 与既有 `vision_analyze`;未新增 Tauri 命令/权限、桌面动作、工具名或第二套看屏链路。平台独占:Windows 桌面端 + ai-service + Web。
 
-### 8.88 官方 Skydive 对齐第三十七批:修复桌面桥 active_window 嵌套载荷 + 按屏视觉摘要端到端验收(平台独占:Windows 桌面端 + ai-service)
+### 8.88 桌面操控能力迭代第三十七批:修复桌面桥 active_window 嵌套载荷 + 按屏视觉摘要端到端验收(平台独占:Windows 桌面端 + ai-service)
 
 - **真实缺陷**:第三十六批复测真实 Tauri 桌面桥时发现,原生 `active_window` 回执的 `data` 形状是 `{"window":{"title","appName",...},"controls":[...],"controlsCount":N}`,而 `summarize_active_window()` 只读顶层 `title/appName`,导致 `read_screen_context()` 返回空、真实语音“开始看屏”固定回“现在读不到你的屏幕”。根因是旧单测与直接调用方都传扁平载荷,没覆盖真实桥的嵌套形态。
 - **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增唯一收敛 helper `_unwrap_active_window()`,在 `summarize_active_window()` 入口同时兼容真实桥嵌套载荷与旧扁平对象;内层 `window` 字段与顶层 `controls/controlsCount/controlsError/windows` 合并成一层,隐私屏蔽(`controlsError` 含“隐私/拦截/密码”)仍在摊平后优先生效,不泄露标题与控件。未新增桌面动作、工具名、Tauri 命令/权限或第二套看屏链路。
@@ -1025,14 +1025,14 @@ cargo test --lib desktop_background_watch
 - **真实端到端验收**:隔离最新 `voice_only_app:app` 经真实 `/api/voice/stream` WS 发送“开始看屏”成功开启 `ScreenWatcher`(回复“好,我盯着屏幕了;不想让我看就说‘别看了’。”);真实 Tauri 桌面桥 `active_window` 预热 128ms 返回“内置浏览器AI功能待开发点 - 豆包”/“智汇AI”;随后经真实 `screen_frame` 文本帧上送 `displayIndex 0/1` 两张真实 Tauri 截屏(display0 当下实时截屏 1280×720、365694 bytes;display1 为同一真实 Tauri 双屏会话 2026-12-25T06:39:29Z 拍下的真实截屏 1280×536、329133 bytes),服务端 `LiveScreenFrameContext` 独立跑真实视觉摘要合并为 `第1块屏：...；第2块屏：...`;故意避开“看/屏”等一次性多屏查看触发词的问句“刚才后台收到的第1帧和第2帧分别显示了什么?用口语简单说。”得到真实回复:第1帧为豆包工作区项目文档与终端验证截图,第2帧为 QQ 邮箱已发送工单与邓氏编码聊天;`ok:true`、`engineMs=23266.3ms`,全程 `screenshot_screen` 成功次数保持 1→1(仅验收前获取 display0 的那一次),证明回复确实来自按屏摘要而不是重新截屏。
 - **验证边界(如实说明)**:验收期间本机活动显示器由 2 块变为 1 块(GameViewer 虚拟副屏中途退出),因此最后这次会话的 display0 是当下真实 Tauri 实时截屏,display1 复用同一次真实双屏会话稍早拍下的真实截屏,未伪称“单次会话里两块屏同时在线复跑”;两张均是真实 Tauri 截屏,未用示意图、模拟图或合成图。第三十一/三十五批已覆盖真实双显示器同时取帧与双屏语音看屏;本批补齐的是 `active_window` 真实桥载荷修复与 `screen_frame` 按屏视觉摘要进入下一轮的真实链路证据。持续看屏仍非逐帧视频流,上限仍为前 4 块屏,真实物理麦克风设备采集到主窗自动发送仍未做。
 
-### 8.89 官方 Skydive 对齐第三十八批:多屏回看问句不再误触发重新截屏(平台独占:ai-service + Windows 桌面端语音链路)
+### 8.89 桌面操控能力迭代第三十八批:多屏回看问句不再误触发重新截屏(平台独占:ai-service + Windows 桌面端语音链路)
 
 - **真实缺陷**:第三十七批真实验收时为了不让提问被 `desktop_screen_view_command` 误判为一次性多屏查看,只能避开“看/屏”等词;根因是该函数把裸单字“看”当作查看动词,且不区分“现在再看一下”和“刚才看到的两块屏”,导致“刚才你看到两块屏幕上分别显示了什么”在持续看屏开启时仍会调用 `run_desktop_screen_view()` 重新截屏,既多等一次视觉摘要又丢掉此前按屏缓存。
 - **修复**:`apps/ai-service/app/services/voice_desktop_actions.py` 的 `desktop_screen_view_command()` 去掉裸“看”子串兜底,改为明确的查看动词列表加“请/帮我/同时/现在/再/先 + 看 + 屏幕/两块/多屏”祈使句正则;同时新增回看标记(`刚才/刚刚/之前/前面/上面收到/已收到/收到/后台收到/历史`),命中且没有“重新/刷新/现在”明确刷新词时直接返回 `None`,让句子回落到既有 `needs_screen_context()` + `live_screen.summary()` 链路,直接带 `连续看屏最新画面：第1块屏：...；第2块屏：...` 给文本语音模型,不重新截屏。未新增工具名、桌面动作、Tauri 命令/权限或新帧类型。
 - **测试**:`tests/test_voice_desktop_actions.py` 扩展 `test_desktop_screen_view_command_only_matches_multi_screen_view_requests`(保留“同时看两块屏/看看所有屏幕/看两块屏幕”等祈使句正例,新增四条回看问句反例);新增 `test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot`,经真实 FastAPI WS、`screen_frame` 两屏帧与 `LiveScreenFrameContext` 后发“刚才你看到两块屏幕上分别显示了什么?用口语简单说。”,断言 `run_desktop_screen_view` 一次未调用,下一轮上下文含两条按屏视觉摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **63 passed, 1 warning**,`py_compile` 通过。
 - **边界**:本批是语言分流与上下文回归,不改变持续看屏的 2.5 秒变化帧采样机制与最多前 4 块屏上限;若用户明确说“现在重新看两块屏幕/刷新看看多屏”仍走既有一次性多屏查看,回看问句才复用连续看屏按屏摘要。
 
-### 8.90 官方 Skydive 对齐第三十九批:动作流内未动手/两步之间改口直接接管同一会话 + 修复失败占位误判(平台独占:ai-service + Windows 桌面端语音链路)
+### 8.90 桌面操控能力迭代第三十九批:动作流内未动手/两步之间改口直接接管同一会话 + 修复失败占位误判(平台独占:ai-service + Windows 桌面端语音链路)
 
 - **真实缺陷一(失败占位被当成已执行)**:`_tool_desktop_run_goal()` 任一步失败时会把失败条目一并放进 `steps`;旧 `_has_executed_desktop_steps()` 只看 `steps` 非空,于是真实流程里首步就返回 `USER_TAKEOVER` 时也被判成“已有动作落地”,不会走既有的恢复确认与自动重试,和单测里裸 `USER_TAKEOVER` 的假设不一致。现改为只认成功落地证据(`completedSteps > 0`、`partial is True` 或 `steps` 中 `ok is True` 的条目),失败占位不再算已执行,有成功步骤时仍绝不自动重试,避免重复点击/输入。
 - **真实缺陷二(没动手也被硬停)**:旧 `_voice_turn_stream()` 只要在 `run_desktop_goal()` 期间被新话/打字打断就无条件调用 `stop_desktop_session_after_interrupt()`,即使旧回合还停在快判规划阶段或已完成上一步、下一步尚未发出;端侧被置为 `stopped` 后,新口令又要 `session_resume` 本机确认,造成“没动手也得确认恢复”。
@@ -1040,182 +1040,182 @@ cargo test --lib desktop_background_watch
 - **测试**:`tests/test_voice_desktop_actions.py` 新增 6 项:`_has_executed_desktop_steps` 仅认成功步骤、带失败占位条目的 `USER_TAKEOVER` 仍走恢复确认并重试一次、规划阶段打断不补急停、两步之间打断不补急停、端侧动作在途打断仍补急停、规划阶段打断后下一条新方向直接在同一会话执行且无 `session_resume`;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **69 passed, 1 warning**,四文件 `py_compile` 通过。
 - **边界(如实说明)**:未新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;有动作正在端侧执行时仍无法无感改道,必须急停并由本机确认恢复;本批为服务端语音/快判链路回归,不改 HUD 或桌面界面。
 
-### 8.91 官方 Skydive 对齐第四十批:端侧动作在途改口先等当前一步收尾再直接接管(平台独占:ai-service + Windows 桌面端语音链路)
+### 8.91 桌面操控能力迭代第四十批:端侧动作在途改口先等当前一步收尾再直接接管(平台独占:ai-service + Windows 桌面端语音链路)
 
 - **真实缺陷**:第三十九批只做到“未动手或两步之间改口直接接管”;一旦旧回合已把一步动作发给端侧且正在等待回执,新话打断仍立刻急停并要本机确认恢复。根因是 `run_desktop_goal()` 直接 `await` 整个目标调用,任务取消会连在途动作的等待一起丢掉,既不知道当前动作何时结束,也没有让旧计划在下一步前收住的开关。
 - **实现**:`mcp_server._DesktopGoalActivity` 新增 `stop_requested`;`_tool_desktop_run_goal()` 在转发每一步前、等待延迟/下一步事件后、每步成功后都检查该标记,一旦用户改口就停在当前已发出的那一步并返回 `INTERRUPTED`,不再派发旧计划的后续步骤。`voice_desktop_actions.run_desktop_goal()` 把目标调用放进独立任务并用 `asyncio.shield` 等待;被打断时新增 `_drain_in_flight_desktop_goal()`:未动手立即取消旧规划;若当前有动作在途,允许它在 `_TAKEOVER_DRAIN_TIMEOUT_S`(12 秒)内自然收尾,收尾后不补 `session_stop`,新口令直接接管同一桌面会话;若超过 12 秒仍未结束(或排空期间再次被打断),立即取消旧任务并返回 `stop_needed=True`,语音层照旧补发 `session_stop` 并走本机确认恢复。恢复确认后的重试仍受既有活动标记与兜底急停保护。
 - **测试**:`tests/test_voice_desktop_actions.py` 将原“在途打断必急停”用例升级为两项:①在途短动作 20ms 内收尾时旧计划第二步不再派发、不补急停、缓存清空;②在途动作卡死超过排空上限时仍调用 `stop_desktop_session_after_interrupt`。连同既有 68 项隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **70 passed, 1 warning**,四文件 `py_compile` 通过。
 - **边界(如实说明)**:只在当前动作能于 12 秒内自然收尾时实现动作在途改口的无确认接管;动作超过 12 秒或再次被打断时保守回退到既有急停 + 本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音/快判链路改动,无界面变更。
 
-### 8.92 官方 Skydive 对齐第四十一批:持续看屏同一拍遍历多屏(平台独占:Windows 桌面端 Tauri 语音前端)
+### 8.92 桌面操控能力迭代第四十一批:持续看屏同一拍遍历多屏(平台独占:Windows 桌面端 Tauri 语音前端)
 
 - **真实缺陷**:第三十六批多屏持续看屏虽覆盖前 4 块屏,但每 2.5 秒一拍只取一块屏并轮转,两块屏时每块屏 5 秒、四块屏时每块屏 10 秒才刷新一次,副屏变化要等到后面的拍才上送。
 - **实现**:`apps/web/src/hooks/use-realtime-voice.ts` 的持续看屏 `tick` 改为每 2.5 秒一拍内在同一拍里按桌面壳回执的显示器总数遍历最多前 4 块屏(复用 `MAX_DESKTOP_WATCH_DISPLAYS` 单一常量与 `nextDesktopWatchDisplayIndex`),每块屏仍走既有 `watch-frame[:序号]` 窄桥、变化帧门控与隐私屏蔽,画面没变不传大图;单屏或旧壳不返回显示器总数时仍只取一帧并跟随前台屏幕;`watchFrameBusyRef` 防重入,取消、急停或连接关闭立即停在当前帧;单块屏取帧失败计入本轮,避免下拍仍卡在同一副屏。
 - **测试**:隔离 Web 切片 `vitest run` 两文件 **23 passed**(`use-realtime-voice.test.ts` 17 项、`desktop-hud-voice.test.ts` 6 项)。新增三屏用例钉住同一拍按 `[undefined, 1, 2]` 取完三块屏且变化帧按屏序号顺序上送;原两块屏轮询用例继续通过。
 - **边界(如实说明)**:仍是 2.5 秒一拍的变化帧采样,不是逐帧视频流;无语音连接时不后台看屏;本机当前只有一块活动显示器,本批未重跑真实双显示器 Tauri 实时 E2E(同拍多屏由隔离单测覆盖,双屏真实取帧与视觉摘要沿用第三十七批真实会话留证);无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
 
-### 8.93 官方 Skydive 对齐第四十二批:持续看屏随帧回执显示器总数并裁掉旧屏摘要(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
+### 8.93 桌面操控能力迭代第四十二批:持续看屏随帧回执显示器总数并裁掉旧屏摘要(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
 
 - **真实缺陷**:多屏热插拔或拔掉副屏后,桌面壳回执的显示器总数变少,但 `LiveScreenFrameContext` 里旧屏幕的最新图、摘要和待分析索引仍保留,下一轮语音上下文仍可能把已不在布局里的“第2块屏/第3块屏”当成当前画面;旧布局晚到的屏帧还可能把已裁掉的旧屏摘要写回来。
 - **实现**:共享 `VoiceStreamClient.sendScreenFrame()` 新增可选 `displayCount`(只接受正整数并夹到 1–16,非法值不写字段,保持旧客户端报文兼容);`use-realtime-voice.ts` 在变化帧上送时带上桌面壳最近一次回执的显示器总数;`voice_stream.py` 把 `displayCount` 透传给 `LiveScreenFrameContext.submit()`;服务端新增 `normalize_display_count()` 与 `_apply_display_limit()`,收到更小的显示器总数时立即裁掉超出数量的最新图/摘要/待分析索引,视觉分析返回时再检查一次上限避免在途旧屏结果写回,晚到的旧布局屏帧静默忽略且不写统计;未带 `displayCount` 的旧客户端保持原行为(仍最多 4 块屏)。
 - **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **71 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过;新增“显示器总数从 2 缩到 1 后裁掉旧第2块屏且晚到 `displayIndex=1` 帧被忽略”单测,并扩展现有 WS 用例验证下一轮 `screen_context` 不再出现旧第2块屏摘要;共享 api-client `vitest run` **5 passed**;隔离 Web 切片两文件 **23 passed**。
 - **边界(如实说明)**:本批只解决多屏数量变化时旧屏摘要残留与晚到旧帧回写,仍是 2.5 秒变化帧采样,不是逐帧视频流;WS 用例里的视觉摘要为模拟模型结果,未做真实拔插显示器 E2E;无界面文案变更、未新增 Tauri 命令或第二套截屏通道。
 
-### 8.94 官方 Skydive 对齐第四十三批:恢复确认后的重试动作在途改口同样先收尾再接管(平台独占:ai-service + Windows 桌面端语音链路)
+### 8.94 桌面操控能力迭代第四十三批:恢复确认后的重试动作在途改口同样先收尾再接管(平台独占:ai-service + Windows 桌面端语音链路)
 
 - **真实缺陷**:第四十批只给首次目标流程加了独立任务 + `asyncio.shield` + 排空接管;`_retry_desktop_goal_after_resume()` 仍直接 `await` 重试调用,用户在其重试动作在途改口时会立刻取消重试并按 `cancelled_in_flight` 补发急停 + 本机确认,即使当前动作几十毫秒就能自然收尾,需要再确认一次。
 - **实现**:`_retry_desktop_goal_after_resume(payload, user_id, activity)` 把恢复确认后的重试也放进独立任务并用 `asyncio.shield` 等待;被新话/打字打断时复用同一个 `_drain_in_flight_desktop_goal(retry_work, activity)`:重试还没动手就立即取消,有动作在途则在既有 `_TAKEOVER_DRAIN_TIMEOUT_S`(12 秒)内等当前一步自然收尾,`stop_requested` 阻止后续旧步骤派发,收尾后不补 `session_stop`,新口令接管同一会话;超时或排空期间再次打断仍返回 `stop_needed=True` 回退急停 + 本机确认。`run_desktop_goal()` 捕获 `DesktopGoalInterrupted` 后原样上抛,不再被外层 `cancelled_in_flight` 覆盖真实接管结论。
 - **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **73 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过;新增两项用例:①恢复确认后重试的两步计划在首步动作在途被改口,首步自然收尾、第二步不再派发、不补急停、只做了一次 `session_resume`;②重试动作卡死超过排空上限仍补发 `stop_desktop_session_after_interrupt` 且缓存清空。
 - **边界(如实说明)**:仍只在当前动作 12 秒内自然收尾时实现无感接管;动作超过 12 秒未收尾或排空期间再次被打断时仍需急停与本机确认恢复;不新增工具名、桌面动作、Tauri 命令/权限或第二套动作通道;本批为服务端语音链路改动,无界面变更。
 
-### 8.95 官方 Skydive 对齐第四十四批:持续看屏摘要绑定最新帧与失败清旧(平台独占:ai-service)
+### 8.95 桌面操控能力迭代第四十四批:持续看屏摘要绑定最新帧与失败清旧(平台独占:ai-service)
 
 - **真实缺陷**:`LiveScreenFrameContext._analyze()` 看图返回后直接写摘要,如果同一块屏在等视觉模型期间又来了更新一帧,旧帧结果仍会覆盖摘要;如果最新一帧视觉分析失败或返回空摘要,上一帧的旧摘要还会留在 `_summaries` 里,下一轮语音可能把旧画面当当前画面播报。
 - **实现**:为每块屏维护 `_generations` 帧序号,`submit()` 接收新帧时递增;`_analyze()` 在调用视觉前记录当前序号,返回后先核对显示器上限与序号,序号已变化就丢弃旧帧结果(更新帧仍在 `_pending` 里,会继续分析最新帧);最新帧分析失败、异常或返回空摘要时清掉该屏旧摘要;显示器总数缩小时同步清掉超出数量的帧序号,`close()` 清空全部帧序号。仍复用既有 `LiveScreenFrameContext` / `_tool_vision_analyze` / `take_images_with_report` 链路,不新增第二套截屏或看图实现。
 - **测试**:隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` **75 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过;新增两项用例:①第一帧在途看图时同屏提交新帧,旧结果丢弃、最终摘要为最新帧且只统计一次成功分析;②最新帧视觉失败后旧摘要被清空,不再回传旧画面。
 - **边界(如实说明)**:本批只保证服务端摘要与最新收到帧一致,仍是 2.5 秒变化帧采样,不是逐帧视频流;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更。
 
-### 8.96 官方 Skydive 对齐第四十五批:语音流异常断开自动收尾会话并允许重新开启(平台独占:Windows 桌面端语音前端 + 共享 api-client)
+### 8.96 桌面操控能力迭代第四十五批:语音流异常断开自动收尾会话并允许重新开启(平台独占:Windows 桌面端语音前端 + 共享 api-client)
 
 - **真实缺陷**:`VoiceStreamClient` 底层 WebSocket 异常断开(网络掉线/对端直接关连接)时只把状态改成 `closed`,没有向订阅方补发 `closed` 事件;`useRealtimeVoice` 只在收到服务端 `closed` 文本帧时把状态改回 `idle`,异常断开后仍停在 `listening`/`speaking`、`screenWatch` 保持开启、`clientRef` 未清空,用户再次点开始会被 `if (clientRef.current) return` 挡住,无法重新开启语音会话;服务端主动下发 `closed` 时也未释放麦克风采集、播放队列、音量定时器与 HUD 监听。
 - **实现**:共享 `VoiceStreamClient` 在连上后的 `socket.onclose` 中补发一次 `{type:'closed',sessionId}`(服务端已下发 `closed` 或本地主动 `close()` 时不重复补发);`useRealtimeVoice` 抽出唯一的 `cleanupVoiceSession()` 收尾函数,本地 `stop()`、服务端 `closed` 与异常断开补发事件全部复用同一份清理(停止采集轨/播放队列/音量定时器、解绑 HUD 监听、清空看屏状态、关闭客户端并释放 `clientRef`),事件监听增加旧连接守卫,避免旧连接迟到事件误清新会话。
 - **测试**:共享 api-client `vitest run` **7 passed**(新增 2 项:对端异常断开补发一次 `closed` 且服务端已发不重复、本地主动 close 不补发);隔离 Web 切片两文件 **24 passed**(新增“语音流异常断开自动收尾并可重新开启会话”用例,覆盖 `screen_watch` 开启中掉线→回到 idle→调用关闭 HUD→再次 start 成功建立新连接)。
 - **边界(如实说明)**:本批不新增语音识别/桌面动作能力,不改协议字段与界面文案;仍不做自动重连(重连即新会话,需用户重新开启),真实网络掉线/服务端强断未做真实浏览器 E2E,单测用 FakeSocket 模拟底层 `onclose`。
 
-### 8.97 官方 Skydive 对齐第四十六批:连续看屏空摘要真正清旧 + 静态屏视觉瞬时失败自动重试恢复(平台独占:ai-service)
+### 8.97 桌面操控能力迭代第四十六批:连续看屏空摘要真正清旧 + 静态屏视觉瞬时失败自动重试恢复(平台独占:ai-service)
 
 - **真实缺陷**:第四十四批文档写明“最新帧分析失败、异常或返回空摘要时清掉旧摘要”,但代码只在视觉返回非 `ok` 或异常时清理;视觉返回 `ok:true` 但 `analysis` 为空或只有空白时仍走成功分支不覆盖摘要,上一帧旧摘要会继续留在下一轮语音上下文。其次,连续看屏只依赖桌面端变化帧上送:如果最新一帧的视觉分析瞬时失败(网络抖动/视觉模型报错/空返回),旧摘要被清掉后静态屏幕不会再有变化帧,服务端就一直停留在“这块屏没有摘要”的状态,无法自动恢复,用户得移动窗口或重新开启看屏。
 - **实现**:`voice_desktop_actions.LiveScreenFrameContext` 新增每屏失败计数 `_failures`、待重试时刻 `_retry_at` 与唤醒事件 `_wake`;`LIVE_SCREEN_RETRY_DELAYS_S = (3.0, 10.0)` 限定首判失败后最多自动重试两次。`_analyze()` 把 `ok:true` 但裁剪后为空的结果与失败/异常统一按“没看清”处理:先清掉该屏旧摘要,再按退避间隔把这块屏排入重试;等待期间若同一块屏来了新帧,`submit()` 会重置该屏失败计数并立即唤醒分析任务先看新帧,若显示器总数缩小则同步裁掉超出屏的失败/重试记录。成功写入摘要后清空失败记录;重试预算耗尽后停止,不无限刷视觉模型;`close()` 清空全部重试状态。复用既有 `LiveScreenFrameContext` / `_tool_vision_analyze` / `asyncio` 链路,未新增帧类型、协议字段、视觉工具或第二套看屏通道。
 - **测试**:`tests/test_voice_desktop_actions.py` 新增三项:①最新帧 `ok:true` 但 `analysis` 为空白时清掉旧摘要且不记成功分析;②静态屏首判失败后无需新帧、自动重试两次成功恢复摘要;③连续失败在首判 + 两次重试后停止,提交新帧后重置预算并成功。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **78 passed, 1 warning**,两个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:本批只保证服务端拿到的最新画面在视觉瞬时失败/空返回后能清旧并有限重试恢复,仍是 2.5 秒变化帧采样,不是逐帧视频流;桌面端仍只在显式开启持续看屏且语音会话活跃时上送变化帧;重试等待为服务端内存任务,连接关闭即取消;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更、未新增工具或 Tauri 命令。
 
-### 8.98 官方 Skydive 对齐第四十七批:隐私屏蔽/前台读取失效时立刻清掉连续看屏旧画面摘要(平台独占:ai-service)
+### 8.98 桌面操控能力迭代第四十七批:隐私屏蔽/前台读取失效时立刻清掉连续看屏旧画面摘要(平台独占:ai-service)
 
 - **真实缺陷**:连续看屏期间,如果前台切到桌面端隐私屏蔽应用(密码管理器/隐私标题/密码输入框等)或前台窗口读取失败,`ScreenWatcher` 会清空它自己的前台窗口缓存并把 `screen_watch` 空焦点同步给 HUD;但 `LiveScreenFrameContext` 里之前截到的画面、最新图和视觉摘要仍保留,下一轮语音或“刚才屏幕上是什么”回看仍会把隐私窗口之前的旧屏幕内容当作当前画面播报;如果此时服务端正在看图,晚到的旧帧结果还会在屏蔽期间写回旧摘要。
 - **实现**:`LiveScreenFrameContext` 新增 `clear()`:递增每屏帧序号让在途视觉结果失效,清空 `_latest_images/_summaries/_failures/_retry_at/_pending`,重置轮转起点并唤醒等待中的分析任务;`voice_stream._sync_screen_watch_state()` 在持续看屏仍开启(`enabled=True`)但当前前台窗口为空时调用 `live_screen.clear()`。判断直接复用既有 `ScreenWatcher` 的 `screen_watch` 状态回调(隐私屏蔽会令 `active_window` 返回 `PRIVACY_SHIELDED`,读取失败/隐私栏都会走同一空焦点分支),未新增桌面端协议字段、Tauri 命令、截屏通道或第二套隐私判断。
 - **测试**:`tests/test_voice_desktop_actions.py` 新增两项:①`LiveScreenFrameContext.clear()` 清空旧摘要并让看图期间在途的旧帧结果无法写回,之后新帧正常生成摘要;②真实语音 WS 用例中先上送屏幕帧生成摘要并确认进入下一轮上下文,再把 `read_screen_context` 切为空模拟进入隐私屏蔽/前台读不到,等 `ScreenWatcher` 报空焦点后下一轮上下文不再含“连续看屏最新画面”或旧摘要。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **80 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:在服务端能感知“当前前台窗口读不到/被隐私屏蔽”的边界清旧摘要;不改变桌面端 `screenshot_screen` 自身的隐私屏蔽规则,也不做真实密码管理器窗口的桌面端 E2E(单测用 `read_screen_context` 返回空模拟隐私屏蔽后的空焦点);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、未新增工具或 Tauri 命令。
 
-### 8.99 官方 Skydive 对齐第四十八批:首次语音建连失败也走统一收尾并允许立即重试(平台独占:Windows 桌面端语音前端)
+### 8.99 桌面操控能力迭代第四十八批:首次语音建连失败也走统一收尾并允许立即重试(平台独占:Windows 桌面端语音前端)
 
 - **真实缺陷**:`useRealtimeVoice.start()` 在首次 `client.connect()` 失败时只把状态改为 `error`、把 `clientRef` 置空,没有走第四十五批抽出的统一 `cleanupVoiceSession()`:建连前注册的 HUD 快捷口令、静音切换与 HUD 文字框监听没有解绑,半开/仍处于 connecting 的 `VoiceStreamClient` 没被 `close()`,看屏与音频态也未清空。后果是用户首次连接失败后再次点开始,旧 HUD 监听闭包残留并可能不断累积,旧底层 socket 只能等自身超时才释放。
 - **实现**:`start()` 的 `connect/start` 异常分支先调用唯一 `cleanupVoiceSession()`(解绑三路 HUD 监听、关闭半开客户端并释放引用、停止采集/播放/音量定时器、清空看屏状态与桌面 HUD),再设置用户可读错误文案并把状态置为 `error`,同时把 `cleanupVoiceSession` 补进 `start` 的依赖数组。未新增第二套清理函数、协议字段、Tauri 命令或界面文案。
 - **测试**:`apps/web/src/hooks/__tests__/use-realtime-voice.test.ts` 的 `FakeSocket` 新增一次性首连失败开关,新增用例模拟首次 `onerror`(未 `onopen`)→ 断言状态为 `error`、错误文案为“语音连接失败”、两路 HUD 监听已解绑、关闭 HUD 已调用、失败 socket 已关闭;随后再次 `start()` 能新建连接并正常进入 `listening`、重新注册 HUD 监听。隔离 Web 切片两文件 `vitest run` → **25 passed**(`use-realtime-voice.test.ts` 19 项、`desktop-hud-voice.test.ts` 6 项)。
 - **边界(如实说明)**:本批只补齐首次建连失败的统一收尾,不新增自动重连(重连仍是用户重新开启的新会话);首次连接失败未做真实浏览器断网 E2E,由 `FakeSocket` 模拟底层 `onerror`;无界面变更、无新截图。
 
-### 9.00 官方 Skydive 对齐第四十九批:隐私屏蔽期间晚到旧帧不得重新写回画面摘要(平台独占:ai-service)
+### 9.00 桌面操控能力迭代第四十九批:隐私屏蔽期间晚到旧帧不得重新写回画面摘要(平台独占:ai-service)
 
 - **真实缺陷**:第四十七批只在 `ScreenWatcher` 上报空焦点的那一刻调用一次 `LiveScreenFrameContext.clear()`;清空之后、前台仍处于隐私屏蔽/读不到窗口期间,如果还有一帧在切换前截到但晚到的 `screen_frame` 到达(网络排队或取帧与轮询错拍),`submit()` 仍会接收并送视觉模型分析,把隐私窗口之前的旧画面摘要重新写回来,下一轮语音又会把旧屏幕内容当当前画面。
 - **实现**:`LiveScreenFrameContext` 新增前台可读性门控 `_foreground_blocked` 与 `set_foreground_available(available)`:不可读时置位并清空现有画面/摘要/重试状态,可读时解除门控;`submit()` 在图片格式校验通过后若处于门控期则静默返回成功但不计数、不生成新帧序号、不送视觉分析,避免对客户端报错刷屏;`voice_stream._sync_screen_watch_state()` 统一调用 `set_foreground_available(bool(focus_window) if enabled else True)`,持续看屏停止时解除门控;`close()` 同步复位。复用既有 `ScreenWatcher` 空焦点回调与 `LiveScreenFrameContext` 链路,未新增帧类型、协议字段、Tauri 命令或第二套隐私判断。
 - **测试**:新增 `test_live_screen_frame_context_foreground_unavailable_blocks_late_frames`:先正常生成摘要→置为不可读后旧摘要立刻清空且晚到帧被静默拒绝(统计不增、视觉模型未收到该帧)→恢复可读后新帧重新生成摘要。扩展现有 WS 用例 `test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy`:隐私屏蔽期间发送晚到帧 `BBBB` 后下一轮语音上下文仍无“连续看屏最新画面”或旧摘要且视觉调用序列不含 `BBBB`;前台恢复可读后再送 `CCCC` 才进入下一轮上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **81 passed, 1 warning**,3 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:仍只在服务端能感知前台窗口为空(隐私屏蔽/读取失败)时触发门控;不改变桌面端 `screenshot_screen` 自身隐私规则,未做真实密码管理器窗口桌面端 E2E(单测用 `read_screen_context` 返回空模拟);仍是 2.5 秒变化帧采样而非逐帧视频流;无界面变更、无新截图。
 
-### 9.01 官方 Skydive 对齐第五十批:停止看屏再重新开始时清掉上一轮画面摘要(平台独占:ai-service)
+### 9.01 桌面操控能力迭代第五十批:停止看屏再重新开始时清掉上一轮画面摘要(平台独占:ai-service)
 
 - **真实缺陷**:同一语音会话里用户说“别看了”停掉持续看屏后,`ScreenWatcher.stop()` 只清了前台文字缓存,`LiveScreenFrameContext` 里上一轮的截图摘要仍保留;随后再说“开始看屏”时,在新一轮第一帧变化画面到达并被分析之前,下一轮语音的“连续看屏最新画面”会直接复用上一次看屏留下的旧摘要,既不是当前画面,也可能在停止看屏后继续残留旧屏幕内容。
 - **实现**:`voice_stream._sync_screen_watch_state()` 在持续看屏关闭(`enabled=False`)时调用既有的 `live_screen.clear()`(清空最新图、摘要、帧序号、失败/重试与待分析集合,并作废在途旧帧结果),再解除前台门控;开启时仍按 `set_foreground_available(bool(focus_window))` 做隐私与可读性门控。复用既有 `clear()` 与 `set_foreground_available()` 单一实现,未新增字段、协议、工具或第二套清理逻辑。
 - **测试**:新增 `test_ws_screen_frame_summary_cleared_when_watch_stops_and_restarts`:先开启看屏并上送 `AAAA` 生成“上一轮看屏的旧画面摘要”→ 说“别看了”停止 → 同一连接再说“开始看屏” → 在新帧到达前提问,上下文仍保留当前前台窗口文字但不含“连续看屏最新画面”和上一轮旧摘要 → 上送 `CCCC` 后才生成“重新开始看屏后的新画面”并进入上下文(视觉调用序列恰为 `AAAA`、`CCCC`)。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **82 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:只清理停止后残留的上一轮视觉画面摘要,不改变“必须显式说开始看屏才会看屏”的产品约束,也不做自动后台看屏;单测视觉模型为模拟返回,未做真实视觉模型实时 E2E;无界面变更、无新截图。
 
-### 9.02 官方 Skydive 对齐第五十一批:画面持续变化时旧帧完成可先补位,不再让摘要永远空白(平台独占:ai-service)
+### 9.02 桌面操控能力迭代第五十一批:画面持续变化时旧帧完成可先补位,不再让摘要永远空白(平台独占:ai-service)
 
 - **真实缺陷**:第四十四批为防旧帧覆盖新摘要,规定看图期间来了新帧就丢弃在途结果、下一轮再分析最新帧。但 `_analyze` 是单循环串行看图:桌面端每 2.5 秒上送变化帧,而一次视觉分析可能耗时数秒到三十多秒;只要屏幕在变化、每帧都在分析完成前被更新帧超越,旧结果就全部被丢弃,该屏摘要会一直为空,用户问“现在屏幕上是什么”反而只得到“没有最新画面”。
 - **实现**:`LiveScreenFrameContext` 新增 `_epoch`(每次 `clear()`/`close()` 递增)与每屏已发布摘要的帧序号 `_summary_generations`。在途视觉完成后:① 若 `_epoch` 已变(隐私屏蔽清空、停止看屏、连接关闭)仍直接作废,绝不写回旧画面;② 若同屏已来了更新帧,但本次完成结果对应的帧序号比当前已发布摘要更新且摘要非空,则先把它发布为该屏的临时最新摘要并计入成功分析,随后下一轮仍继续分析最新帧;若旧帧结果为空或失败则不动当前摘要;③ 最新帧成功照旧覆盖并更新摘要序号,最新帧空/失败才清掉旧摘要并按既有退避重试。这样摘要只会向更新帧前进、不会被旧帧倒写,也不会在持续变化时永远空白;显示器数量缩小同步裁剪摘要序号,`clear()`/`close()` 清空。复用既有 `LiveScreenFrameContext` / `_tool_vision_analyze` 链路,未新增帧类型、协议字段、并发视觉调用或第二套看屏通道。
 - **测试**:将原“旧帧结果丢弃”用例升级为 `test_live_screen_frame_context_publishes_completed_frame_while_newer_pending`:第一帧 `AAA0` 在途时同屏提交 `BBB0`,释放第一帧后第二帧视觉开始前断言摘要已先用“旧画面”补位且统计为 `(2,1)`;释放第二帧后最终摘要为“新画面”、统计 `(2,2)`,视觉调用序列恰为 `AAA0`、`BBB0`。原有隐私清空作废在途结果、空摘要/失败清旧、有限重试、显示器裁剪等用例全部通过。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **82 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:这是串行视觉分析下的“最新已完成帧”补位策略,不是并发多帧视频理解,也不是逐帧视频流;屏幕持续高速变化时摘要仍会滞后于最近一帧,但不再永久空白;真实视觉模型时延与实时画面变化的 E2E 未在本机复测(单测视觉为模拟等待/返回);无界面变更、无新截图。
 
-### 9.03 官方 Skydive 对齐第五十二批:语音握手超时兜底 + 异常断开明确告知用户(平台独占:Windows 桌面端语音前端 + 共享 api-client)
+### 9.03 桌面操控能力迭代第五十二批:语音握手超时兜底 + 异常断开明确告知用户(平台独占:Windows 桌面端语音前端 + 共享 api-client)
 
 - **真实缺陷一(握手无超时)**:`VoiceStreamClient.connect()` 只等浏览器/宿主 WebSocket 的 open/error/close;网络黑洞或代理卡住时可能长时间停在 `connecting`,用户既没报错也无法重试。**真实缺陷二(异常断开静默回待命)**:对端异常断开/网络掉线时第四十五批已能自动收尾并可重新开始,但界面只回到待命且不提示原因,用户容易误以为还在听。
 - **实现**:① 共享 `VoiceStreamClient` 增加 `connectTimeoutMs`(默认 10 秒,<=0 可关闭)与握手计时器:超时后以“语音连接超时”拒绝 Promise、状态置 `error`、标记本地关闭并关闭半开连接,同时 `readyState/onopen/onerror/onclose` 增加当前 socket 守卫与 `settled` 守卫,超时后迟到的 open/close 不会把状态改回去、不会补发 `closed`,旧连接迟到 close 也不会误清新连接。② 对端异常断开补发的 `closed` 事件新增 `reason: 'transport'`(服务端正常 `closed` 与本地 `stop()` 不带);`useRealtimeVoice` 收到后先走既有 `cleanupVoiceSession()`,再设置“语音连接已断开，请重新开始语音”并进入 `error` 态,用户重新开始后错误文案清空。复用既有统一清理、既有错误文案展示(弹窗详情区直接用 `errorText`)与既有事件监听,未新增协议帧类型、界面布局或第二套清理函数。
 - **测试**:共享 api-client 新增“连接握手超时会拒绝并关闭半开连接，不补发 closed”:20ms 超时 → 拒绝“语音连接超时”、状态 `error`、socket 已关闭,随后迟到的 `open/drop` 不改状态也不发事件;隔离 `vitest` → **8 passed**。Web 更新异常断开用例:掉线后状态为 `error`、文案为“语音连接已断开，请重新开始语音”、关闭 HUD 已调用,再次 `start()` 进入 `listening` 且旧断开文案已清;隔离 Web 切片两文件 → **25 passed**。原有首次建连失败自动清理用例继续通过。
 - **边界(如实说明)**:连接超时默认 10 秒且可由调用方配置,未做真实浏览器断网/代理黑洞 E2E(由 FakeSocket 与短超时单测覆盖);仍不自动重连(重连即用户重新开启的新会话);异常断开提示沿用现有 `errorText` 展示区,未改界面布局;无新截图。
 
-### 9.04 官方 Skydive 对齐第五十三批:语音重复启动去重 + 持续看屏异常拍清旧状态(平台独占:Windows 桌面端语音前端 + ai-service)
+### 9.04 桌面操控能力迭代第五十三批:语音重复启动去重 + 持续看屏异常拍清旧状态(平台独占:Windows 桌面端语音前端 + ai-service)
 
-- **真实缺陷一(快速连点重复建连)**:`useRealtimeVoice.start()` 只在开头检查 `clientRef.current`,但真正创建客户端要等 `await getDesktopSkydiveSettings()` 返回后才发生;等待期间再次触发 `start()` 会各建一条 `VoiceStreamClient`、各绑一组 HUD 快捷口令/文字框监听并各自申请麦克风,前一条连接失去引用无法被停止,形成后台泄漏。**真实缺陷二(看屏异常拍残留旧焦点)**:`ScreenWatcher._loop` 捕获单拍异常时只清空屏幕缓存,未清空 `_focus_window` 也未回调空焦点,桌面 HUD 会继续显示旧前台窗口,连续看屏上下文也可能保留上一拍摘要。
+- **真实缺陷一(快速连点重复建连)**:`useRealtimeVoice.start()` 只在开头检查 `clientRef.current`,但真正创建客户端要等 `await getDesktopXiaofangSettings()` 返回后才发生;等待期间再次触发 `start()` 会各建一条 `VoiceStreamClient`、各绑一组 HUD 快捷口令/文字框监听并各自申请麦克风,前一条连接失去引用无法被停止,形成后台泄漏。**真实缺陷二(看屏异常拍残留旧焦点)**:`ScreenWatcher._loop` 捕获单拍异常时只清空屏幕缓存,未清空 `_focus_window` 也未回调空焦点,桌面 HUD 会继续显示旧前台窗口,连续看屏上下文也可能保留上一拍摘要。
 - **实现**:① `useRealtimeVoice` 新增仅本地的 `startingRef` 进行中标记,`start()` 开头同时检查 `clientRef.current || startingRef.current`,整个启动流程(`await 设置`到建连/开流)包在 `try/finally` 中,无论成功、提前退出还是抛错都在 `finally` 复位;未改协议、未新增连接层或第二套清理逻辑。② `ScreenWatcher._loop` 的单拍异常分支在 `self._cache.clear()` 后,若此前有已公布焦点则清空 `_focus_window` 并复用既有 `_notify_state(True, "")` 通知 HUD 与连续看屏清空;下一拍成功后仍按原逻辑恢复真实焦点,未新增回调或状态字段。
 - **测试**:Web 新增“快速连点两次 start 只建立一条连接并注册一组 HUD 监听”:首次设置读取挂起时连续调用两次 `start()`,放行后断言 `FakeSocket` 仅 1 个实例、快捷口令与文字框监听各只注册一次、状态进入 `listening`;隔离 Web 切片两文件 → **26 passed**。AI 服务新增 `test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus`:首拍成功后让 `poll_once` 抛一次异常,断言状态回调出现 `(True, "")`、恢复后回到真实前台窗口、停止后以 `(False, "")` 收尾;隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **83 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:重复启动由单测模拟设置读取挂起覆盖,未做真实 Tauri 内连续点击 E2E;看屏异常拍由单测让轮询抛错覆盖,未做真实桌面桥故障注入 E2E;无界面布局变更、无新截图。
 
-### 9.05 官方 Skydive 对齐第五十四批:语音断线有界自动重连 + 保留看屏意图(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
+### 9.05 桌面操控能力迭代第五十四批:语音断线有界自动重连 + 保留看屏意图(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
 
-- **真实缺陷**:上一批遇到网络掉线/对端异常断开时只清理并报错,用户必须手动重新点开始;即使原本正在持续看屏,也要重新说“开始看屏”。这与 Skydive 的网络容错连续体验仍有真实差距。
+- **真实缺陷**:上一批遇到网络掉线/对端异常断开时只清理并报错,用户必须手动重新点开始;即使原本正在持续看屏,也要重新说“开始看屏”。这与 外部桌面助手 的网络容错连续体验仍有真实差距。
 - **实现**:① `useRealtimeVoice` 增加有界自动重连:异常断开后保留用户看屏意图与当前对话文本,按 `500/1500/3000ms` 退避最多重连三次,期间状态为 `connecting` 并提示“网络波动，正在重连语音（n/3）…”;成功即恢复聆听并清掉重连提示,三次均失败才走既有统一收尾并提示“语音连接已断开，请重新开始语音”。用户主动 `stop()` 或手动重新 `start()` 会取消待执行重连,不偷偷建连。② `VoiceStreamClient` 新增幂等 `startScreenWatch()` 发送 `watch_start`;服务端收到后复用 `run_desktop_watch("start")` 恢复持续看屏,失败回报 `screen_watch(enabled:false)`,不产生额外聊天回复;复用既有 `ScreenWatcher` 与状态同步,未新增界面布局或第二套清理逻辑。
 - **测试**:Web 隔离切片两文件 → **28 passed**(新增断线自动重连并恢复看屏/保留对话文本、三次重连失败后可手动重开、等待重连期间 stop 取消不再建连);共享 api-client 隔离 → **9 passed**(新增 `watch_start` 仅在 open 连接发送);AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **85 passed, 1 warning**(新增 `watch_start` 恢复看屏且不触发聊天、屏幕不可读时回报禁用),2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:重连由 FakeSocket 与短退避单测覆盖,未做真实浏览器断网/代理黑洞 E2E;重连会建立服务端新会话(对话上下文由新会话重建,不恢复未完成音频缓冲);无界面布局变更、无新截图。
 
-### 9.06 官方 Skydive 对齐第五十五批:多屏连续看屏并发看图(平台独占:ai-service)
+### 9.06 桌面操控能力迭代第五十五批:多屏连续看屏并发看图(平台独占:ai-service)
 
 - **真实缺陷**:`LiveScreenFrameContext._analyze()` 是单循环串行调用视觉模型,两块屏同时有变化时第 2 块屏必须等第 1 块屏看完(单次视觉可能数秒到三十多秒),副屏摘要与用户追问都被慢屏拖住。这仍不是逐帧视频流,但属于“并发多帧/多屏理解”的可落地一步。
 - **实现**:把单循环拆成“按屏调度 + 每屏至多一个在途看图任务”:同一块屏仍保持串行并合并最新帧(旧帧完成时按既有单调代次补位/丢弃规则处理,不会并发重复看同一块屏),不同显示器则各自并发调用视觉模型、互不阻塞;`clear()`/显示器裁减/`close()` 会取消对应在途任务并由既有 epoch 守卫彻底作废旧结果。复用现有重试退避、隐私门控、摘要发布逻辑,未新增协议字段或视觉通道。
 - **测试**:新增 `test_live_screen_frame_context_analyzes_displays_concurrently`:第 1 块屏视觉调用挂起不返回时,第 2 块屏新帧先完成并产出摘要“第2块屏：快屏”,放行第 1 块屏后合并为“第1块屏：慢屏；第2块屏：快屏”、统计 `(2,2)`;原有旧帧补位用例增加断言“同屏旧帧未返回前不启动第二个视觉调用”,证明同屏仍严格串行。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **86 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:多屏并发只在单测用事件屏障验证,本机仅 1 块活动显示器未做双屏实时 E2E;同一屏仍是每 2.5 秒变化帧采样 + 串行最新帧分析,不是逐帧视频流;屏幕高速变化时单屏摘要仍可能滞后;无界面变更、无新截图。
 
-### 9.07 官方 Skydive 对齐第五十六批:同屏有界并发多帧看图(平台独占:ai-service)
+### 9.07 桌面操控能力迭代第五十六批:同屏有界并发多帧看图(平台独占:ai-service)
 
 - **真实缺陷**:上一批只让不同显示器并行,同一块屏仍严格一帧看完再开下一帧;高速变化画面下若单次视觉耗时 10~30 秒,新帧只能干等,吞吐只有 1 帧/耗时。这离“并发多帧理解”仍差一步。
 - **实现**:`LiveScreenFrameContext` 在途表改为每屏任务集合,常数 `LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY = 2`:同一块屏最多两帧并发看图,第三帧排队等待空位,不无限刷视觉模型;旧帧完成时仅在更新帧仍在排队/在途且自身摘要更新时才临时补位,若更新帧已成功发布或失败清空则旧帧结果绝不倒写/复活过期画面(`_generations` 单调守卫 + `newer_active` 检查);`clear()`、显示器裁减、`close()` 取消该屏全部在途任务。复用现有 epoch 隐私门控、重试退避与多屏并发调度,未新增协议字段。
 - **测试**:更新旧帧补位用例为“同屏两帧并发看图,旧帧先完成先补位、新帧完成后覆盖为最终摘要”;新增 `test_live_screen_frame_context_bounds_concurrency_and_keeps_summary_monotonic`:同一屏连送 AAA0/BBB0/CCC0 时前两帧同时在看图、第三帧排队;BBB0 先完成发布“画面BBB0”,旧帧 AAA0 后完成不倒写;空位释放后 CCC0 完成发布“画面CCC0”,统计 `(3,2)`。隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **87 passed, 1 warning**,2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:同屏并发上限 2 是本机有界并发,不是官方那种逐帧视频流;帧仍由桌面壳每 2.5 秒变化门控上送,高速变化时最新摘要仍可能滞后;单测为事件屏障模拟视觉时延,未做真实视觉模型时延/高速画面 E2E;无界面变更、无新截图。
 
-### 9.08 官方 Skydive 对齐第五十七批:语音断线重连续接同一服务端对话线程
+### 9.08 桌面操控能力迭代第五十七批:语音断线重连续接同一服务端对话线程
 
 - **真实缺陷**:第五十四批自动重连后虽然恢复了看屏意图与界面文本,但新连接 `start` 帧没带上一轮的 `threadId`,服务端会新建线程,导致服务端多轮历史(`_VOICE_HISTORY`)与引擎线程上下文丢失;用户重连后问“刚才那个呢”会接不上。
 - **实现**:复用服务端既有 `start.threadId` 能力,不新增协议。`VoiceStreamClient` 记录 `started` 回执的 `threadId` 并提供 `getThreadId()`;`useRealtimeVoice` 在收到 `started` 时保存到 `voiceThreadIdRef`,仅断线自动重连时把该 `threadId` 随 `start` 帧带回,服务端沿用同一线程及最近 6 轮历史;全新开始、手动重开或三次重连耗尽后的最终收尾清空该标识,不串到下一场会话。
 - **测试**:api-client 新增 `started` 回执记录线程标识用例(10 passed);Web 重连用例断言第二连接 `start` 帧带 `threadId='th_voice_1'`,并断言三次重连失败后手动重开的新 `start` 帧不带旧线程标识(28 passed)。无服务端改动。
 - **边界(如实说明)**:只续接服务端对话线程与最近 6 轮文本历史,不恢复断线前未提交的 PCM 音频缓冲、正在生成/播放的当轮回复;仍缺真实浏览器断网/代理黑洞 E2E;无界面变更、无新截图。
 
-### 9.09 官方 Skydive 对齐第五十八批:断线重连期间保持采集并补发缓存语音帧
+### 9.09 桌面操控能力迭代第五十八批:断线重连期间保持采集并补发缓存语音帧
 
 - **真实缺陷**:第五十四批自动重连会在断开瞬间停掉麦克风采集并清空采集缓冲;重连等待期间用户继续说/刚说了一半,重连后不会进入服务端,停顿就会丢话。
 - **实现**:重连路径(仅异常断开且原采集仍存活时)保留同一条麦克风流与采集管线,不再重复申请麦克风;重连等待期间凑满 100ms 的语音帧进入有界补发队列 `VOICE_RECONNECT_AUDIO_MAX_FRAMES=100`(最多 10 秒,超出丢最旧,防内存无限增长);新连接建好且 `start` 帧发出后按序补发缓存帧,再恢复看屏控制帧;全新开始、用户停止/手动重开或三次重连耗尽后的最终收尾仍完整停采集并清空队列。
 - **测试**:新增用例模拟真实采集管线:开始后收到 `getUserMedia` 一次,断线后不重新申请麦克风,重连等待期间产生一帧 3200 字节 PCM,第二连接打开后该帧被补发;隔离 Web 切片两文件 **29 passed**。无服务端改动。
 - **边界(如实说明)**:只缓存断线期间最多 10 秒的未发送 PCM 帧;正在生成/播放的当轮回复仍不跨断线恢复;靠 FakeAudioContext 事件模拟麦克风,未做真实物理麦克风或真实浏览器断网 E2E;无界面变更、无新截图。
 
-### 9.10 官方 Skydive 对齐第五十九批:持续看屏自适应采样节拍
+### 9.10 桌面操控能力迭代第五十九批:持续看屏自适应采样节拍
 
 - **真实缺陷**:持续看屏此前固定每 2.5 秒一拍,即使某一拍刚上送了变化画面、画面正在快速变化,也要等满 2.5 秒才看下一次;静态屏也按同一节拍空轮询。
 - **实现**:把端侧看屏轮询从固定 `setInterval(2500)` 改为拍完自排下一拍:`VOICE_WATCH_ACTIVE_INTERVAL_MS=1200`(本拍至少上送一帧变化画面)、`VOICE_WATCH_IDLE_INTERVAL_MS=2500`(静态/无变化)。串行排程不重叠,停止看屏或会话结束时清掉待执行定时器;复用原有变化帧门控、多屏轮询与隐私门控,未新增协议字段或服务端改动。
 - **测试**:隔离 Web 切片两文件 **30 passed**(新增自适应节拍常量与顺序断言;原有看屏多屏轮询用例继续通过)。无界面变更、无新截图。
 - **边界(如实说明)**:仍是画面变化帧采样(活跃最快 1.2 秒一拍),不是逐帧视频流;本机仅 1 块活动显示器,未做双屏实时 E2E;未做真实视觉模型时延/高速画面 E2E。
 
-### 9.11 官方 Skydive 对齐第六十批:断线重连不掐断已收到的回复音频
+### 9.11 桌面操控能力迭代第六十批:断线重连不掐断已收到的回复音频
 
 - **真实缺陷**:第五十四至五十九批已补齐自动重连、对话线程与上行语音帧,但异常断开进入重连清理时会停掉播放器并清空播放队列,也不保留 `speakingRef`;已收到并正在播放的回复音频会被硬掐断,重连成功后 `ready`/自测回退又把状态压回 `listening`,播放状态与实际听感不一致。
 - **实现**:`cleanupVoiceSession(true)` 保留播放器、已排队音频源与 `speakingRef`/当前字幕,不再 `stopAllAudio()`;重连期间 `reconnectingRef` 标记覆盖整个重连等待,播放结束时状态回到 `connecting` 而不是提前 `listening`;`ready`、采集复用、开麦成功与无麦克风自测回退均按 `speakingRef` 决定落到 `speaking` 还是 `listening`,重连建好后不会打断正在播的上一轮音频;三次重连耗尽的最终收尾仍完整停播与清理,手动 stop/重新开始也一样。
 - **测试**:隔离 Web 切片两文件 **31 passed**(新增重连等待期间音频源不被 `stop`/不被换掉、重连成功后仍保持 `speaking`、播完才回 `listening`;既有 30 passed 全部通过)。
 - **边界(如实说明)**:只保留断线前已经下发到浏览器的回复音频段继续播完;服务端在断开时仍会取消当轮生成,尚未生成/未下发的后续回复段不会跨断线续接;由 FakeSocket/FakeAudioContext 单测验证,未做真实浏览器断网 E2E;无界面变更、无新截图。
 
-### 9.12 官方 Skydive 对齐第六十一批:断线时正在生成的当轮回复可续接
+### 9.12 桌面操控能力迭代第六十一批:断线时正在生成的当轮回复可续接
 
 - **真实缺陷**:第五十七批虽让重连带回同一 `threadId`,但服务端在连接 `finally` 中仍无条件 `_cancel_turn()`;断线瞬间正在转写/生成/合成的当轮回复被直接取消,重连后既收不到已生成一半的音频,也收不到完整 `final`,只剩已经下发到浏览器的那部分(第六十批)。
 - **实现**:新增每轮独立的 `_VoiceTurnSink` 并按 `threadId` 登记;`_run_turn` 内所有文本/音频事件改由该发送器下发,发送失败或已脱离连接时按序缓冲。异常断线(非客户端显式 `close`、非 `interrupt/commit/text` 主动打断)且该轮仍在生成时,连接收尾只摘掉旧连接、不取消生成任务;重连 `start` 带回同一 `threadId` 且用户一致时,先补发断线期间缓冲的 `stt/segment_start/音频/segment_end/final/turn_end`(若已生成完),或接上仍在进行的一轮继续实时下发后续事件,重连后可继续用 `interrupt/text/close` 取消或接管;显式关闭与用户主动打断仍立即取消。缓冲只在进程内存保留:默认 60 秒 TTL(`VOICE_PENDING_TURN_TTL_S`)、最多 240 条事件(`VOICE_PENDING_TURN_MAX_EVENTS`),超出裁剪最旧事件;同时修正 `_cancel_turn` 对已结束任务未取回异常的问题。
 - **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_stream_ws.py` → **19 passed, 1 warning**(新增 2 例:断线后生成继续、同线程重连补齐完整回复;重连赶上生成中、后续段直接续送到新连接;既有 17 例全部通过);自定义指令与桌面动作回归 2 文件 **92 passed, 1 warning**;`py_compile` 通过。
 - **边界(如实说明)**:只覆盖单进程内存暂存,多 worker 部署或服务端重启不共享/不保留;重连需在默认 60 秒 TTL 内并带回同一 `threadId`;超过 240 条事件会丢最旧缓冲;未做真实浏览器断网/代理黑洞 E2E(由 TestClient 断开连接复现);无界面变更、无新截图。
 
-### 9.13 官方 Skydive 对齐第六十二批:双活动显示器同会话持续看屏实拍验收
+### 9.13 桌面操控能力迭代第六十二批:双活动显示器同会话持续看屏实拍验收
 
 - **背景**:第五十六批已补齐同屏有界并发与多屏并行看图,但此后本机只有一块活动显示器,一直没能在单次语音会话里让两块真实显示器同时在线重跑持续看屏轮询。2026-12-25 22:13 现读本机恢复两块活动显示器(\\.\DISPLAY1 1280×720、\\.\DISPLAY2 1529×640 主屏),本批利用该真实环境完成验收,不改业务代码。
 - **验收方式**:使用唯一 identifier `com.ihui.desktop.e2e.b62` 的隔离调试变体(不触碰正式桌面端)、隔离真实语音服务(当前 HEAD 的 `voice_stream.py`/`voice_desktop_actions.py`)和真实视觉模型;通过真实语音 WS 发文字口令“开始看屏”开启 `ScreenWatcher`,由真实 Tauri 桌面桥对 `displayIndex=0` 与 `displayIndex=1` 各自实时截屏(`maxWidth=1280`,回执 `liveDisplayCount=2`,两块屏均为 `live-tauri-screenshot`),再按前端多屏轮询顺序在同一拍上送两帧 `screen_frame`,等真实视觉摘要进入下一轮后问“刚才后台收到的第1帧和第2帧分别显示了什么?”(不含“看/屏幕”触发词,不重新截屏)。
 - **实测结果**:`ok:true`;display0 1280×720(543651 字节)、display1 1280×536(242087 字节),两块屏均为当下实时截屏;`screenshot_screen` 执行 2 次、成功回执在提问前后均为 2(`noRescreenshotDuringAsk:true`);模型回复用“第一帧…第二帧…”分别准确描述两块屏当时真实内容,无拒答、无错误事件。证据:`D:/DevCaches/Temp/ihui-b62-e2e/watch-multi-screen-result-b62.json` 与同目录 `screen-1-d0.png`、`screen-2-d1.png`(真实桌面截屏,含当时屏幕内容,仅在本地留证)。
 - **说明与边界**:重跑过程中出现一次桌面桥 8 秒截屏等待超时(E2E 驱动并发 active_window 导致),把 E2E 驱动等待上限提高到 20 秒后重跑通过;正式桌面端代码未改。本批仅补验证与文档,无界面变更、无新单测、无新截图交付;持续看屏仍是显式开启的变化帧采样加按屏有界并发摘要,不是逐帧持续视频流;无语音连接不后台看屏;端侧动作超过 12 秒未收尾或排空期间再次被打断仍需急停与本机确认恢复。
 
-### 9.14 官方 Skydive 对齐第六十三批:恢复被并发收口回退的语音能力并补连接心跳
+### 9.14 桌面操控能力迭代第六十三批:恢复被并发收口回退的语音能力并补连接心跳
 
 - **真实缺陷**:① 并发会话的批量收口/合并提交把 `packages/api-client/src/endpoints/voice-stream.ts` 回退到旧版,丢失握手 10 秒超时、连上后异常断开的 `closed(reason:'transport')`、`started` 线程标识记录与 `getThreadId()`、`startScreenWatch()` 及对应单测;`apps/ai-service/app/routers/voice_stream.py` 同时丢失 `watch_start` 重连恢复看屏、隐私/不可读门控 `set_foreground_available()` 和停止看屏清空摘要,而服务端测试仍按新版断言。② 语音 WebSocket 建好后没有任何心跳探测:网络被代理/运营商静默黑洞时底层 WebSocket 可能很久不回调 `onclose`,上层自动重连无法及时启动,用户会看到“没断但永远没反应”。
 - **实现**:① 先恢复被回退源码:共享 `VoiceStreamClient` 恢复握手超时、异常断开 `closed(reason:'transport')`、线程标识读取与 `watch_start` 恢复看屏,同时保留 `6a50c1d679` 补上的看屏恢复方法;服务端恢复 `watch_start` 幂等恢复看屏、隐私期间门控晚到帧、停止看屏清空旧摘要。② 新增应用层心跳:共享客户端在连接 `open` 后每 `VOICE_HEARTBEAT_INTERVAL_MS = 10_000ms` 发 `{"type":"ping"}`,发出后 `VOICE_HEARTBEAT_TIMEOUT_MS = 10_000ms` 内没有收到任何服务端下行帧(不限于 pong)就主动判死连接、关闭底层 socket 并补发一次 `closed(reason:'transport')`,复用既有 500/1500/3000ms 有界自动重连、对话线程续接、回复音频续播与看屏恢复链路;本地 `close()`、服务端已下发 `closed` 与握手阶段不会误连/重复补发;`heartbeatIntervalMs/heartbeatTimeoutMs <= 0` 可关闭(测试与特殊宿主)。服务端新增 `ping` 文本帧分发,任意阶段立即回 `{"type":"pong"}`,不开启回合也不改会话状态。
 - **测试**:共享 api-client 隔离 `vitest` → **12 passed**(恢复既有 10 项,新增 2 项覆盖周期 ping、pong/任意下行续命、静默超时判死补发 transport closed、迟到 onclose/本地 close 不重复补发、本地 close 停表);严格 `tsc --noEmit --strict` 通过。Web 隔离切片两文件 → **31 passed**(恢复后的真实客户端配合 hook 既有重连/线程/补发/续播/看屏用例全部通过)。AI 服务隔离 `pytest --noconftest ... tests/test_voice_stream_ws.py tests/test_voice_desktop_actions.py tests/test_voice_custom_instructions.py` → **112 passed, 1 warning**(其中 `test_voice_stream_ws.py` 20 passed,新增 1 例覆盖 start 前后 ping→pong 且不产生回合);`py_compile` 通过。
 - **边界(如实说明)**:心跳是应用层 `ping/pong` 文本帧,不是 WebSocket 协议层 ping 帧(浏览器 WebSocket API 不能发协议 ping);默认最坏 20 秒判死(10 秒周期 + 10 秒应答等待),比 TCP 自身超时快但并非毫秒级;仍不做真实浏览器断网/代理黑洞 E2E(本轮用 FakeSocket 假时钟 + TestClient 真实协议验证);服务端 pending turn 仍只存单进程内存,多 worker/重启不保留;无界面变更、无新截图。
 
-### 9.15 官方 Skydive 对齐第六十四批:真实 Edge 浏览器静默黑洞心跳实拍验收
+### 9.15 桌面操控能力迭代第六十四批:真实 Edge 浏览器静默黑洞心跳实拍验收
 
 - **背景**:第六十三批补了共享客户端 10 秒周期 ping + 10 秒无任意下行判死的应用层心跳,但当时只有 FakeSocket 假时钟 + TestClient 协议单测,仍缺真实浏览器遇到“连接看似还在、实际静默黑洞”的验证。
 - **验收方式**:把当前提交的 `packages/api-client/src/endpoints/voice-stream.ts` 用 TypeScript 编译成浏览器模块,加载到真实 Edge headless(Chromium 159);本机启动两个真实 WebSocket 服务:`/alive` 收到 ping 回 pong,`/blackhole` 正常发 ready 后对 ping 永不回包也不主动断开 TCP;页面使用生产默认心跳配置(10 秒周期 + 10 秒超时)分别连接,结果通过 HTTP POST 回传落盘。
 - **实测结果**:`ok:true`。`/alive` 连接跨过两个心跳周期后仍 `open`,服务端记录 `alivePings=2`、`alivePongs=2`; `/blackhole` 收到 ready 后浏览器底层始终没有 `onclose`,共享客户端在 **20013ms** 主动判死并补发一次 `closed(reason:'transport')`,`blackholePingsIgnored=1`,页面与服务端均无异常。证据:`D:/DevCaches/Temp/ihui-b63-browser/heartbeat-browser-result.json`(含 userAgent、事件序列、计时与服务端计数)。
 - **说明与边界**:本批仅补真实验收与文档,不改业务代码、无新单测、无界面变更、无新截图;验证的是共享客户端层 + 真实浏览器 + 真实 WebSocket 的静默黑洞心跳判死,不含麦克风采集、主输入框自动发送与音频播放整页,也不替代真实物理麦克风整链路验收;临时 Edge 进程与 profile 已清理,仅保留结果 JSON 与日志。
 
-### 9.16 官方 Skydive 对齐第六十五批:动作接管等待可配置与单进程部署契约封板
+### 9.16 桌面操控能力迭代第六十五批:动作接管等待可配置与单进程部署契约封板
 
 - **背景**:第四十批/第四十三批把“当前动作在 12 秒内自然收尾即可无感改口接管”固定成了常量;不同机器上的长动作可能需要更长等待,但此前只能改源码。同时架构文档把“断线暂存只在单进程内存有效”写成待补差距,而生产启动契约本就强制单进程。
 - **实现**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `_takeover_drain_timeout_s()` 读取可选环境变量 `VOICE_TAKEOVER_DRAIN_TIMEOUT_S`(默认仍为 12 秒,有效范围 1–60 秒,留空/非法/NaN/无穷回落默认值),`_drain_in_flight_desktop_goal()` 改为调用该函数;未改 `asyncio.shield` 收尾、取消或急停回退逻辑,不新增动作/工具/Tauri 命令。`apps/ai-service/.env.example` 补配置说明与默认样例。
@@ -1223,14 +1223,14 @@ cargo test --lib desktop_background_watch
 - **测试**:AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py tests/test_voice_custom_instructions.py` → **113 passed, 1 warning**(新增 1 例覆盖默认 12 秒、常量回落、环境变量生效、1–60 秒夹紧与非法值回落)。`py_compile` 通过。
 - **边界(如实说明)**:本批只把等待上限做成部署可调并封板单进程契约,默认仍保守取 12 秒;超过上限未收尾或排空期间再次被打断仍需急停与本机确认恢复;无界面变更、无新截图。
 
-### 9.17 官方 Skydive 对齐第六十六批:真实凭据管理器窗口下的隐私屏蔽 E2E
+### 9.17 桌面操控能力迭代第六十六批:真实凭据管理器窗口下的隐私屏蔽 E2E
 
 - **背景**:第六十五批之前真实密码管理器窗口的隐私屏蔽只有纯函数/单测与代码审查,没有在真实桌面端进程和真实凭据管理器窗口下验证。本批补真实验收,不改业务代码。
 - **验收方式**:复制今天 00:32 构建、包含 `PRIVACY_SHIELDED` 与中文隐私提示的真实桌面端可执行文件到临时目录,使用独立 `WEBVIEW2_USER_DATA_FOLDER` 与本地 `/api/agent-control` 协议转发桥启动(不启动任何浏览器内核);随后打开 Windows 原生凭据管理器(`control.exe keymgr.dll`),用 Win32 探测确认前台窗口标题为 `控制面板\用户账户\凭据管理器`(进程 `explorer`),再通过桌面端既有电脑控制通道依次下发 `active_window(includeControls:true)`、`screenshot_screen`、`mouse_move`。不读取、不保存凭据内容,也不截取凭据管理器画面。
 - **实测结果**:`ok:true`。① `active_window` 成功返回窗口信息,但 `controlsError = 隐私界面已拦截操作` 且没有返回控件列表;② `screenshot_screen` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私界面已拦截截屏`(4ms,未产出截图);③ `mouse_move` 返回 `success:false`、`errorCode=PRIVACY_SHIELDED`、`error=隐私保护，已拦下这次操作:隐私界面已拦截操作`(2ms)。证据:`D:/DevCaches/Temp/ihui-b65-privacy/privacy-e2e-result.json` 与同目录 `mock-api.log`。
 - **清理与边界**:测试后用窗口级 `WM_CLOSE` 关闭凭据管理器窗口(未杀 `explorer` 进程),确认无残留凭据窗口、WebView2 进程 0、临时 profile 与 79MB 可执行副本已删除。本次真实窗口命中内置标题关键词保护路径;第三方密码管理器进程名路径与密码输入框焦点路径仍由既有 Rust 纯判定/单测覆盖,未逐一安装真实第三方密码管理器验收;不截图属于隐私底线本身,证据为真实窗口探测与桌面协议回执,无界面变更、无新截图。
 
-### 9.18 官方 Skydive 对齐第六十七批:高速变化画面真实视觉时延 E2E
+### 9.18 桌面操控能力迭代第六十七批:高速变化画面真实视觉时延 E2E
 
 - **背景**:此前持续看屏只做过双屏静态/变化帧摘要验收,没有在真实快速变化画面上测过“桌面端连续截屏 + 服务端帧槽合并 + 真实视觉模型摘要”的时延。本批补基准实测,不改业务代码。
 - **验收方式**:启动真实 WinForms 快速变化窗口(8 个高对比整屏色块与大号标记 `B66-1`–`B66-8`,每 400ms 切换一次,置顶在真实桌面),再用真实桌面端隔离副本(独立 WebView2 profile + 本地 `/api/agent-control` 协议转发桥,不启动任何浏览器内核)连续 4 次下发 `screenshot_screen(displayIndex=0, maxWidth=1280, format=png)`;把截得的 4 张真实 PNG 依次送入当前提交的 `LiveScreenFrameContext` 帧槽,并直连真实视觉模型 `agnes-3.0-flash`(非桩、非合成图),记录真实调用耗时与摘要发布时刻。
@@ -1238,14 +1238,14 @@ cargo test --lib desktop_background_watch
 - **证据**:`D:/DevCaches/Temp/ihui-b66-fastvisual/capture-result.json`、`fast-visual-result.json`、`screen-1-d0.png`–`screen-4-d0.png`、`mock-api.log`。
 - **清理与边界**:临时桌面端可执行副本、WebView2 profile 目录与快速变化窗口均已清理/关闭,无残留进程;证据文件保留在本地。该基准验证的是“真实桌面端截屏 → 帧槽合并 → 真实视觉摘要”链路,不是完整语音 WebSocket 整轮对话,也不是逐帧持续视频流;高速变化时仍由变化帧采样驱动,单次截屏约 1.1 秒、热态视觉摘要约 2.4–5.4 秒,无界面变更、无新截图交付。
 
-### 9.19 官方 Skydive 对齐第六十八批:活跃看屏改为零等待连续续拍
+### 9.19 桌面操控能力迭代第六十八批:活跃看屏改为零等待连续续拍
 
 - **背景**:第五十九批把持续看屏轮询改为“本拍有变化帧上送则下一拍等 1.2 秒,静态等 2.5 秒”。真实桌面桥取一帧本身约需 1 秒,活跃变化画面在两拍之间还要额外空等 1.2 秒,最新画面进入服务端帧槽的节奏被固定等待拖慢。
 - **实现**:`apps/web/src/hooks/use-realtime-voice.ts` 把 `VOICE_WATCH_ACTIVE_INTERVAL_MS` 从 `1200` 改为 `0`:只要本拍确有变化帧成功上送,下一拍立即调度(由桌面桥取帧耗时决定实际节奏,单拍仍串行不重叠);静态或无变化仍保持 `2500ms` 低开销轮询,停止看屏、语音会话结束、重连等既有清理逻辑与多屏同拍轮询不变。
 - **测试**:Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` → **32 passed**(更新活跃节拍常量为 0 的断言,新增“画面有变化后 900ms 内立即续拍第二帧,不再等旧 1.2 秒”行为用例;原连续看屏多屏轮询、重连恢复等 25 例全部通过);桌面 HUD 语音 6 例全部通过。
 - **边界(如实说明)**:这是显式开启的语音会话内看屏的活跃态连续取帧,仍是桌面端变化帧采样截图,不是逐帧视频编码流;无语音连接时不后台常驻看屏;不新增隐私授权面或后台采集;无界面变更、无新截图。平台独占:Web hook(共享语音客户端未改)。
 
-### 9.20 官方 Skydive 对齐第六十九批:显式后台看屏(默认关闭、免开麦待命看屏与 HUD 常驻提示)
+### 9.20 桌面操控能力迭代第六十九批:显式后台看屏(默认关闭、免开麦待命看屏与 HUD 常驻提示)
 
 - **背景与边界**:第六十八批前看屏只在实时语音会话内显式开启,用户不开麦就不能让桌面端持续看屏。李总已批准先做第一阶段「显式后台看屏」:默认关闭、必须由用户显式打开、顶部 HUD 常驻可见、遇到隐私界面自动暂停、只走现有免费账号池、画面变化帧有界合并;仍不是逐帧视频编码流,也不跨 WS 重连保留服务端画面摘要。
 - **Web 共享控制器**:`apps/web/src/hooks/use-realtime-voice.ts` 拆出内部 `useRealtimeVoiceController` 并由根布局 `apps/web/app/layout.tsx` 的 `RealtimeVoiceProvider` 全站共享唯一控制器;新增 `backgroundWatchEnabled`、`backgroundWatchWatching`、`toggleBackgroundWatch`(默认关闭)。开启后复用同一条 `VoiceStreamClient`:待命只建 watch-only 连接并并发发 `watch_start`,不申请麦克风;之后开始语音复用同一连接补发 `start`;语音 `stop` 后待命态自动新建 watch-only 连接;每 4 秒重试 `watch_start` 覆盖连接失败或隐私暂停;`ready` 在后台待命态不切“我在听”,错误帧在后台待命态不进入 error 状态,连接 `closed(transport)` 由清理与重试 effect 重连。取帧循环仅在服务端 `screenWatch.enabled` 确认后启动:单拍串行、变化帧立即续拍(第六十八批零等待)、静态 2.5 秒,隐私态由服务端回执关闭取帧。
@@ -1254,7 +1254,7 @@ cargo test --lib desktop_background_watch
 - **验证**:① Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` → **2 files / 36 passed**(hook 30 例含后台看屏免开麦、复用连接、4 秒重试、隐私暂停等;HUD 语音载荷 6 例);② AI 隔离切片 `pytest tests/test_voice_desktop_actions.py -k watch_start -q` → **4 passed, 85 deselected**(新增 `test_ws_watch_start_without_voice_start_then_start_reuses_connection`,验证免 `start` 直接 `watch_start` 后 `start` 复用同一连接);③ 真实桌面端隔离构建 `cargo build --bin ihui-desktop --features tauri/custom-protocol` 成功(嵌入最新桌面壳),真实 exe 驱动真实 HUD 窗口三态 E2E `ok:true`:后台看屏中(`voiceState=idle, backgroundWatching=true, watching=true, focusWindow=记事本`,HUD 真实渲染文本“后台看屏中…未开麦”,Win32 `IsWindowVisible(visible)`)、隐私暂停待命(`backgroundWatching=true, watching=false`,HUD 渲染文本“后台看屏待命…”,Win32 visible)、关闭(`backgroundWatching=false, watching=false`,Win32 hidden)。证据目录 `D:/DevCaches/Temp/ihui-b69-hudbg/`:`hud-background-watch-result.json`、`hud-real-watching.png`、`hud-real-paused.png`、`screen-1-d0.png`~`screen-3-d0.png`;HUD 按隐私设计带 `WDA_EXCLUDEFROMCAPTURE`,OS 全屏截屏天然不含 HUD,真实 HUD 画面由 WebView2 CDP 对真实 HUD 窗口目标自身截图并读取渲染文本留证,窗口显隐由 Win32 可见性复核。
 - **未覆盖/边界(如实说明)**:真实 HUD E2E 经主窗 `desktop_hud_action('show')` 唤起真实 HUD 后由 HUD 窗口自身 Tauri 命令驱动三态,未覆盖 React 对话框开关按钮点击与真实 WS 整链路(分别由 Web 隔离 30 例与 AI 协议测试覆盖);仍是变化帧采样截图,不是视频编码流;服务端屏幕摘要随单条 WS 连接生命周期,断线重连后不保留、不跨连接共享;真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器仍待对应硬件/条件验收;新增 Rust 单测 `computer_activity_keeps_background_watch_hud_persistent` 本批未单独运行完整 `cargo test`(隔离构建编译通过)。平台独占:Windows Tauri 桌面端 HUD + Web 桌面语音对话框,桌面能力不涉及 RN/小程序界面改动。
 
-### 9.21 官方 Skydive 对齐第七十批:跨重连看屏文字摘要短时续接
+### 9.21 桌面操控能力迭代第七十批:跨重连看屏文字摘要短时续接
 
 - **背景与边界**:第六十九批的显式后台看屏在连接异常断开(断网、心跳判死或服务端连接异常关闭)后,服务端 `LiveScreenFrameContext` 的屏幕文字摘要随单条 WebSocket 连接销毁,自动重连的新连接只能从空白摘要重新等下一帧。第七十批补的是同一场看屏会话跨异常重连的短时文字摘要续接:只存文字摘要,不存图片、不落盘、不进日志,不改变后台看屏默认关闭与用户显式开启的约束,仍不是逐帧视频流,也不是用户级长期常驻视觉流。
 - **协议与共享客户端**:`packages/api-client/src/endpoints/voice-stream.ts` 的 `start` 入参新增可选 `continuityId`(看屏续接令牌,同一场看屏会话跨重连沿用,服务端据此短时续接文字摘要);`startScreenWatch(continuityId?)` 在令牌去空白后长度不超过 64 时发送 `{type:"watch_start",continuityId}` ,否则仍发旧的 `{type:"watch_start"}` 兼容旧服务端。`apps/web/src/hooks/use-realtime-voice.ts` 新增 `createWatchContinuityId()`(优先 `crypto.randomUUID()`,回落 `wc_<时间36进制>_<随机>`)、`watchContinuityIdRef` 与 `ensureWatchContinuityId`:全新语音会话清空旧令牌后生成新令牌;语音自动重连沿用同一令牌并随 `start` 与 `startScreenWatch` 重发;后台看屏首次建连与断线重连(复用或新建客户端)都 `startScreenWatch(ensureWatchContinuityId())`;未开启后台看屏的显式 `stop()`、三次重连耗尽、服务端非传输类 `closed`、组件卸载均清空令牌(第七十一批起后台看屏仍开启时停语音改走 9.22 的内部交接);关闭后台看屏且语音空闲时清空令牌并清理,语音仍活跃时不清空以免打断进行中的语音看屏续接。
@@ -1262,7 +1262,7 @@ cargo test --lib desktop_background_watch
 - **验证**:① 共享客户端隔离切片 `vitest run --reporter=dot` → **13 passed**(新增 `startScreenWatch` 携带令牌/超长令牌不发送,及 `start` 携带 `continuityId` 用例);② Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` → **2 files / 37 passed**(hook 31 例,含语音自动重连与后台看屏断线重连沿用同一令牌、关闭后台看屏后再开启换新令牌;HUD 语音载荷 6 例);③ AI 隔离切片 `pytest tests/test_voice_desktop_actions.py -q` → **92 passed**,其中新增暂存有界/TTL/只文字/取出即消费/用户隔离、`LiveScreenFrameContext` 隐私与显示上限恢复、真实 FastAPI WebSocket 两连接跨断线续接(无 close 断线后不同令牌不能恢复且不误删原令牌、同令牌新连接恢复“连续看屏最新画面”且不新增视觉调用、显式关闭后清空)3 组测试;④ 语音流回归 `pytest tests/test_voice_stream_ws.py -q` → **20 passed**;⑤ `py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批改动只在共享客户端、Web 语音 hook 与 AI 服务端,无 Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;跨连接续接由 FastAPI TestClient 真实 WebSocket 协议测试覆盖而非真实浏览器整页断网 E2E。暂存只存在单进程内存,服务重启即丢失(与第六十一批“生产语音服务单进程契约”一致);必须有客户端显式令牌才启用,不同令牌/无令牌不共享,过期 20 秒或满 64 条挤出最旧即丢弃;不保存图片;仍非逐帧视频流、非用户级长期常驻视觉流。真实物理麦克风采集整链路、完整语音页面断网 E2E、真实物理拔插显示器仍待对应硬件/条件验收。平台独占:Web 桌面语音 hook + AI 服务端协议,不涉及 RN/小程序界面改动。
 
-### 9.22 官方 Skydive 对齐第七十一批:语音停止切回后台看屏时保留续接摘要
+### 9.22 桌面操控能力迭代第七十一批:语音停止切回后台看屏时保留续接摘要
 
 - **背景与边界**:显式后台看屏开启时,用户点停止语音只是从“语音+看屏”切回“免开麦待命看屏”;此前 `use-realtime-voice.ts` 的 `stop()` 会清空续接令牌且客户端 `close` 不带保留标记,服务端 `close` 立即丢弃暂存摘要,导致紧接着重建的 watch-only 连接从头等新帧。第七十一批补的是这次“停语音→后台看屏”内部交接:只延续同一显式续接令牌下的文字摘要,不改变显式停止后台看屏/隐私屏蔽/未开启后台看屏时停止即丢弃的语义,仍不是逐帧视频流或用户级长期常驻视觉流。
 - **协议与客户端交接**:`packages/api-client/src/endpoints/voice-stream.ts` 的 `close(options?)` 新增可选 `keepScreenContinuity`;仅当显式传 `true` 时发送 `{type:"close",keepScreenContinuity:true}`,默认仍发旧的 `{type:"close"}` 兼容旧服务端。`apps/web/src/hooks/use-realtime-voice.ts` 的 `cleanupVoiceSession(keepReconnectIntent=false, keepScreenContinuity=false)` 把该标记透传给 `client.close`;`stop()` 仅在显式后台看屏未开启时清空令牌,仍开启时保留同一令牌并以保留标记关闭当前连接,后台看屏重试 effect 随即新建 watch-only 连接并用同一 `continuityId` 发 `watch_start`;首次语音建连失败的统一收尾也按 `keepBackgroundWatch` 决定是否保留交接摘要。
@@ -1270,7 +1270,7 @@ cargo test --lib desktop_background_watch
 - **验证**:① 共享客户端隔离切片 `vitest run --reporter=dot` → **14 passed**(新增默认 `close` 无附加字段、传 `keepScreenContinuity:true` 发送保留标记);② Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` → **2 files / 37 passed**(hook 31 例含后台看屏开语音后 `stop()` 发送 `close{keepScreenContinuity:true}`、重建 watch-only 连接沿用同一 `continuityId`、普通停止不带保留标记;HUD 载荷 6 例);③ AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **113 passed, 1 warning**(桌面动作 93 + 语音流 WS 20;新增真实 FastAPI WebSocket 三连接用例:普通 `close` 不暂存、带 `keepScreenContinuity:true` 关闭暂存摘要、同令牌 watch-only 新连接恢复摘要且不新增视觉调用);④ `py_compile app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批改动只在共享客户端、Web 语音 hook、AI 服务端协议与测试/文档,无 Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;交接链路由 FastAPI TestClient 真实 WebSocket 三连接协议测试与 Web 隔离 hook 测试覆盖,不是真实浏览器整页断网或真实麦克风 E2E。后台看屏仍依赖 Web 页面存活与客户端显式令牌,服务端暂存单进程内存且 20 秒过期,仍不是逐帧视频流、不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待对应硬件/条件验收。平台独占:Web 桌面语音 hook + AI 服务端协议,不涉及 RN/小程序界面改动。
 
-### 9.23 官方 Skydive 对齐第七十二批:看屏续接令牌增加连接所有权，防止旧连接乱写/乱清
+### 9.23 桌面操控能力迭代第七十二批:看屏续接令牌增加连接所有权，防止旧连接乱写/乱清
 
 - **背景与边界**:第七十/七十一批的 `LiveScreenContinuityStore` 只按 `(user_id, continuityId)` 暂存文字摘要;当网络黑洞/心跳判死期间旧 WebSocket 尚未在服务端退出、客户端已用同一令牌建立新连接时,旧连接迟到的 `close`、停表回调或异常断开收尾仍可能把旧摘要写回暂存,或把新连接刚暂存的摘要清掉。第七十二批给令牌加上服务端连接所有权(所有者=本连接的 `session_id`),只解决同令牌跨连接写入隔离;不强行关闭旧连接、不阻止两端同时截屏,仍不是逐帧视频流或用户级长期常驻视觉流。
 - **存储与接口**:`voice_desktop_actions.py` 的 `LiveScreenContinuityStore` 新增 `_owners`(有界为 `max_entries * 4`,随 `clear()` 清空)与 `claim(user_id, continuity_id, owner_id)`;`remember`/`restore`/`forget` 增加可选 `owner_id`(缺省保持旧调用兼容),带所有者时只有当前所有者能暂存/消费恢复/停止清理,`remember` 一旦成功或空摘要即终结本连接持有,旧连接随后写入或清理均无效;新增 `claim_live_screen_continuity_owner` 辅助函数,原 `remember/restore/forget` 包装函数透传 `owner_id`。
@@ -1278,7 +1278,7 @@ cargo test --lib desktop_background_watch
 - **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **115 passed, 1 warning**(桌面动作 95 + 语音流 WS 20;新增存储层所有权单测:旧连接暂存/恢复/清理被拒、新连接暂存后可恢复;新增真实 FastAPI WebSocket 用例:新旧两条连接同时持同一令牌,旧连接迟到的带保留标记关闭不写入不污染,新连接异常断开后只暂存它自己的摘要,恢复连接拿到的上下文是“画面BBBB”而非旧连接“画面AAAA”且不新增视觉调用);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,因此没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接+恢复连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。所有权只在单进程内存、随连接 session 生命周期存在,不共享到其他实例;不主动断开旧连接或阻止旧连接继续上传画面,旧连接仍可能产生重复视觉调用;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
 
-### 9.24 官方 Skydive 对齐第七十三批:新连接接管看屏令牌后撤销旧连接看屏并拒收迟到画面
+### 9.24 桌面操控能力迭代第七十三批:新连接接管看屏令牌后撤销旧连接看屏并拒收迟到画面
 
 - **背景与边界**:第七十二批只隔离同令牌摘要的所有权,旧连接仍可继续上传画面并触发重复视觉调用。第七十三批在新连接 claim 同一看屏续接令牌时主动通知旧看屏连接停表、清空本地画面并明确下发撤销通知;旧连接迟到的 `screen_frame` 与同令牌重复 `watch_start` 均被拒绝,不再产生重复视觉调用。仍只针对同一显式令牌的同进程 WebSocket 连接,不跨实例、不代表逐帧视频流或用户级长期常驻视觉流。
 - **存储与接口**:`voice_desktop_actions.py` 的 `LiveScreenContinuityStore` 新增 `owner_of(user_id, continuity_id)` 与模块级 `live_screen_continuity_owner_id`,返回令牌当前所有者连接 ID(参数无效/未认领返回空串),供语音流在接管瞬间识别旧所有者。
@@ -1286,7 +1286,7 @@ cargo test --lib desktop_background_watch
 - **验证**:AI 合并运行 `pytest tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **116 passed, 1 warning**(桌面动作 96 + 语音流 WS 20;扩展存储所有权单测断言 `owner_of` 随 claim/remember 变化;新增真实 FastAPI WebSocket 用例:旧连接看屏并上传画面触发第 1 次视觉调用→新连接同令牌 `watch_start` 接管→旧连接收到 `reason=superseded` 撤销通知且旧看屏器停表→旧连接迟到 `screen_frame` 被拒且不触发视觉调用→旧连接重复 `watch_start` 被拒且不重新开表→新连接继续上传画面触发第 2 次视觉调用→旧连接关闭不影响新连接令牌所有权);`py_compile app/services/voice_desktop_actions.py app/routers/voice_stream.py` 退出码 0。
 - **未覆盖/边界(如实说明)**:本批只改 AI 服务端与测试/文档,无 Web/共享客户端/Rust/桌面壳/HUD/界面改动,没有新增真实桌面 E2E 截图;由存储单测与 FastAPI TestClient 真实双连接 WebSocket 协议用例覆盖,不是真实浏览器整页断网或真实麦克风 E2E。连接表与所有权均只在单进程内存,服务重启即失;不强制断开旧 WebSocket(旧连接语音连接仍正常关闭,但看屏被停表且画面被拒收);旧连接在撤销事件送达前的极短竞态窗口内仍可能已有一帧进入分析,撤销后不再接收;仍是变化帧采样截图,不是逐帧视频流,也不是用户级长期常驻视觉流;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端看屏协议。
 
-### 9.25 官方 Skydive 对齐第七十四批:显式看屏中的桌面目标每步观察增量调度
+### 9.25 桌面操控能力迭代第七十四批:显式看屏中的桌面目标每步观察增量调度
 
 - **背景与边界**:此前语音桌面口令由快判模型一次性流式规划最多 8 步,只吃本轮开始时的屏幕观察;动作执行后画面/控件变化不会反馈给规划器。第七十四批只在用户显式看屏(`ScreenWatcher.enabled`)时启用增量调度:每完成一步桌面动作后重读最新前台窗口/控件文字观察(并并入当前连续看屏文字摘要),让同一快判模型基于已执行步骤和最新观察只规划下一步。未看屏时保持原一次性流式快判,不增加额外模型调用。
 - **规划器**:`desktop_fast_plan.py` 在同一 `FAST_PLAN_SYSTEM_PROMPT` 上派生 `INCREMENTAL_PLAN_SYSTEM_PROMPT`(强调增量、不重复成功动作、完成时输出 `{"done":true}`),`build_fast_plan_messages(..., incremental=True, history=...)` 追加最新观察摘要与已执行步骤;`_parse_plan_line(..., allow_done=True)` 仅增量模式接受 `done`(不能同时带 `action`),旧流式模式仍拒绝;`stream_desktop_plan` 新增 `incremental/history/single_step` 并产出 `{"type":"done"}`;`next_desktop_step` 只取下一步或完成信号,复用同一模型通道、动作白名单与解析逻辑。
@@ -1294,14 +1294,14 @@ cargo test --lib desktop_background_watch
 - **验证**:AI 合并运行 `pytest tests/test_desktop_fast_plan.py tests/test_desktop_plan_steps.py tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py -q` → **130 passed, 1 warning**(桌面快判 7 + 桌面小计划 5 + 桌面动作 98 + 语音流 WS 20;新增用例覆盖增量 prompt/历史/`done` 解析、旧模式拒收 `done`、每步刷新观察与失败即停、语音看屏传参与观察回调,既有 116 个桌面/语音流用例全部回归);`py_compile` 退出码 0。
 - **未覆盖/边界(如实说明)**:仍是语音回合触发的桌面目标增量调度,不是后台常驻看屏主动找时机执行动作;每步后读取的是 UIA 前台窗口/控件文字观察与服务端已有连续看屏文字摘要,不是逐帧视频流;观察回调读不到画面时清空旧观察,不据旧画面继续规划;增量模式只对显式看屏中的桌面口令生效,无 UI/Rust/桌面壳改动、无新增真实桌面 E2E 截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:AI 服务端语音流/桌面规划。
 
-### 9.26 官方 Skydive 对齐第七十五批:显式后台看屏按账号记住并跨重载/重启恢复
+### 9.26 桌面操控能力迭代第七十五批:显式后台看屏按账号记住并跨重载/重启恢复
 
 - **背景与边界**:第六十九批的显式后台看屏默认关闭且只存在内存,WebView 重载/应用重启或重开窗口后会丢开关与续接令牌;第七十五批把这一个用户显式选择按当前登录账号记住到本机 `localStorage`(只存开关、续接令牌、所属账号标识,不存画面与文字摘要),页面重载或应用重启后重新建立 watch-only 连接并沿用原续接令牌;再次点开关关闭立刻清除本地记忆并断开看屏。默认仍为关闭,换账号或未登录不恢复上一位用户的偏好;隐私界面自动暂停与 HUD 常驻提示保持原实现。
 - **实现**:`use-realtime-voice.ts` 新增统一存储键 `ihui-realtime-voice-background-watch` 与读写/清理函数;初始化只在存储记录的 `ownerId` 与 `useAuthStore.getState().user.id` 一致且令牌有效时恢复 `backgroundWatchEnabled` 与 `watchContinuityIdRef`;`toggleBackgroundWatch` 开启时写入当前令牌、关闭时清除;`ensureWatchContinuityId` 在后台看屏开启时同步持久化新建令牌;卸载清理不再把内存 ref 写死为关闭/清空,避免 StrictMode/effect 重放把恢复态抹掉;`realtime-voice-dialog.tsx` 注释与 5 个语言文件的提示文案同步说明按账号记住、关闭即清除并断开。
 - **验证**:Web 语音 hook 隔离切片运行 `use-realtime-voice.test.ts` → **33 passed**(原 31 例全部回归 + 2 个新增:按当前账号记住/页面重载恢复同一令牌/关闭清除且不再自动开;换账号或损坏存储保持默认关闭);`git diff --check` 通过。
 - **未覆盖/边界(如实说明)**:仍是用户显式开启的 Web 页面内后台看屏 + 变化帧按需采样,不是逐帧视频流,也不是独立于 WebView 的原生后台守护;页面未加载/应用进程退出期间不会采集屏幕,重开后自动恢复;服务端暂存仍是单进程内存、20 秒 TTL/64 条上限,跨重启摘要不保留(同一旧令牌仅用于重连幂等,不会复活过期摘要);后台主动动作调度仍未实现;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Web 桌面语音 hook、界面文案与 AI 服务端协议(本批不改服务端)。
 
-### 9.27 官方 Skydive 对齐第七十六批:原生后台看屏引擎(采集/节拍/最新帧缓存下沉 Rust)
+### 9.27 桌面操控能力迭代第七十六批:原生后台看屏引擎(采集/节拍/最新帧缓存下沉 Rust)
 
 - **背景与边界**:第七十五批虽让显式后台看屏按账号记住并跨 WebView 重载/应用重启恢复,但 WebView 重载、主窗隐藏到托盘或页面定时器被节流时,后台采集节拍与逐屏取帧仍停在网页层。第七十六批在 Tauri Rust 主进程新增原生后台看屏引擎 `desktop_background_watch.rs`:显式开启后台看屏且语音空闲时由 Rust 线程独立采前 4 块屏,WebView 只提交开启/关闭意图并待命从原生最新帧队列取帧;关闭主窗只 `hide()` 到托盘时进程仍在,原生线程继续按节拍采集,WebView 重载后同一会话标识直接复接同一队列,不补放旧帧。
 - **实现**:`desktop_background_watch.rs` 单例线程,活跃(本拍有变化)1.2 秒/单屏静态 2.5 秒节拍,多屏静态按屏数折算整轮周期,避免静态屏 1.8 秒 WGC 等待空转占满 CPU/GPU;`EngineState` 用 `BTreeMap<usize, QueuedFrame>` 每屏只保留最新变化帧——`enqueue` 刷新同屏槽位、`take` 带显示器序号取该屏最新帧/不带序号取全局最新一帧,旧会话与 `stop` 清空队列;隐私屏蔽(`PRIVACY_SHIELDED`)立即清空队列并标记 `privacyPaused`。截屏统一走 `desktop_computer::capture_watch_frame_sync`(复用 `computer_control_enabled()` 总开关、`desktop_privacy::active_shield_reason()`、`capture_screenshot_value(..., changed_only=true, max_width=960)` 同一变化帧签名缓存);未走 `execute_action` 时间线,不把逐帧截屏写进动作记录。
@@ -1309,7 +1309,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Web 隔离切片两文件 `use-realtime-voice.test.ts` + `desktop-hud-voice.test.ts` → **41 passed**(语音 hook 34 例:原 33 例回归 + 新增“原生引擎开启启动/进语音停止/回待命重启/关闭停引擎”;HUD 桥 7 例:原 6 例回归 + 新增“原生引擎动作串/数字 displayCount 解析”);Rust 隔离编译切片 `cargo test --lib desktop_background_watch --no-run` **编译通过**;同源模块隔离逻辑切片 `cargo test --offline --lib` → **3 passed, 1 ignored**;直接启动真实 Tauri crate 测试可执行文件仍报本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点问题,与第七十二批记录一致),故真实 WGC 引擎验收用例未运行。
 - **未覆盖/边界(如实说明)**:这是把显式后台看屏的采集/节拍/最新帧缓存下沉到 Tauri Rust 主进程原生线程,不是逐帧 30fps 视频流,也不是独立于应用进程的系统守护服务(应用退出即停,下次启动由 Web 恢复偏好后重启引擎);后台主动动作调度仍未实现;服务端暂存仍单进程内存 20 秒 TTL;无新增界面控件与界面截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 语音 hook;不改 AI 服务端协议。
 
-### 9.28 官方 Skydive 对齐第七十七批:原生持续帧流引擎(持久 WGC 会话 + 逐帧签名采样 + 有界最新帧发布)
+### 9.28 桌面操控能力迭代第七十七批:原生持续帧流引擎(持久 WGC 会话 + 逐帧签名采样 + 有界最新帧发布)
 
 - **背景与边界**:第七十六批把后台看屏的节拍与最新帧缓存下沉到了 Rust,但每个采样节拍仍是“新建 WGC 会话→等一帧→关会话”,高刷新画面会反复建链/读回,且语音会话活跃时还要切回网页逐拍直读。第七十七批把显式后台看屏升级为应用进程内的原生持续帧流引擎:每块屏保持一条持久 WGC `ScreenCapture`(Windows 图形捕获会话),由原生线程连续排空帧池、逐帧做轻量签名变化检测,只把发生变化的最新画面按有界频率编码发布到每屏最新帧槽;语音待命与语音会话活跃共用同一条原生采集流,页面不再在两种状态间切换采集路径。仍不是 30fps 视频编码流,也不是应用进程退出后继续运行的系统服务。
 - **持久采集与读回复用**:`desktop_computer.rs` 抽出 `ReadbackScratch` 与 `read_texture_rgba`,复用同一 staging 纹理与 RGBA 缓冲(逐帧不再重建 D3D 读回资源),`capture_frame` 与新增 `WatchCaptureStream` 共用这套读回;抽出 `encode_rgba_png` 让新流与既有截屏共用同一 PNG 编码入口。`WatchCaptureStream::open(display_index)` 建链前统一检查 `computer_control_enabled()` 总开关与 `desktop_privacy::active_shield_reason()` 隐私屏蔽(复用既有错误码 `COMPUTER_CONTROL_REQUIRED` / `PRIVACY_SHIELDED`);`poll_latest()` 每拍最多排空 `WATCH_STREAM_MAX_DRAIN_FRAMES=8` 帧只处理最新帧,复用原有 256×160 灰度签名比较与 `frameKey`,首帧全黑/未就绪时不发布也不写基线,变化发布间隔 `WATCH_STREAM_PUBLISH_INTERVAL_MS=200`(单屏最高 5 帧/秒;节流期间保留旧签名基线,避免漏掉尚未发布的新画面),编码宽上限 `WATCH_STREAM_MAX_WIDTH=960`,输出沿用 `screenshot/changed/changedRatio/dirtyRegion/width/height/displayIndex/frameKey` 画面字段;旧的逐拍同步封装 `capture_watch_frame_sync` 已无调用方,同批删除避免死代码回潮。
@@ -1318,7 +1318,7 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Web 隔离切片 `use-realtime-voice.test.ts` + `desktop-hud-voice.test.ts` → **42 passed**(语音 hook 35 例:原 34 例回归 + 新增“原生持续帧流待命按 200ms 取最新变化帧而不是等 2.5 秒”,并把引擎生命周期用例改为开启启动、进语音不停止且仍从引擎取帧、关闭停引擎;HUD 桥 7 例全过);测试文件补上 `afterEach cleanup()` 卸载各用例渲染的 hook(该隔离切片未启用 vitest globals,RTL 自动清理不会注册,旧用例的 200ms 轮询定时器会跨用例残留并抢走下一用例的 mock 返回值)。Rust 隔离编译切片 `cargo test --lib desktop_background_watch` **编译通过**(新增持续流代码无专属警告),随后启动真实 Tauri crate 测试可执行文件仍报本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点问题,与第七十二批记录一致),故真实 WGC 持续流验收用例未运行;同源模块隔离逻辑切片补上 `WatchCaptureStream` 最小桩后 `cargo test` → **4 passed, 1 ignored**(新增“流状态采样帧率统计与裁掉已移除屏最新帧”)。真实物理拔插显示器/真实 WGC 持续帧流 E2E 仍待可运行桌面测试环境。
 - **未覆盖/边界(如实说明)**:当前是应用进程内持久 WGC 会话 + 最高 10 帧/秒签名采样、最高 5 帧/秒变化帧发布(960 宽 PNG),不是 30fps 视频编码流;应用进程退出即停;后台主动动作调度仍未实现;服务端暂存仍单进程内存 20 秒 TTL/64 条上限;无新增界面控件与界面截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 桌面语音 hook;不改 AI 服务端协议。
 
-### 9.29 官方 Skydive 对齐第七十八批:后台看屏原生引擎消费者租约与失活自愈
+### 9.29 桌面操控能力迭代第七十八批:后台看屏原生引擎消费者租约与失活自愈
 
 - **背景与边界**:第七十六/七十七批把后台看屏采集下沉到 Rust 原生线程后,引擎只要被页面启动就会一直采集,直到收到 `watch-engine:stop`。如果 WebView 在开启后台看屏时被卸载、切到登录页、退出登录或渲染进程崩溃,`stop` 可能永远发不出来,原生线程仍会持续截屏并持有 WGC 会话,形成无人消费的隐私泄漏面。本批为原生引擎补上消费者租约:网页每次取帧自动续约,超过租约没有任何取帧就自动停采并释放会话;页面恢复或重新连接后再按限流重拉同一看屏会话。仍是应用进程内防护,不是操作系统级守护服务。
 - **原生租约与自动停采**:`desktop_background_watch.rs` 新增 `STREAM_CONSUMER_LEASE_MS = 15_000` 与 `EngineState.last_consumer_ms`;`start` 记录起始租约,`take`/`take_at` 每次取帧(refresh)都会为消费者续约,状态诊断新增 `consumerLeaseMs/lastConsumerMs`。引擎主循环每轮先检查 `consumer_lease_expired_at(now_ms)`,一旦页面超过 15 秒没有取帧就调用 `stop_expired_consumer` 停表、清空最新帧队列、递增 generation 并写入“后台看屏页面已停止取帧，原生引擎已自动停采”;下一轮统一走 `!active` 分支释放全部持久 `WatchCaptureStream`(WGC 会话)与重试表。手动 `watch-engine:stop` 与隐私屏蔽/控制总开关路径保持原样;自动停采后 `watch-engine:next` 仍返回安全空帧并带 `engineActive:false`,供网页侧识别。
@@ -1326,14 +1326,14 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Web 隔离切片 `vitest run tests/use-realtime-voice.test.ts tests/desktop-hud-voice.test.ts` 连续两次 → **44 passed**(语音 hook 36 例:原 35 例回归 + 新增“原生引擎无人取帧自动停采后，网页按同一看屏会话限流重拉”，HUD 桥 8 例:原 7 例回归 + 新增空帧/变化帧保留 `engineActive:false`),两次结果一致。Rust 隔离编译切片 `cargo test --lib desktop_background_watch` → **编译通过,新增代码无专属警告**;真实 Tauri crate 测试可执行文件仍受本机已知 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND` 阻塞,故真实 WGC 用例仍未运行。同源模块隔离逻辑壳 `cargo test` → **5 passed, 1 ignored**(新增“租约在取帧时续约、无人取帧时过期停采并清空队列”用例通过;真实引擎用例仍 ignored)。
 - **未覆盖/边界(如实说明)**:租约只在应用进程内有效,应用退出/系统休眠期间由进程生命周期负责;租约按“最近一次实际取帧”计算,不绑定账号身份,换账号前旧页面若仍轮询会继续续约(第七十五批的偏好恢复已按账号隔离);仍是应用内变化帧采样流,不是 30fps 视频编码流;后台主动动作调度仍未实现,服务端暂存仍单进程内存 20 秒 TTL/64 条上限;本批无界面控件变更与新截图;真实物理麦克风、完整语音页面断网 E2E、真实物理拔插显示器仍待硬件条件验收。平台独占:Windows Tauri 桌面端 Rust + Web 桌面语音 hook;不改 AI 服务端协议。
 
-### 9.30 官方 Skydive 对齐第七十九批:Rust测试清单根治与真实WGC持续帧流/租约失活验收
+### 9.30 桌面操控能力迭代第七十九批:Rust测试清单根治与真实WGC持续帧流/租约失活验收
 
 - **背景与根因**:此前多批把 Rust 测试可执行文件启动即报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND` 记作“系统 DLL 环境问题”。本批比对导入表与系统导出表定位到真正根因:测试可执行文件导入 `comctl32.dll!TaskDialogIndirect`(tray-icon 的 `common-controls-v6` 特性),但 Rust 测试 harness 没有 Tauri 主程序内嵌的 Common-Controls v6 清单,Windows 只能加载 System32 的 comctl32 v5.82,该版本没有 `TaskDialogIndirect` 导出,加载器在进入 main 前即失败。
 - **修复**:`apps/desktop/src-tauri/build.rs` 在 `tauri_build::try_build(...)` 之后(仅 Windows)把纯净的 Common-Controls v6 清单写入 `OUT_DIR/ihui-common-controls-test.manifest`,并通过 `cargo:rustc-link-arg-tests=/MANIFESTINPUT:<path>` 只给测试目标嵌入;主程序清单仍由原 `app_manifest` 负责,不改业务逻辑、协议、界面与运行时行为,也不新增依赖。
 - **真实验收(2026-12-26 现读)**:`cargo test --lib desktop_background_watch -- --test-threads=1` 连续两次 → **5 passed, 2 ignored**(常规单测无需手工复制清单即可直接启动测试 exe);设置 `IHUI_DESKTOP_COMPUTER_CONTROL=1` 与 `IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E=1`,并在真实桌面会话中打开临时变色窗口后执行 `cargo test --lib desktop_background_watch::tests::real_engine -- --ignored --nocapture --test-threads=1` → **2 passed(17.92s)**:① `real_engine_captures_and_serves_latest_frame` 真实 WGC 持久会话取到变化帧并经最新帧槽返回;② 新增 `real_engine_auto_stops_after_consumer_lease_expires` 在最后一次取帧续约后停止消费,等待 15 秒租约到期,断言引擎自动停采(`active=false`、`activeCaptures=0`、`streamMode=false`、`lastError=后台看屏页面已停止取帧，原生引擎已自动停采`),自动停采后 `watch-engine:next` 返回 `engineActive=false` 且 `changed=false`。真实变化帧由临时本地变色窗口制造,测试结束即关闭并清理。证据日志:`D:/DevCaches/Temp/ihui-b30-rust/cargo79e1.log`、`cargo79e2.log`、`cargo79-real.log`。
 - **未覆盖/边界(如实说明)**:仍只是 Rust 引擎层真实桌面验收,不是真实桌面端完整窗口/HUD 截图验收;仍是应用进程内变化帧采样流,不是 30fps 视频编码流,应用退出即停;后台主动动作调度仍未实现;真实物理麦克风采集→STT→语音服务→主窗自动发送整链路、完整语音页面断网 E2E 与真实物理拔插显示器 E2E 仍待对应硬件/条件,不能拿本轮结果冒充。平台独占:Windows Tauri 桌面端 Rust 构建脚本与后台看屏模块;不改 Web/RN/小程序界面与服务端协议。
 
-### 9.31 官方 Skydive 对齐第八十批:后台主动动作调度(默认关闭、手动开启、白名单安全动作)
+### 9.31 桌面操控能力迭代第八十批:后台主动动作调度(默认关闭、手动开启、白名单安全动作)
 
 - **背景与边界**:前批已补齐显式后台看屏与原生持续帧流,但电脑只能“看”不能按用户设定条件主动行动。本批新增默认关闭的后台主动动作调度:必须由用户显式开启后台看屏、填写非空触发条件并再次手动打开授权开关才生效;单次只允许一个白名单安全动作,不改操作系统级服务、不默认常驻,关闭后台看屏或修改条件立即收回授权。授权边界为:仅当用户手动授权且条件非空时,才允许调度器按最新屏幕文字摘要判断 `wait/done/动作`,不开放启动应用、键盘输入、剪贴板写入、关闭窗口、显示桌面、拖拽等高风险动作。
 - **服务端规划与安全白名单**:`desktop_fast_plan.py` 新增 `BACKGROUND_GOAL_MAX_CHARS=200`、`BACKGROUND_SAFE_ACTIONS`、`BACKGROUND_SAFE_KEYS`、`BACKGROUND_PLAN_SYSTEM_PROMPT`、`validate_background_step`、`build_background_plan_messages`、`parse_background_plan_text` 与 `plan_background_step`:复用现有快档模型 `fast_plan_model()` 与 `llm_gateway`,只输出 `wait`/`done`/一个安全动作。白名单包含 `activate_window/active_window/screenshot_screen/click_index/click_label/hover_label/hover_index/mouse_click/mouse_move/mouse_scroll/keyboard_press/minimize_window/maximize_window/restore_window/topmost_window/move_window`;`keyboard_press` 仅允许 Enter/Return/Esc/Tab/Space/方向/PageUp/PageDown/Home/End;拒绝 `launch_app/keyboard_type/clipboard_set/close_window/show_desktop/mouse_drag/drag_label/steps/goal` 等动作与未列白名单按键。
@@ -1342,14 +1342,14 @@ cargo test --lib desktop_background_watch
 - **验证(2026-12-26 现读)**:Python 隔离切片基于当前 HEAD 运行 `pytest tests/test_desktop_fast_plan.py -q` → **8 passed**;`pytest tests/test_voice_desktop_actions.py -q` → **102 passed**;新增快判 wait/act/done/拒绝 `keyboard_type`、`keyboard_press key=a` 与 `mouse_drag`,以及调度器默认关闭/安全流程/白名单拒绝/连续判断失败暂停/WS `watch_start` 配置与关闭收回用例;`py_compile` 通过。api-client 隔离切片 `vitest run tests/voice-stream-text.test.ts` → **15 passed**(新增携带/空白关闭/截断 200 用例)。Web 隔离切片基于当前 HEAD 快照(接口包指向源码)`vitest run src/hooks/__tests__/use-realtime-voice.test.ts` → **38 passed**(新增默认关闭/手动开启/改条件自动取消/关闭看屏收回,以及重载恢复授权与条件并沿用同一 `continuityId` 两条用例)。
 - **未覆盖/边界(如实说明)**:仍是 AI 服务端单进程内、绑定单条 watch-only WebSocket 连接的调度器,不是系统级守护服务;默认关闭且必须手动授权,动作限定白名单且每条件最多 8 步、动作间隔至少 6 秒、单动作超时 20 秒;服务端连续看屏暂存仍是单进程内存 20 秒 TTL/64 条上限;本批只完成隔离单测与静态检查,尚未用真实桌面端窗口/HUD 截图验收新增面板,也尚未在真实生产部署上实测端到端语音触发;仍是应用进程内变化帧采样流而非 30fps 视频编码流;真实物理麦克风整链路、完整语音页面断网 E2E 与真实物理拔插显示器 E2E 仍待硬件/条件。平台独占:Windows Tauri 桌面端后台看屏 + Web 桌面实时语音对话框 + AI 服务端语音流协议;RN/小程序不承载此桌面控件,不改共享界面组件。
 
-### 9.32 官方 Skydive 对齐第八十三批：桌面端 Rust 全目标测试清单真正嵌入
+### 9.32 桌面操控能力迭代第八十三批：桌面端 Rust 全目标测试清单真正嵌入
 
 - **背景（纠正此前“已修复测试 0xc0000139”的假绿）**：第八十二批全目标链接暴露 `link.exe` 1220（`LNK1220: “MANIFESTINPUT”需要“/MANIFEST:EMBED”规范`），原因只是第八十批的 `build.rs` 给测试目标补了 `/MANIFESTINPUT`；补上 `/MANIFEST:EMBED` 后虽能链接，但用 `mt.exe -inputresource:<exe>;#1` 实测库单元测试 exe 内并没有清单资源（rustc 默认传 `/MANIFEST:NO`，旧目标目录只是残留了此前手工 `mt.exe` 生成的同名 `.exe.manifest` 旁路文件才碰巧能启动）。换到干净目标目录后库单元测试仍启动即 `0xc0000139`；同时核实 `cargo:rustc-link-arg-tests` 只作用于 `[[test]]` 集成测试目标，不覆盖库单元测试（lib target 的 `--test`），因此集成测试能启动但 lib 测试仍失败。
 - **修复**：`apps/desktop/src-tauri/Cargo.toml` 的 `[build-dependencies]` 增加 `embed-resource = "3.0"`（与既有 `tauri-build` 已锁定的 `3.0.11` 同一副本，不新增第三方依赖）；`build.rs` 仅在 Windows 下把干净的 Common-Controls v6 清单与 `1 24` 资源脚本写入 `OUT_DIR`，调用 `embed_resource::compile_for_everything(...).manifest_required()` 以 `cargo:rustc-link-arg` 把 `.res` 真正链接进全部目标（含库单元测试与集成测试），同时把 `tauri_build::WindowsAttributes` 改用 `new_without_app_manifest()`，避免主程序原有 manifest 与统一清单重复触发 `CVTRES CVT1100: 重复 MANIFEST 资源 1`；清单统一由该资源脚本提供，内容仍是原纯净 Common-Controls v6 清单，不改业务逻辑、协议、界面与运行时行为。
 - **验证（最终现读）**：`CARGO_TARGET_DIR` 指向隔离构建缓存执行 `cargo test --no-run` 后，全部 8 个测试可执行文件（lib、main、3 个 bin、`ipc_channel_real`、`native_module_real`、`tool_host`）链接通过；对 lib 单测与集成测试 exe 用 `mt.exe` 提取 `#1` 资源均含 `Microsoft.Windows.Common-Controls`，且无 `.exe.manifest` 旁路文件；全目标 `cargo test` 结果：lib **954 passed; 0 failed; 13 ignored**，`ipc_channel_real` **6 passed**，`native_module_real` **6 passed**，`tool_host` **7 passed**（此前一次并行运行中 `tool_host` 两条用例因沙箱可写根瞬态消失失败，已连续 5 次默认并行复跑全部 7 passed 且目录数只增不减，未改动工具宿主产品代码）。证据日志：`D:/DevCaches/Temp/ihui-b30-rust/embed-bg-err.log`（最终方案 `cargo test --no-run` 全部测试目标链接通过）、`final-test-out.log`（最终方案全目标 `cargo test -- --test-threads=1` 实读结果）、`rerun1.log`~`rerun5.log`（`tool_host` 连续 5 次默认并行复跑）。
-- **边界**：本批仅为桌面端 Rust 测试清单/构建工程修复，不新增 Skydive 功能，也不改变 §3.1 剩余硬件或架构级差距（30fps 视频编码流、跨重连用户级常驻后台看屏、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器 E2E 及第八十批真实桌面截图/生产端到端验收仍待对应条件）。
+- **边界**：本批仅为桌面端 Rust 测试清单/构建工程修复，不新增 外部桌面助手 功能，也不改变 §3.1 剩余硬件或架构级差距（30fps 视频编码流、跨重连用户级常驻后台看屏、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器 E2E 及第八十批真实桌面截图/生产端到端验收仍待对应条件）。
 
-### 9.33 官方 Skydive 对齐第八十四批：后台主动动作授权收回与执行冷却竞态修复
+### 9.33 桌面操控能力迭代第八十四批：后台主动动作授权收回与执行冷却竞态修复
 
 - **问题**：第八十批后台主动动作调度在等待模型规划（`await _plan_step`）期间未复核授权；若此时看屏所有权被新连接接管（superseded）、用户关闭看屏或看屏失效，旧连接迟到的规划结果仍可能继续执行桌面动作。另外动作冷却时间在规划前就写入 `_last_acted_at`，模型规划耗时超过 6 秒冷却时会抵扣两次动作间隔。
 - **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 的 `BackgroundActionScheduler.run_once` 在规划返回后先复核 `enabled` 与 `_is_active()`，授权被收回即返回 `paused` 且不执行动作；`_last_acted_at` 改为实际调用动作前按当前时钟记录，冷却从执行时刻起算。`apps/ai-service/app/routers/voice_stream.py` 的 `_handle_watch_revoked` 在停表前先 `await background_action.stop()`，取消旧连接守候任务并向旧客户端外显 `background_action` 关闭态，再清画面与发送 superseded。
@@ -1357,7 +1357,7 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **105 passed**（新增 3 条：规划期间看屏失效不执行动作、冷却从实际执行时刻起算、WS 新连接接管同一令牌时旧连接收到 `background_action` 关闭态并被收回授权），`tests/test_desktop_fast_plan.py` **8 passed**。
 - **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
 
-### 9.34 官方 Skydive 对齐第八十五批：停止看屏口令同步收回后台主动动作授权
+### 9.34 桌面操控能力迭代第八十五批：停止看屏口令同步收回后台主动动作授权
 
 - **问题**：语音口令“别看了”/“停止看屏”或任意停表路径只停掉 `ScreenWatcher`，未收回同一连接的 `BackgroundActionScheduler`；看屏停止后守候任务仍处于已开启状态，之后同一会话重新开始看屏时会在未经用户再次显式开启的情况下自动恢复后台主动动作，且客户端收不到 `background_action` 关闭态。
 - **修复**：`apps/ai-service/app/routers/voice_stream.py` 的 `_sync_screen_watch_state(False)` 在清画面与续接暂存前先 `await background_action.stop()`，统一覆盖语音口令停止与所有 `ScreenWatcher.stop()` 路径，取消在途守候任务并向客户端外显 `background_action` 关闭态；重新开始看屏只恢复看屏，不会恢复已收回的后台主动动作授权。
@@ -1365,28 +1365,28 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`tests/test_voice_desktop_actions.py` 全文件 **106 passed**（新增 1 条 WS 回归：带后台主动动作授权开启看屏后说“别看了”，服务端外显 `background_action` 关闭并停下看屏，同一会话再说“开始看屏”不会自动恢复后台主动动作），`py_compile` 通过。
 - **边界**：仍为 AI 服务端单进程内单连接调度器，不改变 30fps 视频流、真实物理麦克风整链路、完整语音页面断网 E2E、真实物理拔插显示器及生产端到端实测等 §3.1 剩余项。
 
-### 9.35 官方 Skydive 对齐第八十六批：Web 同步服务端收回后台主动动作授权
+### 9.35 桌面操控能力迭代第八十六批：Web 同步服务端收回后台主动动作授权
 
 - **问题**：服务端在语音口令停止看屏、连接被接管、隐私/本机接管安全暂停、连续判断失败或条件 8 步完成时下发 `background_action enabled:false`，但 Web `use-realtime-voice.ts` 只更新提示文案，没有关闭本地 `backgroundActionEnabled` 开关和 `localStorage` 里的 `actionEnabled` 授权；后台看屏偏好仍开启时，页面重载或看屏重连会继续带着旧授权 `backgroundActionEnabled:true` 自动重新武装，抵消服务端的安全收回。
 - **修复**：`apps/web/src/hooks/use-realtime-voice.ts` 的 `handleEvent` 在 `background_action` 事件 `enabled === false` 且本地仍处于授权态时，同步把 `backgroundActionEnabledRef` 与 `backgroundActionEnabled` 置为 `false`，并通过既有 `writeStoredBackgroundWatchPreference(ensureWatchContinuityId(), false, backgroundActionGoalRef.current)` 清除持久化授权（后台看屏偏好保留、条件文案保留在内存，但存储为 `actionEnabled:false`、`actionGoal:''`）；`handleEvent` 依赖补齐 `ensureWatchContinuityId`。不新增组件、协议字段或存储出口。
 - **验证**：隔离 Web 切片基于最新 HEAD，`vitest run src/hooks/__tests__/use-realtime-voice.test.ts` **39 passed**（新增 1 条回归：服务端下发 `background_action enabled:false state:"paused"` 后本地开关关闭、持久化记录变 `actionEnabled:false`，重新挂载只恢复后台看屏、`watch_start` 携带 `backgroundActionEnabled:false`）。
 - **边界**：仅同步 Web 桌面端本地状态；服务端仍为单进程单连接调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.36 官方 Skydive 对齐第八十七批：后台主动动作终态清空目标，同条件重新授权从新预算开始
+### 9.36 桌面操控能力迭代第八十七批：后台主动动作终态清空目标，同条件重新授权从新预算开始
 
 - **问题**：`BackgroundActionScheduler` 在条件完成（`done`）、8 步上限、安全白名单拦截、连续两次判断失败、本机接管/隐私暂停或守候循环异常时只把 `_enabled` 置 `false`，未清空 `_goal` 与历史/修订号/冷却时间。用户用**同一条件**重新授权时 `configure` 命中 `self._goal == clean`，跳过历史与 `_last_revision` 重置；新守候任务把同一画面当 `unchanged`，画面再变化又因旧 `len(_history) >= 8` 立刻 `done`，一步动作都做不了。同时 `stop()` 的 `was_active` 把尚未退出的守候任务也算作活跃，终态事件之后 `close()`/`stop()` 会重复外显一次 `background_action off`，覆盖前一条 `done`/`paused` 提示。
 - **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在全部终态分支（完成、8 步上限、连续判断失败、白名单拦截、本机接管/隐私/拒绝控制、守候循环异常）同步清空 `_goal`，使同条件重新 `configure` 走 `_goal != clean` 分支重置 `_history`/`_last_revision`/`_last_acted_at` 并重新 `armed`；`stop()` 的 `was_active` 改为只认 `_enabled` 或非空 `_goal`，终态后不再补发重复 `off`。不新增组件、协议字段或接口。
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **107 passed**（新增 1 条回归：连续执行 8 步触发 `done` 后，用同一条件重新开启应从空历史规划并成功执行第 9 次动作；白名单拦截后 `close()` 不再追加重复 `off` 事件）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.37 官方 Skydive 对齐第八十八批：后台主动动作规划失败自动重试同一画面
+### 9.37 桌面操控能力迭代第八十八批：后台主动动作规划失败自动重试同一画面
 
 - **问题**：`BackgroundActionScheduler.run_once` 在调用 `_plan_step` 之前就写入 `_last_revision = revision`。模型调用偶发超时/异常时，这次失败已经把当前画面当成“已消费”，下一拍同修订号直接返回 `unchanged`，既不会对静止画面重试，连续失败计数也永远到不了 2，导致后台主动动作静默失效直到画面变化。
 - **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 仅在 `_plan_step` 成功返回后才提交 `_last_revision = revision`；模型异常时保留旧修订号，下一拍对同一静止画面自动重试，连续两次失败按既有逻辑暂停并清空目标。成功返回 `wait`/`done`/动作决策仍消费修订号，不改变原有去重语义。
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **108 passed**（新增 1 条回归：同一修订号下首次模型异常后下一拍重试成功执行动作；持续异常在静止画面连续两拍后自动暂停并外显 `enabled:false`）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.38 官方 Skydive 对齐第八十九批：规划期间画面变化时作废旧计划
+### 9.38 桌面操控能力迭代第八十九批：规划期间画面变化时作废旧计划
 
 - **问题**：`BackgroundActionScheduler.run_once` 在异步 `_plan_step` 返回后直接消费规划时读到的修订号并执行决策；如果模型规划耗时期间屏幕已变化，按旧画面算出的点击坐标、等待判断或“已完成”结论会落到新画面上，甚至提前结束授权。
 - **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在规划成功返回后重新读取 `LiveScreenFrameContext.summary_snapshot()`；若修订号已不同于规划前修订号，返回 `state:"stale"`，不消费 `_last_revision`、不触发任何动作、也不下发 `done/paused` 终态事件，下一拍按最新画面重新规划。授权收回与看屏失效检查仍保持在其后，`wait/done` 与动作决策仅在画面未变时生效。
@@ -1394,7 +1394,7 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **109 passed**（新增 1 条回归：规划期间画面变化时动作决策与 `done` 决策均作废返回 `stale`，下一拍按最新画面重新规划并成功执行动作）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.39 官方 Skydive 对齐第九十批：过期成功决策也清零连续失败计数
+### 9.39 桌面操控能力迭代第九十批：过期成功决策也清零连续失败计数
 
 - **问题**：第八十九批在画面变化返回 `stale` 前没有清零 `_error_count`。若模型第一次超时、第二次成功但画面变化使决策作废、随后再超时，会被误算为“连续两次失败”而提前暂停，实际两次失败之间已有一次成功规划返回。
 - **修复**：`apps/ai-service/app/services/voice_desktop_actions.py` 在 `_plan_step` 成功返回后立即清零 `_error_count`，再做画面修订号一致性校验；`stale` 仍不消费修订号、不执行动作、不发终态事件。
@@ -1402,7 +1402,7 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **110 passed**（新增 1 条回归：失败 → 成功但画面变化作废 → 再失败时不暂停，下一拍仍可规划并成功执行动作）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.40 官方 Skydive 对齐第九十一批：条件改写或重新授权期间作废在途规划与执行结果
+### 9.40 桌面操控能力迭代第九十一批：条件改写或重新授权期间作废在途规划与执行结果
 
 - **问题**：`configure()` 收到不同条件时只清空历史与修订号，不会取消正在 `await _plan_step`/`_act` 的旧 `run_once`；旧条件返回后因 `self.enabled` 仍为真，会把旧条件算出的动作执行到新条件上，或在配置重置 `_last_revision=-1` 后又把它写回旧修订号，导致新条件跳过当前画面；旧动作完成后还会把结果记进新条件的历史并外显成新条件的 `acted/failed` 事件。
 - **修复**：`BackgroundActionScheduler` 新增配置代次 `_config_seq`，每次实际重配/重臂或 `stop()` 递增；`run_once` 开始时捕获代次，在模型异常分支、规划返回后消费修订号前、以及动作执行返回后都核对代次，变化即返回 `paused`，不执行旧动作、不写 `_last_revision`、不记历史、不外显旧条件的 `acted/failed`。同时把 `_last_revision = revision` 移到授权/看屏有效性检查之后，避免失效规划污染下一次规划。
@@ -1410,25 +1410,25 @@ cargo test --lib desktop_background_watch
 - **验证**：隔离切片基于最新 HEAD，`py_compile` 通过；`tests/test_voice_desktop_actions.py` 全文件 **112 passed**（新增 2 条回归：规划期间改写条件时旧动作不执行且新条件从当前画面重新规划；动作执行期间改写条件时旧结果不记入新条件历史、不外显 acted/failed，新条件可继续执行）。
 - **边界**：仍是单进程单连接内存调度器，不改变 §3.1 剩余架构或硬件项。
 
-### 9.41 官方 Skydive 对齐第九十二至九十四批：语音建连基址、能力申报单一化与看屏失败原因回传
+### 9.41 桌面操控能力迭代第九十二至九十四批：语音建连基址、能力申报单一化与看屏失败原因回传
 
 - **第九十二批**：实时语音客户端改用共享 resolveWsApiBaseUrl()，空基址回退 location.origin，修复空地址 new URL('') 抛错导致真实页面从未建立语音 WebSocket；use-realtime-voice.test.ts 41 passed。
 - **第九十三批**：Web 页面桥不再上报 computerActions，电脑控制能力唯一申报方为 Rust 原生桥 desktop_agent_bridge.rs（desktop-native- 前缀）；前端收到 screen_watch enabled:true 时清掉旧「请先登录」错误；use-realtime-voice.test.ts 41 passed。
 - **第九十四批**：watch_start 启动失败时服务端回传 reason:"unavailable" 与中文 message，VoiceStreamEvent 补字段，语音 hook 在面板显示失败原因（不再无限停在「后台看屏：连接中…」）；新增回归用例。
 - **未完成边界（诚实标注）**：隔离调试版桌面端加载真实页面后主线程会无响应（复测约 60–107 秒），生产已安装版心跳正常但默认 IHUI_DESKTOP_COMPUTER_CONTROL 未开启时 comp=0；生产端真实截图、真实 active_window 成功回执与跨进程常驻看屏仍待后续收口。
 
-### 9.42 官方 Skydive 对齐第九十五批：本机设置「电脑控制」总开关（默认关闭、仅本机窗口可切换）
+### 9.42 桌面操控能力迭代第九十五批：本机设置「电脑控制」总开关（默认关闭、仅本机窗口可切换）
 
 - **背景**：此前电脑控制只能靠环境变量 IHUI_DESKTOP_COMPUTER_CONTROL=1 解锁，安装版默认 comp=0 且用户没有界面入口。
-- **改动**：`desktop_skydive_settings.rs` 增加持久化 `computer_control: bool`（默认 false）、`computer_control_enabled()/set_computer_control()` 与命令 `desktop_skydive_settings_set_computer_control`；`lib.rs` 总开关改为环境变量或本机设置；`desktop-settings.html/js` 增加关闭/开启两档卡片；`build.rs`、`capabilities/desktop-settings.json`、`permissions/autogenerated/desktop_skydive_settings_set_computer_control.toml` 同步登记。
+- **改动**：`desktop_xiaofang_settings.rs` 增加持久化 `computer_control: bool`（默认 false）、`computer_control_enabled()/set_computer_control()` 与命令 `desktop_xiaofang_settings_set_computer_control`；`lib.rs` 总开关改为环境变量或本机设置；`desktop-settings.html/js` 增加关闭/开启两档卡片；`build.rs`、`capabilities/desktop-settings.json`、`permissions/autogenerated/desktop_xiaofang_settings_set_computer_control.toml` 同步登记。
 - **安全**：新命令不进入 `capabilities/default.json`，仅本机设置窗口（`local: true` + 窗口白名单）可调用，网页脚本无权开启；默认仍关闭。
-- **验证**：隔离 Rust 切片 `cargo test --lib desktop_skydive_settings` 与 `node --check desktop-settings.js`（见提交信息）。
+- **验证**：隔离 Rust 切片 `cargo test --lib desktop_xiaofang_settings` 与 `node --check desktop-settings.js`（见提交信息）。
 
 ## 9. 验证
 
 ```powershell
 # Rust 单测(需先加载 MSVC 环境)
-cargo test --lib desktop_skydive_settings
+cargo test --lib desktop_xiaofang_settings
 cargo test --lib desktop_computer
 cargo test --lib desktop_background_watch
 cargo test --lib desktop_hud_window

@@ -493,9 +493,9 @@ struct ComputerControlRestore {
 
 impl ComputerControlRestore {
     fn enable_for_selftest() -> Result<Self, String> {
-        let original = crate::desktop_skydive_settings::computer_control_enabled();
+        let original = crate::desktop_xiaofang_settings::computer_control_enabled();
         if !original {
-            crate::desktop_skydive_settings::set_computer_control(true)
+            crate::desktop_xiaofang_settings::set_computer_control(true)
                 .map_err(|e| format!("开启电脑控制测试开关失败: {e}"))?;
         }
         Ok(Self {
@@ -505,7 +505,7 @@ impl ComputerControlRestore {
 
     fn restore(&mut self) -> Result<(), String> {
         if let Some(original) = self.original.take() {
-            crate::desktop_skydive_settings::set_computer_control(original)
+            crate::desktop_xiaofang_settings::set_computer_control(original)
                 .map_err(|e| format!("还原电脑控制开关失败: {e}"))?;
         }
         Ok(())
@@ -3956,7 +3956,7 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
 
         let mut cc_restore = ComputerControlRestore::enable_for_selftest()?;
         let t = Instant::now();
-        let cc_on = crate::desktop_skydive_settings::computer_control_enabled();
+        let cc_on = crate::desktop_xiaofang_settings::computer_control_enabled();
         step(
             &mut steps,
             "p7: computer_control enable for clipboard",
@@ -4070,7 +4070,7 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         let cc_restore_res = cc_restore.restore();
         let cc_restore_ok = cc_restore_res.is_ok();
         let cc_restore_err = cc_restore_res.err();
-        let cc_after = crate::desktop_skydive_settings::computer_control_enabled();
+        let cc_after = crate::desktop_xiaofang_settings::computer_control_enabled();
         step(
             &mut steps,
             "p7: computer_control restore",

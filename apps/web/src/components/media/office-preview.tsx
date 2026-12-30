@@ -263,26 +263,20 @@ function DocxBody({
       // 该动态批注钉已有自己的 HoverPreviewCard(同 TOOLTIP_SURFACE/MOTION 源),告知全局自动提示层不要重复弹文字气泡
       marker.setAttribute('data-unified-tooltip', 'true')
       marker.textContent = '●'
-      marker.style.cssText = [
-        'position:absolute',
-        'right:2px',
-        `top:${2 + pinSlot * 18}px`,
-        'z-index:2',
-        'display:inline-flex',
-        'align-items:center',
-        'justify-content:center',
-        'width:16px',
-        'height:16px',
-        'border-radius:6px',
-        'background:#ede9fe',
-        'color:#6d28d9',
-        'font-size:9px',
-        'line-height:1',
-        'cursor:pointer',
-        // 豁免类别: xlsx 网格内嵌 pin 的聚焦环(动态 DOM,不在 Tailwind class 体系;
-        // 环形投影做选中反馈,非 elevation)
-        pin.id === focusedAnnotationId ? 'box-shadow:0 0 0 2px rgba(124,58,237,.45)' : '',
-      ].join(';')
+      // 视觉与共享 Button 的 xlsx 批注钉同源(Tailwind 语义类 + 共享聚焦环令牌),
+      // 这里仅保留第三方 docx-preview DOM 内定位所需的几何内联样式。
+      marker.className = [
+        'inline-flex h-4 w-4 items-center justify-center rounded-md bg-violet-100 text-violet-700',
+        'text-[length:calc(var(--text-badge)_-_1px)] leading-none',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+        pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      marker.style.position = 'absolute'
+      marker.style.right = '2px'
+      marker.style.top = `${2 + pinSlot * 18}px`
+      marker.style.zIndex = '2'
       marker.addEventListener('click', (event) => {
         event.stopPropagation()
         onAnnotationSelect?.(pin.id)

@@ -114,6 +114,7 @@ const PROVIDER_CONFIG_BASE_URL: Partial<Record<RelayProviderCode, string>> = {
   doubao: 'https://ark.cn-beijing.volces.com/api/v3',
   minimax: 'https://api.minimax.chat/v1',
   codearts: 'https://codearts.huawei.com',
+  qwenwork: 'https://gateway.qwenwork.cn',
 }
 
 /** 缺父表行时自动建的显示名(平台可读名,便于 admin 识别)。导出供 admin 手动登记端点复用。 */
@@ -129,6 +130,7 @@ const PROVIDER_CONFIG_NAME: Partial<Record<RelayProviderCode, string>> = {
   doubao: '字节豆包(免费体验)',
   minimax: 'MiniMax(免费额度)',
   codearts: 'CodeArts 账号池(反代)',
+  qwenwork: '千问办公账号池(反代)',
 }
 
 /** 平台是否有可拉取的模型清单接口(2026-11-24 修):listModels 与 listModelsDetailed 任一存在即有能力。
@@ -140,6 +142,15 @@ export function hasModelCatalogCapability(
 ): boolean {
   return Boolean(adapter?.listModels || adapter?.listModelsDetailed)
 }
+
+/** 仅走「模型发现表」自动巡检、暂不自动写正式模型表的平台:
+ *  千问办公 chat-modes 只返回 price_factor 相对倍率(0.1~2.4),不是可折算的绝对成本/售价;
+ *  正式模型表 INSERT 有全收费定价闸门(input/output 双正价才准入库),未核验价格前若走本 job
+ *  每 15 分钟都会整批被触发器拒绝。因此清单能力照常提供,由 model-discovery-cron 写入
+ *  ai_relay_discovery 待人工审批定价,定完价再由管理面落正式表。 */
+const DISCOVERY_ONLY_PROVIDERS: ReadonlySet<RelayProviderCode> = new Set<RelayProviderCode>([
+  'qwenwork',
+])
 
 function upstreamMultiplier(detail?: UpstreamModelDetail): string | null {
   const v = detail?.pointsMultiplier
@@ -735,6 +746,22 @@ export async function runRelayModelsSyncLoop(
 
   for (const providerCode of providers) {
     result.providersScanned += 1
+    if (DISCOVERY_ONLY_PROVIDERS.has(providerCode)) {
+      result.providersSkipped += 1
+      logger.info(
+        `[relay-models-sync] ${providerCode} 暂只走模型发现表(上游 price_factor 非绝对定价,待审批定价后上架正式表)`,
+      )
+      result.perProvider.push({
+        providerCode,
+        ok: false,
+        upstreamCount: 0,
+        inserted: 0,
+        updated: 0,
+        deduped: 0,
+        delisted: 0,
+      })
+      continue
+    }
     if (!(await capable(providerCode))) {
       result.providersNoListModels += 1
       result.perProvider.push({

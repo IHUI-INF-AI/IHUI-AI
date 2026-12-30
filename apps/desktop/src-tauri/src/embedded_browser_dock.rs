@@ -17546,7 +17546,8 @@ const READER_SCRIPT: &str = r##"(function(){
       '#__ihui_reader_root .rd-actions{display:flex;align-items:center;gap:8px;}' +
       '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
       '#__ihui_reader_root .rd-font{padding:5px 10px;font-weight:600;}' +
-      '#__ihui_reader_root .rd-close:disabled,#__ihui_reader_root .rd-font:disabled{opacity:.4;cursor:default;}' +
+      '#__ihui_reader_root .rd-close:disabled,#__ihui_reader_root .rd-font:disabled{opacity:.4;cursor:not-allowed;}' +
+      '#__ihui_reader_root .rd-close:focus-visible,#__ihui_reader_root .rd-font:focus-visible{outline:2px solid currentColor;outline-offset:2px;}' +
       '#__ihui_reader_root h1{font-size:1.56em;line-height:1.35;margin:0 0 24px;color:' + palette.title + ';}' +
       '#__ihui_reader_root h2{font-size:1.22em;line-height:1.45;margin:28px 0 10px;color:' + palette.title + ';}' +
       '#__ihui_reader_root h3{font-size:1.06em;line-height:1.45;margin:22px 0 8px;color:' + palette.title + ';}' +

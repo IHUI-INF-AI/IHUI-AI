@@ -8617,6 +8617,7 @@
       "waitMin": "{n}m",
       "waitMinSec": "{m}m {s}s",
       "stageProcessing": "Processing…",
+      "stageAccountCoolingWait": "Free account pool is cooling down, retrying automatically",
       "stageAgentOps": "Handing this to a sub-agent",
       "stageAgentRegistry": "Checking the agent registry",
       "stageMasterMemory": "Looking through what I remember",

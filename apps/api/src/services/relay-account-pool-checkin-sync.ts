@@ -70,6 +70,8 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   raccoon: 'raccoon',
   // 2026-11-14:Cursor 无签到引擎 ⇒ null(映射即拦截;补齐 Record 防漏项)
   cursor: null,
+  // 千问办公:无签到引擎 ⇒ null
+  qwenwork: null,
 }
 
 /** providerCode → 签到平台;未知平台或无签到引擎 → null(调用方整批跳过) */

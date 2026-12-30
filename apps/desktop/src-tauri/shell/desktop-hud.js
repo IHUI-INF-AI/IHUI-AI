@@ -246,7 +246,7 @@
       case 'error':
         return { label: '语音出了点问题', sub: '检查一下麦克风或网络' };
       default:
-        return { label: '待命', sub: '点麦克风说话，或点键盘打字' };
+        return { label: '待命', sub: '点麦克风对小方说话，或点键盘打字' };
     }
   }
 
@@ -323,7 +323,7 @@
     btnStop.hidden = paused || pageIdle(phase, snap);
     var voiceIdle = (snap.voiceState || 'idle') === 'idle';
     btnWake.hidden = !(voiceIdle && !typingMode && !paused);
-    btnWake.title = '对 Skydive 说话，共享屏幕';
+    btnWake.title = '对小方说话，共享屏幕';
     btnWake.setAttribute('aria-label', btnWake.title);
   }
 
@@ -497,7 +497,7 @@
     if (commandBusy) return;
     var text = (commandInput.value || '').trim();
     if (!text) {
-      commandInput.placeholder = '先输入要对语音助手说的话';
+      commandInput.placeholder = '先输入要对小方说的话';
       commandInput.focus();
       return;
     }
@@ -620,7 +620,7 @@
     window.setTimeout(function () { btnWake.disabled = false; }, 1200);
   });
   btnResume.addEventListener('click', function () { fireAction('resume'); });
-  // 官方 Skydive 支持暂停后按回车恢复;HUD 聚焦且不在输入框/命令栏时,回车直接复用 resume 动作。
+  // 外部对标产品 支持暂停后按回车恢复;HUD 聚焦且不在输入框/命令栏时,回车直接复用 resume 动作。
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

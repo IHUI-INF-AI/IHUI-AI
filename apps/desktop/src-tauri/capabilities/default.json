@@ -58,7 +58,7 @@
     "allow-desktop-hud-voice-update",
     "allow-desktop-hud-model-usage-update",
     "allow-desktop-hud-voice-close",
-    "allow-desktop-skydive-settings-get",
+    "allow-desktop-xiaofang-settings-get",
     "allow-desktop-hud-action",
     "allow-net-accel-status",
     "allow-net-accel-enable",

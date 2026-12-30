@@ -182,7 +182,7 @@
       "ctrl5": "質問モードへ切替",
       "ctrlAltV": "音声:録音開始/停止",
       "ctrlAltB": "音声:自動再生オン/オフ",
-      "ctrlAltH": "Skydive：デスクトップ操作の表示／収納"
+      "ctrlAltH": "Xiaofang：デスクトップ操作の表示／収納"
     }
   },
   "teamMemory": {
@@ -30989,14 +30989,14 @@
     "benefitsCenter": "会員特典",
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
-    "desktopSkydiveShow": "協作バーを表示",
-    "desktopSkydiveOpen": "Skydive を開く",
-    "desktopSkydiveHide": "Skydive を隠す",
-    "desktopSkydiveLauncherStop": "Skydive を停止",
-    "desktopSkydiveSettings": "デスクトップ操作設定",
-    "desktopSkydiveStop": "デスクトップ操作を停止",
-    "desktopSkydiveResume": "デスクトップ操作を再開",
-    "desktopSkydiveUnavailable": "デスクトップアプリが応答しません。最新版のデスクトップアプリか確認してください。",
+    "desktopXiaofangShow": "協作バーを表示",
+    "desktopXiaofangOpen": "Xiaofang を開く",
+    "desktopXiaofangHide": "Xiaofang を隠す",
+    "desktopXiaofangLauncherStop": "Xiaofang を停止",
+    "desktopXiaofangSettings": "デスクトップ操作設定",
+    "desktopXiaofangStop": "デスクトップ操作を停止",
+    "desktopXiaofangResume": "デスクトップ操作を再開",
+    "desktopXiaofangUnavailable": "デスクトップアプリが応答しません。最新版のデスクトップアプリか確認してください。",
     "workbench": "ワークベンチ",
     "market": "エージェントマーケット",
     "aiApps": "AIアプリ",

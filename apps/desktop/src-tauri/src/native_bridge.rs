@@ -24,8 +24,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_hud_voice_update",
     "desktop_hud_model_usage_update",
     "desktop_hud_voice_close",
-    // 2026-12-24:读取本机 Skydive 设置(主窗实时语音启动前取自定义长期指令,只读)。
-    "desktop_skydive_settings_get",
+    // 2026-12-24:读取本机 Xiaofang 设置(主窗实时语音启动前取自定义长期指令,只读)。
+    "desktop_xiaofang_settings_get",
     // 2026-12-24:侧栏桌面操控菜单/设置页经 desktop_hud_action 打开协作条/设置/急停/恢复/改键。
     "desktop_hud_action",
     // 2026-12-26:「网络加速 · 8K」本机托管开关与状态（设置页客户端卡片）。
@@ -117,11 +117,11 @@ mod tests {
         // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
         // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
         // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
-        // 2026-12-24:并到 36 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
+        // 2026-12-24:并到 36 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Xiaofang 设置读取 / 桌面操控动作)。
         // 2026-12-26:并到 39 项(补 net_accel_status/enable/disable 三条网络加速开关)。
         // 2026-12-26:并到 40 项(补 read_opened_local_file,与 web 注册表 DESKTOP_COMMAND_VALUES 逐名一致)。
         // 2026-12-27:并到 41 项(补 net_accel_watch_8k 一键看 8K 在线视频)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "53149437");
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "b57468d9");
     }
 
     #[test]

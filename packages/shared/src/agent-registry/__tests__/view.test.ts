@@ -162,6 +162,9 @@ describe('阶段话术', () => {
     expect(masterStageText(['master_memory'])).toBe('正在翻我记住的东西…')
     expect(masterStageText(['create_artifact'])).toBe('正在把内容落成文件…')
     expect(masterStageText(['tool_pack'])).toBe('正在调工具做这件事…')
+    expect(masterStageText(['account_cooling_wait'])).toBe(
+      '免费账号池在冷却，正在自动排队重试…',
+    )
   })
 
   it('派活路径额外说明可能要几分钟，不把等待伪装成瞬时', () => {
@@ -182,6 +185,7 @@ describe('阶段话术', () => {
   it('传翻译器时走 shared 词条键（Web 与 RN/小程序同一份五语言话术）', () => {
     const dict: Record<string, string> = {
       stageProcessing: 'Processing…',
+      stageAccountCoolingWait: 'Free account pool is cooling down, retrying automatically',
       stageAgentOps: 'Handing this to a sub-agent',
       stageAgentRegistry: 'Checking the agent registry',
       stageMasterMemory: 'Looking through what I remember',
@@ -196,6 +200,9 @@ describe('阶段话术', () => {
       return params ? raw.replace(/\{(\w+)\}/g, (_, n: string) => String(params[n] ?? '')) : raw
     }
     expect(masterStageText([], t)).toBe('Processing…')
+    expect(masterStageText(['account_cooling_wait'], t)).toBe(
+      'Free account pool is cooling down, retrying automatically…',
+    )
     expect(masterStageText(['agent_ops'], t)).toBe(
       'Handing this to a sub-agent, may take a few minutes…',
     )

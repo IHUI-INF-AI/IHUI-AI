@@ -180,8 +180,8 @@ fn main() {
             "desktop_hud_voice_close",
             "desktop_hud_status",
             "desktop_hud_action",
-            "desktop_skydive_settings_get",
-            "desktop_skydive_settings_set_computer_control",
+            "desktop_xiaofang_settings_get",
+            "desktop_xiaofang_settings_set_computer_control",
             // 2026-12-26:「网络加速 · 8K」开关与状态（设置页客户端卡片 → 本机托管）
             "net_accel_status",
             "net_accel_enable",
