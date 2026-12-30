@@ -136,6 +136,7 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxSlideSizeSeed,
   extractPptxSpeakerNotesSeed,
+  extractPptxTableCellStyleSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -144,6 +145,8 @@ import {
   patchPptxShapeLayer,
   patchPptxSlideSize,
   patchPptxSpeakerNotes,
+  patchPptxTableCellStyles,
+  patchPptxTableStructure,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -167,6 +170,9 @@ import {
   type PptxSlideSize,
   type PptxSpeakerNotesEdit,
   type PptxSpeakerNotesSeed,
+  type PptxTableCellAlign,
+  type PptxTableCellStyleInfo,
+  type PptxTableStructureOp,
   type PptxTextSeed,
   type PptxTextStyleEdit,
   type PptxTextStyleInfo,
@@ -287,6 +293,26 @@ function pptxNotesMapOf(seed: PptxSpeakerNotesSeed): Map<number, string> {
   const map = new Map<number, string>()
   for (const slide of seed.slides) map.set(slide.slideIndex, slide.text)
   return map
+}
+
+function pptxTableCellStyleMapOf(
+  seed: Awaited<ReturnType<typeof extractPptxTableCellStyleSeed>>,
+): Map<string, PptxTableCellStyleInfo> {
+  const map = new Map<string, PptxTableCellStyleInfo>()
+  for (const slide of seed.slides) {
+    for (const table of slide.tables) {
+      for (const cell of table.cells) {
+        map.set(`${slide.slideIndex}:${table.sourceIndex}:${cell.row}:${cell.col}`, cell)
+      }
+    }
+  }
+  return map
+}
+
+function pptxTableCellAlignLabel(align: PptxTableCellAlign | null | undefined): string {
+  if (align === 'center') return '居中'
+  if (align === 'right') return '右对齐'
+  return '左对齐'
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -490,6 +516,15 @@ export function OfficeFilePreviewScreen() {
   const [pptxChartEdits, setPptxChartEdits] = useState<Map<string, PptxChartData>>(new Map())
   const [pptxNotesSeed, setPptxNotesSeed] = useState<Map<number, string>>(new Map())
   const [pptxNotesEdits, setPptxNotesEdits] = useState<Map<number, string>>(new Map())
+  const [pptxTableCellStyleSeed, setPptxTableCellStyleSeed] = useState<
+    Map<string, PptxTableCellStyleInfo>
+  >(new Map())
+  const [pptxCellStyleEdits, setPptxCellStyleEdits] = useState<
+    Map<string, { fill?: string | null; align?: PptxTableCellAlign | null }>
+  >(new Map())
+  const [pptxTableStructureEdits, setPptxTableStructureEdits] = useState<
+    Map<string, PptxTableStructureOp[]>
+  >(new Map())
   const [pptxChartDraft, setPptxChartDraft] = useState<{
     chartKey: string
     kind: 'title' | 'series' | 'value'
@@ -574,6 +609,9 @@ export function OfficeFilePreviewScreen() {
     setPptxChartDraft(null)
     setPptxNotesSeed(new Map())
     setPptxNotesEdits(new Map())
+    setPptxTableCellStyleSeed(new Map())
+    setPptxCellStyleEdits(new Map())
+    setPptxTableStructureEdits(new Map())
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -655,6 +693,10 @@ export function OfficeFilePreviewScreen() {
         const notesSeed = await extractPptxSpeakerNotesSeed(bytes)
         setPptxNotesSeed(pptxNotesMapOf(notesSeed))
         setPptxNotesEdits(new Map())
+        const cellStyleSeed = await extractPptxTableCellStyleSeed(bytes)
+        setPptxTableCellStyleSeed(pptxTableCellStyleMapOf(cellStyleSeed))
+        setPptxCellStyleEdits(new Map())
+        setPptxTableStructureEdits(new Map())
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2610,6 +2652,14 @@ export function OfficeFilePreviewScreen() {
       pptxStyleEdits.size === 0 &&
       pptxGeometryEdits.size === 0 &&
       pptxCellEdits.size === 0 &&
+      pptxShapeColorEdits.size === 0 &&
+      pptxImageEdits.size === 0 &&
+      pptxLayerEdits.size === 0 &&
+      pptxSlideSizeEdit === null &&
+      pptxChartEdits.size === 0 &&
+      pptxNotesEdits.size === 0 &&
+      pptxCellStyleEdits.size === 0 &&
+      pptxTableStructureEdits.size === 0 &&
       pptxNewBoxes.length === 0 &&
       pptxDeletedBlocks.size === 0 &&
       pptxSlideOrder === null &&
@@ -2643,6 +2693,62 @@ export function OfficeFilePreviewScreen() {
       const patched = await patchPptxTableCells(nextBytes, Array.from(pptxCellEdits.values()))
       if (!patched.bytes) {
         setSaveError('演示文稿表格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveCellStyleEdits: {
+      slideIndex: number
+      sourceIndex: number
+      row: number
+      col: number
+      fill?: string | null
+      align?: PptxTableCellAlign | null
+    }[] = []
+    for (const [key, style] of pptxCellStyleEdits) {
+      const [slideIndex, sourceIndex, row, col] = key.split(':').map(Number)
+      if (
+        slideIndex === undefined ||
+        sourceIndex === undefined ||
+        row === undefined ||
+        col === undefined
+      ) {
+        continue
+      }
+      liveCellStyleEdits.push({ slideIndex, sourceIndex, row, col, ...style })
+    }
+    if (liveCellStyleEdits.length > 0) {
+      const patched = await patchPptxTableCellStyles(nextBytes, liveCellStyleEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-color'
+            ? '表格单元格填充色无效'
+            : '演示文稿表格单元格格式写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveStructureEdits: {
+      slideIndex: number
+      sourceIndex: number
+      ops: PptxTableStructureOp[]
+    }[] = []
+    for (const [key, ops] of pptxTableStructureEdits) {
+      if (ops.length === 0) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveStructureEdits.push({ slideIndex, sourceIndex, ops: [...ops] })
+    }
+    if (liveStructureEdits.length > 0) {
+      const patched = await patchPptxTableStructure(nextBytes, liveStructureEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-structure'
+            ? '表格至少保留一行一列，且不能超出当前行列数量'
+            : '演示文稿表格行列调整失败',
+        )
         return
       }
       nextBytes = patched.bytes
@@ -2842,7 +2948,8 @@ export function OfficeFilePreviewScreen() {
         pptxDuplicates.length > 0 ||
         pptxRemovedSlides.length > 0 ||
         pptxAddedBlankSlides > 0 ||
-        liveLayerEdits.length > 0
+        liveLayerEdits.length > 0 ||
+        liveStructureEdits.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -2855,6 +2962,8 @@ export function OfficeFilePreviewScreen() {
       setPptxChartEdits(new Map())
       setPptxChartDraft(null)
       setPptxNotesEdits(new Map())
+      setPptxCellStyleEdits(new Map())
+      setPptxTableStructureEdits(new Map())
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2874,7 +2983,9 @@ export function OfficeFilePreviewScreen() {
         liveImageEdits.length > 0 ||
         liveLayerEdits.length > 0 ||
         liveChartEdits.length > 0 ||
-        liveNotesEdits.length > 0
+        liveNotesEdits.length > 0 ||
+        liveCellStyleEdits.length > 0 ||
+        liveStructureEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -2888,6 +2999,8 @@ export function OfficeFilePreviewScreen() {
         setPptxChartSeed(pptxChartMapOf(refreshedCharts))
         const refreshedNotes = await extractPptxSpeakerNotesSeed(nextBytes)
         setPptxNotesSeed(pptxNotesMapOf(refreshedNotes))
+        const refreshedCellStyles = await extractPptxTableCellStyleSeed(nextBytes)
+        setPptxTableCellStyleSeed(pptxTableCellStyleMapOf(refreshedCellStyles))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -2907,6 +3020,8 @@ export function OfficeFilePreviewScreen() {
     pptxChartSeed,
     pptxChartEdits,
     pptxNotesEdits,
+    pptxCellStyleEdits,
+    pptxTableStructureEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -3159,6 +3274,73 @@ export function OfficeFilePreviewScreen() {
     const index = order.indexOf(currentColor ?? null)
     const next = order[(index + 1) % order.length] ?? null
     updatePptxBlockStyle(slideIndex, sourceIndex, { color: next })
+  }
+
+  const pptxTableCellStyleOf = (
+    key: string,
+  ): { fill?: string | null; align?: PptxTableCellAlign | null } => ({
+    ...(pptxTableCellStyleSeed.get(key) ?? {}),
+    ...(pptxCellStyleEdits.get(key) ?? {}),
+  })
+
+  const updatePptxTableCellStyle = (
+    slideIndex: number,
+    sourceIndex: number,
+    row: number,
+    col: number,
+    patch: { fill?: string | null; align?: PptxTableCellAlign | null },
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}:${row}:${col}`
+    setPptxCellStyleEdits((current) => {
+      const next = new Map(current)
+      next.set(key, { ...(current.get(key) ?? {}), ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cyclePptxTableCellFill = (
+    slideIndex: number,
+    sourceIndex: number,
+    row: number,
+    col: number,
+    currentColor?: string | null,
+  ): void => {
+    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A', 'F97316']
+    const index = order.indexOf(currentColor ?? null)
+    const next = order[(index + 1) % order.length] ?? null
+    updatePptxTableCellStyle(slideIndex, sourceIndex, row, col, { fill: next })
+  }
+
+  const cyclePptxTableCellAlign = (
+    slideIndex: number,
+    sourceIndex: number,
+    row: number,
+    col: number,
+    currentAlign?: PptxTableCellAlign | null,
+  ): void => {
+    const order: (PptxTableCellAlign | null)[] = [null, 'center', 'right']
+    const index = order.indexOf(currentAlign ?? null)
+    const next = order[(index + 1) % order.length] ?? null
+    updatePptxTableCellStyle(slideIndex, sourceIndex, row, col, { align: next })
+  }
+
+  const addPptxTableStructureOp = (
+    slideIndex: number,
+    sourceIndex: number,
+    op: PptxTableStructureOp,
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxTableStructureEdits((current) => {
+      const next = new Map(current)
+      next.set(key, [...(current.get(key) ?? []), op])
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const updatePptxCell = (
@@ -3529,6 +3711,42 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxTableCellStyleSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTableCellStyleInfo>()
+      for (const [key, style] of current) {
+        const [slideIndex, sourceIndex, row, col] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}:${row}:${col}`, style)
+      }
+      return next
+    })
+    setPptxCellStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, { fill?: string | null; align?: PptxTableCellAlign | null }>()
+      for (const [key, style] of current) {
+        const [slideIndex, sourceIndex, row, col] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}:${row}:${col}`, style)
+      }
+      return next
+    })
+    setPptxTableStructureEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTableStructureOp[]>()
+      for (const [key, ops] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, ops)
+      }
+      return next
+    })
     setPptxChartDraft(null)
     setDirty(true)
     setSaveHint('')
@@ -3614,6 +3832,14 @@ export function OfficeFilePreviewScreen() {
     pptxStyleEdits.size > 0 ||
     pptxGeometryEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
+    pptxShapeColorEdits.size > 0 ||
+    pptxImageEdits.size > 0 ||
+    pptxLayerEdits.size > 0 ||
+    pptxSlideSizeEdit !== null ||
+    pptxChartEdits.size > 0 ||
+    pptxNotesEdits.size > 0 ||
+    pptxCellStyleEdits.size > 0 ||
+    pptxTableStructureEdits.size > 0 ||
     pptxNewBoxes.length > 0 ||
     pptxDeletedBlocks.size > 0 ||
     pptxSlideOrder !== null ||
@@ -6201,31 +6427,162 @@ export function OfficeFilePreviewScreen() {
                       </View>
                     )
                   })}
-                  {slide.tables.map((table) => (
-                    <View key={`t-${table.sourceIndex}`} className="gap-1">
-                      <Text className="text-xs font-medium text-muted-foreground">
-                        表格 {table.sourceIndex + 1}
-                      </Text>
-                      {table.cells.map((cell) => (
-                        <Input
-                          key={`${table.sourceIndex}-${cell.row}-${cell.col}`}
-                          plain
-                          className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                          value={cell.text}
-                          placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
-                          onChangeText={(next) =>
-                            updatePptxCell(
-                              slide.slideIndex,
-                              table.sourceIndex,
-                              cell.row,
-                              cell.col,
-                              next,
-                            )
-                          }
-                        />
-                      ))}
-                    </View>
-                  ))}
+                  {slide.tables.map((table) => {
+                    const rowCount = table.cells.reduce(
+                      (max, cell) => Math.max(max, cell.row + 1),
+                      0,
+                    )
+                    const colCount = table.cells.reduce(
+                      (max, cell) => Math.max(max, cell.col + 1),
+                      0,
+                    )
+                    const tableKey = `${slide.slideIndex}:${table.sourceIndex}`
+                    const pendingOps = pptxTableStructureEdits.get(tableKey) ?? []
+                    return (
+                      <View key={`t-${table.sourceIndex}`} className="gap-1">
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Text className="text-xs font-medium text-muted-foreground">
+                            {`表格 ${table.sourceIndex + 1} · ${rowCount} 行 × ${colCount} 列`}
+                          </Text>
+                          {pendingOps.length > 0 ? (
+                            <Text className="text-xs text-muted-foreground">
+                              {`行列调整待保存：${pendingOps
+                                .map((op) =>
+                                  op.kind === 'insertRow'
+                                    ? '加行'
+                                    : op.kind === 'insertCol'
+                                      ? '加列'
+                                      : op.kind === 'deleteRow'
+                                        ? '删行'
+                                        : '删列',
+                                )
+                                .join('、')}`}
+                            </Text>
+                          ) : (
+                            <View className="flex-row flex-wrap items-center gap-1">
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
+                                    kind: 'insertRow',
+                                    index: rowCount,
+                                  })
+                                }
+                              >
+                                <Text className="text-xs text-primary">＋行</Text>
+                              </Button>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
+                                    kind: 'insertCol',
+                                    index: colCount,
+                                  })
+                                }
+                              >
+                                <Text className="text-xs text-primary">＋列</Text>
+                              </Button>
+                              {rowCount > 1 ? (
+                                <Button
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() =>
+                                    addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
+                                      kind: 'deleteRow',
+                                      index: rowCount - 1,
+                                    })
+                                  }
+                                >
+                                  <Text className="text-xs text-destructive">删末行</Text>
+                                </Button>
+                              ) : null}
+                              {colCount > 1 ? (
+                                <Button
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() =>
+                                    addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
+                                      kind: 'deleteCol',
+                                      index: colCount - 1,
+                                    })
+                                  }
+                                >
+                                  <Text className="text-xs text-destructive">删末列</Text>
+                                </Button>
+                              ) : null}
+                            </View>
+                          )}
+                        </View>
+                        {table.cells.map((cell) => {
+                          const cellKey = `${slide.slideIndex}:${table.sourceIndex}:${cell.row}:${cell.col}`
+                          const cellStyle = pptxTableCellStyleOf(cellKey)
+                          return (
+                            <View
+                              key={`${table.sourceIndex}-${cell.row}-${cell.col}`}
+                              className="gap-1"
+                            >
+                              <Input
+                                plain
+                                className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                                value={cell.text}
+                                placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
+                                onChangeText={(next) =>
+                                  updatePptxCell(
+                                    slide.slideIndex,
+                                    table.sourceIndex,
+                                    cell.row,
+                                    cell.col,
+                                    next,
+                                  )
+                                }
+                              />
+                              <View className="flex-row flex-wrap items-center gap-1">
+                                <Text className="text-xs text-muted-foreground">
+                                  {`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
+                                </Text>
+                                <Button
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() =>
+                                    cyclePptxTableCellFill(
+                                      slide.slideIndex,
+                                      table.sourceIndex,
+                                      cell.row,
+                                      cell.col,
+                                      cellStyle.fill,
+                                    )
+                                  }
+                                >
+                                  <Text className="text-xs text-primary">
+                                    {`填充 ${pptxShapeColorLabel(cellStyle.fill)}`}
+                                  </Text>
+                                </Button>
+                                <Button
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() =>
+                                    cyclePptxTableCellAlign(
+                                      slide.slideIndex,
+                                      table.sourceIndex,
+                                      cell.row,
+                                      cell.col,
+                                      cellStyle.align,
+                                    )
+                                  }
+                                >
+                                  <Text className="text-xs text-primary">
+                                    {`对齐 ${pptxTableCellAlignLabel(cellStyle.align)}`}
+                                  </Text>
+                                </Button>
+                              </View>
+                            </View>
+                          )
+                        })}
+                      </View>
+                    )
+                  })}
                   {pendingBoxes.map((box, boxIndex) => (
                     <View key={box.key} className="flex-row items-center gap-1">
                       <Input

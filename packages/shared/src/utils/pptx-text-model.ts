@@ -2656,3 +2656,510 @@ export async function patchPptxSpeakerNotes(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxTableStructureOpKind = 'insertRow' | 'deleteRow' | 'insertCol' | 'deleteCol'
+
+export interface PptxTableStructureOp {
+  readonly kind: PptxTableStructureOpKind
+  /** 插入时为插入位置（0..行/列数）；删除时为目标下标。 */
+  readonly index: number
+}
+
+export interface PptxTableStructureEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly ops: readonly PptxTableStructureOp[]
+}
+
+export type PptxTableStructureReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'table-missing'
+  | 'invalid-structure'
+
+export interface PptxTableStructurePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTableStructureReason
+  readonly changedTables?: number
+}
+
+function findTableMatch(text: string): { index: number; length: number; table: string } | null {
+  const match = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(text)
+  if (!match || match.index === undefined) return null
+  return { index: match.index, length: match[0].length, table: match[0] }
+}
+
+function stripCellMergeAttrs(openTag: string): string {
+  return openTag
+    .replace(/\s(?:gridSpan|rowSpan|hMerge|vMerge)="[^"]*"/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(' >', '>')
+}
+
+function clearTableCell(cellBlock: string): string {
+  const tx = findTxBody(cellBlock)
+  let next = cellBlock
+  if (tx) {
+    next =
+      cellBlock.slice(0, tx.index) +
+      tx.openTag +
+      rewriteShapeBody(tx.body, '') +
+      tx.closeTag +
+      cellBlock.slice(tx.index + tx.length)
+  }
+  const tcOpen = new RegExp(`<${P}tc\\b[^>]*>`).exec(next)?.[0]
+  if (tcOpen) next = next.replace(tcOpen, stripCellMergeAttrs(tcOpen))
+  return next
+}
+
+function clearTableRow(rowBlock: string): string {
+  const rowOpen = new RegExp(`<${P}tr\\b[^>]*>`).exec(rowBlock)?.[0]
+  let next = rowBlock
+  if (rowOpen) next = next.replace(rowOpen, stripCellMergeAttrs(rowOpen))
+  const cells = listTagSpans(next, 'tc')
+  for (let i = cells.length - 1; i >= 0; i -= 1) {
+    const cell = cells[i]!
+    const cleared = clearTableCell(cell.block)
+    next = next.slice(0, cell.start) + cleared + next.slice(cell.end)
+  }
+  return next
+}
+
+function rewriteTableStructure(
+  frameBlock: string,
+  ops: readonly PptxTableStructureOp[],
+): string | null {
+  let current = frameBlock
+  for (const op of ops) {
+    const found = findTableMatch(current)
+    if (!found) return null
+    const table = found.table
+    const rows = listTagSpans(table, 'tr')
+    if (rows.length === 0) return null
+    let nextTable: string | null = null
+    if (op.kind === 'insertRow') {
+      if (!Number.isInteger(op.index) || op.index < 0 || op.index > rows.length) return null
+      const template =
+        op.index < rows.length ? rows[op.index]!.block : rows[rows.length - 1]!.block
+      const inserted = clearTableRow(template)
+      const at = op.index < rows.length ? rows[op.index]!.start : rows[rows.length - 1]!.end
+      nextTable = table.slice(0, at) + inserted + table.slice(at)
+    } else if (op.kind === 'deleteRow') {
+      if (rows.length <= 1) return null
+      if (!Number.isInteger(op.index) || op.index < 0 || op.index >= rows.length) return null
+      const target = rows[op.index]!
+      nextTable = table.slice(0, target.start) + table.slice(target.end)
+    } else if (op.kind === 'insertCol') {
+      const gridMatch = new RegExp(`<${P}tblGrid\\b[^>]*>[\\s\\S]*?<\\/${P}tblGrid>`).exec(table)
+      if (!gridMatch) return null
+      const gridCols = listTagSpans(gridMatch[0], 'gridCol')
+      if (!Number.isInteger(op.index) || op.index < 0 || op.index > gridCols.length) return null
+      const width =
+        /\bw="([^"]+)"/.exec(
+          (op.index < gridCols.length ? gridCols[op.index] : gridCols[gridCols.length - 1])
+            ?.block ?? '',
+        )?.[1] ?? '1000000'
+      const newGridCol = `<a:gridCol w="${width}"/>`
+      const gridAt =
+        op.index < gridCols.length ? gridCols[op.index]!.start : gridCols[gridCols.length - 1]!.end
+      const nextGrid =
+        gridMatch[0].slice(0, gridAt) + newGridCol + gridMatch[0].slice(gridAt)
+      let modified = table.slice(0, gridMatch.index) + nextGrid + table.slice(gridMatch.index + gridMatch[0].length)
+      const rowCount = listTagSpans(modified, 'tr').length
+      for (let r = 0; r < rowCount; r += 1) {
+        const rowSpans = listTagSpans(modified, 'tr')
+        const row = rowSpans[r]
+        if (!row) return null
+        const cells = listTagSpans(row.block, 'tc')
+        if (cells.length === 0) continue
+        const cellAt =
+          op.index < cells.length ? op.index : cells.length
+        const templateCell = cells[Math.min(cellAt, cells.length - 1)]!.block
+        const insertedCell = clearTableCell(templateCell)
+        const at = cellAt < cells.length ? cells[cellAt]!.start : cells[cells.length - 1]!.end
+        const nextRow = row.block.slice(0, at) + insertedCell + row.block.slice(at)
+        modified = modified.slice(0, row.start) + nextRow + modified.slice(row.end)
+      }
+      nextTable = modified
+    } else if (op.kind === 'deleteCol') {
+      const gridMatch = new RegExp(`<${P}tblGrid\\b[^>]*>[\\s\\S]*?<\\/${P}tblGrid>`).exec(table)
+      if (!gridMatch) return null
+      const gridCols = listTagSpans(gridMatch[0], 'gridCol')
+      if (gridCols.length <= 1) return null
+      if (!Number.isInteger(op.index) || op.index < 0 || op.index >= gridCols.length) return null
+      const targetCol = gridCols[op.index]!
+      const nextGrid =
+        gridMatch[0].slice(0, targetCol.start) + gridMatch[0].slice(targetCol.end)
+      let modified = table.slice(0, gridMatch.index) + nextGrid + table.slice(gridMatch.index + gridMatch[0].length)
+      const rowCount = listTagSpans(modified, 'tr').length
+      for (let r = 0; r < rowCount; r += 1) {
+        const rowSpans = listTagSpans(modified, 'tr')
+        const row = rowSpans[r]
+        if (!row) return null
+        const cells = listTagSpans(row.block, 'tc')
+        if (op.index >= cells.length) return null
+        const target = cells[op.index]!
+        const nextRow = row.block.slice(0, target.start) + row.block.slice(target.end)
+        modified = modified.slice(0, row.start) + nextRow + modified.slice(row.end)
+      }
+      nextTable = modified
+    } else {
+      return null
+    }
+    current =
+      current.slice(0, found.index) + nextTable + current.slice(found.index + found.length)
+  }
+  return current
+}
+
+/** 增删表格行列；保留单元格/行模板样式并清空新单元格文字。 */
+export async function patchPptxTableStructure(
+  data: Uint8Array,
+  edits: readonly PptxTableStructureEdit[],
+): Promise<PptxTableStructurePatchResult> {
+  if (edits.length === 0) return { bytes: data, changedTables: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedTables = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const frame =
+        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
+          ? frames[edit.sourceIndex]
+          : undefined
+      if (!frame) return { bytes: null, reason: 'table-missing' }
+      const replaced = rewriteTableStructure(frame.block, edit.ops)
+      if (replaced === null) return { bytes: null, reason: 'invalid-structure' }
+      if (replaced !== frame.block) {
+        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
+        changedTables += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedTables }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export type PptxTableCellAlign = 'left' | 'center' | 'right'
+
+export interface PptxTableCellStyleInfo {
+  readonly row: number
+  readonly col: number
+  readonly fill?: string
+  readonly align?: Exclude<PptxTableCellAlign, 'left'>
+}
+
+export interface PptxTableStyleSeedTable {
+  readonly sourceIndex: number
+  readonly cells: readonly PptxTableCellStyleInfo[]
+}
+
+export interface PptxTableStyleSeedSlide {
+  readonly slideIndex: number
+  readonly tables: readonly PptxTableStyleSeedTable[]
+}
+
+export interface PptxTableStyleSeed {
+  readonly slides: readonly PptxTableStyleSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxTableCellStyleEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  /** RGB 六位十六进制；null 清除填充 */
+  readonly fill?: string | null
+  /** left/center/right；null 恢复默认左对齐 */
+  readonly align?: PptxTableCellAlign | null
+}
+
+export type PptxTableCellStyleReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'table-missing'
+  | 'cell-missing'
+  | 'invalid-color'
+
+export interface PptxTableCellStylePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTableCellStyleReason
+  readonly changedCells?: number
+}
+
+function readTableCellStyle(cellBlock: string): { fill?: string; align?: 'center' | 'right' } {
+  const result: { fill?: string; align?: 'center' | 'right' } = {}
+  const tcPr = new RegExp(`<${P}tcPr\\b[^>]*>[\\s\\S]*?<\\/${P}tcPr>`).exec(cellBlock)?.[0]
+  if (tcPr) {
+    const openEnd = tcPr.indexOf('>') + 1
+    const closeStart = tcPr.lastIndexOf('</')
+    let inner = tcPr.slice(openEnd, closeStart)
+    inner = inner.replace(
+      new RegExp(
+        `<${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)>`,
+        'g',
+      ),
+      '',
+    )
+    const fill = new RegExp(
+      `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
+    ).exec(inner)?.[1]
+    if (fill) result.fill = fill.toUpperCase()
+  }
+  const tx = findTxBody(cellBlock)
+  if (tx) {
+    for (const paragraph of listParagraphs(tx.body)) {
+      const pPr = new RegExp(`<${P}pPr\\b[^>]*\\/?>`).exec(paragraph)?.[0]
+      if (!pPr) continue
+      const algn = /\balgn="([^"]+)"/.exec(pPr)?.[1]
+      if (algn === 'ctr') result.align = 'center'
+      else if (algn === 'r') result.align = 'right'
+      break
+    }
+  }
+  return result
+}
+
+function mapTableCell(
+  frameBlock: string,
+  row: number,
+  col: number,
+  transform: (cellBlock: string) => string | null,
+): string | null {
+  const found = findTableMatch(frameBlock)
+  if (!found) return null
+  const table = found.table
+  const rows = listTagSpans(table, 'tr')
+  const targetRow = Number.isInteger(row) && row >= 0 ? rows[row] : undefined
+  if (!targetRow) return null
+  const cols = listTagSpans(targetRow.block, 'tc')
+  const targetCell = Number.isInteger(col) && col >= 0 ? cols[col] : undefined
+  if (!targetCell) return null
+  const nextCell = transform(targetCell.block)
+  if (nextCell === null) return null
+  const nextRow =
+    targetRow.block.slice(0, targetCell.start) + nextCell + targetRow.block.slice(targetCell.end)
+  const nextTable = table.slice(0, targetRow.start) + nextRow + table.slice(targetRow.end)
+  return (
+    frameBlock.slice(0, found.index) + nextTable + frameBlock.slice(found.index + found.length)
+  )
+}
+
+function rewriteCellStyle(
+  cellBlock: string,
+  style: { fill?: string | null; align?: PptxTableCellAlign | null },
+): string | null {
+  let next = cellBlock
+  if (style.fill !== undefined) {
+    const tcPrMatch = new RegExp(`<${P}tcPr\\b[^>]*\\/>|<${P}tcPr\\b[^>]*>[\\s\\S]*?<\\/${P}tcPr>`).exec(
+      next,
+    )
+    const fillXml = `<a:solidFill><a:srgbClr val="${style.fill}"/></a:solidFill>`
+    if (!tcPrMatch) {
+      const close = next.lastIndexOf('</')
+      if (close < 0) return null
+      const tcPrXml = style.fill ? `<a:tcPr>${fillXml}</a:tcPr>` : `<a:tcPr/>`
+      next = `${next.slice(0, close)}${tcPrXml}${next.slice(close)}`
+    } else if (tcPrMatch[0].endsWith('/>')) {
+      if (style.fill) {
+        const open = tcPrMatch[0].replace(/\/>$/, '>')
+        next = next.replace(tcPrMatch[0], `${open}${fillXml}</a:tcPr>`)
+      }
+    } else {
+      const whole = tcPrMatch[0]
+      const openTag = whole.slice(0, whole.indexOf('>') + 1)
+      const closeTag = whole.slice(whole.lastIndexOf('</'))
+      let inner = whole.slice(openTag.length, whole.length - closeTag.length)
+      const borders: string[] = []
+      const borderRe = new RegExp(
+        `<${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)>`,
+        'g',
+      )
+      inner = inner.replace(borderRe, (border) => {
+        borders.push(border)
+        return `@@B${borders.length - 1}@@`
+      })
+      const fillRe = new RegExp(
+        `<${P}(?:solidFill|noFill|gradFill|pattFill|blipFill)\\b[^>]*\\/>|<${P}(?:solidFill|gradFill|pattFill|blipFill)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:solidFill|gradFill|pattFill|blipFill)>`,
+        'g',
+      )
+      inner = inner.replace(fillRe, '')
+      if (style.fill) {
+        const ext = new RegExp(`<${P}extLst\\b`).exec(inner)
+        if (ext && ext.index !== undefined) inner = `${inner.slice(0, ext.index)}${fillXml}${inner.slice(ext.index)}`
+        else inner += fillXml
+      }
+      inner = inner.replace(/@@B(\d+)@@/g, (_, index: string) => borders[Number(index)] ?? '')
+      next = next.replace(whole, `${openTag}${inner}${closeTag}`)
+    }
+  }
+  if (style.align !== undefined) {
+    const tx = findTxBody(next)
+    if (!tx) return null
+    const raw = style.align === 'center' ? 'ctr' : style.align === 'right' ? 'r' : style.align === 'left' ? 'l' : null
+    const paragraphs = listParagraphs(tx.body)
+    let nextBody = tx.body
+    for (let i = paragraphs.length - 1; i >= 0; i -= 1) {
+      const paragraph = paragraphs[i]!
+      const matchIndex = nextBody.lastIndexOf(paragraph)
+      if (matchIndex < 0) continue
+      let nextParagraph = paragraph
+      const pPr = new RegExp(`<${P}pPr\\b[^>]*\\/?>`).exec(paragraph)?.[0]
+      if (pPr) {
+        if (raw === null) {
+          const stripped = pPr.replace(/\s+algn="[^"]*"/, '')
+          nextParagraph = paragraph.replace(pPr, stripped)
+        } else {
+          nextParagraph = paragraph.replace(pPr, setPptxAttrValue(pPr, 'algn', raw))
+        }
+      } else if (raw !== null) {
+        const openTag = new RegExp(`^<${P}p\\b[^>]*?(\\/?)>`).exec(paragraph)?.[0]
+        if (!openTag) continue
+        if (openTag.endsWith('/>')) {
+          const paired = openTag.replace(/\/>$/, '>')
+          nextParagraph = `${paired}<a:pPr algn="${raw}"/></a:p>`
+        } else {
+          nextParagraph = `${openTag}<a:pPr algn="${raw}"/>${paragraph.slice(openTag.length)}`
+        }
+      }
+      nextBody =
+        nextBody.slice(0, matchIndex) + nextParagraph + nextBody.slice(matchIndex + paragraph.length)
+    }
+    next =
+      next.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + next.slice(tx.index + tx.length)
+  }
+  return next
+}
+
+/** 读取每页表格单元格的填充色与水平对齐设置（仅返回显式设置过的单元格）。 */
+export async function extractPptxTableCellStyleSeed(data: Uint8Array): Promise<PptxTableStyleSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxTableStyleSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const tables: PptxTableStyleSeedTable[] = []
+      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
+        const tableMatch = findTableMatch(frames[sourceIndex]!.block)
+        if (!tableMatch) continue
+        const rows = listTagSpans(tableMatch.table, 'tr')
+        const cells: PptxTableCellStyleInfo[] = []
+        for (let row = 0; row < rows.length; row += 1) {
+          const cols = listTagSpans(rows[row]!.block, 'tc')
+          for (let col = 0; col < cols.length; col += 1) {
+            const style = readTableCellStyle(cols[col]!.block)
+            if (style.fill === undefined && style.align === undefined) continue
+            cells.push({ row, col, ...(style.fill ? { fill: style.fill } : {}), ...(style.align ? { align: style.align } : {}) })
+          }
+        }
+        tables.push({ sourceIndex, cells })
+      }
+      slides.push({ slideIndex, tables })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 改写表格单元格填充色与水平对齐（无 DOM 环境）。 */
+export async function patchPptxTableCellStyles(
+  data: Uint8Array,
+  edits: readonly PptxTableCellStyleEdit[],
+): Promise<PptxTableCellStylePatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedCells = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const frame =
+        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
+          ? frames[edit.sourceIndex]
+          : undefined
+      if (!frame) return { bytes: null, reason: 'table-missing' }
+      let fill = edit.fill
+      if (fill !== undefined && fill !== null) {
+        if (!/^[0-9A-Fa-f]{6}$/.test(fill)) return { bytes: null, reason: 'invalid-color' }
+        fill = fill.toUpperCase()
+      }
+      const replaced = mapTableCell(frame.block, edit.row, edit.col, (cell) =>
+        rewriteCellStyle(cell, {
+          ...(edit.fill !== undefined ? { fill } : {}),
+          ...(edit.align !== undefined ? { align: edit.align } : {}),
+        }),
+      )
+      if (replaced === null) return { bytes: null, reason: 'cell-missing' }
+      if (replaced !== frame.block) {
+        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
+        changedCells += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
