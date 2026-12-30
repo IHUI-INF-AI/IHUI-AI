@@ -3508,7 +3508,10 @@ function Build-Web {
             $needRouteMapSync = $true
             if ($prevBuilt -match '^[0-9a-f]{7,40}$' -and $buildSha -match '^[0-9a-f]{7,40}$') {
                 try {
-                    $rmDiff = @(& git -C $Root diff --name-only "$prevBuilt..$buildSha" -- apps/web/app apps/web/src packages/app/src scripts/gen-route-i18n-map.mjs 2>$null | Where-Object { "$_".Trim() })
+                    $rmDiff = @(& git -C $Root diff --name-only "$prevBuilt..$buildSha" -- apps/web/app apps/web/src packages/app/src scripts/gen-route-i18n-map.mjs 2>$null | Where-Object {
+                        $p = "$_".Trim()
+                        $p -and ($p -notmatch '(?:^|/)(?:__tests__/|tests/|.*\.(?:test|spec)\.[cm]?[jt]sx?$)')
+                    })
                     if ($LASTEXITCODE -eq 0 -and $rmDiff.Count -eq 0) { $needRouteMapSync = $false }
                 } catch { $needRouteMapSync = $true }
             }
