@@ -79,7 +79,7 @@ export function NewsSubscriptionChannels({
                   variant="bare"
                   type="button"
                   onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+                  className="inline-flex items-center rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
                 >
                   <SubscriptionCopyIcon active={copiedKey === copyKey} />
                   {copiedKey === copyKey ? '已复制' : `复制${formatLabel}`}
@@ -89,7 +89,7 @@ export function NewsSubscriptionChannels({
                   variant="bare"
                   type="button"
                   onClick={() => onCopy(full.url || resolveUrl(full.path), fullCopyKey)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
                 >
                   <SubscriptionCopyIcon active={copiedKey === fullCopyKey} />
                   {copiedKey === fullCopyKey ? '已复制' : '复制全文版'}

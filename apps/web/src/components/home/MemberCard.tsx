@@ -161,7 +161,7 @@ export function MemberCard() {
                 variant={checkedIn ? 'tertiary' : 'default'}
                 onClick={handleCheckIn}
                 disabled={checkedIn || checkInMut.isPending}
-                className="w-full gap-1.5 min-[480px]:w-auto min-[960px]:w-full"
+                className="w-full min-[480px]:w-auto min-[960px]:w-full"
               >
                 <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {checkedIn ? t('signedIn') : t('signIn')}

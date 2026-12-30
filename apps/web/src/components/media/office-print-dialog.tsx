@@ -705,7 +705,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               disabled={busyAny || !source}
               onClick={() => void printSystem()}
               data-testid="office-print-system"
-              className="gap-1.5"
+
             >
               {busy === 'system' ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />
@@ -721,7 +721,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 disabled={busyAny || !localReady}
                 onClick={() => void printLocal()}
                 data-testid="office-print-local"
-                className="gap-1.5"
+
               >
                 {busy === 'local' ? (
                   <Loading iconOnly size="md" className="h-4 w-4" />

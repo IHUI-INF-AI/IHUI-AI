@@ -321,7 +321,7 @@ export default function PaperTradingView() {
                       if (details) details.open = false
                       void reset()
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
+                    className="flex w-full items-center rounded-md px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     重置模拟盘

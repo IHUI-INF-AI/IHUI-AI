@@ -2070,7 +2070,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
-                className="flex w-full flex-wrap items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/20"
+                className="flex w-full flex-wrap items-center px-3 text-left transition-colors hover:bg-muted/20"
               >
                 <ChevronDown
                   className={cn(

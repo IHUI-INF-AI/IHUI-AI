@@ -3730,12 +3730,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             data-testid="xlsx-edit-print"
             onClick={() => setPrintOpen(true)}
             disabled={loading || !!loadError}
-            className="gap-1.5"
+
           >
             <Printer className="h-4 w-4" />
             {t('print')}
           </Button>
-          <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
+          <Button variant="ghost" size="sm" type="button" onClick={onClose} >
             <X className="h-4 w-4" />
             {t('exitEdit')}
           </Button>
@@ -3748,7 +3748,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 data-testid="xlsx-edit-save"
                 onClick={() => void save()}
                 disabled={loading || saving || !!loadError}
-                className="gap-1.5"
+
               >
                 {saving ? (
                   <Loading iconOnly size="md" className="h-4 w-4" />
@@ -4715,7 +4715,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   data-testid="xlsx-edit-ai-formula-run"
                   onClick={() => void runFormulaAi()}
                   disabled={formulaAiBusy || !formulaAiInstruction.trim()}
-                  className="shrink-0 gap-1 px-2.5 text-size-badge"
+                  className="shrink-0 gap-1 text-size-badge"
                 >
                   {formulaAiBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />

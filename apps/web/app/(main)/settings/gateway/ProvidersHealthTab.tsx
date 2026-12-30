@@ -206,7 +206,7 @@ export function ProvidersHealthTab() {
               size="xs"
               variant={filter === opt.value ? 'default' : 'outline'}
               onClick={() => setFilter(opt.value)}
-              className="px-2.5 text-label"
+              className="text-label"
             >
               {opt.label}
             </Button>
@@ -216,7 +216,7 @@ export function ProvidersHealthTab() {
           size="xs"
           variant="ghost"
           onClick={() => refetch()}
-          className="shrink-0 px-2.5 text-label"
+          className="shrink-0 text-label"
           disabled={isFetching}
         >
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
@@ -255,7 +255,7 @@ export function ProvidersHealthTab() {
                       syncMutation.isPending ||
                       syncStatus?.is_syncing === true
                     }
-                    className="px-2.5 text-label"
+                    className="text-label"
                   >
                     {dryRunMutation.isPending ? (
                       <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
@@ -271,7 +271,7 @@ export function ProvidersHealthTab() {
                 variant="outline"
                 onClick={() => syncMutation.mutate()}
                 disabled={syncMutation.isPending || syncStatus?.is_syncing === true}
-                className="px-2.5 text-label"
+                className="text-label"
               >
                 {syncMutation.isPending || syncStatus?.is_syncing ? (
                   <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
@@ -532,7 +532,7 @@ function ProviderRow({
               variant="ghost"
               onClick={onSync}
               disabled={isSyncing}
-              className="px-2.5 text-label"
+              className="text-label"
             >
               {isSyncing ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -593,7 +593,7 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
             size="xs"
             variant={tab === tb.value ? 'default' : 'outline'}
             onClick={() => setTab(tb.value)}
-            className="px-2.5 text-label"
+            className="text-label"
           >
             {tb.label} ({tb.count})
           </Button>

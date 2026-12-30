@@ -2381,7 +2381,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             onClick={() => setReviewOpen(true)}
             disabled={loading || !!loadError}
             data-testid="doc-edit-review-toggle"
-            className="gap-1.5"
+
           >
             <FileDiff className="h-4 w-4" />
             {t('reviewCompare')}
@@ -2401,7 +2401,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             aria-expanded={aiOpen}
             disabled={loading || !!loadError}
             data-testid="doc-edit-ai-toggle"
-            className="gap-1.5"
+
           >
             <Sparkles className="h-4 w-4" />
             {t('aiRewrite')}
@@ -2412,12 +2412,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             onClick={() => setFindOpen((value) => !value)}
             aria-expanded={findOpen}
             data-testid="doc-edit-find-toggle"
-            className="gap-1.5"
+
           >
             <Search className="h-4 w-4" />
             {t('findReplace')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
+          <Button variant="ghost" size="sm" onClick={onClose} >
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
@@ -2428,7 +2428,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 size="sm"
                 onClick={() => void save()}
                 disabled={loading || saving || !!loadError}
-                className="gap-1.5"
+
                 data-testid="doc-edit-save"
               >
                 {saving ? (
@@ -4574,7 +4574,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       disabled={aiBusyAction !== null}
                       onClick={() => void runSelectionAi(item.action)}
                       data-testid={`doc-edit-ai-${item.action}`}
-                      className="gap-1.5"
+
                     >
                       {aiBusyAction === item.action ? (
                         <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -4614,7 +4614,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     disabled={aiBusyAction !== null || !aiInstruction.trim()}
                     onClick={() => void runSelectionAi('custom')}
                     data-testid="doc-edit-ai-custom"
-                    className="gap-1.5"
+
                   >
                     {aiBusyAction === 'custom' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />

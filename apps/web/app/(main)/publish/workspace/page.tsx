@@ -181,7 +181,7 @@ export default function WorkspacePage() {
             <Button
               variant="outline"
               type="button"
-              className="w-full rounded-md border border-line-container py-2 text-label hover:bg-accent/50"
+              className="w-full rounded-md border border-line-container text-label hover:bg-accent/50"
               onClick={() => void ws.loadMore()}
               disabled={ws.listLoading}
             >

@@ -148,7 +148,7 @@ export default function EvalPage() {
           <TabsContent value="datasets" className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{t('eval.datasets.title')}</h2>
-              <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
+              <Button size="sm"  onClick={() => setCreateOpen(true)}>
                 <Plus className="h-3.5 w-3.5" />
                 {t('eval.datasets.create')}
               </Button>
@@ -177,7 +177,7 @@ export default function EvalPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1.5"
+
                       onClick={() => setCreateOpen(true)}
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -249,7 +249,7 @@ export default function EvalPage() {
           <TabsContent value="runs" className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">{t('eval.runs.title')}</h2>
-              <Button size="sm" className="gap-1.5" onClick={() => setCreateRunOpen(true)}>
+              <Button size="sm"  onClick={() => setCreateRunOpen(true)}>
                 <Play className="h-3.5 w-3.5" />
                 {t('eval.runs.create')}
               </Button>
@@ -278,7 +278,7 @@ export default function EvalPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="gap-1.5"
+
                       onClick={() => setCreateRunOpen(true)}
                     >
                       <Play className="h-3.5 w-3.5" />

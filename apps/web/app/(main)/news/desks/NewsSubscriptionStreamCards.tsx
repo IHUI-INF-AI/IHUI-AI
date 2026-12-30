@@ -70,7 +70,7 @@ export function NewsFeedStreamCard({
           variant="bare"
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex items-center rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
           {copiedKey === copyKey

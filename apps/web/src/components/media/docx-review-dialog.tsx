@@ -264,7 +264,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     data-testid="docx-review-accept-all"
                     disabled={busy !== null}
                     onClick={() => void applyRevisions('accept')}
-                    className="gap-1.5"
+
                   >
                     {busy === 'accept' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -280,7 +280,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     data-testid="docx-review-reject-all"
                     disabled={busy !== null}
                     onClick={() => void applyRevisions('reject')}
-                    className="gap-1.5"
+
                   >
                     {busy === 'reject' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -327,7 +327,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 disabled={busy !== null}
                 onClick={() => fileInputRef.current?.click()}
                 data-testid="docx-review-compare-pick"
-                className="gap-1.5"
+
               >
                 {busy === 'compare' ? (
                   <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -380,7 +380,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                       type="button"
                       onClick={downloadCompare}
                       data-testid="docx-review-download-compare"
-                      className="gap-1.5"
+
                     >
                       <FileDiff className="h-3.5 w-3.5" />
                       {t('downloadCompare')}
@@ -423,7 +423,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
           </section>
 
           <div className="flex justify-end">
-            <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
+            <Button variant="ghost" size="sm" type="button" onClick={onClose} >
               <X className="h-3.5 w-3.5" />
               {t('close')}
             </Button>

@@ -228,7 +228,7 @@ export function RemoteHostForm({
         <Button
           type="submit"
           disabled={busy || loading}
-          className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 py-2 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="flex items-center gap-1.5 rounded-md bg-cta px-3.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {busy || loading ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {t('saveConnect')}

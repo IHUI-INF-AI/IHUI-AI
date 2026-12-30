@@ -4011,7 +4011,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
             peers={collab.peers}
             testIdPrefix="pptx-collab"
           />
-          <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
+          <Button variant="ghost" size="sm" onClick={onClose} >
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
@@ -4022,7 +4022,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 size="sm"
                 onClick={() => void save()}
                 disabled={loading || saving || !!loadError || changedCount === 0}
-                className="gap-1.5"
+
                 data-testid="pptx-edit-save"
               >
                 {saving ? (

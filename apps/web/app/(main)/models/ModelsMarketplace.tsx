@@ -587,7 +587,7 @@ export function ModelsMarketplace({
       {/* 加载更多 */}
       {visible.length < sorted.length && (
         <div className="flex justify-center pt-2">
-          <Button variant="outline" size="sm" onClick={handleLoadMore} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={handleLoadMore} >
             {t('market.loadMore', { count: sorted.length - visible.length })}
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>

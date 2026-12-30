@@ -50,7 +50,7 @@ export function AgentPlanView({
         <div className="flex items-center justify-between">
           <span className="text-body font-medium">{t('planTitle')}</span>
           {!busy && (
-            <Button variant="ghost" size="sm" onClick={onToggleEdit} className="gap-1.5">
+            <Button variant="ghost" size="sm" onClick={onToggleEdit} >
               {isEditing ? (
                 <>
                   <X />

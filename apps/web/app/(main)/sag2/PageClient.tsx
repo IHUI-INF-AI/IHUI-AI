@@ -331,7 +331,7 @@ export default function PageClient({
                   <Button
                     disabled={busy || !folderRoot.trim()}
                     onClick={() => void addFolder()}
-                    className="font-[weight:inherit] rounded-md px-3 py-2 text-body"
+                    className="font-[weight:inherit] rounded-md px-3 text-body"
                   >
                     {t('registerFolder')}
                   </Button>
@@ -339,7 +339,7 @@ export default function PageClient({
                     variant="outline"
                     disabled={busy || !(folders?.folders.length ?? 0)}
                     onClick={() => void scanAllFolders()}
-                    className="font-[weight:inherit] rounded-md px-3 py-2 text-body transition-colors hover:bg-accent"
+                    className="font-[weight:inherit] rounded-md px-3 text-body transition-colors hover:bg-accent"
                   >
                     {t('scanFolders')}
                   </Button>
@@ -432,7 +432,7 @@ export default function PageClient({
             <Button
               disabled={busy || !docPath.trim() || !docContent.trim()}
               onClick={() => void addDocument()}
-              className="font-[weight:inherit] rounded-md px-3 py-2 text-body"
+              className="font-[weight:inherit] rounded-md px-3 text-body"
             >
               {t('add')}
             </Button>
@@ -440,7 +440,7 @@ export default function PageClient({
               variant="outline"
               disabled={busy || !docPath.trim()}
               onClick={() => void removeDocument()}
-              className="font-[weight:inherit] rounded-md px-3 py-2 text-body transition-colors hover:bg-accent"
+              className="font-[weight:inherit] rounded-md px-3 text-body transition-colors hover:bg-accent"
             >
               {t('remove')}
             </Button>

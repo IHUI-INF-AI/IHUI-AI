@@ -324,7 +324,7 @@ export function NewsFeed() {
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isFetching && <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-          <Button variant="ghost" size="sm" onClick={() => void refetch()} className="gap-1.5">
+          <Button variant="ghost" size="sm" onClick={() => void refetch()} >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             {t('refresh')}
           </Button>

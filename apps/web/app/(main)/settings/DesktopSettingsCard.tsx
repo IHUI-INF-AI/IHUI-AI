@@ -240,7 +240,7 @@ export function DesktopSettingsCard() {
                 onClick={() => {
                   void minimize()
                 }}
-                className="flex shrink-0 flex-nowrap items-center justify-center gap-1.5"
+                className="flex shrink-0 flex-nowrap items-center justify-center"
               >
                 <Minimize className="h-3.5 w-3.5 shrink-0" />
                 <span className="whitespace-nowrap text-label">{t('desktopWindowMinimize')}</span>
@@ -251,7 +251,7 @@ export function DesktopSettingsCard() {
                 onClick={() => {
                   void toggleMaximize()
                 }}
-                className="flex shrink-0 flex-nowrap items-center justify-center gap-1.5"
+                className="flex shrink-0 flex-nowrap items-center justify-center"
               >
                 <Maximize2 className="h-3.5 w-3.5 shrink-0" />
                 <span className="whitespace-nowrap text-label">
@@ -264,7 +264,7 @@ export function DesktopSettingsCard() {
                 onClick={() => {
                   void close()
                 }}
-                className="flex shrink-0 flex-nowrap items-center justify-center gap-1.5"
+                className="flex shrink-0 flex-nowrap items-center justify-center"
               >
                 <X className="h-3.5 w-3.5 shrink-0" />
                 <span className="whitespace-nowrap text-label">{t('desktopWindowClose')}</span>
@@ -283,7 +283,7 @@ export function DesktopSettingsCard() {
               onClick={() => {
                 void handleResetWindow()
               }}
-              className="flex shrink-0 flex-nowrap items-center gap-1.5"
+              className="flex shrink-0 flex-nowrap items-center"
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               <span className="whitespace-nowrap text-label">{t('desktopResetWindow')}</span>
@@ -294,7 +294,7 @@ export function DesktopSettingsCard() {
               onClick={() => {
                 void handleTestNotify()
               }}
-              className="flex shrink-0 flex-nowrap items-center gap-1.5"
+              className="flex shrink-0 flex-nowrap items-center"
             >
               <Bell className="h-3.5 w-3.5 shrink-0" />
               <span className="whitespace-nowrap text-label">{t('desktopTestNotify')}</span>

@@ -175,7 +175,7 @@ function AgentDetail({ id }: { id: string }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="text-primary text-xs px-1.5 py-0.5"
+          className="text-primary px-1.5 py-0.5"
           onClick={() => navigate('/agents')}
           aria-label={t('common.back')}
         >

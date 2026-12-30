@@ -592,7 +592,7 @@ export default function FinanceAiPage() {
                 if (conversationId)
                   router.push(`/chat?conversationId=${encodeURIComponent(conversationId)}`)
               }}
-              className="gap-1.5"
+
             >
               <MessageSquare className="h-4 w-4" />
               <span>{t('openChat')}</span>

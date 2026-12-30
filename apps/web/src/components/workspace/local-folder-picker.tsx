@@ -612,7 +612,7 @@ export function LocalFolderPicker({
                           size="sm"
                           onClick={() => void handlePickRoot()}
                           disabled={openMutation.isPending}
-                          className="mt-1 gap-1.5"
+                          className="mt-1"
                         >
                           <HardDrive className="h-3.5 w-3.5" />
                           <span>{t('pickLocalFolder')}</span>

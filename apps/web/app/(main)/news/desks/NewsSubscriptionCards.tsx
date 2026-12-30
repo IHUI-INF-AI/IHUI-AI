@@ -109,7 +109,7 @@ export function NewsFeedsOpmlHero({
           variant="bare"
           type="button"
           onClick={() => onCopy(allLinks, 'all-links')}
-          className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+          className="inline-flex items-center rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
         >
           <SubscriptionCopyIcon active={copiedKey === 'all-links'} />
           {copiedKey === 'all-links'

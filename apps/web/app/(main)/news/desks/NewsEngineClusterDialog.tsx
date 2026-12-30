@@ -244,7 +244,7 @@ export function NewsEngineClusterDialog({
               type="button"
               disabled={busy === 'triage' || !classifyModel.trim()}
               onClick={() => void handleTriage()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3 text-caption font-medium text-background disabled:opacity-50"
+              className="inline-flex items-center rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-50"
             >
               {busy === 'triage' ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />

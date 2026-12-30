@@ -307,7 +307,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   type="button"
                   disabled={!phraseMatched || Boolean(powerBusyId)}
                   onClick={() => void onConfirmPower()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="inline-flex items-center rounded-md border border-line-container-strong py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Zap className="h-3.5 w-3.5" />
                   {powerBusyId
@@ -320,7 +320,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   type="button"
                   disabled={Boolean(powerBusyId)}
                   onClick={closeConfirm}
-                  className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="inline-flex items-center gap-1 rounded-md py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   {tr('powerConfirmCancel')}
                 </Button>
@@ -365,7 +365,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                       type="button"
                       onClick={() => void wakeDevice(k)}
                       disabled={Boolean(blocked) || wakings}
-                      className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container-strong px-3 text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                      className="ml-auto inline-flex shrink-0 items-center rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                     >
                       {wakings ? (
                         <RefreshCw className="h-4 w-4 animate-spin" />
@@ -430,7 +430,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
               type="button"
               onClick={() => connectWithCode(pairCode)}
               disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+              className="inline-flex items-center rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
             >
               {tr('connectWithCode')}
             </Button>

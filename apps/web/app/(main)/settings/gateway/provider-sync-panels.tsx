@@ -392,7 +392,7 @@ export function SyncConfigPanel() {
             size="xs"
             onClick={() => configMutation.mutate()}
             disabled={configMutation.isPending}
-            className="px-2.5 text-label"
+            className="text-label"
           >
             {configMutation.isPending ? (
               <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />

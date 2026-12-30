@@ -115,7 +115,7 @@ function ClusterCard({
               type="button"
               onClick={() => onOpenEvent(cluster)}
               aria-label={t('newsEngine.clusterOpenAria', { title: cluster.title })}
-              className="inline-flex items-center gap-1 rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-1 rounded-md bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               {t('newsEngine.clusterOpenRoom')}
@@ -238,7 +238,7 @@ export function NewsEngineClusters({
               variant="bare"
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center gap-1 rounded-md bg-muted text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {showAll
                 ? t('newsEngine.clusterCollapseBoard')

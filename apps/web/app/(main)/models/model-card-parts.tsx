@@ -626,7 +626,7 @@ export function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
         <p className="text-body font-medium text-foreground">{t('market.providerEmptyTitle')}</p>
         <p className="max-w-md text-label text-muted-foreground">{t('market.providerEmptyHint')}</p>
       </div>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={onViewAll}>
+      <Button variant="outline" size="sm"  onClick={onViewAll}>
         <ArrowRight className="h-3.5 w-3.5" />
         {t('market.viewAllModels')}
       </Button>
@@ -656,7 +656,7 @@ export function TierHiddenEmptyState({
           {t('market.hiddenByLatestOnlyHint', { count })}
         </p>
       </div>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={onShowAll}>
+      <Button variant="outline" size="sm"  onClick={onShowAll}>
         <History className="h-3.5 w-3.5" />
         {t('market.includeHistory', { count })}
       </Button>
@@ -673,7 +673,7 @@ export function EmptyState({ onReset }: { onReset: () => void }) {
       </div>
       <p className="text-body text-muted-foreground">{t('market.empty')}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={onReset}>
+        <Button variant="outline" size="sm"  onClick={onReset}>
           <RotateCcw className="h-3.5 w-3.5" />
           {t('market.resetFilters')}
         </Button>

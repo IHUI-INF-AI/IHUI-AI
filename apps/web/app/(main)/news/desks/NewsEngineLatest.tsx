@@ -183,7 +183,7 @@ export function NewsEngineLatest({
               variant="bare"
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="inline-flex items-center rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex items-center rounded-md bg-muted text-caption font-medium text-foreground transition-colors hover:bg-accent"
             >
               {t('newsEngine.latestShowMore', {
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),

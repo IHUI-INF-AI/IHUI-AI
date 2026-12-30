@@ -476,7 +476,7 @@ export default function EduAiVideoComposePage() {
                         <Button
                           size="xs"
                           variant="outline"
-                          className="mt-2 gap-1.5 px-2 text-label"
+                          className="mt-2 px-2 text-label"
                           disabled={Boolean(regenerating)}
                           onClick={() => {
                             void handleRegenerate(viewTask.id, stepKey)

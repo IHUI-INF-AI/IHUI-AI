@@ -170,7 +170,7 @@ export function QrTab({
               size="sm"
               onClick={handleOpenWeb}
               disabled={loading}
-              className="text-xs"
+
               data-testid="qr-open-web"
             >
               {loading ? (
@@ -197,7 +197,7 @@ export function QrTab({
             variant="outline"
             size="sm"
             onClick={() => setRefreshKey((k) => k + 1)}
-            className="gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="text-muted-foreground transition-colors hover:text-foreground"
             data-testid="qr-refresh"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -209,7 +209,7 @@ export function QrTab({
               variant="link"
               size="sm"
               onClick={onSwitchMethod}
-              className="px-2 text-xs"
+              className="px-2"
             >
               {t('auth.qrSwitchMethod')}
             </Button>

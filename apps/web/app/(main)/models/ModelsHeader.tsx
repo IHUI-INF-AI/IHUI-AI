@@ -304,7 +304,7 @@ function ProviderStatusDialog({
               size="xs"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="px-2.5 text-label"
+              className="text-label"
             >
               {isRefreshing ? (
                 <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />

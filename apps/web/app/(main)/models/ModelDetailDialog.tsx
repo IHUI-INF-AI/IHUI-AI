@@ -364,7 +364,7 @@ export function ModelDetailDialog({
             <Button
               variant={isConfigured ? 'outline' : 'outline'}
               size="sm"
-              className="gap-1.5"
+
               onClick={handleConfigure}
             >
               <KeyRound className="h-3.5 w-3.5" />
@@ -373,12 +373,12 @@ export function ModelDetailDialog({
           )}
           {/* P0-5g 网关可用时,加「获取 API Key」CTA */}
           {model.relayPublic && (
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleRelayKeys}>
+            <Button variant="outline" size="sm"  onClick={handleRelayKeys}>
               <KeyRound className="h-3.5 w-3.5" />
               {t('market.getRelayKey')}
             </Button>
           )}
-          <Button size="sm" className="gap-1.5" onClick={handleTry}>
+          <Button size="sm"  onClick={handleTry}>
             <Sparkles className="h-3.5 w-3.5" />
             {t('market.tryNow')}
             <ArrowRight className="h-3 w-3" />

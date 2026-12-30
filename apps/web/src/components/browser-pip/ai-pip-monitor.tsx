@@ -994,7 +994,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="inline-flex flex-none items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 transition-colors hover:bg-white/15"
+              className="inline-flex flex-none items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.08] text-size-badge font-semibold text-slate-100 transition-colors hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

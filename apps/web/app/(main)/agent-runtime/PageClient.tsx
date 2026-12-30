@@ -177,7 +177,7 @@ export default function AgentRuntimePage() {
             </Select>
           </div>
 
-          <Button variant="outline" size="sm" onClick={handleRefresh} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={handleRefresh} >
             <RefreshCw className="h-3.5 w-3.5" />
             {t('refresh')}
           </Button>

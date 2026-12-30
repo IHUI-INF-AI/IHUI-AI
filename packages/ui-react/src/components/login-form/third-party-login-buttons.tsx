@@ -168,7 +168,7 @@ function FeaturedPlatformButton({
       size="lg"
       disabled={disabled}
       onClick={() => !disabled && onLogin(provider.key)}
-      className="w-full justify-center gap-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      className="w-full justify-center text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       style={backgroundColor ? { backgroundColor } : undefined}
       data-testid={`third-party-featured-${provider.key}`}
     >

@@ -293,7 +293,7 @@ export default function AiDraftPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/30 px-3 py-2">
             <span className="text-caption text-muted-foreground">{t('fixedSpec')}</span>
-            <Button onClick={generate} disabled={!canSubmit} className="gap-2">
+            <Button onClick={generate} disabled={!canSubmit} >
               {generating ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (

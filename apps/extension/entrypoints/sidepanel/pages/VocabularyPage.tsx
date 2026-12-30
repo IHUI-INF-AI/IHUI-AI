@@ -202,7 +202,7 @@ export default function VocabularyPage() {
                 variant="link"
                 size="sm"
                 onClick={onSave}
-                className="bg-transparent border-none text-primary cursor-pointer text-xs px-1.5 py-0.5"
+                className="bg-transparent border-none text-primary cursor-pointer px-1.5 py-0.5"
               >
                 {t('vocab.saved')}
               </Button>
@@ -242,7 +242,7 @@ export default function VocabularyPage() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="bg-transparent border-none text-primary cursor-pointer text-xs px-1.5 py-0.5"
+                    className="bg-transparent border-none text-primary cursor-pointer px-1.5 py-0.5"
                     aria-label={`移除单词 ${e.word}`}
                     onClick={() => onRemove(e.word)}
                   >

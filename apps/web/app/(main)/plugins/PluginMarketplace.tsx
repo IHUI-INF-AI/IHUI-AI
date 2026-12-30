@@ -938,7 +938,7 @@ function MarketPluginCard({
                 onRecordClick()
                 onInvoke()
               }}
-              className="shrink-0 inline-flex items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="shrink-0 inline-flex items-center gap-1 rounded-md bg-cta text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <Zap className="h-3.5 w-3.5" />
               <span>{invokeLabel}</span>

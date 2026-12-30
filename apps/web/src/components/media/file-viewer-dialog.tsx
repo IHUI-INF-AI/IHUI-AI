@@ -474,7 +474,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
                         aria-label={t('aiAnalyze')}
-                        className="gap-1.5"
+
                       >
                         <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -496,7 +496,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         }
                         aria-label={t('minutesEntry')}
                         data-testid="file-viewer-minutes"
-                        className="gap-1.5"
+
                       >
                         <FileText className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -517,7 +517,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                           setPanel((value) => (value === 'revision' ? null : 'revision'))
                         }
                         aria-label={t('aiRevise')}
-                        className="gap-1.5"
+
                       >
                         <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -536,7 +536,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
                         aria-label={editLabel}
-                        className="gap-1.5"
+
                       >
                         <Pencil className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -556,7 +556,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         onClick={() => void openPrint()}
                         aria-label={t('print')}
                         data-testid="file-viewer-print"
-                        className="gap-1.5"
+
                       >
                         {printPreparing ? (
                           <Loading iconOnly size="md" className="h-4 w-4" />
@@ -579,7 +579,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
                         aria-label={t('shareFile')}
                         data-testid="file-viewer-share"
-                        className="gap-1.5"
+
                       >
                         <ShareGlyph className="h-4 w-4" aria-hidden />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -598,7 +598,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         setPanel((value) => (value === 'versions' ? null : 'versions'))
                       }
                       aria-label={t('versionHistory')}
-                      className="gap-1.5"
+
                     >
                       <History className="h-4 w-4" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -616,7 +616,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={continueInChat}
                         aria-label={t('aiContinueChat')}
-                        className="gap-1.5"
+
                       >
                         <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -633,7 +633,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                       size="sm"
                       onClick={annotations.onOpen}
                       aria-label={t('annotations')}
-                      className="gap-1.5"
+
                     >
                       <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">

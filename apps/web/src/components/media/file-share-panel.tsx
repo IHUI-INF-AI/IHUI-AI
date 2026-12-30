@@ -287,7 +287,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
           onClick={() => void create()}
           disabled={busy}
           data-testid="file-share-create"
-          className="gap-1.5"
+
         >
           {busy ? (
             <Loading iconOnly size="md" className="h-4 w-4" />

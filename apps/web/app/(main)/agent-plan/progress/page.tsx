@@ -433,7 +433,7 @@ export default function AgentPlanProgressPage() {
         <Button
           onClick={() => void loadPlan(planId)}
           disabled={loading || !planId.trim()}
-          className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+          className="inline-flex items-center rounded-md bg-cta text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
           {loading ? (
             <Loading iconOnly size="md" className="h-4 w-4" />

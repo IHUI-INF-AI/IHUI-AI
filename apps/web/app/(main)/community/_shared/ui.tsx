@@ -141,7 +141,7 @@ export function LoginRequiredCard({
         onClick={() => {
           openLoginDialogOnce(pathname || '/community')
         }}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition-opacity hover:opacity-90"
+        className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-cta text-body font-medium text-cta-foreground transition-opacity hover:opacity-90"
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         {actionLabel}

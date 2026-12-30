@@ -567,7 +567,7 @@ function DetailPanel({
         variant="bare"
         size="xs"
         type="button"
-        className=" mt-1 flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
+        className="mt-1 flex items-center justify-center rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
         onClick={handleInvoke}
         disabled={calling}
       >

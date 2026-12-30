@@ -312,7 +312,7 @@ export function NewsSourceOpsDialog({
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="inline-flex items-center rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'ingest' && 'animate-spin')}
@@ -411,7 +411,7 @@ export function NewsSourceOpsDialog({
               type="button"
               onClick={handleBackfill}
               disabled={!backfillId || busy !== ''}
-              className="inline-flex items-center gap-1.5 rounded-md bg-background px-3 text-caption font-medium disabled:opacity-50"
+              className="inline-flex items-center rounded-md bg-background text-caption font-medium disabled:opacity-50"
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden />
               {busy === 'backfill' ? t('backfilling') : t('backfillStart')}
@@ -421,7 +421,7 @@ export function NewsSourceOpsDialog({
               variant="bare"
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md bg-background px-3 text-caption font-medium"
+              className="inline-flex items-center gap-1 rounded-md bg-background text-caption font-medium"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {t('addSource')}
@@ -454,7 +454,7 @@ export function NewsSourceOpsDialog({
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground disabled:opacity-50"
+                className="inline-flex items-center rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
               </Button>

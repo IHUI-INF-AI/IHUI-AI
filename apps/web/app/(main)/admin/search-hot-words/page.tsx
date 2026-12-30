@@ -143,7 +143,7 @@ export default function AdminSearchHotWordsPage() {
         />
         <Button
           type="submit"
-          className="rounded-md bg-cta px-4 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+          className="rounded-md bg-cta text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
           disabled={addMut.isPending || !newWord.trim()}
         >
           {addMut.isPending ? t('adding') : t('add')}

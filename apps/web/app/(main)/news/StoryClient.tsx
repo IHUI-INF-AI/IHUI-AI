@@ -128,7 +128,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
             <Button
               variant="secondary"
               size="sm"
-              className="gap-1.5"
+
               onClick={() => void copyBrief()}
             >
               {copiedBrief ? (
@@ -139,7 +139,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
               {copiedBrief ? '简报已复制' : '复制事件简报'}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => void copyLink()}>
+          <Button variant="ghost" size="sm"  onClick={() => void copyLink()}>
             {copied ? (
               <Check className="h-3.5 w-3.5" aria-hidden />
             ) : (

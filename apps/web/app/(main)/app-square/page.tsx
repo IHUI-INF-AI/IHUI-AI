@@ -158,7 +158,7 @@ export default function AppSquarePage() {
           />
           <Button
             onClick={() => void load(1)}
-            className="bg-slate-900 px-4 py-2 text-body font-medium text-white shadow-none hover:bg-slate-900/90 hover:text-white"
+            className="bg-slate-900 text-body font-medium text-white shadow-none hover:bg-slate-900/90 hover:text-white"
           >
             {t('search')}
           </Button>
@@ -243,7 +243,7 @@ export default function AppSquarePage() {
                 variant="outline"
                 disabled={loadingMore}
                 onClick={() => void load(page + 1)}
-                className="inline-flex items-center gap-2"
+                className="inline-flex items-center"
               >
                 {loadingMore && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {loadingMore ? t('loadingMore') : t('loadMore')}

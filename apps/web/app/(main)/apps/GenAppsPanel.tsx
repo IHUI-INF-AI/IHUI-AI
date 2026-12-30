@@ -396,7 +396,7 @@ export function GenAppsPanel() {
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void load(page + 1)}
-                className="inline-flex items-center gap-1.5"
+                className="inline-flex items-center"
               >
                 {loadingMore ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {loadingMore ? tc('loading') : t('loadMore')}
