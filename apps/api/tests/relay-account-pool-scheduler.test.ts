@@ -83,6 +83,7 @@ import {
   SWEEP_LOCK_NAME,
   REFRESH_EXPIRY_WARN_MS,
   __test__,
+  degradedHealthHoldDecision,
   healthStatusOf,
   refreshExpiresAtOf,
   refreshExpiryWarningOf,
@@ -490,6 +491,42 @@ describe('健康三态定级(取不到 ≠ 失效)', () => {
     expect(healthStatusOf({ ok: false })).toBe('down')
     const rejected: HealthCheckResult = { ok: false, indeterminate: false, error: '401' }
     expect(healthStatusOf(rejected)).toBe('down')
+  })
+
+  it('业务降级观察期:探活通过也不立刻洗回 healthy,2 小时后放行重测', () => {
+    const now = Date.parse('2026-12-30T12:00:00+08:00')
+    // 刚降级失败计数≥3且无观察期 → 开启观察期并继续保留 degraded
+    const started = degradedHealthHoldDecision(
+      { healthStatus: 'degraded', consecutiveFailures: 3, extraMetadata: {} },
+      now,
+    )
+    expect(started.hold).toBe(true)
+    expect(started.degradedHoldUntil).toBe(new Date(now + 2 * 60 * 60 * 1000).toISOString())
+    // 观察期内再次探活成功 → 继续保留降级
+    expect(
+      degradedHealthHoldDecision(
+        {
+          healthStatus: 'degraded',
+          consecutiveFailures: 3,
+          extraMetadata: { degradedHoldUntil: started.degradedHoldUntil },
+        },
+        now + 30 * 60 * 1000,
+      ).hold,
+    ).toBe(true)
+    // 观察期到期 → 放行一次恢复为 healthy 并清掉标记
+    const expired = degradedHealthHoldDecision(
+      {
+        healthStatus: 'degraded',
+        consecutiveFailures: 3,
+        extraMetadata: { degradedHoldUntil: started.degradedHoldUntil },
+      },
+      now + 2 * 60 * 60 * 1000 + 1,
+    )
+    expect(expired).toEqual({ hold: false, clearHold: true })
+    // 正常 healthy 号不受影响
+    expect(
+      degradedHealthHoldDecision({ healthStatus: 'healthy', consecutiveFailures: 0 }, now),
+    ).toEqual({ hold: false })
   })
 
   it('巡检遇到未判定结果保留 unknown,不得写 down', async () => {

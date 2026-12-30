@@ -1133,6 +1133,13 @@ function recordFailure(
   } else if (kind === 'risk') {
     // 风控命中不永久摘除(冷却到期自动恢复),但健康度降级,让 admin 面板可见
     set.healthStatus = 'degraded'
+  } else if (
+    (kind === 'client' || kind === 'server') &&
+    (failureCounts.get(row.id) ?? 0) >= BREAKER_FAILURES
+  ) {
+    // 业务受限(无权限/模型不可用/上游持续5xx)连续真实失败≥3 → 降级到第二档,
+    // 有健康候选时不再优先撞这枚号;与巡检的 2 小时观察期配合,不会每30分钟洗白。
+    set.healthStatus = 'degraded'
   }
   void db
     .update(aiRelayAccountPool)

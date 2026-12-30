@@ -627,6 +627,37 @@ export function accountPoolRefreshEnabled(env: NodeJS.ProcessEnv = process.env):
  */
 const HEALTH_RECHECK_MS = 30 * 60 * 1000
 
+/**
+ * 业务受限账号的降级观察期(2026-12-30 补:认证探针通过不等于能干活)。
+ * 账号连续真实调用失败≥3 被转 degraded 后,30 分钟健康复检虽然探针成功,也不能立刻
+ * 洗回 healthy —— 否则「探活通过→升回healthy→调度再撞墙→降温」每半小时循环一次。
+ * 这里保留 degraded 2 小时,期间有健康候选时选号不会优先选它;到期后复检放行一次
+ * 真实探测机会,若仍失败会重新进入降级。只写 extraMetadata,零迁移。
+ */
+export const DEGRADED_HEALTH_HOLD_MS = 2 * 60 * 60 * 1000
+const DEGRADED_HOLD_UNTIL_KEY = 'degradedHoldUntil'
+
+export function degradedHealthHoldDecision(
+  row: { healthStatus?: string | null; consecutiveFailures?: number | null; extraMetadata?: unknown },
+  nowMs: number,
+  holdMs: number = DEGRADED_HEALTH_HOLD_MS,
+): { hold: boolean; degradedHoldUntil?: string; clearHold?: boolean } {
+  const meta =
+    row.extraMetadata && typeof row.extraMetadata === 'object' && !Array.isArray(row.extraMetadata)
+      ? (row.extraMetadata as Record<string, unknown>)
+      : {}
+  const rawHold = meta[DEGRADED_HOLD_UNTIL_KEY]
+  const parsedHold = typeof rawHold === 'string' ? Date.parse(rawHold) : Number.NaN
+  const hasHold = Number.isFinite(parsedHold)
+  const recentlyFailed = (row.consecutiveFailures ?? 0) >= 3
+  if (row.healthStatus !== 'degraded' || !recentlyFailed) {
+    return { hold: false, ...(hasHold ? { clearHold: true } : {}) }
+  }
+  if (hasHold && parsedHold > nowMs) return { hold: true }
+  if (hasHold) return { hold: false, clearHold: true }
+  return { hold: true, degradedHoldUntil: new Date(nowMs + holdMs).toISOString() }
+}
+
 // ── 空闲保活(2026-10-26 立,遵循统一工程规范)──────────────
 /** 默认窗口:距上次使用 ≥ 7 天即主动续票(上游清理闲置 refresh 会话前的安全边际) */
 export const KEEPALIVE_DEFAULT_DAYS = 7
@@ -2503,6 +2534,11 @@ async function runSweepOnce(
         proxyUrl,
       })
       const now = new Date()
+      // 认证探针通过 ≠ 业务能干活:连续真实失败≥3 的 degraded 号在观察期内保留降级,
+      // 不因探活成功被洗回 healthy;到期后放行一次真实探测机会。
+      const hold = outcome.ok
+        ? degradedHealthHoldDecision(row, now.getTime())
+        : { hold: false, clearHold: false }
       // 健康回写同样走 credVersion CAS(SDB-32):checkHealth 是数秒的 HTTP,期间转发层
       // 401 自愈 / 管理面自愈可能已换票并 credVersion+1;旧快照回写会把新票判 down,
       // 并把 tokenExpiresAt 收敛到当下(最长 30 分钟才可能回绿)。
@@ -2510,13 +2546,26 @@ async function runSweepOnce(
         .update(aiRelayAccountPool)
         .set({
           // 未判定保留 unknown,不写 down(§0.3:取不到 ≠ 失效)
-          healthStatus: healthStatusOf(outcome),
+          healthStatus: hold.hold ? 'degraded' : healthStatusOf(outcome),
           healthCheckedAt: now,
-          // 健康检查通过 = 链路已恢复,转发熔断计数必须同笔归零;否则号会卡在
-          // consecutiveFailures>=3 的冷却里,检查是绿的却永远选不中。
-          ...(outcome.ok ? { consecutiveFailures: 0 } : {}),
-          lastErrorMessage: outcome.ok ? null : (outcome.error ?? '健康检查失败').slice(0, 500),
+          // 健康检查通过且不在业务降级观察期 = 链路已恢复,转发熔断计数同笔归零;
+          // 观察期内保留失败计数,避免把刚撞墙的号洗成首选。
+          ...(outcome.ok && !hold.hold ? { consecutiveFailures: 0 } : {}),
+          lastErrorMessage: hold.hold
+            ? row.lastErrorMessage
+            : outcome.ok
+              ? null
+              : (outcome.error ?? '健康检查失败').slice(0, 500),
           updatedAt: now,
+          ...(hold.degradedHoldUntil
+            ? {
+                extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(${DEGRADED_HOLD_UNTIL_KEY}, ${hold.degradedHoldUntil}::text)`,
+              }
+            : hold.clearHold
+              ? {
+                  extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) - ${DEGRADED_HOLD_UNTIL_KEY}`,
+                }
+              : {}),
           // 上游明确拒收 → 到期列收敛到当下(与健康降级同一次写)。
           // 未来到期时刻从此不能再被当成「票仍可用」的证据;5xx 未判定不碰该列。
           ...(outcome.ok === false && outcome.authFailed === true ? { tokenExpiresAt: now } : {}),
