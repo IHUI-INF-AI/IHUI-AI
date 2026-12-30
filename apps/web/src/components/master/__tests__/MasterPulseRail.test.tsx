@@ -376,13 +376,31 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     )
     render(<MasterPulseRail />)
 
-    expect(screen.getByText('已暂停')).toBeTruthy()
+    // 段标题与条目本身都显示「已暂停」，不再顶着绿色「正在跑」。
+    expect(screen.getAllByText('已暂停')).toHaveLength(2)
+    expect(screen.queryByText('正在跑')).toBeNull()
+    expect(screen.getByRole('button', { name: /查看任务：已暂停：代码评审/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /暂停「代码评审」/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /继续「代码评审」/ }))
 
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]).toMatchObject({ url: '/api/master/runs/run-1/resume', method: 'POST' })
     await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
+  it('在跑与暂停同时存在时段标题仍叫正在跑，两个数按状态分色分开', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 2,
+      failed: 0,
+      items: [runs[0], { ...runs[1], id: 'run-3', status: 'paused' }],
+      unavailable: false,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('正在跑')).toBeTruthy()
+    expect(screen.getByLabelText('正在跑 1')).toBeTruthy()
+    expect(screen.getByLabelText('已暂停 1')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /查看任务：已暂停：测试执行/ })).toBeTruthy()
   })
 
   it('点停止走的是同一条控制面的 /stop，结果码翻成人话再提示', async () => {

@@ -58,13 +58,37 @@ export function MasterPulseActiveRuns({
     if (previous && !talkRunId) talkTriggerRefs.current.get(previous)?.focus()
   }, [talkRunId])
   if (activeRuns.length === 0) return null
+  const runningCount = activeRuns.filter((run) => run.status === 'running').length
+  const pausedCount = activeRuns.filter((run) => run.status === 'paused').length
+  const waitingCount = activeRuns.length - runningCount - pausedCount
+  const waitingLabel = statusT(
+    masterStatusLabelKey(
+      activeRuns.find((r) => r.status !== 'running' && r.status !== 'paused')?.status ?? 'queued',
+    ),
+  )
+  // 段标题跟着真实状态走：只剩暂停任务时不能再顶着一个绿色「正在跑」。
+  const headerLabel =
+    runningCount > 0 ? t('runningTitle') : pausedCount > 0 ? statusT('statusPaused') : waitingLabel
+  const headerCounts = [
+    [runningCount, 'bg-master-green', 'text-master-green', t('runningTitle')],
+    [pausedCount, 'bg-master-gold', 'text-master-gold', statusT('statusPaused')],
+    [waitingCount, 'bg-master-ink-faint', 'text-master-ink-subtle', waitingLabel],
+  ].filter(([count]) => count > 0)
   return (
     <div className="mt-3 shrink-0 px-3">
-      <div className="flex items-center justify-between">
-        <span className="text-label font-medium text-master-ink-muted">{t('runningTitle')}</span>
-        <span className="inline-flex items-center gap-1 text-size-badge text-master-green">
-          <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
-          {activeRuns.length}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-label font-medium text-master-ink-muted">{headerLabel}</span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-size-badge tabular-nums">
+          {headerCounts.map(([count, dot, tone, label]) => (
+            <span
+              key={label}
+              aria-label={`${label} ${count}`}
+              className={`inline-flex items-center gap-1 ${tone}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />
+              {count}
+            </span>
+          ))}
         </span>
       </div>
       <ul className="mt-1.5 space-y-1">
@@ -78,26 +102,26 @@ export function MasterPulseActiveRuns({
           const rowTone = canResume ? 'bg-master-gold-soft' : 'bg-master-green-soft'
           const dotTone = canResume ? 'bg-master-gold' : 'bg-master-green'
           return (
-            <li
-              key={run.id}
-              className={`rounded-md ${rowTone} transition hover:opacity-95`}
-            >
+            <li key={run.id} className={`rounded-md ${rowTone} transition hover:opacity-95`}>
               <div className="flex items-center gap-0.5 pr-1">
                 {/* 主区仍是一整块可点：点了去任务页看这条的详情；
                     旁边四枚小图标是就地动作（补一句话 / 暂停或继续 / 停止 / 查原因），兄弟节点不嵌套。 */}
                 <TapTarget
                   type="button"
                   onClick={() => onOpen?.('tasks', { runId: run.id })}
-                  aria-label={[t('viewRunningAria', { name: agentName }), statusLabel, elapsed]
-                    .filter(Boolean)
-                    .join('：')}
+                  aria-label={
+                    run.status === 'running'
+                      ? [t('viewRunningAria', { name: agentName }), elapsed]
+                          .filter(Boolean)
+                          .join('：')
+                      : [t('viewTaskPrefix'), statusLabel, agentName, elapsed]
+                          .filter(Boolean)
+                          .join('：')
+                  }
                   className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
                 >
                   <span className="flex items-center gap-1.5">
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`}
-                      aria-hidden
-                    />
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`} aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {agentName}
                     </span>
