@@ -701,17 +701,14 @@ async function renewKuaishouSnapshot(
   }
 }
 
+type StoreRenewResult = { ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }
+
 /** 华为 AGC 的访问令牌只有约 1 小时寿命，必须主动 POST 刷新；探活 GET 不会延长它。 */
-export async function renewStoreSnapshotTokens(
-  platform: StorePlatform,
+async function renewHuaweiSnapshot(
   snapshot: StoreSessionSnapshot,
-  deps: StoreProbeDeps = {},
-): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
   const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
-  if (platform.providerCode === 'kuaishou-open') {
-    return renewKuaishouSnapshot(snapshot, deps)
-  }
-  if (platform.providerCode !== 'huawei-agc') return unchanged
   const url = 'https://svc-drcn.developer.huawei.com/codeserver/oauth2/v1/refreshAccessToken'
   const csrf = deriveHuaweiCsrf(snapshot.cookies ?? [])
   if (!csrf) return { ...unchanged, ok: false, detail: '缺少 csrfToken，无法刷新华为令牌' }
@@ -751,8 +748,9 @@ export async function renewStoreSnapshotTokens(
     }
     // 刷新响应里的 Set-Cookie 不能按域名合并：它们只标 svc 域，按域并会变成 svc 专属 Cookie，
     // 探针（agc 域）拿到的还是旧 authInfo 就会 401。按 Cookie 名替换原值、沿用原域与路径。
-    const jar = new Map((snapshot.cookies ?? []).map((c) => [c.name, c]))
+    const jar = new Map((snapshot.cookies ?? []).map((c) => [c.name, { ...c }]))
     let changed = false
+    let authCleared = false
     for (const raw of readSetCookieHeaders(res.headers)) {
       const kv = raw.split(';')[0] ?? ''
       const eq = kv.indexOf('=')
@@ -761,19 +759,40 @@ export async function renewStoreSnapshotTokens(
       const value = kv.slice(eq + 1)
       const existing = jar.get(name)
       if (!existing) continue
+      // 会话已失效时服务端会回 authInfo=; Max-Age=0：这是“清掉旧票”而不是“续到了新票”。
+      // 以前把它当 changed 写进内存快照，探针带着空 authInfo 必 401，还把一次有效刷新悄悄吞掉。
+      if (value === '') {
+        authCleared = true
+        continue
+      }
       if (existing.value !== value) {
         existing.value = value
         changed = true
       }
     }
-    const ok = res.status === 200 && String(body.returnCode ?? '') === '0'
+    // returnCode=0 只说明 HTTP 链路通了；sessionExpired=1 代表 SSO 会话本身已失效，
+    // 此时必须判失败并保留原快照，不能把空 authInfo 当新令牌。刷新成功但探活失败时，
+    // runStoreSessionKeepaliveOnce 会把新 Cookie 落库，一次性轮换令牌才不会丢。
+    const sessionExpired = String(body.sessionExpired ?? '') === '1'
+    const ok =
+      res.status === 200 &&
+      String(body.returnCode ?? '') === '0' &&
+      !sessionExpired &&
+      !authCleared
+    if (!ok) {
+      return {
+        ...unchanged,
+        ok: false,
+        detail: `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}${
+          sessionExpired ? ' sessionExpired=1' : ''
+        }${authCleared ? ' authInfo被清空' : ''}`.trim(),
+      }
+    }
     return {
-      ok,
+      ok: true,
       changed,
-      cookies: snapshot.cookies ?? [],
-      detail: ok
-        ? `expire=${String(body.expireTime ?? '-')} cookieExpire=${String(body.cookieExpireTime ?? '-')}`
-        : `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}`.trim(),
+      cookies: changed ? (snapshot.cookies ?? []).map((c) => ({ ...c, value: jar.get(c.name)?.value ?? c.value })) : snapshot.cookies ?? [],
+      detail: `expire=${String(body.expireTime ?? '-')} cookieExpire=${String(body.cookieExpireTime ?? '-')}`,
     }
   } catch (error) {
     return {
@@ -782,6 +801,142 @@ export async function renewStoreSnapshotTokens(
       detail: `刷新失败：${(error as Error).message.slice(0, 120)}`,
     }
   }
+}
+
+/**
+ * OPPO 开放平台的登录态检查接口就是页面自己的续期心跳（ Referer 必须站点根，带 Origin /
+ * X-Requested-With 会被判“登录超过有效期”）。成功时会轮换 OPPOSID 等 Cookie，需合并落库。
+ */
+async function renewOppoSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  const url = 'https://open.oppomobile.com/user/index/check-login.json'
+  const host = 'open.oppomobile.com'
+  const path = '/user/index/check-login.json'
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://open.oppomobile.com/',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    const errno = Number(body.errno)
+    const ok = res.status === 200 && errno === 0
+    if (!ok) {
+      const data = (body.data ?? {}) as Record<string, unknown>
+      return {
+        ...unchanged,
+        ok: false,
+        detail: `errno=${String(body.errno ?? res.status)} ${String(data.message ?? '')}`.trim().slice(0, 200),
+      }
+    }
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      readSetCookieHeaders(res.headers),
+      host,
+      path,
+      nowSec,
+    )
+    return { ok: true, changed: merged.changed, cookies: merged.cookies, detail: 'errno=0' }
+  } catch (error) {
+    return { ...unchanged, ok: false, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
+  }
+}
+
+/** 荣耀开发者平台：页面自己的 csrf 接口，拿到新令牌即说明会话被服务端认可并轮换 Cookie。 */
+async function renewHonorSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  const url = 'https://developer.honor.com/portal/auth/csrf?withSite=true'
+  const host = 'developer.honor.com'
+  const path = '/portal/auth/csrf'
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://developer.honor.com/cn/manageCenter/overview',
+        Origin: 'https://developer.honor.com',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    const data = (body.data ?? {}) as Record<string, unknown>
+    const token = typeof data.csrfToken === 'string' ? data.csrfToken : ''
+    const ok = res.status === 200 && String(body.code) === '200' && token.length > 0
+    if (!ok) {
+      return {
+        ...unchanged,
+        ok: false,
+        detail: `${String(body.code ?? res.status)} ${String(body.msg ?? '')}`.trim().slice(0, 200),
+      }
+    }
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      readSetCookieHeaders(res.headers),
+      host,
+      path,
+      nowSec,
+    )
+    return { ok: true, changed: merged.changed, cookies: merged.cookies, detail: `csrf=${token.slice(0, 12)}…` }
+  } catch (error) {
+    return { ...unchanged, ok: false, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
+  }
+}
+
+/** 云端续期分发：有专门刷新链路的平台先换票再探活；没有实现的平台原样交给探活。 */
+export async function renewStoreSnapshotTokens(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps = {},
+): Promise<StoreRenewResult> {
+  if (platform.providerCode === 'kuaishou-open') {
+    return renewKuaishouSnapshot(snapshot, deps)
+  }
+  if (platform.providerCode === 'huawei-agc') {
+    return renewHuaweiSnapshot(snapshot, deps)
+  }
+  if (platform.providerCode === 'oppo-store') {
+    return renewOppoSnapshot(snapshot, deps)
+  }
+  if (platform.providerCode === 'honor-store') {
+    return renewHonorSnapshot(snapshot, deps)
+  }
+  return { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
 }
 
 /** 执行一次纯 HTTP 探活；不依赖浏览器/WebView，可在任意服务端进程跑。 */
@@ -1131,15 +1286,20 @@ async function persistProbeResult(
     healthCheckedAt: now,
     updatedAt: now,
   }
+  // 轮换出来的新 Cookie（华为/AKS 刷新、OPPO/快手 Set-Cookie 轮换）不论探活结果如何都要落库：
+  // 只写 healthy 会让“续期成功但探活瞬时失败”的下一轮又拿旧的一次性令牌，最终把会话判断成永久掉线。
+  const nextSnapshot: StoreSessionSnapshot = result.cookiesChanged
+    ? {
+        ...snapshot,
+        cookies: result.cookies,
+        version: 1,
+        renewedAt: Math.floor(now.getTime() / 1000),
+      }
+    : snapshot
+  const persistCookies = result.cookiesChanged
+    ? { cookiesEnc: encryptField(JSON.stringify(nextSnapshot)) }
+    : {}
   if (result.state === 'alive') {
-    const nextSnapshot: StoreSessionSnapshot = result.cookiesChanged
-      ? {
-          ...snapshot,
-          cookies: result.cookies,
-          version: 1,
-          renewedAt: Math.floor(now.getTime() / 1000),
-        }
-      : snapshot
     await db
       .update(aiRelayAccountPool)
       .set({
@@ -1147,9 +1307,7 @@ async function persistProbeResult(
         healthStatus: 'healthy',
         lastRefreshAt: now,
         lastErrorMessage: null,
-        ...(result.cookiesChanged
-          ? { cookiesEnc: encryptField(JSON.stringify(nextSnapshot)) }
-          : {}),
+        ...persistCookies,
       })
       .where(eq(aiRelayAccountPool.id, row.id))
     return
@@ -1161,6 +1319,7 @@ async function persistProbeResult(
         ...base,
         healthStatus: 'down',
         lastErrorMessage: result.message.slice(0, 500),
+        ...persistCookies,
       })
       .where(eq(aiRelayAccountPool.id, row.id))
     return
@@ -1172,6 +1331,7 @@ async function persistProbeResult(
         ...base,
         healthStatus: row.healthStatus === 'healthy' ? 'healthy' : 'unknown',
         lastErrorMessage: result.message.slice(0, 500),
+        ...persistCookies,
       })
       .where(eq(aiRelayAccountPool.id, row.id))
     return
@@ -1182,6 +1342,7 @@ async function persistProbeResult(
       ...base,
       healthStatus: row.healthStatus === 'healthy' ? 'healthy' : 'unknown',
       lastErrorMessage: result.message.slice(0, 500),
+      ...persistCookies,
     })
     .where(eq(aiRelayAccountPool.id, row.id))
 }
