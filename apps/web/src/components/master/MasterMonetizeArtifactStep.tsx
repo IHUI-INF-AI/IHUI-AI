@@ -66,7 +66,7 @@ export function MasterMonetizeArtifactStep({
                   aria-pressed={focused}
                   aria-label={t('pinAria', { name: item.name })}
                   className={cn(
-                    'w-full justify-between gap-2 rounded-md px-2 py-1 hover:bg-master-surface',
+                    'w-full justify-between gap-2 px-2 py-1 hover:bg-master-surface',
                     focused ? 'bg-master-surface' : 'bg-master-soft',
                   )}
                 >

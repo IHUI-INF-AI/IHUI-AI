@@ -147,7 +147,7 @@ export function HealthViewer({
                 data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
-                  'font-[weight:inherit] gap-1.5 rounded-md border px-2.5 py-1 text-label',
+                  'font-[weight:inherit] gap-1.5 border px-2.5 py-1 text-label',
                   active
                     ? 'border-line-selected bg-primary/10 text-foreground'
                     : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
@@ -178,7 +178,7 @@ export function HealthViewer({
                   aria-pressed={activeMeridianId === m.id}
                   onClick={() => onSelect({ kind: 'meridian', id: m.id })}
                   className={cn(
-                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
+                    'font-[weight:inherit] px-2 py-0.5 text-label',
                     activeMeridianId === m.id
                       ? 'bg-cta text-cta-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70',
@@ -224,7 +224,7 @@ export function HealthViewer({
                     aria-pressed={active}
                     onClick={() => setFasciaCategory(cat)}
                     className={cn(
-                      'font-[weight:inherit] rounded-md border px-2 py-0.5 text-label',
+                      'font-[weight:inherit] border px-2 py-0.5 text-label',
                       active
                         ? 'border-line-selected bg-primary/10 text-foreground'
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
@@ -249,7 +249,7 @@ export function HealthViewer({
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
                   data-tooltip={f.enName}
                   className={cn(
-                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
+                    'font-[weight:inherit] px-2 py-0.5 text-label',
                     activeFasciaId === f.id
                       ? 'bg-cta text-cta-foreground'
                       : 'bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
@@ -267,7 +267,7 @@ export function HealthViewer({
                   onClick={() => onSelect({ kind: 'fascia', id: s.id })}
                   data-tooltip={`${s.enName} · ${s.region}`}
                   className={cn(
-                    'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
+                    'font-[weight:inherit] px-2 py-0.5 text-label',
                     activeFasciaId === s.id
                       ? 'bg-cta text-cta-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70',

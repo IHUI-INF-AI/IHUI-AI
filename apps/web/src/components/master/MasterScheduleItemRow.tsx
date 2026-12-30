@@ -83,7 +83,7 @@ export function MasterScheduleItemRow({
             name: item.title || item.text || item.taskId,
           })}
           className={cn(
-            'flex rounded-md transition disabled:opacity-40',
+            'flex transition disabled:opacity-40',
             item.enabled === false
               ? 'text-master-green hover:bg-master-soft'
               : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
@@ -104,7 +104,7 @@ export function MasterScheduleItemRow({
           onClick={() => onRunNow(item)}
           disabled={runBusyId === item.taskId}
           aria-label={t('runNowAria', { name: item.title || item.text || item.taskId })}
-          className="flex rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
+          className="flex text-master-ink-subtle transition hover:bg-master-soft hover:text-master-green disabled:opacity-40"
         >
           {runBusyId === item.taskId ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export function MasterScheduleItemRow({
           type="button"
           onClick={() => onEdit(item)}
           aria-label={t('editAria', { name: item.title || item.text || item.taskId })}
-          className="flex rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink disabled:opacity-40"
+          className="flex text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink disabled:opacity-40"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
         </Button>

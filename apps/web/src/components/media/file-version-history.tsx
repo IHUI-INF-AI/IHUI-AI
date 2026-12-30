@@ -230,7 +230,7 @@ export function FileVersionHistory({
               .then(setRows)
               .catch(() => setFailed(true))
           }}
-          className="rounded-md border border-line-divider px-3 py-1.5 hover:bg-muted"
+          className="border border-line-divider px-3 py-1.5 hover:bg-muted"
         >
           {t('retry')}
         </Button>

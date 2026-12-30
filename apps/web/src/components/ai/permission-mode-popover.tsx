@@ -587,7 +587,7 @@ export function PermissionModePopover({
                   onMouseEnter={() => setFocusedIndex(idx)}
                   disabled={updateMode.isPending}
                   className={cn(
-                    'group relative flex w-full items-start gap-2.5 rounded-md p-2.5 text-left',
+                    'group relative flex w-full items-start gap-2.5 p-2.5 text-left',
                     'disabled:cursor-not-allowed disabled:opacity-60',
                     // 当前选中:实心高亮
                     isSel

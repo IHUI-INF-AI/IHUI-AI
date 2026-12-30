@@ -182,7 +182,7 @@ export function CloudRunsView() {
           variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
-          className="rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
+          className="border border-line-container transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
             <Loading iconOnly size="md" className="h-4 w-4" />
@@ -215,7 +215,7 @@ export function CloudRunsView() {
                 <Button
                   variant="outline"
                   onClick={() => void openDetail(run)}
-                  className="w-full rounded-md border border-line-container p-3 text-left transition hover:border-line-container-strong hover:bg-muted/30"
+                  className="w-full border border-line-container p-3 text-left transition hover:border-line-container-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1 text-label text-muted-foreground">
@@ -250,7 +250,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.max(1, (data.page ?? 1) - 1))}
                 disabled={(data.page ?? 1) <= 1}
-                className="rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
+                className="border border-line-container transition hover:bg-muted disabled:opacity-40"
               >
                 {t('prev')}
               </Button>
@@ -261,7 +261,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.min(totalPages, (data.page ?? 1) + 1))}
                 disabled={(data.page ?? 1) >= totalPages}
-                className="rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
+                className="border border-line-container transition hover:bg-muted disabled:opacity-40"
               >
                 {t('next')}
               </Button>

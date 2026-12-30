@@ -208,7 +208,7 @@ export default function ComputerUsePage() {
           <Button
             onClick={openPage}
             disabled={busy || !url.trim()}
-            className="rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+            className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {busy ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -236,7 +236,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -245,7 +245,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -253,7 +253,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -261,7 +261,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="rounded-md text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>
@@ -326,7 +326,7 @@ export default function ComputerUsePage() {
             <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}
-              className="ml-auto rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+              className="ml-auto bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
             >
               <Keyboard className="h-4 w-4" /> {t('type')}
             </Button>
@@ -400,7 +400,7 @@ export default function ComputerUsePage() {
                     clickElement(el)
                   }}
                   disabled={busy || el.disabled}
-                  className="shrink-0 gap-1 rounded-md bg-accent px-2.5 py-1 text-label font-medium transition hover:bg-accent/80 disabled:opacity-40"
+                  className="shrink-0 gap-1 bg-accent px-2.5 py-1 text-label font-medium transition hover:bg-accent/80 disabled:opacity-40"
                 >
                   <MousePointerClick className="h-3 w-3" /> {t('click')}
                 </Button>

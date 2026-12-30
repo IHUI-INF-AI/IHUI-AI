@@ -61,7 +61,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
         type="button"
         onClick={onCompare}
         disabled={entries.length < 2}
-        className="shrink-0 rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="shrink-0 bg-cta text-label text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GitCompare className="h-3 w-3" />
         {t('compare.startCompare')}

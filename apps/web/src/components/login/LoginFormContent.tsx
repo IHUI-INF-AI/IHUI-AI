@@ -106,7 +106,7 @@ function TwoFactorPanel({
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim()}
-          className="flex-1 rounded-md bg-cta text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="flex-1 bg-cta text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {tAuth('twoFactorSubmit')}
         </Button>
@@ -114,7 +114,7 @@ function TwoFactorPanel({
           variant="outline"
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-line-container text-muted-foreground hover:bg-muted/50"
+          className="border border-line-container text-muted-foreground hover:bg-muted/50"
         >
           {tAuth('twoFactorCancel')}
         </Button>

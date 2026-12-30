@@ -475,7 +475,7 @@ export function UnifiedPasteReferencePreview({
                 prev ? `${prev} ${SAMPLE_CAPABILITY_TOKEN}` : SAMPLE_CAPABILITY_TOKEN,
               )
             }
-            className="rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.select')}
           </Button>
@@ -484,7 +484,7 @@ export function UnifiedPasteReferencePreview({
             type="button"
             data-testid="unified-paste-editor-clear"
             onClick={() => setDraft('')}
-            className="rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             {tc('referencePreview.clear')}
           </Button>
@@ -497,7 +497,7 @@ export function UnifiedPasteReferencePreview({
               onSend(draft.trim())
               onDismiss()
             }}
-            className="ml-auto rounded-md bg-cta text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto bg-cta text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tc('referencePreview.send')}
           </Button>

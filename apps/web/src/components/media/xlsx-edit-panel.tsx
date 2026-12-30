@@ -3810,7 +3810,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'gap-1 rounded-md px-2 py-0.5 text-size-badge',
+                      'gap-1 px-2 py-0.5 text-size-badge',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
@@ -5556,7 +5556,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 type="button"
                                 variant="bare"
                                 onClick={() => clearColumnFilter(col)}
-                                className="rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('clearCol')}
                               </Button>
@@ -5565,7 +5565,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                 type="button"
                                 variant="bare"
                                 onClick={() => applyColumnFilter(col)}
-                                className="rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
+                                className="bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
                               >
                                 {t('confirm')}
                               </Button>
@@ -5808,7 +5808,7 @@ function ToolButton({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
           className={cn(
-            'min-w-7 shrink-0 gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge',
+            'min-w-7 shrink-0 gap-1 whitespace-nowrap border px-1.5 text-size-badge',
             active
               ? 'border-line-selected bg-primary/10 text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',

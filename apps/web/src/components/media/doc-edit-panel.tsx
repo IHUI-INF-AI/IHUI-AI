@@ -2691,7 +2691,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-clear"
-                    className="rounded-md border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {t('colorDefault')}
                   </Button>
@@ -3526,7 +3526,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     data-tooltip={t('colorDefault')}
                                     aria-label={t('colorDefault')}
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
-                                    className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
                                     <X className="h-4 w-4" aria-hidden="true" />
                                   </Button>
@@ -3644,7 +3644,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                           index: colIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertLeft')}
                                       </Button>
@@ -3661,7 +3661,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                           index: colIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertRight')}
                                       </Button>
@@ -3674,7 +3674,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('deleteColAria', { index: colIndex + 1 })}
                                         data-tooltip={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteCol')}
                                       </Button>
@@ -3818,7 +3818,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                           index: rowIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertAbove')}
                                       </Button>
@@ -3835,7 +3835,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                           index: rowIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('insertBelow')}
                                       </Button>
@@ -3848,7 +3848,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                         aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-tooltip={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
-                                        className="rounded-md px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         {t('deleteRow')}
                                       </Button>
@@ -3931,7 +3931,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   setCommentParagraph((comment.paragraphIndex ?? 0) + 1)
                                 }
                                 data-testid={`doc-edit-comment-jump-${comment.id}`}
-                                className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
                                 {t('commentAnchorJump')}
                               </Button>
@@ -3946,7 +3946,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-comment-delete-${comment.id}`}
-                              className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </Button>
@@ -4008,7 +4008,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             return `${prefix}@${peerName} `
                           })
                         }
-                        className="rounded-md border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
+                        className="border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
                         @{peerName}
                       </Button>
@@ -4052,7 +4052,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 )
                               }
                               data-testid={`doc-edit-footnote-delete-${footnote.id}`}
-                              className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </Button>
@@ -4280,7 +4280,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             setPendingControls((prev) => prev.filter((_, i) => i !== index))
                           }
                           data-testid={`doc-edit-control-remove-${index}`}
-                          className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                          className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                         >
                           {t('removeControl')}
                         </Button>

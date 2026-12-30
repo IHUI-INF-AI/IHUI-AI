@@ -212,7 +212,7 @@ export function TopicChronicleDialog({
                 aria-pressed={days === range}
                 onClick={() => setDays(range)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-caption font-medium tabular-nums',
+                  'px-2.5 py-1 text-caption font-medium tabular-nums',
                   days === range
                     ? 'bg-card text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -236,7 +236,7 @@ export function TopicChronicleDialog({
                   aria-pressed={sort === option.value}
                   onClick={() => setSort(option.value)}
                   className={cn(
-                    'rounded-md px-2 py-1 text-badge font-medium',
+                    'px-2 py-1 text-badge font-medium',
                     sort === option.value
                       ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',

@@ -272,7 +272,7 @@ function PersonasContent() {
                   type="button"
                   onClick={() => handleToggle(p.name)}
                   aria-expanded={isSelected}
-                  className="block w-full rounded-md text-left"
+                  className="block w-full text-left"
                 >
                   <CardContent className="min-[640px]:p-3 p-3">
                     <div className="flex items-center justify-between gap-2">

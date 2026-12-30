@@ -175,7 +175,7 @@ export default function AppSquarePage() {
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
-                className={cn('gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
+                className={cn('gap-1 px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:bg-slate-50',

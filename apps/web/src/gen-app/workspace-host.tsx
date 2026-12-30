@@ -517,7 +517,7 @@ export function GenAppWorkspaceHost() {
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-              className="rounded-md border border-line-container text-slate-600 hover:bg-slate-50"
+              className="border border-line-container text-slate-600 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 /> : <Maximize2 />}
             </Button>
@@ -580,7 +580,7 @@ export function GenAppWorkspaceHost() {
                     size="auto"
                     type="button"
                     onClick={() => closeForLimit(tab.key)}
-                    className="font-[weight:inherit] shrink-0 rounded-md bg-rose-50 px-2.5 py-1 text-label text-rose-700"
+                    className="font-[weight:inherit] shrink-0 bg-rose-50 px-2.5 py-1 text-label text-rose-700"
                   >
                     {t('close')}
                   </Button>

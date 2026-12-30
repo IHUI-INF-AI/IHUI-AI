@@ -226,7 +226,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage <= 1}
-                className="rounded-md border border-line-container px-3 py-1 text-body hover:bg-accent disabled:opacity-50"
+                className="border border-line-container px-3 py-1 text-body hover:bg-accent disabled:opacity-50"
               >
                 {t('prev')}
               </Button>
@@ -235,7 +235,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages}
-                className="rounded-md border border-line-container px-3 py-1 text-body hover:bg-accent disabled:opacity-50"
+                className="border border-line-container px-3 py-1 text-body hover:bg-accent disabled:opacity-50"
               >
                 {t('next')}
               </Button>

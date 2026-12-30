@@ -119,7 +119,7 @@ export function UnifiedAgentGroup({
           variant="bare"
           type="button"
           onClick={onShowMore}
-          className="mt-2 w-full gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+          className="mt-2 w-full gap-1.5 border border-line-container bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           {t('showMore', { count: Math.min(PAGE_SIZE, group.length - shownCount) })}
           <span className="text-master-ink-faint">

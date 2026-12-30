@@ -220,7 +220,7 @@ export function AnnotationAnchorCapture({
               type="button"
               onClick={handleAdd}
               disabled={note.trim().length === 0 || state === 'added'}
-              className="rounded-md bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-action="add"
             >
               {t('addToTask')}

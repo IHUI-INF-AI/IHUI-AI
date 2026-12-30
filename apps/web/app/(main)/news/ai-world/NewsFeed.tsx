@@ -365,7 +365,7 @@ export function NewsFeed() {
                     setCategory('')
                   }}
                   className={cn(
-                    'rounded-md px-3 py-1.5 text-caption font-medium',
+                    'px-3 py-1.5 text-caption font-medium',
                     active
                       ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -389,7 +389,7 @@ export function NewsFeed() {
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
             className={cn(
-              'gap-1.5 rounded-md px-2.5 py-1.5 text-caption font-medium',
+              'gap-1.5 px-2.5 py-1.5 text-caption font-medium',
               onlyUnread
                 ? 'bg-foreground text-background'
                 : 'bg-muted/60 text-muted-foreground hover:text-foreground',
@@ -413,7 +413,7 @@ export function NewsFeed() {
                   aria-pressed={active}
                   onClick={() => setCategory(option.key)}
                   className={cn(
-                    'shrink-0 gap-1.5 rounded-md px-2.5 py-1 text-caption',
+                    'shrink-0 gap-1.5 px-2.5 py-1 text-caption',
                     active
                       ? 'bg-foreground font-medium text-background'
                       : 'bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground',

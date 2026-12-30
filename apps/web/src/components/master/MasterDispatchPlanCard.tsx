@@ -187,7 +187,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           onClick={confirm}
           className={cn(
             '',
-            'gap-1 rounded-md text-body font-medium',
+            'gap-1 text-body font-medium',
             copied
               ? 'bg-master-green-soft text-master-green'
               : 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft/80',

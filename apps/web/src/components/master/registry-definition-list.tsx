@@ -88,7 +88,7 @@ export function RegistryDefinitionList({
           variant="bare"
           type="button"
           onClick={() => void ctx.reload()}
-          className="rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+          className="border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
           {t('refresh')}
         </Button>

@@ -66,7 +66,7 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex flex-col items-start gap-1 rounded-md px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98]' +
+                  'flex flex-col items-start gap-1 px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98]' +
                   (active
                     ? 'bg-white text-black shadow-elevation-sm'
                     : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -107,7 +107,7 @@ export function ViewTab({
               onResetView()
               flashHint(t('reset'))
             }}
-            className="flex flex-col gap-0.5 rounded-md bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
+            className="flex flex-col gap-0.5 bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
           >
             <span className="text-size-body-sm font-semibold leading-none">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />

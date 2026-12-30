@@ -390,7 +390,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               setMode(tab.id)
               if (tab.id !== 'qa') void run(tab.id)
             }}
-            className={cn('rounded-md border border-line-container px-2.5 py-1 text-size-caption font-medium',
+            className={cn('border border-line-container px-2.5 py-1 text-size-caption font-medium',
               mode === tab.id
                 ? 'bg-violet-600 text-white'
                 : 'border-line-container bg-background text-muted-foreground hover:text-foreground',
@@ -415,7 +415,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <Button
               variant="outline"
               type="button"
-              className="mt-2 rounded-md text-size-caption hover:bg-destructive/10"
+              className="mt-2 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}

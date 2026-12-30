@@ -222,7 +222,7 @@ function PendingTaskBlock({
           type="button"
           onClick={onRefresh}
           disabled={checking}
-          className="shrink-0 rounded-md border border-line-divider text-size-caption text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="shrink-0 border border-line-divider text-size-caption text-primary hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {checking ? (
             <>
@@ -865,7 +865,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                         type="button"
                         aria-label={rowTitle}
                         data-testid="tool-call-image-preview"
-                        className="w-fit overflow-hidden rounded-md"
+                        className="w-fit overflow-hidden"
                         onClick={() => {
                           try {
                             const base64 = imagePreview.slice(imagePreview.indexOf(',') + 1)
@@ -910,7 +910,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
               variant="outline"
               type="button"
               onClick={handleOpenInWorkPanel}
-              className="rounded-md border border-line-divider bg-background text-size-badge hover:bg-muted/40"
+              className="border border-line-divider bg-background text-size-badge hover:bg-muted/40"
             >
               <ExternalLink className="h-3 w-3" />
               <span>{t('openInWorkPanel')}</span>

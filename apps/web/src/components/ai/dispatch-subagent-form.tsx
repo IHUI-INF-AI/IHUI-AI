@@ -278,7 +278,7 @@ export function DispatchForm({
               type="button"
               onClick={() => setPriority(o.value)}
               className={
-                'flex-1 whitespace-nowrap rounded-md border border-line-container px-2 py-1 text-size-caption font-medium ' +
+                'flex-1 whitespace-nowrap border border-line-container px-2 py-1 text-size-caption font-medium' +
                 (priority === o.value
                   ? `border-line-container-strong ${o.color}`
                   : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
@@ -347,7 +347,7 @@ export function DispatchForm({
                   variant="outline"
                   type="button"
                   onClick={addDagNode}
-                  className="rounded-md border border-line-container bg-background text-size-badge text-foreground hover:bg-muted"
+                  className="border border-line-container bg-background text-size-badge text-foreground hover:bg-muted"
                 >
                   {t('dagAddNode')}
                 </Button>
@@ -400,7 +400,7 @@ export function DispatchForm({
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
-                  className="rounded-md border border-line-container bg-background text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
+                  className="border border-line-container bg-background text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   {t('dagAddEdge')}
                 </Button>

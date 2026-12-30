@@ -412,7 +412,7 @@ export function AppDataManager({
               type="button"
               disabled={loading || page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               {t('prevPage')}
             </Button>
@@ -421,7 +421,7 @@ export function AppDataManager({
               type="button"
               disabled={loading || page >= totalPages}
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              className="rounded-md border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
+              className="border border-line-container bg-white px-4 py-2 font-medium text-slate-700 disabled:opacity-50"
             >
               {t('nextPage')}
             </Button>

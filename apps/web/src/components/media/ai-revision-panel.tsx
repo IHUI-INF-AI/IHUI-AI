@@ -524,7 +524,7 @@ export function AiRevisionPanel({
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="rounded-md bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
+              className="bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </Button>
@@ -553,7 +553,7 @@ export function AiRevisionPanel({
               variant="outline"
               type="button"
               onClick={stop}
-              className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
+              className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
             </Button>
@@ -568,7 +568,7 @@ export function AiRevisionPanel({
           <Button
             variant="outline"
             type="button"
-            className="mt-2 rounded-md text-size-caption hover:bg-destructive/10"
+            className="mt-2 text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
           >
             {t('retry')}
@@ -651,7 +651,7 @@ export function AiRevisionPanel({
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
                 className={cn(
-                  'gap-1 rounded-md px-2 py-0.5 text-size-caption [&_svg]:size-3',
+                  'gap-1 px-2 py-0.5 text-size-caption [&_svg]:size-3',
                   viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
@@ -665,7 +665,7 @@ export function AiRevisionPanel({
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
                 className={cn(
-                  'gap-1 rounded-md px-2 py-0.5 text-size-caption [&_svg]:size-3',
+                  'gap-1 px-2 py-0.5 text-size-caption [&_svg]:size-3',
                   viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
@@ -823,7 +823,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </Button>
@@ -832,7 +832,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </Button>
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
@@ -851,7 +851,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={continueRevision}
-                className="rounded-md text-size-caption text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="text-size-caption text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {t('reviseContinue')}
               </Button>
@@ -863,7 +863,7 @@ export function AiRevisionPanel({
                 type="button"
                 onClick={() => void startSave()}
                 disabled={accepted.size === 0 || saving || exporting}
-                className="ml-auto rounded-md px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40 [&_svg]:size-3"
+                className="ml-auto px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40 [&_svg]:size-3"
               >
                 {saving ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -880,7 +880,7 @@ export function AiRevisionPanel({
               onClick={() => void exportFile()}
               disabled={accepted.size === 0 || exporting || saving}
               className={cn(
-                'gap-1.5 rounded-md px-3 py-1.5 text-size-caption shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
+                'gap-1.5 px-3 py-1.5 text-size-caption shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
                 totalHunks === 0 && 'ml-auto',
               )}
             >
@@ -934,7 +934,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto rounded-md border border-line-container text-muted-foreground hover:bg-muted"
+                className="ml-auto border border-line-container text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
               </Button>

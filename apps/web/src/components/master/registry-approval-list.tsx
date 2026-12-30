@@ -79,7 +79,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="gap-1.5 border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
@@ -98,7 +98,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   variant="bare"
                   type="button"
                   onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                  className="rounded-md bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                  className="bg-master-surface px-2 py-1 text-size-caption text-master-gold"
                 >
                   {t('loadMore')}
                 </Button>
@@ -172,7 +172,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
                       {t('goConfirm')}
                     </Button>

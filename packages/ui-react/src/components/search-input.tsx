@@ -427,7 +427,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               disabled={disabled}
               aria-label={triggerLabel}
               onClick={() => setPanelOpen(true)}
-              className="flex h-full min-w-0 flex-1 rounded-md bg-transparent p-0 text-left text-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed"
+              className="flex h-full min-w-0 flex-1 bg-transparent p-0 text-left text-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed"
             >
               {onSearchIconPress ? null : (
                 <Search size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />

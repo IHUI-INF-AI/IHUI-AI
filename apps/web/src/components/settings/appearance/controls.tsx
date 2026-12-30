@@ -65,7 +65,7 @@ export function OptionGrid<T extends string>({
             onClick={() => onChange(option.value)}
             data-testid={testIdPrefix ? `${testIdPrefix}-${option.value}` : undefined}
             className={cn(
-              'flex flex-col gap-0.5 rounded-md border border-line-container px-2 py-2.5 text-body',
+              'flex flex-col gap-0.5 border border-line-container px-2 py-2.5 text-body',
               active
                 ? 'border-line-selected bg-primary/5 text-primary'
                 : 'hover:bg-accent hover:text-accent-foreground',

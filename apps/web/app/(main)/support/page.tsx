@@ -29,7 +29,7 @@ export default function SupportPage() {
             type="button"
             onClick={() => setTab(v)}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium',
+              'px-3 py-1.5 text-body font-medium',
               tab === v
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',

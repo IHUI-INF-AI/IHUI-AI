@@ -238,7 +238,7 @@ export function ReplyAnnotationLayer({
               type="button"
               onClick={submitAnnotation}
               disabled={draft.trim().length === 0}
-              className="rounded-md bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="annotation-save"
             >
               {t('save')}
@@ -349,7 +349,7 @@ export function ReplyAnnotationLayer({
                           type="button"
                           onClick={() => handleEditSave(ann.id)}
                           disabled={editDraft.trim().length === 0}
-                          className="rounded-md bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
                           data-testid={`annotation-edit-save-${ann.id}`}
                         >
                           {t('save')}

@@ -38,7 +38,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
             variant="outline"
             type="button"
             onClick={p.handleExportTasks}
-            className="flex shrink-0 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60"
+            className="flex shrink-0 border border-line-container bg-background text-foreground hover:bg-muted/60"
             size="xs"
           >
             <Download className="h-3 w-3" />

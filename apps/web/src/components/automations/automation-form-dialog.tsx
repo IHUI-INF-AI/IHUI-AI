@@ -245,7 +245,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   type="button"
                   aria-pressed={form.scheduleType === value}
                   onClick={() => patch({ scheduleType: value })}
-                  className={cn('rounded-md border border-line-container px-3 py-1.5 text-label font-medium',
+                  className={cn('border border-line-container px-3 py-1.5 text-label font-medium',
                     form.scheduleType === value
                       ? 'border-line-selected bg-cta text-cta-foreground'
                       : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
@@ -311,7 +311,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleDay(code)}
-                          className={cn('rounded-md border border-line-container px-2.5 py-1 text-label font-medium',
+                          className={cn('border border-line-container px-2.5 py-1 text-label font-medium',
                             active
                               ? 'border-line-selected bg-cta text-cta-foreground'
                               : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',

@@ -242,7 +242,7 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="rounded-md text-size-caption disabled:opacity-40"
+              className="text-size-caption disabled:opacity-40"
             >
               {t('identityCancel')}
             </Button>

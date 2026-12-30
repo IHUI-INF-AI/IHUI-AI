@@ -240,7 +240,7 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleGenerate}
             disabled={busy !== ''}
-            className="rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
+            className="bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
           >
             <MagicIcon className="h-3.5 w-3.5" aria-hidden />
             {busy === 'generate' ? t('generating') : t('generate')}
@@ -251,7 +251,7 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleScheduled}
             disabled={busy !== ''}
-            className="rounded-md bg-background text-caption font-medium text-foreground disabled:opacity-60"
+            className="bg-background text-caption font-medium text-foreground disabled:opacity-60"
           >
             <RefreshCw
               className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')}
@@ -285,7 +285,7 @@ export function NewsEngineIssueDialog({
                         type="button"
                         onClick={() => setActive(issue)}
                         className={cn(
-                          'w-full rounded-md px-3 text-left text-caption',
+                          'w-full px-3 text-left text-caption',
                           selected ? 'bg-primary/12 text-primary' : 'bg-muted/40 hover:bg-muted',
                         )}
                       >
@@ -326,7 +326,7 @@ export function NewsEngineIssueDialog({
                     variant="bare"
                     type="button"
                     onClick={handleCopy}
-                    className="shrink-0 rounded-md bg-background text-caption font-medium"
+                    className="shrink-0 bg-background text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
                     {t('copyMarkdown')}

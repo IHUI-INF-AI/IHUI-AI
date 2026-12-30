@@ -315,7 +315,7 @@ export function FilingReturnReview({
               />
             </label>
             <Button
-              className="font-[weight:inherit] rounded-md bg-cta text-label text-cta-foreground disabled:opacity-50"
+              className="font-[weight:inherit] bg-cta text-label text-cta-foreground disabled:opacity-50"
               disabled={generateMut.isPending}
               onClick={() => generateMut.mutate()}
             >

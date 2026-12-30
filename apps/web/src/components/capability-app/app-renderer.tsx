@@ -591,7 +591,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
         setPending(true)
         void runAction(block.action).finally(() => setPending(false))
       }}
-      className={cn('gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
+      className={cn('gap-1.5 px-3 py-1.5 text-body font-medium',
         pending && 'opacity-60',
         variant === 'primary'
           ? 'bg-cta text-cta-foreground hover:bg-cta/90'
@@ -849,7 +849,7 @@ function FormBlock({ block, runAction }: BlockProps) {
       <Button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+        className="bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {block.submitLabel}
       </Button>

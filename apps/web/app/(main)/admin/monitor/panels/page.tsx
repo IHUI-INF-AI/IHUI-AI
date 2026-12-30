@@ -621,7 +621,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                   type="button"
                   onClick={() => setRangeSec(r.seconds)}
                   className={cn(
-                    'h-full px-2 text-size-caption transition-colors',
+                    'h-full px-2 text-size-caption',
                     rangeSec === r.seconds
                       ? 'bg-info/15 text-info-text'
                       : 'text-muted-foreground hover:text-foreground',
@@ -638,7 +638,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
                 '',
-                'flex gap-1 rounded-md border border-line-container px-2 text-size-caption tabular-nums transition-colors',
+                'flex gap-1 border border-line-container px-2 text-size-caption tabular-nums',
                 autoRefresh
                   ? 'text-info-text'
                   : 'border-line-container text-muted-foreground hover:text-foreground',
@@ -656,7 +656,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="rounded-md border border-line-container text-size-caption text-foreground transition-colors hover:text-info-text disabled:opacity-50"
+              className="border border-line-container text-size-caption text-foreground hover:text-info-text disabled:opacity-50"
             >
               {translate('refresh')}
             </Button>

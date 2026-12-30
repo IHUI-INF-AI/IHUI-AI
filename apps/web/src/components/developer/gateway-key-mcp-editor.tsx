@@ -92,7 +92,7 @@ export function GatewayKeyMcpEditor({
               variant="bare"
               key={s.name}
               type="button"
-              className="rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+              className="bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
               onClick={() => setDraft(Array.from(new Set([...parsedDraft, s.name])).join(', '))}
             >
               + {s.title || s.name}

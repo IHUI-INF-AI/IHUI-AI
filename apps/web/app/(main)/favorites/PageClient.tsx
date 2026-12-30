@@ -244,7 +244,7 @@ export default function FavoritesPageClient() {
                 onClick={() => changeTab(tabItem)}
                 aria-pressed={tab === tabItem}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  'px-3 py-1.5 text-body font-medium',
                   tab === tabItem
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',

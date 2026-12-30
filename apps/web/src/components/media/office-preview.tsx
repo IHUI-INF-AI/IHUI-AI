@@ -946,7 +946,7 @@ export function OfficePreview({
                   onClick={() => void runOfficeFullReview()}
                   disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="flex gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex gap-1 px-2 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -1002,7 +1002,7 @@ export function OfficePreview({
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="border border-line-container px-2.5 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

@@ -147,7 +147,7 @@ export function VoiceSubtitleBar({
               data-view={v}
               aria-pressed={v === view}
               onClick={() => onViewChange?.(toggleSummaryView(view))}
-              className={cn('gap-1 rounded-md px-1.5 py-0.5',
+              className={cn('gap-1 px-1.5 py-0.5',
                 v === view
                   ? 'bg-primary/10 font-medium text-primary'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',

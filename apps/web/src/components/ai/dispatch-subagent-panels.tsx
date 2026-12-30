@@ -320,7 +320,7 @@ export function CustomRolesPanel() {
             setEditingRole(null)
             setShowForm(true)
           }}
-          className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+          className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
         >
           {t('manualCreate')}
         </Button>
@@ -353,7 +353,7 @@ export function CustomRolesPanel() {
                       setEditingRole(role)
                       setShowForm(true)
                     }}
-                    className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                    className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
                   >
                     {t('edit')}
                   </Button>
@@ -362,7 +362,7 @@ export function CustomRolesPanel() {
                     size="auto"
                     type="button"
                     onClick={() => handleDelete(role.id)}
-                    className="whitespace-nowrap rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
                   >
                     {tcommon('delete')}
                   </Button>

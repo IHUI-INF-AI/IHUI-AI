@@ -232,7 +232,7 @@ export default function ConversationImportPage() {
           variant="bare"
           type="button"
           onClick={() => navigate('/chat/history')}
-          className="gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+          className="gap-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
         >
           {t('conversationImport.backToHistory')}
         </Button>
@@ -308,7 +308,7 @@ export default function ConversationImportPage() {
               data-testid="import-parse-btn"
               onClick={() => void onParse()}
               disabled={!file || parsing || committing}
-              className="gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="gap-0 self-start px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {parsing ? t('conversationImport.parsing') : t('conversationImport.parse')}
             </Button>
@@ -426,7 +426,7 @@ export default function ConversationImportPage() {
                   data-testid="import-commit-btn"
                   onClick={() => void onCommit()}
                   disabled={selected.size === 0 || committing}
-                  className="gap-0 self-start px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="gap-0 self-start px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {committing
                     ? t('conversationImport.committing', {
@@ -475,7 +475,7 @@ export default function ConversationImportPage() {
                       `/chat?conversationId=${encodeURIComponent(outcome.firstConversationId as string)}`,
                     )
                   }
-                  className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                  className="gap-0 px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
                 >
                   {t('conversationImport.openConversation')}
                 </Button>
@@ -484,7 +484,7 @@ export default function ConversationImportPage() {
                 variant="bare"
                 type="button"
                 onClick={() => navigate('/chat/history')}
-                className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                className="gap-0 px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
               >
                 {t('conversationImport.backToHistory')}
               </Button>

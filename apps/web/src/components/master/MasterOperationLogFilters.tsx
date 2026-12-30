@@ -39,7 +39,7 @@ export function MasterOperationLogFilters({
             aria-pressed={active}
             onClick={() => onChange(item.key)}
             className={cn(
-              'rounded-md px-2 py-1 text-size-caption transition',
+              'px-2 py-1 text-size-caption transition',
               active
                 ? 'bg-master-ink font-medium text-master-ink-foreground'
                 : 'bg-master-soft text-master-ink-muted hover:text-master-ink',

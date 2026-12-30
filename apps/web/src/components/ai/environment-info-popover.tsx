@@ -158,7 +158,7 @@ function PopoverHeader({ onViewFull, t }: { onViewFull: () => void; t: EnvT }) {
           onClick={onViewFull}
           aria-label={t('viewFull')}
           data-testid="env-info-view-full"
-          className="rounded-md"
+          
           variant="icon-muted"
         >
           <Plus aria-hidden />
@@ -190,7 +190,7 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
         variant="outline"
         type="button"
         onClick={onRetry}
-        className="mt-2 h-6 rounded-md border border-line-container text-size-label text-foreground hover:bg-accent"
+        className="mt-2 h-6 border border-line-container text-size-label text-foreground hover:bg-accent"
         data-testid="env-info-error-retry"
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
@@ -498,7 +498,7 @@ function LocalServersSection({
           onClick={() => void probe()}
           aria-label={t('refreshLocalServers')}
           data-testid="env-info-local-servers-refresh"
-          className="shrink-0 rounded-md [&_svg]:size-3"
+          className="shrink-0 [&_svg]:size-3"
         >
           <RefreshCw className={cn(probing && 'animate-spin')} aria-hidden />
         </Button>

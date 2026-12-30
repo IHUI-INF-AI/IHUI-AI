@@ -134,7 +134,7 @@ export function UserDialog({
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
                   aria-label={t('uploadAvatar')}
-                  className="absolute inset-0 flex rounded-md bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 disabled:opacity-60"
+                  className="absolute inset-0 flex bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 disabled:opacity-60"
                 >
                   {uploading ? (
                     <Loading iconOnly size="md" className="h-4 w-4" />

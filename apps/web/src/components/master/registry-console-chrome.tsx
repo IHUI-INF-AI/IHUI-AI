@@ -161,7 +161,7 @@ export function RegistryConsoleTabs({
           variant="bare"
           type="button"
           onClick={onCloseWorkspace}
-          className="ml-auto shrink-0 rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+          className="ml-auto shrink-0 px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
         >
           {t('closeWorkspace')}
         </Button>

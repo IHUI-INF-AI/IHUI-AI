@@ -151,7 +151,7 @@ export function ApplicationsPanel() {
                   variant="bare"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
-                  className={cn('flex gap-1 rounded-md px-1.5 py-0.5 text-label',
+                  className={cn('flex gap-1 px-1.5 py-0.5 text-label',
                     form.type === typeKey
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50',
@@ -175,7 +175,7 @@ export function ApplicationsPanel() {
             <Button size="auto"
               variant="bare"
               onClick={submitForm}
-              className="flex gap-1 rounded-md bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
+              className="flex gap-1 bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('applications.add')}</span>

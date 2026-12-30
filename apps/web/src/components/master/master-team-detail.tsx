@@ -30,7 +30,7 @@ export function MasterTeamDetail({
           type="button"
           variant="bare"
           onClick={backToList}
-          className="gap-1.5 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
+          className="gap-1.5 px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {t('teamsBackToList')}

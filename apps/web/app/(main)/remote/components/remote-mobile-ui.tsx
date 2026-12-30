@@ -45,7 +45,7 @@ export function StackTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex flex-col gap-1.5 rounded-md px-1 text-size-caption font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35' +
+        'flex flex-col gap-1.5 px-1 text-size-caption font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35' +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
           : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -84,7 +84,7 @@ export function RowTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-[2.9rem] gap-2 rounded-md px-2.5 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35' +
+        'flex min-h-[2.9rem] gap-2 px-2.5 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35' +
         (active
           ? 'bg-white text-black'
           : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')
@@ -132,7 +132,7 @@ export function KeyTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex rounded-md bg-white/[0.06] px-2 text-label font-semibold tracking-wide text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="flex bg-white/[0.06] px-2 text-label font-semibold tracking-wide text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
     >
       {label}
     </Button>

@@ -165,7 +165,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
           type="button"
           onClick={() => void trigger()}
           disabled={busy}
-          className="font-[weight:inherit] rounded-md border border-line-container text-label hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] border border-line-container text-label hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden />
           {busy ? t('triggering') : t('triggerNow')}
@@ -221,7 +221,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
                     type="button"
                     onClick={() => void trigger(item.ref)}
                     disabled={busy}
-                    className="rounded-md border border-line-container hover:bg-muted disabled:opacity-50"
+                    className="border border-line-container hover:bg-muted disabled:opacity-50"
                   >
                     {t('retry')}
                   </Button>

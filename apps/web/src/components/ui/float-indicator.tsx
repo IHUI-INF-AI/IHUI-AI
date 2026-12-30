@@ -101,7 +101,7 @@ export const FloatIndicatorDot = React.forwardRef<HTMLButtonElement, FloatIndica
            * 因此选中态显式取最小档 rounded-md(2px),非选中的 8×8 装饰点仍是正圆(方形盒 + 半径
            * ≥ 半边长 = 圆,不是胶囊)。
            */
-          active ? 'rounded-md' : shapeCls
+          active ? '' : shapeCls
         } transition-all duration-300 ${
           active
             ? `${INDICATOR_PILL_SIZE} ${colorCls}`

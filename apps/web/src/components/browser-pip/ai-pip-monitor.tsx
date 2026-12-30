@@ -756,7 +756,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={reconnect}
-              className="pointer-events-auto mt-2 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.06] text-size-badge text-slate-200 hover:bg-white/10"
+              className="pointer-events-auto mt-2 border border-line-inverse dark:border-line-container bg-white/[0.06] text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
             </Button>
@@ -824,7 +824,7 @@ export function AiPipMonitor({
               disabled={maxBusy}
               aria-label={maximized ? labels.restore : labels.maximize}
               data-tooltip={maximized ? labels.restore : labels.maximize}
-              className="grid place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
+              className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
             </Button>
@@ -838,7 +838,7 @@ export function AiPipMonitor({
               disabled={pinBusy}
               aria-label={pinned ? labels.unpin : labels.pin}
               data-tooltip={pinned ? labels.unpin : labels.pin}
-              className="grid place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
+              className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {pinned ? <Pin className="h-3 w-3" /> : <PinOff className="h-3 w-3" />}
             </Button>
@@ -850,7 +850,7 @@ export function AiPipMonitor({
             onClick={reconnect}
             aria-label={labels.reconnect}
             data-tooltip={labels.reconnect}
-            className="grid place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-slate-200"
+            className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200"
           >
             <RefreshCw
               className={`h-3 w-3 ${status.kind === 'connecting' ? 'animate-spin' : ''}`}
@@ -864,7 +864,7 @@ export function AiPipMonitor({
               onClick={onClose}
               aria-label={labels.close}
               data-tooltip={labels.close}
-              className="grid place-items-center rounded-md text-slate-400 hover:bg-red-500/20 hover:text-red-300"
+              className="grid place-items-center text-slate-400 hover:bg-red-500/20 hover:text-red-300"
             >
               <X className="h-3 w-3" />
             </Button>
@@ -994,7 +994,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="flex-none rounded-md border border-line-inverse dark:border-line-container bg-white/[0.08] text-size-badge font-semibold text-slate-100 hover:bg-white/15"
+              className="flex-none border border-line-inverse dark:border-line-container bg-white/[0.08] text-size-badge font-semibold text-slate-100 hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

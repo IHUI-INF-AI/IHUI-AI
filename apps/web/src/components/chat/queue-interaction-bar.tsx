@@ -398,7 +398,7 @@ export function QueueInteractionBar({
                     <Button
                       variant="bare"
                       type="button"
-                      className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                       aria-label={t('guideAria')}
                       data-queue-op="guide"
                       data-item-id={item.id}

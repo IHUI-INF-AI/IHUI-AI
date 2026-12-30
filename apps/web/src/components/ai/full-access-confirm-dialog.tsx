@@ -125,7 +125,7 @@ export function FullAccessConfirmDialog({
             variant="bare"
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+            className="border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
           </Button>
@@ -135,7 +135,7 @@ export function FullAccessConfirmDialog({
             onClick={handleConfirm}
             disabled={!acknowledged}
             data-testid="full-access-confirm-button"
-            className={cn('rounded-md px-4 py-2 text-body font-medium',
+            className={cn('px-4 py-2 text-body font-medium',
               acknowledged
                 ? 'bg-amber-500 text-white hover:bg-amber-600'
                 : 'cursor-not-allowed bg-muted text-muted-foreground/50',

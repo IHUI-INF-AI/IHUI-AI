@@ -1370,7 +1370,7 @@ export default function RemotePage() {
             size="auto"
             type="button"
             onClick={refreshDevices}
-            className="gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="gap-1.5 border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('refreshDevicesLabel')}
           </Button>

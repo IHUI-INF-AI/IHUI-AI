@@ -331,7 +331,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 <Button
                   type="button"
                   onClick={handleQuickImport}
-                  className="shrink-0 rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
+                  className="shrink-0 bg-cta text-label text-cta-foreground hover:bg-cta/90"
                 >
                   <Zap className="h-3 w-3" />
                   <span>{t('quickImport')}</span>

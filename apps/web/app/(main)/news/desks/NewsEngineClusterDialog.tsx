@@ -244,7 +244,7 @@ export function NewsEngineClusterDialog({
               type="button"
               disabled={busy === 'triage' || !classifyModel.trim()}
               onClick={() => void handleTriage()}
-              className="rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-50"
+              className="bg-foreground text-caption font-medium text-background disabled:opacity-50"
             >
               {busy === 'triage' ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -306,7 +306,7 @@ export function NewsEngineClusterDialog({
               type="button"
               onClick={() => void loadAll()}
               disabled={loading}
-              className="rounded-md bg-muted px-2 py-1 text-caption font-medium text-foreground hover:bg-accent disabled:opacity-60"
+              className="bg-muted px-2 py-1 text-caption font-medium text-foreground hover:bg-accent disabled:opacity-60"
             >
               {loading ? t('refreshing') : t('refresh')}
             </Button>
@@ -378,7 +378,7 @@ export function NewsEngineClusterDialog({
                     type="button"
                     disabled={busy === c.articleBId || busy === c.articleAId}
                     onClick={() => void saveOverride(c.articleBId, 'force_join', c.articleAId)}
-                    className="rounded-md bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
+                    className="bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
                   >
                     {t('joinBtoA')}
                   </Button>
@@ -387,7 +387,7 @@ export function NewsEngineClusterDialog({
                     type="button"
                     disabled={busy === c.articleBId || busy === c.articleAId}
                     onClick={() => void saveOverride(c.articleAId, 'force_join', c.articleBId)}
-                    className="rounded-md bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
+                    className="bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
                   >
                     {t('joinAtoB')}
                   </Button>
@@ -396,7 +396,7 @@ export function NewsEngineClusterDialog({
                     type="button"
                     disabled={busy === c.articleBId}
                     onClick={() => void saveOverride(c.articleBId, 'force_isolate')}
-                    className="rounded-md bg-amber-500/12 px-2 py-1 text-caption font-medium text-amber-700 hover:bg-amber-500/18 disabled:opacity-50 dark:text-amber-300"
+                    className="bg-amber-500/12 px-2 py-1 text-caption font-medium text-amber-700 hover:bg-amber-500/18 disabled:opacity-50 dark:text-amber-300"
                   >
                     {t('isolateB')}
                   </Button>
@@ -439,7 +439,7 @@ export function NewsEngineClusterDialog({
                     type="button"
                     disabled={busy === o.articleId}
                     onClick={() => void removeOverride(o.articleId)}
-                    className="gap-1 rounded-md bg-muted px-2 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+                    className="gap-1 bg-muted px-2 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('unlock')}

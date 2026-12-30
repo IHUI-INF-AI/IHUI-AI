@@ -232,7 +232,7 @@ export function NotificationCenter({
                           e.stopPropagation()
                           onSessionLinkClick?.(item.sessionId!)
                         }}
-                        className="mt-1 gap-0.5 rounded-md text-label font-medium text-primary hover:underline"
+                        className="mt-1 gap-0.5 text-label font-medium text-primary hover:underline"
                       >
                         {tm('viewSession')}
                         <ArrowUpRight className="h-3 w-3" />

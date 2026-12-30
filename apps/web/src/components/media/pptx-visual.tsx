@@ -904,7 +904,7 @@ function VisualSlideView({
                 className={cn(
                   '',
                   [
-                    'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+                    'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 gap-1 px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
                     pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
                     focusedAnnotationId === pin.id ? 'ring-2 ring-line-selected' : '',
                   ].join(' '),
@@ -1343,7 +1343,7 @@ export function PptxPreview({
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label={tv('aiReviewFullBtn')}
-            className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="flex gap-1 px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -1359,7 +1359,7 @@ export function PptxPreview({
           onClick={() => openSlideshowAt(0)}
           disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
-          className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex gap-1 px-2 py-1 text-size-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Play className="h-3.5 w-3.5" />
           {t('pptxSlideshow')}
@@ -1420,7 +1420,7 @@ export function PptxPreview({
                     onClick={() => setPresenterView((prev) => !prev)}
                     aria-pressed={presenterView}
                     data-testid="pptx-slideshow-presenter-toggle"
-                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white hover:bg-white/10 aria-pressed:bg-white/15"
+                    className="flex gap-1 border border-white/20 px-2.5 text-label text-white hover:bg-white/10 aria-pressed:bg-white/15"
                   >
                     {presenterView ? t('pptxPresenterExit') : t('pptxPresenterToggle')}
                   </Button>
@@ -1431,7 +1431,7 @@ export function PptxPreview({
                     onClick={closeSlideshow}
                     aria-label={t('pptxSlideshowExit')}
                     data-testid="pptx-slideshow-exit"
-                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white hover:bg-white/10"
+                    className="flex gap-1 border border-white/20 px-2.5 text-label text-white hover:bg-white/10"
                   >
                     <X className="h-4 w-4" />
                     {t('pptxSlideshowExit')}
@@ -1518,7 +1518,7 @@ export function PptxPreview({
                   }
                   aria-label={t('pptxSlideshowPrev')}
                   data-testid="pptx-slideshow-prev"
-                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   {t('pptxSlideshowPrev')}
@@ -1530,7 +1530,7 @@ export function PptxPreview({
                   disabled={slideshowPosition >= playableSlides.length - 1 && !hasPendingAnimation}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
-                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t('pptxSlideshowNext')}
                   <ChevronRight className="h-4 w-4" />

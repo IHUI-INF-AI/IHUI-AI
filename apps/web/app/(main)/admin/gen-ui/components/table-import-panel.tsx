@@ -463,7 +463,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               type="button"
               onClick={() => void auditQuery.refetch()}
               disabled={auditQuery.isFetching}
-              className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
+              className="border border-line-container text-size-caption text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={cn('h-3 w-3', auditQuery.isFetching && 'animate-spin')} />
               {t('refresh')}
