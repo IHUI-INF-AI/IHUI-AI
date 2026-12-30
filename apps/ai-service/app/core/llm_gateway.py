@@ -6840,12 +6840,18 @@ class FallbackRouter:
                 await model_availability.mark_provider_quota_exhausted(
                     primary_provider, describe_quota_error(primary_error)
                 )
-            candidates.extend(
-                await _find_quota_alternate_channels(primary, blocked_providers)
+            # 同名模型换厂商优先于通用默认兜底链：用户选的是 qwen3-max，
+            # 先给它找另一家仍在线的同款模型，找不到再退到不相关的兜底模型。
+            quota_alternates = await _find_quota_alternate_channels(
+                primary, blocked_providers
             )
+            if quota_alternates:
+                candidates = list(quota_alternates) + [
+                    c for c in candidates if c not in quota_alternates
+                ]
             logger.info(
                 "[quota-failover] %s 额度耗尽,替代通道=%s(跳过厂商=%s)",
-                primary, candidates, sorted(blocked_providers) or "-",
+                primary, quota_alternates, sorted(blocked_providers) or "-",
             )
 
         # 第二档(同族等效)惰性加载:同名通道里任一能成就不必多打一次 DB,

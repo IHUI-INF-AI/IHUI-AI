@@ -532,6 +532,9 @@ def _install_fake_litellm(
     fake.acompletion = fake_acompletion  # type: ignore[attr-defined]
     fake.token_counter = lambda **kw: 10  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "litellm", fake)
+    # 号池通道现在要求内部短期票才允许发出请求；这里是假 litellm 单测，
+    # 配一个测试密钥让鉴权头正常生成，请求仍落到假模块而不出网。
+    monkeypatch.setenv("JWT_SECRET", "test-arrears-failover-59-internal-ticket")
 
 
 async def test_complete_routes_around_arrears_without_static_fallback_config(
@@ -559,8 +562,16 @@ async def test_complete_routes_around_arrears_without_static_fallback_config(
         monkeypatch, arrears_keys={"sk-qwen-indebt"}, content="via openrouter", counter=counter
     )
 
+    async def _env_resolve(self: Any, model: str, owner_uuid: str | None = None) -> Any:
+        # 本用例专门盯 FallbackRouter 的欠费换通道：跳过账号池改写，
+        # 直接让 settings.llm_providers 里的假 key/假厂商地址驱动路由。
+        return (*self._resolve_provider(model), None, None)
+
+    monkeypatch.setattr(LLMGateway, "_resolve", _env_resolve)
+
     saved = dict(fallback_router._configs)
     fallback_router._configs.clear()
+    monkeypatch.setattr(fallback_router, "_default_fallbacks", [])
     try:
         result = await LLMGateway().complete(
             [{"role": "user", "content": "hi"}], model="qwen3-max"
@@ -606,8 +617,16 @@ async def test_complete_reports_every_indebt_provider_to_caller(
         counter=counter,
     )
 
+    async def _env_resolve(self: Any, model: str, owner_uuid: str | None = None) -> Any:
+        # 本用例验证欠费穷尽后的点名归因：绕过账号池改写，用假厂商 key 驱动
+        # qwen(欠费) → openrouter(欠费) → stepfun(503) 三腿。
+        return (*self._resolve_provider(model), None, None)
+
+    monkeypatch.setattr(LLMGateway, "_resolve", _env_resolve)
+
     saved = dict(fallback_router._configs)
     fallback_router._configs.clear()
+    monkeypatch.setattr(fallback_router, "_default_fallbacks", [])
     try:
         result = await LLMGateway().complete(
             [{"role": "user", "content": "hi"}], model="qwen3-max"

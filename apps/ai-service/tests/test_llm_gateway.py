@@ -22,6 +22,15 @@ import pytest
 from app.core.llm_gateway import LLMGateway, llm_gateway
 
 
+def _use_env_provider_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
+    """让旧 .env/litellm 单测绕过账号池改写，专注验证 fallback 路由本身。"""
+
+    async def _env_resolve(self, model, owner_uuid=None):
+        return (*self._resolve_provider(model), None, None)
+
+    monkeypatch.setattr(LLMGateway, "_resolve", _env_resolve)
+
+
 def test_zero_cost_model_detection_covers_keyless_providers():
     """pollinations 等无需 key 的零成本 provider 必须被识别。
 
@@ -294,6 +303,7 @@ async def test_complete_real_mode_no_model_field(monkeypatch):
     )
 
     gw = LLMGateway()
+    _use_env_provider_resolution(monkeypatch)
 
     class FakeUsage:
         def model_dump(self):
@@ -890,6 +900,7 @@ async def test_complete_real_mode_api_key_missing_returns_error(monkeypatch):
     monkeypatch.setattr(settings, "llm_providers", json.dumps({"anthropic": {"api_key": "sk-ant-test"}}))
 
     gw = LLMGateway()
+    _use_env_provider_resolution(monkeypatch)
     # 请求 gpt-4o(默认 openai 路由),但 openai key 为空
     # 2026-12-04 立:出厂默认兜底链默认开启,会让缺 key 的模型被换到 pollinations/agnes
     # 继续跑;本用例只校验"连兜底都没有时"的错误口径,先关掉默认链。
@@ -2671,6 +2682,7 @@ async def test_complete_openrouter_403_failover_to_agnes(monkeypatch):
     monkeypatch.setattr(settings, "openrouter_failover_to_agnes", True)
 
     gw = LLMGateway()
+    _use_env_provider_resolution(monkeypatch)
 
     import sys
     from types import ModuleType
@@ -2729,6 +2741,7 @@ async def test_complete_openrouter_403_failover_disabled(monkeypatch):
     monkeypatch.setattr(settings, "openrouter_failover_to_agnes", False)
 
     gw = LLMGateway()
+    _use_env_provider_resolution(monkeypatch)
 
     import sys
     from types import ModuleType
@@ -2760,6 +2773,7 @@ async def test_complete_openrouter_non_403_error_no_failover(monkeypatch):
     monkeypatch.setattr(settings, "openrouter_failover_to_agnes", True)
 
     gw = LLMGateway()
+    _use_env_provider_resolution(monkeypatch)
 
     import sys
     from types import ModuleType
