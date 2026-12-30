@@ -5734,7 +5734,7 @@ export function PptxEditPanel({
                                   setBlockStyle(block, { fontSizePt: Number(event.target.value) })
                                 }
                                 aria-label={t('fontSizeAria', { name: block.name })}
-                                title={t('fontSizeTitle')}
+                                data-tooltip={t('fontSizeTitle')}
                                 data-testid={`pptx-edit-fontsize-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5750,7 +5750,7 @@ export function PptxEditPanel({
                                   setBlockStyle(block, { fontFamily: event.target.value })
                                 }
                                 aria-label={t('fontAria', { name: block.name })}
-                                title={t('fontTitle')}
+                                data-tooltip={t('fontTitle')}
                                 data-testid={`pptx-edit-fontfamily-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 max-w-[7.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5774,7 +5774,7 @@ export function PptxEditPanel({
                                   })
                                 }
                                 aria-label={t('letterSpacingFieldAria', { name: block.name })}
-                                title={t('letterSpacingTitle')}
+                                data-tooltip={t('letterSpacingTitle')}
                                 data-testid={`pptx-edit-letterspacing-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5897,7 +5897,7 @@ export function PptxEditPanel({
                                   })
                                 }
                                 aria-label={t('highlightAria', { name: block.name })}
-                                title={t('highlightTitle')}
+                                data-tooltip={t('highlightTitle')}
                                 data-testid={`pptx-edit-highlight-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5931,7 +5931,7 @@ export function PptxEditPanel({
                                   })
                                 }
                                 aria-label={t('lineSpacingAria', { name: block.name })}
-                                title={t('lineSpacing')}
+                                data-tooltip={t('lineSpacing')}
                                 data-testid={`pptx-edit-linespacing-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5949,7 +5949,7 @@ export function PptxEditPanel({
                                   })
                                 }
                                 aria-label={t('bulletAria', { name: block.name })}
-                                title={t('bullet')}
+                                data-tooltip={t('bullet')}
                                 data-testid={`pptx-edit-bullet-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -5965,7 +5965,7 @@ export function PptxEditPanel({
                                   })
                                 }
                                 aria-label={t('verticalAlignAria', { name: block.name })}
-                                title={t('verticalAlign')}
+                                data-tooltip={t('verticalAlign')}
                                 data-testid={`pptx-edit-valign-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                               >
@@ -6421,7 +6421,7 @@ export function PptxEditPanel({
                                     })
                                   }
                                   aria-label={t('fontSizeAria', { name: selectedCell.name })}
-                                  title={t('fontSizeTitle')}
+                                  data-tooltip={t('fontSizeTitle')}
                                   data-testid={`pptx-edit-cell-fontsize-${activeNumber}-${table.sourceIndex}`}
                                   className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
@@ -6439,7 +6439,7 @@ export function PptxEditPanel({
                                     })
                                   }
                                   aria-label={t('fontAria', { name: selectedCell.name })}
-                                  title={t('fontTitle')}
+                                  data-tooltip={t('fontTitle')}
                                   data-testid={`pptx-edit-cell-fontfamily-${activeNumber}-${table.sourceIndex}`}
                                   className="h-7 max-w-[7.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >
@@ -6467,7 +6467,7 @@ export function PptxEditPanel({
                                   aria-label={t('letterSpacingFieldAria', {
                                     name: selectedCell.name,
                                   })}
-                                  title={t('letterSpacingTitle')}
+                                  data-tooltip={t('letterSpacingTitle')}
                                   data-testid={`pptx-edit-cell-letterspacing-${activeNumber}-${table.sourceIndex}`}
                                   className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                                 >

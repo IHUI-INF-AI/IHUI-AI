@@ -348,7 +348,7 @@ export function TiptapToolbar({
                 <NativeSelect
                   key={item.name}
                   aria-label={item.label}
-                  title={item.label}
+                  data-tooltip={item.label}
                   value={current}
                   onChange={(event) => applyTextStyle({ [item.name]: event.target.value || null })}
                   className="font-[weight:inherit] h-8 max-w-[9.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
@@ -423,7 +423,7 @@ export function TiptapToolbar({
                 <NativeSelect
                   key={item.name}
                   aria-label={item.label}
-                  title={item.label}
+                  data-tooltip={item.label}
                   value={current}
                   onChange={(event) => setBlockAttr(item.name, event.target.value)}
                   className="font-[weight:inherit] h-8 max-w-[8.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"

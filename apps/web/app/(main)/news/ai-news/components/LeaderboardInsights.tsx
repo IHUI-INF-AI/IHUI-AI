@@ -79,7 +79,7 @@ export function LeaderboardSliceBar({
             selected={activeSlice === slice.key}
             onClick={() => onSliceChange(slice.key)}
             className="gap-1 px-2 py-0.5 text-size-badge"
-            title={sliceDescriptions[slice.key] ?? ''}
+            data-tooltip={sliceDescriptions[slice.key] ?? ''}
           >
             {sliceLabels[slice.key] ?? slice.key}
             <span className="tabular-nums opacity-70">{sliceCounts.get(slice.key) ?? 0}</span>

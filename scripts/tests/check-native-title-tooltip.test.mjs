@@ -90,16 +90,16 @@ function assertPass(r) {
   )
 }
 
-// ─── 违规检测(全量模式 warn-only, exit 0) ──────────────
-// 注:全量模式始终 exit 0(warn-only),通过 stdout 判断违规
+// ─── 违规检测(全量模式违规阻塞 exit 1) ──────────────
+// 注:全量模式与 staged 模式一致——发现违规 exit 1,通过 stdout 查看违规明细
 
-test('违规: <Button title="编辑"> → stdout 报告 [title], exit 0(warn-only)', () => {
+test('违规: <Button title="编辑"> → stdout 报告 [title], exit 1(违规阻塞)', () => {
   const dir = createTempScanDir({
     'apps/web/BadButton.tsx': `export function BadButton() {\n  return <Button title="编辑">Edit</Button>\n}\n`,
   })
   try {
     const r = runScript(dir)
-    assert.equal(r.status, 0, '全量模式应 exit 0(warn-only)')
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
     assertHasViolation(r, /\[title\]/)
     assert.match(r.stdout, /BadButton\.tsx/)
   } finally {
@@ -131,6 +131,20 @@ test('违规: <td title={value}> → 报告 [title]', () => {
   }
 })
 
+test('违规: 透传 title 到 DOM 的封装组件 Input/NativeSelect/SelectableChip/DropdownMenuItem/Textarea → 报告 5 处违规', () => {
+  const dir = createTempScanDir({
+    'apps/web/WrappedTitle.tsx': `export function WrappedTitle() {\n  return (\n    <>\n      <Input title="优先级" />\n      <NativeSelect title="字号" />\n      <SelectableChip title="切片说明" />\n      <DropdownMenuItem title="仅个人可用" />\n      <Textarea title="备注" />\n    </>\n  )\n}\n`,
+  })
+  try {
+    const r = runScript(dir)
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
+    assertHasViolation(r, /\[title\]/)
+    assert.match(r.stdout, /违规数:\s+5\s+处/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 test('违规: <div title="..."> → 报告 [title]', () => {
   const dir = createTempScanDir({
     'apps/web/DivHover.tsx': `export function DivHover() {\n  return <div title="提示">x</div>\n}\n`,
@@ -149,7 +163,7 @@ test('违规: span/a/img 多行各含 title → 报告 3 处违规', () => {
   })
   try {
     const r = runScript(dir)
-    assert.equal(r.status, 0, '全量模式应 exit 0(warn-only)')
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
     assert.match(r.stdout, /违规数:\s+3\s+处/)
   } finally {
     rmScratch(dir)
@@ -448,7 +462,7 @@ test('BUG-0029 红臂:旧写法 7 处逐文件判红(样本即修前形态)', ()
   })
   try {
     const r = runScript(dir)
-    assert.equal(r.status, 0, '全量模式应 exit 0(warn-only)')
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
     assert.match(r.stdout, /违规数:\s+7\s+处/, `旧写法样本应恰好 7 违规:\n${r.stdout}`)
   } finally {
     rmScratch(dir)

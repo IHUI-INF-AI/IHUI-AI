@@ -66,7 +66,7 @@ export function RoutingGroupMembersEditor({
                 aria-label={t('priorityAria', { n: i + 1 })}
                 className="w-16"
                 inputMode="numeric"
-                title={t('priorityTitle')}
+                data-tooltip={t('priorityTitle')}
               />
               <Input
                 value={m.weight}
@@ -74,7 +74,7 @@ export function RoutingGroupMembersEditor({
                 aria-label={t('weightAria', { n: i + 1 })}
                 className="w-16"
                 inputMode="numeric"
-                title={t('weightTitle')}
+                data-tooltip={t('weightTitle')}
               />
               <Switch
                 checked={m.enabled}
