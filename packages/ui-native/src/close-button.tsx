@@ -5,7 +5,7 @@
 /**
  * RN 端统一关闭按钮 —— 与 Web 端 @ihui/ui-react 的 CloseButton 同语义、同尺寸源。
  *
- * 尺寸与图标严格取 @ihui/design-tokens 的 ICON_BUTTON_SIZES 五档(24/28/32/36/40),
+ * 尺寸与图标严格取 @ihui/design-tokens 的 ICON_BUTTON_SIZES 四档(28/32/36/40),
  * 默认 32×32 + 16px 图标(close-button.ts 的规范值);颜色由 theme tone 决定:
  * - muted(默认):亮/暗底通用弱化前景色
  * - primary:标题栏正文前景色

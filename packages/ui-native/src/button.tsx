@@ -91,12 +91,9 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
 export interface ButtonProps
   extends ComponentProps<typeof Pressable>, Omit<ButtonBaseProps, 'variant' | 'size'> {
   /**
-   * 共享档 sm/lg + RN 独占 md(h-10=40,默认档)。
-   *
-   * 2026-12-14 修:此前直接 extends ButtonBaseProps,其 size 只有 'sm'|'lg',
-   * 而 cva 的 sizes 里 md 是 RN 独占档且是默认档 —— 运行时一直能传,
-   * 类型上却报「Type '"md"' is not assignable to type 'ButtonBaseSize'」(实测 11 个文件)。
-   * 现在 size/variant 改从 cva 的 VariantProps 取,类型与运行时同一份档位表。
+   * 四档统一尺寸:xs(28) / sm(32) / default(36) / lg(40),外加内容自适应档 auto
+   * 与图标四档 icon-xs(28) / icon(32) / icon-lg(36) / icon-xl(40)。
+   * 类型与运行时统一从 cva 的 VariantProps 取,与 Web/小程序共享同一张档位表。
    */
   variant?: VariantProps<typeof buttonVariants>['variant']
   size?: VariantProps<typeof buttonVariants>['size']

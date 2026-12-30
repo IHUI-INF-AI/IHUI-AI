@@ -76,6 +76,7 @@ export function ShareButton({
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const resolvedVariant = variant ?? (label ? 'secondary' : 'icon-muted')
   const resolvedSize = size ?? (label ? 'sm' : 'icon')
+  const labelType = resolvedSize === 'xs' || resolvedSize === 'sm' ? rnType.label : rnType.body
   const inkColor =
     iconColor ??
     (resolvedVariant === 'icon-muted' ? tk.text.secondary : buttonLabelColor(tk, resolvedVariant))
@@ -109,7 +110,7 @@ export function ShareButton({
           numberOfLines={1}
           style={[
             styles.label,
-            { color: inkColor, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+            { color: inkColor, fontSize: labelType.size, lineHeight: labelType.lineHeight },
             textStyle,
           ]}
         >

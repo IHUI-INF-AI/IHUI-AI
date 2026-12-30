@@ -95,6 +95,8 @@ describe('ShareButton:RN 唯一分享按钮', () => {
     expect(btn.getAttribute('aria-label')).toBe('分享给好友')
     expect(getByText('分享给好友')).toBeTruthy()
     expect(mocks.share2Props.at(-1)?.color).toBe('#020202')
+    // 文案字号与 Button sm(12px) 同步,不再沿用正文 14px 导致 RN/Web 按钮字级不一致
+    expect((getByText('分享给好友') as HTMLElement).style.fontSize).toBe('12px')
   })
 
   it('显式 accessibilityLabel 优先于文案', () => {
