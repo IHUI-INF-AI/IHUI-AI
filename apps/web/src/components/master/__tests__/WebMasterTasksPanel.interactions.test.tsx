@@ -166,4 +166,40 @@ describe('WebMasterTasksPanel 拆分后的交互接线', () => {
     fireEvent.click(screen.getByRole('button', { name: '看全部' }))
     expect(onClearStatusGroup).toHaveBeenCalledTimes(1)
   })
+
+  it('点击统计条直接切换状态筛选，再点一次或点总计回到全部', () => {
+    const onSelectStatusGroup = vi.fn()
+    const succeededRun = { ...run('succeeded'), id: 'run-2' }
+    const { rerender } = render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('running'), succeededRun]}
+        statusGroup={null}
+        showStats
+        onSelectStatusGroup={onSelectStatusGroup}
+      />,
+    )
+
+    const succeededChip = screen.getByRole('button', { name: /已成功/ })
+    expect(succeededChip.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(succeededChip)
+    expect(onSelectStatusGroup).toHaveBeenLastCalledWith('succeeded')
+
+    rerender(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('running'), succeededRun]}
+        statusGroup="succeeded"
+        showStats
+        onSelectStatusGroup={onSelectStatusGroup}
+      />,
+    )
+    const activeChip = screen.getByRole('button', { name: /已成功/ })
+    expect(activeChip.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(activeChip)
+    expect(onSelectStatusGroup).toHaveBeenLastCalledWith(null)
+
+    fireEvent.click(screen.getByRole('button', { name: /共/ }))
+    expect(onSelectStatusGroup).toHaveBeenLastCalledWith(null)
+  })
 })

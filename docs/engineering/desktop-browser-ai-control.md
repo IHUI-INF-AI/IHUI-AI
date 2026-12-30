@@ -1645,3 +1645,23 @@ egister_all() 前过 should_register_system_links() 闸门。
 - **页面双 rAF 首绘仍约 35~80ms 量级**，受 Chromium 帧调度物理下限约束，不能宣称个位数毫秒；本轮个位数口径仅指点击→网络请求到达（用户可感知的“开始拉起”），与首绘/可见首帧分开记录。
 - 旧 `ThreadingTCPServer` 口径读数（1.45.2 中位 10.4ms）含测试服务端线程调度开销，不能直接与本轮轻量 socket `accept()` 口径混比；本轮已用同代码路径的微秒拆解确认 Rust 快路径本身仅约 0.08ms，剩余 1~2ms 为 WebView2 导航/网络 IPC 固有开销。
 - 冷启动从未打开客户端经 Launcher 的整链仍单列（1.45.2 样本 2.09s 命中/2.24s 首绘，受并发调试实例与多标签恢复影响），未混入本轮热链统计；本轮未改 Launcher/协议注册/前端业务代码。
+
+## round39（1.45.4，2026-12-30）：冷启动首帧让路 + 隐藏常驻复测
+
+**改动文件**:`apps/desktop/src-tauri/src/embedded_browser_dock.rs`（唯一产品源码改动）
+- 冷启动首条外链 `on_page_load` Finished 后，主界面第二套 WebView2 控制器挂载延迟由 `80ms` 调整为 `500ms`，让目标页先完成首帧落屏；避免控制器同步创建约 350~390ms 占住主线程压住目标首绘。
+- 冷启动 `cold_direct_nav` 的 240KB 级页内 AI 脚本 `eval` 由 Finished 后 `1ms` 调整为 `350ms`（非冷启动仍 `1ms`），避免首帧合成前抢渲染主线程；随后 AI 能力照常全部到位。
+- 新增 `dock-page-load-enter` / `dock-page-load-exit` / `dock-cold-agent-js-deferred-eval` 三个 `startup_trace` 标记（仅 `IHUI_STARTUP_TRACE` 开启时写日志，正常无开销）。
+- 说明：此前试验过的共享 WebView2 环境、可调 attach 延迟环境变量、隐藏常驻透明 alpha=0/屏外预热（有亮窗闪烁或主线程被预暖抢占、无可复现收益）均已全部还原/删除，未进入本轮提交。
+
+**实测（隔离构建 `com.ihui.desktop.bench1453` 同源代码仅 identifier 不同）**:
+- 隐藏常驻纯计时轮（无截图干扰，8 连击，轻量 socket `accept()` 时刻）：`hit=[2.3,1.5,1.9,1.6,1.8,1.2,1.2,1.3]ms` → **中位 1.6ms、最小 1.2ms、最大 2.3ms，8/8 全部个位数毫秒，首击 2.3ms**（原始输出 `docs/benchmark-evidence/2026-12/desktop-external-url-round39-hot-1454-2026-12-30.txt`）。
+- 独立真实窗口抓图轮（3440×1356）：截图 `docs/benchmark-evidence/2026-12/desktop-external-url-round39-bench-1454-2026-12-30.png` 显示左侧图标栏/首页、顶部标签栏/地址栏、右侧目标页绿色 `HIT tag: cp39-20236-1`，布局正常；同进程 PIL 抓图保存期间出现 1 次约 1.8s 系统高负载长尾，单列不混入纯计时。
+- 冷启动经 Launcher 高负载（CPU Load 54~94%，其它会话并发占用）trace 结构：`dock-page-load-enter→exit` 约 9ms；`dock-cold-agent-js-deferred-eval` 在 Finished 后约 +354ms、`cold-shell-main-webview-attach-deferred-start` 在 Finished 后约 +500ms，两者都在目标页 `green` 之后发生，主界面页加载标记 `page-load-started` 更晚；确认两个原先抢主线程的动作已排到目标页可见之后。
+
+**交付**:
+- `D:\software\智汇AI\versions\1.45.4\ihui-app.exe`：**29,332,992 字节**，SHA256 **`A75667EF32EEC6097F05F6B9384B6A3A18F04D9836B1078C5A33E37B22C31622`**；`state.json` 更新为 `current=1.45.4 / previous=1.45.3 / pending=null / fail_count=0 / bad=null`；未触碰正在运行的 1.45.3（PID 16328/16300），下次正常启动自动切到 1.45.4。
+
+**边界与结论**:
+- **隐藏常驻点击→请求到达已稳定个位数毫秒**（8/8 为 1.2~2.3ms，中位 1.6ms）。
+- **隐藏常驻页面可见首帧约 54~107ms**，受 Chromium 帧调度与 DWM 屏幕合成物理下限约束，无法压到个位数毫秒；**从未运行冷启动经 Launcher 整链**中 WebView2 控制器冷创建约 350~600ms 为固定成本，同样无法压到个位数毫秒。本轮把冷启动首帧前抢主线程的两项开销后移，只优化“首帧可见优先”，不虚报整链个位数。

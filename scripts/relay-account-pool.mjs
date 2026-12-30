@@ -60,6 +60,7 @@ const HELP = `反代账号池导入
 用法:
   node scripts/relay-account-pool.mjs --from trae                  # 取本机 Trae 客户端会话(含 refreshToken)并导入
   node scripts/relay-account-pool.mjs --from workbuddy             # 取本机 WorkBuddy 桌面版当前登录号并导入(需桌面在跑且已登录)
+  node scripts/relay-account-pool.mjs --from workbuddy --plugin-login  # 走插件授权网页登录(只需一次短信验证码,不依赖桌面客户端;严禁用网页控制台 Cookie)
   node scripts/relay-account-pool.mjs --from qoder                # 取本机 Qoder 登录态并导入(需 pwsh 7+;客户端不必在跑)
   node scripts/relay-account-pool.mjs --from codearts           # 取本机 CodeArts Agent 登录态并导入(Windows 自带 powershell 即可;桌面不必在跑)
   node scripts/relay-account-pool.mjs --from qwenwork          # 取本机千问办公 auth-v2.dat 登录态并导入(需 pwsh 7+;客户端不必在跑)
@@ -159,6 +160,7 @@ function helpText() {
 function parseArgs(argv) {
   const options = {
     from: null,
+    pluginLogin: false,
     file: null,
     tokensFile: null,
     namePrefix: '',
@@ -189,6 +191,7 @@ function parseArgs(argv) {
     const arg = argv[i]
     if (arg === '--help' || arg === '-h') options.help = true
     else if (arg === '--from') options.from = argv[++i] ?? ''
+    else if (arg === '--plugin-login') options.pluginLogin = true
     else if (arg === '--file') options.file = argv[++i] ?? ''
     else if (arg === '--tokens-file') options.tokensFile = argv[++i] ?? ''
     else if (arg === '--name-prefix') options.namePrefix = argv[++i] ?? ''
@@ -265,6 +268,8 @@ function parseArgs(argv) {
       options: null,
       error: '--from 与 --tokens-file 只能二选一(本机提取与行文本导入不能同批混灌)',
     }
+  if (options.pluginLogin && options.from !== 'workbuddy')
+    return { options: null, error: '--plugin-login 仅支持 --from workbuddy(WorkBuddy 插件授权登录,只需一次短信验证码)' }
   // --sync-pull 是「生产→本地」独立通道,不需要 --from/--file/--tokens-file
   if (!options.syncPull && !options.from && !options.file && !options.tokensFile)
     return {
@@ -752,25 +757,46 @@ async function main(argv, injectedDeps = {}) {
   }
 
   if (options.from === 'workbuddy') {
-    const { extractWorkbuddyAccount } = await import(
-      pathToFileURL(path.join(ROOT, 'scripts', 'lib', 'workbuddy-auth-extract.mjs')).href
-    )
     let extracted
     try {
-      extracted = await extractWorkbuddyAccount()
+      if (options.pluginLogin) {
+        const { loginWorkbuddyPlugin } = await import(
+          pathToFileURL(path.join(ROOT, 'scripts', 'lib', 'workbuddy-plugin-login.mjs')).href
+        )
+        process.stderr.write(
+          'WorkBuddy 插件授权登录:请在内置浏览器打开下方链接,用手机号收一次短信验证码完成授权' +
+            '(不需要登录网页控制台;网页 Cookie 不能入池)。\n',
+        )
+        extracted = await loginWorkbuddyPlugin({
+          onAuthUrl: (url) => process.stderr.write(`授权链接: ${url}\n等待授权完成...\n`),
+        })
+      } else {
+        const { extractWorkbuddyAccount } = await import(
+          pathToFileURL(path.join(ROOT, 'scripts', 'lib', 'workbuddy-auth-extract.mjs')).href
+        )
+        extracted = await extractWorkbuddyAccount()
+      }
     } catch (e) {
       const code = e?.code ? `[${e.code}] ` : ''
       process.stderr.write(
-        `❌ 提取失败(未判定): ${code}${e instanceof Error ? e.message : String(e)}\n`,
+        `❌ ${options.pluginLogin ? '插件授权登录失败' : '提取失败'}(未判定): ${code}${e instanceof Error ? e.message : String(e)}\n`,
       )
       return 2
     }
     const meta = extracted.meta
-    process.stderr.write(
-      `提取: 版本=${meta.edition} pid=${meta.pid} uid=${meta.uid} 名称=${meta.name} ` +
-        `token到期=${meta.tokenExpiresAt ?? '-'} 指纹=${meta.tokenFingerprint} ` +
-        `(access ${meta.accessTokenLength}B / refresh ${meta.refreshTokenLength}B)\n`,
-    )
+    if (options.pluginLogin) {
+      process.stderr.write(
+        `插件授权: uid=${meta.uid} 名称=${meta.name} ` +
+          `token有效期=${meta.tokenExpiresInSec ?? '-'}s refresh有效期=${meta.refreshExpiresInSec ?? '-'}s ` +
+          `指纹=${meta.tokenFingerprint}(access ${meta.accessTokenLength}B / refresh ${meta.refreshTokenLength}B)\n`,
+      )
+    } else {
+      process.stderr.write(
+        `提取: 版本=${meta.edition} pid=${meta.pid} uid=${meta.uid} 名称=${meta.name} ` +
+          `token到期=${meta.tokenExpiresAt ?? '-'} 指纹=${meta.tokenFingerprint} ` +
+          `(access ${meta.accessTokenLength}B / refresh ${meta.refreshTokenLength}B)\n`,
+      )
+    }
     providerCode = extracted.providerCode
     payloadText = JSON.stringify(extracted)
   } else if (options.from === 'codearts') {

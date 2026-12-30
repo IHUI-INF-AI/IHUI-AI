@@ -182,6 +182,7 @@ export function MasterRegistryConsole({
                 statusGroup={taskStatusGroup}
                 initialRunId={taskRunId}
                 onClearStatusGroup={() => setTaskStatusGroup(null)}
+                onSelectStatusGroup={setTaskStatusGroup}
               />
             )}
 

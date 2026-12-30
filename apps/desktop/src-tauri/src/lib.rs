@@ -145,6 +145,8 @@ mod store_path;
 // 2026-12-29 立:跨重装自动登录凭据持久层(DPAPI 加密,落 %APPDATA%\IHUI-AI,不随卸载删)。
 mod app_identity;
 mod auth_recovery_store;
+// 2026-12-30 立:号池账号写入本机客户端(桌面端本地执行,壳侧原生确认闸)。
+mod relay_pool_login;
 
 // G4(2026-11-26):跨设备执行器的本机托管 —— 桌面端一键开关本机常驻执行器。
 // 执行逻辑仍在 CLI(`ihui device start`),这里只读状态/拉起/停止。
@@ -1703,6 +1705,18 @@ fn resolve_relay_repo() -> Option<std::path::PathBuf> {
     }
 
     let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    // 2026-12-30:生产客户端常装在 D:\software\...，exe 所在盘根找不到仓库时，
+    // 再试系统盘根（系统盘由 SystemDrive 现读，不写死盘符；操作员仓库在当前机 C:\IHUI-AI）。
+    if let Ok(system_drive) = std::env::var("SystemDrive") {
+        let candidate = std::path::PathBuf::from(format!(
+            "{}\\",
+            system_drive.trim_end_matches('\\')
+        ))
+        .join("IHUI-AI");
+        if !candidates.contains(&candidate) {
+            candidates.push(candidate);
+        }
+    }
     if let Ok(home) = std::env::var("USERPROFILE") {
         candidates.push(std::path::PathBuf::from(home).join("IHUI-AI"));
     }
@@ -10744,6 +10758,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_info,
             read_opened_local_file,
+            relay_pool_login::relay_pool_login_local,
             set_home_wallpaper_mode,
             default_browser::default_browser_status,
             default_browser::default_browser_register,

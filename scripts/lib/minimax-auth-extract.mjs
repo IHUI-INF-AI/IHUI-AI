@@ -51,7 +51,7 @@ const GLOBAL_ROOT_NAME = '.minimax-global'
  * opts.roots 仅供测试注入;opts.env 供「登录本机/入池」在服务身份下改指真实用户家目录
  * (IHUI-API 以 LocalSystem 运行时 os.homedir() = systemprofile,真实用户数据在别处)。
  */
-function candidateRoots(opts = {}) {
+export function candidateRoots(opts = {}) {
   const raw = Array.isArray(opts.roots) && opts.roots.length > 0 ? opts.roots : (() => {
     const env = opts.env ?? process.env
     // MINIMAX_DATA_DIR(与 mcode 自身认的变量同名)显式指定数据根:IHUI-API 以 LocalSystem
@@ -69,7 +69,7 @@ function candidateRoots(opts = {}) {
  * 扫一个数据根下全部区域的会话文件(auth/prod/<区域>/mcode-public/auth.json)。
  * 返回 [{ regionDir, authPath }];目录形不符/无文件 ⇒ [](由上层归为 NO_SESSION)。
  */
-function discoverAuthFiles(root) {
+export function discoverAuthFiles(root) {
   const prodDir = path.join(root, AUTH_REL)
   let regionDirs
   try {

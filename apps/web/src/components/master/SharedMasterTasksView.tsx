@@ -58,6 +58,8 @@ interface SharedMasterTasksViewProps {
   initialRunId?: string | null
   /** 顶部「看全部」的出口；不传则不画那行提示。 */
   onClearStatusGroup?: () => void
+  /** 点击统计条切换状态筛选；宿主不传则统计条只展示不可点。 */
+  onSelectStatusGroup?: (group: MasterTaskStatusGroup | null) => void
 }
 
 export function SharedMasterTasksView({
@@ -66,6 +68,7 @@ export function SharedMasterTasksView({
   statusGroup = null,
   initialRunId = null,
   onClearStatusGroup,
+  onSelectStatusGroup,
 }: SharedMasterTasksViewProps) {
   const t = useTranslations('sharedMasterTasks')
   const followupTextT = useTranslations()
@@ -172,6 +175,7 @@ export function SharedMasterTasksView({
           searchable
           showAllLabel={t('viewAll')}
           onClearStatusGroup={onClearStatusGroup}
+          onSelectStatusGroup={onSelectStatusGroup}
           grouped
           showStats
           onInspect={(run) => setDetailRun(run)}

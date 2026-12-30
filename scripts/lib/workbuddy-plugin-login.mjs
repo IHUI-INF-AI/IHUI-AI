@@ -1,0 +1,221 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * WorkBuddy 插件授权登录(2026-12-30 立,李总定规:号池重登只走这一条路)。
+ *
+ * 为什么不能走网页登录:网页控制台 Cookie 只能调 `/console/accounts` 与模型目录,
+ * 调 `/v2/chat/completions` 恒 401;号池需要的是插件 OAuth 的 accessToken + refreshToken
+ * (有效期 28 天 / 30 天,刷新接口会轮换 refreshToken,可自动续期)。
+ *
+ * 流程(对照官方客户端/开源 CLI 协议,不复制第三方源码):
+ *   1. POST /v2/plugin/auth/state?platform=workbuddy → state + authUrl
+ *   2. 在已有浏览器打开 authUrl(加 version/loginSessionId),用手机号收 **一次** 验证码完成授权
+ *   3. 轮询 GET /v2/plugin/auth/token?state= 直到返回 accessToken+refreshToken
+ *   4. GET /v2/plugin/login/account?state= 取 uid/昵称,校验模型目录接口 200 后返回可入池载荷
+ *
+ * 安全:authUrl/state 只在本次交互打印;token/refreshToken 只进内存返回值,绝不进日志。
+ * 退出:调用方 catch 后 exit 2(未判定);超时/无 refreshToken 都抛错,不造残缺账号。
+ */
+import crypto from 'node:crypto'
+
+export const WORKBUDDY_PLUGIN_ENDPOINT = 'https://www.workbuddy.cn'
+export const WORKBUDDY_PLUGIN_VERSION = '5.9.3'
+export const WORKBUDDY_PLUGIN_PENDING_CODE = 11217
+const AUTH_PREFIX = '/v2/plugin'
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function noAuthHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Domain': 'workbuddy.cn',
+    'X-No-Authorization': 'true',
+    'X-No-User-Id': 'true',
+    'X-No-Enterprise-Id': 'true',
+    'X-No-Department-Info': 'true',
+  }
+}
+
+/** authUrl 补官方客户端同款版本参数;loginSessionId 只为协议齐全,不参与鉴权 */
+export function buildPluginAuthUrl(authUrl, loginSessionId = crypto.randomBytes(16).toString('hex')) {
+  const u = new URL(authUrl)
+  u.searchParams.set('version', WORKBUDDY_PLUGIN_VERSION)
+  if (!u.searchParams.has('loginSessionId')) u.searchParams.set('loginSessionId', loginSessionId)
+  return u.toString()
+}
+
+/** JWT payload 只解码不验签,用于取手机号统一的账号名;解析不了返回空对象 */
+export function decodeJwtPayload(token) {
+  const parts = String(token ?? '').split('.')
+  if (parts.length !== 3) return {}
+  try {
+    const v = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch {
+    return {}
+  }
+}
+
+/** 把插件令牌响应转成号池导入载荷;缺 refreshToken 直接抛错(不能自动续期的不入池) */
+export function buildPluginAccountPayload(tokenData, account) {
+  const accessToken = String(tokenData?.accessToken ?? '').trim()
+  const refreshToken = String(tokenData?.refreshToken ?? '').trim()
+  if (!accessToken) throw new Error('WorkBuddy 插件授权响应缺 accessToken(未判定)')
+  if (!refreshToken) throw new Error('WorkBuddy 插件授权响应缺 refreshToken(无法自动续期,拒绝入池)')
+  const claims = decodeJwtPayload(accessToken)
+  const uid = String(account?.uid ?? claims.sub ?? '').trim()
+  if (!uid) throw new Error('WorkBuddy 插件授权响应缺账号 uid(未判定)')
+  const preferred = String(claims.preferred_username ?? '').trim()
+  const phone = /^1\d{10}$/.test(preferred) ? preferred : ''
+  const name = String(phone || account?.nickname || account?.phoneNumber || uid).trim()
+  return {
+    providerCode: 'workbuddy',
+    accounts: [
+      {
+        name,
+        uid,
+        token: accessToken,
+        refreshToken,
+        enabled: true,
+      },
+    ],
+  }
+}
+
+async function fetchJson(fetchImpl, url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetchImpl(url, { ...options, signal: controller.signal })
+    const text = await res.text()
+    let json = null
+    try {
+      json = JSON.parse(text)
+    } catch {
+      /* 非 JSON 由调用方按状态/文本判定 */
+    }
+    return { status: res.status, ok: res.ok, json, text }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * 走完整插件授权登录。onAuthUrl 收到授权链接(由调用方打印),之后阻塞轮询直到授权完成。
+ * @returns {{providerCode:'workbuddy',accounts:Array<object>,meta:object}}
+ */
+export async function loginWorkbuddyPlugin(options = {}) {
+  const endpoint = options.endpoint || WORKBUDDY_PLUGIN_ENDPOINT
+  const fetchImpl = options.fetchImpl || fetch
+  const onAuthUrl = options.onAuthUrl || ((url) => process.stderr.write(`${url}\n`))
+  const pollIntervalMs = options.pollIntervalMs ?? 1500
+  const timeoutMs = options.timeoutMs ?? 300000
+  const wait = options.sleep || sleep
+
+  const stateRes = await fetchJson(
+    fetchImpl,
+    `${endpoint}${AUTH_PREFIX}/auth/state?platform=workbuddy`,
+    { method: 'POST', headers: noAuthHeaders(), body: '{}' },
+  )
+  const state = String(stateRes.json?.data?.state ?? '').trim()
+  const rawAuthUrl = String(stateRes.json?.data?.authUrl ?? '').trim()
+  if (!stateRes.ok || !state || !rawAuthUrl) {
+    throw new Error(
+      `WorkBuddy 获取授权链接失败(HTTP ${stateRes.status},code=${stateRes.json?.code ?? '-'})`,
+    )
+  }
+  const authUrl = buildPluginAuthUrl(rawAuthUrl)
+  onAuthUrl(authUrl)
+
+  const deadline = Date.now() + timeoutMs
+  let tokenData = null
+  while (Date.now() < deadline) {
+    await wait(pollIntervalMs)
+    const tokenRes = await fetchJson(
+      fetchImpl,
+      `${endpoint}${AUTH_PREFIX}/auth/token?state=${encodeURIComponent(state)}`,
+      { headers: noAuthHeaders() },
+    )
+    const body = tokenRes.json
+    if (body?.data?.accessToken) {
+      tokenData = body.data
+      break
+    }
+    if (body?.code === WORKBUDDY_PLUGIN_PENDING_CODE) continue
+    if (tokenRes.status >= 500) continue
+    throw new Error(`WorkBuddy 登录轮询失败(HTTP ${tokenRes.status},code=${body?.code ?? '-'})`)
+  }
+  if (!tokenData) throw new Error('WorkBuddy 插件授权超时(未判定)')
+
+  const domain = String(tokenData.domain || 'www.workbuddy.cn').trim()
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    'X-Domain': domain,
+    Authorization: `Bearer ${tokenData.accessToken}`,
+    'X-No-User-Id': 'true',
+    'X-No-Enterprise-Id': 'true',
+    'X-No-Department-Info': 'true',
+  }
+  let account = null
+  try {
+    const accRes = await fetchJson(
+      fetchImpl,
+      `${endpoint}${AUTH_PREFIX}/login/account?state=${encodeURIComponent(state)}`,
+      { headers: authHeaders },
+    )
+    if (accRes.json?.data && typeof accRes.json.data === 'object') account = accRes.json.data
+  } catch {
+    /* 交给 /accounts 兜底 */
+  }
+  if (!account) {
+    try {
+      const listRes = await fetchJson(fetchImpl, `${endpoint}${AUTH_PREFIX}/accounts`, {
+        headers: { Authorization: `Bearer ${tokenData.accessToken}` },
+      })
+      const accounts = listRes.json?.data?.accounts
+      if (Array.isArray(accounts) && accounts.length > 0) {
+        account = accounts.find((a) => a && a.lastLogin) || accounts[0]
+      }
+    } catch {
+      /* 账号信息只作展示名兜底;uid 还能从 JWT sub 取 */
+    }
+  }
+
+  const payload = buildPluginAccountPayload(tokenData, account)
+  // 健康校验:模型目录 200 才说明这张票确实被业务网关接受(网页 Cookie 在这里会 401)
+  const healthHeaders = {
+    Accept: 'application/json',
+    Origin: 'https://www.codebuddy.cn',
+    Referer: 'https://www.codebuddy.cn',
+    'User-Agent': 'WorkBuddy/5.5.4 WorkBuddy/5.5.4 CLI/2.137.1',
+    'X-CodeBuddy-Request': '1',
+    Authorization: `Bearer ${tokenData.accessToken}`,
+  }
+  const health = await fetchJson(
+    fetchImpl,
+    'https://copilot.tencent.com/console/enterprises/personal/models',
+    { headers: healthHeaders },
+  )
+  if (health.status < 200 || health.status >= 300) {
+    throw new Error(`WorkBuddy 插件令牌健康校验未通过(HTTP ${health.status})`)
+  }
+
+  const accessToken = payload.accounts[0].token
+  return {
+    ...payload,
+    meta: {
+      provider: 'workbuddy-plugin-oauth',
+      uid: payload.accounts[0].uid,
+      name: payload.accounts[0].name,
+      tokenExpiresInSec: Number(tokenData.expiresIn) || null,
+      refreshExpiresInSec: Number(tokenData.refreshExpiresIn) || null,
+      tokenFingerprint: crypto.createHash('sha256').update(accessToken).digest('hex').slice(0, 12),
+      accessTokenLength: accessToken.length,
+      refreshTokenLength: payload.accounts[0].refreshToken.length,
+    },
+  }
+}
+
+export const __test__ = { buildPluginAuthUrl, decodeJwtPayload, buildPluginAccountPayload }

@@ -314,6 +314,7 @@
     "allow-set-desktop-badge",
     "allow-take-pending-deep-links",
     "allow-take-pending-tray-actions",
-    "allow-read-opened-local-file"
+    "allow-read-opened-local-file",
+    "allow-relay-pool-login-local"
   ]
 }

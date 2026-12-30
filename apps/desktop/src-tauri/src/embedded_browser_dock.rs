@@ -21347,6 +21347,7 @@ fn create_tab_locked(
             true
         })
         .on_page_load(move |wv, payload| {
+            crate::startup_trace("dock-page-load-enter");
             crate::embedded_browser_agent_tools::install_dialog_handler(&wv);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             let url = payload.url().to_string();
@@ -21366,7 +21367,10 @@ fn create_tab_locked(
                 && !crate::cold_shell_main_webview_attached()
                 && !crate::hidden_broker_boot_active()
             {
-                let _ = crate::schedule_cold_shell_main_attach_deferred(&app, 80);
+                // 2026-12-30(可见首帧再压):外链页面 Finished 后首帧还要 ~100ms 才落屏，
+                // 原先 80ms 就开建主界面第二套 WebView2 控制器（同步占主线程约 350ms），
+                // 正好压住目标页首绘。改为等首帧窗口过去再挂主界面，先让目标页可见。
+                let _ = crate::schedule_cold_shell_main_attach_deferred(&app, 500);
             }
             if url.contains("chinatax.gov.cn") {
                 log::info!(
@@ -21496,10 +21500,15 @@ fn create_tab_locked(
                     crate::startup_trace("dock-cold-agent-js-defer-schedule");
                     let app_js = app.clone();
                     let js_owned = js.to_string();
+                    // 2026-12-30(可见首帧再压):240KB 级页内核脚本在 Finished 后 1ms 立刻 eval，
+                    // 恰好在首帧合成之前抢渲染主线程。冷启动首条外链推迟到 350ms 后(首帧之后)
+                    // 再注入，页面先可见；AI 能力随后照常全部到位。
+                    let defer_ms = if cold_direct_nav { 350 } else { 1 };
                     tauri::async_runtime::spawn(async move {
-                        tokio::time::sleep(Duration::from_millis(1)).await;
+                        tokio::time::sleep(Duration::from_millis(defer_ms)).await;
                         if let Some(wv_js) = app_js.get_webview(&tab_label(id)) {
                             let _ = wv_js.eval(js_owned);
+                            crate::startup_trace("dock-cold-agent-js-deferred-eval");
                         }
                     });
                 }
@@ -21619,6 +21628,7 @@ fn create_tab_locked(
                 schedule_dock_calibration(&app);
             }
             // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
+            crate::startup_trace("dock-page-load-exit");
             let _ = wv;
         });
     // 停靠标签共用**同一份** WebView2 profile（`dock-profile`）。

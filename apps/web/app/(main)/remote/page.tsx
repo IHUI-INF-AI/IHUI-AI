@@ -930,6 +930,7 @@ export default function RemotePage() {
     zoomRef.current = zoom
   }, [zoom])
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const [panMode, setPanMode] = React.useState(false)
   const [keyboardOpen, setKeyboardOpen] = React.useState(false)
   const [compose, setCompose] = React.useState('')
   // 手机横屏操作台：右侧常驻工具栏 + 控制中心面板，点画面时自动收起面板。
@@ -937,6 +938,23 @@ export default function RemotePage() {
   React.useEffect(() => {
     touchModeRef.current = touchMode
   }, [touchMode])
+  // 缩放回 100% 时归位并退出拖动模式；缩小时把平移量收回到仍可覆盖的范围内。
+  React.useEffect(() => {
+    if (zoom <= 1) {
+      setPan((prev) => (prev.x === 0 && prev.y === 0 ? prev : { x: 0, y: 0 }))
+      setPanMode(false)
+      return
+    }
+    const el = surfaceRef.current
+    if (!el) return
+    const maxX = Math.max(0, (el.offsetWidth * (zoom - 1)) / 2)
+    const maxY = Math.max(0, (el.offsetHeight * (zoom - 1)) / 2)
+    setPan((prev) => {
+      const x = Math.max(-maxX, Math.min(maxX, prev.x))
+      const y = Math.max(-maxY, Math.min(maxY, prev.y))
+      return x === prev.x && y === prev.y ? prev : { x, y }
+    })
+  }, [zoom])
   // 恢复上次手动选定的画质与触控模式；只读白名单字段，不涉及登录凭据。
   React.useEffect(() => {
     try {
@@ -1134,6 +1152,9 @@ export default function RemotePage() {
     if (phase === 'streaming' || phase === 'waiting') return
     setSessionMenu('')
     setKeyboardOpen(false)
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+    setPanMode(false)
     setTermOpen(false)
     setPadPanel(false)
     setPanelOpen(false)
@@ -1433,6 +1454,8 @@ export default function RemotePage() {
           immersive={immersive}
           isPhoneUi={isPhoneUi}
           pan={pan}
+          setPan={setPan}
+          panMode={panMode}
           zoom={zoom}
           transport={transport}
           stats={stats}
@@ -1456,6 +1479,8 @@ export default function RemotePage() {
         setTouchMode={changeTouchMode}
         zoom={zoom}
         setZoom={setZoom}
+        panMode={panMode}
+        setPanMode={setPanMode}
         setPan={setPan}
         keyboardOpen={keyboardOpen}
         setKeyboardOpen={setKeyboardOpen}
