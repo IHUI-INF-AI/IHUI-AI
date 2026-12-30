@@ -227,7 +227,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "recursive",
             ],
         },
-        "goal": {"type": "string", "maxLength": 8000, "description": "派发目标/任务内容（dispatch 必填，≤8000 字）"},
+        "goal": {"type": "string", "maxLength": 8000, "description": "派发目标/任务内容（dispatch 必填，≤8000 字；单智能体派活也兼容 message 字段，但优先用 goal）"},
         "async": {
             "type": "boolean",
             "default": False,
@@ -368,7 +368,7 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "仅 single 模式支持，多参与者请重新 dispatch 并显式指定参与者。"
             ),
         },
-        "message": {"type": "string", "maxLength": 4000, "description": "给子智能体的追加消息（run_talk 用）或单聊正文（chat_send 用），≤4000 字"},
+        "message": {"type": "string", "maxLength": 4000, "description": "给子智能体的追加消息（run_talk 用）、单聊正文（chat_send 用）或单智能体派活任务内容（dispatch 兼容，优先用 goal）"},
         "executionTarget": {
             "type": "string",
             "enum": ["local", "cloud"],
@@ -441,6 +441,7 @@ _ACTION_ARGS: dict[str, frozenset[str]] = {
             "name",
             "mode",
             "goal",
+            "message",
             "async",
             "permissionMode",
             "maxRounds",
@@ -2936,13 +2937,20 @@ class AgentOpsTool:
             if isinstance(agents, list) and len(agents) == 1 and isinstance(agents[0], dict):
                 ref = _definition_ref(agents[0])
         goal = str(payload.get("goal") or "").strip()
+        agents = payload.get("agents")
+        if not goal and isinstance(payload.get("message"), str):
+            # 2026-12-30 真实总管派活复测：模型很自然把 single 任务内容写成 message，
+            # 结果先吃一条「缺少 goal」失败再重试。单智能体派活兼容它，别让用户白看一次失败。
+            goal = payload["message"].strip()
+        if not goal and isinstance(agents, list) and len(agents) == 1 and isinstance(agents[0], dict):
+            goal = str(agents[0].get("goal") or "").strip()
         # 2026-11-30 真实豆包派发复测：模型把 goal 误写成 "$1完成后..." 的模板占位符，
         # 子智能体只看到占位符、直接反问。去掉开头的 $1/$2 占位，避免空转。
         goal = re.sub(r"^\$[0-9]+\s*", "", goal).strip()
         if not ref or not goal:
             raise OpsToolError(
                 "AGENT_DISPATCH_INPUT_MISSING",
-                "single dispatch 需要顶层 definitionId 或 name，以及 goal（也兼容 agents 里只放一个参与者）",
+                "single dispatch 需要顶层 definitionId 或 name，以及 goal（也兼容单智能体的 message 或 agents 里只放一个参与者）",
             )
 
         client = AgentRegistryClient(

@@ -1113,6 +1113,58 @@ async def test_dispatch_single_accepts_one_participant_in_agents(monkeypatch: py
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload_extra",
+    [
+        {"message": "用一句话介绍你自己，不超过30字。"},
+        {"agents": [{"definitionId": "11111111-1111-4111-8111-111111111111", "goal": "从参与者里取任务"}]},
+    ],
+)
+async def test_dispatch_single_accepts_message_or_participant_goal(
+    monkeypatch: pytest.MonkeyPatch, payload_extra: dict[str, Any]
+) -> None:
+    """2026-12-30 真实派活复测：模型把 single 任务写成 message 会先白失败一轮。"""
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    raw_definition = _raw_definition("11111111-1111-4111-8111-111111111111", "single-agent")
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content) if request.content else {}
+        calls.append((request.method, request.url.path, payload))
+        if request.url.path.endswith("/snapshot"):
+            return httpx.Response(
+                200,
+                json={"code": 0, "data": {"items": [raw_definition], "version": 1732788000000}},
+            )
+        if request.url.path.endswith("/runs") and request.method == "POST":
+            return httpx.Response(
+                201, json={"code": 0, "data": {"run": {"id": payload["runId"]}, "created": True}}
+            )
+        if "/runs/" in request.url.path:
+            return httpx.Response(200, json={"code": 0, "data": {"ok": True}})
+        return httpx.Response(404, json={"code": 404, "message": "not found"})
+
+    async def fake_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="完成", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", fake_run)
+    payload: dict[str, Any] = {"action": "dispatch", "mode": "single", **payload_extra}
+    if "agents" not in payload_extra:
+        payload["definitionId"] = raw_definition["id"]
+    envelope = await _tool(handler).handle(payload, user_id="user-1")
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["status"] == "completed"
+    create_call = next(c for c in calls if c[0] == "POST" and c[1].endswith("/runs"))
+    assert create_call[2]["mode"] == "single"
+    expected = payload_extra.get("message") or payload_extra["agents"][0]["goal"]
+    assert create_call[2]["goal"] == expected
+
+
+@pytest.mark.asyncio
 async def test_run_pause_routes_multi_mode_to_safe_boundary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
