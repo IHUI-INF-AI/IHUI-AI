@@ -45,6 +45,38 @@
     }
     body.hud-peek-morph .peek-surface { display: block; }
     body.hud-peek-morph .hud { opacity: 0; }
+    /* 过渡表层起点复用顶栏方块的声波细条造型,展开时淡出,避免方块图标瞬间消失。 */
+    .peek-bars {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 16px;
+      pointer-events: none;
+    }
+    .peek-bars > span {
+      display: block;
+      width: 2px;
+      border-radius: 999px;
+      background: var(--peek-bar-color, rgb(200, 173, 245));
+      transform-origin: center;
+      animation: xiaofang-peek-wave 2.6s ease-in-out infinite;
+    }
+    .peek-bars > span:nth-child(1) { height: 8px; animation-delay: -1.7s; }
+    .peek-bars > span:nth-child(2) { height: 14px; animation-delay: -1.25s; }
+    .peek-bars > span:nth-child(3) { height: 10px; animation-delay: -0.8s; }
+    .peek-bars > span:nth-child(4) { height: 7px; animation-delay: -0.35s; }
+    @keyframes xiaofang-peek-wave {
+      0%, 100% { transform: scaleY(0.72); opacity: 0.72; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .peek-bars > span { animation: none; opacity: 1; }
+    }
     /* 窗口一被缩到方块大小就先呈现雾紫灰过渡表层,首帧不闪过被裁切的协作条;窗口尺寸是常态时规则不生效。 */
     @media (max-width: 100px) {
       .peek-surface { display: block; }
@@ -363,7 +395,9 @@
   </style>
 </head>
 <body>
-  <div class="peek-surface" id="peek-surface" aria-hidden="true"></div>
+  <div class="peek-surface" id="peek-surface" aria-hidden="true">
+    <span class="peek-bars"><span></span><span></span><span></span><span></span></span>
+  </div>
   <div class="hud" id="hud" data-phase="idle" data-tauri-drag-region>
     <div class="orb" id="orb" aria-hidden="true">
       <span class="orb-ring" id="orb-ring"></span>

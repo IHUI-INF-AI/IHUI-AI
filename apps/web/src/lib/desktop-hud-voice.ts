@@ -177,33 +177,32 @@ export interface XiaofangPeekRect {
   height: number
 }
 
-/** 把网页 CSS 坐标换算成桌面壳需要的物理像素起点所依赖的窗口环境。 */
-export interface XiaofangPeekEnvironment {
-  screenX: number
-  screenY: number
-  devicePixelRatio: number
-  /** 减弱动效偏好:直接落到真实协作条,不播窗口形变动画。 */
+/** 悬停唤出选项:减弱动效偏好时直接落到真实协作条,不播窗口形变动画;dark 让协作条过渡表层从深色方块的底色起步。 */
+export interface XiaofangPeekOptions {
   instant?: boolean
+  theme?: 'light' | 'dark'
 }
 
 /**
  * 生成悬停唤出协作条的 `peek-start` 动作字符串:
- * 桌面壳按「起点矩形 → 真实协作条目标矩形」做窗口形变展开,两侧共用同一个真实 HUD。
+ * 只传入口在主窗内容区里的 CSS 像素矩形,由桌面壳结合主窗物理位置和当前显示器缩放换算成
+ * 物理起点。页面里的 `window.screenX` 与 `devicePixelRatio` 在混合缩放多屏上不是同一套坐标系,
+ * 在网页侧相乘会把起点算偏;桌面壳才是唯一真相源。
  */
 export function buildXiaofangPeekAction(
   rect: XiaofangPeekRect,
-  env: XiaofangPeekEnvironment,
+  options: XiaofangPeekOptions = {},
 ): string {
-  const rawDpr =
-    Number.isFinite(env.devicePixelRatio) && env.devicePixelRatio > 0 ? env.devicePixelRatio : 1
-  const dpr = Math.min(4, Math.max(1, rawDpr))
-  const screenX = Number.isFinite(env.screenX) ? env.screenX : 0
-  const screenY = Number.isFinite(env.screenY) ? env.screenY : 0
-  const x = Math.round((screenX + rect.left) * dpr)
-  const y = Math.round((screenY + rect.top) * dpr)
-  const width = Math.min(240, Math.max(16, Math.round(rect.width * dpr)))
-  const height = Math.min(240, Math.max(16, Math.round(rect.height * dpr)))
-  return `${env.instant ? 'peek-start-instant' : 'peek-start'}:${x},${y},${width},${height}`
+  const clampCoord = (value: number) =>
+    Math.min(200_000, Math.max(-200_000, Number.isFinite(value) ? Math.round(value) : 0))
+  const clampSize = (value: number) =>
+    Math.min(240, Math.max(16, Number.isFinite(value) ? Math.round(value) : 36))
+  const left = clampCoord(rect.left)
+  const top = clampCoord(rect.top)
+  const width = clampSize(rect.width)
+  const height = clampSize(rect.height)
+  const base = `${options.instant ? 'peek-start-instant' : 'peek-start'}:${left},${top},${width},${height}`
+  return options.theme ? `${base},${options.theme}` : base
 }
 
 function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {

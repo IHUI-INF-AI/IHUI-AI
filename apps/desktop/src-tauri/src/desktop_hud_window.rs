@@ -118,6 +118,8 @@ static HUD_PEEK_ACTIVE: AtomicBool = AtomicBool::new(false);
 static HUD_PEEK_ANIMATING: AtomicBool = AtomicBool::new(false);
 static HUD_PEEK_HOVER_LEFT: AtomicBool = AtomicBool::new(false);
 static HUD_PEEK_INSTANT: AtomicBool = AtomicBool::new(false);
+/// 悬停预览来自深色主题:过渡表层起点取深色方块底色,避免深色顶栏上先闪一下浅紫方块。
+static HUD_PEEK_DARK: AtomicBool = AtomicBool::new(false);
 static HUD_PEEK_SEQ: AtomicU64 = AtomicU64::new(0);
 static HUD_PEEK_ORIGIN: LazyLock<Mutex<Option<HudRect>>> = LazyLock::new(|| Mutex::new(None));
 static HUD_PEEK_TARGET: LazyLock<Mutex<Option<HudRect>>> = LazyLock::new(|| Mutex::new(None));
@@ -156,9 +158,10 @@ impl HudRect {
     }
 }
 
-/// 解析网页小方入口发来的 `peek-start:<x>,<y>,<w>,<h>` / `peek-start-instant:...`:
-/// 返回起点物理像素矩形以及是否跳过窗口动画(减弱动效偏好)。
-fn parse_peek_start(raw: &str) -> Option<(HudRect, bool)> {
+/// 解析网页小方入口发来的 `peek-start:<x>,<y>,<w>,<h>[,dark|light]` / `peek-start-instant:...`:
+/// 四个数字是入口在主窗内容区里的 CSS 像素矩形(不是屏幕坐标),可选主题决定过渡表层起点配色;
+/// 返回该本地矩形、是否跳过窗口动画、是否深色方块起点。
+fn parse_peek_start(raw: &str) -> Option<(HudRect, bool, bool)> {
     let trimmed = raw.trim();
     let (body, instant) = if let Some(rest) = trimmed.strip_prefix("peek-start-instant:") {
         (rest, true)
@@ -168,7 +171,7 @@ fn parse_peek_start(raw: &str) -> Option<(HudRect, bool)> {
         return None;
     };
     let parts: Vec<&str> = body.split(',').map(str::trim).collect();
-    if parts.len() != 4 {
+    if parts.len() != 4 && parts.len() != 5 {
         return None;
     }
     let x: i32 = parts[0].parse().ok()?;
@@ -181,7 +184,43 @@ fn parse_peek_start(raw: &str) -> Option<(HudRect, bool)> {
     if !(16..=240).contains(&w) || !(16..=240).contains(&h) {
         return None;
     }
-    Some((HudRect { x, y, w, h }, instant))
+    let dark = match parts.get(4).map(|theme| theme.to_ascii_lowercase()) {
+        None => false,
+        Some(theme) if theme == "dark" => true,
+        Some(theme) if theme == "light" => false,
+        Some(_) => return None,
+    };
+    Some((HudRect { x, y, w, h }, instant, dark))
+}
+
+/// 把入口在主窗内容区里的 CSS 像素矩形换算为主显示器坐标系里的物理像素起点。
+/// 主窗左上角取主窗自己的内区物理位置,缩放取主窗当前显示器缩放,不依赖网页的
+/// `window.screenX`/`devicePixelRatio`——混合缩放多屏下这两个值不是同一套坐标系。
+fn peek_origin_rect_in_window(
+    origin: PhysicalPosition<i32>,
+    scale_factor: f64,
+    local: HudRect,
+) -> HudRect {
+    let scale = if scale_factor.is_finite() && scale_factor > 0.0 {
+        scale_factor
+    } else {
+        1.0
+    };
+    let x = origin.x + (local.x as f64 * scale).round() as i32;
+    let y = origin.y + (local.y as f64 * scale).round() as i32;
+    let w = ((local.w as f64 * scale).round() as i32).clamp(16, 240);
+    let h = ((local.h as f64 * scale).round() as i32).clamp(16, 240);
+    HudRect { x, y, w, h }
+}
+
+fn peek_local_origin_rect(app: &AppHandle, local: HudRect) -> Option<HudRect> {
+    let main = app.get_webview_window("main")?;
+    let origin = main
+        .inner_position()
+        .or_else(|_| main.outer_position())
+        .ok()?;
+    let scale = main.scale_factor().unwrap_or(1.0);
+    Some(peek_origin_rect_in_window(origin, scale, local))
 }
 
 fn ease_out_cubic(t: f64) -> f64 {
@@ -750,7 +789,7 @@ fn clear_hud_peek_state(bump_seq: bool) {
 }
 
 /// 开始悬停预览:只在协作条隐藏、语音空闲、电脑控制未忙/未暂停时进入,避免打断正在进行的对话或自动化。
-fn start_hud_peek_preview(app: &AppHandle, origin: HudRect, instant: bool) {
+fn start_hud_peek_preview(app: &AppHandle, origin: HudRect, instant: bool, dark: bool) {
     if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) || hud_window_visible(app) {
         return;
     }
@@ -774,6 +813,7 @@ fn start_hud_peek_preview(app: &AppHandle, origin: HudRect, instant: bool) {
     set_peek_rects(Some(origin), Some(target));
     HUD_PEEK_HOVER_LEFT.store(false, Ordering::SeqCst);
     HUD_PEEK_INSTANT.store(instant, Ordering::SeqCst);
+    HUD_PEEK_DARK.store(dark, Ordering::SeqCst);
     HUD_PEEK_ANIMATING.store(!instant, Ordering::SeqCst);
     HUD_PEEK_ACTIVE.store(true, Ordering::SeqCst);
     spawn_hud_peek_watcher(app.clone(), seq);
@@ -844,12 +884,16 @@ fn begin_hud_peek_on_window(app: &AppHandle, win: &tauri::WebviewWindow) {
     }
     // 隐藏态先缩到方块起点,再显示;避免先以 580×72 闪一帧再缩回去。
     let _ = set_hud_window_rect(win, origin);
-    let morph_script = if instant {
-        "window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true)"
+    let peek_theme = if HUD_PEEK_DARK.load(Ordering::SeqCst) {
+        "dark"
     } else {
-        // 动画路径:窗口尺寸事件可能晚于 eval 到达,先强制按起点(进度 0)画过渡表层。
-        "window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true,true)"
+        "light"
     };
+    // 动画路径:窗口尺寸事件可能晚于 eval 到达,先强制按起点(进度 0)画过渡表层;
+    // instant 也先按起点上色,避免深色主题展开前闪一下页面默认的浅色表层。
+    let morph_script = format!(
+        "window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true,true,'{peek_theme}')"
+    );
     let _ = win.eval(morph_script);
     let _ = crate::browser_pip_window::apply_pip_window_styles(win);
     let _ = crate::browser_pip_window::show_pip_window_without_activating(win);
@@ -2047,9 +2091,11 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
         return Ok(current_snapshot());
     }
     if lower.starts_with("peek-start:") || lower.starts_with("peek-start-instant:") {
-        let (origin, instant) =
+        let (local, instant, dark) =
             parse_peek_start(raw).ok_or_else(|| "协作条悬停起点无效".to_string())?;
-        start_hud_peek_preview(&app, origin, instant);
+        let origin =
+            peek_local_origin_rect(&app, local).ok_or_else(|| "协作条悬停起点无效".to_string())?;
+        start_hud_peek_preview(&app, origin, instant, dark);
         return Ok(current_snapshot());
     }
     match lower.as_str() {
@@ -2586,18 +2632,58 @@ mod tests {
     }
 
     #[test]
-    fn parse_peek_start_reads_physical_rect_and_instant_flag() {
-        let (rect, instant) = parse_peek_start("peek-start:120,48,72,72").expect("normal peek");
-        assert_eq!(rect, HudRect { x: 120, y: 48, w: 72, h: 72 });
+    fn parse_peek_start_reads_local_css_rect_and_instant_flag() {
+        let (rect, instant, dark) =
+            parse_peek_start("peek-start:466,8,36,36").expect("normal peek");
+        assert_eq!(rect, HudRect { x: 466, y: 8, w: 36, h: 36 });
         assert!(!instant);
-        let (rect, instant) =
-            parse_peek_start("peek-start-instant:-1920,24,54,54").expect("instant peek");
-        assert_eq!(rect, HudRect { x: -1920, y: 24, w: 54, h: 54 });
+        assert!(!dark);
+        let (rect, instant, dark) =
+            parse_peek_start("peek-start-instant:-120,24,36,36").expect("instant peek");
+        assert_eq!(rect, HudRect { x: -120, y: 24, w: 36, h: 36 });
         assert!(instant);
+        assert!(!dark);
+        let (rect, instant, dark) =
+            parse_peek_start("peek-start:466,8,36,36,dark").expect("dark peek");
+        assert_eq!(rect, HudRect { x: 466, y: 8, w: 36, h: 36 });
+        assert!(!instant);
+        assert!(dark);
+        let (_, instant, dark) =
+            parse_peek_start("peek-start-instant:466,8,36,36,light").expect("light instant peek");
+        assert!(instant);
+        assert!(!dark);
         assert!(parse_peek_start("peek-start:1,2,3").is_none());
         assert!(parse_peek_start("peek-start:1,2,999,36").is_none());
         assert!(parse_peek_start("peek-start:bad,2,36,36").is_none());
+        assert!(parse_peek_start("peek-start:466,8,36,36,neon").is_none());
         assert!(parse_peek_start("peek-cancel").is_none());
+    }
+
+    #[test]
+    fn peek_origin_rect_uses_main_window_physical_position_and_scale() {
+        // 主窗在第二块屏:物理左边界 3440、该屏 200% 缩放,入口在内容区 CSS (466,8) 36×36。
+        // 网页的 window.screenX 在混合缩放时会是 1966(按主屏 175% 折算),不能拿它乘 dpr;
+        // 由主窗内区物理位置 3440 + 466*2 = 4372 才是真实起点。
+        let origin = peek_origin_rect_in_window(
+            PhysicalPosition::new(3440, 0),
+            2.0,
+            HudRect { x: 466, y: 8, w: 36, h: 36 },
+        );
+        assert_eq!(origin, HudRect { x: 4372, y: 16, w: 72, h: 72 });
+        // 负坐标副屏 + 125% 缩放仍落在该屏真实物理位置。
+        let left_screen = peek_origin_rect_in_window(
+            PhysicalPosition::new(-3072, 0),
+            1.25,
+            HudRect { x: 40, y: 10, w: 36, h: 36 },
+        );
+        assert_eq!(left_screen, HudRect { x: -3022, y: 13, w: 45, h: 45 });
+        // 异常缩放回落到 1,起点宽高仍按协作条窗口上限夹取。
+        let fallback = peek_origin_rect_in_window(
+            PhysicalPosition::new(100, 200),
+            0.0,
+            HudRect { x: 10, y: 20, w: 500, h: 1 },
+        );
+        assert_eq!(fallback, HudRect { x: 110, y: 220, w: 240, h: 16 });
     }
 
     #[test]

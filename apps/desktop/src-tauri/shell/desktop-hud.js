@@ -104,13 +104,18 @@
   var PEEK_START_SIZE = 36;
   var PEEK_FULL_WIDTH = 580;
   var PEEK_FULL_HEIGHT = 72;
-  var PEEK_LIGHT_TOP = [234, 229, 244];
-  var PEEK_LIGHT_BOTTOM = [230, 224, 242];
-  var PEEK_LIGHT_BORDER = [124, 58, 237];
-  var PEEK_DARK_TOP = [42, 46, 56];
-  var PEEK_DARK_BOTTOM = [20, 23, 30];
-  var PEEK_DARK_BORDER = [255, 255, 255];
+  // 起点配色对齐顶栏方块(浅色雾紫灰 / 深色深紫灰底色),终点收敛到真实协作条胶囊底色。
+  var PEEK_LIGHT_TOP = [240, 235, 248];
+  var PEEK_LIGHT_BOTTOM = [236, 230, 246];
+  var PEEK_DARK_TOP = [50, 41, 66];
+  var PEEK_DARK_BOTTOM = [48, 39, 63];
+  var PEEK_END_TOP = [42, 46, 56];
+  var PEEK_END_BOTTOM = [20, 23, 30];
+  var PEEK_END_BORDER = [255, 255, 255];
+  var PEEK_START_BORDER = [124, 58, 237];
+  var peekTheme = 'light';
   var peekMorphActive = false;
+  var peekBars = peekSurface ? peekSurface.querySelector('.peek-bars') : null;
 
   function mixChannel(from, to, t) {
     return Math.round(from + (to - from) * t);
@@ -137,10 +142,14 @@
     var progress = typeof forcedProgress === 'number'
       ? clamp01(forcedProgress)
       : clamp01(Math.min(widthProgress, heightProgress));
-    var top = mixRgb(PEEK_LIGHT_TOP, PEEK_DARK_TOP, progress);
-    var bottom = mixRgb(PEEK_LIGHT_BOTTOM, PEEK_DARK_BOTTOM, progress);
-    var border = mixRgb(PEEK_LIGHT_BORDER, PEEK_DARK_BORDER, progress);
-    var borderAlpha = 0.16 + (0.12 - 0.16) * progress;
+    var dark = peekTheme === 'dark';
+    var startTop = dark ? PEEK_DARK_TOP : PEEK_LIGHT_TOP;
+    var startBottom = dark ? PEEK_DARK_BOTTOM : PEEK_LIGHT_BOTTOM;
+    var top = mixRgb(startTop, PEEK_END_TOP, progress);
+    var bottom = mixRgb(startBottom, PEEK_END_BOTTOM, progress);
+    var border = mixRgb(PEEK_START_BORDER, PEEK_END_BORDER, progress);
+    var startAlpha = dark ? 0.24 : 0.16;
+    var borderAlpha = startAlpha + (0.12 - startAlpha) * progress;
     var inset = 8 * progress;
     var radius = 6 + 22 * progress;
     peekSurface.style.inset = inset.toFixed(2) + 'px';
@@ -150,16 +159,22 @@
     peekSurface.style.boxShadow = progress < 0.5
       ? '0 1px 2px rgba(31, 25, 48, 0.12)'
       : '0 14px 38px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16)';
+    peekSurface.style.setProperty('--peek-bar-color', dark ? 'rgb(200, 173, 245)' : 'rgb(143, 107, 204)');
+    if (peekBars) {
+      peekBars.style.opacity = clamp01(1 - progress / 0.18).toFixed(3);
+    }
     var hudOpacity = clamp01((progress - 0.34) / 0.46);
     var surfaceOpacity = 1 - clamp01((progress - 0.8) / 0.2);
     hud.style.opacity = hudOpacity.toFixed(3);
     peekSurface.style.opacity = surfaceOpacity.toFixed(3);
   }
 
-  function setPeekMorph(active, forceStart) {
+  function setPeekMorph(active, forceStart, theme) {
     if (!peekSurface || !hud) return;
+    if (active && (theme === 'dark' || theme === 'light')) peekTheme = theme;
     peekMorphActive = !!active;
     if (peekMorphActive) {
+      document.body.dataset.peekTheme = peekTheme;
       document.body.classList.add('hud-peek-morph');
       peekSurface.style.display = 'block';
       // 刚展开时 WebView2 可能还没消化完窗口缩放,先强制按起点画一帧,避免用旧 580 宽度算成终态闪一下。

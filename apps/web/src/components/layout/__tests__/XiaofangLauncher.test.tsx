@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   peek: vi.fn(
     (
       rect: { left: number; top: number; width: number; height: number },
-      env: { instant?: boolean },
+      env: { instant?: boolean; theme?: 'light' | 'dark' },
     ) =>
       `${env.instant ? 'peek-start-instant' : 'peek-start'}:${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.width)},${Math.round(rect.height)}`,
   ),
@@ -184,6 +184,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(rect).toHaveProperty('width')
     expect(rect).toHaveProperty('height')
     expect(env.instant).toBe(false)
+    expect(env.theme).toBe('light')
     await waitFor(() =>
       expect(h.action).toHaveBeenCalledWith(expect.stringMatching(/^peek-start:/)),
     )

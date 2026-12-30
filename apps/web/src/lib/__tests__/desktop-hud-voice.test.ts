@@ -421,50 +421,49 @@ describe('HUD 本地口令命中事件桥', () => {
 })
 
 describe('顶栏小方入口悬停唤出协作条的 peek 起点构建', () => {
-  it('按窗口屏幕坐标与设备像素比换算成物理像素矩形', () => {
-    expect(
-      buildXiaofangPeekAction(
-        { left: 120.4, top: 8, width: 36, height: 36 },
-        { screenX: 100, screenY: 50, devicePixelRatio: 2 },
-      ),
-    ).toBe('peek-start:441,116,72,72')
-    // 负坐标副屏 + 125% 缩放:起点仍落在该屏物理坐标,不被夹成 0。
-    expect(
-      buildXiaofangPeekAction(
-        { left: 40, top: 10, width: 36, height: 36 },
-        { screenX: -1920, screenY: 0, devicePixelRatio: 1.25 },
-      ),
-    ).toBe('peek-start:-2350,13,45,45')
+  it('只输出入口在主窗内容区里的 CSS 像素矩形,不在网页侧混算屏幕坐标和缩放', () => {
+    expect(buildXiaofangPeekAction({ left: 466.4, top: 8, width: 36, height: 36 })).toBe(
+      'peek-start:466,8,36,36',
+    )
+    // 与 window.screenX 会受主屏缩放影响的旧算法不同,入口在哪一屏、缩放多少都不影响这里发出的本地坐标。
+    expect(buildXiaofangPeekAction({ left: 40, top: 10, width: 36, height: 36 })).toBe(
+      'peek-start:40,10,36,36',
+    )
   })
 
   it('减弱动效偏好改用 peek-start-instant 直接落位真实协作条', () => {
     expect(
-      buildXiaofangPeekAction(
-        { left: 0, top: 0, width: 36, height: 36 },
-        { screenX: 0, screenY: 0, devicePixelRatio: 1, instant: true },
-      ),
+      buildXiaofangPeekAction({ left: 0, top: 0, width: 36, height: 36 }, { instant: true }),
     ).toBe('peek-start-instant:0,0,36,36')
   })
 
-  it('设备像素比异常时回落到 1,过大时夹到 4,并限制矩形边界', () => {
+  it('深色主题把 dark 一起带给桌面壳,过渡表层从深色方块底色起步而不闪浅色', () => {
     expect(
       buildXiaofangPeekAction(
-        { left: 10, top: 20, width: 36, height: 36 },
-        { screenX: 0, screenY: 0, devicePixelRatio: 0 },
+        { left: 466, top: 8, width: 36, height: 36 },
+        { instant: false, theme: 'dark' },
       ),
-    ).toBe('peek-start:10,20,36,36')
+    ).toBe('peek-start:466,8,36,36,dark')
     expect(
       buildXiaofangPeekAction(
-        { left: 10, top: 20, width: 36, height: 36 },
-        { screenX: 0, screenY: 0, devicePixelRatio: Number.NaN },
+        { left: 466, top: 8, width: 36, height: 36 },
+        { instant: true, theme: 'light' },
       ),
-    ).toBe('peek-start:10,20,36,36')
+    ).toBe('peek-start-instant:466,8,36,36,light')
+  })
+
+  it('异常数值回落默认值,坐标与尺寸都限制在安全边界内', () => {
     expect(
-      buildXiaofangPeekAction(
-        { left: 10, top: 20, width: 500, height: 1 },
-        { screenX: 0, screenY: 0, devicePixelRatio: 9 },
-      ),
-    ).toBe('peek-start:40,80,240,16')
+      buildXiaofangPeekAction({
+        left: Number.NaN,
+        top: Number.POSITIVE_INFINITY,
+        width: 0,
+        height: Number.NaN,
+      }),
+    ).toBe('peek-start:0,0,16,36')
+    expect(buildXiaofangPeekAction({ left: -400000, top: 400000, width: 500, height: 1 })).toBe(
+      'peek-start:-200000,200000,240,16',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
