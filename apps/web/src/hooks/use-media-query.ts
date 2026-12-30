@@ -21,12 +21,18 @@ export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = React.useState(false)
 
   useIsoLayoutEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const mql = window.matchMedia(query)
     const handler = (e: MediaQueryListEvent) => setMatches(e.matches)
     setMatches(mql.matches)
-    mql.addEventListener('change', handler)
-    return () => mql.removeEventListener('change', handler)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handler)
+      return () => mql.removeEventListener('change', handler)
+    }
+    // 旧 WebView / iOS 13 只提供已废弃的 addListener；缺兜底会在 layout effect 直接抛错，
+    // 连带侧栏断点判定与整棵页面一起崩。
+    mql.addListener?.(handler)
+    return () => mql.removeListener?.(handler)
   }, [query])
 
   return matches

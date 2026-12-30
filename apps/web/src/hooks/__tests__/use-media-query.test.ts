@@ -48,6 +48,33 @@ describe('useMediaQuery', () => {
     expect(listeners.length).toBe(0)
   })
 
+  it('旧内核只有 addListener/removeListener 时仍能监听与清理', () => {
+    const listeners: ((e: MediaQueryListEvent) => void)[] = []
+    const mql = {
+      matches: true,
+      addListener: (cb: (e: MediaQueryListEvent) => void) => listeners.push(cb),
+      removeListener: (cb: (e: MediaQueryListEvent) => void) => {
+        const i = listeners.indexOf(cb)
+        if (i >= 0) listeners.splice(i, 1)
+      },
+    }
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => mql),
+    )
+    const { result, unmount } = renderHook(() => useMediaQuery('(max-width: 1023px)'))
+    expect(result.current).toBe(true)
+    expect(listeners.length).toBe(1)
+    unmount()
+    expect(listeners.length).toBe(0)
+  })
+
+  it('环境不提供 matchMedia 时不抛错并回落 false', () => {
+    vi.stubGlobal('matchMedia', undefined)
+    const { result } = renderHook(() => useMediaQuery('(max-width: 1023px)'))
+    expect(result.current).toBe(false)
+  })
+
   // 2026-08-05 同步实现变更:移动阈值 768px → 1023px
   it('useIsMobile查询max-width:1023px', () => {
     mockMatchMedia(true)
