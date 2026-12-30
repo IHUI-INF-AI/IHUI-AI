@@ -10,7 +10,16 @@
  * 隐藏该收款方式);配了但形态非法 ⇒ 同样 false;合法值 ⇒ true。
  * 且响应只回布尔,不回显地址原文(与「坏值不回显」同一取向)。
  */
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+  vi,
+} from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 
 vi.hoisted(() => {
@@ -21,13 +30,16 @@ vi.hoisted(() => {
 })
 
 // db mock:public-config 只经 getUsdtPaymentConfig 读 system_configs(空行 ⇒ rate/networks 走默认)
+const { mockConfigRows } = vi.hoisted(() => ({
+  mockConfigRows: [] as Array<{ key: string; value: string }>,
+}))
 vi.mock('../src/db/index.js', () => ({
   registerPoolTrackerCleanup: vi.fn(),
   db: { insert: () => ({ values: vi.fn().mockResolvedValue(undefined) }) },
   dbRead: {
     select: () => ({
       from: () => ({
-        where: () => Promise.resolve([] as Array<{ key: string; value: string }>),
+        where: () => Promise.resolve(mockConfigRows),
       }),
     }),
   },
@@ -60,6 +72,10 @@ const origXlRpc = process.env.XLAYER_RPC_URL
 const origBscUsdt = process.env.USDT_BSC_ADDRESS
 const origBscUsdc = process.env.USDC_BSC_ADDRESS
 const origBscRpc = process.env.BSC_RPC_URL
+
+beforeEach(() => {
+  mockConfigRows.length = 0
+})
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
@@ -236,6 +252,15 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     process.env.ERC20_RPC_URL = 'https://eth-rpc.example'
     body = await getPublicConfig()
     expect(body.data.networks.ERC20_USDC.available).toBe(true)
+  })
+
+  it('后台关闭某渠道（supported_networks 移除）后，公开可用性端点同步 available=false', async () => {
+    process.env.USDT_TRC20_ADDRESS = REAL_TRON
+    process.env.USDT_ERC20_ADDRESS = ERC20_SAMPLE
+    mockConfigRows.push({ key: 'usdt_payment.supported_networks', value: 'ERC20' })
+    const body = await getPublicConfig()
+    expect(body.data.networks.TRC20.available).toBe(false)
+    expect(body.data.networks.ERC20.available).toBe(true)
   })
 })
 

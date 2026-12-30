@@ -360,47 +360,56 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
     async (_request, reply) => {
       try {
         const config = await getUsdtPaymentConfig()
+        const enabled = (network: string) => config.supportedNetworks.includes(network)
         return reply.send(
           success({
             networks: {
               TRC20: {
-                available: !!config.trc20Address && isTronAddress(config.trc20Address),
+                available:
+                  enabled('TRC20') && !!config.trc20Address && isTronAddress(config.trc20Address),
               },
               ERC20: {
-                available: !!config.erc20Address && isErc20Address(config.erc20Address),
+                available:
+                  enabled('ERC20') && !!config.erc20Address && isErc20Address(config.erc20Address),
               },
               ERC20_USDC: {
                 available:
+                  enabled('ERC20_USDC') &&
                   !!config.erc20UsdcAddress &&
                   isErc20Address(config.erc20UsdcAddress) &&
                   isErc20UsdcChainQueryConfigured(),
               },
               POLYGON_USDC: {
                 available:
+                  enabled('POLYGON_USDC') &&
                   !!config.polygonUsdcAddress &&
                   isErc20Address(config.polygonUsdcAddress) &&
                   isPolygonChainQueryConfigured(),
               },
               XLAYER_USDT: {
                 available:
+                  enabled('XLAYER_USDT') &&
                   !!config.xlayerUsdtAddress &&
                   isErc20Address(config.xlayerUsdtAddress) &&
                   isXLayerChainQueryConfigured(),
               },
               XLAYER_USDC: {
                 available:
+                  enabled('XLAYER_USDC') &&
                   !!config.xlayerUsdcAddress &&
                   isErc20Address(config.xlayerUsdcAddress) &&
                   isXLayerChainQueryConfigured(),
               },
               BSC_USDT: {
                 available:
+                  enabled('BSC_USDT') &&
                   !!config.bscUsdtAddress &&
                   isErc20Address(config.bscUsdtAddress) &&
                   isBscChainQueryConfigured(),
               },
               BSC_USDC: {
                 available:
+                  enabled('BSC_USDC') &&
                   !!config.bscUsdcAddress &&
                   isErc20Address(config.bscUsdcAddress) &&
                   isBscChainQueryConfigured(),

@@ -403,6 +403,25 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     expect(screen.getByRole('button', { name: /查看任务：已暂停：测试执行/ })).toBeTruthy()
   })
 
+  it('等确认的任务用中性色标出等确认，不冒充绿色在跑，图标按钮有读屏说明', () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 0,
+      items: [{ ...runs[0], status: 'blocked' }],
+      unavailable: false,
+    })
+    render(<MasterPulseRail />)
+
+    expect(screen.getAllByText('等确认')).toHaveLength(2)
+    const rowButton = screen.getByRole('button', { name: /查看任务：等确认：代码评审/ })
+    expect(rowButton.closest('li')?.className).toContain('bg-master-soft')
+    expect(rowButton.closest('li')?.className).not.toContain('bg-master-green-soft')
+    const pauseButton = screen.getByRole('button', { name: /暂停「代码评审」/ })
+    expect(pauseButton.getAttribute('title')).toBeNull()
+    expect(screen.getByRole('button', { name: /停止「代码评审」/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /问总管「代码评审」/ })).toBeTruthy()
+  })
+
   it('点停止走的是同一条控制面的 /stop，结果码翻成人话再提示', async () => {
     const calls: string[] = []
     vi.stubGlobal(
