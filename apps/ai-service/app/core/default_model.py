@@ -56,12 +56,17 @@ RETIRED_PROVIDERS: dict[str, str] = {
         "/v1/chat/completions 恒定 400 'you have no active step plan subscription';"
         "机主明确不再续费。不得再加回 COMBO_CHAINS / LITELLM_MODEL。"
     ),
+    "aihorde": (
+        "2026-12-30 永久退役(AI Horde 非 OpenAI 兼容,异步 /api/v2 协议无法走 openai/ 通道,"
+        "/v1/models 常驻 404 导致 model_sync 将其标记 unhealthy 并持续触发 LlmProviderUnhealthy;"
+        "model_availability 早已停止探测该厂商,不得再加回模型列表或默认链)。"
+    ),
 }
 
 # 模型前缀表:与上面的 provider 名单**必须一一对应**。
 # 刻意写成字面量(而不是派生表达式),是为了让退役名单在源码里一眼可见;
 # 一致性由紧随其后的运行期自检强制 —— 漂移会在 import 期炸,不会静默生效。
-RETIRED_MODEL_PREFIXES: tuple[str, ...] = ("stepfun/",)
+RETIRED_MODEL_PREFIXES: tuple[str, ...] = ("stepfun/", "aihorde/")
 
 # 运行期自检:provider 名单与模型前缀表必须一一对应。
 # 漂移 ⇒ 立即抛错(而不是等某天某一面漏改后表现为"已退役厂商还在面板里")。
