@@ -41485,6 +41485,8 @@
     "platformWorkbuddy": "WorkBuddy",
     "platformQoder": "Qoder",
     "platformMinimax": "MiniMax",
+    "platformLoomy": "Loomy",
+    "platformRaccoon": "Raccoon",
     "filterGroupAll": "All groups",
     "groupUngrouped": "Ungrouped",
     "selectAllVisible": "Select all visible",
