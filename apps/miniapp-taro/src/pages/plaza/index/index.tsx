@@ -169,8 +169,8 @@ export default function PlazaIndex() {
               },
             ].map((action) => (
               <Button
-                size="auto"
-                variant="bare"
+                size="icon-xs"
+                variant="ghost"
                 key={action.id}
                 className="pza-nav-btn"
                 ariaRole="button"

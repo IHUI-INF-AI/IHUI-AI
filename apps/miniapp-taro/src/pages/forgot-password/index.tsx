@@ -171,13 +171,14 @@ export default function ForgotPassword() {
                     />
                   </View>
                   <Button
-                    size="auto"
-                    variant="bare"
-                    className={`fp-codebtn ${codeBtnDisabled ? 'fp-codebtn-disabled' : ''}`}
+                    size="lg"
+                    variant="brand-outline"
+                    className="shrink-0"
                     hoverClass="opacity-60"
                     onClick={sendCode}
+                    disabled={codeBtnDisabled}
                   >
-                    <Text className="fp-codebtn-text">{codeBtnText}</Text>
+                    {codeBtnText}
                   </Button>
                 </View>
               </View>
@@ -242,7 +243,7 @@ export default function ForgotPassword() {
             {step === 2 ? (
               /* back-label-exempt: 步骤回退文字链接,非页头返回键 until 2026-12-31 */
               <Button
-                size="auto"
+                size="xs"
                 variant="ghost"
                 hoverClass="opacity-60"
                 onClick={() => setStep(1)}
@@ -251,7 +252,7 @@ export default function ForgotPassword() {
               </Button>
             ) : (
               <Button
-                size="auto"
+                size="xs"
                 variant="ghost"
                 hoverClass="opacity-60"
                 onClick={backToLogin}

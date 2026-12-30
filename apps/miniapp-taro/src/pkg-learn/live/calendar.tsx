@@ -155,9 +155,8 @@ export default function LiveCalendar() {
       <View className="cal-header">
         <View className="cal-nav">
           <Button
-            size="auto"
-            variant="bare"
-            className="cal-nav-btn"
+            size="icon-xs"
+            variant="ghost"
             hoverClass="opacity-60"
             onClick={() => shift(-1)}
             ariaRole="button"
@@ -172,9 +171,8 @@ export default function LiveCalendar() {
             {tt('live.calendar.month', '月')}
           </Text>
           <Button
-            size="auto"
-            variant="bare"
-            className="cal-nav-btn"
+            size="icon-xs"
+            variant="ghost"
             hoverClass="opacity-60"
             onClick={() => shift(1)}
             ariaRole="button"
@@ -183,8 +181,13 @@ export default function LiveCalendar() {
             <LineIcon name="chevron-right" size={32} />
           </Button>
         </View>
-        <Button variant="bare" className="cal-today-btn" hoverClass="opacity-60" onClick={goToday}>
-          <Text>{tt('live.calendar.today', '今天')}</Text>
+        <Button
+          size="xs"
+          variant="secondary"
+          hoverClass="opacity-60"
+          onClick={goToday}
+        >
+          {tt('live.calendar.today', '今天')}
         </Button>
       </View>
       <View className="cal-stat">

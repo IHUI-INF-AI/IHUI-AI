@@ -28,27 +28,6 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-foreground);
 }
-.cal-nav-btn {
-  width: calc(var(--spacing-2xs) * 14);
-  height: 56rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-title);
-  color: var(--color-primary);
-  background: var(--color-line-container);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
-.cal-today-btn {
-  padding: var(--spacing-xs) var(--spacing-sm-loose);
-  font-size: var(--text-label);
-  color: var(--color-muted-foreground);
-  background: var(--color-card);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
-
 /* ===== 统计 ===== */
 .cal-stat {
   margin-top: var(--spacing-sm);

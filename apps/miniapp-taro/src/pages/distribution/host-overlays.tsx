@@ -40,9 +40,9 @@ export function renderVerifySheet(props: VerifySheetProps) {
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
             <SharedButton
-              size="auto"
-              variant="bare"
-              className="dist-verify-close"
+              size="icon-xs"
+              variant="ghost"
+              className="absolute top-0 right-0"
               aria-role="button"
               aria-label={props.closeLabel ?? '关闭'}
               onClick={props.onClose}

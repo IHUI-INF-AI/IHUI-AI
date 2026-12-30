@@ -106,19 +106,13 @@ export default function SetNeed() {
             const active = selected.includes(key)
             return (
               <SharedButton
-                size="auto"
-                variant="ghost"
-
+                size="sm"
+                variant={active ? 'default' : 'tertiary'}
                 key={key}
-                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => toggleCategory(key)}
                 hoverClass="opacity-60"
               >
-                <Text
-                  className={`text-title ${active ? 'text-primary-foreground' : 'text-foreground'}`}
-                >
-                  {label}
-                </Text>
+                {label}
               </SharedButton>
             )
           })}
@@ -134,19 +128,13 @@ export default function SetNeed() {
             const active = level === lv
             return (
               <SharedButton
-                size="auto"
-                variant="ghost"
-
+                size="sm"
+                variant={active ? 'default' : 'tertiary'}
                 key={lv}
-                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setLevel(lv)}
                 hoverClass="opacity-60"
               >
-                <Text
-                  className={`text-title ${active ? 'text-primary-foreground' : 'text-foreground'}`}
-                >
-                  {lv}
-                </Text>
+                {lv}
               </SharedButton>
             )
           })}
@@ -162,19 +150,13 @@ export default function SetNeed() {
             const active = budget === b
             return (
               <SharedButton
-                size="auto"
-                variant="ghost"
-
+                size="sm"
+                variant={active ? 'default' : 'tertiary'}
                 key={b}
-                className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setBudget(b)}
                 hoverClass="opacity-60"
               >
-                <Text
-                  className={`text-title ${active ? 'text-primary-foreground' : 'text-foreground'}`}
-                >
-                  {b}
-                </Text>
+                {b}
               </SharedButton>
             )
           })}
@@ -182,14 +164,13 @@ export default function SetNeed() {
       </View>
 
       <SharedButton
-        size="auto"
-        variant="bare"
+        size="lg"
+        variant="default"
         hoverClass="opacity-60"
-        className="fixed bottom-[32rpx] left-[20rpx] right-[20rpx] bg-cta text-cta-foreground rounded-md text-title font-semibold"
+        className="fixed bottom-[32rpx] left-[20rpx] right-[20rpx]"
         loading={saving}
         onClick={save}
         disabled={saving}
-        style={{ height: rpx(80), lineHeight: rpx(80) }}
       >
         {t('plaza.setNeed.save')}
       </SharedButton>

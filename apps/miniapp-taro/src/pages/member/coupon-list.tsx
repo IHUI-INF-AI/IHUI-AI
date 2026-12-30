@@ -90,14 +90,13 @@ export default function CouponListPage() {
           <View className="flex flex-col items-center py-[64rpx] text-muted-foreground text-body">
             <Text>{tt('member.couponList.loadFailed', '加载失败')}</Text>
             <SharedButton
-              size="auto"
+              size="xs"
               variant="ghost"
-
-              className="mt-[16rpx] py-[8rpx] px-[32rpx] text-body text-primary"
+              className="mt-[16rpx]"
               hoverClass="opacity-60"
               onClick={load}
             >
-              <Text>{t('common.retry')}</Text>
+              <Text className="text-primary">{t('common.retry')}</Text>
             </SharedButton>
           </View>
         ) : list.length ? (
@@ -126,12 +125,11 @@ export default function CouponListPage() {
                     {tt('member.couponList.expireText', '有效期至 {time}', { time: c.expireTime })}
                   </Text>
                   <SharedButton
-                    size="auto"
-                    variant="bare"
+                    size="xs"
+                    variant="default"
                     hoverClass="opacity-60"
-                    className="self-end mt-[16rpx] text-label text-cta-foreground bg-cta rounded-md px-[28rpx]"
+                    className="self-end mt-[16rpx]"
                     onClick={() => onReceive(c.id)}
-                    style={{ lineHeight: rpx(56) }}
                   >
                     {tt('member.couponList.receive', '立即领取')}
                   </SharedButton>

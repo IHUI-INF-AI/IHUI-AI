@@ -214,22 +214,20 @@ export default function RankingDetailPage() {
         <Text className="detail-nav-title">{navTitle}</Text>
         <View className="detail-nav-actions">
           <Button
-            size="auto"
-            variant="bare"
-            className="detail-nav-btn"
+            size="xs"
+            variant="ghost"
             onClick={() => openDrawer('fenlei')}
             hoverClass="opacity-60"
           >
-            <Text>{tt('ranking.fenlei', '分类')}</Text>
+            <Text className="text-sm text-muted-foreground">{tt('ranking.fenlei', '分类')}</Text>
           </Button>
           <Button
-            size="auto"
-            variant="bare"
-            className="detail-nav-btn"
+            size="xs"
+            variant="ghost"
             onClick={() => openDrawer('menu')}
             hoverClass="opacity-60"
           >
-            <Text>{tt('ranking.menu', '菜单')}</Text>
+            <Text className="text-sm text-muted-foreground">{tt('ranking.menu', '菜单')}</Text>
           </Button>
         </View>
       </View>

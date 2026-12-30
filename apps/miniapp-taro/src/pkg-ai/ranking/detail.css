@@ -39,21 +39,6 @@
   gap: var(--spacing-xs-loose);
 }
 
-.detail-nav-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 56rpx;
-  padding: 0 var(--spacing-sm-loose);
-  background: var(--color-background);
-  border-radius: var(--radius-md);
-}
-
-.detail-nav-btn text {
-  font-size: var(--text-label);
-  color: var(--color-muted-foreground);
-}
-
 /* 滚动内容区(RN scrollContent padding 14dp) */
 .detail-body {
   flex: 1;
