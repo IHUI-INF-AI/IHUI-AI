@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
+import { STROKE_WIDTH } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
 import { useWorkspacePopperBoundary } from '../lib/workspace-portal'
 import {
@@ -24,7 +25,7 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
 /**
  * 平台专属项(不下沉 tooltip-spec,两端允许不同形,逐条登记):
  *  - `z-popover` / Portal:web 的层叠与传送通道,RN 走 Modal 全屏层,没有 z-index;
- *  - `Arrow`(Radix TooltipPrimitive.Arrow + `fill-popover`):仅 web,RN 端无箭头件 ——
+ *  - `Arrow`(Radix TooltipPrimitive.Arrow + 统一带描边箭头字形):仅 web,RN 端无箭头件 ——
  *    这也是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 spec 的 GAP_PX;
  *  - `animate-in` / `data-[state=closed]:` / `data-[side=…]:`:仅 web,RN 进出场走 Animated(JS 通道);
  *    2026-12-19 起时长/位移/缩放统一取自 tooltip-spec 的 TOOLTIP_MOTION_*,两端观感同源;
@@ -69,6 +70,46 @@ const TOOLTIP_SURFACE_CLASS = cn(
   PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
   TEXT_CLASS[TOOLTIP_TEXT_TIER],
 )
+
+/**
+ * 提示气泡箭头:全站唯一字形(2026-12-31 李总定规「箭头的描边要和气泡一致、衔接无缝」)。
+ * 旧实现只有 fill-popover 没有描边,气泡却有 border-line-container-strong,箭头和气泡接缝处
+ * 轮廓断开、投影/描边不一致。这里统一成两段 path:
+ *  - fill:把三角形根部向气泡内多铺 1.5px,盖掉根部那一段气泡描边,避免接缝出现一道竖线;
+ *  - stroke:只描两条斜边(不描底边),线宽/颜色与气泡边框同源,底边端点落在气泡描边中心线上,
+ *    所以在上下左右四个方向都天然接成一条连续轮廓。
+ * 外框固定 10×5(viewBox 30×10),Radix Arrow 与 AutoTooltipLayer 自绘气泡共用这一枚组件。
+ */
+const TOOLTIP_ARROW_FILL_PATH = 'M0 -3 H30 V0 L15 10 L0 0 Z'
+const TOOLTIP_ARROW_STROKE_PATH = 'M0 -1 L15 10 L30 -1'
+
+const TooltipArrowGlyph = React.forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElement>>(
+  function TooltipArrowGlyph({ className, ...props }, ref) {
+    return (
+      <svg
+        ref={ref}
+        aria-hidden="true"
+        data-ihui-tooltip-arrow=""
+        width={10}
+        height={5}
+        viewBox="0 0 30 10"
+        preserveAspectRatio="none"
+        {...props}
+        className={cn('overflow-visible', className)}
+      >
+        <path className="fill-popover" d={TOOLTIP_ARROW_FILL_PATH} />
+        <path
+          className="fill-none stroke-line-container-strong"
+          d={TOOLTIP_ARROW_STROKE_PATH}
+          strokeWidth={STROKE_WIDTH.base}
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )
+  },
+)
+TooltipArrowGlyph.displayName = 'TooltipArrowGlyph'
 
 /**
  * 提示气泡统一动效(2026-12-19 李总要求「有动画效果、项目统一」):
@@ -214,7 +255,9 @@ const TooltipContent = React.forwardRef<
         style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
       >
         {props.children}
-        <TooltipPrimitive.Arrow className="fill-popover" />
+        <TooltipPrimitive.Arrow asChild>
+          <TooltipArrowGlyph />
+        </TooltipPrimitive.Arrow>
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )
@@ -1008,18 +1051,12 @@ function AutoTooltipLayer() {
       }}
     >
       {tip.label}
-      <svg
-        aria-hidden="true"
-        width="10"
-        height="5"
-        viewBox="0 0 10 5"
+      <TooltipArrowGlyph
         className={cn(
-          'absolute left-1/2 -translate-x-1/2 fill-popover',
+          'absolute left-1/2 -translate-x-1/2',
           position.side === 'top' ? 'top-full' : 'bottom-full rotate-180',
         )}
-      >
-        <path d="M0 0 L10 0 L5 5 Z" />
-      </svg>
+      />
     </div>
   )
 }

@@ -199,7 +199,8 @@ function platformOnlyProblems(src: string, side: string): string[] {
   const out: string[] = []
   if (side === 'web') {
     if (!/z-popover/.test(code)) out.push('web 壳丢了平台专属 z-popover(层叠通道)')
-    if (!/Arrow/.test(code)) out.push('web 壳丢了平台专属 Arrow(气泡箭头)')
+    if (!/<TooltipPrimitive\.Arrow\b/.test(code))
+      out.push('web 壳丢了平台专属 TooltipPrimitive.Arrow(气泡箭头)')
     if (!/animate-in/.test(code)) out.push('web 壳丢了平台专属 animate-in(进出场动画)')
     // 2026-10-31 反转(1c771ee4fd 有意移除,取证:无头实测 8801 现网构建 7/7 悬停样本
     // 箭头落在气泡盒外被裁 —— Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
@@ -219,6 +220,32 @@ function platformOnlyProblems(src: string, side: string): string[] {
     if (/animate-in/.test(code)) out.push('RN 壳混入了 web 专属 animate-in(无 CSS 动画通道)')
     if (/hover:/.test(code)) out.push('RN 壳混入了 web 专属 hover:(无 CSS :hover 通道)')
   }
+  return out
+}
+
+/**
+ * ④b 气泡箭头描边与气泡同源(2026-12-31 李总定规:箭头不能只有填充、气泡却有描边):
+ * 箭头与气泡都走同一个 1px line-container-strong 轮廓,底边不描线、填充向气泡内多铺 1.5px
+ * 盖住根部那段气泡边框 ⇒ 上下左右四个方向轮廓连续无缝;Radix 与 AutoTooltipLayer 必须共用
+ * 同一个 TooltipArrowGlyph,防止只在某一处修好、另一处仍割裂。
+ */
+function tooltipArrowBorderProblems(src: string): string[] {
+  const code = stripComments(src)
+  const out: string[] = []
+  if (!/data-ihui-tooltip-arrow/.test(code))
+    out.push('web 箭头缺少 data-ihui-tooltip-arrow 标记(视觉/单测无法稳定定位箭头)')
+  if (!/TOOLTIP_ARROW_FILL_PATH\s*=\s*'M0 -3 H30 V0 L15 10 L0 0 Z'/.test(code))
+    out.push('web 箭头填充路径缺少向气泡内多铺的根部(-3),接缝会露出气泡描边')
+  if (!/TOOLTIP_ARROW_STROKE_PATH\s*=\s*'M0 -1 L15 10 L30 -1'/.test(code))
+    out.push('web 箭头描边路径必须只描两条斜边(不描底边),底边端点落在气泡描边中心线上')
+  if (!/className="fill-none stroke-line-container-strong"/.test(code))
+    out.push('web 箭头描边必须与气泡同为 stroke-line-container-strong 线型')
+  if (!/strokeWidth=\{STROKE_WIDTH\.base\}/.test(code))
+    out.push('web 箭头描边宽度必须取 STROKE_WIDTH.base,与气泡 1px 描边同源')
+  if (!/vectorEffect="non-scaling-stroke"/.test(code))
+    out.push('web 箭头描边必须 non-scaling-stroke,避免 viewBox 非等比缩放把线宽拉粗拉细')
+  if ((code.match(/<TooltipArrowGlyph\b/g) ?? []).length < 2)
+    out.push('web Radix 气泡与 AutoTooltipLayer 必须同时消费 TooltipArrowGlyph(防单点修复)')
   return out
 }
 
@@ -369,9 +396,38 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
   })
 
   it('本锁有牙:web 壳删掉 Arrow ⇒ 平台专属判据必须红', () => {
-    const dirty = WEB_SRC.replace('<TooltipPrimitive.Arrow className="fill-popover" />', '')
+    const dirty = WEB_SRC.replace('<TooltipPrimitive.Arrow', '')
     expect(dirty).not.toBe(WEB_SRC)
     expect(platformOnlyProblems(dirty, 'web').length).toBeGreaterThan(0)
+  })
+
+  it('④b 现态:箭头描边与气泡同源,Radix 与自动提示层共用同一字形', () => {
+    expect(tooltipArrowBorderProblems(WEB_SRC)).toEqual([])
+  })
+
+  it('④b 本锁有牙:箭头描边类改掉 ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace('stroke-line-container-strong', 'stroke-current')
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
+  })
+
+  it('④b 本锁有牙:箭头填充不再向气泡内多铺 ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace(
+      "TOOLTIP_ARROW_FILL_PATH = 'M0 -3 H30 V0 L15 10 L0 0 Z'",
+      "TOOLTIP_ARROW_FILL_PATH = 'M0 0 H30 L15 10 Z'",
+    )
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
+  })
+
+  it('④b 本锁有牙:自动提示层改回第二套箭头 ⇒ 必须红', () => {
+    const first = WEB_SRC.indexOf('<TooltipArrowGlyph')
+    const second = WEB_SRC.indexOf('<TooltipArrowGlyph', first + 1)
+    expect(first).toBeGreaterThan(-1)
+    expect(second).toBeGreaterThan(-1)
+    const dirty = `${WEB_SRC.slice(0, second)}<svg${WEB_SRC.slice(second + '<TooltipArrowGlyph'.length)}`
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
   })
 
   it('本锁有牙:RN 壳删掉长按触发 ⇒ 平台专属判据必须红', () => {

@@ -120,7 +120,14 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
     const arrowEl =
       (content.querySelector('[data-radix-tooltip-arrow]') as HTMLElement | null) ??
       (content.querySelector('[data-radix-popper-arrow]') as HTMLElement | null) ??
+      (content.querySelector('[data-ihui-tooltip-arrow]') as HTMLElement | null) ??
       (content.querySelector('svg') as HTMLElement | null)
+    const pathStyles = arrowEl
+      ? [...arrowEl.querySelectorAll('path')].map((p) => {
+          const ps = getComputedStyle(p)
+          return { fill: ps.fill, stroke: ps.stroke, strokeWidth: ps.strokeWidth }
+        })
+      : []
     const debugHtml = content.outerHTML.slice(0, 400)
     let arrowInfo: null | {
       w: number
@@ -150,7 +157,9 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
     return {
       overflow: cs.overflow,
       overflowY: cs.overflowY,
+      borderColor: cs.borderColor,
       arrow: arrowInfo,
+      pathStyles,
       arrowTag: arrowEl
         ? arrowEl.tagName +
           (arrowEl.getAttribute('data-radix-tooltip-arrow') !== null
@@ -186,6 +195,17 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
     sticksOut && !a.fullyInside,
     `${tag}: Arrow 应顶在内容盒之外(若 overflow-hidden 被裁则不可见/尺寸异常)`,
   ).toBeTruthy()
+
+  // 守卫 4:箭头描边与气泡描边同色同源,填充/描边两段 path 都在(2026-12-31 带描边无缝箭头回归锁)
+  expect(data.pathStyles.length, `${tag}: 箭头应包含填充与描边两段 path`).toBeGreaterThanOrEqual(2)
+  expect(
+    data.pathStyles.some((p) => p.fill !== 'none'),
+    `${tag}: 箭头应有填充 path(fill-popover)`,
+  ).toBeTruthy()
+  const strokePath = data.pathStyles.find((p) => p.stroke !== 'none')
+  expect(strokePath, `${tag}: 箭头应有描边 path(stroke-line-container-strong)`).toBeTruthy()
+  expect(strokePath!.stroke, `${tag}: 箭头描边色应与气泡描边一致`).toBe(data.borderColor)
+  expect(parseFloat(strokePath!.strokeWidth), `${tag}: 箭头描边宽度应 > 0`).toBeGreaterThan(0)
 
   // 收尾:确保无 hydration / 运行时报错
   expect(

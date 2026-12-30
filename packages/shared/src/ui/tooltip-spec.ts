@@ -34,8 +34,8 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
  *  - **定位机制**:web 由 Radix Popper 计算(`sideOffset` 是个 prop);RN 由 `measureInWindow`
  *    手算(:63-77 的 computePosition)。同一档的量在两个坐标系里落点形态不同,但**取值同源**。
  *  - `z-popover` + `Portal`(web:19,:24):仅 web。RN 用 `Modal` 全屏层(RN:84),没有 z-index 通道。
- *  - `Arrow`(web:31 `TooltipPrimitive.Arrow` + `fill-popover`):仅 web。RN 端无箭头件 ——
- *    这正是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 GAP_PX。
+ *  - `Arrow`(web:31 `TooltipPrimitive.Arrow` + 统一 `TooltipArrowGlyph` 带描边字形):仅 web。
+ *    RN 端无箭头件 —— 这正是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 GAP_PX。
  *  - `animate-in` / `data-[state=closed]:animate-out` / `data-[side=…]:slide-in-*`(web:25):仅 web,
  *    依赖 CSS 动画 + Radix 的 data-attr 通道;RN 进出场走 `Animated.timing`(JS 通道)。
  *    2026-12-19 起两端的**进出场时长、位移与缩放**已收敛到本表 `TOOLTIP_MOTION_*`,机制不同但观感同源。
