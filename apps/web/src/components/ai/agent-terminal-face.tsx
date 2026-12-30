@@ -75,7 +75,6 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
                 onClick={() => select(term.terminal_id)}
                 aria-pressed={on}
                 className={cn(
-                  'h-auto',
                   'inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-label transition-colors',
                   on
                     ? 'bg-card text-foreground'

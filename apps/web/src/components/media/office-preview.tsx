@@ -549,7 +549,6 @@ function XlsxGrid({
           onAnnotationSelect?.(pin.id)
         }}
         className={cn(
-          'h-auto',
           'ml-1',
           ANNOTATION_PIN_VISUAL_CLASS,
           pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',

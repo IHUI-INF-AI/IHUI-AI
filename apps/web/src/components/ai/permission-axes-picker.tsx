@@ -85,7 +85,6 @@ function AxisChip({
       onClick={onClick}
       data-testid={testId}
       className={cn(
-        'h-auto',
         'inline-flex h-6 items-center rounded-md px-1.5 text-size-badge font-medium transition-colors',
         'disabled:cursor-not-allowed disabled:opacity-60',
         selected
@@ -133,7 +132,6 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           disabled={disabled || explicit === null}
           data-testid="permission-axes-follow"
           className={cn(
-            'h-auto',
             'ml-auto inline-flex h-5 items-center rounded-md px-1.5 text-size-badge transition-colors',
             'disabled:cursor-not-allowed disabled:opacity-50',
             explicit === null
@@ -171,7 +169,6 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               aria-pressed={selected}
               data-testid={`permission-axes-preset-${preset}`}
               className={cn(
-                'h-auto',
                 'inline-flex h-6 items-center rounded-md border border-line-container px-1.5 text-size-badge font-medium transition-colors',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 selected

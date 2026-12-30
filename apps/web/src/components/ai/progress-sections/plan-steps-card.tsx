@@ -414,7 +414,6 @@ function PlanStepItem({
             aria-label={t('plan.copyReasoning')}
             data-testid={`${rootTestId}-copy-reasoning-${s.id}`}
             className={cn(
-              'h-auto',
               'inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-label',
               'text-muted-foreground/70 transition-colors',
               'hover:bg-accent/60 hover:text-foreground',
