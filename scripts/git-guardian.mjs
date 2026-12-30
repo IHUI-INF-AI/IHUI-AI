@@ -10862,6 +10862,131 @@ export function sweepIosIpaRelay(opts = {}) {
   }
 }
 
+/**
+ * 安卓官网正式包中继到自有站点腿(2026-12-30 立;执行器 = `scripts/publish-mobile-apk-from-release.mjs`)。
+ *
+ * 立因(李总实报「RN 端不自动更新到下载栏,还是老版本」):iOS 早已有 `sweepIosIpaRelay` 自动接力,
+ * 而安卓正式包的构建此前只靠手工在本机跑(缺 JDK/Android SDK/签名位就彻底断更,停在 1.43.3)。
+ * 现在改为与 iOS 同型的无人值守链:
+ *   GitHub Actions `mobile-apk-official.yml` 出正式签名 APK → 固定 Release `android-nightly`
+ *   → 本守护每小时调执行器下载、发 npm 国内镜像腿、Gitee 国内腿、站点腿并登记 app_versions
+ *   ⇒ 下载栏(`/downloads.json` → 侧栏/详情页)自动切到新版本。
+ *
+ * 三档语义与 iOS 中继一致:
+ *   rc 0 ⇒ 已发布 / 同版本 noop,清持续台账;
+ *   rc 1 ⇒ 真失败(包已落盘但发布/登记/自证失败)⇒ 当场喊人;
+ *   rc 2 ⇒ 未判定(还没出过官方 release / 网络取不到 / 账实不符)⇒ 平时只写日志,持续 72h+ 才升格。
+ */
+const ANDROID_RELAY_TICK = join(WORKTREE, '.ihui-agent', 'state', 'android-apk-relay-tick.ts')
+const ANDROID_RELAY_FIRST = join(WORKTREE, '.ihui-agent', 'state', 'android-apk-relay-first.json')
+const ANDROID_RELAY_INTERVAL_MS = Number(process.env.IHUI_ANDROID_RELAY_INTERVAL_MS || 60 * 60 * 1000)
+const ANDROID_RELAY_TIMEOUT_MS = Number(process.env.IHUI_ANDROID_RELAY_TIMEOUT_MS || 25 * 60 * 1000)
+
+export function sweepAndroidApkRelay(opts = {}) {
+  const {
+    now = Date.now(),
+    intervalMs = ANDROID_RELAY_INTERVAL_MS,
+    tickFile = ANDROID_RELAY_TICK,
+    firstFile = ANDROID_RELAY_FIRST,
+    logger = log,
+    notify = notifyGuardRed,
+    runner = null,
+  } = opts
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'publish-mobile-apk-from-release.mjs')
+  if (!existsSync(script)) {
+    logger('ℹ️ 安卓正式包中继:执行器不在位(scripts/publish-mobile-apk-from-release.mjs)⇒ 本轮跳过,不记为已探测')
+    return { ran: false, why: '执行器不在位' }
+  }
+  let lastTick = NaN
+  try {
+    lastTick = Date.parse(String(readFileSync(tickFile, 'utf8')).trim())
+  } catch {
+    /* 没跑过 */
+  }
+  if (!publicProbeDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
+  try {
+    mkdirSync(dirname(tickFile), { recursive: true })
+    writeFileSync(tickFile, new Date(now).toISOString(), 'utf8')
+    const call =
+      typeof runner === 'function'
+        ? runner()
+        : (() => {
+            try {
+              const out = execFileSync(process.execPath, [script], {
+                cwd: WORKTREE,
+                encoding: 'utf8',
+                windowsHide: true,
+                timeout: ANDROID_RELAY_TIMEOUT_MS,
+                maxBuffer: 1 << 24,
+                stdio: ['ignore', 'pipe', 'pipe'],
+                env: { ...process.env, NODE_USE_ENV_PROXY: '1' },
+              })
+              return { status: 0, stdout: String(out || ''), stderr: '' }
+            } catch (e) {
+              return {
+                status: typeof e.status === 'number' ? e.status : 2,
+                stdout: String(e.stdout || ''),
+                stderr: String(e.stderr || e.message || ''),
+              }
+            }
+          })()
+    beatRoundLock()
+    const tail = ([call.stderr, call.stdout].filter(Boolean).join(' ⊕ ') || '(无输出)').slice(-700)
+    if (call.status === 0) {
+      clearUndeterminedStreak(firstFile)
+      logger('✅ 安卓正式包中继:下载/对账/发布链已完成(或同版本 noop),下载栏指针已同步')
+      return { ran: true, judged: true, state: 'published' }
+    }
+    if (call.status === 1) {
+      const held = alertHeldTier(noteUndeterminedStreak(firstFile, now).firstMs, now)
+      notify(
+        '安卓官网正式包已下载但发布没收口:发布链或登记失败',
+        [
+          '执行器 `scripts/publish-mobile-apk-from-release.mjs` 以 1 退出 —— npm 镜像腿 / Gitee 腿 /',
+          '站点腿 / app_versions 登记任一步失败(不是网络抖动,包本身已下载并过 sha256 对账):',
+          tail,
+          '',
+          '可整改动作:看上面失败的那支子脚本并在本机重跑同参数(全部幂等,可重复执行):',
+          '  node scripts/publish-mobile-apk-from-release.mjs --force',
+        ].join('\n'),
+        { severity: 'warning', dedupKey: `verdict=fail;held=${held.tier}` },
+      )
+      logger('❌ 安卓正式包中继:执行器以 1 退出(已发信)')
+      return { ran: true, judged: true, state: 'fail' }
+    }
+    // rc 2 = 未判定
+    const { firstMs } = noteUndeterminedStreak(firstFile, now)
+    const held = alertHeldTier(firstMs, now)
+    if (held.tierEscalated) {
+      const verdict = reasonCodeFromRelayOutput(tail)
+      notify(
+        `安卓官网正式包长期拿不到可发布的新包:原因码=${verdict}`,
+        [
+          `执行器一直返回"未判定"(rc 2),已持续约 ${held.hours ?? '?'} 小时(起点 ${new Date(firstMs).toISOString()};档 ${held.tier})。`,
+          '最常见形状是 GitHub release `android-nightly` 还没出包 / 缺 android-version.json /',
+          '资产取不到或 size·sha256 对账不通过;先按下面的原因码分型:',
+          tail,
+          '',
+          '排查入口:GitHub Actions `mobile-apk-official.yml` 最近一次运行结果;',
+          '  node scripts/publish-mobile-apk-from-release.mjs --dry-run',
+        ].join('\n'),
+        { severity: 'warning', dedupKey: 'verdict=undetermined;escalated=72h+' },
+      )
+      logger(
+        `❌ 安卓正式包中继:未判定已持续 ${String(held.hours)}h ⇒ 升格喊人(§0.10 不许静默;原因码=${verdict})`,
+      )
+      return { ran: true, judged: false, state: 'undetermined-escalated', held: held.tier, verdict }
+    }
+    logger(`ℹ️ 安卓正式包中继:未判定(${held.tier})—— 平时不喊人,持续 72h+ 才升格`)
+    return { ran: true, judged: false, state: 'undetermined', held: held.tier }
+  } catch (e) {
+    logger(
+      '⚠️ 安卓正式包中继派发失败(不阻断其余守护): ' + String((e && e.message) || e).slice(0, 160),
+    )
+    return { ran: false, why: '派发异常' }
+  }
+}
+
 /** 〈原 25 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L4586〉 部署停摆的**高频**派发点(尺子本体 = `scripts/check-credential-health.mjs --stall-only --json`) */
 const DEPLOY_STALL_TICK = join(WORKTREE, '.ihui-agent', 'state', 'deploy-stall-tick.ts')
 const DEPLOY_STALL_FIRST = join(WORKTREE, '.ihui-agent', 'state', 'deploy-stall-first.json')
@@ -16326,6 +16451,7 @@ async function main() {
     if (!CHECK_ONLY) auditAppVersionLatest()
     if (!CHECK_ONLY) sweepDesktopDiscoveryBudget()
     if (!CHECK_ONLY) sweepIosIpaRelay()
+    if (!CHECK_ONLY) sweepAndroidApkRelay()
     // 逐字回潮巡检(2026-10-29 立,尺子 = scripts/check-verbatim-resurrection.mjs,6h 节流):立因 =
     // 同日的嫁接枚 1fe3a2b42d 把 9 枚已声明删除的路径带回主线,而 168 要 ≥2 个父、旁路落地不跑钩子、
     // 238 只管文档面 —— 这型在提交链上结构上无人能看见,只能由常驻班次在"一切面"上判。
@@ -16861,6 +16987,7 @@ function startDaemon(bootGuard = null) {
         sweepExposedCredentialRotation()
         sweepHeadRecallRows()
         sweepIosIpaRelay()
+        sweepAndroidApkRelay()
         sweepKeepAliveForever()
         await sweepLessonApply()
         await sweepLocalDevDbRotation()
@@ -18031,6 +18158,7 @@ export const __test__ = {
   appVersionStateFiles,
   sweepDesktopDiscoveryBudget,
   sweepIosIpaRelay,
+  sweepAndroidApkRelay,
   // git filter 残留巡检(2026-10-31 立):解析判据与派发腿本体导出,镜像测试只 import 这一份(§22c)。
   auditGitFilterResidue,
   parseGitFilterKeys,
