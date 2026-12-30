@@ -24,6 +24,36 @@ const PEER_SYNC_WORKER = path.join(MAIN_REPO, 'scripts', 'push-peer-sync.mjs');
 // GitHub 网络抖动时每次推送都要白等 8s 超时探测；对端补推由后台 worker 独立重试，
 // 因此网络失败后的阻塞预检冷却设 5 分钟（此前 60s 在并发开发节奏下几乎每次推送都过期重等）。
 const PEER_COOLDOWN_MS = Math.max(5000, Number(process.env.IHUI_PUSH_GATE_PEER_COOLDOWN_MS) || 300000);
+const GITEE_SNAPSHOT_MODE_FILE = path.join(MAIN_REPO, 'deploy', 'run', 'gitee-snapshot-mode.enabled');
+
+function isGiteeUrl(url) {
+  return /(?:^|[\/:@])gitee\.com(?:[\/:]|$)/i.test(String(url || ''));
+}
+
+function spawnGiteeCoreSync(sha) {
+  try {
+    const script = path.join(MAIN_REPO, 'scripts', 'gitee-core-sync.mjs');
+    if (!fs.existsSync(script)) {
+      log(`GITEE-CORE-SYNC-SKIP script-missing ${sha.slice(0, 10)}`);
+      return;
+    }
+    const logFile = path.join(MAIN_REPO, 'deploy', 'run', 'gitee-core-sync.log');
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const fd = fs.openSync(logFile, 'a');
+    const child = spawn(process.execPath, [script, '--source', sha, '--apply'], {
+      cwd: MAIN_REPO,
+      env: cleanGitEnv(),
+      detached: true,
+      stdio: ['ignore', fd, fd],
+      windowsHide: true,
+    });
+    child.unref();
+    fs.closeSync(fd);
+    log(`GITEE-CORE-SYNC-SPAWN ${sha.slice(0, 10)} pid=${child.pid || 0}`);
+  } catch (e) {
+    log(`GITEE-CORE-SYNC-SPAWN-FAIL ${sha.slice(0, 10)} :: ${e?.message || e}`);
+  }
+}
 
 const GIT_LOCAL_ENV_KEYS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_CEILING_DIRECTORIES']
 function cleanGitEnv() {
@@ -157,6 +187,31 @@ function forward(update) {
   const peerUrl = process.env.IHUI_PUSH_GATE_PEER_URL || gitCwd(['config', '--get', 'ihui.peerForwardUrl']);
   const refspec = /^0+$/.test(update.newrev) ? `:${update.ref}` : `${update.newrev}:${update.ref}`;
   const isMain = update.ref === 'refs/heads/main';
+  if (fs.existsSync(GITEE_SNAPSHOT_MODE_FILE)) {
+    const deleting = /^0+$/.test(update.newrev);
+    if (!isMain) {
+      if (isGiteeUrl(url)) {
+        return { ok: false, error: 'Gitee 核心快照模式：只接收 main 核心快照，拒绝直接推送其他分支或标签' };
+      }
+      const r = pushTo(url, refspec);
+      if (!r.ok) return { ok: false, error: `转发 GitHub 失败（exit=${r.status}）：\n${r.detail}` };
+      log(`FWD-OK-GITHUB-NONMAIN ${update.ref} ${update.newrev.slice(0, 10)} ${r.ms}ms`);
+      return { ok: true };
+    }
+    if (deleting) return { ok: false, error: 'Gitee 核心快照模式：拒绝删除 main' };
+    const githubUrl = isGiteeUrl(url) ? peerUrl : url;
+    if (!githubUrl || isGiteeUrl(githubUrl)) {
+      return { ok: false, error: 'Gitee 核心快照模式缺少 GitHub 全量备份远端，拒绝放行' };
+    }
+    const r = pushTo(githubUrl, refspec);
+    if (!r.ok) {
+      log(`FWD-FAIL-GITHUB ${update.ref} ${update.newrev.slice(0, 10)} ${r.ms}ms :: ${r.detail.replace(/\n/g, ' | ').slice(0, 600)}`);
+      return { ok: false, error: `已通过本地检查，但转发 GitHub 全量备份失败（exit=${r.status}）：\n${r.detail}` };
+    }
+    log(`FWD-OK-GITHUB ${update.ref} ${update.oldrev.slice(0, 10)}->${update.newrev.slice(0, 10)} ${r.ms}ms`);
+    spawnGiteeCoreSync(update.newrev);
+    return { ok: true };
+  }
   const peerPrecheckTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_TIMEOUT_MS) || 8000);
   // 对端同步腿不该把主干推送拖到 30s：成功实测 5~11s，超过 12s 说明网络已抖动/卡住，
   // 立即收手并交给后台补推 worker 继续重试，主干推送先返回。
