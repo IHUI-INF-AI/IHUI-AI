@@ -1806,11 +1806,20 @@ const checks = [
   // 条件触发:见 stagedTriggers —— 安装器目录或资产生成器进暂存区才跑,全量模式一律跑。
   {
     id: '61',
-    label: '🖥️  桌面安装器资产三方对账(blocking,引用↔打包↔5 档落盘)',
+    label: '🖥️  桌面安装器资产三方对账 + 单版本铁律(blocking,引用↔打包↔5 档落盘/双版本即红)',
     script: 'check-installer-assets.mjs',
     args: [],
     mode: 'blocking',
-    stagedTriggers: ['apps/desktop/src-tauri/windows/', 'scripts/desktop-installer-assets.mjs'],
+    stagedTriggers: [
+      'apps/desktop/src-tauri/windows/',
+      'scripts/desktop-installer-assets.mjs',
+      'apps/desktop/launcher/src/',
+      'apps/desktop/src-tauri/src/update_v2.rs',
+      'apps/desktop/src-tauri/src/lib.rs',
+      'scripts/check-desktop-installer-e2e.mjs',
+      'scripts/lib/desktop-single-version.mjs',
+      'scripts/check-installer-assets.mjs',
+    ],
     skipEnv: 'HUSKY_SKIP_INSTALLER_ASSETS_GUARD',
     onFailHint: [
       '',
@@ -1824,6 +1833,9 @@ const checks = [
       '          五档(100/125/150/175/200)缺一档,就在那个 DPI 档位下控件空白',
       '       ③ “解析到 0 个引用 / 0 条 File” → 判据正则与 nsi 结构漂移,门禁已失效,',
       '          必须修 scripts/check-installer-assets.mjs 的解析式,**禁止放宽判定**',
+      '       ④ [DSV1-DSV6] 单版本铁律被破坏 → 恢复“暂存 updates/staged、健康后删旧版、',
+      '          安装器写 previous=null 并清 versions/ 其余目录、e2e 单版本断言”;判据单源',
+      '          scripts/lib/desktop-single-version.mjs,禁止放宽或删除其中任何一条',
       '     单独复验:node scripts/check-installer-assets.mjs',
       '     紧急跳过(不推荐):HUSKY_SKIP_INSTALLER_ASSETS_GUARD=1 git commit ...',
       '',

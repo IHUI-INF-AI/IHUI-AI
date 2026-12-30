@@ -31,7 +31,9 @@
 - **单版本铁律**：载荷永远从 `versions/<ver>/ihui-app.exe` 启动；稳定态 `versions/`
   只保留 `state.current` 一个版本目录。新版本下载校验后先放 `updates/staged/<ver>/`，
   重启交接前才搬入 `versions/<ver>`；健康确认（Launcher 10 秒健康窗，或新载荷启动后
-  12 秒兜底清理）立即清空 `previous` 并删除旧版本目录，绝不再长期留两代。
+  12 秒兜底清理）立即清空 `previous` 并删除旧版本目录，绝不再长期留两代。若旧目录被杀软
+  或残留进程占用删不掉，新载荷每 30 秒重试直到 `versions/` 只剩当前版本。`pending` 绝不
+  允许留在 `versions/`，清理函数只允许 `current` 与十秒健康窗内的 `previous`。
 - 安装器覆盖安装不保留 `previous`：`state.json` 固定写 `previous: null`，`state.json.bak`
   与新主文件一致；`versions/` 下除本次安装版本外的旧目录（含历史 previous/bad/暂存）一律删除。
   `pending`/`updates` 属于上一轮更新事务，随显式安装重置。检测到 v2 `state.json` 时，
@@ -50,6 +52,14 @@
 
 回归门禁：
 
+- `node scripts/check-installer-assets.mjs`（guardian 门 61，提交链/安装器改动自动触发）
+  同时校验单版本铁律 DSV1-DSV6：Launcher 健康确认必须清空 `previous`、`cleanup_versions`
+  不得保留 `bad`/`pending` 目录、更新链只能经由 `staged_version_dir` 暂存并在交接时
+  `promote_staged_payload`、应用启动必须接线恢复与兜底 GC、安装器必须写 `previous=null`/
+  `pending=null` 并删除 `versions/` 其他目录、安装器 e2e 必须断言只剩当前版本。判据单源
+  `scripts/lib/desktop-single-version.mjs`；推送中继接收端复用同一份判据，客户端
+  `--no-verify`/commit-tree 绕不过。注入式回归测试见
+  `node --test scripts/tests/desktop-single-version.test.mjs`。
 - `node scripts/desktop-nsis-template.mjs --check` 会拒绝 `/UPDATE` 硬闸里的 `MessageBox`
   与带字符串的 `Abort`，并强制保留 `/D` 目标 + 注册表目录双路径的
   `state.json` / `.bak` / `.tmp` / `launcher-version.txt` 识别和退出码 2。

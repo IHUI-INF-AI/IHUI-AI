@@ -35,6 +35,10 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { sameStringArray as eq } from './lib/script-utils.mjs'
+import {
+  DESKTOP_SINGLE_VERSION_FILES,
+  validateDesktopSingleVersion,
+} from './lib/desktop-single-version.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // IHUI_NSI_PATH 仅用于门禁自测(喂一份「故意缺 File 行」的副本,验证拦截有效)
@@ -1039,11 +1043,31 @@ if (isDirectRun) {
     for (const m of geoFail) console.error(`  - ${m}`)
     process.exit(1)
   }
+  // 2026-12-30 单版本铁律：Launcher / 更新链 / 安装器 / e2e 不变量同门复核。
+  // 生产曾出现 versions/1.45.4 与 1.45.5 双版本并存；任何一处退回“保留 previous/
+  // 提前把待装版本写进 versions/”，这里立即判红。判据单源 = lib/desktop-single-version.mjs，
+  // 推送中继接收端复用同一份 validateDesktopSingleVersion。
+  const singleVersionRoot = process.env.IHUI_SINGLE_VERSION_ROOT || ROOT
+  const singleVersionFiles = {}
+  for (const [key, rel] of DESKTOP_SINGLE_VERSION_FILES) {
+    const file = join(singleVersionRoot, rel)
+    singleVersionFiles[key] = existsSync(file) ? readFileSync(file, 'utf8') : null
+  }
+  const singleVersionFail = validateDesktopSingleVersion(singleVersionFiles)
+  if (singleVersionFail.length > 0) {
+    console.error(
+      `\n[check-installer-assets] FAIL —— 桌面端单版本铁律被破坏 ${singleVersionFail.length} 项:`,
+    )
+    for (const m of singleVersionFail) {
+      console.error(`  - [${m.rule}] ${m.file}: ${m.message}`)
+    }
+    process.exit(1)
+  }
   console.log(
     '[check-installer-assets] PASS —— 洞=按钮矩形、百分比同心、埋点=刻度、重装页卡片/指示器几何、' +
       'Function 体内不引用后置 Var、目录页输入框垂直居中、重装页 DPI 重锚走完窗口框+裁剪区域' +
       '且两轮紧邻定档(与 GUIINIT 同口径,region 宏收尾)、按钮槽位=位图内禀尺寸(SS_BITMAP 不缩放) ' +
-      '九条跨文件不变量成立',
+      '九条跨文件不变量成立；桌面端单版本铁律 DSV1-DSV6 成立',
   )
 }
 

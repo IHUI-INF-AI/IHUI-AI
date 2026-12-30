@@ -11,7 +11,7 @@
 //!   更新载荷先暂存 `updates/staged/<ver>`，交接前才搬入 `versions/<ver>`。
 //! - 正常启动：读 state.json → 有 pending 就先把暂存载荷搬入 versions → 切指针 → 起 `versions/<current>/ihui-app.exe`
 //! - 健康窗口：子进程活过 10s 记为健康、清空 previous 并删除旧版本；启动即崩连续两次 → 自动切回 previous
-//! - 不碰运行中的文件：更新只新增版本目录 + 写 pending，切换只改 state.json 指针
+//! - 不碰运行中的文件：更新载荷先暂存在 `updates/staged/<ver>`，交接时才搬入版本目录并切指针
 //! - 第二个快捷方式：只拉起 current 让壳的单实例插件聚焦，绝不切 pending
 //!
 //! 隐藏调试入口（只给本地验收脚本用，不暴露给壳）：
@@ -26,7 +26,6 @@ mod platform;
 
 use ihui_launcher::state;
 use serde_json::json;
-use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::io;
@@ -697,21 +696,5 @@ fn ensure_version_dir(root: &Path, version: &str) -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "illegal version"))?;
     fs::create_dir_all(&dir)?;
     Ok(dir)
-}
-
-#[allow(dead_code)]
-fn kept_versions(state: &State) -> HashSet<String> {
-    let mut keep = HashSet::new();
-    keep.insert(state.current.clone());
-    if let Some(v) = &state.previous {
-        keep.insert(v.clone());
-    }
-    if let Some(v) = &state.pending {
-        keep.insert(v.clone());
-    }
-    if let Some(v) = &state.bad {
-        keep.insert(v.clone());
-    }
-    keep
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

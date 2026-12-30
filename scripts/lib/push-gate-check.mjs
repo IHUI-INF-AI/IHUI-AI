@@ -48,6 +48,11 @@ import {
 } from './static-html-controls-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import {
+  DESKTOP_SINGLE_VERSION_FILES,
+  DESKTOP_SINGLE_VERSION_REL_SET,
+  validateDesktopSingleVersion,
+} from './desktop-single-version.mjs'
+import {
   INTENTIONAL_FILE_DELETION_FILE,
   judgeResurrection,
   normalizeNoticePath,
@@ -1013,6 +1018,22 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
   checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats })
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null })
+  // 2026-12-30 立(桌面端双版本根治):单版本铁律在推送中继接收端再守一道。
+  // 客户端 pre-commit / commit-tree / --no-verify 可能绕开本地门;接收端直接从推送
+  // 目标提交读取 Launcher、更新链、安装器与 e2e 文本,复用唯一判据库 validateDesktopSingleVersion。
+  if (changed.some(({ file }) => DESKTOP_SINGLE_VERSION_REL_SET.has(file))) {
+    const singleVersionSources = {}
+    for (const [key, rel] of DESKTOP_SINGLE_VERSION_FILES) {
+      singleVersionSources[key] = await snap.readNew(rel)
+    }
+    const singleVersionIssues = validateDesktopSingleVersion(singleVersionSources)
+    stats.singleVersion = singleVersionIssues.length
+    for (const issue of singleVersionIssues) {
+      errors.push(
+        `桌面端单版本铁律 ${issue.file} [${issue.rule}] ${issue.message}`,
+      )
+    }
+  }
   let shellAllTextsPromise = null
   const getShellAllTexts = async () => {
     if (!shellAllTextsPromise) {

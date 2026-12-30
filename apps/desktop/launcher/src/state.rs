@@ -307,15 +307,13 @@ pub fn list_payload_versions(root: &Path) -> io::Result<Vec<String>> {
 
 /// 清理不再需要的版本目录：稳定态只保留 `current`（单版本铁律）。
 /// `previous` 仅在十秒启动健康观察窗内保留用于失败回退，健康确认后 `mark_healthy()`
-/// 会清空它并在这里删掉旧目录；`bad` 只在 state 里留版本号抑制重复下载，目录立即删除。
-/// 被占用（例如旧进程还在跑）的目录删不掉只记日志，不报错。
+/// 会清空它并在这里删掉旧目录；`pending` 只允许留在 `updates/staged/<ver>`，绝不留在
+/// `versions/`；`bad` 只在 state 里留版本号抑制重复下载，目录立即删除。
+/// 被占用（例如旧进程还在跑）的目录删不掉只记日志，不报错，由后续 GC 重试。
 pub fn cleanup_versions(root: &Path, state: &State) -> io::Result<Vec<String>> {
     let mut keep = Vec::new();
     keep.push(state.current.clone());
     if let Some(v) = &state.previous {
-        keep.push(v.clone());
-    }
-    if let Some(v) = &state.pending {
         keep.push(v.clone());
     }
     let mut removed = Vec::new();
@@ -588,7 +586,7 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_keeps_only_active_versions_and_removes_bad_dir() {
+    fn cleanup_keeps_current_and_previous_only_removes_bad_and_pending_dirs() {
         let dir = tempdir().unwrap();
         for v in ["0.1.90", "0.1.91", "0.1.92", "0.1.93", "0.1.94"] {
             fs::create_dir_all(version_dir(dir.path(), v).unwrap()).unwrap();
@@ -604,13 +602,15 @@ mod tests {
             vec![
                 "0.1.90".to_string(),
                 "0.1.91".to_string(),
-                "0.1.92".to_string()
+                "0.1.92".to_string(),
+                "0.1.95".to_string()
             ]
         );
-        for v in ["0.1.93", "0.1.94", "0.1.95"] {
+        for v in ["0.1.93", "0.1.94"] {
             assert!(version_dir(dir.path(), v).unwrap().exists());
         }
         assert!(!version_dir(dir.path(), "0.1.92").unwrap().exists());
+        assert!(!version_dir(dir.path(), "0.1.95").unwrap().exists());
     }
 
     #[test]

@@ -21,7 +21,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use fs2::FileExt;
 use ihui_launcher::feed::{self, Evaluation, Feed, Verdict};
 use ihui_launcher::state::{
-    app_exe, cleanup_versions, now_secs, promote_staged_payload, staged_app_exe,
+    app_exe, cleanup_versions, list_versions, now_secs, promote_staged_payload, staged_app_exe,
     staged_version_dir, State, STAGED_DIR, UPDATES_DIR,
 };
 use minisign_verify::{PublicKey, Signature};
@@ -1040,7 +1040,8 @@ pub fn resume_staged_on_startup(app: &AppHandle) {
 
 /// 单版本铁律的启动后兜底清理：旧 Launcher（1.45.x）健康确认后不会清 previous，
 /// 会在 versions/ 永久留两代。新载荷跑过 10s 健康观察窗后由这里清空 previous、
-/// 删除旧版本目录并清掉非 pending 的暂存，保证磁盘最终只剩当前版本。
+/// 删除旧版本目录并清掉非 pending 的暂存；若旧目录被杀软/残留进程占用导致删不掉，
+/// 每 30 秒重试直到 versions/ 只剩当前版本，绝不把两份目录留在盘上过夜。
 pub fn spawn_single_version_gc(app: &AppHandle) {
     let Some(root) = install_root() else {
         return;
@@ -1048,13 +1049,23 @@ pub fn spawn_single_version_gc(app: &AppHandle) {
     let _ = app;
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(12));
-        run_single_version_gc(&root);
+        loop {
+            if run_single_version_gc(&root) {
+                break;
+            }
+            append_log(
+                &root,
+                "single-version-gc: versions/ 仍不止当前版本，30s 后重试",
+            );
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
     });
 }
 
-fn run_single_version_gc(root: &Path) {
+/// 返回 true 仅当 state 已规范且 `versions/` 下只剩 `current` 一个版本目录。
+fn run_single_version_gc(root: &Path) -> bool {
     let Ok(mut state) = State::load(root) else {
-        return;
+        return false;
     };
     let mut changed = false;
     if state.previous.is_some() {
@@ -1087,7 +1098,7 @@ fn run_single_version_gc(root: &Path) {
             ),
             Err(err) => {
                 append_log(root, &format!("single-version-gc: state save failed: {err}"));
-                return;
+                return false;
             }
         }
     }
@@ -1097,10 +1108,31 @@ fn run_single_version_gc(root: &Path) {
             &format!("single-version-gc: removed {}", removed.join(",")),
         ),
         Ok(_) => {}
-        Err(err) => append_log(root, &format!("single-version-gc: cleanup failed: {err}")),
+        Err(err) => {
+            append_log(root, &format!("single-version-gc: cleanup failed: {err}"));
+            return false;
+        }
     }
     cleanup_staged_dirs(root, state.pending.as_deref());
     cleanup_parts(root);
+    match list_versions(root) {
+        Ok(left) if left.len() == 1 && left[0] == state.current => true,
+        Ok(left) => {
+            append_log(
+                root,
+                &format!(
+                    "single-version-gc: leftover versions=[{}] current={}",
+                    left.join(","),
+                    state.current
+                ),
+            );
+            false
+        }
+        Err(err) => {
+            append_log(root, &format!("single-version-gc: list versions failed: {err}"));
+            false
+        }
+    }
 }
 
 /// 已 stage 的版本被服务端撤版/被更强的回退目标取代：清 pending + ready，
@@ -2144,7 +2176,7 @@ mod tests {
         state.previous = Some("1.0.0".into());
         state.save(&root).unwrap();
 
-        run_single_version_gc(&root);
+        assert!(run_single_version_gc(&root));
 
         let after = State::load(&root).unwrap();
         assert!(after.previous.is_none());
@@ -2165,6 +2197,10 @@ mod tests {
         let cur = root.join("versions").join("1.0.1");
         fs::create_dir_all(&cur).unwrap();
         fs::write(cur.join("ihui-app.exe"), b"fake").unwrap();
+        // 历史脏数据：pending 版本错误地提前留在 versions/ 下（旧实现会保留它）。
+        let stale_pending_dir = root.join("versions").join("1.0.2");
+        fs::create_dir_all(&stale_pending_dir).unwrap();
+        fs::write(stale_pending_dir.join("ihui-app.exe"), b"fake").unwrap();
         let staged = staged_version_dir(&root, "1.0.2").unwrap();
         fs::create_dir_all(&staged).unwrap();
         fs::write(staged.join("ihui-app.exe"), b"fake").unwrap();
@@ -2172,11 +2208,12 @@ mod tests {
         state.pending = Some("1.0.2".into());
         state.save(&root).unwrap();
 
-        run_single_version_gc(&root);
+        assert!(run_single_version_gc(&root));
 
         let after = State::load(&root).unwrap();
         assert_eq!(after.pending.as_deref(), Some("1.0.2"));
         assert!(staged.join("ihui-app.exe").is_file());
+        assert!(!stale_pending_dir.exists());
         let entries: Vec<String> = fs::read_dir(root.join("versions"))
             .unwrap()
             .flatten()
