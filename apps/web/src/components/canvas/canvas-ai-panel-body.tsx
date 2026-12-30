@@ -180,7 +180,7 @@ export const CanvasAiPanelNodeBody = React.memo(
               className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
             />
           </div>
-          <div className="mt-1.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-line-divider/70 bg-muted-soft/30">
+          <div className="mt-1.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-line-divider/70 bg-card">
             <CanvasAiPanelPreview tab={tab} />
           </div>
           <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-muted-foreground">
