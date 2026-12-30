@@ -91,4 +91,17 @@ describe('CanvasAiPanelPreview · 画布总览内容缩略预览', () => {
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\s*\(/)
     expect(source).not.toMatch(/\brounded-(?:full|pill)\b/)
   })
+
+  it('预览文字对比度不低于 90% 灰阶,避免回潮成看不清的浅灰字', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/canvas/canvas-ai-panel-preview.tsx'),
+      'utf8',
+    )
+    const low = source.split('\n').filter((line) => {
+      if (!/text-size-(?:badge|caption|label)/.test(line)) return false
+      const match = line.match(/text-muted-foreground\/(\d+)/)
+      return match ? Number(match[1]) < 90 : false
+    })
+    expect(low).toEqual([])
+  })
 })
