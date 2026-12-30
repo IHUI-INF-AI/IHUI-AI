@@ -380,10 +380,8 @@ export default function DeveloperIndex() {
                   <View className="flex items-center gap-[16rpx]">
                     {/* RN setBtn: px 16rpx py 6rpx radius 6dp=12rpx bg brand(→primary) 白字 12dp=24rpx */}
                     <Button
-                      size="auto"
-                      variant="ghost"
-
-                      className="text-label px-[16rpx] py-[6rpx] rounded-md text-cta-foreground bg-cta font-medium active:opacity-80"
+                      size="xs"
+                      variant="default"
                       onClick={() => onEdit(agent)}
                     >
                       {status === 2
