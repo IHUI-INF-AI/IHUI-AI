@@ -217,21 +217,21 @@ export function RemoteStageControls({
               onChange={(e) => setCompose(e.target.value)}
               rows={1}
               placeholder={tr('composePlaceholder')}
-              className="font-[weight:inherit] min-h-10 flex-1 resize-none rounded-md bg-white/[0.06] px-3 py-2.5 text-size-body-sm leading-tight text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+              className="font-[weight:inherit] min-h-8 flex-1 resize-none rounded-md bg-white/[0.06] px-3 py-1.5 text-size-body-sm leading-tight text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
             />
             <Button
-              size="lg"
+              size="sm"
               variant="bare"
               type="button"
               onClick={sendCompose}
               disabled={!compose.trim()}
-              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {tr('send')}
             </Button>
             <Button
-              size="icon-xl"
+              size="icon"
               variant="bare"
               type="button"
               aria-label={tr('closeKeyboard')}
@@ -250,12 +250,12 @@ export function RemoteStageControls({
           >
             {specialKeys.map((key) => (
               <Button
-                size="lg"
+                size="sm"
                 variant="bare"
                 key={key.label}
                 type="button"
                 onClick={key.run}
-                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-2.5 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
               >
                 {key.label}
               </Button>

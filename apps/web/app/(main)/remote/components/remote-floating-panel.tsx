@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 
 import type { DockTab, RemoteFloatingPanelProps } from './remote-mobile-types'
-import { MobileDockTrigger } from './remote-mobile-rail'
+import { MobileDockTrigger, MobileKeyboardTrigger } from './remote-mobile-rail'
 import { ControlTab } from './remote-mobile-control-tab'
 import { ViewTab } from './remote-mobile-view-tab'
 import { ToolsTab } from './remote-mobile-tools-tab'
@@ -122,6 +122,9 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
       )}
 
       {!panelOpen && <MobileDockTrigger onOpen={openPanel} />}
+      {!panelOpen && (phase === 'streaming' || phase === 'waiting') && (
+        <MobileKeyboardTrigger active={keyboardOpen} onToggle={onToggleKeyboard} />
+      )}
 
       {panelOpen && (
         <section
@@ -130,7 +133,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           data-testid="remote-mobile-panel"
           className="pointer-events-auto absolute bottom-2 right-2 top-2 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-white/10"
         >
-          <div className="flex h-12 shrink-0 items-center gap-2 pl-4 pr-2">
+          <div className="flex h-11 shrink-0 items-center gap-2 pl-3.5 pr-2">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-size-body-sm font-semibold leading-tight">
@@ -143,7 +146,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             </div>
             <Button
               variant="immersive"
-              size="icon-lg"
+              size="icon"
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
@@ -160,7 +163,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                 <Button
                   key={id}
                   variant="immersive"
-                  size="lg"
+                  size="sm"
                   type="button"
                   aria-pressed={active}
                   data-remote-tab={id}
@@ -179,16 +182,16 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             })}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tab === 'control' && <ControlTab {...props} flashHint={flashHint} />}
             {tab === 'view' && <ViewTab {...props} flashHint={flashHint} />}
             {tab === 'tools' && <ToolsTab {...props} flashHint={flashHint} />}
             {tab === 'link' && <LinkTab {...props} />}
           </div>
 
-          <div className="shrink-0 border-t border-white/10 p-2.5">
+          <div className="shrink-0 border-t border-white/10 p-2">
             <Button
-              size="lg"
+              size="sm"
               variant="bare"
               type="button"
               data-testid="remote-exit-button"

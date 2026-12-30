@@ -47,7 +47,7 @@ export function ViewTab({
   const privacyNext = !privacyOn
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div>
         <SectionTitle>{t('quality')}</SectionTitle>
         <div className="grid grid-cols-2 gap-1.5">
@@ -56,7 +56,7 @@ export function ViewTab({
             const active = quality === key
             return (
               <Button
-                size="lg"
+                size="sm"
                 variant="bare"
                 key={key}
                 type="button"
@@ -66,19 +66,19 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex flex-col items-start gap-1 px-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98]' +
+                  'flex flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
                   (active
                     ? 'bg-white text-black shadow-elevation-sm'
                     : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
                 }
               >
-                <span className="flex w-full items-center justify-between text-label font-semibold leading-none">
+                <span className="flex w-full items-center justify-between text-label font-semibold leading-tight">
                   <span>{t(preset.labelKey)}</span>
                   {active && <Check className="h-3.5 w-3.5" />}
                 </span>
                 <span
                   className={
-                    'text-size-badge leading-none ' + (active ? 'text-black/55' : 'text-white/40')
+                    'text-size-badge leading-tight ' + (active ? 'text-black/55' : 'text-white/40')
                   }
                 >
                   {t(preset.hintKey)}
@@ -99,7 +99,7 @@ export function ViewTab({
             onClick={() => onZoomChange(Math.max(1, Math.round((zoom - 0.25) * 100) / 100))}
           />
           <Button
-            size="lg"
+            size="sm"
             variant="bare"
             type="button"
             aria-label={t('reset')}
@@ -107,9 +107,9 @@ export function ViewTab({
               onResetView()
               flashHint(t('reset'))
             }}
-            className="flex flex-col gap-0.5 bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
+            className="flex flex-col items-center justify-center gap-0.5 bg-white/[0.06] px-1 text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
           >
-            <span className="text-size-body-sm font-semibold leading-none">{pct}%</span>
+            <span className="text-label font-semibold leading-tight">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />
           </Button>
           <StackTile
@@ -120,7 +120,7 @@ export function ViewTab({
           />
         </div>
 
-        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+        <div className="mt-1 grid grid-cols-3 gap-1.5">
           <StackTile
             icon={fullscreen ? <Minimize2 /> : <Maximize2 />}
             label={fullscreen ? t('exitFullscreen') : t('fullscreen')}

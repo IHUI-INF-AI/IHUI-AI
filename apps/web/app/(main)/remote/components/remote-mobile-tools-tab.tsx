@@ -58,7 +58,7 @@ export function ToolsTab({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div>
         <SectionTitle>{t('toolsSection')}</SectionTitle>
         <div className="grid grid-cols-2 gap-1.5">
@@ -113,7 +113,7 @@ export function ToolsTab({
       <div>
         <SectionTitle>{t('clipboard')}</SectionTitle>
         <Button
-          size="lg"
+          size="sm"
           variant="bare"
           type="button"
           disabled={!streaming}
@@ -172,7 +172,7 @@ export function ToolsTab({
           }}
           placeholder={t('pcPathPlaceholder')}
           aria-label={t('retrieveFromPc')}
-          className="font-[weight:inherit] mt-1.5 h-10 w-full rounded-md border-0 bg-white/[0.06] px-3 text-label text-white shadow-none outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+          className="font-[weight:inherit] mt-1.5 h-8 w-full rounded-md border-0 bg-white/[0.06] px-2.5 py-0 text-label text-white shadow-none outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
         />
         {transfer && (
           <div className="mt-1.5 rounded-xl bg-white/[0.06] px-3 py-2">
