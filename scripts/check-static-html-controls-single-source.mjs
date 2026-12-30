@@ -63,6 +63,11 @@ export const RULES = [
     label: '制品 HTML 包装器/运行时注入器/扩展内容脚本未接入共享控件基座',
     fix: '调用 @ihui/shared/design/static-html-controls 的 ensureStaticHtmlControlsStyleTag()、staticHtmlControlsStyleTag() 或扩展场景的 staticHtmlControlsScopedCss() 注入共享基座',
   },
+  {
+    id: 'S5',
+    label: '桌面内嵌浏览器注入脚本动态创建控件,但样式缺少共享基座语义(可点击指针/禁用态/键盘聚焦环)',
+    fix: '为注入脚本动态创建的每个原生控件类补齐 cursor:pointer、:disabled cursor:not-allowed 与 :focus-visible outline 聚焦环',
+  },
 ]
 
 /**
@@ -84,6 +89,15 @@ export const STATIC_TS_HTML_WRAPPERS = {
     '分享页查看器外壳注入(动态创建按钮/输入控件)',
   'apps/extension/entrypoints/content/content-toolbar.tsx':
     '扩展 content script 向第三方页面注入工具栏与查词弹层(动态创建按钮/样式表,必须使用共享基座加作用域)',
+}
+
+/**
+ * 桌面端 Rust 注入脚本(不是 HTML/TS 文件)动态创建原生控件并自带注入样式表;
+ * 无法通过 HTML 文档注入 CSS,必须为每个动态控件类保留与共享基座一致的指针/禁用态/焦点环。
+ */
+export const STATIC_NATIVE_RUNTIME_CONTROL_FILES = {
+  'apps/desktop/src-tauri/src/embedded_browser_dock.rs':
+    '内嵌浏览器阅读模式注入脚本(动态创建 .rd-close/.rd-font 按钮)',
 }
 
 /** 明确的内容数据/生成页豁免(有原因、只按整文件生效;其余文件新增裸控件即红)。 */
@@ -146,6 +160,35 @@ export function isDynamicRuntimeScanFile(file) {
 
 export function isStaticHtmlWrapperFile(file) {
   return String(file).replace(/\\/g, '/') in STATIC_TS_HTML_WRAPPERS
+}
+
+export function isNativeRuntimeControlFile(file) {
+  return String(file).replace(/\\/g, '/') in STATIC_NATIVE_RUNTIME_CONTROL_FILES
+}
+
+/** S5:桌面 Rust 注入脚本动态创建的每个原生控件类必须有自己的指针/禁用态/焦点环样式。 */
+export function validateNativeRuntimeControl(file, text) {
+  const f = String(file).replace(/\\/g, '/')
+  if (!(f in STATIC_NATIVE_RUNTIME_CONTROL_FILES)) return []
+  const body = stripJsComments(text)
+  const classes = new Set()
+  for (const match of body.matchAll(
+    /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)([\s\S]{0,240})/g,
+  )) {
+    const cls = /\.className\s*=\s*'([^']+)'/.exec(match[1])?.[1]
+    if (cls && /^[A-Za-z][\w-]*$/.test(cls)) classes.add(cls)
+  }
+  const issues = []
+  for (const cls of classes) {
+    const esc = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const pointer = new RegExp(`\\.${esc}[^{}]*\\{[^}]*cursor\\s*:\\s*pointer`).test(body)
+    const disabled = new RegExp(
+      `\\.${esc}:disabled[^{}]*\\{[^}]*cursor\\s*:\\s*not-allowed`,
+    ).test(body)
+    const focus = new RegExp(`\\.${esc}:focus-visible[^{}]*\\{[^}]*outline\\s*:`).test(body)
+    if (!pointer || !disabled || !focus) issues.push({ id: 'S5' })
+  }
+  return issues
 }
 
 function stripJsComments(text) {
@@ -237,10 +280,11 @@ export function validateStaticControlsSource(source) {
 }
 
 export function countStaticControls(file, text, source) {
-  const out = { S1: 0, S2: 0, S3: 0, S4: 0 }
+  const out = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 }
   for (const issue of validateStaticGenerator(file, text)) out[issue.id] = 1
   for (const issue of validateStaticHtml(file, text, source)) out[issue.id] = 1
   for (const issue of validateStaticHtmlWrapper(file, text)) out[issue.id] = 1
+  for (const issue of validateNativeRuntimeControl(file, text)) out[issue.id] = 1
   return out
 }
 
@@ -253,6 +297,9 @@ function loadFaceTexts(root, face) {
   )
   for (const wrapperFile of Object.keys(STATIC_TS_HTML_WRAPPERS)) {
     matched.add(wrapperFile)
+  }
+  for (const nativeFile of Object.keys(STATIC_NATIVE_RUNTIME_CONTROL_FILES)) {
+    matched.add(nativeFile)
   }
   const matchedList = [...matched]
   if (matchedList.length === 0) {
@@ -526,6 +573,22 @@ function selfTest() {
         "import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\nconst b = document.createElement('button'); const h = ensureStaticHtmlControlsStyleTag('<head></head>')",
       ).length,
       want: 0,
+    },
+    {
+      name: 'Rust 注入脚本动态按钮有指针/禁用态/聚焦环 → 通过',
+      got: validateNativeRuntimeControl(
+        'apps/desktop/src-tauri/src/embedded_browser_dock.rs',
+        "var b=document.createElement('button'); b.className='rd-close'; '#x .rd-close{border:1px solid;cursor:pointer;}#x .rd-close:disabled{opacity:.4;cursor:not-allowed;}#x .rd-close:focus-visible{outline:2px solid currentColor;}'",
+      ).length,
+      want: 0,
+    },
+    {
+      name: 'Rust 注入脚本动态按钮缺聚焦环 → S5',
+      got: validateNativeRuntimeControl(
+        'apps/desktop/src-tauri/src/embedded_browser_dock.rs',
+        "var b=document.createElement('button'); b.className='rd-close'; '#x .rd-close{cursor:pointer;}#x .rd-close:disabled{cursor:not-allowed;}'",
+      )[0]?.id,
+      want: 'S5',
     },
     {
       name: '普通服务文件不在包装器清单中不误报 → 通过',
