@@ -61,7 +61,8 @@ export function ReaderOutlineDialog({
           <nav aria-label="文章大纲" className="space-y-1">
             {items.map((item, index) => (
               <Button
-                variant="bare"
+                variant="ghost"
+                size="sm"
                 key={`${item.id}-${index}`}
                 type="button"
                 onClick={() => {
@@ -69,7 +70,7 @@ export function ReaderOutlineDialog({
                   onOpenChange(false)
                 }}
                 style={{ paddingLeft: `${12 + (item.level - 1) * 16}px` }}
-                className="flex w-full pr-3 text-left text-body-sm text-foreground hover:bg-muted"
+                className="w-full justify-start gap-2 pr-3 text-body-sm"
               >
                 <span className="w-5 shrink-0 text-right text-badge tabular-nums text-muted-foreground">
                   {index + 1}

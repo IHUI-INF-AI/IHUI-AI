@@ -61,11 +61,11 @@ function TreeItem({
   return (
     <div>
       <Button
+        variant={activeId === node.id ? 'secondary' : 'ghost'}
+        size="sm"
         type="button"
         onClick={() => onSelect(node.id)}
-        className={`font-[weight:inherit] w-full truncate rounded-md text-left text-body ${
-          activeId === node.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
-        }`}
+        className="w-full justify-start truncate text-body"
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         {node.title}
