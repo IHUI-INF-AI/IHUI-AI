@@ -268,7 +268,11 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
 
   it('⑰ 跨标签 storage 同步不重复上云；浮层 left 与侧栏过渡同源', () => {
     // 跨标签 storage 事件应用另一标签已落盘的布局时，要告知同步 hook 已同步，避免再 PUT 一次云端。
-    expect(SIDEBAR).toContain('const { adoptExternalLayout } = useSidebarLayoutSync({')
+    expect(SIDEBAR).toContain(
+      'const { adoptExternalLayout, markLocalEdited } = useSidebarLayoutSync({',
+    )
+    expect(SIDEBAR).toContain('markLocalEditedRef.current = markLocalEdited')
+    expect(SIDEBAR).toContain('markLocalEditedRef.current()')
     expect(SIDEBAR).toContain('adoptExternalLayout({ width: parsed })')
     expect(SIDEBAR).toContain('adoptExternalLayout({ collapsed: parsed })')
     expect(SIDEBAR).toContain("'--sidebar-transition-duration'")

@@ -31,7 +31,10 @@ export function useSidebarLayoutSync({
   minWidth: number
   maxWidth: number
   onApplyRemote: (layout: SidebarLayoutSnapshot) => void
-}): { adoptExternalLayout: (patch: { width?: number; collapsed?: boolean }) => void } {
+}): {
+  adoptExternalLayout: (patch: { width?: number; collapsed?: boolean }) => void
+  markLocalEdited: () => void
+} {
   const widthRef = React.useRef(width)
   widthRef.current = width
   const collapsedRef = React.useRef(collapsed)
@@ -71,6 +74,11 @@ export function useSidebarLayoutSync({
     },
     [],
   )
+  // 显式标记「拉取在飞期间用户亲手改了布局」：挂载时 width/collapsed 从 localStorage/cookie 的
+  // 恢复不是用户编辑，不能因为 restore 改了两者就丢弃远端更新；只有真实拖拽/按键/折叠才标记本地优先。
+  const markLocalEdited = React.useCallback(() => {
+    localChangedBeforeSyncRef.current = true
+  }, [])
   function pumpUploadQueue(): void {
     if (uploadInFlightRef.current) return
     const target = pendingUploadRef.current
@@ -152,7 +160,6 @@ export function useSidebarLayoutSync({
     const key = sidebarLayoutKey(snapshot)
     if (key !== lastSeenKeyRef.current) {
       lastSeenKeyRef.current = key
-      if (!readyRef.current) localChangedBeforeSyncRef.current = true
     }
     if (!userId || !readyRef.current) return
     if (syncedKeyRef.current === key) return
@@ -214,6 +221,6 @@ export function useSidebarLayoutSync({
     }
   }, [userId, minWidth, maxWidth])
 
-  return { adoptExternalLayout }
+  return { adoptExternalLayout, markLocalEdited }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
