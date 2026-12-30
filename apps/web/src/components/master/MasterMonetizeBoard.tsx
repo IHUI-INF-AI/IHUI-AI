@@ -164,7 +164,7 @@ export function MasterMonetizeBoard({
             </ol>
           </div>
 
-          <div className="shrink-0 bg-master-soft px-2 py-2">
+          <div className="shrink-0 bg-master-soft py-2 pl-16 pr-2 max-[639px]:pl-2">
             <Button
               variant="ghost"
               size="xs"
