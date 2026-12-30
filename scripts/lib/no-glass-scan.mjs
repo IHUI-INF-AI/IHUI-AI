@@ -25,7 +25,8 @@ export const SCAN_ROOTS = [
 export const EXTRA_FILES = []
 
 const SKIP_DIRS = new Set([
-  'node_modules', '.next', '.output', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
+  'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
+  '.output', '.wxt', '.vite', '.cache', 'target',
 ])
 const EXT = /\.(ts|tsx|css|html|rs)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx)$/.test(name)
@@ -37,8 +38,10 @@ export const RULES = [
   { name: 'expo-blur 依赖', re: /from\s+['"]expo-blur['"]/ },
 ]
 
-const SURFACE_ALPHA =
-  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3})/g
+const SURFACE_ALPHA_PATTERNS = [
+  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3})/g,
+  /((?:[a-z0-9-]+:)*)(bg-\[#[0-9a-fA-F]{3,8}\])\/([0-9]{1,3})/g,
+]
 const INTERACTIVE_VARIANT =
   /^(?:hover|group-hover|focus|focus-visible|active|disabled|checked|open|data-[a-z-]+|peer-[a-z-]+):$/
 const OVERLAY_LINE = /(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/
@@ -60,7 +63,7 @@ export function stripComments(text) {
 function walk(dir, out, filter = () => true) {
   if (!fs.existsSync(dir)) return
   for (const name of fs.readdirSync(dir)) {
-    if (SKIP_DIRS.has(name) || name.startsWith('.output')) continue
+    if (SKIP_DIRS.has(name)) continue
     const full = path.join(dir, name)
     const stat = fs.statSync(full)
     if (stat.isDirectory()) walk(full, out, filter)
@@ -70,7 +73,7 @@ function walk(dir, out, filter = () => true) {
 
 /**
  * 结构面半透明底扫描(2026-12-05 立;2026-12-31 并入统一去玻璃判据)。
- * 只允许交互态与遮罩继续用 alpha,其余结构面锁成实底,防止再长出“浅玻璃”。
+ * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底)锁成实底,防止再长出“浅玻璃”。
  */
 export function scanSurfaceAlpha(repoRoot) {
   const files = []
@@ -82,13 +85,15 @@ export function scanSurfaceAlpha(repoRoot) {
     const lines = fs.readFileSync(file, 'utf8').split('\n')
     lines.forEach((line, index) => {
       if (isCodeComment(line) || OVERLAY_LINE.test(line)) return
-      SURFACE_ALPHA.lastIndex = 0
-      let match
-      while ((match = SURFACE_ALPHA.exec(line))) {
-        const variants = (match[1] || '').split(':').filter(Boolean)
-        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
-        const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
-        violations.push(`${rel}:${index + 1} [结构面半透明底] ${match[0]}`)
+      for (const pattern of SURFACE_ALPHA_PATTERNS) {
+        pattern.lastIndex = 0
+        let match
+        while ((match = pattern.exec(line))) {
+          const variants = (match[1] || '').split(':').filter(Boolean)
+          if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+          const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
+          violations.push(`${rel}:${index + 1} [结构面半透明底] ${match[0]}`)
+        }
       }
     })
   }
