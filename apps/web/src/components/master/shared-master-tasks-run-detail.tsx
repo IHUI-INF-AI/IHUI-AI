@@ -16,6 +16,7 @@ import { MasterReviewFailureButton } from './master-review-failure-button'
 import { useTranslations } from 'next-intl'
 import { masterStatusLabelKey } from './master-run-label-keys'
 import { agentDisplayName } from '@ihui/shared'
+import { modeLabel } from '@ihui/shared/master'
 import { MasterRunErrorNotice } from './master-run-error'
 import { MasterInlineNotice } from './master-inline-notice'
 import { MasterRunStepTimeline } from './master-run-step-timeline'
@@ -40,6 +41,8 @@ export function RunDetailDialog({
 }) {
   const t = useTranslations('sharedTaskDetail')
   const statusT = useTranslations('masterRunLabels')
+  const rootT = useTranslations()
+  const modeText = modeLabel(run.mode, (key, params) => rootT(key as never, params as never))
   const panelRef = useRef<HTMLDivElement>(null)
   // 只取加载失败文案这个稳定字符串进依赖：某些场景下 t 每次渲染都是新函数，
   // 直接依赖 t 会让「加载中 → 完成 → 再加载」无限循环（测试里直接卡死）。
@@ -96,7 +99,7 @@ export function RunDetailDialog({
               <span>
                 {agentDisplayName(run.metadata?.leadAgent || run.definitionName, t('executor'))}
               </span>
-              <span>· {run.mode}</span>
+              {modeText ? <span>· {modeText}</span> : null}
             </div>
           </div>
           <Button
