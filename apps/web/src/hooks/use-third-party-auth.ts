@@ -12,6 +12,7 @@ import type { LoginRegion } from '@ihui/ui-react'
 
 import { useAuthStore, type AuthUser } from '@/stores/auth'
 import { fetchApi } from '@/lib/api'
+import { fetchLoginPreferences } from '@/lib/login-preferences'
 import { notifyExtensionAuth } from '@/lib/ext-auth-relay'
 import {
   applyTenantProviderConfig,
@@ -93,6 +94,9 @@ function applyLoginData(data: ThirdPartyLoginResponse): void {
     phone: undefined,
   }
   setUser(user)
+  // 第三方 OAuth 回调没有“自动登录”勾选框：登录成功后回填服务端真实偏好，
+  // 避免本地旧默认值把下一次密码登录的自动登录开关反转。
+  void fetchLoginPreferences().catch(() => null)
   // DBG-66:web 登录成功链路把 token 送回已安装扩展(判据/形状/降级见 @/lib/ext-auth-relay)。
   // 永不抛错:扩展未装 / ID 未配置 / 发送被拒都不影响本侧登录。
   notifyExtensionAuth({
