@@ -52,6 +52,7 @@ import {
 } from 'lucide-react'
 import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import { cn } from '@/lib/utils'
+import { SIDEBAR_MENU_POPUP_ITEM_CLASS, SIDEBAR_MENU_POPUP_LIST_CLASS } from '@/lib/nav-styles'
 import { fetchApi } from '@/lib/api'
 import { formatMonthDayTime } from '@/lib/format'
 import {
@@ -807,7 +808,11 @@ function SidebarChatHistoryContent({
       return
     }
     if (result.status === 'conflict') {
-      error(t('moveFailConflict', { folder: result.folder ?? t('moveDialog.none') }))
+      error(
+        t('moveFailConflict', {
+          folder: result.folder ?? t('moveDialog.none'),
+        }),
+      )
       return
     }
     for (const id of pendingMoveIds) setOrgFolder(userId, id, result.folder)
@@ -1140,26 +1145,24 @@ function SidebarChatHistoryContent({
                 'data-[state=open]:opacity-100 data-[state=open]:bg-accent',
               )}
             >
-              {busyId === item.id ? (
-                <Loading iconOnly size="md" className="h-3 w-3" />
-              ) : (
-                <MoreVertical className="h-3 w-3" />
-              )}
+              {busyId === item.id ? <Loading iconOnly size="md" /> : <MoreVertical />}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuContent align="end" className={cn('w-44', SIDEBAR_MENU_POPUP_LIST_CLASS)}>
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 handleRename(item)
               }}
               disabled={busyId === item.id}
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <Pencil />
               <span>{tc('actions.rename')}</span>
             </DropdownMenuItem>
             {/* D20(G-11):置顶/取消置顶 —— 与会话历史页同款语义,复用既有 toast 键 */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 handlePinToggle(item)
@@ -1169,18 +1172,19 @@ function SidebarChatHistoryContent({
             >
               {item.pinned ? (
                 <>
-                  <PinOff className="h-3.5 w-3.5" />
+                  <PinOff />
                   <span>{tc('actions.unpin')}</span>
                 </>
               ) : (
                 <>
-                  <Pin className="h-3.5 w-3.5" />
+                  <Pin />
                   <span>{tc('actions.pin')}</span>
                 </>
               )}
             </DropdownMenuItem>
             {/* 2026-12-30:收藏/取消收藏(共享行级动作出口 favMutation;行内星标同步展示) */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 handleFavoriteToggle(item)
@@ -1188,13 +1192,12 @@ function SidebarChatHistoryContent({
               disabled={busyId === item.id}
               data-testid="conversation-favorite-action"
             >
-              <Star
-                className={cn('h-3.5 w-3.5', item.favorite && 'fill-amber-400 text-amber-400')}
-              />
+              <Star className={item.favorite ? 'fill-amber-400 text-amber-400' : undefined} />
               <span>{item.favorite ? t('unfavorite') : t('favorite')}</span>
             </DropdownMenuItem>
             {/* D187:标记为未读(客户端标记,打开该会话即清除) */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 handleMarkUnread(item)
@@ -1202,11 +1205,12 @@ function SidebarChatHistoryContent({
               disabled={busyId === item.id || !userId}
               data-testid="conversation-mark-unread-action"
             >
-              <Mail className="h-3.5 w-3.5" />
+              <Mail />
               <span>{t('markUnread')}</span>
             </DropdownMenuItem>
             {/* D20(G-11):文件夹/标签编辑(客户端元数据 v1) */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 setPendingOrgItem(item)
@@ -1214,11 +1218,12 @@ function SidebarChatHistoryContent({
               disabled={busyId === item.id || !userId}
               data-testid="conversation-org-action"
             >
-              <Tags className="h-3.5 w-3.5" />
+              <Tags />
               <span>{tc('org.title')}</span>
             </DropdownMenuItem>
             {/* D165:移动到分组(单选入口;批量入口在多选态动作条上) */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 openMoveToGroup([item.id])
@@ -1226,11 +1231,12 @@ function SidebarChatHistoryContent({
               disabled={busyId === item.id || !userId}
               data-testid="conversation-move-to-group-action"
             >
-              <FolderInput className="h-3.5 w-3.5" />
+              <FolderInput />
               <span>{t('moveToGroup')}</span>
             </DropdownMenuItem>
             {/* D179:「绑定 Issue」(竞品 bindIssue;已绑定时同入口可换绑,解绑在对话框内) */}
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 setIssueDialogFor(item)
@@ -1238,10 +1244,11 @@ function SidebarChatHistoryContent({
               disabled={busyId === item.id}
               data-testid="conversation-issue-bind-action"
             >
-              <Link2 className="h-3.5 w-3.5" />
+              <Link2 />
               <span>{tc('bindIssue')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
+              className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
               onClick={(e) => {
                 e.stopPropagation()
                 handleArchiveToggle(item)
@@ -1251,12 +1258,12 @@ function SidebarChatHistoryContent({
             >
               {item.archivedAt ? (
                 <>
-                  <ArchiveRestore className="h-3.5 w-3.5" />
+                  <ArchiveRestore />
                   <span>{tc('actions.unarchive')}</span>
                 </>
               ) : (
                 <>
-                  <Archive className="h-3.5 w-3.5" />
+                  <Archive />
                   <span>{tc('actions.archive')}</span>
                 </>
               )}
@@ -1265,22 +1272,27 @@ function SidebarChatHistoryContent({
                 现按用户口径收级——导出/分享各格式归入「导出 / 分享会话」二级子菜单，
                 压缩两档归入「压缩会话」二级子菜单；一线只留高频动作。 */}
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger data-testid="conversation-export-submenu">
-                <Download className="h-3.5 w-3.5" />
+              <DropdownMenuSubTrigger
+                className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                data-testid="conversation-export-submenu"
+              >
+                <Download />
                 <span>{te('label')}</span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-44">
+              <DropdownMenuSubContent className={cn('w-44', SIDEBAR_MENU_POPUP_LIST_CLASS)}>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleExport(item, 'md')
                   }}
                   disabled={busyId === item.id}
                 >
-                  <FileCode className="h-3.5 w-3.5" />
+                  <FileCode />
                   <span>{tc('actions.exportMd')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleCopyMarkdown(item)
@@ -1288,10 +1300,11 @@ function SidebarChatHistoryContent({
                   disabled={busyId === item.id}
                   data-testid="conversation-copy-markdown"
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy />
                   <span>{te('copyMarkdown')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleExportZip(item)
@@ -1299,21 +1312,23 @@ function SidebarChatHistoryContent({
                   disabled={busyId === item.id}
                   data-testid="conversation-export-zip"
                 >
-                  <FileArchive className="h-3.5 w-3.5" />
+                  <FileArchive />
                   <span>{te('exportZip')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleExport(item, 'txt')
                   }}
                   disabled={busyId === item.id}
                 >
-                  <FileText className="h-3.5 w-3.5" />
+                  <FileText />
                   <span>{tc('actions.exportTxt')}</span>
                 </DropdownMenuItem>
                 {/* D20(G-11):导出 PDF(打印通道,用户侧"另存为 PDF") */}
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleExportPdf(item)
@@ -1321,75 +1336,84 @@ function SidebarChatHistoryContent({
                   disabled={busyId === item.id}
                   data-testid="conversation-export-pdf"
                 >
-                  <FileDown className="h-3.5 w-3.5" />
+                  <FileDown />
                   <span>{te('exportPdf')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleExportJson(item)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <FileJson className="h-3.5 w-3.5" />
+                  <FileJson />
                   <span>{te('exportJson')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleSnapshot(item)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <Camera className="h-3.5 w-3.5" />
+                  <Camera />
                   <span>{te('snapshot')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleShareCard(item)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <ImageIcon className="h-3.5 w-3.5" />
+                  <ImageIcon />
                   <span>{te('exportCard')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleShareLink(item)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <Link2 className="h-3.5 w-3.5" />
+                  <Link2 />
                   <span>{te('share')}</span>
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger data-testid="conversation-compress-submenu">
-                <Shrink className="h-3.5 w-3.5" />
+              <DropdownMenuSubTrigger
+                className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                data-testid="conversation-compress-submenu"
+              >
+                <Shrink />
                 <span>{te('compression')}</span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-44">
+              <DropdownMenuSubContent className={cn('w-44', SIDEBAR_MENU_POPUP_LIST_CLASS)}>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleCompress(item, 200000)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <Shrink className="h-3.5 w-3.5" />
+                  <Shrink />
                   <span>{tc('actions.compressTo200k')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleCompress(item, 1000000)
                   }}
                   disabled={busyId === item.id}
                 >
-                  <Shrink className="h-3.5 w-3.5" />
+                  <Shrink />
                   <span>{tc('actions.compressTo1m')}</span>
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -1400,10 +1424,13 @@ function SidebarChatHistoryContent({
                 handleDeleteClick(e, item.id)
               }}
               disabled={busyId === item.id}
-              className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+              className={cn(
+                SIDEBAR_MENU_POPUP_ITEM_CLASS,
+                'text-destructive focus:bg-destructive/10 focus:text-destructive',
+              )}
               data-testid="conversation-delete-action"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 />
               <span>{tc('actions.delete')}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -1445,7 +1472,7 @@ function SidebarChatHistoryContent({
                 searchOpen && 'bg-muted text-primary',
               )}
             >
-              {searchOpen ? <X className="h-3 w-3" /> : <Search className="h-3 w-3" />}
+              {searchOpen ? <X /> : <Search />}
             </Button>
             {/* 2026-12-30:仅看收藏开关(与搜索/多选开关同档 20×20) */}
             <Button
@@ -1461,7 +1488,7 @@ function SidebarChatHistoryContent({
                 favoriteOnly && 'bg-muted text-primary',
               )}
             >
-              <Star className={cn('h-3 w-3', favoriteOnly && 'fill-current')} />
+              <Star className={cn(favoriteOnly && 'fill-current')} />
             </Button>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
@@ -1478,7 +1505,7 @@ function SidebarChatHistoryContent({
                 selection.selectionMode && 'bg-muted text-primary',
               )}
             >
-              <ListChecks className="h-3 w-3" />
+              <ListChecks />
             </Button>
             {/* D20(G-11):文件夹筛选器(仅在已建文件夹时出现,undefined=不过滤) */}
             {orgFolders.length > 0 && (
@@ -1495,17 +1522,24 @@ function SidebarChatHistoryContent({
                       folderFilter !== undefined && 'bg-muted text-primary',
                     )}
                   >
-                    <ListFilter className="h-3 w-3" />
+                    <ListFilter />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent
+                  align="end"
+                  className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
+                >
                   <DropdownMenuItem
+                    className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                     onClick={() => setFolderFilter(undefined)}
                     data-testid="conversation-folder-filter-all"
                   >
                     <span>{tc('org.filterAll')}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setFolderFilter(null)}>
+                  <DropdownMenuItem
+                    className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                    onClick={() => setFolderFilter(null)}
+                  >
                     <span className="min-w-0 truncate">{tc('org.folderNone')}</span>
                   </DropdownMenuItem>
                   {/* D165:分组行 = 「筛到这一组」+「置顶/取消置顶」两枚独立控件。
@@ -1514,14 +1548,12 @@ function SidebarChatHistoryContent({
                   {orderedFolders.map((f) => {
                     const pinned = pinnedFolders.includes(f)
                     return (
-                      <div key={f} className="flex items-center gap-0.5">
+                      <div key={f} className="flex items-center gap-1">
                         <DropdownMenuItem
                           onClick={() => setFolderFilter(f)}
-                          className="min-w-0 flex-1"
+                          className={cn(SIDEBAR_MENU_POPUP_ITEM_CLASS, 'min-w-0 flex-1')}
                         >
-                          {pinned && (
-                            <Pin className="mr-1 h-3 w-3 shrink-0 fill-current text-primary" />
-                          )}
+                          {pinned && <Pin className="shrink-0 fill-current text-primary" />}
                           <span className="min-w-0 truncate">{f}</span>
                         </DropdownMenuItem>
                         <Button
@@ -1539,7 +1571,7 @@ function SidebarChatHistoryContent({
                           )}
                         >
                           {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
-                          <PinToggleIcon pressed={pinned} className="h-3.5 w-3.5" />
+                          <PinToggleIcon pressed={pinned} />
                         </Button>
                       </div>
                     )
@@ -1561,17 +1593,22 @@ function SidebarChatHistoryContent({
                     sortMode !== 'pinnedFirst' && 'bg-muted text-primary',
                   )}
                 >
-                  <ArrowUpDown className="h-3 w-3" />
+                  <ArrowUpDown />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent
+                align="end"
+                className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
+              >
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={() => setSortMode('pinnedFirst')}
                   data-testid="conversation-sort-pinned-first"
                 >
                   <span>{t('sorting.pinnedFirst')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
                   onClick={() => setSortMode('byTime')}
                   data-testid="conversation-sort-by-time"
                 >
@@ -1731,7 +1768,9 @@ function SidebarChatHistoryContent({
       {/* D186:归档二次确认(对齐竞品 nav.archiveChatTitle「归档“{title}”?」+「不再提示」+ 在途「正在归档...」) */}
       <ConfirmDialog
         open={pendingArchive !== null}
-        title={t('archiveChatTitle', { title: plainTitleText(pendingArchive?.title ?? '') ?? '' })}
+        title={t('archiveChatTitle', {
+          title: plainTitleText(pendingArchive?.title ?? '') ?? '',
+        })}
         content={
           <label
             className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground"

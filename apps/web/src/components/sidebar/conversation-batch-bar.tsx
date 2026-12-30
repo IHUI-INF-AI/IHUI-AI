@@ -105,7 +105,7 @@ export function ConversationBatchBar({
           disabled={disabled}
           data-testid="batch-move"
         >
-          <FolderInput className="mr-1 h-3.5 w-3.5" />
+          <FolderInput />
           <span>{t('moveSelectedToGroup')}</span>
         </Button>
         <Button
@@ -115,7 +115,7 @@ export function ConversationBatchBar({
           disabled={disabled}
           data-testid="batch-favorite"
         >
-          <Star className="mr-1 h-3.5 w-3.5" />
+          <Star />
           <span>{t('batchFavorite')}</span>
         </Button>
         <Button
@@ -134,7 +134,7 @@ export function ConversationBatchBar({
           disabled={disabled}
           data-testid="batch-archive"
         >
-          <Archive className="mr-1 h-3.5 w-3.5" />
+          <Archive />
           {/* D186:批量归档在途 →「正在归档任务...」(aria-busy 同步给读屏) */}
           <span aria-busy={busyAction === 'archive'}>
             {busyAction === 'archive' ? t('archivingChats') : t('batchArchive')}
@@ -147,7 +147,7 @@ export function ConversationBatchBar({
           disabled={disabled}
           data-testid="batch-unarchive"
         >
-          <ArchiveRestore className="mr-1 h-3.5 w-3.5" />
+          <ArchiveRestore />
           <span>{t('batchUnarchive')}</span>
         </Button>
         <RowDeleteButton
@@ -158,7 +158,6 @@ export function ConversationBatchBar({
           disabled={disabled}
           data-testid="batch-delete-btn"
           tone="default"
-          iconClassName="mr-1 h-3.5 w-3.5"
         >
           <span>{t('batchDelete')}</span>
         </RowDeleteButton>

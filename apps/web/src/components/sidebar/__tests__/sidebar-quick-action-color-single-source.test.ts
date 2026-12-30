@@ -23,6 +23,12 @@ const SIDEBAR_MENU_ITEM_SRC = readFileSync(join(HERE, '..', 'SidebarMenuItem.tsx
 const NAV_LINK_SRC = readFileSync(join(HERE, '..', 'NavLink.tsx'), 'utf8')
 const EXPANDABLE_NAV_ITEM_SRC = readFileSync(join(HERE, '..', 'ExpandableNavItem.tsx'), 'utf8')
 const CUSTOM_NAV_SECTION_SRC = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
+const CUSTOM_NAV_DIALOG_SRC = readFileSync(join(HERE, '..', 'CustomNavDialog.tsx'), 'utf8')
+const MOVE_TO_GROUP_DIALOG_SRC = readFileSync(join(HERE, '..', 'move-to-group-dialog.tsx'), 'utf8')
+const CONVERSATION_BATCH_BAR_SRC = readFileSync(
+  join(HERE, '..', 'conversation-batch-bar.tsx'),
+  'utf8',
+)
 const SIDEBAR_RAIL_ACTIONS_SRC = readFileSync(join(HERE, '..', 'SidebarRailActions.tsx'), 'utf8')
 const CUSTOM_NAV_SORTABLE_LIST_SRC = readFileSync(
   join(HERE, '..', 'CustomNavSortableList.tsx'),
@@ -143,6 +149,20 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     // 自定义栏:分组标题 + 折叠 + 按钮 + 展开态空态引导行
     expect(countMatches(CUSTOM_NAV_SECTION_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(3)
     expect(CUSTOM_NAV_SECTION_SRC).not.toContain('<TapTarget')
+
+    // 自定义功能弹窗的候选行也是侧栏菜单行，禁止在弹窗里另写一套 TapTarget 几何
+    expect(countMatches(CUSTOM_NAV_DIALOG_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(1)
+    expect(CUSTOM_NAV_DIALOG_SRC).not.toContain('<TapTarget')
+    expect(CUSTOM_NAV_DIALOG_SRC).toContain('SIDEBAR_MENU_LIST_CLASS')
+    expect(CUSTOM_NAV_DIALOG_SRC).not.toContain('gap-0.5')
+    expect(CUSTOM_NAV_DIALOG_SRC).not.toContain('rounded-xl')
+
+    // 移动到分组弹窗的目标行同样复用侧栏菜单行，不再保留 14px 图标与手写内边距
+    expect(countMatches(MOVE_TO_GROUP_DIALOG_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(2)
+    expect(MOVE_TO_GROUP_DIALOG_SRC).not.toContain('<TapTarget')
+    expect(MOVE_TO_GROUP_DIALOG_SRC).toContain('SIDEBAR_MENU_LIST_CLASS')
+    expect(MOVE_TO_GROUP_DIALOG_SRC).not.toContain('h-3.5')
+    expect(MOVE_TO_GROUP_DIALOG_SRC).not.toContain('h-3 w-3')
 
     // 分组折叠标题(热门/更多)与底部账号/登录行:同一菜单组件,禁止再散落裸 TapTarget
     expect(countMatches(NAV_GROUP_SECTION_SRC, /<SidebarMenuItem\b/g)).toBeGreaterThanOrEqual(1)
@@ -303,5 +323,38 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
       "itemClassName: 'h-auto items-start rounded-md px-2.5 py-1.5'",
     )
     expect(SIDEBAR_USER_ROW_SRC).not.toContain('itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS')
+  })
+
+  it('⑮ 任务卡三处下拉菜单与批量操作条也接入侧栏菜单规范', () => {
+    const menuEntryCount = countMatches(
+      SIDEBAR_CHAT_HISTORY_SRC,
+      /<(?:DropdownMenuItem|DropdownMenuSubTrigger)\b/g,
+    )
+    expect(menuEntryCount).toBeGreaterThanOrEqual(20)
+    expect(
+      countMatches(SIDEBAR_CHAT_HISTORY_SRC, /SIDEBAR_MENU_POPUP_ITEM_CLASS/g),
+    ).toBeGreaterThanOrEqual(menuEntryCount)
+    expect(countMatches(SIDEBAR_CHAT_HISTORY_SRC, /<DropdownMenuContent\b/g)).toBe(3)
+    expect(
+      countMatches(SIDEBAR_CHAT_HISTORY_SRC, /SIDEBAR_MENU_POPUP_LIST_CLASS/g),
+    ).toBeGreaterThanOrEqual(5)
+    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain("cn('w-44', SIDEBAR_MENU_POPUP_LIST_CLASS)")
+    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain(
+      "'text-destructive focus:bg-destructive/10 focus:text-destructive'",
+    )
+
+    // 任务卡触发器/头部动作与批量条图标不再写 12px/14px + 额外 mr-1 的第二套尺寸
+    for (const stale of [
+      '<MoreVertical className="h-3',
+      '<Search className="h-3',
+      '<ListFilter className="h-3',
+      '<ArrowUpDown className="h-3',
+      '<Pencil className="h-3.5',
+      '<Trash2 className="h-3.5',
+    ]) {
+      expect(SIDEBAR_CHAT_HISTORY_SRC).not.toContain(stale)
+    }
+    expect(CONVERSATION_BATCH_BAR_SRC).not.toContain('h-3.5')
+    expect(CONVERSATION_BATCH_BAR_SRC).not.toContain('mr-1')
   })
 })

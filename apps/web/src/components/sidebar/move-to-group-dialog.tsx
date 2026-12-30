@@ -16,6 +16,7 @@ import { FolderOpen, Pin } from 'lucide-react'
 import { normalizeOrgName, ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { PinToggleIcon } from '@/components/common/pin-toggle-icon'
 import {
   Button,
@@ -25,8 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  TapTarget,
 } from '@ihui/ui-react'
+import { SidebarMenuItem } from './SidebarMenuItem'
 
 interface MoveToGroupDialogProps {
   open: boolean
@@ -78,65 +79,68 @@ export function MoveToGroupDialog({
           <DialogTitle>{t('moveDialog.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-2" data-testid="move-to-group-dialog">
-          <TapTarget
-            type="button"
-            onClick={() => setSelected(null)}
-            data-testid="move-target-none"
-            className={cn(
-              'font-[weight:inherit] flex w-full items-center gap-1.5 rounded-md border border-line-container px-2 py-1.5 text-left text-label transition-colors',
-              selected === null && !newInput.trim()
-                ? 'border-line-selected bg-primary/5'
-                : 'hover:bg-muted',
-            )}
-          >
-            <FolderOpen className="h-3.5 w-3.5 shrink-0" />
-            <span className="min-w-0 truncate">{t('moveDialog.none')}</span>
-          </TapTarget>
-          {folders.map((folder) => {
-            const pinned = pinnedFolders.includes(folder)
-            return (
-              <div
-                key={folder}
-                className={cn(
-                  'flex items-center gap-1 rounded-md border border-line-container pr-1 transition-colors',
-                  selected === folder && !newInput.trim()
-                    ? 'border-line-selected bg-primary/5'
-                    : 'hover:bg-muted',
-                )}
-              >
-                <Button
-                  variant="bare"
-                  size="auto"
-                  type="button"
-                  onClick={() => setSelected(folder)}
-                  data-testid={`move-target-${folder}`}
-                  className="font-[weight:inherit] flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-label"
-                >
-                  {pinned && (
-                    <Pin className="h-3 w-3 shrink-0 fill-current text-primary" aria-hidden />
-                  )}
-                  <span className="min-w-0 truncate">{folder}</span>
-                </Button>
-                <Button
-                  variant="bare"
-                  size="icon-xs"
-                  type="button"
-                  aria-label={pinned ? t('groupUnpin') : t('groupPin')}
-                  aria-pressed={pinned}
-                  data-state={pinned ? 'on' : 'off'}
-                  data-testid={`move-dialog-pin-toggle-${folder}`}
-                  onClick={() => onTogglePin(folder)}
+          <div className={SIDEBAR_MENU_LIST_CLASS}>
+            <SidebarMenuItem
+              type="button"
+              onClick={() => setSelected(null)}
+              data-testid="move-target-none"
+              className={cn(
+                'border',
+                selected === null && !newInput.trim()
+                  ? 'border-line-selected bg-primary/5 text-foreground'
+                  : 'border-line-container hover:bg-muted',
+              )}
+            >
+              <FolderOpen className="h-5 w-5 shrink-0" />
+              <span className="min-w-0 truncate">{t('moveDialog.none')}</span>
+            </SidebarMenuItem>
+            {folders.map((folder) => {
+              const pinned = pinnedFolders.includes(folder)
+              return (
+                <div
+                  key={folder}
                   className={cn(
-                    'flex shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
-                    pinned ? 'text-primary' : 'text-muted-foreground',
+                    'flex items-center gap-1 overflow-hidden rounded-md border transition-colors',
+                    selected === folder && !newInput.trim()
+                      ? 'border-line-selected bg-primary/5'
+                      : 'border-line-container hover:bg-muted',
                   )}
                 >
-                  {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
-                  <PinToggleIcon pressed={pinned} className="h-3 w-3" />
-                </Button>
-              </div>
-            )
-          })}
+                  <SidebarMenuItem
+                    type="button"
+                    onClick={() => setSelected(folder)}
+                    data-testid={`move-target-${folder}`}
+                    className={cn(
+                      'min-w-0 flex-1 rounded-none',
+                      selected === folder && !newInput.trim() && 'text-foreground',
+                    )}
+                  >
+                    {pinned && (
+                      <Pin className="h-5 w-5 shrink-0 fill-current text-primary" aria-hidden />
+                    )}
+                    <span className="min-w-0 truncate">{folder}</span>
+                  </SidebarMenuItem>
+                  <Button
+                    variant="bare"
+                    size="icon-xs"
+                    type="button"
+                    aria-label={pinned ? t('groupUnpin') : t('groupPin')}
+                    aria-pressed={pinned}
+                    data-state={pinned ? 'on' : 'off'}
+                    data-testid={`move-dialog-pin-toggle-${folder}`}
+                    onClick={() => onTogglePin(folder)}
+                    className={cn(
+                      'mr-1 flex shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
+                      pinned ? 'text-primary' : 'text-muted-foreground',
+                    )}
+                  >
+                    {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
+                    <PinToggleIcon pressed={pinned} />
+                  </Button>
+                </div>
+              )
+            })}
+          </div>
           <Input
             value={newInput}
             onChange={(e) => setNewInput(e.target.value)}

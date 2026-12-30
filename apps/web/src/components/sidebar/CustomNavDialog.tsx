@@ -7,10 +7,12 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Plus } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Modal } from '@/components/feedback/Modal'
 import { cn } from '@/lib/utils'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import type { NavItem } from './types'
 
 interface CustomNavDialogProps {
@@ -172,16 +174,11 @@ export function CustomNavDialog({
     const label = c.dynamicLabel ?? t(c.labelKey)
     const added = customHrefs.includes(c.href)
     return (
-      <TapTarget
+      <SidebarMenuItem
         key={c.href}
         type="button"
         onClick={() => (added ? onRemove(c.href) : onAdd(c.href))}
-        className={cn(
-          'flex h-9 w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 text-body font-medium leading-none transition-colors',
-          'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-          indented && 'pl-[calc(var(--spacing-2xl)_+_var(--spacing-xs))]',
-          added ? 'text-foreground' : 'text-foreground/70',
-        )}
+        className={cn(indented && 'pl-7', added ? 'text-foreground' : 'text-muted-foreground')}
       >
         <Icon className="h-5 w-5 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">{label}</span>
@@ -195,7 +192,7 @@ export function CustomNavDialog({
           {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </span>
         <span className="sr-only">{added ? t('customRemove') : t('customAdd')}</span>
-      </TapTarget>
+      </SidebarMenuItem>
     )
   }
 
@@ -242,7 +239,7 @@ export function CustomNavDialog({
                     >
                       {bucket.groupLabel}
                     </div>
-                    <div className="flex flex-col gap-0.5">
+                    <div className={SIDEBAR_MENU_LIST_CLASS}>
                       {bucket.items.map((c) => renderItemRow(c, false))}
                     </div>
                   </div>
@@ -264,12 +261,12 @@ export function CustomNavDialog({
                   >
                     {bucket.groupLabel}
                   </div>
-                  <div className="flex flex-col gap-0.5">
+                  <div className={SIDEBAR_MENU_LIST_CLASS}>
                     {bucket.items.map((c) => (
-                      <div key={c.href} className="flex flex-col gap-0.5">
+                      <div key={c.href} className={SIDEBAR_MENU_LIST_CLASS}>
                         {renderItemRow(c, false)}
                         {c.children?.length ? (
-                          <div className="flex flex-col gap-0.5">
+                          <div className={SIDEBAR_MENU_LIST_CLASS}>
                             {c.children.map((child) => renderItemRow(child, true))}
                           </div>
                         ) : null}
