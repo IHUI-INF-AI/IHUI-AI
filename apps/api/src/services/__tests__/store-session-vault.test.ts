@@ -604,41 +604,48 @@ describe('华为令牌服务端刷新', () => {
 })
 
 describe('OPPO / 荣耀云端续期', () => {
-  it('OPPO check-login errno=0 判成功并合并轮换的 OPPOSID', async () => {
+  it('OPPO account/basic code=0 判成功并合并轮换的 OPPOSID', async () => {
     let called = ''
+    let method = ''
     let referer = ''
-    let origin = ''
+    let body = ''
     const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
       called = String(url)
+      method = String(init?.method ?? '')
+      body = String(init?.body ?? '')
       const headers = (init?.headers ?? {}) as Record<string, string>
       referer = headers.Referer
-      origin = headers.Origin ?? ''
       expect(headers.Cookie).toContain('OPPOSID=old-sid')
-      return new Response(JSON.stringify({ errno: 0, data: { message: 'ok' } }), {
-        status: 200,
-        headers: {
-          'content-type': 'application/json',
-          'set-cookie': 'OPPOSID=new-sid; Domain=.oppomobile.com; Path=/; Max-Age=3600',
+      return new Response(
+        JSON.stringify({ code: 0, message: '请求成功', data: { info: { company_name: '智汇AI社区', dev_id: 1267328360 } } }),
+        {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'OPPOSID=new-sid; Domain=.oppomobile.com; Path=/; Max-Age=3600',
+          },
         },
-      })
+      )
     }) as typeof fetch
     const r = await renewStoreSnapshotTokens(
       oppo,
       { cookies: [{ name: 'OPPOSID', value: 'old-sid', domain: '.oppomobile.com', path: '/' }] },
       { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
     )
-    expect(called).toContain('open.oppomobile.com/user/index/check-login.json')
-    expect(referer).toBe('https://open.oppomobile.com/')
-    expect(origin).toBe('')
+    expect(called).toContain('open.oppomobile.com/account/index/basic')
+    expect(method).toBe('POST')
+    expect(body).toBe('{}')
+    expect(referer).toBe('https://open.oppomobile.com/new/ecological/app')
     expect(r.ok).toBe(true)
     expect(r.changed).toBe(true)
+    expect(r.detail).toContain('智汇AI社区')
     expect(r.cookies.find((c) => c.name === 'OPPOSID')?.value).toBe('new-sid')
   })
 
-  it('OPPO errno=800029 判失败且不覆盖原 Cookie', async () => {
+  it('OPPO code=300005 未登录判失败且不覆盖原 Cookie', async () => {
     const fetchImpl = (async () =>
       new Response(
-        JSON.stringify({ errno: 800029, data: { message: '抱歉，您的登录已经超过有效期' } }),
+        JSON.stringify({ code: 300005, message: '未登录', data: null }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       )) as typeof fetch
     const r = await renewStoreSnapshotTokens(
@@ -649,7 +656,7 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r.ok).toBe(false)
     expect(r.changed).toBe(false)
     expect(r.cookies.find((c) => c.name === 'OPPOSID')?.value).toBe('old-sid')
-    expect(r.detail).toContain('800029')
+    expect(r.detail).toContain('300005')
   })
 
   it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {

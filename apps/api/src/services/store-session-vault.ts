@@ -804,30 +804,33 @@ async function renewHuaweiSnapshot(
 }
 
 /**
- * OPPO 开放平台的登录态检查接口就是页面自己的续期心跳（ Referer 必须站点根，带 Origin /
- * X-Requested-With 会被判“登录超过有效期”）。成功时会轮换 OPPOSID 等 Cookie，需合并落库。
+ * OPPO 开放平台真正的登录态与活跃心跳是 POST /account/index/basic：带当前 Cookie 返回
+ * code=0 且 data.info 才算有效（未登录为 code=300005）；旧 check-login.json 在会话空闲后
+ * 会误报 800029，不能作为唯一判据。该请求还会刷新服务端活跃时间，成功时合并轮换 Cookie。
  */
 async function renewOppoSnapshot(
   snapshot: StoreSessionSnapshot,
   deps: StoreProbeDeps,
 ): Promise<StoreRenewResult> {
   const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
-  const url = 'https://open.oppomobile.com/user/index/check-login.json'
+  const url = 'https://open.oppomobile.com/account/index/basic'
   const host = 'open.oppomobile.com'
-  const path = '/user/index/check-login.json'
+  const path = '/account/index/basic'
   const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
   try {
     const res = await fetchImpl(url, {
-      method: 'GET',
+      method: 'POST',
       headers: {
         Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
         'User-Agent': BROWSER_UA,
         Accept: 'application/json, text/plain, */*',
         'Accept-Language': 'zh-CN,zh;q=0.9',
-        Referer: 'https://open.oppomobile.com/',
+        'Content-Type': 'application/json;charset=UTF-8',
+        Referer: 'https://open.oppomobile.com/new/ecological/app',
       },
+      body: '{}',
       redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -838,14 +841,14 @@ async function renewOppoSnapshot(
     } catch {
       body = {}
     }
-    const errno = Number(body.errno)
-    const ok = res.status === 200 && errno === 0
+    const data = (body.data ?? {}) as Record<string, unknown>
+    const info = (data.info ?? {}) as Record<string, unknown>
+    const ok = res.status === 200 && Number(body.code) === 0 && Object.keys(info).length > 0
     if (!ok) {
-      const data = (body.data ?? {}) as Record<string, unknown>
       return {
         ...unchanged,
         ok: false,
-        detail: `errno=${String(body.errno ?? res.status)} ${String(data.message ?? '')}`.trim().slice(0, 200),
+        detail: `code=${String(body.code ?? res.status)} ${String(body.message ?? '')}`.trim().slice(0, 200),
       }
     }
     const merged = mergeStoreCookies(
@@ -855,7 +858,12 @@ async function renewOppoSnapshot(
       path,
       nowSec,
     )
-    return { ok: true, changed: merged.changed, cookies: merged.cookies, detail: 'errno=0' }
+    return {
+      ok: true,
+      changed: merged.changed,
+      cookies: merged.cookies,
+      detail: `user=${String(info.company_name ?? info.dev_id ?? 'ok')}`,
+    }
   } catch (error) {
     return { ...unchanged, ok: false, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
   }
