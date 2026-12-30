@@ -56,6 +56,9 @@ export function useSidebarLayoutSync({
   // 旧实现清掉计时器就把这次改动丢了，云端仍是旧值、下次挂载会被旧值覆盖。卸载时用它补发。
   const dirtyRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(null)
   const uploadInFlightRef = React.useRef(false)
+  // 初次拉取是否失败过：失败时会把当前本机基线误标成「已同步」，后续可见性拉取若确认云端
+  // 从未设置过布局，必须把这份本机布局补种上云，否则它永远没有机会上行。
+  const initialFetchFailedRef = React.useRef(false)
   // 可见性/联网触发的远端拉取序号：只认最后一次请求，且响应回来时本机基线必须仍与发起时一致。
   const pullSeqRef = React.useRef(0)
   // 上传代际：采纳外部布局/切换账号后旧请求即使晚到，也不得把已同步基线改回旧值（否则会再补传一次甚至回写旧宽度）。
@@ -134,10 +137,12 @@ export function useSidebarLayoutSync({
     pendingUploadRef.current = null
     dirtyRef.current = null
     localChangedBeforeSyncRef.current = false
+    initialFetchFailedRef.current = false
     void getSidebarLayoutPreference()
       .then((res) => {
         if (cancelled || !res?.success) return
         fetchedOk = true
+        initialFetchFailedRef.current = false
         const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
         if (remote) {
           if (localChangedBeforeSyncRef.current) {
@@ -153,7 +158,8 @@ export function useSidebarLayoutSync({
         }
       })
       .catch(() => {
-        // 网络失败保持本机偏好，下次挂载/换号重试
+        // 网络失败保持本机偏好，下次挂载/换号重试；记下失败，供后续可见性拉取确认云端为空时补种。
+        if (!cancelled) initialFetchFailedRef.current = true
       })
       .finally(() => {
         if (cancelled) return
@@ -252,15 +258,23 @@ export function useSidebarLayoutSync({
         .then((res) => {
           if (pullSeq !== pullSeqRef.current) return
           if (!res?.success) return
+          const failedInitialFetch = initialFetchFailedRef.current
+          initialFetchFailedRef.current = false
           const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
-          if (!remote) return
-          const key = sidebarLayoutKey(remote)
-          const nowKey = sidebarLayoutKey({
-            width: widthRef.current,
-            collapsed: collapsedRef.current,
-          })
+          const now = { width: widthRef.current, collapsed: collapsedRef.current }
+          const nowKey = sidebarLayoutKey(now)
           // 拉取期间本地布局被改过、已经上传成功，或接受了其他更新 ⇒ 这份响应已过期，丢弃。
           if (nowKey !== baselineKey || syncedKeyRef.current !== baselineKey) return
+          if (!remote) {
+            // 云端明确答复「从未设置」：仅当初次拉取失败过才需要补种（正常首拉为空时早已
+            // 走过种云流程）。先把基线置空：种云若失败，online/可见恢复才会认得出未同步并重传。
+            if (!failedInitialFetch) return
+            syncedKeyRef.current = null
+            pendingUploadRef.current = { snapshot: now, key: nowKey }
+            pumpUploadQueue()
+            return
+          }
+          const key = sidebarLayoutKey(remote)
           if (key === syncedKeyRef.current) return
           lastSeenKeyRef.current = key
           syncedKeyRef.current = key
