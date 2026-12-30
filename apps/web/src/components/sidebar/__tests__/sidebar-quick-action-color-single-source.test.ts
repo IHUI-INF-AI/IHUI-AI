@@ -29,6 +29,10 @@ const CONVERSATION_BATCH_BAR_SRC = readFileSync(
   join(HERE, '..', 'conversation-batch-bar.tsx'),
   'utf8',
 )
+const CONVERSATION_FOLDER_ADMIN_SRC = readFileSync(
+  join(HERE, '..', '..', 'chat', 'conversation-folder-admin.tsx'),
+  'utf8',
+)
 const SIDEBAR_RAIL_ACTIONS_SRC = readFileSync(join(HERE, '..', 'SidebarRailActions.tsx'), 'utf8')
 const CUSTOM_NAV_SORTABLE_LIST_SRC = readFileSync(
   join(HERE, '..', 'CustomNavSortableList.tsx'),
@@ -356,5 +360,37 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     }
     expect(CONVERSATION_BATCH_BAR_SRC).not.toContain('h-3.5')
     expect(CONVERSATION_BATCH_BAR_SRC).not.toContain('mr-1')
+  })
+
+  it('⑯ 自定义常用功能排序行与整理会话分组管理不再另起一套图标/行高', () => {
+    for (const stale of [
+      '<GripVertical className="h-',
+      '<Check className="h-',
+      '<X className="h-',
+      '<Pin className="h-',
+      '<Pencil className="h-',
+    ]) {
+      expect(CUSTOM_NAV_SORTABLE_LIST_SRC).not.toContain(stale)
+      expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain(stale)
+    }
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('iconClassName')
+    expect(CUSTOM_NAV_SORTABLE_LIST_SRC).not.toContain('gap-0.5')
+    expect(CUSTOM_NAV_SORTABLE_LIST_SRC).toContain('items-center gap-1 opacity-0')
+    expect(CUSTOM_NAV_SORTABLE_LIST_SRC).not.toContain(
+      'flex items-center justify-center rounded-md',
+    )
+
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).toContain('SIDEBAR_MENU_LIST_CLASS')
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).toContain(
+      'flex h-9 items-center gap-1 rounded-md border border-line-container px-2.5',
+    )
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('as="tap"')
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('inline-flex shrink-0 items-center')
+
+    expect(MOVE_TO_GROUP_DIALOG_SRC).toContain(
+      'flex h-9 items-center gap-1 overflow-hidden rounded-md border pr-1',
+    )
+    expect(MOVE_TO_GROUP_DIALOG_SRC).toContain("'h-full min-w-0 flex-1 rounded-none'")
+    expect(MOVE_TO_GROUP_DIALOG_SRC).not.toContain("'mr-1 flex shrink-0")
   })
 })

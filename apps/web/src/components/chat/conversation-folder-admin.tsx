@@ -22,6 +22,7 @@ import { Check, FolderOpen, Pencil, Pin, X } from 'lucide-react'
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { Loading, Button, Input } from '@ihui/ui-react'
 import { useOrgSyncState } from '@/stores/conversation-org'
 import { useAuthStore } from '@/stores/auth'
@@ -127,12 +128,12 @@ export function ConversationFolderAdmin() {
           {t('adminEmpty')}
         </p>
       ) : (
-        <ul className="space-y-1">
+        <ul className={SIDEBAR_MENU_LIST_CLASS}>
           {folders.map((f) => (
             <li
               key={f.id}
               data-testid={`org-admin-row-${f.id}`}
-              className="flex items-center gap-1 rounded-md border border-line-container px-1.5 py-1"
+              className="flex h-9 items-center gap-1 rounded-md border border-line-container px-2.5"
             >
               {editingId === f.id ? (
                 <>
@@ -150,9 +151,9 @@ export function ConversationFolderAdmin() {
                     aria-label={t('confirmRenameAria')}
                     data-testid={`org-admin-rename-save-${f.id}`}
                     onClick={() => commitRename(f)}
-                    className="inline-flex shrink-0 items-center hover:bg-accent"
+                    className="shrink-0 hover:bg-accent"
                   >
-                    <Check className="h-3.5 w-3.5" />
+                    <Check />
                   </Button>
                   <Button
                     variant="bare"
@@ -161,14 +162,14 @@ export function ConversationFolderAdmin() {
                     aria-label={t('cancelRenameAria')}
                     data-testid={`org-admin-rename-cancel-${f.id}`}
                     onClick={() => setEditingId(null)}
-                    className="inline-flex shrink-0 items-center hover:bg-accent"
+                    className="shrink-0 hover:bg-accent"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X />
                   </Button>
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate text-label">{f.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.name}</span>
                   <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
@@ -181,11 +182,11 @@ export function ConversationFolderAdmin() {
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => togglePinFolder(userId, f.id))}
                     className={cn(
-                      'inline-flex shrink-0 items-center transition-colors hover:bg-accent',
+                      'shrink-0 transition-colors hover:bg-accent',
                       f.pinned ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    <Pin className="h-3.5 w-3.5" />
+                    <Pin />
                   </Button>
                   <Button
                     variant="bare"
@@ -199,20 +200,18 @@ export function ConversationFolderAdmin() {
                       setDraft(f.name)
                       clearRow(f.id)
                     }}
-                    className="inline-flex shrink-0 items-center text-muted-foreground hover:bg-accent"
+                    className="shrink-0 text-muted-foreground hover:bg-accent"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil />
                   </Button>
                   <IconDeleteButton
                     size="xs"
-                    as="tap"
                     type="button"
                     aria-label={t('deleteAria')}
                     data-testid={`org-admin-delete-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => deleteFolder(userId, f.id))}
-                    className="inline-flex shrink-0 items-center text-muted-foreground hover:bg-accent hover:text-destructive"
-                    iconClassName={'h-3.5 w-3.5'}
+                    className="text-muted-foreground hover:bg-accent hover:text-destructive"
                   />
                 </>
               )}
