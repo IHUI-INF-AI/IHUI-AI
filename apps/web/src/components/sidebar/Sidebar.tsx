@@ -508,8 +508,10 @@ const Sidebar = React.memo(function Sidebar({
         persistSidebarWidth(latest)
         removeListeners()
       }
-      // 卸载 / 跨断点打断：不 setState，只取消待执行帧并摘监听；卸载时落盘已拖到的宽度，
-      // 跨断点打断不写偏好（窄视口下侧栏实际宽度由 CSS 锁 60px，此时落盘用户看不到结果）。
+      // 卸载 / 跨断点打断：不碰副作用；卸载时落盘已拖到的宽度，跨断点打断不写偏好
+      // （窄视口下侧栏实际宽度由 CSS 锁 60px，此时落盘用户看不到结果）。
+      // 跨断点时组件仍挂载：必须退出 isResizing 并收起读数气泡，否则过渡时长(0s)与气泡会一直卡在拖拽态；
+      // 真正卸载(persist=true)时不能 setState。
       resizeCleanupRef.current = (persist: boolean) => {
         if (finished) return
         finished = true
@@ -517,7 +519,12 @@ const Sidebar = React.memo(function Sidebar({
           cancelAnimationFrame(raf)
           raf = 0
         }
-        if (persist) persistSidebarWidth(latest)
+        if (persist) {
+          persistSidebarWidth(latest)
+        } else {
+          setIsResizing(false)
+          clearWidthReadoutFlash()
+        }
         removeListeners()
       }
       try {
