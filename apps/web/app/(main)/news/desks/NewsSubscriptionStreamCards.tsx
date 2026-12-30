@@ -163,7 +163,7 @@ export function NewsFeedTopicCard({
           type="button"
           aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="ml-0.5 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="ml-0.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
         </Button>

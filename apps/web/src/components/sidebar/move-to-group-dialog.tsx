@@ -130,7 +130,7 @@ export function MoveToGroupDialog({
                     data-testid={`move-dialog-pin-toggle-${folder}`}
                     onClick={() => onTogglePin(folder)}
                     className={cn(
-                      'shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
+                      'shrink-0 hover:bg-accent hover:text-accent-foreground',
                       pinned ? 'text-primary' : 'text-muted-foreground',
                     )}
                   >

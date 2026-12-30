@@ -75,7 +75,7 @@ export function MemoryCards() {
               aria-selected={active === cat}
               data-testid={`memory-tab-${cat}`}
               onClick={() => setActive(cat)}
-              className={cn('flex gap-1 rounded-md px-2 py-1 text-label transition-colors',
+              className={cn('flex gap-1 rounded-md px-2 py-1 text-label',
                 active === cat
                   ? 'bg-accent font-medium text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
@@ -145,7 +145,7 @@ export function MemoryCards() {
           type="button"
           data-testid="memory-add"
           onClick={handleAdd}
-          className="flex shrink-0 rounded-md border border-line-container transition-colors hover:bg-accent"
+          className="flex shrink-0 rounded-md border border-line-container hover:bg-accent"
         >
           <Plus className="h-3 w-3" />
           {t('add')}
@@ -159,7 +159,7 @@ export function MemoryCards() {
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="flex w-full gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}

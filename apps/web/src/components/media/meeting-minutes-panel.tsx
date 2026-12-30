@@ -419,7 +419,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
             variant="bare"
             size="icon-xs"
             type="button"
-            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
             onClick={onClose}
           >

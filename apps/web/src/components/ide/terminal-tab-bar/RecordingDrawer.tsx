@@ -49,7 +49,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           size="icon-xs"
           type="button"
           className={cn(
-            'flex rounded-md text-muted-foreground transition-colors',
+            'flex rounded-md text-muted-foreground',
             'hover:bg-background hover:text-foreground',
             open && 'bg-background text-foreground',
           )}
@@ -81,7 +81,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
             variant="bare"
             size="icon-xs"
             type="button"
-            className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
             onClick={() => setOpen(false)}
             aria-label={t('terminalPanel.close')}
           >

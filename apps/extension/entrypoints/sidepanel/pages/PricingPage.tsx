@@ -56,7 +56,7 @@ export default function PricingPage() {
                 <Button size="auto" variant="bare"
                   type="button"
                   onClick={() => openInWeb('/vip')}
-                  className="gap-0 px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors shrink-0"
+                  className="gap-0 px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 shrink-0"
                 >
                   {t('page.pricing.open')} ↗
                 </Button>

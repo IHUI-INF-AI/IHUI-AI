@@ -352,7 +352,7 @@ export function InlineDiffCard({
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}
@@ -386,7 +386,7 @@ export function InlineDiffCard({
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
-              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
                 mode === 'unified'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -401,7 +401,7 @@ export function InlineDiffCard({
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
-              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
                 mode === 'split'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -426,7 +426,7 @@ export function InlineDiffCard({
               }
               aria-pressed={reviewed}
               className={cn(
-                'shrink-0 transition-colors',
+                'shrink-0',
                 reviewed
                   ? 'text-green-600 hover:bg-green-500/15'
                   : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',

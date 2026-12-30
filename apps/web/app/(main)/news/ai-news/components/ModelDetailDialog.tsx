@@ -300,7 +300,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                           size="auto"
                           type="button"
                           onClick={handleCopyBaseUrl}
-                          className="gap-1 font-medium text-muted-foreground transition-colors hover:text-foreground"
+                          className="gap-1 font-medium text-muted-foreground hover:text-foreground"
                         >
                           <span>{t('copyBaseUrl')}</span>
                           <Copy className="h-3 w-3" />
@@ -312,7 +312,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                           size="auto"
                           type="button"
                           onClick={handleCopyAndImport}
-                          className="gap-1 font-medium text-primary transition-colors hover:text-primary/80"
+                          className="gap-1 font-medium text-primary hover:text-primary/80"
                         >
                           <span>{t('copyAndImport')}</span>
                           <ExternalLink className="h-3 w-3" />
@@ -331,7 +331,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 <Button
                   type="button"
                   onClick={handleQuickImport}
-                  className="shrink-0 rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
+                  className="shrink-0 rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
                 >
                   <Zap className="h-3 w-3" />
                   <span>{t('quickImport')}</span>

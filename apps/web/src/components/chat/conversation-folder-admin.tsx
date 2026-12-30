@@ -17,7 +17,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, FolderOpen, Pencil, Pin, Trash2, X } from 'lucide-react'
+import { Check, FolderOpen, Pencil, Pin, X } from 'lucide-react'
 
 import { ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
@@ -31,6 +31,7 @@ import {
   type ConversationFolder,
   type OrgFailureReason,
 } from '@ihui/shared/chat/conversation-org-server'
+import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 /** reason → i18n key。表住在这一处:两处各写一遍必然有一处漏掉新增的分类。 */
 const REASON_KEY: Record<OrgFailureReason, string> = {
@@ -168,7 +169,7 @@ export function ConversationFolderAdmin() {
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-body font-medium">{f.name}</span>
                   <span className="shrink-0 tabular-nums text-size-caption text-muted-foreground">
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
@@ -181,7 +182,7 @@ export function ConversationFolderAdmin() {
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => togglePinFolder(userId, f.id))}
                     className={cn(
-                      'shrink-0 transition-colors hover:bg-accent',
+                      'shrink-0 hover:bg-accent',
                       f.pinned ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -203,18 +204,15 @@ export function ConversationFolderAdmin() {
                   >
                     <Pencil />
                   </Button>
-                  <Button
-                    variant="bare"
-                    size="icon-xs"
+                  <IconDeleteButton
+                    size="xs"
                     type="button"
                     aria-label={t('deleteAria')}
                     data-testid={`org-admin-delete-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => deleteFolder(userId, f.id))}
-                    className="shrink-0 text-muted-foreground hover:bg-accent hover:text-destructive"
-                  >
-                    <Trash2 />
-                  </Button>
+                    className="text-muted-foreground hover:bg-accent hover:text-destructive"
+                  />
                 </>
               )}
             </li>

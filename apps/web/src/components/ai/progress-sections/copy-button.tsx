@@ -58,7 +58,7 @@ export const CopyButton = React.memo(function CopyButton({
         onClick={onCopy}
         aria-label={resolvedLabel}
         className={cn(
-          'shrink-0 text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground',
+          'shrink-0 text-muted-foreground/60 hover:bg-accent hover:text-foreground',
           copied && 'text-emerald-500',
           className,
         )}

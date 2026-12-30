@@ -1468,7 +1468,7 @@ function SidebarChatHistoryContent({
               data-testid="conversation-search-toggle"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
               className={cn(
-                'flex transition-colors hover:bg-accent',
+                'flex hover:bg-accent',
                 searchOpen && 'bg-muted text-primary',
               )}
             >
@@ -1484,7 +1484,7 @@ function SidebarChatHistoryContent({
               data-testid="conversation-favorites-filter"
               onClick={() => setFavoriteOnly((v) => !v)}
               className={cn(
-                'flex transition-colors hover:bg-accent',
+                'flex hover:bg-accent',
                 favoriteOnly && 'bg-muted text-primary',
               )}
             >
@@ -1501,7 +1501,7 @@ function SidebarChatHistoryContent({
               data-testid="conversation-select-toggle"
               onClick={selection.toggleSelectionMode}
               className={cn(
-                'flex transition-colors hover:bg-accent',
+                'flex hover:bg-accent',
                 selection.selectionMode && 'bg-muted text-primary',
               )}
             >
@@ -1518,7 +1518,7 @@ function SidebarChatHistoryContent({
                     aria-label={tc('org.filterLabel')}
                     data-testid="conversation-folder-filter"
                     className={cn(
-                      'flex transition-colors hover:bg-accent',
+                      'flex hover:bg-accent',
                       folderFilter !== undefined && 'bg-muted text-primary',
                     )}
                   >
@@ -1566,7 +1566,7 @@ function SidebarChatHistoryContent({
                           data-state={pinned ? 'on' : 'off'}
                           data-testid={`conversation-group-pin-toggle-${f}`}
                           className={cn(
-                            'flex shrink-0 rounded-md transition-colors hover:bg-accent hover:text-accent-foreground',
+                            'flex shrink-0 rounded-md hover:bg-accent hover:text-accent-foreground',
                             pinned ? 'text-primary' : 'text-muted-foreground',
                           )}
                         >
@@ -1589,7 +1589,7 @@ function SidebarChatHistoryContent({
                   aria-label={t('sorting.label')}
                   data-testid="conversation-sort-toggle"
                   className={cn(
-                    'flex transition-colors hover:bg-accent',
+                    'flex hover:bg-accent',
                     sortMode !== 'pinnedFirst' && 'bg-muted text-primary',
                   )}
                 >
@@ -1735,7 +1735,7 @@ function SidebarChatHistoryContent({
                     type="button"
                     onClick={() => fetchNextPage()}
                     data-testid="conversation-load-more-retry"
-                    className="text-size-caption text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                    className="text-size-caption text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {t('retryLoadMore')}
                   </Button>

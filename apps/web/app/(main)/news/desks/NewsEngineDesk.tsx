@@ -50,7 +50,7 @@ export function NewsEngineDesk() {
           type="button"
           onClick={() => setPipelineOpen(true)}
           aria-label={t('newsEngine.pipelineAria')}
-          className="rounded-md bg-emerald-500/12 px-2.5 text-caption font-medium text-emerald-700 transition-colors hover:bg-emerald-500/18 dark:text-emerald-300"
+          className="rounded-md bg-emerald-500/12 px-2.5 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 dark:text-emerald-300"
         >
           <Cpu className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.pipeline')}
@@ -61,7 +61,7 @@ export function NewsEngineDesk() {
           type="button"
           onClick={() => setClusterOpen(true)}
           aria-label={t('newsEngine.clusterGovAria')}
-          className="rounded-md bg-sky-500/12 px-2.5 text-caption font-medium text-sky-700 transition-colors hover:bg-sky-500/18 dark:text-sky-300"
+          className="rounded-md bg-sky-500/12 px-2.5 text-caption font-medium text-sky-700 hover:bg-sky-500/18 dark:text-sky-300"
         >
           <GitMerge className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.clusterGov')}
@@ -72,7 +72,7 @@ export function NewsEngineDesk() {
           type="button"
           onClick={() => setIssueOpen(true)}
           aria-label={t('newsEngine.issueAria')}
-          className="rounded-md bg-amber-500/12 px-2.5 text-caption font-medium text-amber-700 transition-colors hover:bg-amber-500/18 dark:text-amber-300"
+          className="rounded-md bg-amber-500/12 px-2.5 text-caption font-medium text-amber-700 hover:bg-amber-500/18 dark:text-amber-300"
         >
           <CalendarRange className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.issue')}
@@ -83,7 +83,7 @@ export function NewsEngineDesk() {
           type="button"
           onClick={() => setOpsOpen(true)}
           aria-label={t('newsEngine.opsAria')}
-          className="rounded-md bg-violet-500/12 px-2.5 text-caption font-medium text-violet-700 transition-colors hover:bg-violet-500/18 dark:text-violet-300"
+          className="rounded-md bg-violet-500/12 px-2.5 text-caption font-medium text-violet-700 hover:bg-violet-500/18 dark:text-violet-300"
         >
           <Database className="h-3.5 w-3.5" aria-hidden />
           {t('newsEngine.ops')}

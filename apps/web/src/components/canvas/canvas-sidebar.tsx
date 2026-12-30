@@ -261,7 +261,7 @@ export function CanvasSidebar({
                     onClick={() =>
                       setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
                     }
-                    className="flex min-w-0 flex-1 gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
+                    className="flex min-w-0 flex-1 gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
                   >
                     <ChevronDown
                       aria-hidden="true"

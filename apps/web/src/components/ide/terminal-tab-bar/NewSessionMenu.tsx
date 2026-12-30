@@ -90,7 +90,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         size="icon-xs"
         type="button"
         className={cn(
-          'flex rounded-md text-muted-foreground transition-colors',
+          'flex rounded-md text-muted-foreground',
           'hover:bg-background hover:text-foreground',
           loading && 'pointer-events-none opacity-40',
         )}
@@ -105,7 +105,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         size="icon-xs"
         type="button"
         className={cn(
-          'flex text-muted-foreground transition-colors',
+          'flex text-muted-foreground',
           'hover:bg-background hover:text-foreground',
           loading && 'pointer-events-none opacity-40',
         )}
@@ -267,7 +267,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 <Button
                   variant="outline"
                   type="button"
-                  className="flex rounded-md border border-line-container bg-background text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex rounded-md border border-line-container bg-background text-size-badge text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />

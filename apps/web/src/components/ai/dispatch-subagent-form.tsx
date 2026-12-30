@@ -471,7 +471,7 @@ export function DispatchForm({
                   aria-label={`${t('fields.retryCount')} ${n}`}
                   onClick={() => setMaxAttempts(n)}
                   className={
-                    'border border-line-container text-size-caption font-medium transition-colors ' +
+                    'border border-line-container text-size-caption font-medium' +
                     (maxAttempts === n
                       ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted')

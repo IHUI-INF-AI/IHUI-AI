@@ -125,7 +125,7 @@ export function ConversationOrgDialog({
                     key={f}
                     type="button"
                     onClick={() => setFolderInput(f)}
-                    className="max-w-full rounded-md border border-line-container text-size-caption transition-colors hover:bg-muted"
+                    className="max-w-full rounded-md border border-line-container text-size-caption hover:bg-muted"
                   >
                     <span className="min-w-0 truncate">{f}</span>
                   </Button>

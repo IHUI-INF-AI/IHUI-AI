@@ -140,7 +140,7 @@ export function NewsAgentPlayground() {
                 setError('')
               }}
               className={cn(
-                'rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors',
+                'rounded-md px-2.5 py-1.5 text-caption font-medium',
                 active
                   ? 'bg-foreground text-background'
                   : 'bg-muted/55 text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -206,7 +206,7 @@ export function NewsAgentPlayground() {
               variant="bare"
               type="button"
               onClick={() => void copyResult()}
-              className="ml-auto gap-1 rounded-md bg-card px-2 py-1 text-badge font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="ml-auto gap-1 rounded-md bg-card px-2 py-1 text-badge font-medium text-muted-foreground hover:text-foreground"
             >
               {copied ? (
                 <Check className="h-3 w-3 text-emerald-600" aria-hidden />

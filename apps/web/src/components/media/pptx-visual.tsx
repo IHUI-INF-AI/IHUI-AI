@@ -931,7 +931,7 @@ function VisualSlideView({
             type="button"
             onClick={onAiReview}
             disabled={aiReviewBusy}
-            className="flex rounded transition-colors disabled:opacity-60"
+            className="flex rounded disabled:opacity-60"
             aria-label={tv('aiReviewSlideAria', { n: slide.index })}
           >
             {aiReviewBusy ? (
@@ -1343,7 +1343,7 @@ export function PptxPreview({
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label={tv('aiReviewFullBtn')}
-            className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -1359,7 +1359,7 @@ export function PptxPreview({
           onClick={() => openSlideshowAt(0)}
           disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
-          className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Play className="h-3.5 w-3.5" />
           {t('pptxSlideshow')}
@@ -1420,7 +1420,7 @@ export function PptxPreview({
                     onClick={() => setPresenterView((prev) => !prev)}
                     aria-pressed={presenterView}
                     data-testid="pptx-slideshow-presenter-toggle"
-                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10 aria-pressed:bg-white/15"
+                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white hover:bg-white/10 aria-pressed:bg-white/15"
                   >
                     {presenterView ? t('pptxPresenterExit') : t('pptxPresenterToggle')}
                   </Button>
@@ -1431,7 +1431,7 @@ export function PptxPreview({
                     onClick={closeSlideshow}
                     aria-label={t('pptxSlideshowExit')}
                     data-testid="pptx-slideshow-exit"
-                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
+                    className="flex gap-1 rounded-md border border-white/20 px-2.5 text-label text-white hover:bg-white/10"
                   >
                     <X className="h-4 w-4" />
                     {t('pptxSlideshowExit')}
@@ -1518,7 +1518,7 @@ export function PptxPreview({
                   }
                   aria-label={t('pptxSlideshowPrev')}
                   data-testid="pptx-slideshow-prev"
-                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   {t('pptxSlideshowPrev')}
@@ -1530,7 +1530,7 @@ export function PptxPreview({
                   disabled={slideshowPosition >= playableSlides.length - 1 && !hasPendingAnimation}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
-                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 rounded-md border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {t('pptxSlideshowNext')}
                   <ChevronRight className="h-4 w-4" />

@@ -391,7 +391,7 @@ export function ToolApprovalDialog() {
             className={cn(
               '', // 与 ui-react Button default 定稿同档(/px-4/rounded-md);门的 panel 类别来自
               // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'gap-1.5 rounded-md border border-line-container bg-background text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
+              'gap-1.5 rounded-md border border-line-container bg-background text-body font-medium hover:bg-accent disabled:opacity-50',
             )}
           >
             <AlertTriangle className="h-4 w-4" />
@@ -406,7 +406,7 @@ export function ToolApprovalDialog() {
               // 同上:主按钮实底 + 前景已成对(bg-cta / text-cta-foreground,守门 83 R5 认这套),
               // 半径取控件档,门的 panel 类别来自"模态文件"的容器推断而非元素本身。
               // 高度走 Button 默认 size 档(h-9),不再用 className 覆盖。
-              'gap-1.5 rounded-md bg-cta px-4 text-body text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50'
+              'gap-1.5 rounded-md bg-cta px-4 text-body text-cta-foreground hover:bg-cta/90 disabled:opacity-50'
             }
           >
             {state.sending ? (

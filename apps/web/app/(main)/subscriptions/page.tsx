@@ -139,7 +139,7 @@ export default function SubscriptionsPage() {
               setPage(1)
             }}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'rounded-md px-3 py-1.5 text-body font-medium',
               tab === tabItem.value
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',

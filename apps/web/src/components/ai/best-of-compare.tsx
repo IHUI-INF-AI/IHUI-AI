@@ -137,7 +137,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
             type="button"
             data-testid="best-of-diff-toggle"
             onClick={() => setDiffMode((v) => !v)}
-            className={cn('flex gap-1 rounded-md border border-line-container px-2 py-0.5 transition-colors',
+            className={cn('flex gap-1 rounded-md border border-line-container px-2 py-0.5',
               diffMode ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-accent',
             )}
           >

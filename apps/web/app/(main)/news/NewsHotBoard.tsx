@@ -118,7 +118,7 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
               aria-pressed={active}
               onClick={() => setFilter(item.key)}
               className={cn(
-                'gap-1 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                'gap-1 rounded-md px-2.5 py-1 text-caption font-medium',
                 active
                   ? 'bg-foreground text-background'
                   : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',

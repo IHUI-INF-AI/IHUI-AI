@@ -73,7 +73,7 @@ export default function LearnTopicDetailPage() {
           size="auto"
           type="button"
           onClick={() => router.push('/learn/topic')}
-          className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="gap-1 text-body text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}

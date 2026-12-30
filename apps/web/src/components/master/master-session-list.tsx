@@ -65,7 +65,7 @@ function SessionRenameEditor({
         disabled={busy}
         onClick={() => onSave(sessionId, value)}
         aria-label={t('sessionSaveNameAria')}
-        className="shrink-0 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
+        className="shrink-0 text-master-green hover:bg-master-green-soft disabled:opacity-50"
       >
         <Check className="h-3.5 w-3.5" aria-hidden />
       </Button>
@@ -75,7 +75,7 @@ function SessionRenameEditor({
         type="button"
         onClick={onCancel}
         aria-label={t('sessionCancelRenameAria')}
-        className="shrink-0 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="shrink-0 text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </Button>
@@ -174,7 +174,7 @@ export function MasterSessionList({
                 data-session-rename-trigger={item.session_id}
                 onClick={() => onStartRename(item)}
                 aria-label={t('sessionRenameItemAria', { title: item.title })}
-                className="absolute right-7 top-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="absolute right-7 top-1 text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
               </Button>

@@ -599,7 +599,7 @@ export function LocalFolderPicker({
                           size="auto"
                           type="button"
                           onClick={() => setFilter('')}
-                          className="font-[weight:inherit] text-label text-amber-700 transition-colors hover:underline dark:text-amber-400"
+                          className="font-[weight:inherit] text-label text-amber-700 hover:underline dark:text-amber-400"
                         >
                           {t('clearFilter')}
                         </Button>
@@ -650,7 +650,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="h-5 shrink-0 gap-1 rounded-md bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="h-5 shrink-0 gap-1 rounded-md bg-background px-1.5 text-size-badge font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}
@@ -674,7 +674,7 @@ export function LocalFolderPicker({
                   size="icon-xs"
                   type="button"
                   onClick={() => setNativeHint(null)}
-                  className="shrink-0 text-amber-700/70 transition-colors hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
+                  className="shrink-0 text-amber-700/70 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
                   aria-label={t('cancel')}
                 >
                   <X className="h-3 w-3" />

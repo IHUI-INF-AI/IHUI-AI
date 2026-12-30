@@ -283,7 +283,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                 setSuggestDismissed(true)
                 setActiveIndex(-1)
               }}
-              className="shrink-0 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
+              className="shrink-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default"
             >
               {isSecure === false ? (
                 <AlertTriangle aria-hidden className="h-3 w-3 shrink-0 text-amber-500" />
@@ -386,7 +386,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => navigateNormalized(item.url)}
               className={cn(
-                'flex w-full gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
+                'flex w-full gap-2 rounded-md px-2 py-1.5 text-left',
                 activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
               )}
             >
@@ -424,7 +424,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   onMouseEnter={() => setActiveIndex(suggestItems.length)}
                   onClick={() => navigateNormalized(query, true)}
                   className={cn(
-                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground transition-colors',
+                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground',
                     activeIndex === suggestItems.length ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >

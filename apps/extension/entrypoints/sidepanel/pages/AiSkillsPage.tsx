@@ -88,7 +88,7 @@ export default function AiSkillsPage() {
         <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
         >
           {t('common.retry')}
         </Button>

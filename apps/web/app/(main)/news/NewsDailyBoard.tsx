@@ -101,7 +101,7 @@ export function NewsDailyBoard() {
               type="button"
               onClick={() => setKind(item)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
+                'rounded-md px-3 py-1.5 text-body-sm font-medium',
                 kind === item
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -116,7 +116,7 @@ export function NewsDailyBoard() {
             variant="bare"
             type="button"
             onClick={() => void handleCopy()}
-            className="gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+            className="gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm hover:bg-accent"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
             {copied ? t('reportCopied') : t('reportCopy')}

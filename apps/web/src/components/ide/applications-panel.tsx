@@ -126,7 +126,7 @@ export function ApplicationsPanel() {
           size="icon-xs"
           onClick={() => setShowForm(!showForm)}
           className={cn(
-            'ml-auto transition-colors',
+            'ml-auto',
             showForm ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50',
           )}
           aria-label={t('applications.newConfig')}
@@ -151,7 +151,7 @@ export function ApplicationsPanel() {
                   variant="bare"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
-                  className={cn('flex gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
+                  className={cn('flex gap-1 rounded-md px-1.5 py-0.5 text-label',
                     form.type === typeKey
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50',

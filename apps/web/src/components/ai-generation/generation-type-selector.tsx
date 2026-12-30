@@ -48,7 +48,7 @@ export function GenerationTypeSelector({ value, onChange }: GenerationTypeSelect
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={cn('gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label font-medium transition-colors',
+            className={cn('gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label font-medium',
               active
                 ? 'outline outline-1 outline-line-selected bg-primary/10 text-primary'
                 : 'border-line-container bg-card text-muted-foreground hover:bg-accent',

@@ -227,8 +227,9 @@ function SamplingNumberRow({
         <View className="mcd-param-control">
           {draft !== '' ? (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto', padding: 0 }}
+              style={{ padding: 0 }}
               className="mcd-param-clear"
               hoverClass="opacity-60"
               ariaRole="button"
@@ -435,8 +436,9 @@ export default function ModelConfigDialog({
                 <Text className="text-title text-foreground">{SAMPLING_DIALOG_COPY.title}</Text>
               </View>
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto', padding: 0 }}
+                style={{ padding: 0 }}
                 className="mcd-panel-close"
                 hoverClass="opacity-60"
                 ariaRole="button"
@@ -463,9 +465,10 @@ export default function ModelConfigDialog({
             </Text>
             {onPromoteToDefaults ? (
               <Button
+                size="auto"
                 variant="ghost"
                 className="shrink-0"
-                style={{ height: 'auto', padding: 0, borderRadius: 0 }}
+                style={{ padding: 0, borderRadius: 0 }}
                 hoverClass="opacity-60"
                 onClick={onPromoteToDefaults}
               >
@@ -549,6 +552,7 @@ export default function ModelConfigDialog({
                   >
                     {ASPECT_RATIOS.map((r) => (
                       <Button
+                        size="auto"
                         variant="ghost"
                         key={r}
                         style={{
@@ -557,7 +561,6 @@ export default function ModelConfigDialog({
                             MODEL_CONFIG_CHIP_PAD_Y_PX,
                             toUnit,
                           ),
-                          height: 'auto',
                         }}
                         className={`text-label rounded-md border border-line-container ${
                           config.aspectRatio === r
@@ -585,6 +588,7 @@ export default function ModelConfigDialog({
                   >
                     {RESOLUTIONS.map((r) => (
                       <Button
+                        size="auto"
                         variant="ghost"
                         key={r}
                         style={{
@@ -593,7 +597,6 @@ export default function ModelConfigDialog({
                             MODEL_CONFIG_CHIP_PAD_Y_PX,
                             toUnit,
                           ),
-                          height: 'auto',
                         }}
                         className={`text-label rounded-md border border-line-container ${
                           config.resolution === r
@@ -628,6 +631,7 @@ export default function ModelConfigDialog({
                   >
                     {FRAME_COUNTS.map((f) => (
                       <Button
+                        size="auto"
                         variant="ghost"
                         key={f}
                         style={{
@@ -636,7 +640,6 @@ export default function ModelConfigDialog({
                             MODEL_CONFIG_CHIP_PAD_Y_PX,
                             toUnit,
                           ),
-                          height: 'auto',
                         }}
                         className={`text-label rounded-md border border-line-container ${
                           config.frameCount === f
@@ -671,6 +674,7 @@ export default function ModelConfigDialog({
                   >
                     {TIMBRES.map((tb) => (
                       <Button
+                        size="auto"
                         variant="ghost"
                         key={tb.id}
                         style={{
@@ -679,7 +683,6 @@ export default function ModelConfigDialog({
                             MODEL_CONFIG_CHIP_PAD_Y_PX,
                             toUnit,
                           ),
-                          height: 'auto',
                         }}
                         className={`text-label rounded-md border border-line-container ${
                           config.timbre === tb.id
@@ -700,9 +703,10 @@ export default function ModelConfigDialog({
 
           <View className="mcd-panel-footer">
             <Button
+              size="auto"
               variant="ghost"
               className="mcd-btn-ghost"
-              style={{ height: 'auto', padding: 'var(--spacing-xs) var(--spacing-sm)' }}
+              style={{ padding: 'var(--spacing-xs) var(--spacing-sm)' }}
               hoverClass="opacity-60"
               onClick={resetAll}
             >
@@ -714,8 +718,9 @@ export default function ModelConfigDialog({
               <Text className="text-label text-foreground">{SAMPLING_DIALOG_COPY.resetAll}</Text>
             </Button>
             <Button
+              size="auto"
               className="mcd-btn-primary"
-              style={{ height: 'auto', padding: 'var(--spacing-xs) var(--spacing-md)' }}
+              style={{ padding: 'var(--spacing-xs) var(--spacing-md)' }}
               hoverClass="opacity-80"
               onClick={onClose}
             >
@@ -844,8 +849,9 @@ export default function ModelConfigDialog({
             {tt('model.configTitle', '模型配置')}
           </Text>
           <Button
+            size="auto"
             variant="ghost"
-            style={{ height: 'auto', padding: 0 }}
+            style={{ padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
@@ -858,8 +864,9 @@ export default function ModelConfigDialog({
           <View className="flex items-center justify-between py-sm">
             {uploadItems.map((it) => (
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto', padding: 0 }}
+                style={{ padding: 0 }}
                 key={it.key}
                 className="flex flex-col items-center"
                 onClick={() => (it.key === 'audio' ? setShowAudioMenu(true) : handleUpload(it.key))}
@@ -941,8 +948,9 @@ export default function ModelConfigDialog({
                       `<X size={INLINE_GLYPH} color={tokens.text.secondary}>` 同字形同档;
                       墨迹档走 spec 具名档(不新增端内字面量),前景仍是本元素原档 muted-foreground。 */}
                   <Button
+                    size="auto"
                     variant="ghost"
-                    style={{ height: 'auto', padding: 0 }}
+                    style={{ padding: 0 }}
                     ariaRole="button"
                     ariaLabel={tt('a11y.close', '关闭')}
                     hoverClass="opacity-60"
@@ -976,11 +984,12 @@ export default function ModelConfigDialog({
                 </View>
                 {/* 克隆音色 - 上传音频文件 */}
                 <Button
+                  size="auto"
                   variant="ghost"
                   className="flex items-center rounded-md border border-line-container"
                   style={{
                     ...modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit),
-                    height: 'auto',
+
                     paddingLeft: 0,
                     paddingRight: 0,
                   }}

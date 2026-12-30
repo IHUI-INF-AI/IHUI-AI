@@ -81,7 +81,7 @@ export function NewsSubscriptionTopics({
                     aria-selected={active}
                     onClick={() => onGroupFilterChange(group.id)}
                     className={cn(
-                      'shrink-0 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                      'shrink-0 rounded-md px-2.5 py-1 text-caption font-medium',
                       active
                         ? 'bg-foreground text-background shadow-elevation-sm'
                         : 'text-muted-foreground hover:bg-accent hover:text-foreground',

@@ -152,7 +152,7 @@ function WorkspacePanelTab() {
         disabled={!selectedNode}
         onClick={handleApply}
         className={cn(
-          'rounded-md text-label transition-colors',
+          'rounded-md text-label',
           selectedNode
             ? 'bg-cta text-cta-foreground hover:bg-cta/90'
             : 'cursor-not-allowed bg-muted text-muted-foreground/50',
@@ -288,7 +288,7 @@ function TaskCenterOverlay() {
           data-testid="task-center-close"
           aria-label={tCenter('close')}
           onClick={() => toolsPanelStore.getState().closePanel()}
-          className="text-muted-foreground transition-colors hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </Button>
@@ -629,7 +629,7 @@ function AiSidePanelToolsInner({ embeddedTab }: { embeddedTab: ToolTabKey }) {
               type="button"
               data-testid="ai-tools-dispatch-subagent"
               onClick={() => setDispatchOpen(true)}
-              className="w-full rounded-md bg-cta text-cta-foreground transition-colors hover:bg-cta/90"
+              className="w-full rounded-md bg-cta text-cta-foreground hover:bg-cta/90"
             >
               {t('dispatchSubagent')}
             </Button>
