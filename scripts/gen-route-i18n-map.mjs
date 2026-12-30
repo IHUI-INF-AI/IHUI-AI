@@ -270,11 +270,21 @@ const shellDeferredNs = [...collectNamespaces(shellFileCandidates, 12, true)]
   .sort()
 
 // 路由级补词（rewrite 路由的 page 不在扫描面内，按前缀补齐首屏命名空间）。
+// 首页页脚与营业证照页都会挂「增值电信许可证」公示弹层，壳件/动态弹层
+// 静态扫描抓不到这两个命名空间；显式补进首屏切片，避免弹层显示「文案暂不可用」。
 const ROUTE_NS_EXTRAS = {
+  '/': ['businessLicense', 'telecomLicense'],
+  '/business-license': ['businessLicense', 'telecomLicense'],
   '/news/*': ['aiAssist', 'aiNews', 'aiNewsFeed'],
 }
 for (const [route, extra] of Object.entries(ROUTE_NS_EXTRAS)) {
   map[route] = [...new Set([...(map[route] ?? []), ...extra])].sort()
+}
+// 同口径兜底：凡是挂了营业执照公示弹层的路由，都必须同时带上电信许可证弹层的词库。
+for (const [route, namespaces] of Object.entries(map)) {
+  if (namespaces.includes('businessLicense') && !namespaces.includes('telecomLicense')) {
+    map[route] = [...new Set([...namespaces, 'telecomLicense'])].sort()
+  }
 }
 
 // rewrite 子视图复用目标页词库切片（next.config afterFiles 重写，浏览器地址是独立路径）。
