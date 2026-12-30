@@ -3969,7 +3969,7 @@ export function XlsxEditPanel({
             ) : null}
             {sheetsSupported ? (
               <NativeSelect
-                title={t('tabColor')}
+                data-tooltip={t('tabColor')}
                 aria-label={t('tabColor')}
                 value={activeSheet?.tabColor ?? ''}
                 disabled={!activeSheet}
@@ -4111,7 +4111,7 @@ export function XlsxEditPanel({
               <Strikethrough className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title={t('fontLabel')}
+              data-tooltip={t('fontLabel')}
               aria-label={t('fontLabel')}
               value={fontFamilyValue}
               disabled={!stylesSupported || !activeSheet}
@@ -4131,7 +4131,7 @@ export function XlsxEditPanel({
               ) : null}
             </NativeSelect>
             <NativeSelect
-              title={t('fontSize')}
+              data-tooltip={t('fontSize')}
               aria-label={t('fontSize')}
               value={fontSizeValue}
               disabled={!stylesSupported || !activeSheet}
@@ -4195,7 +4195,7 @@ export function XlsxEditPanel({
               />
             </label>
             <NativeSelect
-              title={t('cellBorder')}
+              data-tooltip={t('cellBorder')}
               aria-label={t('cellBorder')}
               value=""
               disabled={!stylesSupported || !activeSheet}
@@ -4259,7 +4259,7 @@ export function XlsxEditPanel({
               <WrapText className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title={t('verticalAlign')}
+              data-tooltip={t('verticalAlign')}
               aria-label={t('verticalAlign')}
               value={currentStyle?.vertical ?? ''}
               disabled={!stylesSupported || !activeSheet}
@@ -4278,7 +4278,7 @@ export function XlsxEditPanel({
               <option value="bottom">{t('verticalBottom')}</option>
             </NativeSelect>
             <NativeSelect
-              title={t('indent')}
+              data-tooltip={t('indent')}
               aria-label={t('indent')}
               value={String(currentStyle?.indent ?? 0)}
               disabled={!stylesSupported || !activeSheet}
@@ -4297,7 +4297,7 @@ export function XlsxEditPanel({
               ))}
             </NativeSelect>
             <NativeSelect
-              title={t('rotation')}
+              data-tooltip={t('rotation')}
               aria-label={t('rotation')}
               value={String(currentStyle?.rotation ?? 0)}
               disabled={!stylesSupported || !activeSheet}
@@ -4315,7 +4315,7 @@ export function XlsxEditPanel({
               <option value="-90">{t('rotationCw90')}</option>
             </NativeSelect>
             <NativeSelect
-              title={t('numFormat')}
+              data-tooltip={t('numFormat')}
               aria-label={t('numFormat')}
               value={numFmtValue}
               disabled={!stylesSupported || !activeSheet}
@@ -4595,7 +4595,7 @@ export function XlsxEditPanel({
               {t('autoRow')}
             </ToolButton>
             <NativeSelect
-              title={t('freezeTitle')}
+              data-tooltip={t('freezeTitle')}
               aria-label={t('freezeTitle')}
               value={freezeSelectValue}
               disabled={!sizesSupported || !activeSheet}
