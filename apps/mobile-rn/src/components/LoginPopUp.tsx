@@ -42,6 +42,7 @@ import {
   LOGIN_POPUP_CARD_PADDING_X_PX,
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
   LOGIN_POPUP_CHECKBOX_SIZE_PX,
+  LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
@@ -679,6 +680,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: LOGIN_POPUP_CLOSE_INSET_PX,
     right: LOGIN_POPUP_CLOSE_INSET_PX,
+    width: LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
+    height: LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
     borderRadius: rnRadius['2xl'],
     alignItems: 'center',
     justifyContent: 'center',
@@ -710,7 +713,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   secondaryButton: {
     // 2026-12-14 收编:原写死 height 48(不在 rnControlHeight 五档里)+ 手写描边;
-    // 现在形状/底色/描边全取 buttonAppearance(四档按钮高度 28/32/36/40),这里只留布局。
+    // 现在形状/底色/描边全取 buttonAppearance(touch=44 是档位上限),这里只留布局。
     marginBottom: LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
   },
   secondaryButtonLabel: {
