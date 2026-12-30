@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.40.9",
+  "version": "1.45.5",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.40.9：macOS 端修复启动约 60 秒崩溃并支持自动更新；Windows 端同步版本并保持现有功能与热更新链路。",
+  "notes": "智汇AI 桌面端 1.45.5：预设提示词「去其他程序使用」支持从账号池选择账号并直接登录/切换本机客户端（Qoder、MiniMax、Codex、OpenCode、ZCode），同步内置浏览器与桌面端其他修复。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip",
-    "size": 84949798,
-    "sha256": "892a9f2c8a99999fb7f4f2532462fffdae8d75a3ee674b3fd5c1bb0770bdde89",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.45.5-windows-x86_64.zip",
+    "size": 87146031,
+    "sha256": "a8538678f3e496cd6041d5d09b83de38751b49ccf770af7e43e458d3ae5ed755",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcExiSXlOQzZEeHU0aTVFU3BnTTdsc24vNWFyNytMbU9uTzJGMGZmbnVrNDhEMVM3Vi8vWG9PQXhaNVh6UWJUWnkxUmRyanV1UC96WWwzT0QzY0tQbXc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjI1NjUzCWZpbGU6aWh1aS0xLjQ1LjUtd2luZG93cy14ODZfNjQuemlwClEwT1NCb1lBbDNQR1g0NCtEdk0rMUNpT0dya1RlSkJteEtwcThCc1J2aXZ3RUM0QWxxZFVVUGdram1OV2FWZVg5WUZoOUVSMmkvd2VCZldTd1VYT0JRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
