@@ -9,7 +9,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
-import { Button, Input, Loading } from '@ihui/ui-native'
+import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
@@ -686,6 +686,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxPivotRowField, setXlsxPivotRowField] = useState(0)
   const [xlsxPivotValueField, setXlsxPivotValueField] = useState(1)
   const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
+  const [xlsxPivotStyle, setXlsxPivotStyle] = useState<'compact' | 'medium' | 'bold'>('medium')
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -843,6 +844,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxPivotRowField(0)
     setXlsxPivotValueField(1)
     setXlsxPivotAggregate('sum')
+    setXlsxPivotStyle('medium')
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
@@ -2207,6 +2209,7 @@ export function OfficeFilePreviewScreen() {
         rowField: xlsxPivotRowField,
         valueField: xlsxPivotValueField,
         aggregate: xlsxPivotAggregate,
+        style: xlsxPivotStyle,
         targetSheet: '透视分析',
         name: `${sheet.name}透视表`,
       })
@@ -6773,6 +6776,19 @@ export function OfficeFilePreviewScreen() {
               variant="bare"
               size="auto"
               onPress={() =>
+                setXlsxPivotStyle((current) =>
+                  current === 'medium' ? 'compact' : current === 'compact' ? 'bold' : 'medium',
+                )
+              }
+            >
+              <Text className="text-xs text-primary">
+                {`样式：${xlsxPivotStyle === 'compact' ? '浅色' : xlsxPivotStyle === 'bold' ? '加粗' : '中等'}`}
+              </Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() =>
                 setXlsxPivotAggregate((current) =>
                   current === 'sum' ? 'average' : current === 'average' ? 'count' : 'sum',
                 )
@@ -7711,6 +7727,15 @@ export function OfficeFilePreviewScreen() {
                           {`图片待保存 ${slideImagePending} 项`}
                         </Text>
                       ) : null}
+                      {pptxImageLifecycleOps.map((op, opIndex) =>
+                        op.kind === 'add' && op.slideIndex === slide.slideIndex ? (
+                          <AppImage
+                            key={`pending-img-${slide.slideIndex}-${opIndex}`}
+                            source={{ uri: op.dataUrl }}
+                            style={{ width: 64, height: 48, borderRadius: 6 }}
+                          />
+                        ) : null,
+                      )}
                       <Button
                         variant="bare"
                         size="auto"
