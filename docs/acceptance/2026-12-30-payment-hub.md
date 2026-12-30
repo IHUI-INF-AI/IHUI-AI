@@ -73,6 +73,10 @@
 
 新增链上网络 `BASE_USDC`、`ARBITRUM_USDC`（均为 6 位小数原生 USDC）：Base chainId 8453，合约 `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`；Arbitrum One chainId 42161，合约 `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`。公共节点 `https://base-rpc.publicnode.com`、`https://arbitrum-one-rpc.publicnode.com` 实测返回区块高度、合约 decimals=6 且按收款地址过滤转账日志可用；配置读取 `USDC_BASE_ADDRESS` + `BASE_RPC_URL`、`USDC_ARBITRUM_ADDRESS` + `ARBITRUM_RPC_URL`，扫描按 2000 块/片、40 片。下单、自动扫描、哈希取证、渠道清单、监控打点、后台开关与环境变量提示、EIP-681 钱包直付链接（chainId 8453 / 42161）、Basescan / Arbiscan 浏览器链接、CSV 导出、公开收款地址与部署文档均已同步；后台线上启用列表已包含全部 10 条链。新增规格与公开可用性两臂测试锁定合约、精度与新渠道启用逻辑。
 
+### Optimism / Avalanche 原生 USDC
+
+新增链上网络 `OPTIMISM_USDC`、`AVALANCHE_USDC`（均为 6 位小数原生 USDC）：Optimism chainId 10，合约 `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`；Avalanche C-Chain chainId 43114，合约 `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`。公共节点 `https://optimism-rpc.publicnode.com`、`https://avalanche-c-chain-rpc.publicnode.com` 实测区块高度、合约 decimals=6 与按收款地址过滤日志均可用；配置读取 `USDC_OPTIMISM_ADDRESS` + `OPTIMISM_RPC_URL`、`USDC_AVALANCHE_ADDRESS` + `AVALANCHE_RPC_URL`。下单、扫描、取证、渠道清单、监控打点、后台开关与环境变量提示、EIP-681 钱包直付链接（chainId 10 / 43114）、Optimistic Etherscan / Snowtrace 浏览器链接、CSV 导出、公开收款地址、充值帮助页与文档全部同步，后台线上启用列表已包含全部 12 条链。
+
 ### 上下文是否贯通
 
 推荐响应携带渠道 code、名称、kind、可用性与原因文本；订单状态接口带订单号与状态，用户可在付款面板复制订单号交给客服，跨页与失败交接上下文完整。
@@ -82,7 +86,7 @@
 代码内可执行项已全部完成并收尾（0 项待开发）。剩余仅以下需要外部条件或验收环境的事项：
 
 1. **币安支付 / 欧易支付真实商户接入（外部阻塞）**：需要企业 KYB 商户号与官方 API 凭据（欧易商户协议文档未公开）；按零成本与合规要求不能代办海外企业或购买壳公司。当前适配层未配置时自动隐藏，币安支付协议签名（HMAC-SHA512 大写十六进制）、请求头、下单/查单请求体与响应解析已收口在 `payment-binance-pay-protocol.ts` 并通过 7 项单测，凭据到位后由适配层接入执行体即可启用。
-2. **各链生产环境配置（已在本机部署环境完成并实测生效）**：已把缺失的 EVM 收款地址（复用平台现有 `USDT_ERC20_ADDRESS`）与零成本公共 RPC 写入 `apps/api/.env`：`USDC_ERC20_ADDRESS`、`USDC_POLYGON_ADDRESS` + `POLYGON_RPC_URL=https://polygon-bor-rpc.publicnode.com`、`USDT_XLAYER_ADDRESS` / `USDC_XLAYER_ADDRESS` + `XLAYER_RPC_URL=https://xlayerrpc.okx.com,https://rpc.xlayer.tech`、`USDT_BSC_ADDRESS` / `USDC_BSC_ADDRESS` + `BSC_RPC_URL=https://bsc-rpc.publicnode.com`、`USDC_BASE_ADDRESS` + `BASE_RPC_URL=https://base-rpc.publicnode.com`、`USDC_ARBITRUM_ADDRESS` + `ARBITRUM_RPC_URL=https://arbitrum-one-rpc.publicnode.com`，线上后台启用列表已更新为全部 10 条链；部署机直连实测各公共节点均返回区块高度，切流后线上 `GET /api/payment/usdt/public-config` 返回 10 个链上渠道全部 `available=true`，`GET /api/payment/usdt/public-addresses` 的 10 个渠道收款地址与合约地址均已就绪。后续接入其他新链时按同口径配置即可（渠道保持 fail-closed，未配置自动隐藏、下单拒单），阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `USDC_ERC20_CONFIRM_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` / `BSC_CONFIRM_MIN` 调整，说明见 `docs/monetization/payment-setup-guide.md` 与 `apps/api/.env.example`。
+2. **各链生产环境配置（已在本机部署环境完成并实测生效）**：已把缺失的 EVM 收款地址（复用平台现有 `USDT_ERC20_ADDRESS`）与零成本公共 RPC 写入 `apps/api/.env`：`USDC_ERC20_ADDRESS`、`USDC_POLYGON_ADDRESS` + `POLYGON_RPC_URL=https://polygon-bor-rpc.publicnode.com`、`USDT_XLAYER_ADDRESS` / `USDC_XLAYER_ADDRESS` + `XLAYER_RPC_URL=https://xlayerrpc.okx.com,https://rpc.xlayer.tech`、`USDT_BSC_ADDRESS` / `USDC_BSC_ADDRESS` + `BSC_RPC_URL=https://bsc-rpc.publicnode.com`、`USDC_BASE_ADDRESS` + `BASE_RPC_URL=https://base-rpc.publicnode.com`、`USDC_ARBITRUM_ADDRESS` + `ARBITRUM_RPC_URL=https://arbitrum-one-rpc.publicnode.com`、`USDC_OPTIMISM_ADDRESS` + `OPTIMISM_RPC_URL=https://optimism-rpc.publicnode.com`、`USDC_AVALANCHE_ADDRESS` + `AVALANCHE_RPC_URL=https://avalanche-c-chain-rpc.publicnode.com`，线上后台启用列表已更新为全部 12 条链；部署机直连实测各公共节点均返回区块高度，切流后线上 `GET /api/payment/usdt/public-config` 返回 12 个链上渠道全部 `available=true`，`GET /api/payment/usdt/public-addresses` 的 12 个渠道收款地址与合约地址均已就绪。后续接入其他新链时按同口径配置即可（渠道保持 fail-closed，未配置自动隐藏、下单拒单），阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `USDC_ERC20_CONFIRM_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` / `BSC_CONFIRM_MIN` 调整，说明见 `docs/monetization/payment-setup-guide.md` 与 `apps/api/.env.example`。
 3. **真实浏览器截图验收（验收环境）**：本轮共享工作区未启动登录态服务，未补真实页面截图；已用定向单测、接口集成测试与源码锁覆盖（真实页面视觉确认需在登录环境补充）。
 4. **非 EVM 链（如 Solana）**：不在本轮支付中枢范围；如后续新增，需要单独评估 RPC/SPL 代币解析适配，按同一支付渠道/网关框架扩展。
 
