@@ -238,7 +238,7 @@ export function ReplyAnnotationLayer({
               type="button"
               onClick={submitAnnotation}
               disabled={draft.trim().length === 0}
-              className="rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="annotation-save"
             >
               {t('save')}
@@ -310,7 +310,7 @@ export function ReplyAnnotationLayer({
                         setEditDraft(ann.comment)
                       }}
                       aria-label={t('edit')}
-                      className="shrink-0 text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary"
+                      className="shrink-0 text-muted-foreground/50 hover:bg-primary/10 hover:text-primary"
                       data-testid={`annotation-edit-${ann.id}`}
                     >
                       <Pencil className="h-2.5 w-2.5" />
@@ -349,7 +349,7 @@ export function ReplyAnnotationLayer({
                           type="button"
                           onClick={() => handleEditSave(ann.id)}
                           disabled={editDraft.trim().length === 0}
-                          className="rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded-md bg-cta text-size-badge text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
                           data-testid={`annotation-edit-save-${ann.id}`}
                         >
                           {t('save')}

@@ -60,7 +60,9 @@ export async function submitLocalPrintJob(
   return apiOrThrow<LocalPrintResult>('/api/office/print', {
     method: 'POST',
     body: JSON.stringify(payload),
-    timeoutMs: 120_000,
+    // 上限 200 页的本机打印：页图上传 + 服务端 PowerShell 编译/写临时图/提交打印队列，
+    // 120s 在黑图较多的大文档上会误超时；留足 5 分钟。
+    timeoutMs: 300_000,
   })
 }
 

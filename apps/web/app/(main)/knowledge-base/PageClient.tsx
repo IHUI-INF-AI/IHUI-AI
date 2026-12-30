@@ -110,7 +110,7 @@ export default function KnowledgeBasePageClient() {
                 setPage(1)
               }}
               className={cn(
-                'flex w-full justify-between rounded-md px-3 text-body transition-colors',
+                'flex w-full justify-between rounded-md px-3 text-body',
                 categoryId === 'all'
                   ? 'bg-primary/10 font-medium text-primary'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -129,7 +129,7 @@ export default function KnowledgeBasePageClient() {
                   setPage(1)
                 }}
                 className={cn(
-                  'flex w-full justify-between rounded-md px-3 text-body transition-colors',
+                  'flex w-full justify-between rounded-md px-3 text-body',
                   categoryId === c.id
                     ? 'bg-primary/10 font-medium text-primary'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',

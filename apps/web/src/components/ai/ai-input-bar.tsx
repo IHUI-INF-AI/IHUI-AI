@@ -211,7 +211,7 @@ export function AiInputBar({
               className={cn(
                 '',
                 'ml-auto max-w-[180px] gap-1 rounded-md px-2 text-label',
-                'text-foreground transition-colors hover:bg-muted',
+                'text-foreground hover:bg-muted',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}
               aria-label={modelLabel}

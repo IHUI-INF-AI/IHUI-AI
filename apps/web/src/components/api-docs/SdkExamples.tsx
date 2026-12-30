@@ -312,7 +312,7 @@ export function SdkExamples(): React.JSX.Element {
           <Button size="auto"
             variant="bare"
             onClick={() => setReveal((v) => !v)}
-            className="flex gap-1 rounded-md px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             {reveal ? t('hideKey') : t('showKey')}

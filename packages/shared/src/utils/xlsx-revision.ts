@@ -2093,6 +2093,8 @@ export interface XlsxEditorSeedSheet {
   readonly frozenRows?: number
   /** 冻结列数；未冻结时不返回该字段。 */
   readonly frozenCols?: number
+  /** 自动筛选区域（A1 引用，如 "A1:C3"）；未开启筛选时不返回该字段。 */
+  readonly autoFilter?: string
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2188,6 +2190,7 @@ interface XlsxSeedSheetSizes {
   readonly rowHeights?: Record<number, number>
   readonly frozenRows?: number
   readonly frozenCols?: number
+  readonly autoFilter?: string
 }
 
 /** 读取工作表自定义列宽/行高（换算为与 patchXlsxSheetSizes 同口径的像素）与冻结窗格。 */
@@ -2229,11 +2232,14 @@ function readSeedSheetSizes(xml: string): XlsxSeedSheetSizes {
     frozenRows = Number.isFinite(ySplit) ? Math.max(0, Math.trunc(ySplit)) : 0
     frozenCols = Number.isFinite(xSplit) ? Math.max(0, Math.trunc(xSplit)) : 0
   }
+  const autoFilterMatch = /<autoFilter\b[^>]*\bref="([^"]+)"/.exec(xml)
+  const autoFilter = autoFilterMatch?.[1]
   return {
     ...(hasColWidths ? { colWidths } : {}),
     ...(hasRowHeights ? { rowHeights } : {}),
     ...(frozenRows > 0 ? { frozenRows } : {}),
     ...(frozenCols > 0 ? { frozenCols } : {}),
+    ...(autoFilter ? { autoFilter } : {}),
   }
 }
 

@@ -777,7 +777,7 @@ export function ThreeWayMergeView({
               variant="bare"
               type="button"
               onClick={handleCopyMerged}
-              className="gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
               data-testid="diff-3way-copy"
             >
               <Copy className="h-3 w-3" aria-hidden />

@@ -85,7 +85,7 @@ export function TerminalHistorySearch({
             variant="bare"
             size="icon-xs"
             type="button"
-            className="flex shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             onClick={onClose}
             aria-label={t('terminalPanel.close')}
           >

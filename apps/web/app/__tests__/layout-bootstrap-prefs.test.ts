@@ -10,7 +10,7 @@
  * 使后续主题初始化被跳过;存过合法面板宽度的 Tauri 用户首屏主题失效(闪白)。
  * 本测试直接抽取 layout.tsx 的真实 inline script 在 jsdom 执行,不对实现做替身。
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { rnGeometry } from '@ihui/design-tokens'
@@ -36,24 +36,9 @@ function runBoot(
     sidebarWidth?: number | string
     /** 2026-12-27:模拟服务端可见的折叠 cookie(与 localStorage 同键同名)。 */
     cookieCollapsed?: boolean
-    /** 2026-12-30:模拟窄视口(<1024)的 matchMedia 结果。 */
-    narrow?: boolean
   } = {},
 ): void {
   window.localStorage.clear()
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value:
-      opts.narrow === undefined
-        ? undefined
-        : vi.fn((query: string) => ({
-            matches: opts.narrow,
-            media: query,
-            addEventListener() {},
-            removeEventListener() {},
-          })),
-  })
   document.cookie = 'sidebar-collapsed=; path=/; max-age=0'
   delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
   delete (window as unknown as Record<string, unknown>).__TAURI__
@@ -153,17 +138,6 @@ describe('首屏 boot 偏好快照完整性', () => {
     runBoot()
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
     expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
-  })
-
-  it('窄视口(<1024)即使未折叠：内联脚本也把 --sidebar-width 压成折叠宽，AI 面板/浮层与 60px 侧栏同源', () => {
-    runBoot({ sidebarCollapsed: false, sidebarWidth: 175, narrow: true })
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
-    expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
-  })
-
-  it('宽视口下未折叠仍保留存储宽度，不会被窄视口分支误压窄', () => {
-    runBoot({ sidebarCollapsed: false, sidebarWidth: 175, narrow: false })
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('175px')
   })
 
   it('首屏宽度解析与 parseSidebarWidth 同口径:小数四舍五入,带单位等非法值回落默认', () => {

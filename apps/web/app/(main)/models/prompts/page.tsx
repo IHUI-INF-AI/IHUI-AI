@@ -393,7 +393,7 @@ export default function PromptsPage() {
                                   variant="bare"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openView(p.name)}
                                 >
                                   <Eye className="h-4 w-4" />
@@ -407,7 +407,7 @@ export default function PromptsPage() {
                                   variant="bare"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openEdit(p)}
                                 >
                                   <Edit3 className="h-4 w-4" />
@@ -421,7 +421,7 @@ export default function PromptsPage() {
                                   variant="bare"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground transition-colors hover:text-foreground"
+                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openHistory(p.name)}
                                 >
                                   <History className="h-4 w-4" />

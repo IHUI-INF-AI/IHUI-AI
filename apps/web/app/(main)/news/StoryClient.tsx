@@ -294,7 +294,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                       aria-pressed={active}
                       onClick={() => setChronology(option.value)}
                       className={cn(
-                        'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
+                        'rounded-md px-3 py-1.5 text-caption font-medium',
                         active
                           ? 'bg-card text-foreground shadow-elevation-sm'
                           : 'text-muted-foreground hover:text-foreground',

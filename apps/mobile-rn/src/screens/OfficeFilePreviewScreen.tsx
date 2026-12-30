@@ -125,6 +125,9 @@ function formatBitableCell(value: unknown): string {
   return ''
 }
 
+const DEFAULT_XLSX_COL_WIDTH = 64
+const DEFAULT_XLSX_ROW_HEIGHT = 20
+
 function parseXlsxMergeRange(
   ref: string,
 ): { top: number; bottom: number; left: number; right: number } | null {
@@ -966,36 +969,112 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
-  const toggleXlsxFrozen = (axis: 'row' | 'col'): void => {
+  const applyXlsxSheetSize = (next: {
+    colWidths: Record<number, number>
+    rowHeights: Record<number, number>
+    frozenRows: number
+    frozenCols: number
+    autoFilter: string | null
+  }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
-    const nextFrozenRows =
-      axis === 'row' ? ((sheet.frozenRows ?? 0) > 0 ? 0 : 1) : (sheet.frozenRows ?? 0)
-    const nextFrozenCols =
-      axis === 'col' ? ((sheet.frozenCols ?? 0) > 0 ? 0 : 1) : (sheet.frozenCols ?? 0)
     const edit: XlsxSheetSizeEdit = {
       sheet: sheet.name,
-      colWidths: { ...(sheet.colWidths ?? {}) },
-      rowHeights: { ...(sheet.rowHeights ?? {}) },
-      frozenRows: nextFrozenRows,
-      frozenCols: nextFrozenCols,
+      colWidths: { ...next.colWidths },
+      rowHeights: { ...next.rowHeights },
+      frozenRows: next.frozenRows,
+      frozenCols: next.frozenCols,
+      autoFilter: next.autoFilter,
     }
     setXlsxSeed({
       ...xlsxSeed,
       sheets: xlsxSeed.sheets.map((item, i) =>
         i === xlsxSheetIndex
-          ? { ...item, frozenRows: nextFrozenRows, frozenCols: nextFrozenCols }
+          ? {
+              ...item,
+              colWidths: next.colWidths,
+              rowHeights: next.rowHeights,
+              frozenRows: next.frozenRows,
+              frozenCols: next.frozenCols,
+              autoFilter: next.autoFilter ?? undefined,
+            }
           : item,
       ),
     })
     setXlsxSizeEdits((current) => {
-      const next = new Map(current)
-      next.set(sheet.name, edit)
-      return next
+      const nextEdits = new Map(current)
+      nextEdits.set(sheet.name, edit)
+      return nextEdits
     })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
+  }
+
+  const toggleXlsxFrozen = (axis: 'row' | 'col'): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetSize({
+      colWidths: { ...(sheet.colWidths ?? {}) },
+      rowHeights: { ...(sheet.rowHeights ?? {}) },
+      frozenRows:
+        axis === 'row' ? ((sheet.frozenRows ?? 0) > 0 ? 0 : 1) : (sheet.frozenRows ?? 0),
+      frozenCols:
+        axis === 'col' ? ((sheet.frozenCols ?? 0) > 0 ? 0 : 1) : (sheet.frozenCols ?? 0),
+      autoFilter: sheet.autoFilter ?? null,
+    })
+  }
+
+  const toggleXlsxAutoFilter = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    let nextAutoFilter: string | null = null
+    if (!sheet.autoFilter) {
+      const width = sheet.rows[0]?.length ?? 0
+      if (sheet.rows.length === 0 || width === 0) {
+        setSaveError('当前工作表没有数据，无法开启筛选')
+        return
+      }
+      nextAutoFilter = `A1:${xlsxCellRef(sheet.rows.length - 1, width - 1)}`
+    }
+    applyXlsxSheetSize({
+      colWidths: { ...(sheet.colWidths ?? {}) },
+      rowHeights: { ...(sheet.rowHeights ?? {}) },
+      frozenRows: sheet.frozenRows ?? 0,
+      frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: nextAutoFilter,
+    })
+  }
+
+  const adjustXlsxColumnWidth = (col: number, delta: number): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const colWidths = { ...(sheet.colWidths ?? {}) }
+    const current = colWidths[col] ?? DEFAULT_XLSX_COL_WIDTH
+    colWidths[col] = Math.max(24, Math.min(600, current + delta))
+    applyXlsxSheetSize({
+      colWidths,
+      rowHeights: { ...(sheet.rowHeights ?? {}) },
+      frozenRows: sheet.frozenRows ?? 0,
+      frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: sheet.autoFilter ?? null,
+    })
+  }
+
+  const adjustXlsxRowHeight = (row: number, delta: number): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const rowNumber = row + 1
+    const rowHeights = { ...(sheet.rowHeights ?? {}) }
+    const current = rowHeights[rowNumber] ?? DEFAULT_XLSX_ROW_HEIGHT
+    rowHeights[rowNumber] = Math.max(12, Math.min(400, current + delta))
+    applyXlsxSheetSize({
+      colWidths: { ...(sheet.colWidths ?? {}) },
+      rowHeights,
+      frozenRows: sheet.frozenRows ?? 0,
+      frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: sheet.autoFilter ?? null,
+    })
   }
 
   const patchXlsxActiveCellStyle = (patch: XlsxStylePatch): void => {
@@ -2276,6 +2355,13 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
             ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={toggleXlsxAutoFilter}>
+                <Text className="text-sm text-primary">
+                  {xlsxSeed.sheets[xlsxSheetIndex]!.autoFilter ? '关闭筛选' : '开启筛选'}
+                </Text>
+              </Button>
+            ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSeed.sheets[xlsxSheetIndex] ? (
               <Button
                 variant="bare"
@@ -2460,6 +2546,47 @@ export function OfficeFilePreviewScreen() {
                 }}
               >
                 <Text className="text-sm text-primary">选择合并区域</Text>
+              </Button>
+            </View>
+          ) : null}
+          {xlsxActiveCell && xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Text className="text-xs text-muted-foreground">
+                {`列宽 ${
+                  xlsxSeed.sheets[xlsxSheetIndex]!.colWidths?.[xlsxActiveCell.col] ??
+                  DEFAULT_XLSX_COL_WIDTH
+                } · 行高 ${
+                  xlsxSeed.sheets[xlsxSheetIndex]!.rowHeights?.[xlsxActiveCell.row + 1] ??
+                  DEFAULT_XLSX_ROW_HEIGHT
+                }`}
+              </Text>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => adjustXlsxColumnWidth(xlsxActiveCell.col, -12)}
+              >
+                <Text className="text-sm text-primary">列宽-</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => adjustXlsxColumnWidth(xlsxActiveCell.col, 12)}
+              >
+                <Text className="text-sm text-primary">列宽+</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => adjustXlsxRowHeight(xlsxActiveCell.row, -6)}
+              >
+                <Text className="text-sm text-primary">行高-</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => adjustXlsxRowHeight(xlsxActiveCell.row, 6)}
+              >
+                <Text className="text-sm text-primary">行高+</Text>
               </Button>
             </View>
           ) : null}

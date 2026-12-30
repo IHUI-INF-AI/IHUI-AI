@@ -73,7 +73,7 @@ export function EngineModeToggle({
             disabled={disabled}
             onClick={() => onChange(m)}
             className={cn(
-              'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+              'rounded-md px-2.5 py-1 text-xs font-medium',
               ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               'disabled:pointer-events-none disabled:opacity-50',
               active

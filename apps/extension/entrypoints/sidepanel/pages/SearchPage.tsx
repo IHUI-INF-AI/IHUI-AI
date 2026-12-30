@@ -87,7 +87,7 @@ export default function SearchPage() {
         <Button size="auto" variant="bare"
           type="submit"
           disabled={loading || !query.trim()}
-          className="gap-0 px-3 py-2 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="gap-0 px-3 py-2 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('common.search')}
         </Button>
@@ -105,7 +105,7 @@ export default function SearchPage() {
           <Button size="auto" variant="bare"
             type="button"
             onClick={() => void doSearch(submitted)}
-            className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
           >
             {t('common.retry')}
           </Button>

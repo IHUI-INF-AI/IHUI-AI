@@ -88,7 +88,7 @@ export function CustomSkillItem({
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
-          className="flex rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {skill.enabled ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
         </Button>
@@ -98,7 +98,7 @@ export function CustomSkillItem({
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
-          className="flex rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <Pencil className="h-3 w-3" />
         </Button>
@@ -222,7 +222,7 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
           onClick={handleSave}
           disabled={saving || !name.trim() || !prompt.trim()}
           className={cn(
-            'rounded-md px-2 py-1 text-size-caption transition-colors',
+            'rounded-md px-2 py-1 text-size-caption',
             saving || !name.trim() || !prompt.trim()
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -510,7 +510,7 @@ export function AiSkillInvokeDialog({
           onClick={handleSubmit}
           disabled={running}
           className={cn(
-            'rounded-md px-2 py-1 text-size-caption transition-colors',
+            'rounded-md px-2 py-1 text-size-caption',
             running
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -593,7 +593,7 @@ export function AiSkillResultDialog({
               onSendToChat(result.content)
               onClose()
             }}
-            className="rounded-md bg-cta text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+            className="rounded-md bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
           >
             {t('invokeSendToChat')}
           </Button>
@@ -601,7 +601,7 @@ export function AiSkillResultDialog({
         <Button
           type="button"
           onClick={() => onFillInput(result.content)}
-          className="rounded-md bg-cta text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+          className="rounded-md bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
         >
           {t('invokeFillInput')}
         </Button>

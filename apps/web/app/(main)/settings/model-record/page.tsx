@@ -358,7 +358,7 @@ export default function ModelRecordPage() {
                                 variant="bare"
                                 size="icon-xs"
                                 aria-label={t('modelRecordSource')}
-                                className="text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                                className="text-muted-foreground hover:bg-accent hover:text-primary"
                               >
                                 <a
                                   href={item.sourceUrl}

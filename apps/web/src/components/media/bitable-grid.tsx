@@ -1392,7 +1392,7 @@ export function BitableGrid({
                     )
                   }
                   className={cn(
-                    'rounded-md border px-2 py-0.5 text-label transition-colors',
+                    'rounded-md border px-2 py-0.5 text-label',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
@@ -1492,7 +1492,7 @@ export function BitableGrid({
                       setValue(active ? ids.filter((id) => id !== item.id) : [...ids, item.id])
                     }
                     className={cn(
-                      'rounded-md border px-2 py-0.5 text-label transition-colors',
+                      'rounded-md border px-2 py-0.5 text-label',
                       active
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted',

@@ -3810,7 +3810,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      'gap-1 rounded-md px-2 py-0.5 text-size-badge',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
@@ -5808,7 +5808,7 @@ function ToolButton({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
           className={cn(
-            'min-w-7 shrink-0 gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge transition-colors',
+            'min-w-7 shrink-0 gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge',
             active
               ? 'border-line-selected bg-primary/10 text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',

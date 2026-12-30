@@ -355,7 +355,7 @@ export function PDFViewer({
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
                 aria-label={t('previous')}
-                className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
+                className="text-muted-foreground hover:bg-accent disabled:opacity-30"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -372,7 +372,7 @@ export function PDFViewer({
                 onClick={() => setPage((p) => Math.min(numPages, p + 1))}
                 disabled={page >= numPages}
                 aria-label={t('next')}
-                className="text-muted-foreground transition-colors hover:bg-accent disabled:opacity-30"
+                className="text-muted-foreground hover:bg-accent disabled:opacity-30"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -386,7 +386,7 @@ export function PDFViewer({
               size="icon-xs"
               onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
               aria-label={t('zoomOut')}
-              className="text-muted-foreground transition-colors hover:bg-accent"
+              className="text-muted-foreground hover:bg-accent"
             >
               <ZoomOut className="h-4 w-4" />
             </Button>
@@ -398,7 +398,7 @@ export function PDFViewer({
               size="icon-xs"
               onClick={() => setScale((s) => Math.min(3, s + 0.2))}
               aria-label={t('zoomIn')}
-              className="text-muted-foreground transition-colors hover:bg-accent"
+              className="text-muted-foreground hover:bg-accent"
             >
               <ZoomIn className="h-4 w-4" />
             </Button>
@@ -412,7 +412,7 @@ export function PDFViewer({
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
                   aria-label={tv('aiReviewPageTooltip')}
-                  className="flex rounded-md text-size-caption transition-colors disabled:opacity-60"
+                  className="flex rounded-md text-size-caption disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -433,7 +433,7 @@ export function PDFViewer({
                   onClick={() => void runFullAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiFullReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -451,7 +451,7 @@ export function PDFViewer({
               size="icon-xs"
               onClick={() => setTextSelectable((v) => !v)}
               className={cn(
-                'transition-colors hover:bg-accent',
+                'hover:bg-accent',
                 textSelectable ? 'bg-primary/10 text-primary' : 'text-muted-foreground',
               )}
             >

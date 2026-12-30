@@ -44,7 +44,7 @@ export function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
                   variant="bare"
                   size="auto"
                   onClick={item.onClick}
-                  className="whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+                  className="whitespace-nowrap text-muted-foreground hover:text-foreground"
                 >
                   {item.label}
                 </Button>

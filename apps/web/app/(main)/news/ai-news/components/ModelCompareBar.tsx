@@ -40,7 +40,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
               type="button"
               aria-label={`移除对比 ${e.modelName}`}
               onClick={() => onRemove(e.id)}
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="h-3 w-3" />
             </Button>
@@ -61,7 +61,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
         type="button"
         onClick={onCompare}
         disabled={entries.length < 2}
-        className="shrink-0 rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="shrink-0 rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <GitCompare className="h-3 w-3" />
         {t('compare.startCompare')}

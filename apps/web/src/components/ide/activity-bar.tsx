@@ -68,7 +68,7 @@ export function ActivityBar() {
                   aria-label={t(item.labelKey)}
                   aria-pressed={isActive}
                   className={cn(
-                    'relative transition-colors',
+                    'relative',
                     isActive
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -99,7 +99,7 @@ export function ActivityBar() {
             size="icon-lg"
             onClick={() => setActiveTopTab('settings')}
             aria-label={t('activityBar.settings')}
-            className="text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           >
             <Settings />
           </Button>

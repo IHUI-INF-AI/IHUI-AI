@@ -114,7 +114,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
               type="button"
               onClick={() => setExpandAll(expandAll === true ? false : true)}
               aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
-              className="text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               data-testid="pane-expand-all"
             >
               {expandAll === true ? (
@@ -135,7 +135,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
               aria-expanded={showHelp}
               aria-controls="pane-help-panel"
               className={cn(
-                'transition-colors',
+                '',
                 showHelp
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -159,7 +159,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
               onClick={togglePin}
               aria-label={pinned ? t('unpin') : t('pin')}
               className={cn(
-                'transition-colors',
+                '',
                 pinned
                   ? 'bg-primary/10 text-primary hover:bg-primary/20'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',

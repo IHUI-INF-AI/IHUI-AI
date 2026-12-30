@@ -443,7 +443,7 @@ export function SiteFooter({ className }: { className?: string }) {
                       size="icon-xs"
                       type="button"
                       onClick={() => handleCopyUrl(repo.url)}
-                      className="flex-shrink-0 transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                      className="flex-shrink-0 hover:bg-muted hover:text-foreground [&_svg]:size-3"
                       aria-label={t('copyRepoUrl')}
                     >
                       <Copy className="h-2.5 w-2.5" />
@@ -455,7 +455,7 @@ export function SiteFooter({ className }: { className?: string }) {
                       variant="bare"
                       size="icon-xs"
                       aria-label={t(repo.openKey)}
-                      className="flex-shrink-0 transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                      className="flex-shrink-0 hover:bg-muted hover:text-foreground [&_svg]:size-3"
                     >
                       <a href={repo.url} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="h-2.5 w-2.5" />
@@ -485,7 +485,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
                 onClick={() => setShowIcons((v) => !v)}
-                className="gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                className="gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground"
               >
                 {showIcons
                   ? t('collapseIcons')

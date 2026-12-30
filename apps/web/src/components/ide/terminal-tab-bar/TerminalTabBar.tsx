@@ -159,7 +159,7 @@ export function TerminalTabBar({
             size="icon-xs"
             type="button"
             className={cn(
-              'flex rounded-md transition-colors',
+              'flex rounded-md',
               isCurrentRecording
                 ? 'bg-red-500/15 text-red-600 dark:text-red-400'
                 : 'text-muted-foreground hover:bg-background hover:text-foreground',

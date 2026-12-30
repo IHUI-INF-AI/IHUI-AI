@@ -39,7 +39,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         <Button size="auto"
           variant="bare"
           onClick={() => setDiffViewMode('split')}
-          className={cn('flex gap-1 rounded-md px-1.5 py-0.5 transition-colors',
+          className={cn('flex gap-1 rounded-md px-1.5 py-0.5',
             diffViewMode === 'split'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -51,7 +51,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         <Button size="auto"
           variant="bare"
           onClick={() => setDiffViewMode('unified')}
-          className={cn('flex gap-1 rounded-md px-1.5 py-0.5 transition-colors',
+          className={cn('flex gap-1 rounded-md px-1.5 py-0.5',
             diffViewMode === 'unified'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -100,7 +100,7 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         <Button size="auto"
           variant="bare"
           onClick={onCommit}
-          className="ml-auto flex gap-1 rounded-md bg-foreground px-2 py-0.5 text-background transition-colors hover:bg-foreground/90"
+          className="ml-auto flex gap-1 rounded-md bg-foreground px-2 py-0.5 text-background hover:bg-foreground/90"
         >
           <GitCommit className="h-3 w-3" />
           <span>{t('diffStats.commit')}</span>

@@ -44,7 +44,7 @@ export function AiSuggestOverlay({
                 variant="bare"
                 size="icon-xs"
                 type="button"
-                className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+                className="flex text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
                 onClick={onRefresh}
                 disabled={loading}
                 aria-label={t('terminalPanel.refreshSuggest')}
@@ -58,7 +58,7 @@ export function AiSuggestOverlay({
               variant="bare"
               size="icon-xs"
               type="button"
-              className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
               onClick={onClose}
               aria-label={t('terminalPanel.close')}
             >

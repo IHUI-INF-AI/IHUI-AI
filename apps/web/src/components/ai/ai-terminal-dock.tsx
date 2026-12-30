@@ -101,7 +101,7 @@ export function AiTerminalDock() {
                 showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
               }
               className={cn(
-                'rounded-md transition-colors',
+                'rounded-md',
                 showAgentFace
                   ? 'bg-card text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -117,7 +117,7 @@ export function AiTerminalDock() {
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
-              className="rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
             </Button>
@@ -129,7 +129,7 @@ export function AiTerminalDock() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}
-              className="rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>

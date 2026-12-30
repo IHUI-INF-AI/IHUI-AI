@@ -783,24 +783,6 @@ def test_append_original_upcoming_total_helper(monkeypatch) -> None:
     assert ns["_append_original_upcoming_total"](
         M(messages=[other_ask]), message
     ) is message
-    false_trigger_state = M(
-        messages=[
-            M(
-                role="user",
-                content=(
-                    "I want to modify my upcoming reservation and later ask "
-                    "about the total cost."
-                ),
-            ),
-            M(
-                role="user",
-                content="Please upgrade that reservation to business class.",
-            ),
-        ]
-    )
-    assert ns["_append_original_upcoming_total"](
-        false_trigger_state, message
-    ) is message
 
 
 def test_retail_confirmation_waits_for_explicit_yes(monkeypatch) -> None:

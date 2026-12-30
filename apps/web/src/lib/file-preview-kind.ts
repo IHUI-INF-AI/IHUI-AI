@@ -209,11 +209,18 @@ export const BITABLE_EXTS: ReadonlySet<string> = new Set(['ibase'])
 export const MINDNOTE_EXTS: ReadonlySet<string> = new Set(['imind'])
 /** 画板档：统一办公链自有的自由画板文件（JSON 结构，扩展名 .iboard）。 */
 export const BOARD_EXTS: ReadonlySet<string> = new Set(['iboard'])
-/** 统一办公打印支持的格式：PDF + 浏览器真渲染 Office + 服务端转 PDF 的旧格式 Office。 */
+/**
+ * 统一办公打印支持的格式：PDF + 浏览器真渲染 Office + 服务端转 PDF 的旧格式 Office
+ * + 分隔文本表格(csv/tsv,与 xlsx/xls/ods 共用表格打印稿)。
+ * 注意 xlsb 虽同样是二进制工作簿（走 SheetJS 表格打印），但不在在线编辑面里，
+ * 打印入口由 openPrint 的表格分支单独接住。
+ */
 export const PRINTABLE_EXTS: ReadonlySet<string> = new Set([
   'pdf',
   ...OFFICE_RENDER_EXTS,
   ...OFFICE_CONVERT_EXTS,
+  'csv',
+  'tsv',
 ])
 export function isPrintableExt(ext: string): boolean {
   return PRINTABLE_EXTS.has(ext.replace(/^\./, '').toLowerCase())

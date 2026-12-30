@@ -282,7 +282,7 @@ export function SubAgentActivityFeed({
         data-testid="subagent-view-canvas"
         onClick={() => setView('canvas')}
         className={cn(
-          'transition-colors',
+          '',
           view === 'canvas'
             ? 'bg-accent text-accent-foreground'
             : 'text-muted-foreground/60 hover:text-foreground',
@@ -300,7 +300,7 @@ export function SubAgentActivityFeed({
         data-testid="subagent-view-feed"
         onClick={() => setView('feed')}
         className={cn(
-          'transition-colors',
+          '',
           view === 'feed'
             ? 'bg-accent text-accent-foreground'
             : 'text-muted-foreground/60 hover:text-foreground',

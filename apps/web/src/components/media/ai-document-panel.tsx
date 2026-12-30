@@ -370,7 +370,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             variant="bare"
             size="icon-xs"
             type="button"
-            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
             onClick={onClose}
           >
@@ -390,7 +390,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               setMode(tab.id)
               if (tab.id !== 'qa') void run(tab.id)
             }}
-            className={cn('rounded-md border border-line-container px-2.5 py-1 text-size-caption font-medium transition-colors',
+            className={cn('rounded-md border border-line-container px-2.5 py-1 text-size-caption font-medium',
               mode === tab.id
                 ? 'bg-violet-600 text-white'
                 : 'border-line-container bg-background text-muted-foreground hover:text-foreground',

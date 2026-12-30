@@ -6,7 +6,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  // 打印弹窗的表格分支会调 t.raw（next-intl 的真实 API），mock 也要带 raw 才能渲染表格打印设置。
+  useTranslations: () => {
+    const t = (key: string) => key
+    Object.assign(t, { raw: (key: string) => key })
+    return t
+  },
 }))
 
 vi.mock('@/lib/api', () => ({
@@ -42,6 +47,29 @@ vi.mock('./doc-edit-panel', () => ({
     </button>
   ),
 }))
+
+// xlsb 打印分支走 readSpreadsheetModel：测试只钉「点了打印会进表格打印弹窗」，不真解析二进制。
+vi.mock('@/lib/spreadsheet-workbook', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/spreadsheet-workbook')>()
+  return {
+    ...actual,
+    readSpreadsheetModel: vi.fn(async () => ({
+      book: {},
+      sheets: [
+        {
+          name: 'Sheet1',
+          rows: [['A', 'B']],
+          startRow: 0,
+          startCol: 0,
+          merges: [],
+          styles: {},
+          colWidths: {},
+          truncated: false,
+        },
+      ],
+    })),
+  }
+})
 
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { toast } from '@/components/common'
@@ -297,6 +325,25 @@ describe('FileViewerDialog', () => {
     fireEvent.click(screen.getByTestId('file-viewer-print'))
     expect(await screen.findByTestId('office-print-dialog')).toBeTruthy()
     await waitFor(() => expect(onClose).not.toHaveBeenCalled())
+  })
+
+  it('xlsb 工作簿点「打印」也会打开表格打印弹窗（此前落空毫无反应）', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(new Blob(['xlsb'], { type: 'application/octet-stream' }))
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+
+    render(
+      <FileViewerDialog
+        target={{ name: '财务报表.xlsb', src: '/api/files/xlsb-1' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    expect(await screen.findByTestId('spreadsheet-print-dialog')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

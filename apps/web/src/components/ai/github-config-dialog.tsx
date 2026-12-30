@@ -246,7 +246,7 @@ export function GithubConfigDialog() {
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="rounded-md border border-line-container text-muted-foreground hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -288,7 +288,7 @@ export function GithubConfigDialog() {
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="shrink-0 rounded-md border border-line-container text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="shrink-0 rounded-md border border-line-container text-foreground hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loading iconOnly size="md" className="h-3 w-3" />}
@@ -367,7 +367,7 @@ export function GithubConfigDialog() {
                   variant="tertiary"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="rounded-md border border-line-container text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />

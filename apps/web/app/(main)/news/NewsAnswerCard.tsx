@@ -71,7 +71,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
             variant="bare"
             type="button"
             onClick={retry}
-            className="gap-1 rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors hover:bg-muted/80"
+            className="gap-1 rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground hover:bg-muted/80"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             重试
@@ -172,7 +172,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
                   type="button"
                   disabled={!onAsk}
                   onClick={() => onAsk?.(followUp.query)}
-                  className="rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground transition-colors enabled:hover:bg-muted/80 disabled:cursor-default"
+                  className="rounded-md bg-muted px-2.5 py-1 text-caption font-medium text-foreground enabled:hover:bg-muted/80 disabled:cursor-default"
                 >
                   {followUp.label}
                 </Button>
@@ -186,7 +186,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
               variant="bare"
               type="button"
               onClick={retry}
-              className="gap-1 rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted"
+              className="gap-1 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
               刷新直答

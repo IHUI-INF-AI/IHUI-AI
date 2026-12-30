@@ -25,7 +25,6 @@ import base64
 from collections import deque
 import ctypes
 import faulthandler
-import gc
 import hashlib
 import io
 import ipaddress
@@ -863,30 +862,22 @@ def start_loop_watchdog() -> None:
 
 
 def split_annexb(data: bytes):
-    """把 Annex-B 字节流拆成 NALU 列表。
-
-    2026-12-30 高负载实修：旧实现逐字节 Python 循环扫描 1080p 帧（每帧 10–20KB），
-    高负载下占用编码线程约 2–3ms 抢 GIL；改用 bytes.find 在 C 层定位起始码，
-    保持原有「00 00 01 为界、4 字节起始码多出的前导 0 留在上一段尾部」的语义。
-    """
-    if not data:
-        return []
-    sep = b"\x00\x00\x01"
+    """把 Annex-B 字节流拆成 NALU 列表。"""
     out = []
     start = -1
-    pos = 0
+    i = 0
     n = len(data)
-    while True:
-        idx = data.find(sep, pos)
-        if idx < 0:
-            break
-        if start >= 0:
-            out.append(data[start:idx])
-        start = idx + 3
-        pos = start
+    while i + 2 < n:
+        if data[i] == 0 and data[i + 1] == 0 and data[i + 2] == 1:
+            if start >= 0:
+                out.append(data[start:i])
+            start = i + 3
+            i = start
+            continue
+        i += 1
     if start >= 0 and start < n:
         out.append(data[start:])
-    if not out:
+    if not out and data:
         out.append(data)
     return out
 
@@ -913,12 +904,12 @@ def to_avcc(nalus) -> bytes:
 
 
 def avcc_nvenc_preset(bitrate_mbps: float) -> str:
-    """NVENC 预设统一 p1：高负载下 p4 硬件编码延迟翻倍会直接跌破 60 帧。"""
-    # 2026-12-30 高负载实测（系统 20 逻辑核 60%~90% 被并发编译/渲染占用）：
-    # nvidia-smi 硬编码会话延迟 p4=7121µs、p1=3618µs；p4 编码线程每帧 17~21ms、
-    # 掉到 45~58 帧并排队丢帧；p1 编码线程降到约 7~9ms，实时日志与全动态基准均恢复 60.0 帧。
-    # 新控制端已用帧内刷新摊平大关键帧，p1 仅在首帧/按需恢复时出 IDR，码率由 CBR 封顶。
-    return "p1"
+    """按码率选 NVENC 预设：低码率 p4 压小 IDR 尖峰，原画高码率 p1 保 60 帧编码余量。"""
+    # 实测 8Mbps：p4 把帧间隔 99 分位从 47ms 压到 32ms、最大缺口 78→46ms，
+    # 50ms 以上缺口清零，RTT p50 2.1ms/p95 3.1~8.5ms；p1 关键帧偏大易在发送队列里顶出尖峰。
+    # 实测 30Mbps：p4 编码线程吃紧出现排队丢帧（57.7fps、RTT 255ms），p1 稳定 60.0fps，
+    # 所以只在 12Mbps 及以下档启用 p4，原画 30Mbps 保留 p1。
+    return "p4" if bitrate_mbps <= 12 else "p1"
 
 
 def avcc_nvenc_options(
@@ -1565,14 +1556,10 @@ def _raise_current_thread_priority() -> None:
 
 
 def _prepare_cv2(cv2_module) -> None:
-    """OpenCV 固定单线程，避免高负载下辅助线程晚调度拖出 20~35ms 的转色/缩放尖峰。
-
-    2026-12-30 真机实测：系统高负载且桌面全动态时，4 线程 OpenCV 的辅助线程是普通优先级，
-    调用线程（已提到 TIME_CRITICAL）反而要等它们干活，采集准备段峰值 25~35ms，60 帧窗口
-    被拖到 50~58fps。改为单线程后在采集线程内一次跑完，不再等外部线程，尾延迟稳定。
-    """
+    """OpenCV 并行线程封顶 4：3440x1440→1920x804 实测比默认 20 线程更快，也不与编码/构建抢核。"""
     try:
-        cv2_module.setNumThreads(1)
+        if cv2_module.getNumThreads() > 4:
+            cv2_module.setNumThreads(4)
     except Exception:  # noqa: BLE001 - 设置失败不影响推流
         pass
 
@@ -1769,12 +1756,9 @@ class CapturePipeline:
             if cam is not None:
                 # 2026-12-29 真机实测：dxcam 默认 copy=True 会在静态桌面下每帧 memcpy
                 # 3440x1440（约 10.5ms），叠加缩放转色 4ms 后 60 帧只剩 2ms 余量，主机有
-                # 并发负载就掉到 54 帧；copy=False 复用内部缓存帧（静态时约 0.08ms）。
-                # 2026-12-30 根治：dxcam 的 cv2 处理器连“新画面”都写回同一个内部数组对象
-                # （_cv2_dst 复用），所以绝不能拿 frame is 上一帧判断静屏（那样动态桌面会
-                # 一直复用旧 I420，画面定格）。必须用 new_frame_only=True：无新画面返回 None
-                # （静态正常节拍，不拷贝不转色），有新画面返回非 None（内容已变，必须重算 I420）。
-                grab = lambda: cam.grab(new_frame_only=True, copy=False)
+                # 并发负载就掉到 54 帧；copy=False 复用内部缓存帧视图（静态时约 0.08ms），
+                # cv2 缩放/转色都会生成独立数组，不持有也不改写该视图。
+                grab = lambda: cam.grab(new_frame_only=False, copy=False)
         except Exception as exc:  # noqa: BLE001
             print(f"[host] DXGI 初始化失败（无 GDI 回退）：{type(exc).__name__}: {exc}", flush=True)
             grab = None
@@ -1782,8 +1766,7 @@ class CapturePipeline:
             deadline = time.monotonic() + 2.0
             while first is None and time.monotonic() < deadline:
                 try:
-                    # 首帧取“最近一帧缓存”而非等新画面：静态桌面初始化时 DXGI 可能暂时没有新帧。
-                    first = cam.grab(new_frame_only=False, copy=False)
+                    first = grab()
                 except Exception as exc:  # noqa: BLE001
                     print(f"[host] DXGI 抓屏异常（无 GDI 回退）：{type(exc).__name__}: {exc}", flush=True)
                     break
@@ -1844,40 +1827,9 @@ class CapturePipeline:
             _has_cv2 = True
         except Exception:  # noqa: BLE001
             _has_cv2 = False
-        # 2026-12-30 高负载实修：完整的第 2 代垃圾回收（gen2）实测停顿 24ms，期间采集、
-        # 编码线程全被冻结，1 秒窗口直接掉到 58 帧。启动推流前先清理不可达对象并把
-        # 常驻大对象（已导入模块、编码器、管线状态）冻结到永久代，运行时不再反复扫描。
-        try:
-            gc.collect()
-            gc.freeze()
-        except Exception:  # noqa: BLE001
-            pass
 
         enc_q: queue.Queue = queue.Queue(maxsize=3)
-        avcc_state = {
-            "tick": 0,
-            "since": time.time(),
-            "dropped": 0,
-            "prep_s": 0.0,
-            "prep_n": 0,
-            "prep_cpu_s": 0.0,
-            "work_s": 0.0,
-            "work_n": 0,
-            "work_cpu_s": 0.0,
-            "enc_wall_s": 0.0,
-            "parse_wall_s": 0.0,
-            "wrap_wall_s": 0.0,
-            "cap_max_ms": 0.0,
-            "cap_max_cpu_ms": 0.0,
-            "cap_max_grab_ms": 0.0,
-            "cap_max_prep_ms": 0.0,
-            "cap_max_resize_ms": 0.0,
-            "cap_max_cursor_ms": 0.0,
-            "cap_max_cvt_ms": 0.0,
-            "last_resize_ms": 0.0,
-            "last_cursor_ms": 0.0,
-            "last_cvt_ms": 0.0,
-        }
+        avcc_state = {"tick": 0, "since": time.time(), "dropped": 0}
         # 静屏复用：桌面帧对象未变，且光标位置/形状也未变（触屏端由客户端自己画光标，
         # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
         # 光标一移动缓存键变化会立即重算，不会定格旧光标。
@@ -1891,162 +1843,71 @@ class CapturePipeline:
                 if item is None:
                     break
                 frame_pts, yuv = item
-                work_started = time.perf_counter()
-                work_cpu_started = time.thread_time()
                 try:
-                    wrap_started = time.perf_counter()
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
                     vf.pts = frame_pts
                     self._consume_keyframe_request(vf)
-                    avcc_state["wrap_wall_s"] += time.perf_counter() - wrap_started
-                    enc_started = time.perf_counter()
-                    parse_total = 0.0
                     for packet in ctx.encode(vf):
-                        parse_started = time.perf_counter()
-                        try:
-                            data = bytes(packet)
-                            nalus = split_annexb(data)
-                            if not self.sent_ready:
-                                sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
-                                pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
-                                if sps and pps:
-                                    avcc = base64.b64encode(build_avcc(sps, pps)).decode()
-                                    profile = f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}"
-                                    self.ready_info.put(
-                                        {
-                                            "type": "ready",
-                                            "codec": profile,
-                                            "description": avcc,
-                                            # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
-                                            "width": out_w,
-                                            "height": out_h,
-                                        }
-                                    )
-                                    self.sent_ready = True
-                            if not self.sent_ready:
-                                continue
-                            payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
-                            if not payload:
-                                continue
-                            key = bool(packet.is_keyframe)
-                            header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
-                            if put_latest_frame(self.frames, header + payload):
-                                self._notify_frame()
-                        finally:
-                            parse_total += time.perf_counter() - parse_started
-                    avcc_state["parse_wall_s"] += parse_total
-                    avcc_state["enc_wall_s"] += max(0.0, time.perf_counter() - enc_started - parse_total)
-                    avcc_state["work_s"] += time.perf_counter() - work_started
-                    avcc_state["work_cpu_s"] += time.thread_time() - work_cpu_started
-                    avcc_state["work_n"] += 1
+                        data = bytes(packet)
+                        nalus = split_annexb(data)
+                        if not self.sent_ready:
+                            sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
+                            pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
+                            if sps and pps:
+                                avcc = base64.b64encode(build_avcc(sps, pps)).decode()
+                                profile = f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}"
+                                self.ready_info.put(
+                                    {
+                                        "type": "ready",
+                                        "codec": profile,
+                                        "description": avcc,
+                                        # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
+                                        "width": out_w,
+                                        "height": out_h,
+                                    }
+                                )
+                                self.sent_ready = True
+                        if not self.sent_ready:
+                            continue
+                        payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
+                        if not payload:
+                            continue
+                        key = bool(packet.is_keyframe)
+                        header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
+                        if put_latest_frame(self.frames, header + payload):
+                            self._notify_frame()
                     avcc_state["tick"] += 1
                     if avcc_state["tick"] % 60 == 0:
                         now = time.time()
                         span = now - avcc_state["since"]
                         if span > 0:
                             extra = f"，排队丢帧 {avcc_state['dropped']}" if avcc_state["dropped"] else ""
-                            if span > 1.03 or avcc_state["dropped"]:
-                                prep_avg = (
-                                    avcc_state["prep_s"] * 1000.0 / avcc_state["prep_n"]
-                                    if avcc_state["prep_n"]
-                                    else 0.0
-                                )
-                                work_avg = (
-                                    avcc_state["work_s"] * 1000.0 / avcc_state["work_n"]
-                                    if avcc_state["work_n"]
-                                    else 0.0
-                                )
-                                work_cpu_avg = (
-                                    avcc_state["work_cpu_s"] * 1000.0 / avcc_state["work_n"]
-                                    if avcc_state["work_n"]
-                                    else 0.0
-                                )
-                                enc_avg = (
-                                    avcc_state["enc_wall_s"] * 1000.0 / avcc_state["work_n"]
-                                    if avcc_state["work_n"]
-                                    else 0.0
-                                )
-                                parse_avg = (
-                                    avcc_state["parse_wall_s"] * 1000.0 / avcc_state["work_n"]
-                                    if avcc_state["work_n"]
-                                    else 0.0
-                                )
-                                wrap_avg = (
-                                    avcc_state["wrap_wall_s"] * 1000.0 / avcc_state["work_n"]
-                                    if avcc_state["work_n"]
-                                    else 0.0
-                                )
-                                prep_cpu_avg = (
-                                    avcc_state["prep_cpu_s"] * 1000.0 / avcc_state["prep_n"]
-                                    if avcc_state["prep_n"]
-                                    else 0.0
-                                )
-                                extra += (
-                                    f"，准备均 {prep_avg:.1f}ms(CPU {prep_cpu_avg:.1f})"
-                                    f" 编码均 {work_avg:.1f}ms(CPU {work_cpu_avg:.1f}"
-                                    f" 封装 {wrap_avg:.1f} 编码器 {enc_avg:.1f} 解析 {parse_avg:.1f})"
-                                    f" 采集峰值 {avcc_state['cap_max_ms']:.0f}ms"
-                                    f"(抓屏 {avcc_state['cap_max_grab_ms']:.0f}/准备 "
-                                    f"{avcc_state['cap_max_prep_ms']:.0f},CPU {avcc_state['cap_max_cpu_ms']:.0f}"
-                                    f" 缩放 {avcc_state['cap_max_resize_ms']:.0f}"
-                                    f" 光标 {avcc_state['cap_max_cursor_ms']:.0f}"
-                                    f" 转色 {avcc_state['cap_max_cvt_ms']:.0f})"
-                                )
                             print(
                                 f"[host] AVCC 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧{extra}）",
                                 flush=True,
                             )
                         avcc_state["since"] = now
                         avcc_state["dropped"] = 0
-                        avcc_state["prep_s"] = 0.0
-                        avcc_state["prep_n"] = 0
-                        avcc_state["prep_cpu_s"] = 0.0
-                        avcc_state["work_s"] = 0.0
-                        avcc_state["work_n"] = 0
-                        avcc_state["work_cpu_s"] = 0.0
-                        avcc_state["enc_wall_s"] = 0.0
-                        avcc_state["parse_wall_s"] = 0.0
-                        avcc_state["wrap_wall_s"] = 0.0
-                        avcc_state["cap_max_ms"] = 0.0
-                        avcc_state["cap_max_cpu_ms"] = 0.0
-                        avcc_state["cap_max_grab_ms"] = 0.0
-                        avcc_state["cap_max_prep_ms"] = 0.0
-                        avcc_state["cap_max_resize_ms"] = 0.0
-                        avcc_state["cap_max_cursor_ms"] = 0.0
-                        avcc_state["cap_max_cvt_ms"] = 0.0
                 except Exception as exc:  # noqa: BLE001
                     print(f"[host] 编码异常：{exc}", flush=True)
 
-        def encode(frame, fresh=True):
+        def encode(frame):
             nonlocal pts
-            prep_started = time.perf_counter()
-            prep_cpu_started = time.thread_time()
-            resize_ms = 0.0
-            cursor_ms = 0.0
-            cvt_ms = 0.0
             if _has_cv2:
-                if self.client_cursor:
-                    cursor_key = None
-                else:
-                    _t_cur = time.perf_counter()
-                    cursor_key = cursor_overlay_state(self.monitor)
-                    cursor_ms += (time.perf_counter() - _t_cur) * 1000.0
+                cursor_key = None if self.client_cursor else cursor_overlay_state(self.monitor)
                 if (
-                    not fresh
+                    frame is avcc_yuv_cache["frame"]
                     and avcc_yuv_cache["yuv"] is not None
                     and (
                         self.client_cursor
                         or cursor_key == avcc_yuv_cache["cursor"]
                     )
                 ):
-                    # 真静屏：DXGI 没有新画面（fresh=False）且光标也没动，直接复用上一份 I420。
-                    # 绝不能用帧数组对象身份判静屏：dxcam 的新画面也复用同一个内部数组。
                     yuv = avcc_yuv_cache["yuv"]
-                elif not fresh and not self.client_cursor and avcc_yuv_cache["frame"] is not None:
+                elif frame is avcc_yuv_cache["frame"] and not self.client_cursor:
                     # 静屏但光标在动：只复用无光标的缩放底图，拷一份叠新光标再转色，
                     # 省掉每帧 4.7ms 的整屏缩放；底图只在首次需要时懒生成一次。
                     base = avcc_yuv_cache.get("base")
-                    _t_rs = time.perf_counter()
                     if base is None:
                         if need_scale:
                             base = cv2.resize(
@@ -2056,46 +1917,27 @@ class CapturePipeline:
                             base = frame
                         avcc_yuv_cache["base"] = base
                     small = np.array(base, copy=True)
-                    resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                    _t_cu = time.perf_counter()
                     small = draw_cursor(
                         small, scale=scale, inplace=True, monitor=self.monitor
                     )
-                    cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
-                    _t_cv = time.perf_counter()
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
                 else:
-                    # 新画面（fresh=True）：内容已更新，必须重新缩放+叠光标+转 I420。
-                    _t_rs = time.perf_counter()
                     if need_scale:
                         small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
-                        resize_ms += (time.perf_counter() - _t_rs) * 1000.0
                         if not self.client_cursor:
-                            _t_cu = time.perf_counter()
                             small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
-                            cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
                     elif not self.client_cursor:
                         small = np.array(frame, copy=True)
-                        resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                        _t_cu = time.perf_counter()
                         small = draw_cursor(small, inplace=True, monitor=self.monitor)
-                        cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
                     else:
                         small = frame
-                        resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                    _t_cv = time.perf_counter()
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
                     avcc_yuv_cache["frame"] = frame
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
                     avcc_yuv_cache["base"] = None
-                avcc_state["last_resize_ms"] = resize_ms
-                avcc_state["last_cursor_ms"] = cursor_ms
-                avcc_state["last_cvt_ms"] = cvt_ms
                 item = (pts, yuv)
                 pts += 1
                 if enc_q.full():
@@ -2108,9 +1950,6 @@ class CapturePipeline:
                     enc_q.put_nowait(item)
                 except queue.Full:
                     avcc_state["dropped"] += 1
-                avcc_state["prep_s"] += time.perf_counter() - prep_started
-                avcc_state["prep_cpu_s"] += time.thread_time() - prep_cpu_started
-                avcc_state["prep_n"] += 1
                 return
             # 无 cv2 时保留同步 PyAV 路径（极少见，缺 opencv 的环境）
             frame = np.array(frame, copy=True)
@@ -2161,19 +2000,14 @@ class CapturePipeline:
         # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
-        # 过滤掉卡顿帧后的常态单帧耗时（抓屏+准备），用于卡顿后重新对齐节拍、不连追补帧。
-        normal_work_s = interval * 0.3
+        empty_grabs = 0
         waiter = HighResWaiter()
         try:
             while self.running:
                 # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
                 # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
-                # new_frame_only=True 时：None=真静屏（不拷贝不转色，只补发缓存）；非 None=新画面，
-                # 即使数组对象与上一帧相同（dxcam 内部缓存复用）也必须按 fresh=True 重算 I420。
                 frame = None
-                fresh = False
                 grab_started = time.perf_counter()
-                cap_cpu_started = time.thread_time()
                 grab_ms = 0.0
                 enc_ms = 0.0
                 try:
@@ -2188,44 +2022,40 @@ class CapturePipeline:
                     self.running = False
                     break
                 grab_ms = (time.perf_counter() - grab_started) * 1000.0
-                if frame is not None:
-                    fresh = True
+                if frame is None:
+                    empty_grabs += 1
+                    if empty_grabs >= max(30, self.fps * 2):
+                        print(
+                            "[host] DXGI 连续 2 秒没有新画面，停止本管线等待 DXGI 60 帧重建"
+                            "（绝不切 GDI/mss）",
+                            flush=True,
+                        )
+                        self.running = False
+                        break
+                else:
+                    empty_grabs = 0
                     last_frame = frame
                 if last_frame is not None:
                     enc_started = time.perf_counter()
                     try:
-                        encode(last_frame, fresh)
+                        encode(last_frame)
                     except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                         print(f"[host] 编码异常：{exc}", flush=True)
                     enc_ms = (time.perf_counter() - enc_started) * 1000.0
+                next_tick += interval
                 now = time.perf_counter()
                 slow_ms = (now - grab_started) * 1000.0
-                if slow_ms > avcc_state["cap_max_ms"]:
-                    avcc_state["cap_max_ms"] = slow_ms
-                    avcc_state["cap_max_cpu_ms"] = (time.thread_time() - cap_cpu_started) * 1000.0
-                    avcc_state["cap_max_grab_ms"] = grab_ms
-                    avcc_state["cap_max_prep_ms"] = enc_ms
-                    avcc_state["cap_max_resize_ms"] = avcc_state["last_resize_ms"]
-                    avcc_state["cap_max_cursor_ms"] = avcc_state["last_cursor_ms"]
-                    avcc_state["cap_max_cvt_ms"] = avcc_state["last_cvt_ms"]
                 if slow_ms > 250.0:
                     print(
                         f"[host] 采集慢帧 {slow_ms:.0f}ms（抓屏 {grab_ms:.0f}ms / 编码准备 {enc_ms:.0f}ms）",
                         flush=True,
                     )
-                work_s = now - grab_started
-                if work_s < interval * 0.8:
-                    normal_work_s = max(interval * 0.2, normal_work_s * 0.9 + work_s * 0.1)
-                next_tick += interval
                 rest = next_tick - now
-                if rest <= 0:
-                    # 错过节拍时绝不连追：旧逻辑会紧接着再抓一帧（几毫秒内连发两帧），
-                    # 观看端表现为一阵成簇突发又一阵空档。改为按常态单帧耗时重新对齐
-                    # 下一帧完成时刻到 now+interval，保持稳定 60 帧相位，不产生突发帧。
-                    next_tick = now + max(0.0, interval - normal_work_s)
-                    rest = next_tick - now
                 if rest > 0:
                     waiter.wait(rest)
+                elif now - next_tick > interval * 2:
+                    # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
+                    next_tick = now
         finally:
             waiter.close()
             if worker_thread is not None:
@@ -3086,6 +2916,7 @@ class P2PSession:
         # 改由后台 drain_loop 每片 yield 一次，让主循环继续把采集帧搬进队列，稳定 60 帧。
         self._outbox: deque[bytes] = deque()
         self._outbox_bytes = 0
+        self._sent_since_yield = 0
         # 新分片入队立刻唤醒发送循环：原来空队列固定 sleep(3ms) 轮询，帧边界会随机多等
         # 0~3ms（每秒 60 次把抖动打进到达间隔），改成事件唤醒后零轮询延迟。
         self._outbox_event = asyncio.Event()
@@ -3110,6 +2941,7 @@ class P2PSession:
         self.pc = None
         self._outbox.clear()
         self._outbox_bytes = 0
+        self._sent_since_yield = 0
         self._outbox_event.set()
         for ch in (v, i):
             try:
@@ -3300,11 +3132,15 @@ class P2PSession:
                 self._outbox_bytes = 0
                 await asyncio.sleep(0.01)
                 continue
-            # P2P 直连的 SCTP/DTLS 发送是纯 Python，跑在主事件线程里：每片都必须真正
-            # 睡 1ms 释放 GIL，否则 sleep(0) 只在同线程内切协程，高负载下主线程持续霸占
-            # 解释器，采集线程的缩放/NVENC 封装被拖慢一倍以上（实测 60 帧窗口掉到 24fps）。
-            # 4KB/ms = 32Mbps 上限远高于 8Mbps 目标码率，一帧 15KB 约 4ms 就能排空。
-            await asyncio.sleep(0.001)
+            # 每发 2 片（8KB，约 2ms 30Mbps 视频量）真正睡 1ms 把 CPU/GIL 让给采集编码
+            # 线程，片间 sleep(0) 逐次让出事件循环，保证控制面 ping/pong 插队优先；
+            # 关键帧大块已由帧内刷新摊平，不需要再放大发送批次。
+            self._sent_since_yield += 1
+            if self._sent_since_yield >= 2:
+                self._sent_since_yield = 0
+                await asyncio.sleep(0.001)
+            else:
+                await asyncio.sleep(0)
 
 
 def pick_avcc_lane(pending: list[int], cursor: int = 0) -> int:
@@ -4398,11 +4234,6 @@ async def run(
                 return
             pipeline = None
             last_ready_payload = None
-            # 空闲时再清理循环引用垃圾，避免为压低运行时卡顿而放宽 GC 阈值后长期涨内存。
-            try:
-                await asyncio.to_thread(gc.collect)
-            except Exception:  # noqa: BLE001
-                pass
         trim_working_set()
         print("[host] 控制端断开，暂停推流", flush=True)
 
@@ -5670,28 +5501,6 @@ def main() -> int:
     # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
     # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
     install_nonblocking_stdio()
-    try:
-        # 2026-12-30 高负载实修：默认 (700,10,10) 在高频帧对象分配下会频繁触发 gen2
-        # 全量扫描（实测 24ms 全进程停顿）。抬高阈值并配合推流前 gc.freeze()，把扫描
-        # 频率降两个数量级，运行时不再出现整进程停顿；空闲停流后仍会主动 gc.collect()。
-        gc.set_threshold(20000, 20, 20)
-        _gc_started = [0.0]
-
-        def _gc_probe(phase, info):
-            if phase == "start":
-                _gc_started[0] = time.perf_counter()
-            elif phase == "stop":
-                spent_ms = (time.perf_counter() - _gc_started[0]) * 1000.0
-                if spent_ms >= 10.0:
-                    print(
-                        f"[host] GC 暂停 {spent_ms:.0f}ms gen={info.get('generation')} "
-                        f"collected={info.get('collected')}",
-                        flush=True,
-                    )
-
-        gc.callbacks.append(_gc_probe)
-    except Exception:  # noqa: BLE001
-        pass
     raise_process_priority()
     enable_high_resolution_timer()
     # Python 默认 GIL 切换间隔是 5ms：编码/采集线程持有 GIL 时，主事件循环回

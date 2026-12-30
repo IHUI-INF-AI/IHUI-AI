@@ -166,7 +166,7 @@ export function ContextSelectorChips({ rows, onRemove }: ContextSelectorChipsPro
               data-testid={`mention-chip-remove-${selection.id}`}
               onClick={() => onRemove(selection)}
               aria-label={t('removeChip')}
-              className="ml-0.5 shrink-0 text-muted-foreground/70 transition-colors hover:text-foreground"
+              className="ml-0.5 shrink-0 text-muted-foreground/70 hover:text-foreground"
             >
               <X className="h-3 w-3" />
             </Button>

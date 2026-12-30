@@ -31,7 +31,7 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
-          className={cn('whitespace-nowrap min-[768px]:shrink-0 rounded-md border px-3 py-1.5 text-label font-medium transition-colors',
+          className={cn('whitespace-nowrap min-[768px]:shrink-0 rounded-md border px-3 py-1.5 text-label font-medium',
             active === tab.value
               ? 'border-line-container bg-card text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground',

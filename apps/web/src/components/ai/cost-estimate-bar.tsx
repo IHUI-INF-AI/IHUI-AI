@@ -51,7 +51,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-send"
-          className="shrink-0 rounded-md bg-cta text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+          className="shrink-0 rounded-md bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
         >
           {t('confirmSend')}
         </Button>
@@ -63,7 +63,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-cancel"
-          className="shrink-0 rounded-md border border-line-container bg-card text-size-caption text-muted-foreground transition-colors hover:text-foreground"
+          className="shrink-0 rounded-md border border-line-container bg-card text-size-caption text-muted-foreground hover:text-foreground"
         >
           {t('confirmCancel')}
         </Button>

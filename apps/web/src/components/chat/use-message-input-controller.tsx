@@ -237,7 +237,7 @@ export function PromptPolishEntry({
           disabled={disabled === true || busy || emptyDraft}
           onClick={onPolish}
           aria-label={t('ariaLabel')}
-          className="shrink-0 gap-1 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 gap-1 rounded-md px-2 text-label text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
         >
           <PromptPolishIcon className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t('entryLabel')}</span>

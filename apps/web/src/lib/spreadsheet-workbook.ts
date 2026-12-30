@@ -18,6 +18,9 @@ import type { SpreadsheetPrintInput } from './spreadsheet-print'
 
 export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
 
+/** 可走表格打印稿的扩展名：编辑面五种之外，二进制工作簿 xlsb 只读（SheetJS）也能出打印输入。 */
+export type SpreadsheetPrintExt = SpreadsheetEditExt | 'xlsb'
+
 export interface SpreadsheetCellStyle {
   readonly bold?: boolean
   readonly italic?: boolean
@@ -142,7 +145,7 @@ export type SpreadsheetXlsxModule = typeof XlsxTypes
 
 export async function readSpreadsheetWorkbook(
   bytes: Uint8Array,
-  ext: SpreadsheetEditExt,
+  ext: SpreadsheetPrintExt,
 ): Promise<XlsxTypes.WorkBook> {
   const mod = await loadXlsx()
   if (ext === 'csv' || ext === 'tsv') {
@@ -957,7 +960,7 @@ export function buildSpreadsheetSheets(
 /** 读取表格并生成编辑/打印共用的模型；xlsx 额外解析完整样式表（字重、字号、颜色、对齐等）。 */
 export async function readSpreadsheetModel(
   bytes: Uint8Array,
-  ext: SpreadsheetEditExt,
+  ext: SpreadsheetPrintExt,
 ): Promise<{ book: XlsxTypes.WorkBook; sheets: SpreadsheetSheetModel[] }> {
   const mod = await loadXlsx()
   const book = await readSpreadsheetWorkbook(bytes, ext)

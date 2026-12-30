@@ -551,7 +551,7 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
           type="button"
           data-testid="login-more-methods"
           onClick={() => setShowMore(true)}
-          className="mt-2 w-full text-center text-label text-muted-foreground transition-colors hover:text-foreground"
+          className="mt-2 w-full text-center text-label text-muted-foreground hover:text-foreground"
         >
           {t('auth.moreLoginMethods')}
         </Button>

@@ -158,15 +158,10 @@ class AvccLaneDispatchTests(unittest.TestCase):
 
 
 class CaptureZeroCopyTests(unittest.TestCase):
-    def test_avcc_capture_uses_new_frame_signal_without_copy(self) -> None:
+    def test_avcc_capture_grab_reuses_dxcam_cached_view_without_copy(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 2026-12-30 根治：dxcam 的 cv2 处理器对“新画面”也复用同一个内部数组对象，
-        # 不能用 frame is 判断静屏；必须用 new_frame_only=True 的 None/非 None 作新鲜度信号，
-        # 首帧初始化才允许 new_frame_only=False 取最近缓存帧。
-        self.assertIn("grab = lambda: cam.grab(new_frame_only=True, copy=False)", source)
-        self.assertIn("first = cam.grab(new_frame_only=False, copy=False)", source)
+        self.assertIn("cam.grab(new_frame_only=False, copy=False)", source)
         self.assertNotIn("cam.grab(new_frame_only=False)\n", source)
-        self.assertIn("encode(last_frame, fresh)", source)
 
     def test_capture_pacing_uses_high_resolution_waitable_timer(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
@@ -178,26 +173,15 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("0x00000002", waiter_source)
         self.assertIn("time.sleep(seconds)", waiter_source)
 
-    def test_static_frame_reuses_converted_i420_and_new_frame_always_reconverts(self) -> None:
+    def test_static_frame_reuses_converted_i420_for_touch_client(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 真静屏（fresh=False 且光标没动）才能复用 I420；新画面（fresh=True）必须重算，
-        # 禁止回到按数组对象身份判静屏（dxcam 新画面复用同一个内部数组，会定格画面）。
-        self.assertNotIn('frame is avcc_yuv_cache["frame"]', source)
-        self.assertIn("not fresh", source)
-        self.assertIn("fresh = True", source)
-        self.assertIn("encode(first)", source)
+        self.assertIn('frame is avcc_yuv_cache["frame"]', source)
         self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
         self.assertIn('avcc_yuv_cache["cursor"] = cursor_key', source)
         self.assertIn('avcc_yuv_cache["base"] = base', source)
         self.assertIn('avcc_yuv_cache["base"] = None', source)
         self.assertIn("cursor_overlay_state(self.monitor)", source)
         self.assertIn("def state_key", inspect.getsource(host.CursorOverlay))
-
-    def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
-        source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 错过节拍不能立即再抓下一帧（会连发成簇），按常态单帧耗时对齐到下一拍。
-        self.assertIn("next_tick = now + max(0.0, interval - normal_work_s)", source)
-        self.assertNotIn("elif now - next_tick > interval * 2:", source)
 
     def test_avcc_defaults_cap_width_to_1080p_and_bitrate_by_direct_mode(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
@@ -225,45 +209,32 @@ class CaptureZeroCopyTests(unittest.TestCase):
         source = inspect.getsource(host.Fmp4Pipeline._make_writer)
         self.assertIn('nvenc_opts["g"] = str(max(1, self.fps))', source)
 
-    def test_avcc_uses_p1_preset_at_all_bitrates_for_high_load_headroom(self) -> None:
-        # 2026-12-30 高负载实测：p4 在系统 60%~90% 并发负载下 NVENC 延迟 7.1ms、整帧 17~21ms，
-        # 掉到 45~58 帧并排队丢帧；p1 把硬件编码延迟压到 3.6ms，实时与全动态基准均稳定 60.0 帧。
-        # 新控制端已用帧内刷新摊平关键帧尖峰，因此 AVCC 全码率档统一 p1，不再按码率切回 p4。
-        for mbps in (1.2, 3.0, 8.0, 12.0, 30.0):
+    def test_avcc_low_bitrate_uses_p4_and_origin_keeps_p1(self) -> None:
+        # 8Mbps 及以下 p4 更小关键帧压低 P2P 到达尖峰；原画 30Mbps 若用 p4 实测会排队丢帧，
+        # 必须保留 p1 的编码吞吐余量，不能一刀切全换 p4。
+        for mbps in (1.2, 3.0, 8.0, 12.0):
             # 老控制端不声明 keyframeReq：必须保留每秒周期 IDR，不能启用帧内刷新后让旧页面黑屏。
             legacy = host.avcc_nvenc_options(mbps)
-            self.assertEqual(legacy["preset"], "p1")
+            self.assertEqual(legacy["preset"], "p4")
             self.assertEqual(legacy.get("no-scenecut"), "1")
             self.assertNotIn("intra-refresh", legacy)
             self.assertNotIn("forced-idr", legacy)
             self.assertNotIn("sc_threshold", legacy)
             # 新控制端按需请求关键帧：帧内刷新摊平每秒大 IDR 尖峰，forced-idr 保证请求能立刻产出 IDR。
             opts = host.avcc_nvenc_options(mbps, keyframe_request=True)
-            self.assertEqual(opts["preset"], "p1")
+            self.assertEqual(opts["preset"], "p4")
             self.assertEqual(opts.get("no-scenecut"), "1")
             self.assertEqual(opts.get("intra-refresh"), "1")
             self.assertEqual(opts.get("forced-idr"), "1")
             self.assertNotIn("sc_threshold", opts)
+        for mbps in (12.1, 30.0):
+            self.assertEqual(host.avcc_nvenc_options(mbps)["preset"], "p1")
         source = inspect.getsource(host.make_encoder)
         self.assertIn("avcc_nvenc_options(bitrate_mbps, keyframe_request)", source)
         self.assertIn("keyframe_request=self.keyframe_request", inspect.getsource(host.CapturePipeline._run_inner))
         start_source = inspect.getsource(host.run)
         self.assertIn('event.get("keyframeReq")', start_source)
         self.assertIn("keyframe_request=want_keyframe_req", start_source)
-
-    def test_split_annexb_fast_scanner_matches_start_code_semantics(self) -> None:
-        # 3 字节起始码与 4 字节起始码混用：4 字节多出的前导 0 留在上一段尾部（保持历史语义）。
-        data = b"\x00\x00\x00\x01\x65AB\x00\x00\x01\x41CD\x00\x00\x00\x01\x06"
-        self.assertEqual(
-            host.split_annexb(data),
-            [b"\x65AB", b"ACD\x00", b"\x06"],
-        )
-        self.assertEqual(host.split_annexb(b""), [])
-        self.assertEqual(host.split_annexb(b"\x65no-start-code"), [b"\x65no-start-code"])
-        # 起始码拆包必须走 C 层 bytes.find，不能再逐字节 Python 循环抢 GIL。
-        source = inspect.getsource(host.split_annexb)
-        self.assertIn("data.find(sep, pos)", source)
-        self.assertNotIn("while i + 2 < n", source)
 
     def test_avcc_keyframe_request_marks_next_frame_i(self) -> None:
         pipe = host.CapturePipeline(60, 8)
@@ -380,10 +351,7 @@ class P2POutboxTests(unittest.TestCase):
         source = inspect.getsource(host.P2PSession.drain_loop)
         self.assertIn("8 * 1024", source)
         self.assertIn("await asyncio.sleep(0.001)", source)
-        # 禁止裸 sleep(0)：它只在主事件线程内切协程、不释放 GIL，高负载 P2P 直连时
-        # 会把采集线程饿到 20 多帧；每片 4KB 都必须睡 1ms 真正让出解释器。
-        self.assertNotIn("await asyncio.sleep(0)", source)
-        self.assertNotIn("_sent_since_yield", source)
+        self.assertIn("_sent_since_yield >= 2", source)
 
     def test_close_times_out_when_transport_close_hangs(self) -> None:
         class _HangingPC:

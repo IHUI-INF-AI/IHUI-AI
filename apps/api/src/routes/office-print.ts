@@ -4,11 +4,12 @@
 
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
+import { PRINT_JOB_BODY_LIMIT } from '../config/body-limits.js'
 import { requireAuth } from '../plugins/require-permission.js'
 import {
   isLocalPrintRequest,
   listLocalPrinters,
+  MAX_PRINT_PAGES,
   printImagePages,
 } from '../services/windows-print.js'
 import { error, success } from '../utils/response.js'
@@ -20,7 +21,10 @@ const printJobSchema = z.object({
   orientation: z.enum(['portrait', 'landscape']).default('portrait'),
   copies: z.number().int().min(1).max(99).default(1),
   duplex: z.enum(['simplex', 'vertical', 'horizontal']).default('simplex'),
-  pages: z.array(z.string().min(16)).min(1, '没有可打印的页面').max(60, '一次最多打印 60 页'),
+  pages: z
+    .array(z.string().min(16))
+    .min(1, '没有可打印的页面')
+    .max(MAX_PRINT_PAGES, `一次最多打印 ${MAX_PRINT_PAGES} 页`),
   dryRun: z.boolean().optional(),
 })
 
@@ -52,7 +56,7 @@ export const officePrintRoutes: FastifyPluginAsync = async (server) => {
 
   server.post(
     '/print',
-    { preHandler: requireAuth, bodyLimit: MEDIA_BASE64_BODY_LIMIT },
+    { preHandler: requireAuth, bodyLimit: PRINT_JOB_BODY_LIMIT },
     async (request, reply) => {
       if (!isLocalPrintRequest(request.ip, request.headers['x-forwarded-for'])) {
         return denyRemote(reply, request)

@@ -148,7 +148,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                     variant="bare"
                     key={kind}
                     type="button"
-                    className={cn('shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    className={cn('shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums hover:bg-muted',
                       meta.tone,
                     )}
                     data-testid={`subagent-batch-failure-dist-${kind}`}
@@ -185,7 +185,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                     variant="bare"
                     key={source}
                     type="button"
-                    className={cn('shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    className={cn('shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums hover:bg-muted',
                       sourceMeta.tone,
                     )}
                     data-testid={`subagent-batch-failure-source-dist-${source}`}

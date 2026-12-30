@@ -63,7 +63,7 @@ export function OrchestrationHubPanel() {
               aria-pressed={active}
               className={cn(
                 '',
-                'gap-1 rounded-md text-label transition-colors',
+                'gap-1 rounded-md text-label',
                 active
                   ? 'bg-cta text-cta-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',

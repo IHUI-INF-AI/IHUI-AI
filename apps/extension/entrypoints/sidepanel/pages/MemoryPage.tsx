@@ -73,7 +73,7 @@ export default function MemoryPage() {
         <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
         >
           {t('common.retry')}
         </Button>
@@ -88,7 +88,7 @@ export default function MemoryPage() {
         <Button size="auto" variant="bare"
           type="button"
           onClick={openNew}
-          className="gap-0 px-2 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-2 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
         >
           + {t('apps.memory')}
         </Button>

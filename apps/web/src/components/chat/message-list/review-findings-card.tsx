@@ -203,7 +203,7 @@ export function ReviewFindingsCard({
                         onClick={() => onDispatchFix(finding)}
                         className={cn(
                           'mt-0.5',
-                          'text-muted-foreground/80 transition-colors',
+                          'text-muted-foreground/80',
                           '[&_svg]:size-3',
                           'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
                         )}

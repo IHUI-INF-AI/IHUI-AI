@@ -85,7 +85,7 @@ export function ShowMoreList<T>({
           type="button"
           onClick={() => setExpanded(true)}
           data-testid={`${base}-more`}
-          className="gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 transition-colors hover:text-foreground/90 focus-visible:outline-none"
+          className="gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 hover:text-foreground/90 focus-visible:outline-none"
         >
           {moreLabel} ({hiddenCount})
         </Button>
@@ -98,7 +98,7 @@ export function ShowMoreList<T>({
           type="button"
           onClick={() => setExpanded(false)}
           data-testid={`${base}-less`}
-          className="gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 transition-colors hover:text-foreground/90 focus-visible:outline-none"
+          className="gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 hover:text-foreground/90 focus-visible:outline-none"
         >
           {lessLabel}
         </Button>
