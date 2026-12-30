@@ -47,18 +47,35 @@ function ItemBody({ item }: { item: DropdownItem }) {
 }
 
 /** 递归渲染 items:普通项 / 子菜单(children)。浮层样式统一由 ui/dropdown-menu 承载 */
-function DropdownItems({ items }: { items: DropdownItem[] }) {
+function DropdownItems({
+  items,
+  itemClassName,
+  subMenuClassName,
+}: {
+  items: DropdownItem[]
+  itemClassName?: string
+  subMenuClassName?: string
+}) {
   return (
     <>
       {items.map((item) => {
         if (item.children?.length) {
           return (
             <DropdownMenuSub key={item.key}>
-              <DropdownMenuSubTrigger disabled={item.disabled} className={item.itemClassName}>
+              <DropdownMenuSubTrigger
+                disabled={item.disabled}
+                className={cn(itemClassName, item.itemClassName)}
+              >
                 <ItemBody item={item} />
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className={cn('min-w-[10rem]', item.contentClassName)}>
-                <DropdownItems items={item.children} />
+              <DropdownMenuSubContent
+                className={cn('min-w-[10rem]', subMenuClassName, item.contentClassName)}
+              >
+                <DropdownItems
+                  items={item.children}
+                  itemClassName={itemClassName}
+                  subMenuClassName={subMenuClassName}
+                />
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )
@@ -70,6 +87,7 @@ function DropdownItems({ items }: { items: DropdownItem[] }) {
             onSelect={item.onSelect}
             className={cn(
               item.danger && 'text-destructive focus:bg-destructive/10',
+              itemClassName,
               item.itemClassName,
             )}
           >
@@ -87,6 +105,10 @@ interface DropdownProps {
   align?: 'start' | 'center' | 'end'
   side?: 'top' | 'right' | 'bottom' | 'left'
   className?: string
+  /** 所有菜单项（含子菜单项）的默认样式；单项 itemClassName 在其后合并且可覆盖 */
+  itemClassName?: string
+  /** 所有二级子菜单内容容器的附加样式（如统一行间距） */
+  subMenuClassName?: string
   /**
    * 可选受控开合。默认不传时保持 Radix 非受控行为(现有调用点零影响)。
    * 需要"点条目后立刻开另一个浮层(如消息全文弹窗)"的调用点必须受控关闭:
@@ -102,6 +124,8 @@ export function Dropdown({
   align = 'end',
   side = 'bottom',
   className,
+  itemClassName,
+  subMenuClassName,
   open,
   onOpenChange,
 }: DropdownProps) {
@@ -114,7 +138,11 @@ export function Dropdown({
         sideOffset={4}
         className={cn('min-w-[10rem]', className)}
       >
-        <DropdownItems items={items} />
+        <DropdownItems
+          items={items}
+          itemClassName={itemClassName}
+          subMenuClassName={subMenuClassName}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   )

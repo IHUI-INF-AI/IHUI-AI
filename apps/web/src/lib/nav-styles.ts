@@ -60,8 +60,19 @@ export const SIDEBAR_MENU_LIST_GAP_CLASS = 'gap-1'
 /** 侧栏菜单行纵向列表容器唯一实现：flex 纵向堆叠 + 统一行间距。 */
 export const SIDEBAR_MENU_LIST_CLASS = `flex flex-col ${SIDEBAR_MENU_LIST_GAP_CLASS}`
 
-/** 侧栏头像菜单里的分组间垂直间距（同 4px 节奏；原先 6 处各写 mt-1，收口到此处）。 */
-export const SIDEBAR_MENU_GROUP_GAP_CLASS = 'mt-1'
+/**
+ * 侧栏浮层菜单行几何单一真相源（头像菜单 / 折叠条动作菜单 / 折叠态展开子菜单共用）。
+ *
+ * Radix DropdownMenu 默认行高只有 27px、字号 text-label、图标 14px，与主侧栏的 36px 行
+ * 摆在一起会高矮粗细两套；这里用同一档 h-9 / px-2.5 / py-0 / text-sm / 20px 图标收口，
+ * 调用点只传 Dropdown.itemClassName，不再在业务菜单项上另写 py-1.5 / text-label 等尺寸。
+ * 富内容行（通知预览、多行下载项等）须在 itemClassName 里显式写 h-auto 保留自然高度。
+ */
+export const SIDEBAR_MENU_POPUP_ITEM_CLASS =
+  'h-9 gap-2.5 px-2.5 py-0 text-sm font-medium [&>svg]:size-5'
+
+/** 侧栏浮层菜单行间距：与主列表同一 4px 节奏，主内容与二级子菜单共用。 */
+export const SIDEBAR_MENU_POPUP_LIST_CLASS = 'space-y-1'
 
 /** 兼容旧命名：主导向导项与子项都引用同一份几何真相源，不再另写字面量。 */
 export const NAV_ITEM_BASE_CLASS = SIDEBAR_MENU_ITEM_BASE_CLASS

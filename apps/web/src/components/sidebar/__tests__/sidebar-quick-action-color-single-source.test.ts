@@ -36,6 +36,10 @@ const SIDEBAR_CHAT_HISTORY_SRC = readFileSync(
 const NAV_GROUP_SECTION_SRC = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const SIDEBAR_USER_ROW_SRC = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
 const SIDEBAR_HEADER_SRC = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const FEEDBACK_DROPDOWN_SRC = readFileSync(
+  join(HERE, '..', '..', 'feedback', 'Dropdown.tsx'),
+  'utf8',
+)
 const UPDATE_READY_MINI_SRC = readFileSync(
   join(HERE, '..', '..', '..', 'components', 'common', 'UpdateReadyMini.tsx'),
   'utf8',
@@ -251,10 +255,53 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(UPDATE_READY_MINI_SRC).toContain(
       'return wrapperClassName ? <div className={wrapperClassName}>{content}</div> : content',
     )
+  })
 
-    // 头像菜单分组间距收口到单一常量，不再 6 处各写字面量。
-    expect(tokens(readConstSource('SIDEBAR_MENU_GROUP_GAP_CLASS'))).toEqual(['mt-1'])
-    expect(SIDEBAR_USER_ROW_SRC).not.toContain("itemClassName: 'mt-1'")
-    expect(SIDEBAR_USER_ROW_SRC).toContain('SIDEBAR_MENU_GROUP_GAP_CLASS')
+  it('⑭ 侧栏浮层菜单(头像/折叠动作/折叠子菜单)统一 36px 行高与 4px 行间距', () => {
+    const itemTokens = tokens(readConstSource('SIDEBAR_MENU_POPUP_ITEM_CLASS'))
+    expect(itemTokens).toEqual(
+      expect.arrayContaining([
+        'h-9',
+        'gap-2.5',
+        'px-2.5',
+        'py-0',
+        'text-sm',
+        'font-medium',
+        '[&>svg]:size-5',
+      ]),
+    )
+    expect(tokens(readConstSource('SIDEBAR_MENU_POPUP_LIST_CLASS'))).toEqual(['space-y-1'])
+    expect(NAV_STYLES_SRC).not.toContain('SIDEBAR_MENU_GROUP_GAP_CLASS')
+
+    // Dropdown 默认项与二级子菜单项都继承调用点统一样式；单项样式仍可覆盖（如富内容 h-auto）。
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('itemClassName?: string')
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('subMenuClassName?: string')
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('cn(itemClassName, item.itemClassName)')
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('subMenuClassName, item.contentClassName')
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('itemClassName={itemClassName}')
+    expect(FEEDBACK_DROPDOWN_SRC).toContain('subMenuClassName={subMenuClassName}')
+
+    for (const [name, src] of [
+      ['ExpandableNavItem', EXPANDABLE_NAV_ITEM_SRC],
+      ['SidebarRailActions', SIDEBAR_RAIL_ACTIONS_SRC],
+      ['SidebarUserRow', SIDEBAR_USER_ROW_SRC],
+    ] as const) {
+      expect(src, `${name} 浮层菜单未接入统一样式`).toContain(
+        'itemClassName={SIDEBAR_MENU_POPUP_ITEM_CLASS}',
+      )
+      expect(src, `${name} 浮层菜单未接入统一间距`).toContain('SIDEBAR_MENU_POPUP_LIST_CLASS')
+      expect(src, `${name} 仍残留分组 mt-1 旧间距`).not.toContain('SIDEBAR_MENU_GROUP_GAP_CLASS')
+    }
+
+    // 富内容行必须显式 h-auto，统一 36px 只作用于标准单行菜单按钮。
+    expect(SIDEBAR_USER_ROW_SRC).toContain(
+      "itemClassName: 'h-auto items-start rounded-md px-2.5 py-2 font-[weight:inherit]'",
+    )
+    expect(SIDEBAR_USER_ROW_SRC).toContain("itemClassName: 'h-auto py-1.5'")
+    expect(SIDEBAR_USER_ROW_SRC).toContain('h-auto cursor-default justify-center')
+    expect(SIDEBAR_USER_ROW_SRC).toContain(
+      "itemClassName: 'h-auto items-start rounded-md px-2.5 py-1.5'",
+    )
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS')
   })
 })

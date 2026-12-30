@@ -5,7 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
+import {
+  SIDEBAR_MENU_LIST_CLASS,
+  SIDEBAR_MENU_POPUP_ITEM_CLASS,
+  SIDEBAR_MENU_POPUP_LIST_CLASS,
+} from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { Dropdown, Tooltip, type DropdownItem } from '@/components/feedback'
 import { SidebarMenuItem } from './SidebarMenuItem'
@@ -70,6 +74,9 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
               trigger={button}
               side="right"
               align="start"
+              className={SIDEBAR_MENU_POPUP_LIST_CLASS}
+              subMenuClassName={SIDEBAR_MENU_POPUP_LIST_CLASS}
+              itemClassName={SIDEBAR_MENU_POPUP_ITEM_CLASS}
             />
           )
         }
