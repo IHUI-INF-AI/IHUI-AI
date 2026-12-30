@@ -138,6 +138,35 @@ describe('useSidebarLayoutSync', () => {
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
+  it('防抖等待期间组件卸载仍补发最后一次布局，不丢本地改动', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, rerender, unmount } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
+    await flush(20)
+    act(() => {
+      result.current.markLocalEdited()
+    })
+    rerender({ width: 176, collapsed: true })
+    expect(mocks.update).not.toHaveBeenCalled()
+    unmount()
+    expect(mocks.update).toHaveBeenCalledWith({ width: 176, collapsed: true })
+  })
+
   it('上传串行化：前一个 PUT 在途时新快照排队，完成后才发最新值，防乱序覆盖', async () => {
     mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
     let resolveFirst: ((value: unknown) => void) | undefined

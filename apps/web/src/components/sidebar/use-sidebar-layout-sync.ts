@@ -52,6 +52,9 @@ export function useSidebarLayoutSync({
   const pendingUploadRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(
     null,
   )
+  // 最近一次尚未确认落云的本地改动：防抖等待的 500ms 内组件被卸载（如切到轻壳路由/关页）时，
+  // 旧实现清掉计时器就把这次改动丢了，云端仍是旧值、下次挂载会被旧值覆盖。卸载时用它补发。
+  const dirtyRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(null)
   const uploadInFlightRef = React.useRef(false)
   // 上传代际：采纳外部布局/切换账号后旧请求即使晚到，也不得把已同步基线改回旧值（否则会再补传一次甚至回写旧宽度）。
   const uploadGenerationRef = React.useRef(0)
@@ -70,6 +73,7 @@ export function useSidebarLayoutSync({
       syncedKeyRef.current = key
       lastSeenKeyRef.current = key
       pendingUploadRef.current = null
+      dirtyRef.current = null
       uploadGenerationRef.current += 1
     },
     [],
@@ -90,6 +94,7 @@ export function useSidebarLayoutSync({
       .then((res) => {
         if (generation === uploadGenerationRef.current && res?.success) {
           syncedKeyRef.current = target.key
+          if (dirtyRef.current?.key === target.key) dirtyRef.current = null
         }
       })
       .catch(() => {
@@ -111,6 +116,7 @@ export function useSidebarLayoutSync({
     uploadGenerationRef.current += 1
     syncedKeyRef.current = null
     pendingUploadRef.current = null
+    dirtyRef.current = null
     localChangedBeforeSyncRef.current = false
     void getSidebarLayoutPreference()
       .then((res) => {
@@ -171,14 +177,39 @@ export function useSidebarLayoutSync({
     if (key !== lastSeenKeyRef.current) {
       lastSeenKeyRef.current = key
     }
-    if (!userId || !readyRef.current) return
-    if (syncedKeyRef.current === key) return
+    if (!userId) {
+      dirtyRef.current = null
+      return
+    }
+    if (!readyRef.current) {
+      // 初次拉取还没回来时用户已经亲手改了布局：先记下最新快照，卸载时同样不能丢。
+      if (localChangedBeforeSyncRef.current) dirtyRef.current = { snapshot, key }
+      return
+    }
+    if (syncedKeyRef.current === key) {
+      dirtyRef.current = null
+      return
+    }
+    dirtyRef.current = { snapshot, key }
     const timer = setTimeout(() => {
       pendingUploadRef.current = { snapshot, key }
       pumpUploadQueue()
     }, 500)
     return () => clearTimeout(timer)
   }, [userId, width, collapsed])
+
+  // 防抖等待期间卸载（轻壳路由、关闭组件等）不丢最后一次本地改动：复用上传队列串行泵，
+  // 若已有旧 PUT 在途，会等它结束后再发最新快照，避免并发乱序用旧值覆盖新值。
+  React.useEffect(() => {
+    return () => {
+      const dirty = dirtyRef.current
+      if (!dirty) return
+      dirtyRef.current = null
+      pendingUploadRef.current = dirty
+      if (!uploadInFlightRef.current) pumpUploadQueue()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅卸载时执行，始终读最新 ref
+  }, [])
 
   // 跨设备实时性（2026-12-30 补）：旧实现只在挂载/换号时拉一次远端，另一台设备改了宽度后
   // 本机不刷新永远看不到。页面重新可见时再拉一次；本机有尚未同步成功的本地改动时不覆盖（本地优先）。
