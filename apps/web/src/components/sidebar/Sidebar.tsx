@@ -749,7 +749,9 @@ const Sidebar = React.memo(function Sidebar({
         aria-label={t('title')}
         className={cn(
           SIDEBAR_MENU_LIST_CLASS,
-          'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-2',
+          // 2026-12-30 间距收口:顶部只留 4px(与列表统一 gap-1 同档),底部留 0 由 footer 自身的 pt-1 提供 4px，
+          // 避免 header/列表/footer 边界叠出 8~16px 的第二套间距。
+          'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',
           // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
           // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[calc(var(--spacing-sm)_+_1px)] pr-2 补偿图标视觉中心。
           collapsedState ? 'pl-[calc(var(--spacing-sm)_+_1px)] pr-2' : 'px-2',

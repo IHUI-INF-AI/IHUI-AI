@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
+import { SIDEBAR_MENU_GROUP_GAP_CLASS, SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useMounted } from '@/hooks/use-mounted'
@@ -761,7 +761,7 @@ export function SidebarUserRow({
       {
         key: 'appearance-more',
         label: t('moreAppearanceSettings'),
-        itemClassName: 'mt-1',
+        itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
         onSelect: () => {
           navigate('/settings/preferences')
           onCloseMobile()
@@ -917,8 +917,8 @@ export function SidebarUserRow({
         onCloseMobile()
       },
     },
-    { ...appearanceItem, itemClassName: 'mt-1' },
-    { ...messagesItem, itemClassName: 'mt-1' },
+    { ...appearanceItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
+    { ...messagesItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
     currencyItem,
     downloadItem,
     ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
@@ -928,7 +928,7 @@ export function SidebarUserRow({
       label: tc('logout'),
       icon: LogOut,
       danger: true,
-      itemClassName: 'mt-1',
+      itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
       onSelect: handleLogout,
     },
   ]
@@ -936,7 +936,7 @@ export function SidebarUserRow({
   // 未登录 = 同一套工具项 + 登录(替代原独立登录按钮的直接打开行为)
   const guestMenuItems: DropdownItem[] = [
     appearanceItem,
-    { ...messagesItem, itemClassName: 'mt-1' },
+    { ...messagesItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
     currencyItem,
     downloadItem,
     ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
@@ -945,7 +945,7 @@ export function SidebarUserRow({
       key: 'login',
       label: tc('login'),
       icon: LogIn,
-      itemClassName: 'mt-1',
+      itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
       onSelect: () => {
         useLoginDialogStore.getState().open('login')
         onCloseMobile()
@@ -1013,8 +1013,9 @@ export function SidebarUserRow({
   )
 
   return (
-    // 机主 2026-10-21 定档:这一格不做任何透明/玻璃效果 —— 纯色底(与侧栏同源)+ 上下对称 8px。
-    <div className={cn(SIDEBAR_MENU_LIST_CLASS, 'px-2 py-2 bg-background')}>
+    // 2026-12-30 间距收口:与上方导航列表 4px 节奏一致 —— 顶部留 4px，底部保留 8px 安全边；
+    // 不再上下各 8px，避免与 nav 的 pt-1/pb-0 组合叠出 12~16px 的双层空隙。
+    <div className={cn(SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background')}>
       {/*
         2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
         (下载；登录后另加设置，外观与消息已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,
@@ -1022,12 +1023,10 @@ export function SidebarUserRow({
         只在 collapsed 渲染:展开态仍按 2026-09-21 定稿走头像下拉菜单。
       */}
       {collapsed && <SidebarRailActions actions={railActions} />}
-      {/* 2026-12-18 李总纠偏：60px 折叠条没有横向空间，重启胶囊退化为 36×36 图标钮，与折叠动作同列。 */}
-      {collapsed && (
-        <div className="flex justify-center">
-          <UpdateReadyMini collapsed />
-        </div>
-      )}
+      {/* 2026-12-18 李总纠偏：60px 折叠条没有横向空间，重启胶囊退化为 36×36 图标钮，与折叠动作同列。
+          2026-12-30 间距收口：wrapperClassName 交给组件在 visible 时才渲染，
+          不再留下空 flex 子项把「设置 → 头像」撑成 8px 间距。 */}
+      {collapsed && <UpdateReadyMini collapsed wrapperClassName="flex justify-center" />}
       {/*
         group/row:头像+昵称作为整体悬停单元
         - 2026-07-20 v3 改(根除"文字贴上按钮右侧"问题):

@@ -19,7 +19,18 @@ import { Tooltip } from '@/components/feedback'
  * 软蓝底 + 蓝前景、无渐变/无扫光/无落影。外观参数只从 UPDATE_PROMPT.mini 取，
  * 状态来自 Web/RN 共用的 update-mini-store；折叠条 60px 档退化为同档 36×36 图标钮。
  */
-export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) {
+export function UpdateReadyMini({
+  collapsed = false,
+  wrapperClassName,
+}: {
+  collapsed?: boolean
+  /**
+   * 仅在确实要显示重启胶囊时包一层布局容器。
+   * 折叠条按列排布，若调用点常驻空 wrapper，即使组件返回 null 它也会作为 flex 子项吃掉一档 gap，
+   * 把相邻按钮间距从 4px 撑成 8px（2026-12-30 实测修复）。
+   */
+  wrapperClassName?: string
+}) {
   const t = useTranslations('common.update')
   const { visible, compact, onRestart } = useUpdateMini()
   if (!visible || !onRestart) return null
@@ -50,7 +61,7 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
       : null),
   }
 
-  return (
+  const content = (
     <Tooltip content={t('readyRestart')}>
       <Button
         variant="bare"
@@ -77,5 +88,6 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
       </Button>
     </Tooltip>
   )
+  return wrapperClassName ? <div className={wrapperClassName}>{content}</div> : content
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -202,10 +202,9 @@ export function SidebarHeader({
         data-tauri-drag-region
         className={cn(
           // 与展开态同源:品牌区与下方导航之间不再画发丝分隔线(AGENTS.md §4 禁分割线)。
-          // 折叠态 header 高度仍由内容撑开(36+4+36 + pt/pb);原先那条 border 只加 1px 且落在
-          // 盒模型内,去掉后内容区从 43px 回到 44px,按钮 36px 依旧居中,
-          // 「拉出按钮与用户行无重叠」那条守门不受影响(两者分处上下、间距以整屏计)。
-          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0',
+          // 2026-12-30 间距收口:折叠态 footer 内边距改为 pt-2 pb-0、导航容器 pt-1,
+          // 展开按钮底边到首枚菜单行严格 4px(此前 pb-1(4)+导航 pt-2(8)=12px，比其他按钮间距大三倍)。
+          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0',
           isDesktop && 'cursor-move',
         )}
         onMouseDown={handleLogoMouseDown}

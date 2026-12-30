@@ -39,7 +39,6 @@
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
-  rnSpacingFor,
   STROKE_WIDTH,
   ICON_SIZES,
   rnGeometry,
@@ -519,13 +518,16 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
  * 抽屉这一屏按 1 web px = 1 dp 写显式数值,行高/内边距/间距才与 web 逐行重合;
  * 其余屏未改 NativeWind 默认,不受影响。
  */
+/**
+ * web 2026-12-30 侧栏菜单统一口径：顶栏/菜单/分组/更多/子项/底栏边界统一只留 4dp。
+ * 此前这里仍沿用旧 Web 的 12dp 分组间距、2dp 子项间距、28dp「更多」行高，
+ * 与 Web 当前的 h-9(36px) + gap-1(4px) 单一节奏不一致；现按同一份 36/4 口径对齐。
+ */
 const WEB_ROW_HEIGHT = 36
 const WEB_ROW_PAD_X = rnSpacing['sm-loose']
 const WEB_ROW_GAP = rnSpacing['sm-loose']
-/** web 分组外层 pt-2(8) + 兄弟容器 space-y-1(4) = 12px 的分组间距 */
-const WEB_SECTION_GAP = rnSpacing.md
-/** web 侧栏「更多」行 = text-label(16 行高) + py-1.5(6×2) = 28 */
-const WEB_MORE_HEIGHT = 28
+/** 分组/相邻菜单块之间统一 4dp（与 Web SIDEBAR_MENU_LIST_GAP_CLASS 的 gap-1 同值）。 */
+const WEB_SECTION_GAP = rnSpacing.xs
 const drawerRowStyle = {
   height: WEB_ROW_HEIGHT,
   columnGap: WEB_ROW_GAP,
@@ -631,8 +633,8 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
         </Button>
       </View>
       {expanded && item.children ? (
-        // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
-        <View style={{ paddingLeft: rnSpacing.xl }}>
+        // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐),子项同样保持 4dp 行距
+        <View style={{ paddingLeft: rnSpacing.xl, rowGap: rnSpacing.xs }}>
           {item.children.map((child) => (
             <NavRow key={child.key} item={child} />
           ))}
@@ -666,7 +668,7 @@ function NavDomainRow({ label, Icon, onPress }: NavDomainRowProps) {
 }
 
 // ── 可折叠分组(web NavGroupSection 同构:h-9 px-2.5 text-body font-semibold,
-//    「热门」只变红不加 Flame 图标;折时 ChevronDown -90 度,内容 pl-2 gap-0.5) ──
+//    「热门」只变红不加 Flame 图标;折时 ChevronDown -90 度,内容 pl-2 gap-1) ──
 
 interface NavGroupSectionProps {
   title: string
@@ -678,7 +680,7 @@ interface NavGroupSectionProps {
 function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSectionProps) {
   const [expanded, setExpanded] = useState(defaultOpen)
   return (
-    // web 非首个分组 pt-2 = 8px(分组之间的呼吸位)
+    // web 分组之间统一 gap-1 = 4dp（2026-12-30 与 Web 侧栏收口后同口径）
     <View style={{ marginTop: WEB_SECTION_GAP }}>
       <Tappable
         onPress={() => setExpanded((v) => !v)}
@@ -710,8 +712,8 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
         </View>
       </Tappable>
       {expanded ? (
-        // web 分组内容:flex-col gap-0.5 + pl-2(8px 右缩进) —— gap 2、左内边距 8
-        <View style={{ rowGap: rnSpacing['2xs'], paddingLeft: rnSpacing.sm }}>
+        // web 分组内容:flex-col gap-1 + pl-2(8px) —— 行距 4dp、左内边距 8dp
+        <View style={{ rowGap: rnSpacing.xs, paddingLeft: rnSpacing.sm }}>
           {items.map((item) =>
             item.children && item.children.length > 0 ? (
               <NavExpandableRow key={item.key} item={item} />
@@ -1294,7 +1296,7 @@ export function Drawer(props: DrawerProps) {
               >
                 <View
                   className="pb-2"
-                  style={{ paddingHorizontal: rnSpacing.sm, paddingTop: rnSpacing.sm }}
+                  style={{ paddingHorizontal: rnSpacing.sm, paddingTop: rnSpacing.xs }}
                 >
                   {/* 1b. AI 总管(web SidebarQuickActions 第 1 枚,2026-11-28 定档):
                       不新开页,进 Master 工作台;与 web 同序置于「新建任务」上方。
@@ -1660,36 +1662,25 @@ export function Drawer(props: DrawerProps) {
 
                   {/* 4. 主导航五入口(2026-12-09 三端统一):
                       AI应用 / 社区 / 公司 / 资讯 / 我的
-                      web 卡片 326 → 首行 330 = 4px(卡片自带 mb-1 4),这里不再补外边距。 */}
-                  <View>
+                      web 卡片 → 首行 = 4px，主行/更多逐项之间也统一 4px(rowGap)。 */}
+                  <View style={{ rowGap: WEB_SECTION_GAP }}>
                     {mainRows.map((row) => (
                       <NavRow key={row.key} item={row} />
                     ))}
-                    {/* web 同款「更多」开关:低一档的灰字行(12px + py-1.5 = 28px 行高),
-                        不是主导航 h-9 行高;右侧灰计数与 web 同位置(收纳项数量,现读数据)。
-                        点行就地展开 AI/教育/内容/交易等低频域,不再跳独立页。
-                        web 我的 510 → 更多 514 = 4px,故此处 marginTop 4。 */}
+                    {/* web 2026-12-30 已把「更多」并入菜单行同一几何(h-9 36px + px-2.5)，
+                        不再是旧的 28px 低一档行；计数与箭头按 Web 顺序排在最右。 */}
                     <Tappable
                       onPress={toggleMore}
                       accessibilityRole="button"
                       accessibilityState={{ expanded: moreExpanded }}
                       className="flex-row items-center rounded-md active:opacity-60"
                       style={{
-                        height: WEB_MORE_HEIGHT,
-                        marginTop: rnSpacing.xs,
-                        paddingHorizontal: rnSpacing.sm,
+                        height: WEB_ROW_HEIGHT,
+                        paddingHorizontal: WEB_ROW_PAD_X,
                         columnGap: rnSpacing.sm,
                       }}
                       android_ripple={{ color: tokens.surface.muted }}
                     >
-                      {/* 展开态用 ChevronUp 实图:2026-12-08 实拍发现,给 lucide 组件直接套
-                          rotate:-180 在原生端渲染不出来(收起态可见、展开态整枚消失),
-                          改为换图标组件,形状与 web rotate-180 一致。 */}
-                      {moreExpanded ? (
-                        <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                      ) : (
-                        <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                      )}
                       <Text
                         numberOfLines={1}
                         className="flex-1"
@@ -1712,6 +1703,14 @@ export function Drawer(props: DrawerProps) {
                       >
                         {moreCount}
                       </Text>
+                      {/* 展开态用 ChevronUp 实图:2026-12-08 实拍发现,给 lucide 组件直接套
+                          rotate:-180 在原生端渲染不出来(收起态可见、展开态整枚消失),
+                          改为换图标组件,形状与 web rotate-180 一致；箭头与 Web 同样放最右。 */}
+                      {moreExpanded ? (
+                        <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      ) : (
+                        <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      )}
                     </Tappable>
                   </View>
 
@@ -1719,7 +1718,7 @@ export function Drawer(props: DrawerProps) {
                       空态「添加常用功能」行。RN 暂无自定义收藏数据面,点击落到「全部功能」索引页;
                       渲染位置在「更多」之后、「热门」之前,与 web 同序(839 高度下热门自然落到屏外)。 */}
                   {isLoggedIn ? (
-                    <View style={{ paddingTop: rnSpacing.sm }}>
+                    <View style={{ paddingTop: WEB_SECTION_GAP, rowGap: WEB_SECTION_GAP }}>
                       <View
                         className="flex-row items-center"
                         style={{
@@ -1812,12 +1811,11 @@ export function Drawer(props: DrawerProps) {
                     }
                     if (section.kind === 'route') {
                       // 单页域(人事部/财务部):与域入口行同形,点直落该页,不套一层空目录。
-                      // web 每个二级分组外层 pt-2(8)+ space-y-1(4) = 行距 48px,
-                      // 本端把 12dp 间距放在每行自身,行高 36 + 12 = 与 web 同节奏。
+                      // web 2026-12-30 收口后所有菜单块统一 gap-1 = 4px,行高 36 + 4 = 40px 同节奏。
                       return (
                         <View
                           key={`route-${section.target.name}`}
-                          style={{ marginTop: rnSpacing.md }}
+                          style={{ marginTop: WEB_SECTION_GAP }}
                         >
                           <NavDomainRow
                             label={t(section.labelKey)}
@@ -1831,7 +1829,7 @@ export function Drawer(props: DrawerProps) {
                       const hub = DRAWER_NAV_HUBS[section.domain]
                       if (!hub) return null
                       return (
-                        <View key={section.domain} style={{ marginTop: rnSpacing.md }}>
+                        <View key={section.domain} style={{ marginTop: WEB_SECTION_GAP }}>
                           <NavDomainRow
                             label={t(hub.titleKey)}
                             Icon={hub.Icon}
@@ -1865,22 +1863,26 @@ export function Drawer(props: DrawerProps) {
             {/* 6b. 底部工具区:加入社区群(低频转化,从首页顶栏下移) + 扫一扫快捷入口;
                 两者与快捷区/首页行走同一 buildNavRow 出口,active 态随对应路由高亮 */}
             {joinCommunityRow ? (
-              <View className="shrink-0 px-2 pt-2">
+              <View className="shrink-0 px-2 pt-1">
                 <NavRow item={joinCommunityRow} />
               </View>
             ) : null}
             {/* web 160px 侧栏底部没有扫一扫;紧凑档隐去,宽抽屉保留移动端快捷动作 */}
             {!compactNav ? (
-              <View className="shrink-0 px-2 pt-2">
+              <View className="shrink-0 px-2 pt-1">
                 <NavRow item={scanRow} />
               </View>
             ) : null}
 
             {/* 6. 底部 UserRow(web SidebarUserRow 同构):头像 28 + 昵称,点击上浮菜单。
-                2026-10-21 与 web 同步:上下对称 8px;底色继续继承抽屉的 surface.bg(同源)。 */}
+                2026-12-30 与 Web 侧栏统一:顶边界 4dp(与上一行菜单只隔 4dp)、底边距 8dp。 */}
             <View
               className="shrink-0"
-              style={{ paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.sm }}
+              style={{
+                paddingHorizontal: rnSpacing.sm,
+                paddingTop: rnSpacing.xs,
+                paddingBottom: rnSpacing.sm,
+              }}
             >
               {isLoggedIn ? (
                 <View className="flex-row items-center" style={{ columnGap: rnSpacing.xs }}>
@@ -2018,10 +2020,9 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     // web 卡片是 w-full 无 mx-2(p-1.5 容器),宽度与上方「新建任务」按钮一致;
     // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
-    // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
-    // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
+    // 2026-12-30 与 Web 侧栏统一 4dp 节奏；Web 卡片 → 下方首行菜单 = 4px
     marginTop: 0,
-    marginBottom: rnSpacingFor.cardGap,
+    marginBottom: rnSpacing.xs,
     padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },
@@ -2038,7 +2039,9 @@ const styles = StyleSheet.create({
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。
   drawerScrollContent: {
-    paddingBottom: rnSpacing['6xl'],
+    // 2026-12-30 与 Web 侧栏统一 4dp 边界节奏:底部 UserRow 是滚动区外兄弟节点,
+    // 不再在滚动内容尾部垫 64dp 空白(会造出超大尾距),由下方 pt-1/pb-2 精确留 4dp。
+    paddingBottom: 0,
   },
   navRowActiveText: {
     color: tokens.brand.ctaForeground,

@@ -60,6 +60,9 @@ export const SIDEBAR_MENU_LIST_GAP_CLASS = 'gap-1'
 /** 侧栏菜单行纵向列表容器唯一实现：flex 纵向堆叠 + 统一行间距。 */
 export const SIDEBAR_MENU_LIST_CLASS = `flex flex-col ${SIDEBAR_MENU_LIST_GAP_CLASS}`
 
+/** 侧栏头像菜单里的分组间垂直间距（同 4px 节奏；原先 6 处各写 mt-1，收口到此处）。 */
+export const SIDEBAR_MENU_GROUP_GAP_CLASS = 'mt-1'
+
 /** 兼容旧命名：主导向导项与子项都引用同一份几何真相源，不再另写字面量。 */
 export const NAV_ITEM_BASE_CLASS = SIDEBAR_MENU_ITEM_BASE_CLASS
 

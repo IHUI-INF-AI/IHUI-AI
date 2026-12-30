@@ -80,7 +80,7 @@ describe('SidebarRailActions', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).not.toContain('key: appearanceItem.key')
     expect(src).not.toContain('items: appearanceItem.children')
-    expect(src).toContain("{ ...appearanceItem, itemClassName: 'mt-1' }")
+    expect(src).toContain('{ ...appearanceItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS }')
   })
 
   it('⑤ 数字角标按传入内容渲染在按钮右上角', () => {

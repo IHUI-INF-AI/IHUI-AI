@@ -35,6 +35,11 @@ const SIDEBAR_CHAT_HISTORY_SRC = readFileSync(
 )
 const NAV_GROUP_SECTION_SRC = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const SIDEBAR_USER_ROW_SRC = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
+const SIDEBAR_HEADER_SRC = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const UPDATE_READY_MINI_SRC = readFileSync(
+  join(HERE, '..', '..', '..', 'components', 'common', 'UpdateReadyMini.tsx'),
+  'utf8',
+)
 
 /** 从源码里取某个导出常量的右值文本(常量之间以空行分隔,模板字面量也吃得下) */
 function readConstSource(name: string): string {
@@ -224,5 +229,32 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(NAV_GROUP_SECTION_SRC).not.toContain('flex flex-col gap-0.5')
     expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('flex flex-col gap-0.5')
     expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('mt-0.5')
+  })
+
+  it('⑬ 侧栏 header / nav / footer 边界也只留 4px,且空重启胶囊不得占 flex 位', () => {
+    // 顶部：展开态 header 44px(按钮 y8..44) + nav pt-1(4px) = 4px；折叠态 header pb-0 + nav pt-1 = 4px。
+    expect(SIDEBAR_HEADER_SRC).not.toContain('pt-2 pb-1')
+    expect(SIDEBAR_HEADER_SRC).toContain('pt-2 pb-0 mx-0')
+    expect(SIDEBAR_SRC).not.toContain("overflow-x-hidden overflow-y-auto py-2'")
+    expect(SIDEBAR_SRC).toContain("overflow-x-hidden overflow-y-auto pt-1 pb-0'")
+
+    // 底部：nav pb-0 + SidebarUserRow pt-1 = 4px；footer 底部保留 8px。
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('px-2 py-2 bg-background')
+    expect(SIDEBAR_USER_ROW_SRC).toContain('px-2 pt-1 pb-2 bg-background')
+
+    // 折叠条重启胶囊：必须由组件在 visible 后才包层，禁止在调用点常驻外层 div。
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('<div className="flex justify-center">')
+    expect(SIDEBAR_USER_ROW_SRC).toContain(
+      '<UpdateReadyMini collapsed wrapperClassName="flex justify-center" />',
+    )
+    expect(UPDATE_READY_MINI_SRC).toContain('wrapperClassName?: string')
+    expect(UPDATE_READY_MINI_SRC).toContain(
+      'return wrapperClassName ? <div className={wrapperClassName}>{content}</div> : content',
+    )
+
+    // 头像菜单分组间距收口到单一常量，不再 6 处各写字面量。
+    expect(tokens(readConstSource('SIDEBAR_MENU_GROUP_GAP_CLASS'))).toEqual(['mt-1'])
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain("itemClassName: 'mt-1'")
+    expect(SIDEBAR_USER_ROW_SRC).toContain('SIDEBAR_MENU_GROUP_GAP_CLASS')
   })
 })

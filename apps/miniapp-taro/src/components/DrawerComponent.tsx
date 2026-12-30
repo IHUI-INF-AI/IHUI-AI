@@ -341,10 +341,14 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               原先是 `flex justify-between` 横排 5 项,每项 60rpx 图标。抽屉宽随几何档 drawerWidth
               由 500rpx 收到 320rpx 后,扣掉左右各 28rpx 内边距只剩 264rpx,而 5×60rpx = 300rpx
               仅图标就放不下 ⇒ 横排必然挤压重叠。改竖排后每行 = 36rpx 图标 + 12rpx 间距 + 标签,
-              与下方 3 个标签项同一形态;行高取 tapBox 档保证可点面积。 */}
+              与下方 3 个标签项同一形态;行高取 tapBox 档保证可点面积。
+              2026-12-30 与 Web/RN 侧栏统一:所有菜单行 36px 高,行间/分组边界统一 4px gap。 */}
           <View
             className="flex flex-col"
-            style={{ padding: 'var(--spacing-xs) var(--spacing-md-loose) var(--spacing-sm)' }}
+            style={{
+              padding: 'var(--spacing-xs) var(--spacing-md-loose)',
+              gap: 'var(--spacing-xs)',
+            }}
           >
             {menuItems.map((item) => (
               <Button
@@ -373,10 +377,11 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             ))}
           </View>
 
-          {/* 3 个标签项(我的公司/领取资料/创建新对话)*/}
-          <View className="flex flex-col">
+          {/* 3 个标签项(我的公司/领取资料/创建新对话):与上方菜单共用 36px 行高 + 4px 行距 */}
+          <View className="flex flex-col" style={{ gap: 'var(--spacing-xs)' }}>
             {labelItems.map((item) => (
               <Button
+                size="auto"
                 variant="bare"
                 key={item.key}
                 className="flex items-center justify-start"
@@ -384,9 +389,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   fontSize: rpx(taroGeometry.textBody),
                   lineHeight: rpx(56),
                   color: 'var(--color-foreground)',
-                  // 复合 padding 全部落 design-tokens 间距档(var(--spacing-*))；
-                  // 不再保留 23rpx/28rpx/13rpx 这类档外字面量。
-                  padding: 'var(--spacing-2xs) var(--spacing-md-loose)',
+                  minHeight: rpx(taroGeometry.tapBox),
+                  // 复合 padding 全部落 design-tokens 间距档(var(--spacing-*));
+                  // 纵向不再叠加 padding,36px 行高由 minHeight 统一提供。
+                  padding: '0 var(--spacing-md-loose)',
                 }}
                 onClick={() => {
                   if (item.key === 'newChat') {
@@ -411,10 +417,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             ))}
           </View>
 
-          {/* 历史对话标题 */}
-          <View
-            style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs-loose)' }}
-          >
+          {/* 历史对话标题:与上方菜单只隔 4px,统一全侧栏 4px 节奏 */}
+          <View style={{ padding: 'var(--spacing-xs) var(--spacing-md)' }}>
             <Text
               className="font-bold"
               style={{
