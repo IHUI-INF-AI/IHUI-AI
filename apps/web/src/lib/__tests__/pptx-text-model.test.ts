@@ -14,9 +14,11 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
+  extractPptxSlideHiddenSeed,
   extractPptxSlideTransitionSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
+  extractPptxTableMergeSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -26,9 +28,11 @@ import {
   patchPptxShapeGroup,
   patchPptxShapeLayer,
   patchPptxSlideSize,
+  patchPptxSlideHidden,
   patchPptxSlideTransitions,
   patchPptxSpeakerNotes,
   patchPptxTableCellStyles,
+  patchPptxTableMerges,
   patchPptxTableStructure,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -1066,5 +1070,57 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badSlide.bytes).toBeNull()
     expect(badSlide.reason).toBe('slide-missing')
+  })
+
+  it('合并与取消合并表格单元格', async () => {
+    const original = await makePptx()
+    const initial = await extractPptxTableMergeSeed(original)
+    expect(initial.slides[0]!.tables).toEqual([])
+    const merged = await patchPptxTableMerges(original, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'merge', row: 0, col: 0, rowSpan: 2, colSpan: 2 }] },
+    ])
+    expect(merged.bytes).toBeTruthy()
+    expect(merged.changedTables).toBe(1)
+    const seed = await extractPptxTableMergeSeed(merged.bytes!)
+    expect(seed.slides[0]!.tables).toEqual([
+      { sourceIndex: 0, merges: [{ row: 0, col: 0, rowSpan: 2, colSpan: 2 }] },
+    ])
+    const zip = await JSZip.loadAsync(merged.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('gridSpan="2"')
+    expect(xml).toContain('rowSpan="2"')
+    expect(xml).toContain('hMerge="1"')
+    expect(xml).toContain('vMerge="1"')
+    const unmerged = await patchPptxTableMerges(merged.bytes!, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'unmerge', row: 1, col: 1 }] },
+    ])
+    expect(unmerged.bytes).toBeTruthy()
+    expect((await extractPptxTableMergeSeed(unmerged.bytes!)).slides[0]!.tables).toEqual([])
+    const bad = await patchPptxTableMerges(original, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'merge', row: 0, col: 0, rowSpan: 1, colSpan: 1 }] },
+    ])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('invalid-merge')
+    const noMerge = await patchPptxTableMerges(original, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'unmerge', row: 0, col: 0 }] },
+    ])
+    expect(noMerge.bytes).toBeNull()
+    expect(noMerge.reason).toBe('invalid-merge')
+  })
+
+  it('设置与读取幻灯片隐藏状态', async () => {
+    const original = await makePptx()
+    expect((await extractPptxSlideHiddenSeed(original)).slides).toEqual([
+      { slideIndex: 0, hidden: false },
+      { slideIndex: 1, hidden: false },
+    ])
+    const hidden = await patchPptxSlideHidden(original, [{ slideIndex: 1, hidden: true }])
+    expect(hidden.bytes).toBeTruthy()
+    expect((await extractPptxSlideHiddenSeed(hidden.bytes!)).slides[1]!.hidden).toBe(true)
+    const zip = await JSZip.loadAsync(hidden.bytes!)
+    const xml = await zip.file('ppt/slides/slide2.xml')!.async('string')
+    expect(xml).toContain('show="0"')
+    const shown = await patchPptxSlideHidden(hidden.bytes!, [{ slideIndex: 1, hidden: false }])
+    expect((await extractPptxSlideHiddenSeed(shown.bytes!)).slides[1]!.hidden).toBe(false)
   })
 })

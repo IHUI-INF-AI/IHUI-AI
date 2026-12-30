@@ -136,9 +136,11 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
+  extractPptxSlideHiddenSeed,
   extractPptxSlideTransitionSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
+  extractPptxTableMergeSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -149,8 +151,10 @@ import {
   patchPptxShapeLayer,
   patchPptxSlideSize,
   patchPptxSlideTransitions,
+  patchPptxSlideHidden,
   patchPptxSpeakerNotes,
   patchPptxTableCellStyles,
+  patchPptxTableMerges,
   patchPptxTableStructure,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -178,11 +182,15 @@ import {
   type PptxShapeGroupSeed,
   type PptxShapeLayerEdit,
   type PptxSlideSize,
+  type PptxSlideHiddenSeed,
   type PptxSlideTransition,
   type PptxSlideTransitionEdit,
   type PptxSlideTransitionEffect,
   type PptxSlideTransitionSeed,
   type PptxSlideTransitionSpeed,
+  type PptxTableMergeInfo,
+  type PptxTableMergeOp,
+  type PptxTableMergeSeed,
   type PptxSpeakerNotesEdit,
   type PptxSpeakerNotesSeed,
   type PptxTableCellAlign,
@@ -365,6 +373,28 @@ function pptxTransitionSpeedLabel(speed: PptxSlideTransitionSpeed | undefined): 
   if (speed === 'slow') return '慢'
   if (speed === 'fast') return '快'
   return '中'
+}
+
+function pptxTableMergeMapOf(seed: PptxTableMergeSeed): Map<string, PptxTableMergeInfo[]> {
+  const map = new Map<string, PptxTableMergeInfo[]>()
+  for (const slide of seed.slides) {
+    for (const table of slide.tables) {
+      map.set(`${slide.slideIndex}:${table.sourceIndex}`, [...table.merges])
+    }
+  }
+  return map
+}
+
+function pptxSlideHiddenMapOf(seed: PptxSlideHiddenSeed): Map<number, boolean> {
+  const map = new Map<number, boolean>()
+  for (const slide of seed.slides) map.set(slide.slideIndex, slide.hidden)
+  return map
+}
+
+function pptxTransitionAdvanceLabel(advanceMs: number | undefined): string {
+  if (advanceMs === undefined) return '手动'
+  const seconds = advanceMs / 1000
+  return `${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} 秒`
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -575,6 +605,14 @@ export function OfficeFilePreviewScreen() {
   const [pptxTransitionEdits, setPptxTransitionEdits] = useState<
     Map<number, PptxSlideTransition | null>
   >(new Map())
+  const [pptxTableMergeSeed, setPptxTableMergeSeed] = useState<
+    Map<string, PptxTableMergeInfo[]>
+  >(new Map())
+  const [pptxTableMergeOps, setPptxTableMergeOps] = useState<Map<string, PptxTableMergeOp[]>>(
+    new Map(),
+  )
+  const [pptxSlideHiddenSeed, setPptxSlideHiddenSeed] = useState<Map<number, boolean>>(new Map())
+  const [pptxSlideHiddenEdits, setPptxSlideHiddenEdits] = useState<Map<number, boolean>>(new Map())
   const [pptxSlideSizeSeed, setPptxSlideSizeSeed] = useState<PptxSlideSize | null>(null)
   const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
     null,
@@ -676,6 +714,10 @@ export function OfficeFilePreviewScreen() {
     setPptxGroupOps(new Map())
     setPptxTransitionSeed(new Map())
     setPptxTransitionEdits(new Map())
+    setPptxTableMergeSeed(new Map())
+    setPptxTableMergeOps(new Map())
+    setPptxSlideHiddenSeed(new Map())
+    setPptxSlideHiddenEdits(new Map())
     setPptxSlideSizeSeed(null)
     setPptxSlideSizeEdit(null)
     setPptxChartSeed(new Map())
@@ -766,6 +808,12 @@ export function OfficeFilePreviewScreen() {
         const transitionSeed = await extractPptxSlideTransitionSeed(bytes)
         setPptxTransitionSeed(pptxTransitionMapOf(transitionSeed))
         setPptxTransitionEdits(new Map())
+        const mergeSeed = await extractPptxTableMergeSeed(bytes)
+        setPptxTableMergeSeed(pptxTableMergeMapOf(mergeSeed))
+        setPptxTableMergeOps(new Map())
+        const hiddenSeed = await extractPptxSlideHiddenSeed(bytes)
+        setPptxSlideHiddenSeed(pptxSlideHiddenMapOf(hiddenSeed))
+        setPptxSlideHiddenEdits(new Map())
         const sizeSeed = await extractPptxSlideSizeSeed(bytes)
         setPptxSlideSizeSeed(sizeSeed.size)
         setPptxSlideSizeEdit(null)
@@ -2741,6 +2789,8 @@ export function OfficeFilePreviewScreen() {
       pptxLayerEdits.size === 0 &&
       pptxGroupOps.size === 0 &&
       pptxTransitionEdits.size === 0 &&
+      pptxTableMergeOps.size === 0 &&
+      pptxSlideHiddenEdits.size === 0 &&
       pptxSlideSizeEdit === null &&
       pptxChartEdits.size === 0 &&
       pptxNotesEdits.size === 0 &&
@@ -2834,6 +2884,30 @@ export function OfficeFilePreviewScreen() {
           patched.reason === 'invalid-structure'
             ? '表格至少保留一行一列，且不能超出当前行列数量'
             : '演示文稿表格行列调整失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveMergeEdits: {
+      slideIndex: number
+      sourceIndex: number
+      ops: PptxTableMergeOp[]
+    }[] = []
+    for (const [key, ops] of pptxTableMergeOps) {
+      if (ops.length === 0) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveMergeEdits.push({ slideIndex, sourceIndex, ops: [...ops] })
+    }
+    if (liveMergeEdits.length > 0) {
+      const patched = await patchPptxTableMerges(nextBytes, liveMergeEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-merge'
+            ? '表格合并区域无效或超出当前行列范围'
+            : '演示文稿表格单元格合并调整失败',
         )
         return
       }
@@ -3050,6 +3124,19 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveHiddenEdits: { slideIndex: number; hidden: boolean }[] = []
+    for (const [slideIndex, hidden] of pptxSlideHiddenEdits) {
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveHiddenEdits.push({ slideIndex, hidden })
+    }
+    if (liveHiddenEdits.length > 0) {
+      const patched = await patchPptxSlideHidden(nextBytes, liveHiddenEdits)
+      if (!patched.bytes) {
+        setSaveError('演示文稿幻灯片隐藏状态写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -3095,7 +3182,8 @@ export function OfficeFilePreviewScreen() {
         pptxAddedBlankSlides > 0 ||
         liveLayerEdits.length > 0 ||
         liveStructureEdits.length > 0 ||
-        liveGroupEdits.length > 0
+        liveGroupEdits.length > 0 ||
+        liveMergeEdits.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -3109,6 +3197,8 @@ export function OfficeFilePreviewScreen() {
       setPptxGroupSelection(new Map())
       setPptxGroupOps(new Map())
       setPptxTransitionEdits(new Map())
+      setPptxTableMergeOps(new Map())
+      setPptxSlideHiddenEdits(new Map())
       setPptxSlideSizeEdit(null)
       setPptxChartEdits(new Map())
       setPptxChartDraft(null)
@@ -3138,8 +3228,10 @@ export function OfficeFilePreviewScreen() {
         liveChartEdits.length > 0 ||
         liveNotesEdits.length > 0 ||
         liveTransitionEdits.length > 0 ||
+        liveHiddenEdits.length > 0 ||
         liveCellStyleEdits.length > 0 ||
-        liveStructureEdits.length > 0
+        liveStructureEdits.length > 0 ||
+        liveMergeEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -3159,6 +3251,10 @@ export function OfficeFilePreviewScreen() {
         setPptxShapeGroupSeed(pptxShapeGroupMapOf(refreshedGroups))
         const refreshedTransitions = await extractPptxSlideTransitionSeed(nextBytes)
         setPptxTransitionSeed(pptxTransitionMapOf(refreshedTransitions))
+        const refreshedMerges = await extractPptxTableMergeSeed(nextBytes)
+        setPptxTableMergeSeed(pptxTableMergeMapOf(refreshedMerges))
+        const refreshedHidden = await extractPptxSlideHiddenSeed(nextBytes)
+        setPptxSlideHiddenSeed(pptxSlideHiddenMapOf(refreshedHidden))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -3181,6 +3277,8 @@ export function OfficeFilePreviewScreen() {
     pptxChartEdits,
     pptxNotesEdits,
     pptxTransitionEdits,
+    pptxTableMergeOps,
+    pptxSlideHiddenEdits,
     pptxCellStyleEdits,
     pptxTableStructureEdits,
     pptxCellEdits,
@@ -3459,6 +3557,64 @@ export function OfficeFilePreviewScreen() {
     const index = order.indexOf(current.speed ?? 'med')
     const next = order[(index + 1) % order.length] ?? 'med'
     setPptxTransition(slideIndex, { ...current, speed: next })
+  }
+
+  const cyclePptxTransitionAdvance = (slideIndex: number): void => {
+    const current = pptxTransitionOf(slideIndex)
+    if (!current) return
+    const order: (number | undefined)[] = [undefined, 3000, 5000, 10000]
+    const index = order.indexOf(current.advanceMs)
+    const next = order[(index + 1) % order.length]
+    const updated: PptxSlideTransition =
+      next === undefined
+        ? { effect: current.effect, speed: current.speed }
+        : { effect: current.effect, speed: current.speed, advanceMs: next }
+    setPptxTransition(slideIndex, updated)
+  }
+
+  const addPptxTableMergeOp = (
+    slideIndex: number,
+    sourceIndex: number,
+    op: PptxTableMergeOp,
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxTableMergeOps((current) => {
+      const next = new Map(current)
+      next.set(key, [...(current.get(key) ?? []), op])
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const undoPptxTableMergeOp = (slideIndex: number, sourceIndex: number): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxTableMergeOps((current) => {
+      const list = current.get(key)
+      if (!list || list.length === 0) return current
+      const next = new Map(current)
+      if (list.length <= 1) next.delete(key)
+      else next.set(key, list.slice(0, -1))
+      return next
+    })
+  }
+
+  const pptxSlideHiddenOf = (slideIndex: number): boolean =>
+    pptxSlideHiddenEdits.has(slideIndex)
+      ? Boolean(pptxSlideHiddenEdits.get(slideIndex))
+      : Boolean(pptxSlideHiddenSeed.get(slideIndex))
+
+  const togglePptxSlideHidden = (slideIndex: number): void => {
+    const nextHidden = !pptxSlideHiddenOf(slideIndex)
+    setPptxSlideHiddenEdits((current) => {
+      const next = new Map(current)
+      next.set(slideIndex, nextHidden)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
@@ -4041,6 +4197,50 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxTableMergeSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTableMergeInfo[]>()
+      for (const [key, merges] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, merges)
+      }
+      return next
+    })
+    setPptxTableMergeOps((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTableMergeOp[]>()
+      for (const [key, ops] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, ops)
+      }
+      return next
+    })
+    setPptxSlideHiddenSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, boolean>()
+      for (const [slideIndex, hidden] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, hidden)
+      }
+      return next
+    })
+    setPptxSlideHiddenEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, boolean>()
+      for (const [slideIndex, hidden] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, hidden)
+      }
+      return next
+    })
     setPptxChartSeed((current) => {
       if (current.size === 0) return current
       const next = new Map<string, PptxChartInfo>()
@@ -4212,6 +4412,8 @@ export function OfficeFilePreviewScreen() {
     pptxLayerEdits.size > 0 ||
     pptxGroupOps.size > 0 ||
     pptxTransitionEdits.size > 0 ||
+    pptxTableMergeOps.size > 0 ||
+    pptxSlideHiddenEdits.size > 0 ||
     pptxSlideSizeEdit !== null ||
     pptxChartEdits.size > 0 ||
     pptxNotesEdits.size > 0 ||
@@ -6325,6 +6527,7 @@ export function OfficeFilePreviewScreen() {
             pptxSeed.slides.map((slide) => {
               const pendingBoxes = pptxNewBoxes.filter((box) => box.slideIndex === slide.slideIndex)
               const slideTransition = pptxTransitionOf(slide.slideIndex)
+              const slideHidden = pptxSlideHiddenOf(slide.slideIndex)
               const slideShapeKeys = Array.from(pptxGeometrySeed.keys())
                 .filter((key) => key.startsWith(`${slide.slideIndex}:`))
                 .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
@@ -6341,7 +6544,7 @@ export function OfficeFilePreviewScreen() {
                 <View key={slide.slideIndex} className="gap-1">
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-medium text-muted-foreground">
-                      第 {slide.slideIndex + 1} 页
+                      {`第 ${slide.slideIndex + 1} 页${slideHidden ? '（已隐藏）' : ''}`}
                     </Text>
                     <View className="flex-row items-center gap-1">
                       {slide.slideIndex > 0 ? (
@@ -6378,6 +6581,15 @@ export function OfficeFilePreviewScreen() {
                           {pptxRemovedSlides.includes(slide.slideIndex) ? '取消删除' : '删除此页'}
                         </Text>
                       </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => togglePptxSlideHidden(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-primary">
+                          {slideHidden ? '取消隐藏' : '隐藏此页'}
+                        </Text>
+                      </Button>
                     </View>
                   </View>
                   <View className="flex-row flex-wrap items-center gap-1">
@@ -6399,6 +6611,17 @@ export function OfficeFilePreviewScreen() {
                       >
                         <Text className="text-xs text-primary">
                           {`速度 ${pptxTransitionSpeedLabel(slideTransition.speed)}`}
+                        </Text>
+                      </Button>
+                    ) : null}
+                    {slideTransition ? (
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => cyclePptxTransitionAdvance(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-primary">
+                          {`换片 ${pptxTransitionAdvanceLabel(slideTransition.advanceMs)}`}
                         </Text>
                       </Button>
                     ) : null}
@@ -7021,6 +7244,8 @@ export function OfficeFilePreviewScreen() {
                     )
                     const tableKey = `${slide.slideIndex}:${table.sourceIndex}`
                     const pendingOps = pptxTableStructureEdits.get(tableKey) ?? []
+                    const pendingMergeOps = pptxTableMergeOps.get(tableKey) ?? []
+                    const mergeRegions = pptxTableMergeSeed.get(tableKey) ?? []
                     return (
                       <View key={`t-${table.sourceIndex}`} className="gap-1">
                         <View className="flex-row flex-wrap items-center gap-1">
@@ -7041,6 +7266,21 @@ export function OfficeFilePreviewScreen() {
                                 )
                                 .join('、')}`}
                             </Text>
+                          ) : pendingMergeOps.length > 0 ? (
+                            <View className="flex-row flex-wrap items-center gap-1">
+                              <Text className="text-xs text-muted-foreground">
+                                {`单元格合并待保存（${pendingMergeOps.length} 步）`}
+                              </Text>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  undoPptxTableMergeOp(slide.slideIndex, table.sourceIndex)
+                                }
+                              >
+                                <Text className="text-xs text-primary">撤销上一步</Text>
+                              </Button>
+                            </View>
                           ) : (
                             <View className="flex-row flex-wrap items-center gap-1">
                               <Button
@@ -7098,6 +7338,31 @@ export function OfficeFilePreviewScreen() {
                             </View>
                           )}
                         </View>
+                        {mergeRegions.length > 0 &&
+                        pendingOps.length === 0 &&
+                        pendingMergeOps.length === 0 ? (
+                          <View className="flex-row flex-wrap items-center gap-1">
+                            <Text className="text-xs text-muted-foreground">已合并：</Text>
+                            {mergeRegions.map((merge) => (
+                              <Button
+                                key={`merge-${merge.row}-${merge.col}`}
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
+                                    kind: 'unmerge',
+                                    row: merge.row,
+                                    col: merge.col,
+                                  })
+                                }
+                              >
+                                <Text className="text-xs text-primary">
+                                  {`第${merge.row + 1}行第${merge.col + 1}列（跨${merge.rowSpan}行${merge.colSpan}列）取消合并`}
+                                </Text>
+                              </Button>
+                            ))}
+                          </View>
+                        ) : null}
                         {table.cells.map((cell) => {
                           const cellKey = `${slide.slideIndex}:${table.sourceIndex}:${cell.row}:${cell.col}`
                           const cellStyle = pptxTableCellStyleOf(cellKey)
@@ -7159,6 +7424,44 @@ export function OfficeFilePreviewScreen() {
                                     {`对齐 ${pptxTableCellAlignLabel(cellStyle.align)}`}
                                   </Text>
                                 </Button>
+                                {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
+                                  cell.col < colCount - 1 ? (
+                                    <Button
+                                      variant="bare"
+                                      size="auto"
+                                      onPress={() =>
+                                        addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
+                                          kind: 'merge',
+                                          row: cell.row,
+                                          col: cell.col,
+                                          rowSpan: 1,
+                                          colSpan: 2,
+                                        })
+                                      }
+                                    >
+                                      <Text className="text-xs text-primary">向右合并</Text>
+                                    </Button>
+                                  ) : null
+                                ) : null}
+                                {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
+                                  cell.row < rowCount - 1 ? (
+                                    <Button
+                                      variant="bare"
+                                      size="auto"
+                                      onPress={() =>
+                                        addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
+                                          kind: 'merge',
+                                          row: cell.row,
+                                          col: cell.col,
+                                          rowSpan: 2,
+                                          colSpan: 1,
+                                        })
+                                      }
+                                    >
+                                      <Text className="text-xs text-primary">向下合并</Text>
+                                    </Button>
+                                  ) : null
+                                ) : null}
                               </View>
                             </View>
                           )
