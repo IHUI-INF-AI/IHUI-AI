@@ -169,14 +169,12 @@ export default function SubscriptionContractsPage() {
                 </View>
                 {c.status === 'active' && (
                   <View className="mt-[24rpx] text-right">
-                    <Button
-                      variant="bare"
-                      className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-line-container rounded-md"
+                                        <Button
+                      size="sm"
+                      variant="outline"
                       hoverClass="opacity-60"
                       onClick={() => onCancel(c)}
-                    >
-                      <Text>{tt('subscription.cancelBtn', '解约')}</Text>
-                    </Button>
+                    >{tt('subscription.cancelBtn', '解约')}</Button>
                   </View>
                 )}
               </View>

@@ -174,8 +174,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {rows.map((row) => {
         const unread = row.isRead === false
         return (
-          <Button
-            variant="bare"
+          <View
             key={row.id}
             className={`rounded-md border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'
@@ -219,7 +218,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
             <Text className="mt-[8rpx] text-label tabular-nums text-muted-foreground">
               {row.createdAt}
             </Text>
-          </Button>
+          </View>
         )
       })}
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}

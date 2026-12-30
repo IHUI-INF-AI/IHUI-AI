@@ -151,28 +151,6 @@
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
 }
-.cal-action {
-  display: block;
-  margin-top: var(--spacing-sm);
-  padding: var(--spacing-xs-loose) 0;
-  text-align: center;
-  font-size: var(--text-body-sm);
-  border-radius: var(--radius-md);
-}
-.cal-action-upcoming {
-  color: var(--color-primary);
-  background: var(--color-line-container);
-  border: 2rpx solid var(--color-line-container);
-}
-.cal-action-living {
-  color: var(--color-destructive-foreground);
-  background: var(--color-destructive);
-}
-.cal-action-ended {
-  color: var(--color-primary);
-  background: var(--color-line-container);
-  border: 2rpx solid var(--color-line-container);
-}
 .cal-empty {
   text-align: center;
   font-size: var(--text-body-sm);

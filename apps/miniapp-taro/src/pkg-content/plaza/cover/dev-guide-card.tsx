@@ -21,14 +21,13 @@ export default function DevGuideCard({ title, description, ctaLabel, onPress }: 
       <Text className="block text-body leading-[38rpx] text-[var(--color-text-tertiary)]">
         {description}
       </Text>
-      <Button
-        variant="bare"
-        className="flex items-center justify-center py-[30rpx] bg-[var(--color-brand)] rounded-md"
+            <Button
+        size="lg"
+        variant="default"
+        className="w-full"
         onClick={onPress}
         hoverClass="opacity-60"
-      >
-        <Text className="text-title font-semibold text-primary-foreground">{ctaLabel}</Text>
-      </Button>
+      >{ctaLabel}</Button>
     </View>
   )
 }

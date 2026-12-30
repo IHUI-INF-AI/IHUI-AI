@@ -72,28 +72,19 @@ export default function CompanyPage() {
         </Text>
 
         <Button
-          variant="bare"
-          className="justify-center"
+          size="lg"
+          variant="default"
+          className="mb-[16rpx] w-full"
           onClick={() => navigateToWebView(`${WEB_BASE_URL}/company`, '我的公司')}
-          style={{
-            background: 'var(--color-brand-accent-deep, #4a7a96)',
-            color: '#fff',
-            borderRadius: RADIUS_CSS_PX.xl,
-            padding: '14px 16px',
-            marginBottom: '16px',
-            textAlign: 'center',
-            fontSize: taroType.strong.fontSize,
-            fontWeight: FONT_WEIGHTS.semibold,
-          }}
         >
           进入完整公司大厅
         </Button>
 
         {DEPARTMENTS.map((department) => (
-          <Button
-            variant="bare"
+          <View
             className="flex-col items-stretch justify-start"
             key={department.id}
+            hoverClass="opacity-85"
             onClick={() =>
               void Taro.navigateTo({
                 url: `/pages/distribution/company-department/index?deptId=${encodeURIComponent(department.id)}`,
@@ -121,7 +112,7 @@ export default function CompanyPage() {
             >
               {department.cardSummary}
             </Text>
-          </Button>
+          </View>
         ))}
       </View>
     </ThemeRoot>

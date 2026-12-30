@@ -177,8 +177,7 @@ export default function TopicListPage() {
             {list.length > 0 ? (
               <View className="flex flex-col gap-[16rpx]">
                 {list.map((item) => (
-                  <Button
-                    variant="bare"
+                  <View
                     key={item.id}
                     className="flex items-center bg-card rounded-md p-[24rpx]"
                     hoverClass="opacity-85"
@@ -225,7 +224,7 @@ export default function TopicListPage() {
                       className="ml-[16rpx] shrink-0"
                       color="var(--color-text-tertiary)"
                     />
-                  </Button>
+                  </View>
                 ))}
               </View>
             ) : null}
@@ -239,8 +238,7 @@ export default function TopicListPage() {
             ) : null}
 
             {error && !loading ? (
-              <Button
-                variant="bare"
+              <View
                 className="flex flex-col items-center py-[120rpx] text-[var(--color-text-tertiary)] text-body-sm leading-[normal]"
                 onClick={() => load(true)}
                 hoverClass="opacity-60"
@@ -251,7 +249,7 @@ export default function TopicListPage() {
                 <Text className="text-body-sm leading-[normal] text-foreground mt-[12rpx]">
                   {tt('topic.list.retry', '点击重试')}
                 </Text>
-              </Button>
+              </View>
             ) : null}
 
             {loading ? (

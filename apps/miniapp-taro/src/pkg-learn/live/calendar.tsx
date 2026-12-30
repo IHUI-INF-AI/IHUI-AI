@@ -24,7 +24,6 @@ interface StatusCfg {
   actionKey: string
   actionFb: string
   badge: string
-  actionCls: string
 }
 
 const STATUS_CFG = (tt: TtFn): Record<LiveStatus, StatusCfg> => ({
@@ -34,7 +33,6 @@ const STATUS_CFG = (tt: TtFn): Record<LiveStatus, StatusCfg> => ({
     actionKey: 'live.subscribe.subscribe',
     actionFb: tt('live.subscribe.subscribe', '订阅提醒'),
     badge: 'cal-badge-upcoming',
-    actionCls: 'cal-action-upcoming',
   },
   living: {
     labelKey: 'live.liveNow',
@@ -42,7 +40,6 @@ const STATUS_CFG = (tt: TtFn): Record<LiveStatus, StatusCfg> => ({
     actionKey: 'live.calendar.watchNow',
     actionFb: tt('liveCalendar.d1', '立即观看'),
     badge: 'cal-badge-living',
-    actionCls: 'cal-action-living',
   },
   ended: {
     labelKey: 'live.ended',
@@ -50,7 +47,6 @@ const STATUS_CFG = (tt: TtFn): Record<LiveStatus, StatusCfg> => ({
     actionKey: 'live.replay',
     actionFb: tt('liveCalendar.d2', '回放'),
     badge: 'cal-badge-ended',
-    actionCls: 'cal-action-ended',
   },
 })
 
@@ -210,8 +206,7 @@ export default function LiveCalendar() {
           const active = ds === selected
           return (
             <ThemeRoot key={i}>
-              <Button
-                variant="bare"
+              <View
                 key={i}
                 className={`cal-cell${active ? ' cal-cell-active' : ''}`}
                 onClick={() => setSelected(ds)}
@@ -219,7 +214,7 @@ export default function LiveCalendar() {
               >
                 <Text className="cal-cell-num">{d}</Text>
                 {has && <View className="cal-dot" />}
-              </Button>
+              </View>
             </ThemeRoot>
           )
         })}
@@ -246,14 +241,13 @@ export default function LiveCalendar() {
                   )}
                   {live.startTime && <Text>{live.startTime}</Text>}
                 </View>
-                <Button
-                  variant="bare"
-                  className={`cal-action ${cfg.actionCls}`}
+                                <Button
+                  size="sm"
+                  variant={live.status === 'living' ? 'destructive' : 'secondary'}
+                  className="mt-[16rpx] w-full"
                   hoverClass="opacity-60"
                   onClick={() => onAction(live)}
-                >
-                  <Text>{tt(cfg.actionKey, cfg.actionFb)}</Text>
-                </Button>
+                >{tt(cfg.actionKey, cfg.actionFb)}</Button>
               </View>
             </ThemeRoot>
           )

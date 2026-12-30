@@ -50,9 +50,6 @@ function toRecordItem(row: StudyRecordRow): StudyRecordItem {
 
 const PAGE_SIZE = 20
 
-const TAB_BASE =
-  'flex-1 flex items-center justify-center h-[96rpx] text-body leading-[normal] rounded-xl text-muted-foreground'
-const TAB_ACTIVE = 'bg-cta text-cta-foreground font-semibold'
 const STATE_TEXT = 'block text-center text-body leading-[normal] text-muted-foreground py-[96rpx]'
 
 export default function StudyRecord() {
@@ -187,15 +184,14 @@ export default function StudyRecord() {
         renderListHeader={() => (
           <View className="flex gap-[12rpx] mb-[24rpx]">
             {tabs.map((tb) => (
-              <Button
-                variant="bare"
+                            <Button
+                size="sm"
+                variant={activeTab === tb.key ? 'default' : 'tertiary'}
                 key={tb.key}
-                className={`${TAB_BASE} ${activeTab === tb.key ? TAB_ACTIVE : 'bg-card'}`}
+                className="flex-1"
                 hoverClass="opacity-60"
                 onClick={() => setActiveTab(tb.key)}
-              >
-                <Text>{tb.label}</Text>
-              </Button>
+              >{tb.label}</Button>
             ))}
           </View>
         )}

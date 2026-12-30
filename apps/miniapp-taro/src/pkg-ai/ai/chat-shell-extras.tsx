@@ -495,8 +495,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-line-container bg-card">
           <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
             {slashCandidates.map((cmd) => (
-              <Button
-                variant="bare"
+              <View
                 key={cmd.id}
                 className="px-[20rpx] py-[14rpx]"
                 hoverClass="opacity-60"
@@ -511,7 +510,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                     {cmd.description}
                   </Text>
                 ) : null}
-              </Button>
+              </View>
             ))}
           </ScrollView>
         </View>
@@ -760,51 +759,30 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             {pendingQuestion.prompt}
           </Text>
           {pendingQuestion.options.map((o: { id: string; label: string }) => (
-            <Button
-              variant="bare"
-              className="justify-start"
+                        <Button
+              size="sm"
+              variant="secondary"
+              className="mt-[10px] w-full justify-start"
               key={o.id}
               hoverClass="opacity-60"
               onClick={() => {
-                // 2026-11-13 修:旧实现只把 label 填回输入框(用户还得手动发一轮普通对话),
-                // 那条挂着的流仍在等 question-response ⇒ 答了等于没答。
-                // 现在直接提交答案并续流,与 web / extension / cli 同一链路。
                 void onSubmitQuestionAnswer([o.id], '')
               }}
-              style={{
-                marginTop: '10px',
-                padding: '10px',
-                borderRadius: rnRadius.md,
-                borderWidth: '2rpx',
-                borderColor: 'var(--color-line-container)',
-              }}
-            >
-              <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}>
-                {o.label}
-              </Text>
-            </Button>
+            >{o.label}</Button>
           ))}
-          <Button
-            variant="bare"
-            className="justify-start"
+                    <Button
+            size="xs"
+            variant="ghost"
+            className="mt-[10px] self-start"
             hoverClass="opacity-60"
             onClick={() => {
-              // 2026-11-13 修:旧实现只在前端清卡片,服务端那条流仍在等答复(等满超时)。
-              // 现在走 withdraw 让服务端把这一问结算掉,流才能及时收场。
               onWithdrawQuestion()
             }}
-            style={{ marginTop: '10px', padding: '8px' }}
-          >
-            <Text
-              style={{ fontSize: taroType.bodySm.fontSize, color: 'var(--color-muted-foreground)' }}
-            >
-              {pendingQuestion.allowCustom
-                ? pendingQuestion.allowMultiple
-                  ? '可多选 / 自行输入,也可关闭'
-                  : '可自行输入,也可关闭'
-                : '关闭'}
-            </Text>
-          </Button>
+          >{pendingQuestion.allowCustom
+  ? pendingQuestion.allowMultiple
+    ? '可多选 / 自行输入,也可关闭'
+    : '可自行输入,也可关闭'
+  : '关闭'}</Button>
         </View>
       ) : null}
       {reasoningPopupVisible ? (
