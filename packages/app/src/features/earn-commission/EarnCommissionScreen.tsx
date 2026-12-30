@@ -102,7 +102,7 @@ export function EarnCommissionScreen({
                 <MoneyNumberText
                   value={totalEarnings}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={styles.statsValue}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.brand.DEFAULT}
@@ -122,7 +122,7 @@ export function EarnCommissionScreen({
                 <MoneyNumberText
                   value={pendingSettlement}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={styles.statsValue}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.brand.DEFAULT}

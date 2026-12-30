@@ -19,7 +19,6 @@ import { RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,

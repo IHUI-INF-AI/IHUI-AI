@@ -189,9 +189,9 @@ describe('工具卡与历史回放同源', () => {
       },
       { role: 'assistant', content: '旧消息', created_at: '2026-12-29T00:00:00.000Z' },
     ])
-    expect(turns[0].acceptance).toEqual(acceptance)
-    expect(turns[1].acceptance).toBeUndefined()
-    expect('acceptance' in turns[1]).toBe(false)
+    expect(turns[0]!.acceptance).toEqual(acceptance)
+    expect(turns[1]!.acceptance).toBeUndefined()
+    expect('acceptance' in turns[1]!).toBe(false)
   })
 })
 

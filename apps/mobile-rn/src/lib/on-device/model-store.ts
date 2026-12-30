@@ -103,7 +103,7 @@ export async function importModelFromUri(
   try {
     log.warn('[on-device] import source', uri, 'exists', source.exists, 'size', source.size)
   } catch (err) {
-    log.warn('[on-device] import source probe failed', toFriendlyOr(err, err))
+    log.warn('[on-device] import source probe failed', toFriendlyOr(err, '读取本地模型文件失败'))
   }
   const hasBytes = (): boolean => {
     const bytes = getModelBytes(spec)
@@ -124,14 +124,14 @@ export async function importModelFromUri(
     ;(source as unknown as { copy: (to: File) => void }).copy(new File(target))
     if (hasBytes()) return true
   } catch (err) {
-    log.warn('[on-device] File.copy failed', toFriendlyOr(err, err))
+    log.warn('[on-device] File.copy failed', toFriendlyOr(err, '读取本地模型文件失败'))
   }
   clearTarget()
   try {
     await LegacyFs.copyAsync({ from: uri, to: target })
     if (hasBytes()) return true
   } catch (err) {
-    log.warn('[on-device] copyAsync failed', toFriendlyOr(err, err))
+    log.warn('[on-device] copyAsync failed', toFriendlyOr(err, '读取本地模型文件失败'))
   }
   clearTarget()
   return false

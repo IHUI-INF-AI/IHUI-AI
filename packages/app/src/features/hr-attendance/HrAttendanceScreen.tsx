@@ -109,21 +109,19 @@ export function HrAttendanceScreen({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('hrAttendance.checkIn')}</Text>
           <Input
-           
+            onFocus={() => onFocusField('employeeId')}
+            onBlur={() => onFocusField(null)}
             placeholder={t('hrAttendance.colEmployeeNo')}
             value={employeeId}
             onChangeText={onEmployeeIdChange}
-           
-           
             autoCapitalize="none"
           />
           <Input
-           
+            onFocus={() => onFocusField('departmentId')}
+            onBlur={() => onFocusField(null)}
             placeholder={t('hrAttendance.colDepartment')}
             value={departmentId}
             onChangeText={onDepartmentIdChange}
-           
-           
             autoCapitalize="none"
           />
           <Button disabled={!canCheckIn} onPress={onCheckIn} style={styles.submit}>

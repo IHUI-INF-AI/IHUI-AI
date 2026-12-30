@@ -20,7 +20,7 @@ function memoryStorage(): MasterChatStorage {
 describe('useMasterChat 跨端请求与落气泡', () => {
   it('请求体与 Web 同源：带 master_name 与 page_context，auto 模型不落请求体', async () => {
     let captured = ''
-    const request: MasterRequest = vi.fn(async () => ({ success: true, data: {} }))
+    const request = vi.fn(async () => ({ success: true, data: {} })) as unknown as MasterRequest
     const stream = async (req: { body: string; onChunk: (text: string) => void }) => {
       captured = req.body
       req.onChunk('event: token\ndata: {"text":"我看看"}\n\n')

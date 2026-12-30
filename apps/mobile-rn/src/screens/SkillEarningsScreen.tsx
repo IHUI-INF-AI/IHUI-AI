@@ -102,7 +102,7 @@ export function SkillEarningsScreen() {
               <MoneyNumberText
                 value={earnings?.netAuthorShareCents ?? 0}
                 format={moneyNumberFormatMoney}
-                formatCount={moneyNumberFormatMoneyCount}
+                formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                 textStyle={[styles.amount, { color: tk.text.primary }]}
                 lineHeight={rnType.body.lineHeight}
                 baseColor={tk.text.primary}

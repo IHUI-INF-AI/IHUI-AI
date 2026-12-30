@@ -82,7 +82,7 @@ describe('mobile-rn ChatMessageItem 错误卡目录化接线(D-AI-3)', () => {
     const expected = catalog.pane.errorCatalog[code]!
     expect(expected).toBeDefined()
     const props = makeProps(makeFailedItem(code))
-    const { queryByTestId } = render(<ChatMessageItem {...props} />)
+    const { queryByTestId } = render(<ChatMessageItem {...(props as unknown as Parameters<typeof ChatMessageItem>[0])} />)
     // 标题 = 目录表 title(非 chatAlert.errorTitle fallback)
     const titleEl = queryByTestId(titleTestId)
     expect(titleEl).toBeTruthy()
@@ -97,7 +97,7 @@ describe('mobile-rn ChatMessageItem 错误卡目录化接线(D-AI-3)', () => {
 
   it('② 未收录码:回落通用文案、无建议行、不喷键名', () => {
     const props = makeProps(makeFailedItem('__NO_SUCH_CODE__'))
-    const { queryByTestId } = render(<ChatMessageItem {...props} />)
+    const { queryByTestId } = render(<ChatMessageItem {...(props as unknown as Parameters<typeof ChatMessageItem>[0])} />)
     const titleEl = queryByTestId(titleTestId)
     expect(titleEl).toBeTruthy()
     const fallbackTitle = t('chatAlert.errorTitle')
@@ -111,7 +111,7 @@ describe('mobile-rn ChatMessageItem 错误卡目录化接线(D-AI-3)', () => {
 
   it('③ errorCode 缺失(error=true 但无码):同②,不臆造标题', () => {
     const props = makeProps(makeFailedItem())
-    const { queryByTestId } = render(<ChatMessageItem {...props} />)
+    const { queryByTestId } = render(<ChatMessageItem {...(props as unknown as Parameters<typeof ChatMessageItem>[0])} />)
     const titleEl = queryByTestId(titleTestId)
     expect(titleEl).toBeTruthy()
     expect(titleEl?.textContent).toContain(t('chatAlert.errorTitle'))

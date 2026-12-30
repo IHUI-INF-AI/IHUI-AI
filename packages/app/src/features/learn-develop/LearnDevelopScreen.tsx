@@ -21,7 +21,6 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
-  rnGeometry,
   rnSpacing,
   rnType,
   rnRadiusFor,

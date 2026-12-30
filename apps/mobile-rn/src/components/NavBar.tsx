@@ -292,7 +292,6 @@ export function NavBar({
               onPress={onMenuClick ?? (() => {})}
               accessibilityLabel={t('common.menu')}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {leftActions?.map((action, index) => (
@@ -302,7 +301,6 @@ export function NavBar({
               accessibilityLabel={action.a11yLabel ?? ''}
               onPress={action.onPress}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ))}
           {!hasLeftContent ? <View style={styles.sidePlaceholder} /> : null}
@@ -343,7 +341,6 @@ export function NavBar({
               onPress={onFeedbackClick ?? (() => {})}
               accessibilityLabel={t('NavBar.feedback')}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {showFenLei ? (
@@ -352,7 +349,6 @@ export function NavBar({
               onPress={onFenLeiClick ?? (() => {})}
               accessibilityLabel={t('NavBar.fenlei')}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {showSearch ? (
@@ -361,7 +357,6 @@ export function NavBar({
               onPress={onSearchClick ?? (() => {})}
               accessibilityLabel={t('common.search')}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ) : null}
           {onJoinClick ? (
@@ -369,7 +364,6 @@ export function NavBar({
               variant="secondary"
               size="lg"
               onPress={onJoinClick}
-              hitSlop={ACTION_HIT_SLOP}
               style={styles.joinButton}
             >
               <Text style={styles.joinButtonText} numberOfLines={1}>
@@ -384,7 +378,6 @@ export function NavBar({
               accessibilityLabel={action.a11yLabel ?? ''}
               onPress={action.onPress}
               colorScheme={currentRnTheme()}
-              hitSlop={ACTION_HIT_SLOP}
             />
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
@@ -393,7 +386,6 @@ export function NavBar({
               variant="ghost"
               size="xs"
               onPress={onRightClick}
-              hitSlop={ACTION_HIT_SLOP}
               style={styles.rightTextBtn}
               accessibilityLabel={rightText}
             >

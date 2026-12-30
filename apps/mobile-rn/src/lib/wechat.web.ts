@@ -13,11 +13,8 @@ export const WECHAT_ERRCODE = {
   COMMON_ERROR: -1,
 } as const
 
-let isRegistered = false
-
 /** web 端无微信 SDK,恒返回 false */
 export async function registerWechat(): Promise<boolean> {
-  isRegistered = false
   return false
 }
 

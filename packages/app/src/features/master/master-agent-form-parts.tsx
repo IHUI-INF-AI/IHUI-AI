@@ -49,12 +49,10 @@ export function MasterAgentFormScroll({
 
 /** 新建与编辑智能体共用的一行文本输入(带可见聚焦反馈)。 */
 export function MasterAgentInputField({
-  field,
   label,
   value,
   onChangeText,
   styles,
-  tk,
   placeholder,
   accessibilityLabel,
   variant = 'default',

@@ -242,7 +242,7 @@ export function PointsScreen({
                     <MoneyNumberText
                       value={s.points}
                       format={moneyNumberFormatPoints}
-                      formatCount={moneyNumberFormatPointsCount}
+                      formatCount={(value) => moneyNumberFormatPointsCount(value)}
                       textStyle={styles.statValue}
                       lineHeight={rnType.heading.lineHeight}
                       baseColor={tk.text.primary}

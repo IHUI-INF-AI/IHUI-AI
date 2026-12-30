@@ -12,7 +12,6 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,

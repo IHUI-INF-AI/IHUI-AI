@@ -16,7 +16,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import {
   rnSpacing,
-  rnType,
 } from '@ihui/design-tokens'
 import { wrapSandboxHtml } from '../lib/sandbox-html'
 /**

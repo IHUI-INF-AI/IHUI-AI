@@ -219,7 +219,7 @@ export function TeamScreen({
                 <MoneyNumberText
                   value={stats.totalContribution}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={styles.statValue}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.success.deepText}
@@ -256,7 +256,7 @@ export function TeamScreen({
                   <MoneyNumberText
                     value={stats.totalContribution}
                     format={moneyNumberFormatMoney}
-                    formatCount={moneyNumberFormatMoneyCount}
+                    formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                     textStyle={[styles.contributionValue, { marginTop: 0 }]}
                     lineHeight={rnType.heading.lineHeight}
                     baseColor={tk.success.deepText}
@@ -393,7 +393,7 @@ export function TeamScreen({
                         <MoneyNumberText
                           value={item.transactionVolume ?? 0}
                           format={moneyNumberFormatMoney}
-                          formatCount={moneyNumberFormatMoneyCount}
+                          formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                           textStyle={styles.metricValue}
                           lineHeight={rnType.body.lineHeight}
                           baseColor={tk.text.primary}
@@ -405,7 +405,7 @@ export function TeamScreen({
                         <MoneyNumberText
                           value={commissionValue}
                           format={moneyNumberFormatMoney}
-                          formatCount={moneyNumberFormatMoneyCount}
+                          formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                           textStyle={styles.metricValue}
                           lineHeight={rnType.body.lineHeight}
                           baseColor={tk.text.primary}

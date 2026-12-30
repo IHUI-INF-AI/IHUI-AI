@@ -40,7 +40,7 @@ import type {
   ProgressOverview,
 } from '@ihui/types'
 import { BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
 interface CourseCategory {
   id: string

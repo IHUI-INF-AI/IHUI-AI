@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import { MASTER_SHEET_GROUPS } from '@ihui/shared/master'
 import { getTokens } from '../../../theme/tokens'
@@ -65,7 +65,7 @@ function renderFullSheet(overrides: Record<string, unknown> = {}) {
   const styles = createMasterStyles(tk)
   const callbacks = Object.fromEntries(
     (Object.keys(SHEET_LABELS) as Array<keyof typeof SHEET_LABELS>).map((key) => [key, vi.fn()]),
-  ) as Record<keyof typeof SHEET_LABELS, ReturnType<typeof vi.fn>>
+  ) as Record<keyof typeof SHEET_LABELS, Mock<() => void>>
   render(
     <MasterMoreSheet
       open
@@ -135,7 +135,7 @@ describe('手机端「更多」抽屉全量入口（三端对账 P3）', () => {
 
     renderFullSheet()
     for (const key of keys) {
-      expect(screen.getByRole('button', { name: SHEET_LABELS[key] })).toBeTruthy()
+      expect(screen.getByRole('button', { name: SHEET_LABELS[key as keyof typeof SHEET_LABELS] })).toBeTruthy()
     }
   })
 

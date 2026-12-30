@@ -24,7 +24,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  STROKE_WIDTH,
 } from '@ihui/design-tokens'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'

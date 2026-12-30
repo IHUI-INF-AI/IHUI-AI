@@ -36,12 +36,6 @@ export const OTHER_SEGMENT = 'other'
 /** 统计区/趋势区每一段:5 枚协议码 + other。 */
 export type AttendanceTrendSegmentKey = AttendanceStatusCode | typeof OTHER_SEGMENT
 
-/** 段序:词表顺序在前,other 恒在末位(读数与色块都按这一序排,两处不会各排一遍)。 */
-const TREND_SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [
-  ...ATTENDANCE_STATUS_CODES,
-  OTHER_SEGMENT,
-]
-
 /** 考勤日期列口径(与后端 attendanceDateSchema 的正则逐字一致,不接受其他形态)。 */
 const ATTENDANCE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 

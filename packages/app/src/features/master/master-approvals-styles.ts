@@ -7,7 +7,6 @@
  */
 import { StyleSheet } from 'react-native'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   TYPE_TRACKING,
   rnSpacing,
