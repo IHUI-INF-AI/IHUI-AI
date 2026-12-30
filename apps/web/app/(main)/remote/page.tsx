@@ -1170,6 +1170,30 @@ export default function RemotePage() {
     }
   }, [phase])
 
+  // 断开后解码器可能还有已排队的一帧在下一帧才落到画布，只清一次会被重新覆写。
+  // 非 streaming 阶段（含等待新画面）连续清几次，保证画布纯黑、不闪回上一次会话的冻结画面。
+  React.useEffect(() => {
+    if (phase === 'streaming') return
+    const cv = canvasRef.current
+    if (!cv) return
+    const clear = () => {
+      const ctx = cv.getContext('2d')
+      ctx?.clearRect(0, 0, cv.width, cv.height)
+    }
+    clear()
+    let raf2 = 0
+    const raf1 = window.requestAnimationFrame(() => {
+      clear()
+      raf2 = window.requestAnimationFrame(clear)
+    })
+    const timer = window.setTimeout(clear, 120)
+    return () => {
+      window.cancelAnimationFrame(raf1)
+      if (raf2) window.cancelAnimationFrame(raf2)
+      window.clearTimeout(timer)
+    }
+  }, [phase])
+
   // 会话菜单点外部或按 Esc 关闭，不再一直挡着画面。
   React.useEffect(() => {
     if (!sessionMenu) return

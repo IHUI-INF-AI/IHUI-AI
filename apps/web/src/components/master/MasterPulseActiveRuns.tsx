@@ -69,11 +69,12 @@ export function MasterPulseActiveRuns({
   // 段标题跟着真实状态走：只剩暂停任务时不能再顶着一个绿色「正在跑」。
   const headerLabel =
     runningCount > 0 ? t('runningTitle') : pausedCount > 0 ? statusT('statusPaused') : waitingLabel
-  const headerCounts = [
+  const headerCountTuples: Array<[number, string, string, string]> = [
     [runningCount, 'bg-master-green', 'text-master-green', t('runningTitle')],
     [pausedCount, 'bg-master-gold', 'text-master-gold', statusT('statusPaused')],
     [waitingCount, 'bg-master-ink-faint', 'text-master-ink-subtle', waitingLabel],
-  ].filter(([count]) => count > 0)
+  ]
+  const headerCounts = headerCountTuples.filter(([count]) => count > 0)
   return (
     <div className="mt-3 shrink-0 px-3">
       <div className="flex items-center justify-between gap-2">
