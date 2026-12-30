@@ -159,6 +159,8 @@ def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
     assert "execute the write tool call(s) in the SAME turn" in AIRLINE_GUARDRAILS
     assert "never pass a city code such as NYC" in AIRLINE_GUARDRAILS
     assert "book each passenger as a separate reservation directly" in AIRLINE_GUARDRAILS
+    assert "call calculate to sum EVERY refund amount" in AIRLINE_GUARDRAILS
+    assert "Total refund: $X" in AIRLINE_GUARDRAILS
     assert (
         "Before I make this one-time item change, do you have any other changes for this order, "
         "such as a shipping address or payment method change?"
