@@ -174,14 +174,14 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-1.5 border-b border-line-divider bg-card px-2.5 transition-colors group-hover:bg-muted-soft/40 active:cursor-grabbing">
               <span
                 className={cn(
-                  'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm',
-                  isAiPanel ? 'bg-muted-soft text-foreground' : 'text-muted-foreground',
+                  'inline-flex h-5 w-5 shrink-0 items-center justify-center',
+                  isAiPanel ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
                 <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-size-label font-medium leading-tight text-foreground">
+                <div className="truncate text-size-body-sm font-medium leading-tight text-foreground">
                   {node.title}
                 </div>
                 {!isAiPanel && liveZoom && (
