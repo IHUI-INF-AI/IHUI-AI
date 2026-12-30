@@ -111,11 +111,7 @@ export default function NotificationsPage() {
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.notifications')}</h3>
         {unread > 0 ? (
-          <Button size="auto" variant="bare"
-            type="button"
-            onClick={onMarkAll}
-            className="gap-0 text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
-          >
+          <Button size="xs" variant="link" type="button" onClick={onMarkAll}>
             {t('notification.markAllRead')}({formatUnreadBadgeText(unread)})
           </Button>
         ) : null}

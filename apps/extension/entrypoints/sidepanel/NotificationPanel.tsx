@@ -25,15 +25,19 @@ export default function NotificationPanel() {
         <div className="flex items-center justify-between px-3 py-2.5 shrink-0">
           <span className="font-semibold text-size-body-sm">{t('notification.title')}</span>
           <div className="flex items-center gap-1.5">
-            <Button size="auto" variant="bare"
-              className="gap-0 bg-transparent border border-line-container px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+            <Button
+              size="xs"
+              variant="ghost"
+              className="border border-line-container text-size-caption text-inherit hover:bg-muted hover:text-inherit"
               onClick={markAllRead}
               type="button"
             >
               {t('notification.markAllRead')}
             </Button>
-            <Button size="auto" variant="bare"
-              className="gap-0 bg-transparent border border-line-container px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+            <Button
+              size="xs"
+              variant="ghost"
+              className="border border-line-container text-size-caption text-inherit hover:bg-muted hover:text-inherit"
               onClick={clearAll}
               type="button"
             >

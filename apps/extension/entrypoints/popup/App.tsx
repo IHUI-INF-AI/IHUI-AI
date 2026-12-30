@@ -278,10 +278,11 @@ export default function App() {
           />
         </div>
       </div>
-      <Button size="auto"
-        variant="bare"
+      <Button
+        size="default"
+        variant="ghost"
         type="button"
-        className="gap-0 bg-card text-destructive border border-line-danger px-3.5 py-2 text-size-body-sm cursor-pointer hover:bg-destructive/10"
+        className="border border-line-danger bg-card text-destructive text-size-body-sm hover:bg-destructive/10 hover:text-destructive"
         onClick={onLogout}
       >
         {t('auth.logout')}

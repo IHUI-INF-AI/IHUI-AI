@@ -74,9 +74,11 @@ export function WorkspacePicker() {
 
   return (
     <div className="flex flex-col" data-testid="ext-workspace-picker">
-      <Button size="auto" variant="bare"
+      <Button
+        size="xs"
+        variant="ghost"
         type="button"
-        className="gap-0 w-fit cursor-pointer border border-line-container bg-transparent px-2 py-1 text-xs text-muted-foreground hover:bg-muted/60"
+        className="w-fit border border-line-container text-muted-foreground hover:bg-muted/60 hover:text-muted-foreground"
         data-testid="ext-workspace-pick"
         onClick={() => {
           void handlePick()

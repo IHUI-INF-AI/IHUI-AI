@@ -295,10 +295,11 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           <span>{getStatusText(status)}</span>
         </span>
         <span className="flex-1" />
-        <Button size="auto"
-          variant="bare"
+        <Button
+          size="xs"
+          variant="ghost"
           type="button"
-          className="gap-0 bg-transparent border border-line-container px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
+          className="shrink-0 border border-line-container text-muted-foreground hover:bg-transparent hover:text-muted-foreground"
           onClick={handleClear}
           disabled={status === 'running'}
         >
