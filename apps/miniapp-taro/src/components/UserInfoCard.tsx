@@ -294,8 +294,7 @@ export default function UserInfoCard({
 
               {/* ===== 成长值进度条(对齐原项目 growth-bar:外层灰底 + 内层渐变填充)===== */}
               {showGrowthBar ? (
-                <Button
-                  variant="bare"
+                <View
                   className="flex-col items-stretch justify-start"
                   style={ROW_MARGIN_STYLE}
                   onClick={onOpenLevel}
@@ -328,7 +327,7 @@ export default function UserInfoCard({
                       }}
                     />
                   </View>
-                </Button>
+                </View>
               ) : null}
 
               {/* ===== 操作按钮行(对齐原项目:开通会员 / 退订 / 充值)===== */}

@@ -100,8 +100,8 @@ export default function SearchBar({
         />
         {value && (
           <Button
-            variant="bare"
-            className="text-body text-muted-foreground"
+            size="icon-xs"
+            variant="ghost"
             hoverClass="opacity-60"
             onClick={onClear}
           >
@@ -118,7 +118,7 @@ export default function SearchBar({
             <Text className="text-caption text-muted-foreground">
               {t('searchHistoryPage.title')}
             </Text>
-            <Button variant="bare" hoverClass="opacity-60" onClick={() => clearHistory()}>
+            <Button size="xs" variant="ghost" hoverClass="opacity-60" onClick={() => clearHistory()}>
               <Text className="text-caption text-muted-foreground">
                 {t('searchHistoryPage.clearAll')}
               </Text>
@@ -127,13 +127,13 @@ export default function SearchBar({
           <View className="flex flex-wrap gap-sm">
             {history.map((item) => (
               <Button
-                variant="bare"
+                size="xs"
+                variant="tertiary"
                 key={item}
-                className="px-md py-xs bg-muted rounded-md"
                 hoverClass="opacity-60"
                 onClick={() => chooseHistory(item)}
               >
-                <Text className="text-caption text-foreground">{item}</Text>
+                {item}
               </Button>
             ))}
           </View>

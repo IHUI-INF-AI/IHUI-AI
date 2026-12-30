@@ -7,7 +7,6 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTt, t } from '@/i18n'
 import type { CSSProperties } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import { Button } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
   getRnTokens,
@@ -286,19 +285,17 @@ export function Selecter({
             const active = value === index
             const disabled = isDisabled()
             return (
-              <Button
+              <View
                 key={index}
-                variant="bare"
                 ariaRole="button"
                 ariaLabel={str}
-                disabled={disabled}
                 style={viewStyles.item(tk, active, disabled)}
                 onClick={() => !disabled && select(item, index)}
                 hoverClass="opacity-60"
               >
                 <View style={viewStyles.ratioIcon(tk, active, iconSize.width, iconSize.height)} />
                 <Text style={textStyles.item(tk, active)}>{str}</Text>
-              </Button>
+              </View>
             )
           })}
         </View>
@@ -319,9 +316,8 @@ export function Selecter({
           {items.map((it) => {
             const active = value === it.val
             return (
-              <Button
+              <View
                 key={it.val}
-                variant="bare"
                 ariaRole="button"
                 ariaLabel={`${it.label} ${it.sub}`}
                 style={viewStyles.item(tk, active, false, {
@@ -334,7 +330,7 @@ export function Selecter({
               >
                 <Text style={textStyles.videoItem(tk, active)}>{it.label}</Text>
                 <Text style={textStyles.videoSub(tk)}>{it.sub}</Text>
-              </Button>
+              </View>
             )
           })}
         </View>
@@ -351,9 +347,8 @@ export function Selecter({
             const name = isObject(item) ? item.name || '' : String(item)
             const active = value === index
             return (
-              <Button
+              <View
                 key={index}
-                variant="bare"
                 ariaRole="button"
                 ariaLabel={name}
                 style={viewStyles.item(tk, active, false)}
@@ -361,7 +356,7 @@ export function Selecter({
                 hoverClass="opacity-60"
               >
                 <Text style={textStyles.item(tk, active)}>{name}</Text>
-              </Button>
+              </View>
             )
           })}
         </View>
@@ -381,9 +376,8 @@ export function Selecter({
                 const label = firstKey(obj)
                 const active = selectedSizeIndex === index
                 return (
-                  <Button
+                  <View
                     key={index}
-                    variant="bare"
                     ariaRole="button"
                     ariaLabel={label}
                     style={viewStyles.item(tk, active, false)}
@@ -391,15 +385,14 @@ export function Selecter({
                     hoverClass="opacity-60"
                   >
                     <Text style={textStyles.item(tk, active)}>{label}</Text>
-                  </Button>
+                  </View>
                 )
               })}
             </View>
           ) : (
             <View style={viewStyles.inner()}>
               {/* back-label-exempt: 面板内"回到上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
-              <Button
-                variant="bare"
+              <View
                 ariaRole="button"
                 ariaLabel={tt('adaptersSelectertaro.back4', '← 返回')}
                 style={{ ...viewStyles.backBtn(), borderColor: tk.line.containerStrong }}
@@ -409,7 +402,7 @@ export function Selecter({
                 <Text style={textStyles.backText(tk)}>
                   {tt('adaptersSelectertaro.back4', '← 返回')}
                 </Text>
-              </Button>
+              </View>
               <View style={viewStyles.sizeLabel()}>
                 <Text style={{ ...textStyles.sizeLabel(), color: tk.brand.DEFAULT }}>
                   {firstKey(selectedSize)}
@@ -420,9 +413,8 @@ export function Selecter({
                 const resolution = (item as Record<string, string>)[ratioKey]
                 const active = value === index
                 return (
-                  <Button
+                  <View
                     key={index}
-                    variant="bare"
                     ariaRole="button"
                     ariaLabel={`${ratioKey} (${resolution})`}
                     style={viewStyles.item(tk, active, false)}
@@ -432,7 +424,7 @@ export function Selecter({
                     <Text style={textStyles.item(tk, active)}>
                       {ratioKey} ({resolution})
                     </Text>
-                  </Button>
+                  </View>
                 )
               })}
             </View>
@@ -459,9 +451,8 @@ export function Selecter({
           const label = isObject(item) ? item.desc || '' : String(item)
           const active = value === index
           return (
-            <Button
+            <View
               key={index}
-              variant="bare"
               ariaRole="button"
               ariaLabel={label}
               style={viewStyles.item(tk, active, false)}
@@ -469,7 +460,7 @@ export function Selecter({
               hoverClass="opacity-60"
             >
               <Text style={textStyles.item(tk, active)}>{label}</Text>
-            </Button>
+            </View>
           )
         })}
       </View>

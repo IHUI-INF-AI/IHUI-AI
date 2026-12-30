@@ -9,7 +9,6 @@ import { type ITouchEvent } from '@tarojs/components'
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 
 import {
-  scrollJumpBoxStyle,
   scrollJumpGlyphPx,
   scrollJumpIconName,
   SCROLL_JUMP_PRESSED_OPACITY,
@@ -19,11 +18,10 @@ import {
 import LineIcon from '@/components/LineIcon'
 
 import { useTt } from '@/i18n'
+import { Button } from '@ihui/ui-native'
 
-import { toUnit } from '@/utils/rpx'
 
 import './ScrollJumpButton.css'
-import { Button } from '@ihui/ui-native'
 
 /**
  * 滚动方向浮动按钮(「返回顶部 / 跳到最新」)的小程序端唯一实现。
@@ -51,16 +49,6 @@ const ICON_SIZE = scrollJumpGlyphPx() * TARO_RPX_PER_PX
  */
 export { scrollJumpInsetRpx, pxToTaroRpx } from '@ihui/shared/ui'
 
-/**
- * 色角色 → 本端 CSS 变量:surface=`--color-background`(web bg-background)、
- * ink=`--color-foreground`、hairline=`--color-line-container`(web border-line-container 同名同值)。
- */
-const BOX_STYLE = scrollJumpBoxStyle(toUnit, {
-  surface: 'var(--color-background)',
-  ink: 'var(--color-foreground)',
-  hairline: 'var(--color-line-container)',
-})
-
 interface ScrollJumpButtonProps {
   /** `top` = 回到顶部(chevron-up);`latest` = 跳到最新(arrow-down)。只决定方向,不决定外观。 */
   direction: ScrollJumpDirection
@@ -85,15 +73,14 @@ export default function ScrollJumpButton({
   const tt = useTt()
   return (
     <Button
-      variant="bare"
+      size="icon"
+      variant="outline"
       className={`scroll-jump ${className ?? ''}`.trim()}
       ariaRole="button"
       ariaLabel={tt(labelKey, '返回顶部')}
       onClick={onTap}
       hoverClass="scroll-jump-pressed"
       style={{
-        ...BOX_STYLE,
-        // 按下态弱化值取自共享源,经 CSS 变量喂给那条无法内联的 :hover/:active 规则
         ['--scroll-jump-pressed-opacity' as string]: String(SCROLL_JUMP_PRESSED_OPACITY),
         ...style,
       }}

@@ -36,7 +36,6 @@ import {
   NAVBAR_SUBTITLE_MARGIN_TOP_PX,
   NAVBAR_TITLE_FONT_PX,
   NAVBAR_TITLE_MAX_WIDTH_PX,
-  navbarActionBoxStyle,
   navbarTitleSwitchWidth,
 } from '@ihui/shared/ui/navbar-spec'
 
@@ -56,7 +55,6 @@ import { Button, CloseButton } from '@ihui/ui-native'
 /// 标题/返回键/侧钮不再各自套白色底片,只有「加入社区群」保留独立 CTA 描边。
 /// LineIcon 的 size 收 rpx 数值(与 BackChevron 同一口径)
 const ACTION_GLYPH_RPX_NUM = NAVBAR_ACTION_GLYPH_PX * TARO_RPX_PER_PX
-const ACTION_BOX_STYLE = { ...navbarActionBoxStyle(toUnit) }
 const TITLE_FONT = toUnit(NAVBAR_TITLE_FONT_PX)
 /// 标题区下限 / 标题截断宽:与 RN 的 center.minWidth、title.maxWidth 同档同值(两端都真取它,
 /// 不是把数字搬进声明而另一端仍渲染别的宽度)
@@ -91,10 +89,10 @@ function NavBarActionButton({ action }: { action: NavBarAction }) {
   const IconComp = typeof action.icon === 'function' ? (action.icon as AppIcon) : null
   return (
     <Button
-      variant="bare"
+      size={action.label ? 'sm' : 'icon'}
+      variant="ghost"
       ariaRole="button"
       ariaLabel={action.a11yLabel ?? action.label ?? tt('common.actions', '操作')}
-      style={ACTION_BOX_STYLE}
       onClick={action.onPress}
       hoverClass="opacity-60"
     >
@@ -346,10 +344,10 @@ export default function NavBar({
               <NavBarActionButton key={index} action={action} />
             ))}
             <Button
-              variant="bare"
+              size="icon"
+            variant="ghost"
               ariaRole="button"
               ariaLabel={tt('a11y.menu', '菜单')}
-              style={ACTION_BOX_STYLE}
               onClick={onMenuClick}
               hoverClass="opacity-60"
             >
@@ -433,11 +431,11 @@ export default function NavBar({
             {rightAction}
             {showFeedback ? (
               <Button
-                variant="bare"
+                size="icon"
+            variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('setting.feedback', '意见反馈')}
-                style={ACTION_BOX_STYLE}
-                onClick={onFeedbackClick}
+                  onClick={onFeedbackClick}
                 hoverClass="opacity-60"
               >
                 <LineIcon
@@ -449,10 +447,10 @@ export default function NavBar({
             ) : null}
             {showFenLei ? (
               <Button
-                variant="bare"
+                size="icon"
+              variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('a11y.menu', '菜单')}
-                style={ACTION_BOX_STYLE}
                 onClick={onFenLeiClick}
                 hoverClass="opacity-60"
               >
@@ -465,10 +463,10 @@ export default function NavBar({
             ) : null}
             {showSearch ? (
               <Button
-                variant="bare"
+                size="icon"
+              variant="ghost"
                 ariaRole="button"
                 ariaLabel={tt('common.search', '搜索')}
-                style={ACTION_BOX_STYLE}
                 onClick={onSearchClick}
                 hoverClass="opacity-60"
               >
@@ -589,11 +587,10 @@ export default function NavBar({
             /* 侧按钮盒子 = navbarActionBoxStyle(最小宽 28 + 定高 32 + 行内居中),与 RN 的 actionBtn
                同一条出口、同一份尺寸;端内只加自己的水平留白 px-2。 */
             <Button
-              variant="bare"
+              size="sm"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={rightText}
-              className="px-sm"
-              style={ACTION_BOX_STYLE}
               onClick={onRightClick}
               hoverClass="opacity-60"
             >
