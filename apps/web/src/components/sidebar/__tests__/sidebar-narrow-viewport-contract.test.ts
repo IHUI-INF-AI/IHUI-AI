@@ -245,11 +245,15 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     // 卸载/跨断点清理只摘监听 + 落盘，不再把 finish（内含 setState）直接当清理函数。
     expect(SIDEBAR).not.toContain('resizeCleanupRef.current = finish')
     expect(SIDEBAR).toContain('const removeListeners = () => {')
-    expect(SIDEBAR).toContain('if (isNarrowViewport) resizeCleanupRef.current?.()')
-    // 键盘支持 Home / End 并短暂显示读数气泡（指针与键盘共用 showWidthReadout）。
+    // 卸载保留已拖宽度、跨断点打断不写偏好：清理函数带 persist 参数区分两种调用。
+    expect(SIDEBAR).toContain('resizeCleanupRef.current?.(true)')
+    expect(SIDEBAR).toContain('if (isNarrowViewport) resizeCleanupRef.current?.(false)')
+    expect(SIDEBAR).toContain('if (persist) persistSidebarWidth(latest)')
+    // 键盘支持 Home / End 并短暂显示读数气泡（指针、键盘、双击复位共用 showWidthReadout）。
     expect(SIDEBAR).toContain("e.key === 'Home'")
     expect(SIDEBAR).toContain("e.key === 'End'")
     expect(SIDEBAR).toContain('flashWidthReadout()')
+    expect(SIDEBAR).toContain('[isNarrowViewport, flashWidthReadout]')
     expect(SIDEBAR.match(/\{showWidthReadout && \(/g)?.length ?? 0).toBe(2)
   })
 
