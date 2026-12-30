@@ -407,27 +407,58 @@ export default function RemotePage() {
     phaseRef.current = phase
   }, [phase])
 
+  // 统计窗口只在真正出画面的 streaming 阶段喂样本：握手/等待期的空窗口和不足一秒的残窗
+  // 不能进入 3 窗滑动平均，否则刚连上 HUD 会先闪「帧率 0 / 10」再慢慢爬到 60。
+  React.useEffect(() => {
+    framesRef.current = 0
+    bytesRef.current = 0
+    fpsWindowRef.current = []
+    bytesWindowRef.current = []
+    if (phase === 'streaming') {
+      lastStatsTickAtRef.current = performance.now()
+      return
+    }
+    lastStatsTickAtRef.current = 0
+    setStats((prev) =>
+      prev.fps === 0 && prev.kbps === 0 ? prev : { ...prev, fps: 0, kbps: 0 },
+    )
+  }, [phase])
+
   React.useEffect(() => {
     const timer = window.setInterval(() => {
-      const fpsWin = fpsWindowRef.current
-      const bpsWin = bytesWindowRef.current
       const nowTick = performance.now()
-      const prevTick = lastStatsTickAtRef.current
-      lastStatsTickAtRef.current = nowTick
-      const elapsedSec = prevTick > 0 ? Math.max(0.2, (nowTick - prevTick) / 1000) : 1
-      fpsWin.push(framesRef.current / elapsedSec)
-      bpsWin.push((bytesRef.current * 8) / 1000 / elapsedSec)
-      if (fpsWin.length > 3) fpsWin.shift()
-      if (bpsWin.length > 3) bpsWin.shift()
-      const avgFps = fpsWin.reduce((a, b) => a + b, 0) / fpsWin.length
-      const avgKbps = bpsWin.reduce((a, b) => a + b, 0) / bpsWin.length
-      setStats((prev) => ({
-        ...prev,
-        fps: Math.round(avgFps),
-        kbps: Math.round(avgKbps),
-      }))
-      framesRef.current = 0
-      bytesRef.current = 0
+      if (phaseRef.current !== 'streaming') {
+        fpsWindowRef.current = []
+        bytesWindowRef.current = []
+        framesRef.current = 0
+        bytesRef.current = 0
+        lastStatsTickAtRef.current = nowTick
+      } else {
+        const prevTick = lastStatsTickAtRef.current
+        const elapsedRaw = prevTick > 0 ? (nowTick - prevTick) / 1000 : 0
+        // 阶段切换后的半截窗口丢掉（不清 frames，等下一满窗一起算），避免 0.1 秒窗口被 0.2 秒下限放大成假低帧率。
+        if (elapsedRaw >= 0.5) {
+          const elapsedSec = Math.max(0.2, elapsedRaw)
+          const fpsWin = fpsWindowRef.current
+          const bpsWin = bytesWindowRef.current
+          fpsWin.push(framesRef.current / elapsedSec)
+          bpsWin.push((bytesRef.current * 8) / 1000 / elapsedSec)
+          if (fpsWin.length > 3) fpsWin.shift()
+          if (bpsWin.length > 3) bpsWin.shift()
+          // 帧率取三窗中位数：单个窗口偶发抖动不把 HUD 拉成低帧率，持续掉帧仍如实反映。
+          const sortedFps = [...fpsWin].sort((a, b) => a - b)
+          const medianFps = sortedFps[Math.floor(sortedFps.length / 2)] ?? 0
+          const avgKbps = bpsWin.reduce((a, b) => a + b, 0) / bpsWin.length
+          setStats((prev) => ({
+            ...prev,
+            fps: Math.round(medianFps),
+            kbps: Math.round(avgKbps),
+          }))
+          framesRef.current = 0
+          bytesRef.current = 0
+          lastStatsTickAtRef.current = nowTick
+        }
+      }
       // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
       // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
       // 重连（票据与连接码两种模式都自动按当前模式重连）。

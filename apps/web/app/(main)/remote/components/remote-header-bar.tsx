@@ -89,21 +89,21 @@ export function RemoteHeaderBar({
 }: RemoteHeaderBarProps) {
   const t = useTranslations('remoteUi')
   const linkLabel = link === 'p2p' ? t('p2p') : t('relay')
-  const fullStats =
-    stats.width > 0
-      ? `${t('statsLine', {
-          width: stats.width,
-          height: stats.height,
-          fps: stats.fps,
-          kbps: stats.kbps,
-        })}${latency !== null ? ` · ${t('latencyValue', { latency })}` : ''} · ${linkLabel}`
-      : ''
-  const compactStats =
-    stats.width > 0
-      ? `${t('fpsShort')} ${stats.fps}${
-          latency !== null ? ` · ${t('latencyShort')} ${latency}ms` : ''
-        }`
-      : ''
+  // 首帧到达前后先不报「帧率 0 / 个位数」：等统计窗口攒够样本再显示，避免把握手期的空窗口误报成低帧率。
+  const showStats = stats.width > 0 && stats.fps > 0
+  const fullStats = showStats
+    ? `${t('statsLine', {
+        width: stats.width,
+        height: stats.height,
+        fps: stats.fps,
+        kbps: stats.kbps,
+      })}${latency !== null ? ` · ${t('latencyValue', { latency })}` : ''} · ${linkLabel}`
+    : ''
+  const compactStats = showStats
+    ? `${t('fpsShort')} ${stats.fps}${
+        latency !== null ? ` · ${t('latencyShort')} ${latency}ms` : ''
+      }`
+    : ''
   return (
     <div
       className={
@@ -111,7 +111,8 @@ export function RemoteHeaderBar({
         (immersive
           ? isPhoneUi
             ? 'hidden'
-            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-1.5 border-b border-white/10 bg-[#0b0e14]/95 px-3 py-2 text-white shadow-elevation-lg backdrop-blur-md'
+            : // 不用 backdrop-blur：Chromium 会给 backdrop-filter 元素建立独立裁剪/合成层，导致顶栏里 top-full 的「更多」面板被截掉看不见；底色与底栏统一用实色。
+              'absolute inset-x-0 top-0 z-20 flex-nowrap gap-1.5 border-b border-white/10 bg-[#0b0e14] px-3 py-2 text-white shadow-elevation-lg'
           : 'relative flex-wrap')
       }
     >
@@ -138,6 +139,8 @@ export function RemoteHeaderBar({
           onClick={onDisconnect}
           aria-label={t('disconnect')}
           title={t('disconnect')}
+          // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
+          style={{ transition: 'none' }}
           className={
             'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
             (immersive
