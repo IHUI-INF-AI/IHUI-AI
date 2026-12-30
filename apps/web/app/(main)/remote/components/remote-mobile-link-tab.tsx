@@ -68,7 +68,7 @@ export function LinkTab({
       </div>
 
       <Button
-        size="lg"
+        size="sm"
         variant="bare"
         type="button"
         onClick={() => {
