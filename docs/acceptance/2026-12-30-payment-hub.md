@@ -51,7 +51,7 @@
 
 ### 与模拟炒币、监控大屏的连通关系
 
-模拟炒币（量化交易大屏 / AI 自动化炒币模拟盘）位于资产页独立标签，使用虚拟 100,000 模拟 USDT 与公共行情，按既有规则与真钱账户、智汇值完全隔离（策略与服务不读取真钱账户表，测试守护隔离）；它不接支付渠道、不使用真钱充值资金，仅入口同属资产页。监控方面，运营大屏的今日已支付订单数/成交额从 orders 表统计，真钱链上充值确认后会把对应 orderType=11 订单更新为 paid，因此会计入总览；本轮另把链上渠道接入支付监控指标：下单成功按渠道记 `recordPaymentAttempt` / `recordPaymentSample(attempt)`，真实确认入账后记 `recordPaymentSuccess` / `recordPaymentAmount` / `recordPaymentSample(success)`，统一渠道码 usdt_trc20/usdt_erc20/usdc_erc20/usdc_polygon/usdt_xlayer/usdc_xlayer/usdt_bsc/usdc_bsc，监控大屏支付面板的按渠道金额、成功率、异常等指标可统计到链上充值（幂等重放不重复计数）。
+模拟炒币（量化交易大屏 / AI 自动化炒币模拟盘）位于资产页独立标签，使用虚拟 100,000 模拟 USDT 与公共行情，按既有规则与真钱账户、智汇值完全隔离（策略与服务不读取真钱账户表，测试守护隔离）；它不接支付渠道、不使用真钱充值资金，仅入口同属资产页。监控方面，运营大屏的今日已支付订单数/成交额从 orders 表统计，真钱链上充值确认后会把对应 orderType=11 订单更新为 paid，因此会计入总览；本轮另把链上渠道接入支付监控指标：下单成功按渠道记 `recordPaymentAttempt` / `recordPaymentSample(attempt)`，真实确认入账后记 `recordPaymentSuccess` / `recordPaymentAmount` / `recordPaymentSample(success)`，统一渠道码 usdt_trc20/usdt_erc20/usdc_erc20/usdc_polygon/usdt_xlayer/usdc_xlayer/usdt_bsc/usdc_bsc，监控大屏支付面板的按渠道金额、成功率、异常等指标可统计到链上充值（幂等重放不重复计数）。运营大屏总览同时新增「今日充值渠道分布」：按订单表当日已支付订单按 paymentMethod 分组返回各渠道订单数与金额（渠道中文名取统一 PAYMENT_METHOD_LABELS，覆盖微信、支付宝、TRC20/ERC20 USDT、ERC20/Polygon/X Layer/BNB Chain USDC、BNB Chain USDT、X Layer USDT 等），大屏业务纵深面板直接展示各渠道笔数与金额；查询失败/无已支付订单分别显示不可达或暂无订单，不伪装为 0 笔。
 
 ### 后台链上渠道汇率可视化编辑
 

@@ -1400,6 +1400,8 @@
       "noStatusData": "暫無流量分佈資料",
       "noTrendData": "趨勢資料暫時無法取得",
       "ordersToday": "今日訂單",
+      "paymentMethodsToday": "今日儲值渠道分布",
+      "noOrdersToday": "今日暫無已支付訂單",
       "ordersYesterday": "昨日訂單",
       "panelAlerts": "告警與事件",
       "panelBusiness": "業務縱深",

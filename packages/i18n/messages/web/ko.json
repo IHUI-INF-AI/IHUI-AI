@@ -1400,6 +1400,8 @@
       "noStatusData": "트래픽 분포 데이터 없음",
       "noTrendData": "추이 데이터 없음",
       "ordersToday": "오늘 주문",
+      "paymentMethodsToday": "오늘 충전 채널 분포",
+      "noOrdersToday": "오늘 결제 완료된 주문이 없습니다",
       "ordersYesterday": "어제 주문",
       "panelAlerts": "경고 및 이벤트",
       "panelBusiness": "비즈니스 심층",

@@ -1400,6 +1400,8 @@
       "noStatusData": "No traffic distribution data",
       "noTrendData": "Trend data unavailable",
       "ordersToday": "Orders Today",
+      "paymentMethodsToday": "Today's recharge channels",
+      "noOrdersToday": "No paid orders today",
       "ordersYesterday": "Orders Yesterday",
       "panelAlerts": "Alerts & Events",
       "panelBusiness": "Business Insights",

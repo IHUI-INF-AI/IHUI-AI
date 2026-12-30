@@ -294,6 +294,31 @@ export function WallboardGridSecondary() {
                   }
                 />
               </div>
+              <div className="mt-2">
+                <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
+                  {t('paymentMethodsToday')}
+                </div>
+                {biz && (biz.paymentMethodsToday?.length ?? 0) > 0 ? (
+                  <div className="space-y-0.5">
+                    {biz.paymentMethodsToday!.map((row) => (
+                      <div
+                        key={row.channel}
+                        className="flex items-center justify-between gap-2 text-size-label"
+                      >
+                        <span className="min-w-0 truncate text-muted-foreground">{row.label}</span>
+                        <span className="shrink-0 tabular-nums">
+                          {fmtInt(row.orders)} {t('unitOrder')} · {fmtCompact(row.amountCents / 100)}{' '}
+                          {t('unitYuan')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-size-label text-muted-foreground">
+                    {ov !== undefined && !biz ? t('sourceUnreachable') : t('noOrdersToday')}
+                  </div>
+                )}
+              </div>
             </div>
           </Panel>
 

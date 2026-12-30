@@ -105,6 +105,13 @@ export interface BusinessSnapshot {
   ordersTodayPaid: number
   ordersTodayAmountCents: number
   ordersYesterdayPaid: number
+  /** 今日已支付订单按充值渠道/币种分布（含链上 USDT/USDC 各链） */
+  paymentMethodsToday?: Array<{
+    channel: string
+    label: string
+    orders: number
+    amountCents: number
+  }>
   apiCallsToday: number
   apiErrRate: number
   apiAvgLatencyMs: number

@@ -1400,6 +1400,8 @@
       "noStatusData": "暂无流量分布数据",
       "noTrendData": "趋势数据暂不可用",
       "ordersToday": "今日订单",
+      "paymentMethodsToday": "今日充值渠道分布",
+      "noOrdersToday": "今日暂无已支付订单",
       "ordersYesterday": "昨日订单",
       "panelAlerts": "告警与事件",
       "panelBusiness": "业务纵深",

@@ -1400,6 +1400,8 @@
       "noStatusData": "トラフィック分布データなし",
       "noTrendData": "動向データなし",
       "ordersToday": "本日の注文",
+      "paymentMethodsToday": "本日のチャージ経路別内訳",
+      "noOrdersToday": "本日は支払済み注文がありません",
       "ordersYesterday": "前日の注文",
       "panelAlerts": "アラートとイベント",
       "panelBusiness": "ビジネスディープ",

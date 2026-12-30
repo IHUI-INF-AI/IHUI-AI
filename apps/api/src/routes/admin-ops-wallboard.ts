@@ -33,6 +33,7 @@ import {
   users,
 } from '@ihui/database'
 import { shiftDate, todayString } from '../utils/checkin-helpers.js'
+import { PAYMENT_METHOD_LABELS } from '@ihui/shared/constants/payment'
 import { success, error } from '../utils/response.js'
 import { requireAdminWithoutTotp } from '../plugins/require-permission.js'
 import { sumRelayCostCentsSql } from '../services/relay-cost.js'
@@ -1079,6 +1080,13 @@ interface BusinessSnapshot {
   ordersTodayPaid: number
   ordersTodayAmountCents: number
   ordersYesterdayPaid: number
+  /** 今日已支付订单按充值渠道/币种汇总（含链上 USDT/USDC 各链，金额分） */
+  paymentMethodsToday: Array<{
+    channel: string
+    label: string
+    orders: number
+    amountCents: number
+  }>
   apiCallsToday: number
   apiErrRate: number | null
   apiAvgLatencyMs: number | null
@@ -1114,6 +1122,7 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
     const [
       userRows,
       orderToday,
+      orderPaymentMethods,
       orderYest,
       apiToday,
       apiTop,
@@ -1155,6 +1164,22 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
             notInternalUserSql(orders.userId),
           ),
         ),
+      dbRead
+        .select({
+          paymentMethod: orders.paymentMethod,
+          orders: sql<number>`count(*)::bigint`,
+          amountCents: sql<number>`coalesce(sum(${orders.amount}), 0)::bigint`,
+        })
+        .from(orders)
+        .where(
+          and(
+            gte(orders.createdAt, todayStart),
+            sql`${orders.status} = 'paid'`,
+            notInternalUserSql(orders.userId),
+          ),
+        )
+        .groupBy(orders.paymentMethod)
+        .orderBy(desc(sql`sum(${orders.amount})`)),
       dbRead
         .select({ paid: sql<number>`count(*)::bigint` })
         .from(orders)
@@ -1320,6 +1345,16 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
       ordersTodayPaid: aggNum(o?.paid),
       ordersTodayAmountCents: aggNum(o?.amountCents),
       ordersYesterdayPaid: aggNum(oy?.paid),
+      paymentMethodsToday: orderPaymentMethods.map((r) => {
+        const channel = r.paymentMethod ?? 'unknown'
+        return {
+          channel,
+          label:
+            PAYMENT_METHOD_LABELS[channel] ?? (channel === 'unknown' ? '未标记' : channel),
+          orders: aggNum(r.orders),
+          amountCents: aggNum(r.amountCents),
+        }
+      }),
       apiCallsToday: aggNum(a?.calls),
       apiErrRate: pct2(a?.errRate),
       apiAvgLatencyMs: aggNumOrNull(a?.avgLatency),
