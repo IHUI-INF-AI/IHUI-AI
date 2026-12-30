@@ -207,6 +207,16 @@ interface DocEditPanelProps {
   readonly onSaved?: (blob: Blob, name: string) => void
   /** 工作区文件 ID:传入后启用多人实时协同(正文与全部编辑态字段)。 */
   readonly collabFileId?: string
+  /**
+   * 把「是否有未保存修改 / 保存」两个能力交给查看器:查看器点打印前若编辑面板有未保存的改稿,
+   * 会先走一次自动保存再切回预览打印,不能悄悄丢掉用户没保存的修改。
+   */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 interface UiDocImage {
@@ -604,7 +614,14 @@ function sameTableOrigins(
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
  * 并支持正文图片插入、替换、删除与尺寸调整；保存后导出 Word 编辑稿。
  */
-export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: DocEditPanelProps) {
+export function DocEditPanel({
+  file,
+  name,
+  onClose,
+  onSaved,
+  collabFileId,
+  registerSaveHandle,
+}: DocEditPanelProps) {
   const t = useTranslations('docEdit')
   const editorRef = React.useRef<RichTextEditorHandle | null>(null)
   const [html, setHtml] = React.useState('')
@@ -1976,8 +1993,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       ? { edits: controlEdits, inserts: pendingControls }
       : undefined
 
-  const save = async () => {
-    if (!originalBytes || saving) return
+  const save = async (): Promise<boolean> => {
+    if (!originalBytes || saving) return false
     setSaving(true)
     try {
       const currentHtml = editorRef.current?.getHTML() ?? html
@@ -1991,7 +2008,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
         !controlPatch
       ) {
         toast.error(t('emptySaveError'))
-        return
+        return false
       }
       const imageEdits: Array<{ sourceIndex: number; dataUrl: string }> = []
       const imageSizeEdits: DocxImageSizeEdit[] = []
@@ -2080,14 +2097,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       )
       if (!result.bytes) {
         toast.error(reasonText(result.reason, t))
-        return
+        return false
       }
       let finalBytes = result.bytes
       if (extrasPatch) {
         const extrasResult = await patchDocxExtras(finalBytes, extrasPatch)
         if (!extrasResult.bytes) {
           toast.error(t('reasonSaveFailed'))
-          return
+          return false
         }
         finalBytes = extrasResult.bytes
       }
@@ -2095,7 +2112,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
         const controlResult = await patchDocxContentControls(finalBytes, controlPatch)
         if (!controlResult.bytes) {
           toast.error(t('reasonSaveFailed'))
-          return
+          return false
         }
         finalBytes = controlResult.bytes
       }
@@ -2131,12 +2148,25 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
         }
       }
       onSaved?.(output, outputName)
+      return true
     } catch {
       toast.error(t('reasonSaveFailed'))
+      return false
     } finally {
       setSaving(false)
     }
   }
+
+  // 把保存句柄交给查看器：点「打印」时若这里有未保存的改稿，查看器先调用 save 再切回预览，
+  // 避免用户没点保存就直接打印时改稿被丢掉。每次渲染重新登记，保证闭包里的状态最新。
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () => historyRef.current.past.length > 0,
+      save: () => save(),
+    })
+    return () => registerSaveHandle(null)
+  })
 
   const replaceAllInDocument = () => {
     if (!findText) {

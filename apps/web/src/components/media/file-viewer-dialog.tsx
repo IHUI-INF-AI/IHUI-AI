@@ -141,6 +141,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
   const collabT = useTranslations('officeCollab')
+  const printT = useTranslations('officePrint')
   const [url, setUrl] = React.useState<string | null>(null)
   const [blob, setBlob] = React.useState<Blob | null>(null)
   const [size, setSize] = React.useState(0)
@@ -156,6 +157,17 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [printOpen, setPrintOpen] = React.useState(false)
   const [printPreparing, setPrintPreparing] = React.useState(false)
   const [printSource, setPrintSource] = React.useState<OfficePrintSource | null>(null)
+  /** 编辑面板注册的「是否有未保存修改 / 保存」句柄:点打印前先自动保存改稿再切回预览。 */
+  const editSaveHandleRef = React.useRef<{
+    isDirty: () => boolean
+    save: () => Promise<boolean>
+  } | null>(null)
+  const registerEditSaveHandle = React.useCallback(
+    (handle: { isDirty: () => boolean; save: () => Promise<boolean> } | null) => {
+      editSaveHandleRef.current = handle
+    },
+    [],
+  )
 
   // workspace 形态直接挂进主工作区卡片（[data-workspace-card]）内绝对定位：
   // 自动继承卡片圆角、bg-shell-panel 底色和四周 8px 外边距，不覆盖整个 work-area。
@@ -343,8 +355,12 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   /**
    * docx / pptx 打印要截取页面上真实渲染的预览 DOM；编辑 / 分享 / 版本 / 修订面板会把预览区整块替换掉，
    * 这时直接开打印弹窗，点打印只会报「文档尚未准备好」。先切回预览并等真实内容就位再开弹窗。
+   * 编辑面板里有未保存的改稿时先走一次自动保存（与点「保存」同一条链路）；保存没成功就留在编辑面板，
+   * 不能悄悄把用户没保存的修改丢掉。
    */
-  const ensurePrintPreviewReady = async (kind: 'docx' | 'pptx'): Promise<void> => {
+  const ensurePrintPreviewReady = async (
+    kind: 'docx' | 'pptx',
+  ): Promise<'ready' | 'save-failed' | 'timeout'> => {
     const ready = (): boolean => {
       if (kind === 'docx') {
         const body = document.querySelector<HTMLElement>('[data-testid="docx-body"]')
@@ -352,13 +368,27 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       }
       return !!document.querySelector('[data-testid="pptx-visual-slide"]')
     }
-    if (ready()) return
+    if (ready()) return 'ready'
+    if (panel === 'edit') {
+      const handle = editSaveHandleRef.current
+      if (handle?.isDirty()) {
+        let saved = false
+        try {
+          saved = await handle.save()
+        } catch {
+          saved = false
+        }
+        // 保存失败/空文档时编辑面板自己已经 toast 了原因，这里只负责不往下走。
+        if (!saved) return 'save-failed'
+      }
+    }
     setPanel(null)
-    const deadline = Date.now() + 5000
+    const deadline = Date.now() + 8000
     while (Date.now() < deadline) {
       await new Promise((resolve) => window.setTimeout(resolve, 60))
-      if (ready()) return
+      if (ready()) return 'ready'
     }
+    return 'timeout'
   }
 
   const openPrint = async () => {
@@ -387,10 +417,16 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       setPrintSource({ kind: 'pdf', fileName: target.name, blob })
     } else if (ext === 'docx' || ext === 'pptx') {
       setPrintPreparing(true)
+      let previewState: 'ready' | 'save-failed' | 'timeout' = 'ready'
       try {
-        await ensurePrintPreviewReady(ext)
+        previewState = await ensurePrintPreviewReady(ext)
       } finally {
         setPrintPreparing(false)
+      }
+      if (previewState === 'save-failed') return
+      if (previewState === 'timeout') {
+        toast.error(ext === 'docx' ? printT('docNotReady') : printT('slidesNotReady'))
+        return
       }
       setPrintSource({ kind: ext, fileName: target.name, blob })
     } else if (OFFICE_CONVERT_EXTS.has(ext)) {
@@ -757,6 +793,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             ) : (
               <DocEditPanel
@@ -765,6 +802,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             )
           ) : panel === 'revision' && blob && target ? (

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import * as React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -38,26 +39,50 @@ vi.mock('@/components/common', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
-vi.mock('./doc-edit-panel', () => ({
-  DocEditPanel: ({ onSaved }: { onSaved: (blob: Blob) => void }) => (
-    <button
-      type="button"
-      onClick={() =>
-        onSaved(
-          new Blob(['edited'], {
-            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          }),
-        )
-      }
-    >
-      doc-edit-save
-    </button>
-  ),
-}))
+const docEditMock = vi.hoisted(() => ({ dirty: false, saveCalls: 0, failSave: false }))
+
+vi.mock('./doc-edit-panel', () => {
+  const editedBlob = () =>
+    new Blob(['edited'], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    })
+  return {
+    DocEditPanel: ({
+      onSaved,
+      registerSaveHandle,
+    }: {
+      onSaved?: (blob: Blob) => void
+      registerSaveHandle?: (
+        handle: {
+          isDirty: () => boolean
+          save: () => Promise<boolean>
+        } | null,
+      ) => void
+    }) => {
+      React.useEffect(() => {
+        registerSaveHandle?.({
+          isDirty: () => docEditMock.dirty,
+          save: async () => {
+            docEditMock.saveCalls += 1
+            if (docEditMock.failSave) return false
+            onSaved?.(editedBlob())
+            return true
+          },
+        })
+        return () => registerSaveHandle?.(null)
+      }, [onSaved, registerSaveHandle])
+      return (
+        <button type="button" onClick={() => onSaved?.(editedBlob())}>
+          doc-edit-save
+        </button>
+      )
+    },
+  }
+})
 
 // xlsb 打印分支走 readSpreadsheetModel：测试只钉「点了打印会进表格打印弹窗」，不真解析二进制。
 vi.mock('@/lib/spreadsheet-workbook', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/spreadsheet-workbook')>()
+  const actual = await importOriginal<typeof SpreadsheetWorkbookModule>()
   return {
     ...actual,
     readSpreadsheetModel: vi.fn(async () => ({
@@ -78,6 +103,7 @@ vi.mock('@/lib/spreadsheet-workbook', async (importOriginal) => {
   }
 })
 
+import type * as SpreadsheetWorkbookModule from '@/lib/spreadsheet-workbook'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { toast } from '@/components/common'
 import { useFileHandoffStore } from '@/stores/file-handoff'
@@ -89,6 +115,9 @@ import { FileViewerDialog } from './file-viewer-dialog'
  */
 
 beforeEach(() => {
+  docEditMock.dirty = false
+  docEditMock.saveCalls = 0
+  docEditMock.failSave = false
   useFileHandoffStore.getState().clear()
   // AI 面板优先走原生 fetch 的 SSE;测试环境没有真实同源代理,
   // 显式置空让它走 JSON 回退,避免连接 127.0.0.1:3000 的噪音。
@@ -379,6 +408,67 @@ describe('FileViewerDialog', () => {
     fireEvent.click(screen.getByTestId('file-viewer-print'))
     expect(await screen.findByTestId('office-print-dialog')).toBeTruthy()
     expect(await screen.findByTestId('docx-body')).toBeTruthy()
+  })
+
+  it('编辑面板有未保存改稿时点「打印」：先自动保存改稿，再切回预览并开打印弹窗', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+    docEditMock.dirty = true
+
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/files/docx-print-unsaved' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    await waitFor(() => expect(screen.queryByTestId('docx-body')).toBeNull())
+
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    expect(await screen.findByTestId('office-print-dialog')).toBeTruthy()
+    expect(docEditMock.saveCalls).toBe(1)
+    expect(await screen.findByTestId('docx-body')).toBeTruthy()
+  })
+
+  it('编辑面板自动保存失败时：留在编辑面板、不打开打印弹窗，改稿不丢', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+    docEditMock.dirty = true
+    docEditMock.failSave = true
+
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/files/docx-print-savefail' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    await waitFor(() => expect(screen.queryByTestId('docx-body')).toBeNull())
+
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    await waitFor(() => expect(docEditMock.saveCalls).toBe(1))
+    expect(screen.queryByTestId('office-print-dialog')).toBeNull()
+    // 仍在编辑面板（预览 DOM 未回来，说明没切走、未保存的改稿没被丢掉）
+    expect(screen.queryByTestId('docx-body')).toBeNull()
+    expect(screen.getByText('doc-edit-save')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

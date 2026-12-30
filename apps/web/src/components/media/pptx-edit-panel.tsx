@@ -813,6 +813,16 @@ interface PptxEditPanelProps {
   readonly onSaved?: (blob: Blob, name: string) => void
   /** 工作区文件 ID:传入后启用多人实时协同(幻灯片与全部编辑态字段)。 */
   readonly collabFileId?: string
+  /**
+   * 把「是否有未保存修改 / 保存」两个能力交给查看器:查看器点打印前若编辑面板有未保存的改稿,
+   * 会先走一次自动保存再切回预览打印,不能悄悄丢掉用户没保存的修改。
+   */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 function editedFileName(name: string, suffix: string): string {
@@ -861,7 +871,14 @@ function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) =
  * 统一办公系统的演示文稿编辑面板：按幻灯片修改文本框内容、文字样式、位置尺寸、表格单元格内容、图片与演讲备注并写回 .pptx，
  * 保留原文件的版式与未改动的文字样式，导出为编辑稿而不覆盖原文件。
  */
-export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: PptxEditPanelProps) {
+export function PptxEditPanel({
+  file,
+  name,
+  onClose,
+  onSaved,
+  collabFileId,
+  registerSaveHandle,
+}: PptxEditPanelProps) {
   const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
@@ -3256,8 +3273,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     })
   }
 
-  const save = async () => {
-    if (!originalBytes || !seed || saving) return
+  const save = async (): Promise<boolean> => {
+    if (!originalBytes || !seed || saving) return false
     let totalEdits = 0
     let editsPayload: Parameters<typeof patchPptxEdits>[1]
     const chartEdits: PptxChartEdit[] = []
@@ -3767,14 +3784,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
       slideSizeChanges === 0
     ) {
       toast.error(t('noChanges'))
-      return
+      return false
     }
     setSaving(true)
     try {
       const result = await patchPptxEdits(originalBytes, editsPayload)
       if (!result.bytes) {
         toast.error(patchReasonText(result.reason, t))
-        return
+        return false
       }
       const copy = new Uint8Array(result.bytes.byteLength)
       copy.set(result.bytes)
@@ -3788,12 +3805,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
           : t('summaryEdits', { edits: totalEdits })
       toast.success(t('generatedCopy', { name: outputName, summary }))
       onSaved?.(output, outputName)
+      return true
     } catch {
       toast.error(t('saveFailed'))
+      return false
     } finally {
       setSaving(false)
     }
   }
+
+  // 把保存句柄交给查看器：点「打印」时若这里有未保存的改稿，查看器先调用 save 再切回预览，
+  // 避免用户没点保存就直接打印时改稿被丢掉。每次渲染重新登记，保证闭包里的状态最新。
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () => historyRef.current.past.length > 0,
+      save: () => save(),
+    })
+    return () => registerSaveHandle(null)
+  })
 
   const collabSlides = React.useMemo<CollabUiSlide[]>(
     () =>
