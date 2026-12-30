@@ -731,6 +731,57 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r.message).toContain('stat=deny')
   })
 
+  it('支付宝续期除账号接口外还调用两个菜单心跳并合并轮换 JSESSIONID', async () => {
+    const calls: string[] = []
+    const fetchImpl = (async (url: string | URL | Request) => {
+      const href = String(url)
+      calls.push(href)
+      if (href.includes('developerportal.alipay.com/account/getOpenAccount.json')) {
+        return new Response(JSON.stringify({ stat: 'ok', data: { oid: 'oid-1' } }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'JSESSIONID=acc; Path=/; Domain=developerportal.alipay.com; Secure; HttpOnly',
+          },
+        })
+      }
+      if (href.includes('openhome.alipay.com/queryMenuTree.json')) {
+        return new Response(JSON.stringify({ stat: 'ok', data: { menuTree: {} } }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'JSESSIONID=home-new; Path=/; Domain=openhome.alipay.com; Secure; HttpOnly',
+          },
+        })
+      }
+      return new Response(JSON.stringify({ stat: 'ok', data: { menuTree: {} } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }) as typeof fetch
+    const r = await renewStoreSnapshotTokens(
+      alipay,
+      {
+        cookies: [
+          { name: 'ctoken', value: 'ct-token', domain: '.alipay.com', path: '/' },
+          { name: 'JSESSIONID', value: 'home-old', domain: 'openhome.alipay.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r.ok).toBe(true)
+    expect(r.detail).toContain('menu=ok')
+    expect(r.changed).toBe(true)
+    expect(calls.some((u) => u.startsWith('https://openhome.alipay.com/queryMenuTree.json'))).toBe(true)
+    expect(calls.some((u) => u.startsWith('https://open.alipay.com/queryMenuTree.json'))).toBe(true)
+    expect(calls.filter((u) => u.includes('queryMenuTree')).every((u) => u.includes('ctoken=ct-token'))).toBe(
+      true,
+    )
+    expect(
+      r.cookies.find((c) => c.name === 'JSESSIONID' && c.domain === 'openhome.alipay.com')?.value,
+    ).toBe('home-new')
+  })
+
   it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {
     let called = ''
     let referer = ''

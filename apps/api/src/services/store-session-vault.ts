@@ -893,6 +893,79 @@ async function callAlipayOpenAccount(
   }
 }
 
+/**
+ * 支付宝开放平台除账号接口外，还会在控制台加载菜单树（queryMenuTree）时刷新服务端活动时间。
+ * 只打 getOpenAccount 时实测约 68 分钟后会被强制判 deny；补上这两个真实页面业务心跳后，
+ * 会话可跨过原来的 68 分钟窗口继续保持 healthy。菜单接口要求携带当前 ctoken，轮换的
+ * JSESSIONID / spanner 必须合并回快照，否则下一轮又会掉线。
+ */
+async function touchAlipaySession(
+  snapshot: StoreSessionSnapshot,
+  cookies: StoreCookie[],
+  deps: StoreProbeDeps,
+): Promise<{ ok: boolean; cookies: StoreCookie[]; changed: boolean; detail: string }> {
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  let current = cookies
+  let changed = false
+  let ok = false
+  const targets = [
+    { host: 'openhome.alipay.com', path: '/queryMenuTree.json', menuKey: 'manage', charset: true },
+    {
+      host: 'open.alipay.com',
+      path: '/queryMenuTree.json',
+      menuKey: 'open.developer.apptab',
+      charset: false,
+    },
+  ]
+  for (const target of targets) {
+    const ctoken =
+      current.find((c) => {
+        const d = String(c.domain ?? '').replace(/^\./, '').toLowerCase()
+        return c.name === 'ctoken' && (d === 'alipay.com' || d.endsWith('.alipay.com'))
+      })?.value ?? ''
+    const query = target.charset
+      ? `menuKey=${encodeURIComponent(target.menuKey)}&_output_charset=utf-8&ctoken=${encodeURIComponent(ctoken)}`
+      : `ctoken=${encodeURIComponent(ctoken)}&menuKey=${encodeURIComponent(target.menuKey)}`
+    const url = `https://${target.host}${target.path}?${query}`
+    try {
+      const res = await fetchImpl(url, {
+        method: 'GET',
+        headers: {
+          Cookie: buildStoreCookieHeader(current, target.host, target.path, nowSec),
+          'User-Agent': BROWSER_UA,
+          Accept: 'application/json, text/plain, */*',
+          'Accept-Language': 'zh-CN,zh;q=0.9',
+          Referer: 'https://open.alipay.com/develop/manage',
+          Origin: 'https://open.alipay.com',
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      const text = await res.text()
+      const merged = mergeStoreCookies(
+        current,
+        readSetCookieHeaders(res.headers),
+        target.host,
+        target.path,
+        nowSec,
+      )
+      current = merged.cookies
+      changed = changed || merged.changed
+      try {
+        const body = JSON.parse(text) as Record<string, unknown>
+        if (String(body.stat ?? '') === 'ok') ok = true
+      } catch {
+        // 单个菜单心跳返回非 JSON 不阻断另一个心跳
+      }
+    } catch {
+      // 网络抖动下一轮续期再试
+    }
+  }
+  return { ok, cookies: current, changed, detail: ok ? 'menu=ok' : 'menu=unavailable' }
+}
+
 async function renewAlipaySnapshot(
   snapshot: StoreSessionSnapshot,
   deps: StoreProbeDeps,
@@ -901,7 +974,13 @@ async function renewAlipaySnapshot(
   if (call.state !== 'alive') {
     return { ok: false, changed: call.changed, cookies: call.cookies, detail: call.message }
   }
-  return { ok: true, changed: call.changed, cookies: call.cookies, detail: call.message }
+  const touch = await touchAlipaySession(snapshot, call.cookies, deps)
+  return {
+    ok: true,
+    changed: call.changed || touch.changed,
+    cookies: touch.cookies,
+    detail: `${call.message} ${touch.detail}`,
+  }
 }
 
 /**

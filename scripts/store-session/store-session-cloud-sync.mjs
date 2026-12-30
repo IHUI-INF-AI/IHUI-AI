@@ -200,12 +200,21 @@ async function pushSnapshot(apiBase, token, payload) {
 export async function syncOnce(opts = {}) {
   const argv = opts.argv || process.argv.slice(2)
   const dryRun = argv.includes('--dry-run')
-  // 归属口径（2026-12-29 收窄）：只有云端真有续期实现的三家才算云端自持——
+  // 归属口径：只有云端真有续期实现的三家才算云端自持——
   // 华为（refreshAccessToken）、OPPO（check-login 轮换 OPPOSID）、荣耀（csrf 换票）、
   // 快手（account_token 换 localTicket 再走 STS 换新 accountToken）。
+  // 支付宝：云端每轮先打真实账号接口再打两个 queryMenuTree 菜单心跳并合并轮换 Cookie；
+  // 本机旧种子若倒灌会把云端刚续好的会话顶掉，所以云端健康时一律以云端为准。
   // 应用宝云端的 renew 分支还没落地，硬算自持会把本机唯一能续的那条腿也挡掉（实测掉线一次），
   // 所以 yyb 由本机唯一续期并照常回推云端，云端只做探活。
-  const CLOUD_AUTHORITATIVE = new Set(['huawei-agc', 'oppo-store', 'honor-store', 'kuaishou-open', 'yyb-store'])
+  const CLOUD_AUTHORITATIVE = new Set([
+    'huawei-agc',
+    'oppo-store',
+    'honor-store',
+    'kuaishou-open',
+    'yyb-store',
+    'alipay-open',
+  ])
   const forcePush = argv.includes('--force-push') || argv.includes('--force-huawei')
   const seedFile = resolveSeedPath(argv)
   if (!seedFile || !fs.existsSync(seedFile))
