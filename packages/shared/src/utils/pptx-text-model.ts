@@ -13,6 +13,7 @@
  */
 
 import type JSZip from 'jszip'
+import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -1728,6 +1729,254 @@ export async function patchPptxShapeColors(
     for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, changedShapes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export type PptxImagePatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'image-missing'
+  | 'invalid-image'
+
+/** 幻灯片内一张图片的元信息（imageIndex 为该页第几个 `<p:pic>`，0 基）。 */
+export interface PptxImageInfo {
+  readonly imageIndex: number
+  readonly name: string
+  readonly mediaPath: string
+  readonly format: string
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+}
+
+export interface PptxImageSeedSlide {
+  readonly slideIndex: number
+  readonly images: readonly PptxImageInfo[]
+}
+
+export interface PptxImageSeed {
+  readonly slides: readonly PptxImageSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxImageReplaceEdit {
+  readonly slideIndex: number
+  readonly imageIndex: number
+  /** data:image/png|jpeg|gif;base64,...（仅支持 Office 常见位图） */
+  readonly dataUrl: string
+}
+
+export interface PptxImagePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxImagePatchReason
+  readonly changedImages?: number
+}
+
+function slideRelsPathOf(slidePath: string): string {
+  const slash = slidePath.lastIndexOf('/')
+  const dir = slash >= 0 ? slidePath.slice(0, slash) : ''
+  const file = slash >= 0 ? slidePath.slice(slash + 1) : slidePath
+  return dir ? `${dir}/_rels/${file}.rels` : `_rels/${file}.rels`
+}
+
+function slideDirOf(slidePath: string): string {
+  const slash = slidePath.lastIndexOf('/')
+  return slash >= 0 ? slidePath.slice(0, slash) : ''
+}
+
+function resolveRelTarget(slidePath: string, target: string): string {
+  if (target.startsWith('/')) return normalizeZipPath(target.slice(1))
+  const dir = slideDirOf(slidePath)
+  return normalizeZipPath(dir ? `${dir}/${target}` : target)
+}
+
+function relativeTargetFromSlide(slidePath: string, mediaPath: string): string {
+  const from = slideDirOf(slidePath).split('/').filter(Boolean)
+  const to = mediaPath.split('/').filter(Boolean)
+  let same = 0
+  while (same < from.length && same < to.length - 1 && from[same] === to[same]) same += 1
+  return [...Array(from.length - same).fill('..'), ...to.slice(same)].join('/')
+}
+
+async function readSlideRelTargets(
+  zip: JSZip,
+  slidePath: string,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  const file = zip.file(slideRelsPathOf(slidePath))
+  if (!file) return map
+  const xml = await file.async('string')
+  for (const match of xml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1]
+    const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
+    if (id && target) map.set(id, resolveRelTarget(slidePath, target.replace(/&amp;/g, '&')))
+  }
+  return map
+}
+
+function listPictureSpans(xml: string): ShapeSpan[] {
+  return listTagSpans(xml, 'pic')
+}
+
+function readPictureName(block: string, imageIndex: number): string {
+  const cNvPr = /<[A-Za-z0-9_:]*cNvPr\b[^>]*>/.exec(block)?.[0] ?? ''
+  const name = /\bname="([^"]*)"/.exec(cNvPr)?.[1]
+  return name && name.trim() ? name : `图片 ${imageIndex + 1}`
+}
+
+function readPictureBlipTag(block: string): string | null {
+  return new RegExp(`<${P}blip\\b[^>]*\\/?>`).exec(block)?.[0] ?? null
+}
+
+function rewritePictureEmbed(block: string, rid: string): string | null {
+  const blip = readPictureBlipTag(block)
+  if (!blip) return null
+  const updated = /\br:embed="[^"]*"/.test(blip)
+    ? blip.replace(/\br:embed="[^"]*"/, `r:embed="${rid}"`)
+    : blip.replace(/\/?>$/, (end) => (end === '/>' ? ` r:embed="${rid}"/>` : ` r:embed="${rid}">`))
+  return block.replace(blip, updated)
+}
+
+/** 读取每页图片的元信息（名称、媒体路径、格式与位置尺寸）。 */
+export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxImageSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const slidePath = slidePaths[slideIndex]!
+      const entry = zip.file(slidePath)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const spans = listPictureSpans(xml)
+      const targets = await readSlideRelTargets(zip, slidePath)
+      const images: PptxImageInfo[] = []
+      for (let imageIndex = 0; imageIndex < spans.length; imageIndex += 1) {
+        const block = spans[imageIndex]!.block
+        const blip = readPictureBlipTag(block) ?? ''
+        const rid = /\br:embed="([^"]+)"/.exec(blip)?.[1]
+        const mediaPath = rid ? (targets.get(rid) ?? '') : ''
+        const format = mediaPath.includes('.')
+          ? (mediaPath.split('.').pop() ?? '').toLowerCase()
+          : 'unknown'
+        const geometry = readShapeGeometry(block)
+        images.push({
+          imageIndex,
+          name: readPictureName(block, imageIndex),
+          mediaPath,
+          format,
+          ...(geometry ?? {}),
+        })
+      }
+      slides.push({ slideIndex, images })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 替换指定图片：写入新媒体文件并为该图片新建独立关系（不影响共用同一媒体的其他图片）。 */
+export async function patchPptxImages(
+  data: Uint8Array,
+  edits: readonly PptxImageReplaceEdit[],
+): Promise<PptxImagePatchResult> {
+  if (edits.length === 0) return { bytes: data, changedImages: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  const parsedEdits: {
+    slideIndex: number
+    imageIndex: number
+    image: ParsedOfficeImage
+  }[] = []
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    const image = parseOfficeImageDataUrl(edit.dataUrl)
+    if (!image) return { bytes: null, reason: 'invalid-image' }
+    parsedEdits.push({ slideIndex: edit.slideIndex, imageIndex: edit.imageIndex, image })
+  }
+  try {
+    let maxMedia = 0
+    for (const name of Object.keys(zip.files)) {
+      const match = /^ppt\/media\/image(\d+)\./.exec(name)
+      if (match) maxMedia = Math.max(maxMedia, Number(match[1]))
+    }
+    const xmlBySlide = new Map<number, string>()
+    const relsBySlide = new Map<number, string>()
+    let changedImages = 0
+    for (const edit of parsedEdits) {
+      const slidePath = slidePaths[edit.slideIndex]!
+      let xml = xmlBySlide.get(edit.slideIndex)
+      if (xml === undefined) {
+        const entry = zip.file(slidePath)
+        if (!entry) return { bytes: null, reason: 'slide-missing' }
+        xml = await entry.async('string')
+      }
+      const spans = listPictureSpans(xml)
+      const span = spans[edit.imageIndex]
+      if (!span) return { bytes: null, reason: 'image-missing' }
+      maxMedia += 1
+      const mediaPath = `ppt/media/image${maxMedia}.${edit.image.ext}`
+      zip.file(mediaPath, edit.image.bytes)
+      const relsPath = slideRelsPathOf(slidePath)
+      let relsXml = relsBySlide.get(edit.slideIndex)
+      if (relsXml === undefined) {
+        relsXml =
+          (await zip.file(relsPath)?.async('string')) ??
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+      }
+      let maxRid = 0
+      for (const match of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
+        maxRid = Math.max(maxRid, Number(match[1]))
+      }
+      const newRid = `rId${maxRid + 1}`
+      const target = relativeTargetFromSlide(slidePath, mediaPath)
+      const relation = `<Relationship Id="${newRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${target}"/>`
+      relsXml = relsXml.includes('</Relationships>')
+        ? relsXml.replace('</Relationships>', `${relation}</Relationships>`)
+        : `${relsXml}${relation}`
+      zip.file(relsPath, relsXml)
+      relsBySlide.set(edit.slideIndex, relsXml)
+      const nextBlock = rewritePictureEmbed(span.block, newRid)
+      if (nextBlock === null) return { bytes: null, reason: 'image-missing' }
+      if (nextBlock !== span.block) {
+        changedImages += 1
+        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      }
+      xmlBySlide.set(edit.slideIndex, xml)
+    }
+    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedImages }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }

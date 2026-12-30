@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Diamond, Dot, Square } from 'lucide-react-native'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
+import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
@@ -124,10 +125,12 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxTableCells,
@@ -138,6 +141,9 @@ import {
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
+  type PptxImageInfo,
+  type PptxImageReplaceEdit,
+  type PptxImageSeed,
   type PptxShapeColorEdit,
   type PptxShapeColorInfo,
   type PptxShapeColorSeed,
@@ -226,6 +232,40 @@ function pptxShapeColorLabel(color: string | null | undefined): string {
   if (color === '16A34A') return '绿'
   if (color === 'F97316') return '橙'
   return '默认'
+}
+
+function pptxImageMapOf(seed: PptxImageSeed): Map<string, PptxImageInfo> {
+  const map = new Map<string, PptxImageInfo>()
+  for (const slide of seed.slides) {
+    for (const image of slide.images) {
+      map.set(`${slide.slideIndex}:${image.imageIndex}`, image)
+    }
+  }
+  return map
+}
+
+async function pickPptxImageDataUrl(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ImagePicker.MediaTypeOptions.Images,
+    allowsMultipleSelection: false,
+    quality: 1,
+  })
+  if (result.canceled) return null
+  const asset = result.assets?.[0]
+  if (!asset?.uri) return null
+  const base64 = await FileSystem.readAsStringAsync(asset.uri, {
+    encoding: FileSystem.EncodingType.Base64,
+  })
+  if (!base64) return null
+  let mime = (asset.mimeType ?? '').toLowerCase()
+  if (mime === 'image/jpg') mime = 'image/jpeg'
+  if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/gif') {
+    const source = (asset.fileName ?? asset.uri).toLowerCase()
+    if (source.endsWith('.png')) mime = 'image/png'
+    else if (source.endsWith('.gif')) mime = 'image/gif'
+    else mime = 'image/jpeg'
+  }
+  return `data:${mime};base64,${base64}`
 }
 
 function xlsxSparklineColorLabel(color: string): string {
@@ -393,6 +433,9 @@ export function OfficeFilePreviewScreen() {
   const [pptxShapeColorEdits, setPptxShapeColorEdits] = useState<
     Map<string, { fill?: string | null; line?: string | null }>
   >(new Map())
+  const [pptxImageSeed, setPptxImageSeed] = useState<Map<string, PptxImageInfo>>(new Map())
+  const [pptxImageEdits, setPptxImageEdits] = useState<Map<string, string>>(new Map())
+  const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
   const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -460,6 +503,8 @@ export function OfficeFilePreviewScreen() {
     setPptxGeometryEdits(new Map())
     setPptxShapeColorSeed(new Map())
     setPptxShapeColorEdits(new Map())
+    setPptxImageSeed(new Map())
+    setPptxImageEdits(new Map())
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -527,6 +572,9 @@ export function OfficeFilePreviewScreen() {
         const colorSeed = await extractPptxShapeColorSeed(bytes)
         setPptxShapeColorSeed(pptxShapeColorMapOf(colorSeed))
         setPptxShapeColorEdits(new Map())
+        const imageSeed = await extractPptxImageSeed(bytes)
+        setPptxImageSeed(pptxImageMapOf(imageSeed))
+        setPptxImageEdits(new Map())
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2564,6 +2612,25 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveImageEdits: PptxImageReplaceEdit[] = []
+    for (const [key, dataUrl] of pptxImageEdits) {
+      const [slideIndex, imageIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || imageIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveImageEdits.push({ slideIndex, imageIndex, dataUrl })
+    }
+    if (liveImageEdits.length > 0) {
+      const patched = await patchPptxImages(nextBytes, liveImageEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-image'
+            ? '仅支持替换为 PNG、JPEG 或 GIF 图片'
+            : '演示文稿图片替换失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (pptxNewBoxes.length > 0) {
       const patched = await appendPptxTextBoxes(
         nextBytes,
@@ -2632,6 +2699,7 @@ export function OfficeFilePreviewScreen() {
       setPptxStyleEdits(new Map())
       setPptxGeometryEdits(new Map())
       setPptxShapeColorEdits(new Map())
+      setPptxImageEdits(new Map())
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2647,7 +2715,8 @@ export function OfficeFilePreviewScreen() {
         needsRefresh ||
         liveStyleEdits.length > 0 ||
         liveGeometryEdits.length > 0 ||
-        liveColorEdits.length > 0
+        liveColorEdits.length > 0 ||
+        liveImageEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -2655,6 +2724,8 @@ export function OfficeFilePreviewScreen() {
         setPptxGeometrySeed(pptxGeometryMapOf(refreshedGeometry))
         const refreshedColors = await extractPptxShapeColorSeed(nextBytes)
         setPptxShapeColorSeed(pptxShapeColorMapOf(refreshedColors))
+        const refreshedImages = await extractPptxImageSeed(nextBytes)
+        setPptxImageSeed(pptxImageMapOf(refreshedImages))
       }
     }
   }, [
@@ -2664,6 +2735,7 @@ export function OfficeFilePreviewScreen() {
     pptxStyleEdits,
     pptxGeometryEdits,
     pptxShapeColorEdits,
+    pptxImageEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2754,6 +2826,28 @@ export function OfficeFilePreviewScreen() {
     const index = order.indexOf(currentColor ?? null)
     const next = order[(index + 1) % order.length] ?? null
     updatePptxShapeColor(slideIndex, sourceIndex, { [field]: next })
+  }
+
+  const replacePptxImage = async (slideIndex: number, imageIndex: number): Promise<void> => {
+    if (pptxImageBusyKey) return
+    const key = `${slideIndex}:${imageIndex}`
+    setPptxImageBusyKey(key)
+    setSaveError('')
+    try {
+      const dataUrl = await pickPptxImageDataUrl()
+      if (!dataUrl) return
+      setPptxImageEdits((current) => {
+        const next = new Map(current)
+        next.set(key, dataUrl)
+        return next
+      })
+      setDirty(true)
+      setSaveHint('')
+    } catch {
+      setSaveError('读取图片失败，请重试')
+    } finally {
+      setPptxImageBusyKey(null)
+    }
   }
 
   const updatePptxBlockStyle = (
@@ -3068,6 +3162,30 @@ export function OfficeFilePreviewScreen() {
         const mapped = oldToNew.get(slideIndex)
         if (mapped === undefined) continue
         next.set(`${mapped}:${sourceIndex}`, colors)
+      }
+      return next
+    })
+    setPptxImageSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxImageInfo>()
+      for (const [key, image] of current) {
+        const [slideIndex, imageIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || imageIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${imageIndex}`, image)
+      }
+      return next
+    })
+    setPptxImageEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, string>()
+      for (const [key, dataUrl] of current) {
+        const [slideIndex, imageIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || imageIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${imageIndex}`, dataUrl)
       }
       return next
     })
@@ -5198,6 +5316,9 @@ export function OfficeFilePreviewScreen() {
               const slideShapeKeys = Array.from(pptxGeometrySeed.keys())
                 .filter((key) => key.startsWith(`${slide.slideIndex}:`))
                 .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
+              const slideImageKeys = Array.from(pptxImageSeed.keys())
+                .filter((key) => key.startsWith(`${slide.slideIndex}:`))
+                .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
               return (
                 <View key={slide.slideIndex} className="gap-1">
                   <View className="flex-row items-center justify-between">
@@ -5262,6 +5383,33 @@ export function OfficeFilePreviewScreen() {
                               }
                             >
                               {`形状 ${shapeSource + 1}`}
+                            </Text>
+                          </Button>
+                        )
+                      })}
+                    </View>
+                  ) : null}
+                  {slideImageKeys.length > 0 ? (
+                    <View className="flex-row flex-wrap items-center gap-1">
+                      <Text className="text-xs text-muted-foreground">图片：</Text>
+                      {slideImageKeys.map((imageKey) => {
+                        const info = pptxImageSeed.get(imageKey)
+                        if (!info) return null
+                        const [imageSlide, imageIndex] = imageKey.split(':').map(Number)
+                        if (imageSlide === undefined || imageIndex === undefined) return null
+                        const pending = pptxImageEdits.has(imageKey)
+                        return (
+                          <Button
+                            key={imageKey}
+                            variant="bare"
+                            size="auto"
+                            disabled={pptxImageBusyKey === imageKey}
+                            onPress={() => {
+                              void replacePptxImage(imageSlide, imageIndex)
+                            }}
+                          >
+                            <Text className="text-xs text-primary">
+                              {`${info.name}${pending ? '（待保存）' : ''} · 替换图片`}
                             </Text>
                           </Button>
                         )

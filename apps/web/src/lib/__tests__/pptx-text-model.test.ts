@@ -8,10 +8,12 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxTableCells,
@@ -47,6 +49,15 @@ function slideXml(shapes: string): string {
     xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
     <p:cSld><p:spTree>${shapes}</p:spTree></p:cSld>
   </p:sld>`
+}
+
+function pictureXml(id: number, name: string): string {
+  return `<p:pic>
+    <p:nvPicPr><p:cNvPr id="${id}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>
+    <p:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+    <p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="1828800" cy="1828800"/></a:xfrm>
+      <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+  </p:pic>`
 }
 
 function tableCellXml(text: string): string {
@@ -91,7 +102,17 @@ async function makePptx(): Promise<Uint8Array> {
       `${plainShapeXml(1, '色块')}${textShapeXml(2, '标题 1', ['旧标题'], 3600)}${textShapeXml(3, '正文 1', ['第一段', '第二段'])}${tableXml()}`,
     ),
   )
-  zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '正文 1', ['第二页内容'])))
+  zip.file(
+    'ppt/slides/slide2.xml',
+    slideXml(`${textShapeXml(2, '正文 1', ['第二页内容'])}${pictureXml(5, '示例图')}`),
+  )
+  zip.file(
+    'ppt/slides/_rels/slide2.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>
+    </Relationships>`,
+  )
+  zip.file('ppt/media/image1.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
   return zip.generateAsync({ type: 'uint8array' })
 }
 
@@ -542,5 +563,57 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badShape.bytes).toBeNull()
     expect(badShape.reason).toBe('shape-missing')
+  })
+
+  it('读取幻灯片图片并替换为新图片（追加媒体与独立关系，不影响其他图片）', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxImageSeed(original)
+    expect(seed.slides[0]!.images).toEqual([])
+    expect(seed.slides[1]!.images).toEqual([
+      {
+        imageIndex: 0,
+        name: '示例图',
+        mediaPath: 'ppt/media/image1.png',
+        format: 'png',
+        x: 914400,
+        y: 914400,
+        width: 1828800,
+        height: 1828800,
+      },
+    ])
+    const pngDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    const patched = await patchPptxImages(original, [
+      { slideIndex: 1, imageIndex: 0, dataUrl: pngDataUrl },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedImages).toBe(1)
+    const round = await extractPptxImageSeed(patched.bytes!)
+    expect(round.slides[1]!.images[0]).toMatchObject({
+      imageIndex: 0,
+      name: '示例图',
+      mediaPath: 'ppt/media/image2.png',
+      format: 'png',
+      x: 914400,
+      width: 1828800,
+    })
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+    const rels = await zip.file('ppt/slides/_rels/slide2.xml.rels')!.async('string')
+    expect(rels).toContain('Id="rId2"')
+    expect(rels).toContain('Target="../media/image2.png"')
+    const slide2Xml = await zip.file('ppt/slides/slide2.xml')!.async('string')
+    expect(slide2Xml).toContain('r:embed="rId2"')
+    expect(slide2Xml).toContain('第二页内容')
+    const badImage = await patchPptxImages(original, [
+      { slideIndex: 1, imageIndex: 0, dataUrl: 'data:image/webp;base64,AAAA' },
+    ])
+    expect(badImage.bytes).toBeNull()
+    expect(badImage.reason).toBe('invalid-image')
+    const badIndex = await patchPptxImages(original, [
+      { slideIndex: 1, imageIndex: 5, dataUrl: pngDataUrl },
+    ])
+    expect(badIndex.bytes).toBeNull()
+    expect(badIndex.reason).toBe('image-missing')
   })
 })
