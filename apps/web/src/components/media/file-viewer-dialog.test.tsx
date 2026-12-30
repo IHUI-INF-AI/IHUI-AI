@@ -470,5 +470,35 @@ describe('FileViewerDialog', () => {
     expect(screen.queryByTestId('docx-body')).toBeNull()
     expect(screen.getByText('doc-edit-save')).toBeTruthy()
   })
+
+  it('工作区预览里打开子弹窗（如 Word 审阅对比）抢焦点或点它里面的按钮，不会把查看器关掉', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    const onClose = vi.fn()
+
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.docx', src: '/api/files/subdialog-1' }}
+        onClose={onClose}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    // 模拟从查看器内部打开的另一个 Radix 弹窗：Portal 到 body，role=dialog。
+    const overlay = document.createElement('div')
+    overlay.innerHTML = '<div role="dialog"><button type="button">确定</button></div>'
+    document.body.appendChild(overlay)
+    const button = overlay.querySelector('button') as HTMLButtonElement
+    button.focus()
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(onClose).not.toHaveBeenCalled()
+    overlay.remove()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
