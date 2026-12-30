@@ -16,11 +16,12 @@ name: Build Official Android APK
 #     随后把它发布到 npm 国内镜像腿 → Gitee 国内腿 → 站点腿 → app_versions 登记,
 #     下载栏(`/downloads.json` → 侧栏/详情页)随之自动切到新版本。
 #
-# 触发与节流(防止 main 高频提交造成「永不完工」的构建风暴):
+# 触发与节流:
 #   · push 仅看 app-version.json(对外版本号唯一真源变化 ⇒ 触发一次检查);
 #   · schedule 每 6 小时补一次(防止版本变化时没赶上 push);
 #   · 构建前先对 android-nightly 的 android-version.json 对账:同版本已发布 ⇒ 跳过;
-#     6 小时内刚出过包 ⇒ 跳过(workflow_dispatch 可勾 force 强制)。
+#     版本号变了 ⇒ 必须出包(2026-12-31 纠偏:旧逻辑按「距上次出包 <6h」跳过会把刚升到
+#     1.45.8 的新版本直接吞掉,导致下载栏停在 1.45.6;版本不同必须构建,不再按 6 小时拦)。
 #
 # 签名凭据只从 Secrets 注入(与 mobile-store-publish.yml 同一组 4 枚):
 #   IHUI_RELEASE_KEYSTORE_BASE64 / IHUI_RELEASE_STORE_PASSWORD /
@@ -62,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # 构建节流:同版本已发布 / 6 小时内刚出过包 ⇒ 跳过(避免 main 高频提交下反复出同版包)
+      # 构建节流:同版本已发布 ⇒ 跳过;只要 app-version.json 版本与已发布版本不同 ⇒ 必须构建
       - name: Decide whether a build is needed
         id: decide
         env:
@@ -81,18 +82,10 @@ jobs:
           if [ -z "$URL" ]; then echo "android-nightly 里没有 android-version.json ⇒ 需要构建"; exit 0; fi
           VER="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$URL" || true)"
           if [ -z "$VER" ]; then echo "取不到 android-version.json ⇒ 需要构建"; exit 0; fi
-          RESULT="$(printf '%s' "$VER" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const d=JSON.parse(s);const t=d.builtAt?Date.parse(d.builtAt):0;console.log(JSON.stringify({version:String(d.version||''),at:t}))}catch{console.log(JSON.stringify({version:'',at:0}))}})")"
-          PREV="$(printf '%s' "$RESULT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")"
-          AT="$(printf '%s' "$RESULT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).at))")"
-          NOW="$(date +%s)"; AT_S=$(( AT / 1000 ))
+          PREV="$(printf '%s' "$VER" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(String(JSON.parse(s).version||''))}catch{console.log('')}})")"
           if [ "$PREV" = "$VERSION" ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
             echo "已发布版本 $PREV 与 app-version.json 相同 ⇒ 跳过本次构建"
-            exit 0
-          fi
-          if [ "$AT_S" -gt 0 ] && [ $(( NOW - AT_S )) -lt 21600 ]; then
-            echo "skip=1" >> "$GITHUB_OUTPUT"
-            echo "距上次出包仅 $(( NOW - AT_S ))s(<6h)⇒ 跳过本次构建(等下一次触发)"
             exit 0
           fi
           echo "上次发布版本=$PREV,当前=$VERSION ⇒ 需要构建"
