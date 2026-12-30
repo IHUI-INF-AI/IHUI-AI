@@ -99,12 +99,17 @@
             catch {
                 return;
             }
-            for (let i = 0; i < list.length; i++)
-                convertOne(list[i]);
+            for (let i = 0; i < list.length; i++) {
+                const item = list[i];
+                if (item)
+                    convertOne(item);
+            }
             try {
                 const svgTitles = root.querySelectorAll('svg > title');
                 for (let j = 0; j < svgTitles.length; j++) {
                     const st = svgTitles[j];
+                    if (!st)
+                        continue;
                     const svg = st.parentElement;
                     if (!svg)
                         continue;

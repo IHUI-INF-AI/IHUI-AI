@@ -130,6 +130,15 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(controlTab).not.toContain('tall')
   })
 
+  it('手机远控输入坞的特殊键分两行完整展示，不靠横向截断滚动', () => {
+    const controls = read('components/remote-stage-controls.tsx')
+    expect(controls).toContain('const navKeys')
+    expect(controls).toContain('const modKeys')
+    expect(controls).toContain('data-testid="remote-keyboard-deck-rows"')
+    expect(controls).not.toContain('overflow-x-auto [scrollbar-width:none]')
+    expect(controls).not.toContain('⊞ Win')
+  })
+
   it('远控组件 className 拼接不丢分隔空格，避免选中态底色失效导致图标文字看不见', () => {
     const componentsDir = path.join(remoteDir, 'components')
     const broken: string[] = []
