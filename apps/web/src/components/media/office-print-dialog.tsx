@@ -7,11 +7,12 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw } from 'lucide-react'
 import {
   Input,
   Loading,
   Button,
+  CloseButton,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -398,12 +399,14 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             {/* 左侧：纸面预览 + 文档信息 */}
             <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[268px] sm:shrink-0 sm:border-b-0 sm:border-r">
               <div className="flex w-full flex-1 items-center justify-center">
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   aria-label={preview ? t('zoomPreview') : undefined}
                   disabled={!preview}
                   className={cn(
-                    'relative overflow-hidden rounded-xs bg-white shadow-elevation-lg',
+                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg',
                     preview && 'cursor-zoom-in',
                   )}
                   onClick={() => {
@@ -440,7 +443,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       )}
                     </div>
                   )}
-                </button>
+                </Button>
               </div>
               {preview ? (
                 <Button
@@ -906,24 +909,26 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               data-ihui-print-dialog=""
               data-testid="office-print-preview-dialog"
             >
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 tabIndex={-1}
                 aria-hidden="true"
                 onClick={() => setPreviewOpen(false)}
-                className="absolute inset-0 cursor-default"
+                className="absolute inset-0 cursor-default rounded-none"
               />
               <span className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
                 {fileName}
               </span>
-              <button
-                type="button"
+              <CloseButton
+                onDark
+                floating
+                size="xl"
                 aria-label={t('closePreview')}
                 onClick={() => setPreviewOpen(false)}
-                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-black/50 text-white/90 hover:bg-white/15"
-              >
-                <X className="h-5 w-5" />
-              </button>
+                className="z-10 bg-black/50 text-white/90 hover:bg-white/15 hover:text-white/90"
+              />
               {previewPages[previewIndex] ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -935,7 +940,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               ) : null}
               {previewPages.length > 1 ? (
                 <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-black/55 p-1">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     disabled={previewIndex <= 0}
                     onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
@@ -943,11 +950,13 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   >
                     <ChevronLeft className="h-4 w-4" />
                     {t('prevPage')}
-                  </button>
+                  </Button>
                   <span className="min-w-[52px] text-center text-caption text-white/85">
                     {previewIndex + 1} / {previewPages.length}
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     disabled={previewIndex >= previewPages.length - 1}
                     onClick={() =>
@@ -957,7 +966,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   >
                     {t('nextPage')}
                     <ChevronRight className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <span className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/85">
