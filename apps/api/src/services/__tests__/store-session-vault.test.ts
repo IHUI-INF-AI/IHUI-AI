@@ -22,6 +22,7 @@ import {
 } from '../store-session-vault.js'
 
 const alipay = storePlatformOf('alipay-open')!
+const vivo = storePlatformOf('vivo-store')!
 const huawei = storePlatformOf('huawei-agc')!
 const oppo = storePlatformOf('oppo-store')!
 const honor = storePlatformOf('honor-store')!
@@ -109,14 +110,14 @@ describe('store-session-vault 纯逻辑', () => {
         status: 200,
         headers: {
           'content-type': 'application/json',
-          'set-cookie': 'session=new-token; Path=/; Domain=.alipay.com; Max-Age=3600',
+          'set-cookie': 'session=new-token; Path=/; Domain=.vivo.com.cn; Max-Age=3600',
         },
       })
     }) as typeof fetch
     const snapshot: StoreSessionSnapshot = {
-      cookies: [{ name: 'session', value: 'old-token', domain: '.alipay.com', path: '/' }],
+      cookies: [{ name: 'session', value: 'old-token', domain: '.vivo.com.cn', path: '/' }],
     }
-    const result = await probeStoreSnapshot(alipay, snapshot, {
+    const result = await probeStoreSnapshot(vivo, snapshot, {
       fetchImpl,
       nowSec: 1_000,
       timeoutMs: 1_000,
@@ -568,7 +569,7 @@ describe('华为令牌服务端刷新', () => {
 
   it('未实现云端续期的平台不额外刷新', async () => {
     const r = await renewStoreSnapshotTokens(
-      alipay,
+      vivo,
       { cookies: [{ name: 'a', value: '1' }] },
       { nowSec: 1_000 },
     )
@@ -657,6 +658,59 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r.changed).toBe(false)
     expect(r.cookies.find((c) => c.name === 'OPPOSID')?.value).toBe('old-sid')
     expect(r.detail).toContain('300005')
+  })
+
+  it('支付宝账号接口 stat=ok 判 alive 并合并轮换的 JSESSIONID', async () => {
+    let called = ''
+    let referer = ''
+    let cookieHeader = ''
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      called = String(url)
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      referer = headers.Referer
+      cookieHeader = headers.Cookie
+      return new Response(
+        JSON.stringify({ stat: 'ok', data: { oid: '2088212716196315', name: '测试' } }),
+        {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'JSESSIONID=new-js; Path=/; Secure; HttpOnly',
+          },
+        },
+      )
+    }) as typeof fetch
+    const r = await probeStoreSnapshot(
+      alipay,
+      { cookies: [{ name: 'JSESSIONID', value: 'old-js', domain: 'developerportal.alipay.com', path: '/' }] },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(called).toBe('https://developerportal.alipay.com/account/getOpenAccount.json')
+    expect(referer).toBe('https://open.alipay.com/develop/manage')
+    expect(cookieHeader).toContain('JSESSIONID=old-js')
+    expect(r.state).toBe('alive')
+    expect(r.cookiesChanged).toBe(true)
+    expect(r.cookies.find((c) => c.name === 'JSESSIONID')?.value).toBe('new-js')
+  })
+
+  it('支付宝账号接口 stat=fail 判 expired，续期同步失败', async () => {
+    const fetchImpl = (async () =>
+      new Response(JSON.stringify({ stat: 'fail', msg: '未登录' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch
+    const snap = {
+      cookies: [{ name: 'JSESSIONID', value: 'old', domain: 'developerportal.alipay.com', path: '/' }],
+    }
+    const probe = await probeStoreSnapshot(alipay, snap, { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 })
+    expect(probe.state).toBe('expired')
+    const renew = await renewStoreSnapshotTokens(alipay, snap, {
+      fetchImpl,
+      nowSec: 1_000,
+      timeoutMs: 1_000,
+    })
+    expect(renew.ok).toBe(false)
+    expect(renew.cookies.find((c) => c.name === 'JSESSIONID')?.value).toBe('old')
   })
 
   it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {
