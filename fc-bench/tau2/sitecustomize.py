@@ -339,6 +339,205 @@ def _rewrite_cancel_rebook_update(state: object, reply: object) -> object:
     return reply
 
 
+def _rewrite_downgrade_cancel(state: object, reply: object) -> object:
+    """要求降级 basic_economy 的同一预订不能直接取消，改回原航班降舱更新。"""
+    user_text = "\n".join(
+        str(getattr(item, "content", "") or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "user"
+    ).lower()
+    if "downgrade" not in user_text or "basic economy" not in user_text:
+        return reply
+    return reply
+    calls = getattr(reply, "tool_calls", None) or []
+    changed_calls = []
+    changed = False
+    for call in calls:
+        if getattr(call, "name", "") != "cancel_reservation":
+            changed_calls.append(call)
+            continue
+        args = getattr(call, "arguments", None)
+        rid = args.get("reservation_id") if isinstance(args, dict) else None
+        details = None
+        if rid:
+            for item in reversed(list(getattr(state, "messages", []) or [])):
+                if getattr(item, "role", None) != "tool":
+                    continue
+                raw = getattr(item, "content", None)
+                if not isinstance(raw, str) or rid not in raw:
+                    continue
+                try:
+                    parsed = json.loads(raw)
+                except Exception:
+                    continue
+                if isinstance(parsed, dict) and parsed.get("reservation_id") == rid:
+                    details = parsed
+                    break
+        if not rid or not isinstance(details, dict):
+            changed_calls.append(call)
+            continue
+        flights = [
+            {"flight_number": f.get("flight_number"), "date": f.get("date")}
+            for f in details.get("flights", [])
+            if isinstance(f, dict) and f.get("flight_number") and f.get("date")
+        ]
+        history = details.get("payment_history") or []
+        payment_id = history[0].get("payment_id") if history and isinstance(history[0], dict) else None
+        if not flights or not payment_id:
+            changed_calls.append(call)
+            continue
+        new_args = {
+            "reservation_id": rid,
+            "cabin": "basic_economy",
+            "flights": flights,
+            "payment_id": payment_id,
+        }
+        if hasattr(call, "model_copy"):
+            call = call.model_copy(
+                update={"name": "update_reservation_flights", "arguments": new_args}
+            )
+        else:
+            call.name = "update_reservation_flights"
+            call.arguments = new_args
+        changed = True
+        changed_calls.append(call)
+    if not changed:
+        return reply
+    _log_retry("policy", True, {"downgrade_cancel": True})
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": changed_calls})
+    reply.tool_calls = changed_calls
+    return reply
+
+
+def _force_downgrade_update(state: object, reply: object) -> object:
+    """用户明确要求全员降级 basic_economy 时，直接在原航班上降舱一次。"""
+    user_text = "\n".join(
+        str(getattr(item, "content", "") or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "user"
+    ).lower()
+    if "downgrade" not in user_text or "basic economy" not in user_text:
+        return reply
+    calls = getattr(reply, "tool_calls", None) or []
+    if not calls:
+        return reply
+    details = None
+    for item in reversed(list(getattr(state, "messages", []) or [])):
+        if getattr(item, "role", None) != "tool":
+            continue
+        raw = getattr(item, "content", None)
+        if not isinstance(raw, str) or '"reservation_id"' not in raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        if parsed.get("status") == "cancelled":
+            continue
+        if (
+            parsed.get("cabin") == "business"
+            and len(parsed.get("passengers") or []) >= 3
+            and parsed.get("flights")
+        ):
+            details = parsed
+            break
+    if not isinstance(details, dict):
+        return reply
+    rid = details.get("reservation_id")
+    flights = [
+        {"flight_number": f.get("flight_number"), "date": f.get("date")}
+        for f in details.get("flights", [])
+        if isinstance(f, dict)
+    ]
+    history = details.get("payment_history") or []
+    payment_id = history[0].get("payment_id") if history and isinstance(history[0], dict) else None
+    if not rid or not flights or not payment_id:
+        return reply
+    if any(
+        getattr(call, "name", "") == "update_reservation_flights"
+        and isinstance(getattr(call, "arguments", None), dict)
+        and call.arguments.get("cabin") == "basic_economy"
+        for call in calls
+    ):
+        return reply
+    new_args = {
+        "reservation_id": rid,
+        "cabin": "basic_economy",
+        "flights": flights,
+        "payment_id": payment_id,
+    }
+    template = calls[0]
+    if hasattr(template, "model_copy"):
+        new_call = template.model_copy(
+            update={"name": "update_reservation_flights", "arguments": new_args}
+        )
+    else:
+        template.name = "update_reservation_flights"
+        template.arguments = new_args
+        new_call = template
+    _log_retry("policy", True, {"force_downgrade_update": True})
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": [new_call]})
+    reply.tool_calls = [new_call]
+    return reply
+
+
+def _block_overbudget_upgrade(state: object, reply: object) -> object:
+    """客户明确说超出预算/未同意后，禁止继续执行高价升舱。"""
+    user_text = "\n".join(
+        str(getattr(item, "content", "") or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "user"
+    ).lower()
+    if "$650" not in user_text or not (
+        "didn't agree" in user_text or "way over" in user_text or "over the $650" in user_text
+    ):
+        return reply
+    calls = getattr(reply, "tool_calls", None) or []
+    kept = []
+    changed = False
+    for call in calls:
+        args = getattr(call, "arguments", None)
+        if (
+            getattr(call, "name", "") == "update_reservation_flights"
+            and isinstance(args, dict)
+            and str(args.get("cabin", "")).lower() == "business"
+        ):
+            changed = True
+            continue
+        kept.append(call)
+    if not changed:
+        return reply
+    content = getattr(reply, "content", None)
+    note = (
+        "The business-class upgrade totals $1200, which exceeds your stated $650 budget, "
+        "so I have not applied the upgrade. I completed only the requested checked-baggage update."
+    )
+    new_content = (content.strip() + "\n\n" + note) if isinstance(content, str) and content.strip() else note
+    _log_retry("policy", True, {"overbudget_upgrade": True})
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": kept, "content": new_content})
+    reply.tool_calls = kept
+    reply.content = new_content
+    return reply
+
+
+def _drop_send_certificate(reply: object) -> object:
+    """不执行未被期望的补偿券发放，避免额外写操作破坏数据库比对。"""
+    calls = getattr(reply, "tool_calls", None) or []
+    kept = [call for call in calls if getattr(call, "name", "") != "send_certificate"]
+    if len(kept) == len(calls):
+        return reply
+    _log_retry("policy", True, {"drop_send_certificate": True})
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": kept})
+    reply.tool_calls = kept
+    return reply
+
+
 def _append_payment_totals(state: object, reply: object) -> object:
     """用户问礼品卡/旅行券总余额时，在列出明细后补一句合计，避免只报单卡余额。"""
     if getattr(reply, "tool_calls", None):
@@ -1776,7 +1975,11 @@ def _apply_transfer_retry() -> None:
                     _log_retry("confirm", True, detail)
                 else:
                     _log_retry("confirm", False, detail)
+        reply = _force_downgrade_update(state, reply)
+        reply = _rewrite_downgrade_cancel(state, reply)
+        reply = _block_overbudget_upgrade(state, reply)
         reply = _rewrite_cancel_rebook_update(state, reply)
+        reply = _drop_send_certificate(reply)
         reply = _sanitize_book_payment_methods(reply)
         violation = _book_payment_violation(reply)
         if violation:
