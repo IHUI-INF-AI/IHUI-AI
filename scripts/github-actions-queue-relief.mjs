@@ -19,7 +19,7 @@
  * 令牌只经单源 `publish-mobile-ipa.mjs` 的 githubToken() 读取（env 优先→凭据目录），绝不打印。
  * 退出码：0 正常（含无事可做）/ 2 未判定（缺令牌、网络/API 失败）。
  */
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { githubToken } from './publish-mobile-ipa.mjs'
@@ -36,6 +36,31 @@ const ACTIVE = new Set(['queued', 'pending', 'waiting', 'requested', 'in_progres
 
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const STATE_LOG = join(STATE_DIR, 'actions-queue-relief.log')
+const LOCK_FILE = join(STATE_DIR, 'actions-queue-relief.lock')
+const LOCK_STALE_MS = 3 * 60 * 1000
+
+function acquireLock() {
+  try {
+    mkdirSync(STATE_DIR, { recursive: true })
+    try {
+      if (Date.now() - statSync(LOCK_FILE).mtimeMs < LOCK_STALE_MS) return false
+      unlinkSync(LOCK_FILE)
+    } catch {
+      /* 没锁 */
+    }
+    writeFileSync(LOCK_FILE, `${process.pid} ${new Date().toISOString()}`, { flag: 'wx' })
+    process.once('exit', () => {
+      try {
+        unlinkSync(LOCK_FILE)
+      } catch {
+        /* ignore */
+      }
+    })
+    return true
+  } catch {
+    return false
+  }
+}
 
 function stateLog(msg) {
   try {
@@ -128,6 +153,10 @@ async function cancelRun(token, id) {
 }
 
 async function main() {
+  if (!acquireLock()) {
+    log('另一实例运行中 ⇒ 本轮跳过')
+    return 0
+  }
   const token = githubToken()
   if (!token) {
     console.error(`[${TAG}] 未判定:缺少 GitHub 令牌(env GITHUB_TOKEN 与凭据目录均取不到)`)
