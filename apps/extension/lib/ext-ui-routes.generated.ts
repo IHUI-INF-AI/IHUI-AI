@@ -8,11 +8,11 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/extension/scripts/generate-ext-ui-routes.mjs
-// sourceCommit: 4d0425f149c4fe278e6649ba3e079319240c3f5b
-// inputsSha256: 045a33eb37f5590ebdf8279867c1d70108d9f345529f197b9ba7936ebb223b1a
-// input: apps/extension/entrypoints/sidepanel/SidepanelApp.tsx b7221fa1186e2f5601e7b5bc74fed991fe207ad7f87a21b87a818464f51a1090
+// sourceCommit: 38e2189eff823771131bf201ca545aadd9ec787c
+// inputsSha256: 805c3cdb3c201ea1461bbb4e303a235c0bf4cb4b60000259009b70f7b759971e
+// input: apps/extension/entrypoints/sidepanel/SidepanelApp.tsx b005dfbfb9e51cc8afd57695465c104d251b3fa8d115b06d86724aaa0b5cbb68
 // skipped: wildcardRoutes=1(`*` 通配,万物兜底不导航); dynamicPaths=0(path 为动态表达式)
-// generatedAt: 2026-12-30T18:08:49.382Z
+// generatedAt: 2026-12-30T18:48:17.925Z
 // IHUI-GEN-PIN-END
 
 /** ext_ui navigate 路由白名单(生成常量,非手写维护):与 web 端 ui-route-index.ts 的站内白名单语义对齐 */
