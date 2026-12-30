@@ -22,6 +22,19 @@ export const USDC_CONTRACT_ADDRESSES = {
   POLYGON: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
 } as const
 
+/** X Layer（OKX 的以太坊 L2，chainId 196）上的收款代币合约。 */
+export const XLAYER_CONTRACT_ADDRESSES = {
+  /** 新 USDT（USDT0，OKX 提币 X Layer 网络默认到账的 USDT） */
+  USDT0: '0x779Ded0c9e1022225f8E0630b35a9b54bE713736',
+  /** 旧 Wrapped USDT（官方正在迁移淘汰，过渡期仍兼容识别） */
+  USDT_LEGACY: '0x1e4a5963abfd975d8c9021ce480b42188849d41d',
+  /** USDC（X Layer 原生/桥接 USDC，6 位小数） */
+  USDC: '0x74b7F16337b8972027F6196A17a631aC6dE26d22',
+} as const
+
+/** X Layer 主网 chainId（EIP-681 钱包付款链接使用）。 */
+export const XLAYER_CHAIN_ID = 196
+
 /** 支付方式中文标签（API 业务文案与 Web 页面共用，界面不暴露英文方式码）。 */
 export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   alipay: '支付宝',
@@ -32,6 +45,8 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdt_trc20: 'USDT（TRC20）',
   usdt_erc20: 'USDT（ERC20）',
   usdc_polygon: 'USDC（Polygon）',
+  usdt_xlayer: 'USDT（X Layer）',
+  usdc_xlayer: 'USDC（X Layer）',
   bank_card: '银行卡',
   paypal: 'PayPal',
 }

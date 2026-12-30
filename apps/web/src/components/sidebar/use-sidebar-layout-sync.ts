@@ -74,6 +74,9 @@ export function useSidebarLayoutSync({
     let cancelled = false
     let appliedKey: string | null = null
     let shouldSeedRemote = false
+    // 换号/重新登录:上一位用户的同步基线不能沿用到新账号
+    syncedKeyRef.current = null
+    pendingUploadRef.current = null
     localChangedBeforeSyncRef.current = false
     void getSidebarLayoutPreference()
       .then((res) => {
@@ -104,11 +107,14 @@ export function useSidebarLayoutSync({
           return
         }
         const key = sidebarLayoutKey(current)
-        syncedKeyRef.current = key
         if (shouldSeedRemote) {
+          // 种云成功前不能把 syncedKey 提前记成已同步：上传失败时它必须保持“未同步”，
+          // 页面重新可见 / 网络恢复才能识别出本地有未落云的改动并自动补传。
           pendingUploadRef.current = { snapshot: current, key }
           pumpUploadQueue()
+          return
         }
+        syncedKeyRef.current = key
       })
     return () => {
       cancelled = true
@@ -134,17 +140,22 @@ export function useSidebarLayoutSync({
 
   // 跨设备实时性（2026-12-30 补）：旧实现只在挂载/换号时拉一次远端，另一台设备改了宽度后
   // 本机不刷新永远看不到。页面重新可见时再拉一次；本机有尚未同步成功的本地改动时不覆盖（本地优先）。
+  // 2026-12-30 再补：上次上传失败/断网留下的未同步改动，在页面重新可见或网络恢复（online）时
+  // 自动补传；旧实现失败后只在“下一次用户再改布局”时才重试，用户不改就一直两头不同步。
   React.useEffect(() => {
     if (!userId || typeof document === 'undefined') return
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible' || !readyRef.current) return
+    const retryPendingOrPull = (allowPull: boolean) => {
+      if (!readyRef.current) return
       if (uploadInFlightRef.current || pendingUploadRef.current) return
-      const localKey = sidebarLayoutKey({
-        width: widthRef.current,
-        collapsed: collapsedRef.current,
-      })
-      // 有本地改动还没落服务端（syncedKey 落后）⇒ 不回拉，等本地改动先上传
-      if (localKey !== syncedKeyRef.current) return
+      const current = { width: widthRef.current, collapsed: collapsedRef.current }
+      const localKey = sidebarLayoutKey(current)
+      // 有本地改动还没落服务端（上次上传失败或 syncedKey 落后）⇒ 先补传，不回拉覆盖本地
+      if (localKey !== syncedKeyRef.current) {
+        pendingUploadRef.current = { snapshot: current, key: localKey }
+        pumpUploadQueue()
+        return
+      }
+      if (!allowPull) return
       void getSidebarLayoutPreference()
         .then((res) => {
           if (!res?.success) return
@@ -163,8 +174,19 @@ export function useSidebarLayoutSync({
         })
         .catch(() => {})
     }
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      retryPendingOrPull(true)
+    }
+    const onOnline = () => {
+      retryPendingOrPull(document.visibilityState === 'visible')
+    }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
+    }
   }, [userId, minWidth, maxWidth])
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

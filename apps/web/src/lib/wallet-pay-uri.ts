@@ -9,13 +9,22 @@
  * 收款地址与金额，平台不接触私钥、不托管资产。TRON（TRC20）钱包普遍只认裸地址，
  * 不发明各家私有 deep link，避免把用户引到打不开的链接。
  */
-import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import {
+  USDC_CONTRACT_ADDRESSES,
+  USDT_CONTRACT_ADDRESSES,
+  XLAYER_CHAIN_ID,
+  XLAYER_CONTRACT_ADDRESSES,
+} from '@ihui/shared/constants/payment'
 
 /** 以太坊主网 USDT（ERC20）合约地址（单一真相源 @ihui/shared/constants/payment）。 */
 export const ETHEREUM_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
 
 /** Polygon PoS 网络 USDC 合约地址（单一真相源 @ihui/shared/constants/payment）。 */
 export const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
+
+/** X Layer（chainId 196）上的 USDT（USDT0）与 USDC 合约地址。 */
+export const XLAYER_USDT_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDT0
+export const XLAYER_USDC_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDC
 
 /**
  * USDT（6 位小数）→ 最小单位整数字符串。
@@ -46,5 +55,15 @@ export function buildErc20UsdtPayUri(to: string, amountUsdt: string | number): s
  */
 export function buildPolygonUsdcPayUri(to: string, amountUsdc: string | number): string {
   return `ethereum:${POLYGON_USDC_CONTRACT}@137/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
+}
+
+/** X Layer 链上 USDT（USDT0，chainId=196，6 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildXLayerUsdtPayUri(to: string, amountUsdt: string | number): string {
+  return `ethereum:${XLAYER_USDT_CONTRACT}@${XLAYER_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdt)}`
+}
+
+/** X Layer 链上 USDC（chainId=196，6 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildXLayerUsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${XLAYER_USDC_CONTRACT}@${XLAYER_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

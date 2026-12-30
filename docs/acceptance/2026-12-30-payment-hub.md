@@ -9,13 +9,13 @@
 
 - 日期：2026-12-30
 - 任务：现场修复（无 PROJECT_PLAN 编号）
-- 变更范围：web（真钱账户页、后台真钱账户优化台、充值说明页公开收款地址 / FAQ、USDC Polygon 下单与钱包直付链接）、api（渠道统一清单、链上渠道开关、充值推荐端点、公开收款地址端点、能力应用支付推荐工具、USDC Polygon 链上取证与配置）、shared（支付常量、推荐规则与浏览器链接）
+- 变更范围：web（真钱账户页、后台真钱账户优化台、充值说明页公开收款地址 / FAQ、USDC Polygon 与 X Layer USDT/USDC 下单与钱包直付链接）、api（渠道统一清单、链上渠道开关、充值推荐端点、公开收款地址端点、能力应用支付推荐工具、USDC Polygon 与 X Layer 链上取证与配置）、shared（支付常量、推荐规则与浏览器链接）
 - 是否新增用户可见页面或功能：是（真钱账户页新增 USDT 充值记录 / 链上凭证导出 / 智能推荐 / 钱包直付链接 / 倒计时 / USDC（Polygon）链上渠道等）
 
 ## 验证证据
 
 - `pnpm turbo typecheck --filter=@ihui/web` → 未跑（共享工作区存在其他会话大量未提交改动，按项目规约不另起 tsc，避免与并发会话冲突）
-- `pnpm turbo test --filter=@ihui/...` → 未跑全量（原因同上）；定向测试：apps/web 4 个支付相关测试文件 36/36 通过；apps/api 渠道/地址格式/公开配置/交易所适配 4 个文件 33/33 通过，USDT 订单与链上取证回归 6 个文件 36/36 通过
+- `pnpm turbo test --filter=@ihui/...` → 未跑全量（原因同上）；定向测试：apps/web 4 个支付相关测试文件 39/39 通过；apps/api 渠道/地址格式/公开配置/交易所适配 4 个文件 37/37 通过，USDT 订单与链上取证回归 6 个文件 36/36 通过
 - 守门：`node scripts/guardian-runner.mjs --only=<id>` → 未跑（本次仅提交支付相关文件，未触达守门注册面）
 - 真实链路：未做真实浏览器截图（需登录态与运行中服务，本轮未启动）；逻辑经 vitest 定向单测与源码锁验证
 
@@ -43,7 +43,11 @@
 
 ### 多链多币种（USDC Polygon）
 
-新增链上网络 `POLYGON_USDC`（Polygon PoS 原生 USDC，6 位小数）：合约地址收口在 `@ihui/shared/constants/payment` 的 `USDC_CONTRACT_ADDRESSES`；配置读取 `USDC_POLYGON_ADDRESS`、公共节点 `POLYGON_RPC_URL`、确认数 `POLYGON_CONFIRM_MIN`（默认 32）；地址缺失或非法时下单拒单、渠道判定不可用并自动隐藏。下单、链上到账检测、交易哈希取证（RPC 日志/回执）、后台链上渠道开关、智能推荐（法币 → TRC20 → ERC20 → Polygon USDC）、Web 付款面板（EIP-681 chainId=137 钱包直付链接）、区块浏览器链接（polygonscan）、公开收款地址与充值说明页均已打通。
+新增链上网络 `POLYGON_USDC`（Polygon PoS 原生 USDC，6 位小数）：合约地址收口在 `@ihui/shared/constants/payment` 的 `USDC_CONTRACT_ADDRESSES`；配置读取 `USDC_POLYGON_ADDRESS`、公共节点 `POLYGON_RPC_URL`、确认数 `POLYGON_CONFIRM_MIN`（默认 32）；地址缺失或非法时下单拒单、渠道判定不可用并自动隐藏。下单、链上到账检测、交易哈希取证（RPC 日志/回执）、后台链上渠道开关、智能推荐（法币 → TRC20 → ERC20 → Polygon USDC → X Layer USDT/USDC）、Web 付款面板（EIP-681 chainId=137 钱包直付链接）、区块浏览器链接（polygonscan）、公开收款地址与充值说明页均已打通。
+
+### X Layer（OKX 链）USDT / USDC
+
+新增链上网络 `XLAYER_USDT`、`XLAYER_USDC`（X Layer 主网 chainId 196，OKX 提币到 X Layer 的 USDT 为 USDT0）：合约地址已通过 X Layer 主网 RPC 实测核对（USDT0 `0x779D…3736` 符号 USD₮0、USDC `0x74b7…6d22` 符号 USDC，均 6 位小数；过渡期旧 Wrapped USDT `0x1e4a…d41d` 一并兼容识别）。配置读取 `XLAYER_RPC_URL`、`USDT_XLAYER_ADDRESS`、`USDC_XLAYER_ADDRESS`、`XLAYER_CONFIRM_MIN`（默认 12）；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、后台渠道开关、智能推荐、Web 付款面板（EIP-681 chainId=196 钱包直付链接）、OKLink 浏览器链接、公开收款地址与充值说明均已打通；无需海外企业或交易所商户号，用户从币安/欧易提币即可到账。
 
 ### 上下文是否贯通
 
@@ -52,6 +56,6 @@
 ## 后续工作
 
 - 币安支付 / 欧易支付真实商户协议对接：等企业 KYB 商户号与 API 凭据到位后接入（当前适配骨架未配置自动隐藏）。币安支付的协议签名（HMAC-SHA512 大写十六进制）、请求头、下单/查单请求体与响应解析已收口在 `payment-binance-pay-protocol.ts` 并通过 7 项单测，凭据到位后由适配层接入执行体即可启用。
-- USDC（Polygon）渠道为 fail-closed：需配置 `USDC_POLYGON_ADDRESS` 与 `POLYGON_RPC_URL` 后才会在用户端出现；其余链/币种可按同一 `EVM_NETWORK_SPECS` 模式扩展。
+- USDC（Polygon）与 X Layer USDT/USDC 渠道为 fail-closed：需配置对应收款地址环境变量（`USDC_POLYGON_ADDRESS` / `USDT_XLAYER_ADDRESS` / `USDC_XLAYER_ADDRESS`）与公共节点（`POLYGON_RPC_URL` / `XLAYER_RPC_URL`）后才会在用户端出现；其余链/币种可按同一 `EVM_NETWORK_SPECS` 模式扩展。
 - 本轮改动已按并发腿合并流程推送到 gitee 与 github 双远端 main（两远端同 sha）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

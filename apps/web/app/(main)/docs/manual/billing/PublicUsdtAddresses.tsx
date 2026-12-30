@@ -14,6 +14,8 @@ interface PublicUsdtAddressesData {
     TRC20: { address: string | null; contract: string; explorer: string }
     ERC20: { address: string | null; contract: string; explorer: string }
     POLYGON_USDC?: { address: string | null; contract: string; explorer: string }
+    XLAYER_USDT?: { address: string | null; contract: string; explorer: string }
+    XLAYER_USDC?: { address: string | null; contract: string; explorer: string }
   }
 }
 
@@ -43,6 +45,12 @@ export function PublicUsdtAddresses() {
     { label: 'USDT（ERC20）', info: data.networks.ERC20 },
     ...(data.networks.POLYGON_USDC
       ? [{ label: 'USDC（Polygon）', info: data.networks.POLYGON_USDC }]
+      : []),
+    ...(data.networks.XLAYER_USDT
+      ? [{ label: 'USDT（X Layer）', info: data.networks.XLAYER_USDT }]
+      : []),
+    ...(data.networks.XLAYER_USDC
+      ? [{ label: 'USDC（X Layer）', info: data.networks.XLAYER_USDC }]
       : []),
   ].filter((row) => Boolean(row.info.address))
   if (rows.length === 0) return null

@@ -229,6 +229,10 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     // 拖动中读数气泡：桌面与移动各一份，且不拦截指针事件。
     expect(SIDEBAR.match(/data-sidebar-width-readout=""/g)?.length ?? 0).toBe(2)
     expect(SIDEBAR).toContain('pointer-events-none absolute left-full')
+    // 移动抽屉 overflow-hidden：气泡必须朝抽屉内侧（right-full + mr-2），否则会被裁掉看不见。
+    expect(SIDEBAR.match(/pointer-events-none absolute right-full/g)?.length ?? 0).toBe(1)
+    // 窄视口桌面折叠条拖拽/按键都已禁用：手柄整体不挂载，避免留下可聚焦空控件与挡住右缘的透明命中区。
+    expect(SIDEBAR).toContain('{!isNarrowViewport && (')
     // 折叠/展开宽度过渡收口到同一份内联 transition，className 不再留第二套缓动。
     expect(SIDEBAR).not.toContain('transition-[width]')
     expect(SIDEBAR.split("'width 0.2s cubic-bezier(0.4,0,0.2,1)'").length - 1).toBe(1)

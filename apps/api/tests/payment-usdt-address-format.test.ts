@@ -49,6 +49,8 @@ const ERC20_SAMPLE = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 const origTron = process.env.USDT_TRC20_ADDRESS
 const origErc = process.env.USDT_ERC20_ADDRESS
 const origPoly = process.env.USDC_POLYGON_ADDRESS
+const origXlUsdt = process.env.USDT_XLAYER_ADDRESS
+const origXlUsdc = process.env.USDC_XLAYER_ADDRESS
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
@@ -57,6 +59,10 @@ afterEach(() => {
   else process.env.USDT_ERC20_ADDRESS = origErc
   if (origPoly === undefined) delete process.env.USDC_POLYGON_ADDRESS
   else process.env.USDC_POLYGON_ADDRESS = origPoly
+  if (origXlUsdt === undefined) delete process.env.USDT_XLAYER_ADDRESS
+  else process.env.USDT_XLAYER_ADDRESS = origXlUsdt
+  if (origXlUsdc === undefined) delete process.env.USDC_XLAYER_ADDRESS
+  else process.env.USDC_XLAYER_ADDRESS = origXlUsdc
   vi.clearAllMocks()
 })
 
@@ -138,6 +144,17 @@ describe('assertUsdtAddressFormat — 400 语义与ERC20 放行', () => {
     expect(err.statusCode).toBe(400)
     expect(err.message).toContain('USDC_POLYGON_ADDRESS')
     expect(err.message).not.toContain('USDT_ERC20_ADDRESS')
+  })
+
+  it('XLAYER_USDT / XLAYER_USDC 复用 EVM 地址正则并各自指向自己的环境变量', () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    expect(() => assertUsdtAddressFormat('XLAYER_USDT', sample)).not.toThrow()
+    expect(() => assertUsdtAddressFormat('XLAYER_USDC', sample)).not.toThrow()
+    const err1 = catchErr(() => assertUsdtAddressFormat('XLAYER_USDT', '0x123'))
+    expect(err1.statusCode).toBe(400)
+    expect(err1.message).toContain('USDT_XLAYER_ADDRESS')
+    const err2 = catchErr(() => assertUsdtAddressFormat('XLAYER_USDC', 'bad'))
+    expect(err2.message).toContain('USDC_XLAYER_ADDRESS')
   })
 })
 
@@ -243,6 +260,37 @@ describe('createUsdtPayment — 「未配置」500与「格式非法」400 是�
       network: 'POLYGON_USDC',
       status: 'pending',
     })
+  })
+
+  it('XLAYER_USDT 未配置 ⇒ 500 指向 USDT_XLAYER_ADDRESS;配置合法 ⇒ 放行落库', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDT_XLAYER_ADDRESS
+    const err = await createUsdtPayment('u1', 1000, 'XLAYER_USDT').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(err).toBeInstanceOf(Error)
+    if (!(err instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((err as { statusCode?: number }).statusCode).toBe(500)
+    expect(err.message).toContain('USDT_XLAYER_ADDRESS')
+    expect(mockInsertValues).not.toHaveBeenCalled()
+
+    process.env.USDT_XLAYER_ADDRESS = sample
+    delete process.env.USDC_XLAYER_ADDRESS
+    const r = await createUsdtPayment('u1', 1000, 'XLAYER_USDT')
+    expect(r.address).toBe(sample)
+    expect(r.network).toBe('XLAYER_USDT')
+    expect(mockInsertValues).toHaveBeenCalledTimes(1)
+  })
+
+  it('XLAYER_USDC 未配置 ⇒ 500 指向 USDC_XLAYER_ADDRESS', async () => {
+    delete process.env.USDC_XLAYER_ADDRESS
+    const err = await createUsdtPayment('u1', 1000, 'XLAYER_USDC').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(err).toBeInstanceOf(Error)
+    if (!(err instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((err as { statusCode?: number }).statusCode).toBe(500)
+    expect(err.message).toContain('USDC_XLAYER_ADDRESS')
   })
 })
 

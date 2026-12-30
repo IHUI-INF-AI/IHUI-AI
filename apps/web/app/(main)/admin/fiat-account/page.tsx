@@ -106,6 +106,8 @@ interface UsdtConfig {
   trc20Address: string | null
   erc20Address: string | null
   polygonUsdcAddress: string | null
+  xlayerUsdtAddress: string | null
+  xlayerUsdcAddress: string | null
 }
 
 export default function AdminFiatAccountPage() {
@@ -128,7 +130,9 @@ export default function AdminFiatAccountPage() {
   const [adjustReason, setAdjustReason] = React.useState('')
   const [adjustBusy, setAdjustBusy] = React.useState(false)
   const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
-  const [usdtBusy, setUsdtBusy] = React.useState<'' | 'TRC20' | 'ERC20' | 'POLYGON_USDC'>('')
+  const [usdtBusy, setUsdtBusy] = React.useState<
+    '' | 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
+  >('')
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
@@ -174,7 +178,9 @@ export default function AdminFiatAccountPage() {
       .finally(() => setLoading(false))
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
-  const toggleUsdtNetwork = async (network: 'TRC20' | 'ERC20' | 'POLYGON_USDC') => {
+  const toggleUsdtNetwork = async (
+    network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC',
+  ) => {
     if (!usdtConfig || usdtBusy) return
     const enabled = usdtConfig.supportedNetworks.includes(network)
     const supportedNetworks = enabled
@@ -433,14 +439,26 @@ export default function AdminFiatAccountPage() {
                       {translate('usdtChannelsDesc')}
                     </p>
                   </div>
-                  {(['TRC20', 'ERC20', 'POLYGON_USDC'] as const).map((network) => {
+                  {(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
                     const address =
                       network === 'TRC20'
                         ? usdtConfig.trc20Address
                         : network === 'ERC20'
                           ? usdtConfig.erc20Address
-                          : usdtConfig.polygonUsdcAddress
+                          : network === 'POLYGON_USDC'
+                            ? usdtConfig.polygonUsdcAddress
+                            : network === 'XLAYER_USDT'
+                              ? usdtConfig.xlayerUsdtAddress
+                              : usdtConfig.xlayerUsdcAddress
+                    const networkLabel =
+                      network === 'POLYGON_USDC'
+                        ? 'USDC（Polygon）'
+                        : network === 'XLAYER_USDT'
+                          ? 'USDT（X Layer）'
+                          : network === 'XLAYER_USDC'
+                            ? 'USDC（X Layer）'
+                            : `USDT（${network}）`
                     return (
                       <div
                         key={network}
@@ -448,7 +466,7 @@ export default function AdminFiatAccountPage() {
                       >
                         <div>
                           <div className="font-medium">
-                            {network === 'POLYGON_USDC' ? 'USDC（Polygon）' : `USDT（${network}）`} ·{' '}
+                            {networkLabel} ·{' '}
                             {enabled ? translate('usdtChannelOn') : translate('usdtChannelOff')}
                           </div>
                           <div className="text-muted-foreground">

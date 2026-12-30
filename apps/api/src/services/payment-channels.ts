@@ -71,6 +71,7 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       isErc20Address,
       isErc20ChainQueryConfigured,
       isPolygonChainQueryConfigured,
+      isXLayerChainQueryConfigured,
     } = await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
@@ -87,6 +88,16 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.polygonUsdcAddress) &&
       isErc20Address(cfg.polygonUsdcAddress as string) &&
       isPolygonChainQueryConfigured()
+    const xlayerUsdtAvailable =
+      cfg.supportedNetworks.includes('XLAYER_USDT') &&
+      Boolean(cfg.xlayerUsdtAddress) &&
+      isErc20Address(cfg.xlayerUsdtAddress as string) &&
+      isXLayerChainQueryConfigured()
+    const xlayerUsdcAvailable =
+      cfg.supportedNetworks.includes('XLAYER_USDC') &&
+      Boolean(cfg.xlayerUsdcAddress) &&
+      isErc20Address(cfg.xlayerUsdcAddress as string) &&
+      isXLayerChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
     const usdcNote = `按当前 1 USDC = ${rate} 元折算（与美元 1:1 锚定），链上确认到账后进入真钱账户本金`
@@ -113,6 +124,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
         ? usdcNote
         : 'USDC（Polygon）收款地址或公共节点未配置',
     })
+    channels.push({
+      code: 'usdt_xlayer',
+      name: 'USDT（X Layer）',
+      kind: 'crypto',
+      available: xlayerUsdtAvailable,
+      note: xlayerUsdtAvailable ? note : 'USDT（X Layer）收款地址或公共节点未配置',
+    })
+    channels.push({
+      code: 'usdc_xlayer',
+      name: 'USDC（X Layer）',
+      kind: 'crypto',
+      available: xlayerUsdcAvailable,
+      note: xlayerUsdcAvailable ? usdcNote : 'USDC（X Layer）收款地址或公共节点未配置',
+    })
   } catch {
     channels.push({
       code: 'usdt_trc20',
@@ -131,6 +156,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
     channels.push({
       code: 'usdc_polygon',
       name: 'USDC（Polygon）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdt_xlayer',
+      name: 'USDT（X Layer）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_xlayer',
+      name: 'USDC（X Layer）',
       kind: 'crypto',
       available: false,
       note: 'USDC 收款配置读取失败，请稍后重试',

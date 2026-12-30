@@ -51,6 +51,8 @@ const ERC20_SAMPLE = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 const origTron = process.env.USDT_TRC20_ADDRESS
 const origErc = process.env.USDT_ERC20_ADDRESS
 const origPoly = process.env.USDC_POLYGON_ADDRESS
+const origXlUsdt = process.env.USDT_XLAYER_ADDRESS
+const origXlUsdc = process.env.USDC_XLAYER_ADDRESS
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
@@ -59,6 +61,10 @@ afterEach(() => {
   else process.env.USDT_ERC20_ADDRESS = origErc
   if (origPoly === undefined) delete process.env.USDC_POLYGON_ADDRESS
   else process.env.USDC_POLYGON_ADDRESS = origPoly
+  if (origXlUsdt === undefined) delete process.env.USDT_XLAYER_ADDRESS
+  else process.env.USDT_XLAYER_ADDRESS = origXlUsdt
+  if (origXlUsdc === undefined) delete process.env.USDC_XLAYER_ADDRESS
+  else process.env.USDC_XLAYER_ADDRESS = origXlUsdc
 })
 
 let server: FastifyInstance
@@ -77,7 +83,10 @@ async function getPublicConfig() {
   return res.json() as {
     code: number
     data: {
-      networks: Record<'TRC20' | 'ERC20' | 'POLYGON_USDC', { available: boolean }>
+      networks: Record<
+        'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC',
+        { available: boolean }
+      >
     }
   }
 }
@@ -136,6 +145,25 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     expect(body.data.networks.POLYGON_USDC.available).toBe(true)
     const res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-config' })
     expect(res.body).not.toContain(polygonSample)
+  })
+
+  it('XLAYER_USDT / XLAYER_USDC:空值/非法 ⇒ false;合法 EVM 地址 ⇒ true', async () => {
+    delete process.env.USDT_XLAYER_ADDRESS
+    delete process.env.USDC_XLAYER_ADDRESS
+    let body = await getPublicConfig()
+    expect(body.data.networks.XLAYER_USDT.available).toBe(false)
+    expect(body.data.networks.XLAYER_USDC.available).toBe(false)
+
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    process.env.USDT_XLAYER_ADDRESS = sample
+    process.env.USDC_XLAYER_ADDRESS = '0xbad'
+    body = await getPublicConfig()
+    expect(body.data.networks.XLAYER_USDT.available).toBe(true)
+    expect(body.data.networks.XLAYER_USDC.available).toBe(false)
+
+    process.env.USDC_XLAYER_ADDRESS = sample
+    body = await getPublicConfig()
+    expect(body.data.networks.XLAYER_USDC.available).toBe(true)
   })
 })
 

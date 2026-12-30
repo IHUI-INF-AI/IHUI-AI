@@ -38,7 +38,12 @@ import {
   recommendFiatPayMethod,
   type FiatPayMethod,
 } from '@ihui/shared/utils/fiat-recharge-channel'
-import { buildErc20UsdtPayUri, buildPolygonUsdcPayUri } from '@/lib/wallet-pay-uri'
+import {
+  buildErc20UsdtPayUri,
+  buildPolygonUsdcPayUri,
+  buildXLayerUsdcPayUri,
+  buildXLayerUsdtPayUri,
+} from '@/lib/wallet-pay-uri'
 import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
 import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
@@ -124,7 +129,7 @@ interface PaymentCreateData {
 interface UsdtCreateData {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC'
+  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
   amount: number
   expiresAt: string
   rate?: number
@@ -134,7 +139,7 @@ interface UsdtCreateData {
 interface UsdtPaymentRecord {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC'
+  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
   amount: string
   amountPaid: string
   txHash: string | null
@@ -144,7 +149,28 @@ interface UsdtPaymentRecord {
   confirmedAt: string | null
 }
 
-/** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan），实现见 @ihui/shared/utils/usdt-explorer。 */
+/** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan / polygonscan / oklink），实现见 @ihui/shared/utils/usdt-explorer。 */
+
+/** 该网络是否收 USDC 币种（其余链上渠道收 USDT）。 */
+function isUsdcNetwork(network: string): boolean {
+  return network === 'POLYGON_USDC' || network === 'XLAYER_USDC'
+}
+
+/** 链上网络的中文展示名（付款标题/提示用）。 */
+function onchainNetworkLabel(network: string): string {
+  if (network === 'POLYGON_USDC') return 'Polygon'
+  if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer'
+  return network
+}
+
+/** 提币步骤里交易所网络选项名称。 */
+function onchainNetworkStepLabel(network: string): string {
+  if (network === 'TRC20') return 'TRC20（波场）'
+  if (network === 'ERC20') return 'ERC20（以太坊）'
+  if (network === 'POLYGON_USDC') return 'Polygon（Polygon PoS）'
+  if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer（OKX）'
+  return network
+}
 
 const formatYuanPlain = moneyNumberFormatYuan
 const fmt = moneyNumberFormatMoney
@@ -386,14 +412,20 @@ export default function FiatAccountView() {
       if (
         payMethod === 'usdt_trc20' ||
         payMethod === 'usdt_erc20' ||
-        payMethod === 'usdc_polygon'
+        payMethod === 'usdc_polygon' ||
+        payMethod === 'usdt_xlayer' ||
+        payMethod === 'usdc_xlayer'
       ) {
         const network =
           payMethod === 'usdt_trc20'
             ? 'TRC20'
             : payMethod === 'usdt_erc20'
               ? 'ERC20'
-              : 'POLYGON_USDC'
+              : payMethod === 'usdc_polygon'
+                ? 'POLYGON_USDC'
+                : payMethod === 'usdt_xlayer'
+                  ? 'XLAYER_USDT'
+                  : 'XLAYER_USDC'
         const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
           method: 'POST',
           body: JSON.stringify({ amountCents, network }),
@@ -667,8 +699,8 @@ export default function FiatAccountView() {
               <div className="space-y-2.5 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold">
-                    支付 {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}（
-                    {usdtOrder.network === 'POLYGON_USDC' ? 'Polygon' : usdtOrder.network}）
+                    支付 {isUsdcNetwork(usdtOrder.network) ? 'USDC' : 'USDT'}（
+                    {onchainNetworkLabel(usdtOrder.network)}）
                   </div>
                   <span className="text-label text-muted-foreground">
                     {usdtOrderStatus === 'expired'
@@ -713,7 +745,7 @@ export default function FiatAccountView() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold tabular-nums">
                       {Number(usdtOrder.amount).toFixed(6)}{' '}
-                      {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}
+                      {isUsdcNetwork(usdtOrder.network) ? 'USDC' : 'USDT'}
                     </span>
                     <Button
                       type="button"
@@ -725,7 +757,10 @@ export default function FiatAccountView() {
                     </Button>
                   </div>
                 </div>
-                {usdtOrder.network === 'ERC20' || usdtOrder.network === 'POLYGON_USDC' ? (
+                {usdtOrder.network === 'ERC20' ||
+                usdtOrder.network === 'POLYGON_USDC' ||
+                usdtOrder.network === 'XLAYER_USDT' ||
+                usdtOrder.network === 'XLAYER_USDC' ? (
                   <div className="space-y-1">
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
@@ -735,10 +770,20 @@ export default function FiatAccountView() {
                               usdtOrder.address,
                               Number(usdtOrder.amount).toFixed(6),
                             )
-                          : buildErc20UsdtPayUri(
-                              usdtOrder.address,
-                              Number(usdtOrder.amount).toFixed(6),
-                            )
+                          : usdtOrder.network === 'XLAYER_USDT'
+                            ? buildXLayerUsdtPayUri(
+                                usdtOrder.address,
+                                Number(usdtOrder.amount).toFixed(6),
+                              )
+                            : usdtOrder.network === 'XLAYER_USDC'
+                              ? buildXLayerUsdcPayUri(
+                                  usdtOrder.address,
+                                  Number(usdtOrder.amount).toFixed(6),
+                                )
+                              : buildErc20UsdtPayUri(
+                                  usdtOrder.address,
+                                  Number(usdtOrder.amount).toFixed(6),
+                                )
                       }
                     >
                       在 EVM 钱包中打开付款（自动带入金额）
@@ -750,7 +795,7 @@ export default function FiatAccountView() {
                 ) : null}
                 <p className="text-label text-muted-foreground">
                   请在 30 分钟内通过{' '}
-                  {usdtOrder.network === 'POLYGON_USDC' ? 'Polygon' : usdtOrder.network}{' '}
+                  {onchainNetworkLabel(usdtOrder.network)}{' '}
                   网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
                 </p>
                 <details className="rounded-md bg-muted/40 px-3 py-2 text-label">
@@ -760,16 +805,12 @@ export default function FiatAccountView() {
                   <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-muted-foreground">
                     <li>
                       打开币安或欧易 App → 资产 → 提币 → 选择{' '}
-                      {usdtOrder.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}
+                      {isUsdcNetwork(usdtOrder.network) ? 'USDC' : 'USDT'}
                     </li>
                     <li>
                       网络选择{' '}
                       <span className="font-medium">
-                        {usdtOrder.network === 'TRC20'
-                          ? 'TRC20（波场）'
-                          : usdtOrder.network === 'ERC20'
-                            ? 'ERC20（以太坊）'
-                            : 'Polygon（Polygon PoS）'}
+                        {onchainNetworkStepLabel(usdtOrder.network)}
                       </span>
                       ，粘贴上方收款地址
                     </li>
@@ -886,8 +927,8 @@ export default function FiatAccountView() {
                   <div className="min-w-0 space-y-0.5">
                     <div className="font-medium">
                       {Number(o.amount).toFixed(6)}{' '}
-                      {o.network === 'POLYGON_USDC' ? 'USDC' : 'USDT'}（
-                      {o.network === 'POLYGON_USDC' ? 'Polygon' : o.network}）
+                      {isUsdcNetwork(o.network) ? 'USDC' : 'USDT'}（
+                      {onchainNetworkLabel(o.network)}）
                       {Number(o.amountPaid) > 0
                         ? ` · 实付 ${Number(o.amountPaid).toFixed(6)}`
                         : ''}

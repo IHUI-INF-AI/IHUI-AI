@@ -20,7 +20,11 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import {
+  USDC_CONTRACT_ADDRESSES,
+  USDT_CONTRACT_ADDRESSES,
+  XLAYER_CONTRACT_ADDRESSES,
+} from '@ihui/shared/constants/payment'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
 import { secretsEqual } from '../plugins/internal-service-token.js'
@@ -44,7 +48,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -57,7 +61,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -348,6 +352,14 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 available:
                   !!config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress),
               },
+              XLAYER_USDT: {
+                available:
+                  !!config.xlayerUsdtAddress && isErc20Address(config.xlayerUsdtAddress),
+              },
+              XLAYER_USDC: {
+                available:
+                  !!config.xlayerUsdcAddress && isErc20Address(config.xlayerUsdcAddress),
+              },
             },
           }),
         )
@@ -375,6 +387,14 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress)
             ? config.polygonUsdcAddress
             : null
+        const xlayerUsdtAddress =
+          config.xlayerUsdtAddress && isErc20Address(config.xlayerUsdtAddress)
+            ? config.xlayerUsdtAddress
+            : null
+        const xlayerUsdcAddress =
+          config.xlayerUsdcAddress && isErc20Address(config.xlayerUsdcAddress)
+            ? config.xlayerUsdcAddress
+            : null
         return reply.send(
           success({
             networks: {
@@ -392,6 +412,16 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 address: polygonUsdcAddress,
                 contract: USDC_CONTRACT_ADDRESSES.POLYGON,
                 explorer: 'https://polygonscan.com/address/',
+              },
+              XLAYER_USDT: {
+                address: xlayerUsdtAddress,
+                contract: XLAYER_CONTRACT_ADDRESSES.USDT0,
+                explorer: 'https://www.oklink.com/x-layer/address/',
+              },
+              XLAYER_USDC: {
+                address: xlayerUsdcAddress,
+                contract: XLAYER_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://www.oklink.com/x-layer/address/',
               },
             },
           }),

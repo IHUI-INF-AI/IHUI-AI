@@ -6,7 +6,14 @@
  * 充值渠道选择与智能推荐（Web 页面与 API 推荐端点共用的单一真相源）。
  */
 
-export type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20' | 'usdc_polygon'
+export type FiatPayMethod =
+  | 'wechat'
+  | 'alipay'
+  | 'usdt_trc20'
+  | 'usdt_erc20'
+  | 'usdc_polygon'
+  | 'usdt_xlayer'
+  | 'usdc_xlayer'
 
 interface FiatRechargeChannelOption {
   code: string
@@ -21,6 +28,8 @@ const FIAT_PAY_METHODS: ReadonlySet<string> = new Set([
   'usdt_trc20',
   'usdt_erc20',
   'usdc_polygon',
+  'usdt_xlayer',
+  'usdc_xlayer',
 ])
 
 function isFiatPayMethod(code: string): code is FiatPayMethod {
@@ -75,6 +84,14 @@ export function recommendFiatPayMethod(
   const usdc = available.find((item) => item.code === 'usdc_polygon')
   if (usdc) {
     return { code: usdc.code, name: usdc.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const xlayerUsdt = available.find((item) => item.code === 'usdt_xlayer')
+  if (xlayerUsdt) {
+    return { code: xlayerUsdt.code, name: xlayerUsdt.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const xlayerUsdc = available.find((item) => item.code === 'usdc_xlayer')
+  if (xlayerUsdc) {
+    return { code: xlayerUsdc.code, name: xlayerUsdc.name, reason: '当前唯一可用的链上渠道' }
   }
   return null
 }

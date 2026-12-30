@@ -222,7 +222,7 @@ export default function ManualBillingPage() {
         <div className="font-[weight:inherit] rounded-lg bg-card p-3 space-y-3 text-body text-muted-foreground">
           <ol className="ml-4 list-decimal space-y-1">
             <li>打开 资产 → 真钱账户 → "充值",选择微信支付 / 支付宝 / USDT / USDC（Polygon，如已开通）并完成支付,到账金额进入真钱账户本金(可原路退回);链上订单会显示收款地址与精确金额,到账后可在"USDT 充值记录"中按交易哈希在区块链浏览器核验,并支持导出 CSV 凭证</li>
-            <li>USDC（Polygon）与 USDT 流程一致：网络选择 Polygon（Polygon PoS），币种选择 USDC，金额必须精确到 6 位小数；该渠道需平台配置收款地址后才显示</li>
+            <li>USDC（Polygon）与 USDT 流程一致：网络选择 Polygon（Polygon PoS），币种选择 USDC，金额必须精确到 6 位小数；X Layer（OKX）上的 USDT / USDC 同样支持，网络选择 X Layer；这些链上渠道需平台配置收款地址后才显示</li>
             <li>在真钱账户点击 "手动兑换智汇值",输入要兑换的金额(最低 1 元)</li>
             <li>确认后按 1 元 = 100 智汇值实时到账;按赠金 → 收益 → 本金顺序扣减</li>
             <li>银行卡、信用卡可在微信或支付宝收银台选择付款</li>

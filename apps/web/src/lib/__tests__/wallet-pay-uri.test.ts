@@ -6,8 +6,12 @@ import { describe, expect, it } from 'vitest'
 import {
   ETHEREUM_USDT_CONTRACT,
   POLYGON_USDC_CONTRACT,
+  XLAYER_USDC_CONTRACT,
+  XLAYER_USDT_CONTRACT,
   buildErc20UsdtPayUri,
   buildPolygonUsdcPayUri,
+  buildXLayerUsdcPayUri,
+  buildXLayerUsdtPayUri,
   usdtAmountToMicroUnits,
 } from '../wallet-pay-uri'
 
@@ -46,6 +50,24 @@ describe('Polygon USDC 非托管钱包直付链接（EIP-681）', () => {
     expect(POLYGON_USDC_CONTRACT).toBe('0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')
     expect(uri).toBe(
       `ethereum:${POLYGON_USDC_CONTRACT}@137/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000`,
+    )
+  })
+})
+
+describe('X Layer USDT / USDC 非托管钱包直付链接（EIP-681）', () => {
+  it('USDT(USDT0) 链接带 chainId 196 与精确金额', () => {
+    const uri = buildXLayerUsdtPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(XLAYER_USDT_CONTRACT).toBe('0x779Ded0c9e1022225f8E0630b35a9b54bE713736')
+    expect(uri).toBe(
+      `ethereum:${XLAYER_USDT_CONTRACT}@196/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000`,
+    )
+  })
+
+  it('USDC 链接带 X Layer USDC 合约与 chainId 196', () => {
+    const uri = buildXLayerUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', 1)
+    expect(XLAYER_USDC_CONTRACT).toBe('0x74b7F16337b8972027F6196A17a631aC6dE26d22')
+    expect(uri).toBe(
+      `ethereum:${XLAYER_USDC_CONTRACT}@196/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000`,
     )
   })
 })

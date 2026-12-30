@@ -206,6 +206,18 @@ describe('真钱账户界面业务中文标签', () => {
     expect(walletUri).toContain('USDC_CONTRACT_ADDRESSES.POLYGON')
   })
 
+  it('X Layer 扩充：USDT/USDC（X Layer）接入下单、提币指引与 EIP-681 钱包直付', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const walletUri = read('src/lib/wallet-pay-uri.ts')
+    expect(userPage).toContain('XLAYER_USDT')
+    expect(userPage).toContain('XLAYER_USDC')
+    expect(userPage).toContain('usdt_xlayer')
+    expect(userPage).toContain('usdc_xlayer')
+    expect(userPage).toContain('buildXLayerUsdtPayUri')
+    expect(userPage).toContain('X Layer（OKX）')
+    expect(walletUri).toContain('XLAYER_CONTRACT_ADDRESSES')
+  })
+
   it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")

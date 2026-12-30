@@ -35,7 +35,11 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
-import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import {
+  USDC_CONTRACT_ADDRESSES,
+  USDT_CONTRACT_ADDRESSES,
+  XLAYER_CONTRACT_ADDRESSES,
+} from '@ihui/shared/constants/payment'
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -73,15 +77,29 @@ const ERC20_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
 /** Polygon USDC 合约地址(Polygon PoS 原生 USDC,单一真相源 @ihui/shared/constants/payment) */
 const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
 
-/** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC) */
-const SUPPORTED_NETWORKS = ['TRC20', 'ERC20', 'POLYGON_USDC'] as const
+/** X Layer 上的 USDT(USDT0 新合约 + 过渡期旧 Wrapped USDT)与 USDC 合约 */
+const XLAYER_USDT_CONTRACTS = [
+  XLAYER_CONTRACT_ADDRESSES.USDT0,
+  XLAYER_CONTRACT_ADDRESSES.USDT_LEGACY,
+] as const
+const XLAYER_USDC_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDC
 
-/** 每个 EVM 网络的链上配置(USDT-ERC20 与 USDC-Polygon 复用同一套 JSON-RPC 取证逻辑) */
-type EvmUsdtNetwork = 'ERC20' | 'POLYGON_USDC'
+/** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC,XLAYER_* 收 USDT/USDC) */
+const SUPPORTED_NETWORKS = [
+  'TRC20',
+  'ERC20',
+  'POLYGON_USDC',
+  'XLAYER_USDT',
+  'XLAYER_USDC',
+] as const
+
+/** 每个 EVM 网络的链上配置(USDT-ERC20、USDC-Polygon、X Layer USDT/USDC 复用同一套 JSON-RPC 取证逻辑) */
+type EvmUsdtNetwork = 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
 interface EvmNetworkSpec {
   network: EvmUsdtNetwork
   coin: 'USDT' | 'USDC'
-  contract: string
+  /** 该渠道认可的代币合约集合(首个为主合约;X Layer USDT 额外兼容过渡期旧合约) */
+  contracts: readonly string[]
   /** 读取 JSON-RPC 节点列表的环境变量名 */
   rpcEnv: string
 }
@@ -89,14 +107,26 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   ERC20: {
     network: 'ERC20',
     coin: 'USDT',
-    contract: ERC20_USDT_CONTRACT,
+    contracts: [ERC20_USDT_CONTRACT],
     rpcEnv: 'ERC20_RPC_URL',
   },
   POLYGON_USDC: {
     network: 'POLYGON_USDC',
     coin: 'USDC',
-    contract: POLYGON_USDC_CONTRACT,
+    contracts: [POLYGON_USDC_CONTRACT],
     rpcEnv: 'POLYGON_RPC_URL',
+  },
+  XLAYER_USDT: {
+    network: 'XLAYER_USDT',
+    coin: 'USDT',
+    contracts: XLAYER_USDT_CONTRACTS,
+    rpcEnv: 'XLAYER_RPC_URL',
+  },
+  XLAYER_USDC: {
+    network: 'XLAYER_USDC',
+    coin: 'USDC',
+    contracts: [XLAYER_USDC_CONTRACT],
+    rpcEnv: 'XLAYER_RPC_URL',
   },
 }
 
@@ -153,6 +183,11 @@ export function isErc20ChainQueryConfigured(): boolean {
 /** Polygon USDC 链上确认能力是否已配置:配了公共节点 POLYGON_RPC_URL 即可(零成本)。 */
 export function isPolygonChainQueryConfigured(): boolean {
   return getEvmRpcUrls(EVM_NETWORK_SPECS.POLYGON_USDC).length > 0
+}
+
+/** X Layer 链上确认能力是否已配置:配了公共节点 XLAYER_RPC_URL 即可(零成本)。 */
+export function isXLayerChainQueryConfigured(): boolean {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.XLAYER_USDT).length > 0
 }
 
 /**
@@ -270,9 +305,15 @@ export function assertUsdtAddressFormat(network: string, address: string): void 
       { statusCode: 400 },
     )
   }
-  if (net === 'ERC20' || net === 'POLYGON_USDC') {
+  const EVM_FORMAT_NETWORKS: Record<string, string> = {
+    ERC20: 'USDT_ERC20_ADDRESS',
+    POLYGON_USDC: 'USDC_POLYGON_ADDRESS',
+    XLAYER_USDT: 'USDT_XLAYER_ADDRESS',
+    XLAYER_USDC: 'USDC_XLAYER_ADDRESS',
+  }
+  if (net in EVM_FORMAT_NETWORKS) {
     if (isErc20Address(address)) return
-    const envName = net === 'ERC20' ? 'USDT_ERC20_ADDRESS' : 'USDC_POLYGON_ADDRESS'
+    const envName = EVM_FORMAT_NETWORKS[net]
     throw Object.assign(
       new Error(
         `${net} 充值地址格式非法(应为 0x 开头 + 40 位十六进制字符,共 42 位);` +
@@ -302,6 +343,10 @@ interface UsdtPaymentConfig {
   erc20Address: string | null
   /** Polygon USDC 固定充值地址(从 env 读取) */
   polygonUsdcAddress: string | null
+  /** X Layer USDT 固定充值地址(从 env 读取) */
+  xlayerUsdtAddress: string | null
+  /** X Layer USDC 固定充值地址(从 env 读取) */
+  xlayerUsdcAddress: string | null
 }
 
 interface CreateUsdtPaymentResult {
@@ -492,6 +537,8 @@ export async function getUsdtPaymentConfig(): Promise<UsdtPaymentConfig> {
     trc20Address: process.env.USDT_TRC20_ADDRESS ?? null,
     erc20Address: process.env.USDT_ERC20_ADDRESS ?? null,
     polygonUsdcAddress: process.env.USDC_POLYGON_ADDRESS ?? null,
+    xlayerUsdtAddress: process.env.USDT_XLAYER_ADDRESS ?? null,
+    xlayerUsdcAddress: process.env.USDC_XLAYER_ADDRESS ?? null,
   }
 }
 
@@ -582,14 +629,22 @@ export async function createUsdtPayment(
       ? config.trc20Address
       : upperNetwork === 'ERC20'
         ? config.erc20Address
-        : config.polygonUsdcAddress
+        : upperNetwork === 'POLYGON_USDC'
+          ? config.polygonUsdcAddress
+          : upperNetwork === 'XLAYER_USDT'
+            ? config.xlayerUsdtAddress
+            : config.xlayerUsdcAddress
   if (!address) {
     const envName =
       upperNetwork === 'TRC20'
         ? 'USDT_TRC20_ADDRESS'
         : upperNetwork === 'ERC20'
           ? 'USDT_ERC20_ADDRESS'
-          : 'USDC_POLYGON_ADDRESS'
+          : upperNetwork === 'POLYGON_USDC'
+            ? 'USDC_POLYGON_ADDRESS'
+            : upperNetwork === 'XLAYER_USDT'
+              ? 'USDT_XLAYER_ADDRESS'
+              : 'USDC_XLAYER_ADDRESS'
     throw Object.assign(
       new Error(`${upperNetwork} 充值地址未配置(请设置环境变量 ${envName})`),
       {
@@ -734,6 +789,20 @@ export async function checkUsdtPaymentStatus(orderId: string): Promise<UsdtPayme
     } else if (order.network === 'POLYGON_USDC') {
       detection = await checkEvmPaymentViaRpc(
         EVM_NETWORK_SPECS.POLYGON_USDC,
+        order.address,
+        expectedAmount,
+        sinceTimestamp,
+      )
+    } else if (order.network === 'XLAYER_USDT') {
+      detection = await checkEvmPaymentViaRpc(
+        EVM_NETWORK_SPECS.XLAYER_USDT,
+        order.address,
+        expectedAmount,
+        sinceTimestamp,
+      )
+    } else if (order.network === 'XLAYER_USDC') {
+      detection = await checkEvmPaymentViaRpc(
+        EVM_NETWORK_SPECS.XLAYER_USDC,
         order.address,
         expectedAmount,
         sinceTimestamp,
@@ -1250,6 +1319,22 @@ export async function verifyUsdtOnChain(
     if (net === 'POLYGON_USDC') {
       return await verifyEvmOnChainViaRpc(
         EVM_NETWORK_SPECS.POLYGON_USDC,
+        txHash,
+        expectedAmount,
+        address,
+      )
+    }
+    if (net === 'XLAYER_USDT') {
+      return await verifyEvmOnChainViaRpc(
+        EVM_NETWORK_SPECS.XLAYER_USDT,
+        txHash,
+        expectedAmount,
+        address,
+      )
+    }
+    if (net === 'XLAYER_USDC') {
+      return await verifyEvmOnChainViaRpc(
+        EVM_NETWORK_SPECS.XLAYER_USDC,
         txHash,
         expectedAmount,
         address,
@@ -1866,7 +1951,11 @@ function erc20AddressTopic(address: string): string {
 
 /** 解析一条代币 Transfer 日志的实收金额;不是目标代币合约转入平台的日志返回 null */
 function parseEvmTransferLog(spec: EvmNetworkSpec, log: EthLog, toTopic: string): number | null {
-  if ((log.address ?? '').toLowerCase() !== spec.contract.toLowerCase()) return null
+  if (
+    !spec.contracts.some((contract) => contract.toLowerCase() === (log.address ?? '').toLowerCase())
+  ) {
+    return null
+  }
   const topics = log.topics ?? []
   if (topics.length < 3) return null
   if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) return null
@@ -1910,7 +1999,7 @@ async function checkEvmPaymentViaRpc(
     const fromBlock = Math.max(0, toBlock - ERC20_RPC_LOG_BLOCK_SPAN + 1)
     const logs = await evmRpcCall<EthLog[]>(spec, 'eth_getLogs', [
       {
-        address: spec.contract,
+        address: spec.contracts.length === 1 ? spec.contracts[0] : [...spec.contracts],
         fromBlock: toHexQuantity(fromBlock),
         toBlock: toHexQuantity(toBlock),
         topics: [ERC20_TRANSFER_TOPIC, null, toTopic],
@@ -1980,7 +2069,9 @@ async function verifyEvmOnChainViaRpc(
   const minConf =
     spec.network === 'ERC20'
       ? config.USDT_CONFIRM_ERC20_MIN
-      : (config.POLYGON_CONFIRM_MIN ?? 32)
+      : spec.network === 'POLYGON_USDC'
+        ? (config.POLYGON_CONFIRM_MIN ?? 32)
+        : (config.XLAYER_CONFIRM_MIN ?? 12)
   const notFoundReason = '未在平台地址转入记录中找到该交易(可能绑定他人或地址错误)'
   const fail = (
     reason: string,
@@ -2000,10 +2091,11 @@ async function verifyEvmOnChainViaRpc(
   }
 
   const toTopic = erc20AddressTopic(address)
+  const contractSet = new Set(spec.contracts.map((contract) => contract.toLowerCase()))
   let totalRaw = 0n
   let found = false
   for (const log of receipt.logs ?? []) {
-    if ((log.address ?? '').toLowerCase() !== spec.contract.toLowerCase()) continue
+    if (!contractSet.has((log.address ?? '').toLowerCase())) continue
     const topics = log.topics ?? []
     if (topics.length < 3) continue
     if ((topics[0] ?? '').toLowerCase() !== ERC20_TRANSFER_TOPIC) continue
