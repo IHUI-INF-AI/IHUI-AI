@@ -1479,6 +1479,8 @@ export default function RemotePage() {
         setTouchMode={changeTouchMode}
         zoom={zoom}
         setZoom={setZoom}
+        panMode={panMode}
+        setPanMode={setPanMode}
         setPan={setPan}
         keyboardOpen={keyboardOpen}
         setKeyboardOpen={setKeyboardOpen}
