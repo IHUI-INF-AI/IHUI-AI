@@ -2095,6 +2095,10 @@ export interface XlsxEditorSeedSheet {
   readonly frozenCols?: number
   /** 自动筛选区域（A1 引用，如 "A1:C3"）；未开启筛选时不返回该字段。 */
   readonly autoFilter?: string
+  /** 被隐藏的行号（1 基，与 patchXlsxSheetFeatures.hiddenRows 同口径）；无隐藏行时不返回该字段。 */
+  readonly hiddenRows?: readonly number[]
+  /** 被隐藏的列号（0 基，与 patchXlsxSheetFeatures.hiddenCols 同口径）；无隐藏列时不返回该字段。 */
+  readonly hiddenCols?: readonly number[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2243,6 +2247,39 @@ function readSeedSheetSizes(xml: string): XlsxSeedSheetSizes {
   }
 }
 
+interface XlsxSeedSheetHidden {
+  readonly hiddenRows?: number[]
+  readonly hiddenCols?: number[]
+}
+
+/** 读取隐藏行（1 基行号）与隐藏列（0 基列号），与 patchXlsxSheetFeatures 同口径。 */
+function readSeedSheetHidden(xml: string): XlsxSeedSheetHidden {
+  const hiddenRows: number[] = []
+  for (const match of xml.matchAll(/<row\b[^>]*>/g)) {
+    const tag = match[0]
+    if (!/\bhidden="(?:1|true)"/.test(tag)) continue
+    const row = Number(/\br="(\d+)"/.exec(tag)?.[1])
+    if (Number.isInteger(row) && row >= 1 && !hiddenRows.includes(row)) hiddenRows.push(row)
+  }
+  const hiddenCols: number[] = []
+  for (const match of xml.matchAll(/<col\b[^>]*\/?>/g)) {
+    const tag = match[0]
+    if (!/\bhidden="(?:1|true)"/.test(tag)) continue
+    const min = Number(/\bmin="(\d+)"/.exec(tag)?.[1])
+    const maxRaw = /\bmax="(\d+)"/.exec(tag)?.[1]
+    const max = Number(maxRaw ?? (Number.isFinite(min) ? min : 0))
+    if (!Number.isInteger(min) || min < 1 || !Number.isInteger(max) || max < min) continue
+    const cappedMax = Math.min(max, min + 200)
+    for (let col = min - 1; col < cappedMax; col += 1) {
+      if (!hiddenCols.includes(col)) hiddenCols.push(col)
+    }
+  }
+  return {
+    ...(hiddenRows.length > 0 ? { hiddenRows } : {}),
+    ...(hiddenCols.length > 0 ? { hiddenCols } : {}),
+  }
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2364,12 +2401,14 @@ export async function extractXlsxEditorSeed(
     const merges = readSeedSheetMerges(sheetXml)
     const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
     const sizes = readSeedSheetSizes(sheetXml)
+    const hiddenLayout = readSeedSheetHidden(sheetXml)
     sheets.push({
       name,
       rows,
       ...(hasStyles ? { styles } : {}),
       ...(merges.length > 0 ? { merges } : {}),
       ...sizes,
+      ...hiddenLayout,
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }
