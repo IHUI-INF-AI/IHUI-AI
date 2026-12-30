@@ -2161,7 +2161,7 @@ packages:
     engines: {node: '>=18'}
 
   '@audio/decode-ape@1.0.0':
-    resolution: {integrity: sha512-kvLN1R0bxU1yiaCko2iW1xjQ56nR9+QpZZxrbP+s3/RAyVFnCNlG8wsNmLcLnky3l4iZ4mRtbu0DVvCipdL5/A==, tarball: https://registry.npmjs.org/@audio/decode-ape/-/decode-ape-1.0.0.tgz}
+    resolution: {integrity: sha512-kvLN1R0bxU1yiaCko2iW1xjQ56nR9+QpZZxrbP+s3/RAyVFnCNlG8wsNmLcLnky3l4iZ4mRtbu0DVvCipdL5/A==}
     engines: {node: '>=18'}
 
   '@audio/decode-dsd@1.0.0':
