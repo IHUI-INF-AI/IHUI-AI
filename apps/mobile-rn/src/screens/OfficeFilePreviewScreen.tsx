@@ -133,6 +133,7 @@ import {
   patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
+  patchPptxShapeLayer,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -150,6 +151,7 @@ import {
   type PptxShapeGeometry,
   type PptxShapeGeometryEdit,
   type PptxShapeGeometrySeed,
+  type PptxShapeLayerEdit,
   type PptxTextSeed,
   type PptxTextStyleEdit,
   type PptxTextStyleInfo,
@@ -436,6 +438,7 @@ export function OfficeFilePreviewScreen() {
   const [pptxImageSeed, setPptxImageSeed] = useState<Map<string, PptxImageInfo>>(new Map())
   const [pptxImageEdits, setPptxImageEdits] = useState<Map<string, string>>(new Map())
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
+  const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
   const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -505,6 +508,7 @@ export function OfficeFilePreviewScreen() {
     setPptxShapeColorEdits(new Map())
     setPptxImageSeed(new Map())
     setPptxImageEdits(new Map())
+    setPptxLayerEdits(new Map())
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -575,6 +579,7 @@ export function OfficeFilePreviewScreen() {
         const imageSeed = await extractPptxImageSeed(bytes)
         setPptxImageSeed(pptxImageMapOf(imageSeed))
         setPptxImageEdits(new Map())
+        setPptxLayerEdits(new Map())
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2650,6 +2655,30 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const deletedSlideIndexes = new Set(
+      Array.from(pptxDeletedBlocks.values()).map((item) => item.slideIndex),
+    )
+    const liveLayerEdits: PptxShapeLayerEdit[] = []
+    for (const [key, delta] of pptxLayerEdits) {
+      if (delta === 0) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      if (deletedSlideIndexes.has(slideIndex)) continue
+      liveLayerEdits.push({ slideIndex, sourceIndex, delta })
+    }
+    if (liveLayerEdits.length > 0) {
+      const patched = await patchPptxShapeLayer(nextBytes, liveLayerEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'shape-not-movable'
+            ? '该形状位于组合内，暂不支持调整层级'
+            : '演示文稿形状层级调整失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -2692,7 +2721,8 @@ export function OfficeFilePreviewScreen() {
         pptxSlideOrder !== null ||
         pptxDuplicates.length > 0 ||
         pptxRemovedSlides.length > 0 ||
-        pptxAddedBlankSlides > 0
+        pptxAddedBlankSlides > 0 ||
+        liveLayerEdits.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -2700,6 +2730,7 @@ export function OfficeFilePreviewScreen() {
       setPptxGeometryEdits(new Map())
       setPptxShapeColorEdits(new Map())
       setPptxImageEdits(new Map())
+      setPptxLayerEdits(new Map())
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2716,7 +2747,8 @@ export function OfficeFilePreviewScreen() {
         liveStyleEdits.length > 0 ||
         liveGeometryEdits.length > 0 ||
         liveColorEdits.length > 0 ||
-        liveImageEdits.length > 0
+        liveImageEdits.length > 0 ||
+        liveLayerEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -2736,6 +2768,7 @@ export function OfficeFilePreviewScreen() {
     pptxGeometryEdits,
     pptxShapeColorEdits,
     pptxImageEdits,
+    pptxLayerEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2848,6 +2881,20 @@ export function OfficeFilePreviewScreen() {
     } finally {
       setPptxImageBusyKey(null)
     }
+  }
+
+  const shiftPptxShapeLayer = (slideIndex: number, sourceIndex: number, delta: number): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxLayerEdits((current) => {
+      const next = new Map(current)
+      const value = (next.get(key) ?? 0) + delta
+      if (value === 0) next.delete(key)
+      else next.set(key, value)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const updatePptxBlockStyle = (
@@ -3186,6 +3233,18 @@ export function OfficeFilePreviewScreen() {
         const mapped = oldToNew.get(slideIndex)
         if (mapped === undefined) continue
         next.set(`${mapped}:${imageIndex}`, dataUrl)
+      }
+      return next
+    })
+    setPptxLayerEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, number>()
+      for (const [key, delta] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || sourceIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, delta)
       }
       return next
     })
@@ -5428,11 +5487,17 @@ export function OfficeFilePreviewScreen() {
                       const inchW = (geometry.width / 914400).toFixed(1)
                       const inchH = (geometry.height / 914400).toFixed(1)
                       const shapeColors = pptxShapeColorsOf(pptxActiveShapeKey)
+                      const layerDelta = pptxLayerEdits.get(pptxActiveShapeKey) ?? 0
                       return (
                         <View className="flex-row flex-wrap items-center gap-1">
                           <Text className="text-xs text-muted-foreground">
                             {`形状 ${shapeSource + 1} 位置 ${inchX},${inchY} 英寸 尺寸 ${inchW}×${inchH} 英寸`}
                           </Text>
+                          {layerDelta !== 0 ? (
+                            <Text className="text-xs text-muted-foreground">
+                              {`层级待保存：${layerDelta > 0 ? `上移 ${layerDelta} 层` : `下移 ${-layerDelta} 层`}`}
+                            </Text>
+                          ) : null}
                           <Button
                             variant="bare"
                             size="auto"
@@ -5520,6 +5585,20 @@ export function OfficeFilePreviewScreen() {
                             }
                           >
                             <Text className="text-xs text-primary">高+</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => shiftPptxShapeLayer(shapeSlide, shapeSource, 1)}
+                          >
+                            <Text className="text-xs text-primary">上移一层</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => shiftPptxShapeLayer(shapeSlide, shapeSource, -1)}
+                          >
+                            <Text className="text-xs text-primary">下移一层</Text>
                           </Button>
                           <Button
                             variant="bare"

@@ -1981,3 +1981,207 @@ export async function patchPptxImages(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxShapeLayerReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'shape-missing'
+  | 'shape-not-movable'
+
+export interface PptxShapeLayerEdit {
+  readonly slideIndex: number
+  /** 该页文档顺序中第几个 `<p:sp>`（0 基，与文本/几何种子同口径） */
+  readonly sourceIndex: number
+  /** 正数=上移（更靠前/顶层），负数=下移（更靠后/底层），绝对值是移动层数 */
+  readonly delta: number
+}
+
+export interface PptxShapeLayerPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxShapeLayerReason
+  readonly changedShapes?: number
+}
+
+interface PptxDirectChild extends ShapeSpan {
+  readonly name: string
+}
+
+const PPTX_DRAWABLE_TAGS = new Set(['sp', 'pic', 'graphicFrame', 'cxnSp', 'grpSp', 'contentPart'])
+
+function localXmlName(name: string): string {
+  const colon = name.indexOf(':')
+  return colon >= 0 ? name.slice(colon + 1) : name
+}
+
+/** 扫描一个容器内部的第一层子元素范围（基于字符串，不依赖 DOM）。 */
+function listDirectChildren(inner: string, offset: number): PptxDirectChild[] {
+  const children: PptxDirectChild[] = []
+  const re = /<(\/?)([A-Za-z_][\w:.-]*)\b[^>]*?(\/?)>/g
+  let depth = 0
+  let start = 0
+  let name = ''
+  let match: RegExpExecArray | null
+  while ((match = re.exec(inner)) !== null) {
+    const closing = match[1] === '/'
+    const selfClosing = match[3] === '/'
+    const tagName = match[2] ?? ''
+    const index = match.index
+    if (!closing) {
+      if (depth === 0) {
+        if (selfClosing) {
+          children.push({
+            start: offset + index,
+            end: offset + index + match[0].length,
+            name: tagName,
+            block: match[0],
+          })
+        } else {
+          start = index
+          name = tagName
+          depth = 1
+        }
+      } else if (!selfClosing) {
+        depth += 1
+      }
+    } else if (depth === 1) {
+      children.push({
+        start: offset + start,
+        end: offset + index + match[0].length,
+        name,
+        block: inner.slice(start, index + match[0].length),
+      })
+      depth = 0
+    } else if (depth > 1) {
+      depth -= 1
+    }
+  }
+  return children
+}
+
+function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): string | null {
+  const openMatch = new RegExp(`<${P}spTree\\b[^>]*>`).exec(xml)
+  if (!openMatch || openMatch.index === undefined) return null
+  const openEnd = openMatch.index + openMatch[0].length
+  const closeStart = xml.lastIndexOf('</')
+  const closeTagMatch = new RegExp(`<\\/${P}spTree>`).exec(xml.slice(openEnd))
+  if (!closeTagMatch || closeTagMatch.index === undefined) return null
+  const closeIndex = openEnd + closeTagMatch.index
+  if (closeIndex > closeStart) return null
+  const inner = xml.slice(openEnd, closeIndex)
+  const children = listDirectChildren(inner, openEnd)
+  const drawableSlots: number[] = []
+  const drawableItems: { childIndex: number; sourceIndex?: number; xmlBlock: string }[] = []
+  const shapeSpans = listShapeSpans(xml)
+  for (let index = 0; index < children.length; index += 1) {
+    const child = children[index]!
+    if (!PPTX_DRAWABLE_TAGS.has(localXmlName(child.name))) continue
+    drawableSlots.push(index)
+    let sourceIndex: number | undefined
+    if (localXmlName(child.name) === 'sp') {
+      const found = shapeSpans.findIndex(
+        (span) => span.start === child.start && span.end === child.end,
+      )
+      if (found >= 0) sourceIndex = found
+    }
+    drawableItems.push({ childIndex: index, sourceIndex, xmlBlock: child.block })
+  }
+  const order = drawableItems.map((_, index) => index)
+  let changed = false
+  for (const edit of edits) {
+    if (!Number.isFinite(edit.delta) || edit.delta === 0) continue
+    const targetSpan = shapeSpans[edit.sourceIndex]
+    if (!targetSpan) return null
+    const itemIndex = drawableItems.findIndex((item) => item.sourceIndex === edit.sourceIndex)
+    if (itemIndex < 0) return null
+    const currentPos = order.indexOf(itemIndex)
+    if (currentPos < 0) return null
+    const steps = Math.trunc(edit.delta)
+    const nextPos = Math.max(0, Math.min(order.length - 1, currentPos + steps))
+    if (nextPos === currentPos) continue
+    order.splice(currentPos, 1)
+    order.splice(nextPos, 0, itemIndex)
+    changed = true
+  }
+  if (!changed) return xml
+  let rebuilt = ''
+  let cursor = 0
+  let orderCursor = 0
+  let slotCursor = 0
+  for (let index = 0; index < children.length; index += 1) {
+    const child = children[index]!
+    rebuilt += inner.slice(cursor, child.start - openEnd)
+    if (slotCursor < drawableSlots.length && drawableSlots[slotCursor] === index) {
+      const itemIndex = order[orderCursor] ?? orderCursor
+      rebuilt += drawableItems[itemIndex]?.xmlBlock ?? child.block
+      orderCursor += 1
+      slotCursor += 1
+    } else {
+      rebuilt += child.block
+    }
+    cursor = child.end - openEnd
+  }
+  rebuilt += inner.slice(cursor)
+  return xml.slice(0, openEnd) + rebuilt + xml.slice(closeIndex)
+}
+
+/** 调整形状层级顺序：重排幻灯片 spTree 第一层绘图元素（含普通形状、图片、表格等）。 */
+export async function patchPptxShapeLayer(
+  data: Uint8Array,
+  edits: readonly PptxShapeLayerEdit[],
+): Promise<PptxShapeLayerPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedShapes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    const bySlide = new Map<number, PptxShapeLayerEdit[]>()
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const list = bySlide.get(edit.slideIndex) ?? []
+      list.push(edit)
+      bySlide.set(edit.slideIndex, list)
+    }
+    let changedShapes = 0
+    for (const [slideIndex, slideEdits] of bySlide) {
+      const slidePath = slidePaths[slideIndex]!
+      const entry = zip.file(slidePath)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const spans = listShapeSpans(xml)
+      for (const edit of slideEdits) {
+        if (!spans[edit.sourceIndex]) return { bytes: null, reason: 'shape-missing' }
+        const childCheck = reshuffleSpTree(xml, [
+          { slideIndex, sourceIndex: edit.sourceIndex, delta: 1 },
+        ])
+        if (childCheck === null) return { bytes: null, reason: 'shape-not-movable' }
+      }
+      const nextXml = reshuffleSpTree(xml, slideEdits)
+      if (nextXml === null) return { bytes: null, reason: 'shape-not-movable' }
+      if (nextXml !== xml) {
+        changedShapes += new Set(slideEdits.map((edit) => edit.sourceIndex)).size
+        zip.file(slidePath, nextXml)
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedShapes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

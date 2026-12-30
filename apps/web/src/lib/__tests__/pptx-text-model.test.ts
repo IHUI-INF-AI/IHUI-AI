@@ -16,6 +16,7 @@ import {
   patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
+  patchPptxShapeLayer,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -615,5 +616,45 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badIndex.bytes).toBeNull()
     expect(badIndex.reason).toBe('image-missing')
+  })
+
+  it('调整形状层级顺序（上移/下移一层，可与图片交换且保留文本内容）', async () => {
+    const original = await makePptx()
+    const moved = await patchPptxShapeLayer(original, [
+      { slideIndex: 0, sourceIndex: 1, delta: 1 },
+    ])
+    expect(moved.bytes).toBeTruthy()
+    expect(moved.changedShapes).toBe(1)
+    const seed1 = await extractPptxTextSeed(moved.bytes!)
+    expect(seed1.slides[0]!.blocks).toEqual([
+      { sourceIndex: 1, text: '第一段\n第二段' },
+      { sourceIndex: 2, text: '旧标题' },
+    ])
+    const movedTwo = await patchPptxShapeLayer(original, [
+      { slideIndex: 0, sourceIndex: 0, delta: 2 },
+      { slideIndex: 1, sourceIndex: 0, delta: 1 },
+    ])
+    expect(movedTwo.bytes).toBeTruthy()
+    const seed2 = await extractPptxTextSeed(movedTwo.bytes!)
+    expect(seed2.slides[0]!.blocks).toEqual([
+      { sourceIndex: 0, text: '旧标题' },
+      { sourceIndex: 1, text: '第一段\n第二段' },
+    ])
+    expect(seed2.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    const zip = await JSZip.loadAsync(movedTwo.bytes!)
+    const slide2Xml = await zip.file('ppt/slides/slide2.xml')!.async('string')
+    expect(slide2Xml.indexOf('<p:pic>')).toBeLessThan(slide2Xml.indexOf('<p:sp>'))
+    const images = await extractPptxImageSeed(movedTwo.bytes!)
+    expect(images.slides[1]!.images[0]?.name).toBe('示例图')
+    const badSlide = await patchPptxShapeLayer(original, [
+      { slideIndex: 9, sourceIndex: 0, delta: 1 },
+    ])
+    expect(badSlide.bytes).toBeNull()
+    expect(badSlide.reason).toBe('slide-missing')
+    const badShape = await patchPptxShapeLayer(original, [
+      { slideIndex: 0, sourceIndex: 9, delta: 1 },
+    ])
+    expect(badShape.bytes).toBeNull()
+    expect(badShape.reason).toBe('shape-missing')
   })
 })
