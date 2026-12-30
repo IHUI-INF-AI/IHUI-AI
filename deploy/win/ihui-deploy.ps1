@@ -3212,6 +3212,7 @@ function Build-Web {
     $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
+    $prevPrebuildSkipExt = $env:IHUI_PREBUILD_SKIP_EXTENSION
     $prevApkUrl = $env:NEXT_PUBLIC_DOWNLOAD_APK_URL
     $prevApkVer = $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION
     $prevApkDate = $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE
@@ -3248,6 +3249,7 @@ function Build-Web {
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
     $env:IHUI_EXT_BUILD_STAMP = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\extension-build.stamp'
+    $env:IHUI_PREBUILD_SKIP_EXTENSION = '1'
     $prevNodeOptions = $env:NODE_OPTIONS
     $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
     $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
@@ -3986,6 +3988,7 @@ function Build-Web {
         if ($null -eq $prevSkipCleanDist) { Remove-Item Env:\IHUI_SKIP_CLEAN_DIST -ErrorAction SilentlyContinue } else { $env:IHUI_SKIP_CLEAN_DIST = $prevSkipCleanDist }
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
         if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
+        if ($null -eq $prevPrebuildSkipExt) { Remove-Item Env:\IHUI_PREBUILD_SKIP_EXTENSION -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_SKIP_EXTENSION = $prevPrebuildSkipExt }
         if ($null -eq $prevTurboFsCache) { Remove-Item Env:\IHUI_TURBO_FS_CACHE -ErrorAction SilentlyContinue } else { $env:IHUI_TURBO_FS_CACHE = $prevTurboFsCache }
         if ($null -eq $prevApkUrl) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_URL -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = $prevApkUrl }
         if ($null -eq $prevApkVer) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_VERSION -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = $prevApkVer }
@@ -6920,6 +6923,56 @@ if ($webBg) {
         Fail "web 蓝绿切换失败 ⇒ 未切流,旧实例仍在服务(线上无损)" -Detail ($bgOut -join '; ') -Reason "web-bluegreen rc=$bgRc"
     }
     Log "OK    web 蓝绿切换完成且健康(切换期间 8801 未断监听)"
+
+    # ── ①b 扩展产物切流后补建(2026-12-31 极致提速)────────────────────────────
+    # 扩展构建+下载同步原在 web prebuild 关键路径(实测 11~15s)；切流成功后再同步补跑，
+    # 不占版本切换关键路径，失败只 WARN(与原先可选腿语义一致)。命令直接走 pnpm.cmd，
+    # 不经过 node 再 spawn cmd，避免后台服务账号下子进程挂起。
+    if (-not $dryrun -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'apps\extension\package.json'))) {
+        try {
+            $extRefreshPnpm = Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd'
+            $extRefreshNode = Resolve-NodeExe
+            $extSw = [Diagnostics.Stopwatch]::StartNew()
+            $extOut = Join-Path $env:TEMP "ihui-ext-refresh-$PID-out.log"
+            $extErr = Join-Path $env:TEMP "ihui-ext-refresh-$PID-err.log"
+            Remove-Item -LiteralPath $extOut, $extErr -Force -ErrorAction SilentlyContinue
+            $prevExtSpawnOnly = $env:IHUI_PREBUILD_EXT_ONLY
+            $prevExtSpawnSkip = $env:IHUI_PREBUILD_SKIP_EXTENSION
+            $prevExtSpawnStamp = $env:IHUI_EXT_BUILD_STAMP
+            $env:IHUI_PREBUILD_EXT_ONLY = '1'
+            $env:IHUI_EXT_BUILD_STAMP = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\extension-build.stamp'
+            Remove-Item Env:\IHUI_PREBUILD_SKIP_EXTENSION -ErrorAction SilentlyContinue
+            try {
+                $extProc = Start-Process -FilePath $extRefreshPnpm -ArgumentList @('--filter', '@ihui/extension', 'build') `
+                    -WorkingDirectory $CleanBuildWt -NoNewWindow -PassThru `
+                    -RedirectStandardOutput $extOut -RedirectStandardError $extErr
+                $extDeadline = [DateTime]::UtcNow.AddSeconds(90)
+                while (-not $extProc.HasExited -and [DateTime]::UtcNow -lt $extDeadline) {
+                    Update-DeployLockHeartbeat
+                    Start-Sleep -Milliseconds 200
+                }
+                if (-not $extProc.HasExited) {
+                    try { & taskkill /PID $extProc.Id /T /F 2>&1 | Out-Null } catch { }
+                    Log "[EXT-AFTER] WARN 扩展补建超时(90s)，沿用已有扩展产物(不阻断)"
+                } elseif ($extProc.ExitCode -ne 0) {
+                    foreach ($xl in @(Get-Content $extOut, $extErr -ErrorAction SilentlyContinue | Select-Object -Last 6)) { Log "[EXT-AFTER] $xl" }
+                    Log "[EXT-AFTER] WARN 扩展补建退出码=$($extProc.ExitCode)(可选腿，不阻断)"
+                } else {
+                    $syncScript = Join-Path $CleanBuildWt 'scripts\sync-downloads.mjs'
+                    if ($extRefreshNode -and (Test-Path -LiteralPath $syncScript)) {
+                        & $extRefreshNode $syncScript '--platform=extension' 2>&1 | ForEach-Object { if ("$_".Trim()) { Log "[EXT-AFTER] $_" } }
+                    }
+                    Publish-DownloadsSurface -SourceWebDir (Join-Path $CleanBuildWt 'apps\web') -TargetWebDir $WebDir
+                    Log "[EXT-AFTER] 扩展产物已在切流后补建并刷新下载面(耗时 $([math]::Round($extSw.Elapsed.TotalSeconds,1))s，不占切流关键路径)"
+                }
+            } finally {
+                if ($null -eq $prevExtSpawnOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevExtSpawnOnly }
+                if ($null -eq $prevExtSpawnSkip) { Remove-Item Env:\IHUI_PREBUILD_SKIP_EXTENSION -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_SKIP_EXTENSION = $prevExtSpawnSkip }
+                if ($null -eq $prevExtSpawnStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtSpawnStamp }
+                Remove-Item -LiteralPath $extOut, $extErr -Force -ErrorAction SilentlyContinue
+            }
+        } catch { Log "[EXT-AFTER] WARN 扩展切流后补建异常(不阻断):$($_.Exception.Message)" }
+    }
 
     # ── router 在位保障(首次从单实例迁入蓝绿时才需要动作)───────────────────────
     # 原注释"先起 router 顶上 8801 再停单实例是安全的"前提是错的:Windows 端口不能被两进程
