@@ -587,9 +587,9 @@ export function ImageResultBlock({
           data-testid="tool-media-image-share"
           label={t('shareImage')}
           variant="outline"
-          size="sm"
+          size="auto"
           iconClassName="h-3.5 w-3.5"
-          className={cn(actionBtn, 'h-auto')}
+          className={actionBtn}
         />
         <a
           href={imageUrl}
@@ -761,9 +761,9 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
           data-testid="tool-media-video-share"
           label={t('shareVideo')}
           variant="outline"
-          size="sm"
+          size="auto"
           iconClassName="h-3.5 w-3.5"
-          className={cn(actionBtn, 'h-auto')}
+          className={actionBtn}
         />
         <a
           href={videoUrl}

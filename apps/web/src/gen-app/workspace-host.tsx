@@ -505,10 +505,10 @@ export function GenAppWorkspaceHost() {
           <ShareButton
             label={copied ? t('copied') : t('share')}
             variant="outline"
-            size="sm"
+            size="auto"
             iconClassName="h-3.5 w-3.5"
             onClick={() => void shareApp()}
-            className="font-[weight:inherit] inline-flex h-auto items-center gap-1 rounded-lg border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+            className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border-line-container px-2.5 py-1.5 text-label text-slate-600 hover:bg-slate-50"
           />
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
             <Button
