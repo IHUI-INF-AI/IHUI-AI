@@ -3045,6 +3045,26 @@ function Publish-DownloadsSurface {
         if (-not (Test-Path -LiteralPath $srcExt)) { Log '[DOWNLOAD-SURFACE] WARN 净面无扩展包目录,跳过刷新'; return }
         $zips = @(Get-ChildItem -LiteralPath $srcExt -Filter '*.zip' -File -ErrorAction SilentlyContinue)
         if ($zips.Count -eq 0) { Log '[DOWNLOAD-SURFACE] WARN 净面未产出扩展 zip,跳过刷新'; return }
+        # 2026-12-31 极致提速：扩展包与清单未变化时跳过重复复制与 70 个文件的 sha256 重算(原耗 ~5s)。
+        $srcManifest = Join-Path $srcDownloads 'manifest.json'
+        $dstManifest = Join-Path $dstDownloads 'manifest.json'
+        try {
+            $dstUpdateManifest = Join-Path $dstDownloads 'update-files.json'
+            if ((Test-Path -LiteralPath $srcManifest) -and (Test-Path -LiteralPath $dstManifest) -and (Test-Path -LiteralPath $dstUpdateManifest)) {
+                $sj = Get-Content -LiteralPath $srcManifest -Raw | ConvertFrom-Json
+                $dj = Get-Content -LiteralPath $dstManifest -Raw | ConvertFrom-Json
+                $samePlatforms = (($sj.platforms | ConvertTo-Json -Depth 8 -Compress) -eq ($dj.platforms | ConvertTo-Json -Depth 8 -Compress))
+                $zipsSame = $true
+                foreach ($z in $zips) {
+                    $dd = Join-Path $dstExt $z.Name
+                    if (-not (Test-Path -LiteralPath $dd) -or ((Get-Item -LiteralPath $dd).Length -ne $z.Length)) { $zipsSame = $false; break }
+                }
+                if ($samePlatforms -and $zipsSame) {
+                    Log '[DOWNLOAD-SURFACE] 扩展清单与包已在位且未变化⇒跳过重复复制与 sha256 重算'
+                    return
+                }
+            }
+        } catch { }
         New-Item -ItemType Directory -Force -Path $dstExt | Out-Null
         $copied = @()
         foreach ($z in $zips) {
