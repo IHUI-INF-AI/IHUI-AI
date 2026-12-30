@@ -195,6 +195,13 @@ export default function AdminFiatAccountPage() {
   const [usdtOrders, setUsdtOrders] = React.useState<UsdtOrderRow[]>([])
   const [usdtVerifyHashes, setUsdtVerifyHashes] = React.useState<Record<string, string>>({})
   const [usdtVerifyBusyId, setUsdtVerifyBusyId] = React.useState('')
+  const [usdtHealth, setUsdtHealth] = React.useState<
+    Record<
+      string,
+      { configured: boolean; reachable: boolean; blockNumber: number | null; latencyMs: number | null }
+    >
+  >({})
+  const [usdtHealthBusy, setUsdtHealthBusy] = React.useState(false)
 
   React.useEffect(() => {
     if (usdtConfig) setUsdtRateInput(String(usdtConfig.rate))
@@ -298,6 +305,32 @@ export default function AdminFiatAccountPage() {
       toast.error(toFriendlyOr(e, translate('usdtSaveFailed')))
     } finally {
       setUsdtRateBusy(false)
+    }
+  }
+
+  const checkUsdtHealth = async () => {
+    if (usdtHealthBusy) return
+    setUsdtHealthBusy(true)
+    try {
+      const r = await fetchApi<{
+        chains: Array<{
+          network: string
+          configured: boolean
+          reachable: boolean
+          blockNumber: number | null
+          latencyMs: number | null
+        }>
+      }>('/api/admin/payment/usdt/chain-health')
+      if (!r.success) {
+        toast.error(r.error || translate('usdtHealthFailed'))
+        return
+      }
+      setUsdtHealth(Object.fromEntries(r.data.chains.map((c) => [c.network, c])))
+      toast.success(translate('usdtHealthDone'))
+    } catch (e) {
+      toast.error(toFriendlyOr(e, translate('usdtHealthFailed')))
+    } finally {
+      setUsdtHealthBusy(false)
     }
   }
 
@@ -558,11 +591,24 @@ export default function AdminFiatAccountPage() {
 
               {tab === 'usdt' && usdtConfig ? (
                 <div className="grid max-w-2xl gap-3">
-                  <div>
-                    <div className="font-semibold">{translate('usdtChannelsTitle')}</div>
-                    <p className="text-label text-muted-foreground">
-                      {translate('usdtChannelsDesc')}
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold">{translate('usdtChannelsTitle')}</div>
+                      <p className="text-label text-muted-foreground">
+                        {translate('usdtChannelsDesc')}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={usdtHealthBusy}
+                      onClick={() => void checkUsdtHealth()}
+                    >
+                      {usdtHealthBusy
+                        ? translate('usdtHealthChecking')
+                        : translate('usdtHealthCheck')}
+                    </Button>
                   </div>
                   {(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
@@ -627,6 +673,24 @@ export default function AdminFiatAccountPage() {
                                 }，节点配置前该渠道不会对用户显示`
                               : ''}
                           </div>
+                          {usdtHealth[network] ? (
+                            <div
+                              className={
+                                usdtHealth[network].reachable
+                                  ? 'text-success-text'
+                                  : 'text-destructive'
+                              }
+                            >
+                              {!usdtHealth[network].configured
+                                ? translate('usdtHealthMissing')
+                                : usdtHealth[network].reachable
+                                  ? translate('usdtHealthOk', {
+                                      height: String(usdtHealth[network].blockNumber ?? '-'),
+                                      ms: String(usdtHealth[network].latencyMs ?? '-'),
+                                    })
+                                  : translate('usdtHealthFail')}
+                            </div>
+                          ) : null}
                         </div>
                         <Button
                           size="sm"
