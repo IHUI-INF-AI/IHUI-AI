@@ -134,6 +134,7 @@ import {
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
+  extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
@@ -143,6 +144,7 @@ import {
   patchPptxImageTransform,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
+  patchPptxShapeGroup,
   patchPptxShapeLayer,
   patchPptxSlideSize,
   patchPptxSpeakerNotes,
@@ -169,6 +171,9 @@ import {
   type PptxShapeGeometry,
   type PptxShapeGeometryEdit,
   type PptxShapeGeometrySeed,
+  type PptxShapeGroupInfo,
+  type PptxShapeGroupOp,
+  type PptxShapeGroupSeed,
   type PptxShapeLayerEdit,
   type PptxSlideSize,
   type PptxSpeakerNotesEdit,
@@ -325,6 +330,12 @@ function pptxCropSideLabel(side: keyof PptxImageCrop): string {
   if (side === 'top') return '上边'
   if (side === 'right') return '右边'
   return '下边'
+}
+
+function pptxShapeGroupMapOf(seed: PptxShapeGroupSeed): Map<number, PptxShapeGroupInfo[]> {
+  const map = new Map<number, PptxShapeGroupInfo[]>()
+  for (const slide of seed.slides) map.set(slide.slideIndex, [...slide.groups])
+  return map
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -524,6 +535,11 @@ export function OfficeFilePreviewScreen() {
   const [pptxActiveImageKey, setPptxActiveImageKey] = useState<string | null>(null)
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
   const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
+  const [pptxShapeGroupSeed, setPptxShapeGroupSeed] = useState<
+    Map<number, PptxShapeGroupInfo[]>
+  >(new Map())
+  const [pptxGroupSelection, setPptxGroupSelection] = useState<Map<number, number[]>>(new Map())
+  const [pptxGroupOps, setPptxGroupOps] = useState<Map<number, PptxShapeGroupOp[]>>(new Map())
   const [pptxSlideSizeSeed, setPptxSlideSizeSeed] = useState<PptxSlideSize | null>(null)
   const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
     null,
@@ -620,6 +636,9 @@ export function OfficeFilePreviewScreen() {
     setPptxImageTransformEdits(new Map())
     setPptxActiveImageKey(null)
     setPptxLayerEdits(new Map())
+    setPptxShapeGroupSeed(new Map())
+    setPptxGroupSelection(new Map())
+    setPptxGroupOps(new Map())
     setPptxSlideSizeSeed(null)
     setPptxSlideSizeEdit(null)
     setPptxChartSeed(new Map())
@@ -703,6 +722,10 @@ export function OfficeFilePreviewScreen() {
         setPptxImageTransformEdits(new Map())
         setPptxActiveImageKey(null)
         setPptxLayerEdits(new Map())
+        const groupSeed = await extractPptxShapeGroupSeed(bytes)
+        setPptxShapeGroupSeed(pptxShapeGroupMapOf(groupSeed))
+        setPptxGroupSelection(new Map())
+        setPptxGroupOps(new Map())
         const sizeSeed = await extractPptxSlideSizeSeed(bytes)
         setPptxSlideSizeSeed(sizeSeed.size)
         setPptxSlideSizeEdit(null)
@@ -2676,6 +2699,7 @@ export function OfficeFilePreviewScreen() {
       pptxImageEdits.size === 0 &&
       pptxImageTransformEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
+      pptxGroupOps.size === 0 &&
       pptxSlideSizeEdit === null &&
       pptxChartEdits.size === 0 &&
       pptxNotesEdits.size === 0 &&
@@ -2905,6 +2929,24 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveGroupEdits: { slideIndex: number; ops: PptxShapeGroupOp[] }[] = []
+    for (const [slideIndex, ops] of pptxGroupOps) {
+      if (ops.length === 0) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveGroupEdits.push({ slideIndex, ops: [...ops] })
+    }
+    if (liveGroupEdits.length > 0) {
+      const patched = await patchPptxShapeGroup(nextBytes, liveGroupEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-group'
+            ? '只能组合同一页的第一层普通形状（至少选择两个），或取消组合已存在的组合'
+            : '演示文稿形状组合调整失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (pptxSlideSizeEdit) {
       const patched = await patchPptxSlideSize(nextBytes, pptxSlideSizeEdit)
       if (!patched.bytes) {
@@ -2994,7 +3036,8 @@ export function OfficeFilePreviewScreen() {
         pptxRemovedSlides.length > 0 ||
         pptxAddedBlankSlides > 0 ||
         liveLayerEdits.length > 0 ||
-        liveStructureEdits.length > 0
+        liveStructureEdits.length > 0 ||
+        liveGroupEdits.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -3005,6 +3048,8 @@ export function OfficeFilePreviewScreen() {
       setPptxImageTransformEdits(new Map())
       setPptxActiveImageKey(null)
       setPptxLayerEdits(new Map())
+      setPptxGroupSelection(new Map())
+      setPptxGroupOps(new Map())
       setPptxSlideSizeEdit(null)
       setPptxChartEdits(new Map())
       setPptxChartDraft(null)
@@ -3030,6 +3075,7 @@ export function OfficeFilePreviewScreen() {
         liveImageEdits.length > 0 ||
         liveImageTransformEdits.length > 0 ||
         liveLayerEdits.length > 0 ||
+        liveGroupEdits.length > 0 ||
         liveChartEdits.length > 0 ||
         liveNotesEdits.length > 0 ||
         liveCellStyleEdits.length > 0 ||
@@ -3049,6 +3095,8 @@ export function OfficeFilePreviewScreen() {
         setPptxNotesSeed(pptxNotesMapOf(refreshedNotes))
         const refreshedCellStyles = await extractPptxTableCellStyleSeed(nextBytes)
         setPptxTableCellStyleSeed(pptxTableCellStyleMapOf(refreshedCellStyles))
+        const refreshedGroups = await extractPptxShapeGroupSeed(nextBytes)
+        setPptxShapeGroupSeed(pptxShapeGroupMapOf(refreshedGroups))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -3065,6 +3113,7 @@ export function OfficeFilePreviewScreen() {
     pptxImageEdits,
     pptxImageTransformEdits,
     pptxLayerEdits,
+    pptxGroupOps,
     pptxSlideSizeEdit,
     pptxChartSeed,
     pptxChartEdits,
@@ -3246,6 +3295,51 @@ export function OfficeFilePreviewScreen() {
     setPptxImageTransform(slideIndex, imageIndex, {
       rotation: current.rotation,
       crop: PPTX_EMPTY_CROP,
+    })
+  }
+
+  const togglePptxGroupSelect = (slideIndex: number, sourceIndex: number): void => {
+    setPptxGroupSelection((current) => {
+      const next = new Map(current)
+      const list = [...(next.get(slideIndex) ?? [])]
+      const at = list.indexOf(sourceIndex)
+      if (at >= 0) list.splice(at, 1)
+      else list.push(sourceIndex)
+      if (list.length > 0) next.set(slideIndex, list)
+      else next.delete(slideIndex)
+      return next
+    })
+  }
+
+  const clearPptxGroupSelection = (slideIndex: number): void => {
+    setPptxGroupSelection((current) => {
+      if (!current.has(slideIndex)) return current
+      const next = new Map(current)
+      next.delete(slideIndex)
+      return next
+    })
+  }
+
+  const addPptxGroupOp = (slideIndex: number, op: PptxShapeGroupOp): void => {
+    setPptxGroupOps((current) => {
+      const next = new Map(current)
+      next.set(slideIndex, [...(current.get(slideIndex) ?? []), op])
+      return next
+    })
+    clearPptxGroupSelection(slideIndex)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const undoPptxGroupOp = (slideIndex: number): void => {
+    setPptxGroupOps((current) => {
+      const list = current.get(slideIndex)
+      if (!list || list.length === 0) return current
+      const next = new Map(current)
+      if (list.length <= 1) next.delete(slideIndex)
+      else next.set(slideIndex, list.slice(0, -1))
+      return next
     })
   }
 
@@ -3793,6 +3887,36 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxShapeGroupSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, PptxShapeGroupInfo[]>()
+      for (const [slideIndex, groups] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, groups)
+      }
+      return next
+    })
+    setPptxGroupSelection((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, number[]>()
+      for (const [slideIndex, list] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, list)
+      }
+      return next
+    })
+    setPptxGroupOps((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, PptxShapeGroupOp[]>()
+      for (const [slideIndex, ops] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, ops)
+      }
+      return next
+    })
     setPptxChartSeed((current) => {
       if (current.size === 0) return current
       const next = new Map<string, PptxChartInfo>()
@@ -3962,6 +4086,7 @@ export function OfficeFilePreviewScreen() {
     pptxImageEdits.size > 0 ||
     pptxImageTransformEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
+    pptxGroupOps.size > 0 ||
     pptxSlideSizeEdit !== null ||
     pptxChartEdits.size > 0 ||
     pptxNotesEdits.size > 0 ||
@@ -6083,6 +6208,9 @@ export function OfficeFilePreviewScreen() {
               const slideChartKeys = Array.from(pptxChartSeed.keys())
                 .filter((key) => key.startsWith(`${slide.slideIndex}:`))
                 .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
+              const slideGroups = pptxShapeGroupSeed.get(slide.slideIndex) ?? []
+              const groupSelected = pptxGroupSelection.get(slide.slideIndex) ?? []
+              const pendingGroupOps = pptxGroupOps.get(slide.slideIndex) ?? []
               return (
                 <View key={slide.slideIndex} className="gap-1">
                   <View className="flex-row items-center justify-between">
@@ -6162,6 +6290,81 @@ export function OfficeFilePreviewScreen() {
                           </Button>
                         )
                       })}
+                    </View>
+                  ) : null}
+                  {pendingGroupOps.length > 0 ? (
+                    <View className="flex-row flex-wrap items-center gap-1">
+                      <Text className="text-xs text-muted-foreground">
+                        {`形状组合待保存：${pendingGroupOps
+                          .map((op) =>
+                            op.kind === 'group'
+                              ? `组合 ${op.sourceIndexes.length} 个形状`
+                              : `取消组合 ${op.groupIndex + 1}`,
+                          )
+                          .join('、')}`}
+                      </Text>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => undoPptxGroupOp(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-primary">撤销上一步</Text>
+                      </Button>
+                    </View>
+                  ) : slideGroups.length > 0 || groupSelected.length > 0 ? (
+                    <View className="gap-1">
+                      {slideGroups.length > 0 ? (
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Text className="text-xs text-muted-foreground">已有组合：</Text>
+                          {slideGroups.map((group) => (
+                            <Button
+                              key={`group-${group.groupIndex}`}
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                addPptxGroupOp(slide.slideIndex, {
+                                  kind: 'ungroup',
+                                  groupIndex: group.groupIndex,
+                                })
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {`${group.name}（${group.childCount} 个）取消组合`}
+                              </Text>
+                            </Button>
+                          ))}
+                        </View>
+                      ) : null}
+                      {groupSelected.length > 0 ? (
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Text className="text-xs text-muted-foreground">
+                            {`已选 ${groupSelected.length} 个形状：${groupSelected
+                              .map((sourceIndex) => `形状 ${sourceIndex + 1}`)
+                              .join('、')}`}
+                          </Text>
+                          {groupSelected.length >= 2 ? (
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                addPptxGroupOp(slide.slideIndex, {
+                                  kind: 'group',
+                                  sourceIndexes: [...groupSelected],
+                                })
+                              }
+                            >
+                              <Text className="text-xs text-primary">组合所选</Text>
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => clearPptxGroupSelection(slide.slideIndex)}
+                          >
+                            <Text className="text-xs text-muted-foreground">清空选择</Text>
+                          </Button>
+                        </View>
+                      ) : null}
                     </View>
                   ) : null}
                   {slideImageKeys.length > 0 ? (
@@ -6509,6 +6712,17 @@ export function OfficeFilePreviewScreen() {
                             onPress={() => shiftPptxShapeLayer(shapeSlide, shapeSource, -1)}
                           >
                             <Text className="text-xs text-primary">下移一层</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => togglePptxGroupSelect(shapeSlide, shapeSource)}
+                          >
+                            <Text className="text-xs text-primary">
+                              {(pptxGroupSelection.get(shapeSlide) ?? []).includes(shapeSource)
+                                ? '移出组合选择'
+                                : '加入组合选择'}
+                            </Text>
                           </Button>
                           <Button
                             variant="bare"

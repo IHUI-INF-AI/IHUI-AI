@@ -3361,3 +3361,314 @@ export async function patchPptxImageTransform(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxShapeGroupReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'invalid-group'
+
+export type PptxShapeGroupOp =
+  | { readonly kind: 'group'; readonly sourceIndexes: readonly number[] }
+  | { readonly kind: 'ungroup'; readonly groupIndex: number }
+
+export interface PptxShapeGroupEdit {
+  readonly slideIndex: number
+  readonly ops: readonly PptxShapeGroupOp[]
+}
+
+export interface PptxShapeGroupPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxShapeGroupReason
+  readonly changedGroups?: number
+}
+
+export interface PptxShapeGroupInfo {
+  readonly groupIndex: number
+  readonly name: string
+  readonly childCount: number
+}
+
+export interface PptxShapeGroupSeedSlide {
+  readonly slideIndex: number
+  readonly groups: readonly PptxShapeGroupInfo[]
+}
+
+export interface PptxShapeGroupSeed {
+  readonly slides: readonly PptxShapeGroupSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+interface SpTreeInfo {
+  readonly openEnd: number
+  readonly closeIndex: number
+  readonly children: readonly PptxDirectChild[]
+}
+
+function spTreeInfoOf(xml: string): SpTreeInfo | null {
+  const openMatch = new RegExp(`<${P}spTree\\b[^>]*>`).exec(xml)
+  if (!openMatch || openMatch.index === undefined) return null
+  const openEnd = openMatch.index + openMatch[0].length
+  const closeMatch = new RegExp(`<\\/${P}spTree>`).exec(xml.slice(openEnd))
+  if (!closeMatch || closeMatch.index === undefined) return null
+  const closeIndex = openEnd + closeMatch.index
+  return {
+    openEnd,
+    closeIndex,
+    children: listDirectChildren(xml.slice(openEnd, closeIndex), openEnd),
+  }
+}
+
+function rebuildSpTree(
+  xml: string,
+  info: SpTreeInfo,
+  emit: (child: PptxDirectChild, index: number) => readonly string[],
+): string {
+  const inner = xml.slice(info.openEnd, info.closeIndex)
+  let rebuilt = ''
+  let cursor = 0
+  for (let index = 0; index < info.children.length; index += 1) {
+    const child = info.children[index]!
+    rebuilt += inner.slice(cursor, child.start - info.openEnd)
+    rebuilt += emit(child, index).join('')
+    cursor = child.end - info.openEnd
+  }
+  rebuilt += inner.slice(cursor)
+  return xml.slice(0, info.openEnd) + rebuilt + xml.slice(info.closeIndex)
+}
+
+function topLevelShapeMap(
+  xml: string,
+  info: SpTreeInfo,
+): Map<number, { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }> {
+  const spans = listShapeSpans(xml)
+  const map = new Map<
+    number,
+    { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }
+  >()
+  for (let index = 0; index < info.children.length; index += 1) {
+    const child = info.children[index]!
+    if (localXmlName(child.name) !== 'sp') continue
+    const sourceIndex = spans.findIndex(
+      (span) => span.start === child.start && span.end === child.end,
+    )
+    if (sourceIndex < 0) continue
+    const geometry = readShapeGeometry(child.block)
+    if (!geometry) continue
+    map.set(sourceIndex, { childIndex: index, block: child.block, geometry })
+  }
+  return map
+}
+
+function groupShapesInXml(xml: string, sourceIndexes: readonly number[]): string | null {
+  const info = spTreeInfoOf(xml)
+  if (!info) return null
+  const unique = Array.from(new Set(sourceIndexes))
+  if (unique.length < 2) return null
+  const shapeMap = topLevelShapeMap(xml, info)
+  const selected: { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }[] = []
+  for (const sourceIndex of unique) {
+    const item = shapeMap.get(sourceIndex)
+    if (!item) return null
+    selected.push(item)
+  }
+  selected.sort((a, b) => a.childIndex - b.childIndex)
+  const minX = Math.min(...selected.map((item) => item.geometry.x))
+  const minY = Math.min(...selected.map((item) => item.geometry.y))
+  const maxX = Math.max(...selected.map((item) => item.geometry.x + item.geometry.width))
+  const maxY = Math.max(...selected.map((item) => item.geometry.y + item.geometry.height))
+  const width = maxX - minX
+  const height = maxY - minY
+  if (width <= 0 || height <= 0) return null
+  let maxId = 1
+  for (const match of xml.matchAll(/<[A-Za-z0-9_:]*cNvPr\b[^>]*\bid="(\d+)"/g)) {
+    maxId = Math.max(maxId, Number(match[1]))
+  }
+  const groupId = maxId + 1
+  const groupXml = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${groupId}" name="组合 ${groupId}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${minX}" y="${minY}"/><a:ext cx="${width}" cy="${height}"/><a:chOff x="${minX}" y="${minY}"/><a:chExt cx="${width}" cy="${height}"/></a:xfrm></p:grpSpPr>${selected.map((item) => item.block).join('')}</p:grpSp>`
+  const selectedChildIndexes = new Set(selected.map((item) => item.childIndex))
+  const firstChildIndex = selected[0]!.childIndex
+  return rebuildSpTree(xml, info, (child, index) => {
+    if (!selectedChildIndexes.has(index)) return [child.block]
+    return index === firstChildIndex ? [groupXml] : []
+  })
+}
+
+function transformChildXfrmForUngroup(
+  block: string,
+  offX: number,
+  offY: number,
+  scaleX: number,
+  scaleY: number,
+  chOffX: number,
+  chOffY: number,
+): string {
+  const xfrmRe = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`)
+  const xfrm = xfrmRe.exec(block)?.[0]
+  if (!xfrm) return block
+  let next = xfrm
+  const offTag = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(next)?.[0]
+  if (offTag) {
+    const x = parsePptxTagNumber(offTag, 'x')
+    const y = parsePptxTagNumber(offTag, 'y')
+    if (x !== undefined && y !== undefined) {
+      let updated = setPptxAttrValue(offTag, 'x', String(Math.round(offX + (x - chOffX) * scaleX)))
+      updated = setPptxAttrValue(updated, 'y', String(Math.round(offY + (y - chOffY) * scaleY)))
+      next = next.replace(offTag, updated)
+    }
+  }
+  const extTag = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(next)?.[0]
+  if (extTag) {
+    const cx = parsePptxTagNumber(extTag, 'cx')
+    const cy = parsePptxTagNumber(extTag, 'cy')
+    if (cx !== undefined && cy !== undefined) {
+      let updated = setPptxAttrValue(extTag, 'cx', String(Math.round(cx * scaleX)))
+      updated = setPptxAttrValue(updated, 'cy', String(Math.round(cy * scaleY)))
+      next = next.replace(extTag, updated)
+    }
+  }
+  return block.replace(xfrm, next)
+}
+
+function ungroupInXml(xml: string, groupIndex: number): string | null {
+  const info = spTreeInfoOf(xml)
+  if (!info) return null
+  const groupEntries = info.children
+    .map((child, index) => ({ child, index }))
+    .filter((entry) => localXmlName(entry.child.name) === 'grpSp')
+  if (!Number.isInteger(groupIndex) || groupIndex < 0 || groupIndex >= groupEntries.length) {
+    return null
+  }
+  const target = groupEntries[groupIndex]!
+  const groupBlock = target.child.block
+  const openEnd = groupBlock.indexOf('>') + 1
+  const closeStart = groupBlock.lastIndexOf('</')
+  if (openEnd <= 0 || closeStart < openEnd) return null
+  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(groupBlock)?.[0] ?? ''
+  const offTag = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
+  const extTag = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
+  const chOffTag = new RegExp(`<${P}chOff\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
+  const chExtTag = new RegExp(`<${P}chExt\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
+  const offX = parsePptxTagNumber(offTag, 'x') ?? 0
+  const offY = parsePptxTagNumber(offTag, 'y') ?? 0
+  const extCx = parsePptxTagNumber(extTag, 'cx') ?? 0
+  const extCy = parsePptxTagNumber(extTag, 'cy') ?? 0
+  const chOffX = parsePptxTagNumber(chOffTag, 'x') ?? 0
+  const chOffY = parsePptxTagNumber(chOffTag, 'y') ?? 0
+  const chExtCx = parsePptxTagNumber(chExtTag, 'cx') ?? extCx
+  const chExtCy = parsePptxTagNumber(chExtTag, 'cy') ?? extCy
+  const scaleX = chExtCx > 0 && extCx > 0 ? extCx / chExtCx : 1
+  const scaleY = chExtCy > 0 && extCy > 0 ? extCy / chExtCy : 1
+  const inner = groupBlock.slice(openEnd, closeStart)
+  const children = listDirectChildren(inner, 0)
+  const flattened: string[] = []
+  for (const child of children) {
+    if (!PPTX_DRAWABLE_TAGS.has(localXmlName(child.name))) continue
+    flattened.push(
+      transformChildXfrmForUngroup(child.block, offX, offY, scaleX, scaleY, chOffX, chOffY),
+    )
+  }
+  if (flattened.length === 0) return null
+  return rebuildSpTree(xml, info, (child, index) =>
+    index === target.index ? flattened : [child.block],
+  )
+}
+
+/** 读取每页第一层形状组合（p:grpSp）信息。 */
+export async function extractPptxShapeGroupSeed(data: Uint8Array): Promise<PptxShapeGroupSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxShapeGroupSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const info = spTreeInfoOf(xml)
+      const groups: PptxShapeGroupInfo[] = []
+      if (info) {
+        for (const child of info.children) {
+          if (localXmlName(child.name) !== 'grpSp') continue
+          const cNvPr = /<[A-Za-z0-9_:]*cNvPr\b[^>]*>/.exec(child.block)?.[0] ?? ''
+          const rawName = /\bname="([^"]*)"/.exec(cNvPr)?.[1] ?? ''
+          const name = rawName ? decodeXmlText(rawName) : `组合 ${groups.length + 1}`
+          const openEnd = child.block.indexOf('>') + 1
+          const closeStart = child.block.lastIndexOf('</')
+          const subChildren =
+            openEnd > 0 && closeStart > openEnd
+              ? listDirectChildren(child.block.slice(openEnd, closeStart), 0)
+              : []
+          const childCount = subChildren.filter((item) =>
+            PPTX_DRAWABLE_TAGS.has(localXmlName(item.name)),
+          ).length
+          groups.push({ groupIndex: groups.length, name, childCount })
+        }
+      }
+      slides.push({ slideIndex, groups })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 组合/取消组合幻灯片第一层形状（无 DOM 环境）。 */
+export async function patchPptxShapeGroup(
+  data: Uint8Array,
+  edits: readonly PptxShapeGroupEdit[],
+): Promise<PptxShapeGroupPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedGroups: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedGroups = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      let xml = await entry.async('string')
+      const original = xml
+      for (const op of edit.ops) {
+        const next =
+          op.kind === 'group'
+            ? groupShapesInXml(xml, op.sourceIndexes)
+            : ungroupInXml(xml, op.groupIndex)
+        if (next === null) return { bytes: null, reason: 'invalid-group' }
+        xml = next
+      }
+      if (xml !== original) {
+        zip.file(path, xml)
+        changedGroups += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedGroups }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
