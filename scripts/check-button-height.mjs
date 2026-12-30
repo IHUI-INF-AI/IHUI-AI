@@ -333,6 +333,75 @@ function isScannedFile(rel) {
   return true
 }
 /**
+ * 解析 style={styles.X} 引用的样式对象里是否写了固定 height。
+ * 返回命中值（如 `52rpx`）或 null；跳过 height:'auto'（无论是否 auto 档都由内联规则单独判）。
+ * 只看对象花括号内部，避免把同名类型的其它字段误当样式块。
+ */
+function findStyleObjectHeight(src, name) {
+  const re = new RegExp(`(?:^|[^A-Za-z0-9_$])${name.replace(/[$]/g, '\\$&')}\\s*:\\s*\\{`, 'g')
+  let m
+  while ((m = re.exec(src))) {
+    const open = src.indexOf('{', m.index)
+    if (open < 0) continue
+    let depth = 0
+    let quote = null
+    let end = -1
+    for (let i = open; i < src.length; i++) {
+      const ch = src[i]
+      if (quote) {
+        if (ch === '\\') i++
+        else if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') quote = ch
+      else if (ch === '{') depth++
+      else if (ch === '}') {
+        depth--
+        if (depth === 0) {
+          end = i
+          break
+        }
+      }
+    }
+    if (end < 0) continue
+    const block = src.slice(open + 1, end)
+    // 只取样式对象的顶层字段：嵌套对象（如 shadowOffset: { height: 2 }）里的 height 不是按钮高度。
+    let top = ''
+    let nested = 0
+    let q = null
+    for (let i = 0; i < block.length; i++) {
+      const ch = block[i]
+      if (q) {
+        if (ch === '\\') {
+          if (nested === 0) top += ch + (block[++i] ?? '')
+          else i++
+          continue
+        }
+        if (nested === 0) top += ch
+        if (ch === q) q = null
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        q = ch
+        if (nested === 0) top += ch
+      } else if (ch === '{') {
+        nested++
+      } else if (ch === '}') {
+        if (nested > 0) nested--
+      } else if (nested === 0) {
+        top += ch
+      }
+    }
+    const hm = /(?:^|[\n,;])\s*height\s*:\s*([^,\n}]+)/.exec(top)
+    if (hm) {
+      const val = hm[1].trim()
+      if (!/^['"]auto['"]$/.test(val)) return val
+    }
+  }
+  return null
+}
+
+/**
  * 单文件纯函数面:源码 → 违规清单。无 fs 依赖,供自检直接调用。
  * 注释处理刻意收窄:maskComments 只用于 <Button 开标签的"定位"面(消灭"注释里的示例代码被判红");
  * 标签体一律从**原始源码**提取,与旧版逐字节同语义 —— 全仓现绿,任何解析强化都可能把某处历史
@@ -410,6 +479,17 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       conflict.push(
         '内联 style 固定高度与 size 档冲突(高度改走四档,内容自适应必须显式 size="auto";仅宽度/最小宽度布局占位不冲突)',
       )
+    }
+    if (size !== 'auto') {
+      const styleRefs = [...new Set([...cleanTag.matchAll(/\bstyles\.([A-Za-z_$][\w$]*)/g)].map((x) => x[1]))]
+      for (const styleName of styleRefs) {
+        const hv = findStyleObjectHeight(src, styleName)
+        if (hv) {
+          conflict.push(
+            `style={styles.${styleName}} 的 height:${hv} 隐藏覆盖了按钮高度档(高度改走四档,整行铺满/内容自适应必须显式 size="auto")`,
+          )
+        }
+      }
     }
     if (usesIconConst)
       conflict.push(
@@ -838,6 +918,25 @@ async function runSelfTest() {
       '未声明 size 的 bare 按钮用 h-auto 覆盖默认高度必红',
       bareHAutoRed.length === 1 && bareHAutoRed[0].bad.some((b) => b.includes('h-auto')),
     )
+    const styleObjectHeightRed = collectViolationsInSource(
+      `const styles = { tab: { height: '52rpx', borderRadius: 8 } };\nexport const T = () => <Button variant="bare" style={styles.tab}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      'style={styles.X} 样式对象里的固定 height 即使不在 className 也必红',
+      styleObjectHeightRed.length === 1 &&
+        styleObjectHeightRed[0].bad.some((b) => b.includes('styles.tab') && b.includes('52rpx')),
+    )
+    const styleObjectAutoOk = collectViolationsInSource(
+      `const styles = { fill: { height: '100%' } };\nexport const T = () => <Button size="auto" style={styles.fill}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('显式 size="auto" 允许样式对象的整行铺满 height', styleObjectAutoOk.length === 0)
+    const styleObjectShadowOk = collectViolationsInSource(
+      `const styles = { card: { shadowOffset: { height: 2 }, shadowRadius: 4 } };\nexport const T = () => <Button style={styles.card}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('样式对象嵌套字段 shadowOffset.height 不误判为按钮高度', styleObjectShadowOk.length === 0)
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──
     ck(
