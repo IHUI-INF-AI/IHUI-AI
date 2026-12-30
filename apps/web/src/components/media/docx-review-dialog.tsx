@@ -183,14 +183,16 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
         data-testid="docx-review-dialog"
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-title">
-            <FileDiff className="h-4 w-4" />
-            {t('title')}
+          <DialogTitle className="flex items-center gap-2.5 text-title">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+              <FileDiff className="h-4 w-4" />
+            </span>
+            <span className="truncate">{t('title')}</span>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="mt-3 space-y-4 text-label">
-          <section className="space-y-2 rounded-md bg-muted/30 p-3">
+        <div className="mt-1 space-y-4 text-label">
+          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-medium text-foreground">{t('existingTitle')}</div>
@@ -264,7 +266,6 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     data-testid="docx-review-accept-all"
                     disabled={busy !== null}
                     onClick={() => void applyRevisions('accept')}
-
                   >
                     {busy === 'accept' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -280,7 +281,6 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     data-testid="docx-review-reject-all"
                     disabled={busy !== null}
                     onClick={() => void applyRevisions('reject')}
-
                   >
                     {busy === 'reject' ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -295,7 +295,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
             )}
           </section>
 
-          <section className="space-y-2 rounded-md bg-muted/20 p-3">
+          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
             <div>
               <div className="font-medium text-foreground">{t('compareTitle')}</div>
               <p className="text-muted-foreground">{t('compareHint')}</p>
@@ -307,7 +307,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 value={author}
                 onChange={(event) => setAuthor(event.target.value)}
                 data-testid="docx-review-author"
-                className="h-8 w-full rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                className="h-9 w-full rounded-md border border-line-container bg-background px-2.5 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
                 placeholder={t('authorPlaceholder')}
               />
             </label>
@@ -327,7 +327,6 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 disabled={busy !== null}
                 onClick={() => fileInputRef.current?.click()}
                 data-testid="docx-review-compare-pick"
-
               >
                 {busy === 'compare' ? (
                   <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -380,7 +379,6 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                       type="button"
                       onClick={downloadCompare}
                       data-testid="docx-review-download-compare"
-
                     >
                       <FileDiff className="h-3.5 w-3.5" />
                       {t('downloadCompare')}
@@ -423,7 +421,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
           </section>
 
           <div className="flex justify-end">
-            <Button variant="ghost" size="sm" type="button" onClick={onClose} >
+            <Button variant="ghost" size="sm" type="button" onClick={onClose}>
               <X className="h-3.5 w-3.5" />
               {t('close')}
             </Button>
