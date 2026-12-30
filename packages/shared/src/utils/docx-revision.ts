@@ -4584,6 +4584,11 @@ function docxListInfoOf(
 export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly html: string
   readonly paragraphs: string[]
+  /**
+   * 正文段落在 paragraphs 中的下标（不含表格单元格里的段落）。
+   * RN 端据此只把正文段落列成段落输入框，表格单元格交给表格区单独编辑。
+   */
+  readonly bodyParagraphIndexes: readonly number[]
   readonly images: readonly DocxEditableImage[]
   readonly tables: readonly DocxEditableTable[]
   readonly pageLayout: DocxPageLayout
@@ -4595,6 +4600,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     return {
       html: '',
       paragraphs: [],
+      bodyParagraphIndexes: [],
       images: [],
       tables: [],
       pageLayout: EMPTY_DOCX_PAGE_LAYOUT,
@@ -4609,13 +4615,29 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const images = await extractDocxImages(zip, xml)
   const tables = extractDocxTables(xml)
+  const tableRegions = documentTableRegions(xml)
+  const bodyParagraphIndexes = nodes
+    .map((_, index) => index)
+    .filter((index) => {
+      const node = nodes[index]!
+      return !tableRegions.some((region) => node.start >= region.start && node.start < region.end)
+    })
   if (nodes.length === 0) {
     if (images.length > 0 || tables.length > 0) {
-      return { html: '', paragraphs: [], images, tables, pageLayout, sectionCount }
+      return {
+        html: '',
+        paragraphs: [],
+        bodyParagraphIndexes: [],
+        images,
+        tables,
+        pageLayout,
+        sectionCount,
+      }
     }
     return {
       html: '',
       paragraphs: [],
+      bodyParagraphIndexes: [],
       images,
       tables,
       pageLayout,
@@ -4718,7 +4740,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     out.push(`</${top.tag}>`)
   }
   const html = out.join('')
-  return { html, paragraphs, images, tables, pageLayout, sectionCount }
+  return { html, paragraphs, bodyParagraphIndexes, images, tables, pageLayout, sectionCount }
 }
 
 function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {
