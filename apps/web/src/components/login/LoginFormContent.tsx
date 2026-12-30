@@ -15,7 +15,7 @@ import {
   Button,
   LoginForm,
   isValidPhone,
-  loadAutoLogin,
+  loadAutoLoginPreference,
   saveAutoLogin,
   loadLoginHistory,
   planLoginRegion,
@@ -462,7 +462,11 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
 
   const handleSuccess = React.useCallback(
     async (data: LoginResult) => {
-      const autoLogin = loadAutoLogin()
+      // 只有用户明确选择过「自动登录」才把本次值写回偏好：
+      // 扫码/验证码/第三方登录没有勾选框，若这里拿默认 false 回写，
+      // 会把服务端按「未保存偏好默认 30 天」或别处已开启的偏好直接关掉。
+      const explicitAutoLogin = loadAutoLoginPreference()
+      const autoLogin = explicitAutoLogin ?? loadLocalLoginPrefs().autoLogin
       if (data.refreshToken) {
         setTokenWithPrefs(data.accessToken, data.refreshToken, autoLogin)
       } else {
@@ -471,19 +475,21 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
       if (data.user) setUser(data.user as unknown as AuthUser)
       // 登录表单的「自动登录」勾选同步到登录偏好（本地缓存 + 服务端），
       // 让设置页开关和登录表单显示同一个值，不会刷新后变回关闭。
-      saveLocalLoginPrefs({ autoLogin })
-      // 登录成功后紧接着就会关闭弹窗/跳转，fire-and-forget 的 PUT 容易被卸载/导航打断，
-      // 导致服务端仍是旧开关、下次设置页读取又把本地自动登录覆盖回关闭。这里等它写完
-      // 再收尾；网络失败不阻塞登录（本地 ihui-auto-login 已落盘，仍保留本次选择）。
-      try {
-        // 给偏好同步设上限：网络慢/接口挂起时不得把登录成功后的关闭与跳转一起拖住；
-        // 本地 ihui-auto-login 已同步落盘，超时后请求仍在后台继续跑完。
-        await Promise.race([
-          saveLoginPreferences({ autoLogin }).catch(() => null),
-          new Promise((resolve) => setTimeout(resolve, 2000)),
-        ])
-      } catch {
-        /* 本地偏好已持久化，服务端同步失败不阻塞登录 */
+      if (explicitAutoLogin !== null) {
+        saveLocalLoginPrefs({ autoLogin: explicitAutoLogin })
+        // 登录成功后紧接着就会关闭弹窗/跳转，fire-and-forget 的 PUT 容易被卸载/导航打断，
+        // 导致服务端仍是旧开关、下次设置页读取又把本地自动登录覆盖回关闭。这里等它写完
+        // 再收尾；网络失败不阻塞登录（本地 ihui-auto-login 已落盘，仍保留本次选择）。
+        try {
+          // 给偏好同步设上限：网络慢/接口挂起时不得把登录成功后的关闭与跳转一起拖住；
+          // 本地 ihui-auto-login 已同步落盘，超时后请求仍在后台继续跑完。
+          await Promise.race([
+            saveLoginPreferences({ autoLogin: explicitAutoLogin }).catch(() => null),
+            new Promise((resolve) => setTimeout(resolve, 2000)),
+          ])
+        } catch {
+          /* 本地偏好已持久化，服务端同步失败不阻塞登录 */
+        }
       }
       qc.invalidateQueries({ queryKey: ['header'] })
       qc.invalidateQueries({ queryKey: ['announcements'] })
