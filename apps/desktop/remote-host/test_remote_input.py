@@ -188,7 +188,9 @@ class CaptureZeroCopyTests(unittest.TestCase):
         # 用帧内刷新替代每秒大 IDR、禁用场景切换强插 IDR，避免 379KB 关键帧拖出缺口。
         self.assertEqual(host.NVENC_FMP4_OPTS.get("preset"), "p4")
         self.assertEqual(host.NVENC_FMP4_OPTS.get("intra-refresh"), "1")
-        self.assertEqual(host.NVENC_FMP4_OPTS.get("sc_threshold"), "0")
+        # h264_nvenc 只认 no-scenecut；旧 sc_threshold 被 FFmpeg 静默忽略，等于没关场景切换强插 IDR。
+        self.assertEqual(host.NVENC_FMP4_OPTS.get("no-scenecut"), "1")
+        self.assertNotIn("sc_threshold", host.NVENC_FMP4_OPTS)
         source = inspect.getsource(host.Fmp4Pipeline._make_writer)
         self.assertIn('nvenc_opts["g"] = str(max(1, self.fps))', source)
 
@@ -196,11 +198,15 @@ class CaptureZeroCopyTests(unittest.TestCase):
         # 8Mbps 及以下 p4 更小关键帧压低 P2P 到达尖峰；原画 30Mbps 若用 p4 实测会排队丢帧，
         # 必须保留 p1 的编码吞吐余量，不能一刀切全换 p4。
         for mbps in (1.2, 3.0, 8.0, 12.0):
-            self.assertEqual(host.avcc_nvenc_preset(mbps), "p4")
+            opts = host.avcc_nvenc_options(mbps)
+            self.assertEqual(opts["preset"], "p4")
+            # 周期 IDR 仍靠 g=fps 每秒生成；只禁场景切换额外强插 IDR，避免多出大关键帧。
+            self.assertEqual(opts.get("no-scenecut"), "1")
+            self.assertNotIn("sc_threshold", opts)
         for mbps in (12.1, 30.0):
-            self.assertEqual(host.avcc_nvenc_preset(mbps), "p1")
+            self.assertEqual(host.avcc_nvenc_options(mbps)["preset"], "p1")
         source = inspect.getsource(host.make_encoder)
-        self.assertIn('"preset": avcc_nvenc_preset(bitrate_mbps)', source)
+        self.assertIn("avcc_nvenc_options(bitrate_mbps)", source)
 
 
 class FastLaneFailoverTests(unittest.TestCase):
