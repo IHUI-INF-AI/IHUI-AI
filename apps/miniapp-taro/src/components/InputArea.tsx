@@ -459,7 +459,6 @@ export default function InputArea({
                     {/* 删除附件角标:圆形底色与命中盒仍由 .imgs-list-close 类臂负责,
                         里面的叉号换成与 RN `thumbClose` 同一个 lucide 字形(X ⇒ name="x")。 */}
                     <Button
-                      size="auto"
                       variant="bare"
                       ariaRole="button"
                       ariaLabel={t('chat.imageDelete')}
@@ -577,7 +576,6 @@ export default function InputArea({
                 >
                   {EMOJI_LIST.map((e, i) => (
                     <Button
-                      size="auto"
                       variant="bare"
                       key={i}
                       className="flex items-center justify-center"
@@ -614,7 +612,6 @@ export default function InputArea({
             >
               {/* 语音切换按钮 search-box1:50rpx×48rpx */}
               <Button
-                size="auto"
                 variant="bare"
                 ariaRole="button"
                 ariaLabel={t('aiMultimodal.audioMode')}
@@ -725,7 +722,6 @@ export default function InputArea({
                   <View className="search-box3">
                     {/* 放大:与 RN 底部辅助行「放大」槽位同一个 lucide 字形(Maximize) */}
                     <Button
-                      size="auto"
                       variant="bare"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomIn')}
@@ -761,7 +757,6 @@ export default function InputArea({
                   <View className="search-box3">
                     {/* 缩小:Maximize 的成对档 lucide Minimize(登记表同名键 minimize) */}
                     <Button
-                      size="auto"
                       variant="bare"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomOut')}
@@ -818,17 +813,12 @@ export default function InputArea({
                   zIndex: 2,
                 }}
               >
-                {/* 附件按钮 search-box2:controlBox 32px→64rpx(sm 档),默认可见,isShowIcon 只控制旋转 */}
+                {/* 附件按钮 search-box2:44rpx×44rpx,默认可见,isShowIcon 只控制旋转 */}
                 <Button
-                  size="auto"
                   variant="bare"
                   ariaRole="button"
                   ariaLabel={t('a11y.addAttachment')}
                   className="search-box2"
-                  style={{
-                    width: rpx(taroGeometry.controlBox),
-                    height: rpx(taroGeometry.controlBox),
-                  }}
                   onClick={handleUploadToggle}
                   hoverClass="opacity-60"
                 >
@@ -859,7 +849,6 @@ export default function InputArea({
                   {/* 清空按钮:叉号与 RN 附件删除角标同字形(lucide X),盒仍是 50rpx 档 */}
                   {mode === 'text' && value.length > 0 ? (
                     <Button
-                      size="auto"
                       variant="bare"
                       ariaRole="button"
                       ariaLabel={t('common.clear')}
@@ -880,7 +869,6 @@ export default function InputArea({
                       实底 cta + 配对前景,墨迹 `controlGlyph`(14)。此前本端是 25 的裸图标 + 品牌绿前景,
                       而 RN/web 是 32 黑底白字方块的同一枚控件,即"两端还是不一样"里最显眼的一格。 */}
                   <Button
-                    size="auto"
                     variant="bare"
                     ariaRole="button"
                     ariaLabel={t('chat.send')}
@@ -917,13 +905,11 @@ export default function InputArea({
             {EMOJI_LIST.map((e, i) => (
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
               <Button
-                size="auto"
                 variant="bare"
                 key={i}
-                className="flex items-center justify-center text-display"
+                className="w-[calc(var(--spacing-3xl)+var(--spacing-md))] h-[calc(var(--spacing-3xl)+var(--spacing-md))] flex items-center justify-center text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
-                style={{ width: rpx(80), height: rpx(80) }}
               >
                 <Text>{e}</Text>
               </Button>
@@ -936,14 +922,12 @@ export default function InputArea({
         <View className="flex items-center mr-sm flex-shrink-0">
           {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
           <Button
-            size="auto"
             variant="bare"
             ariaRole="button"
             ariaLabel={t(mode === 'text' ? 'aiMultimodal.audioMode' : 'aiMultimodal.textMode')}
-            className={`  flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
+            className={`w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
             onClick={toggleMode}
             hoverClass="opacity-60"
-            style={{ width: rpx(72), height: rpx(72) }}
           >
             {/* 文字态 = 切到语音(Mic)/ 语音态 = 切回文字(Keyboard),与 RN 同一对字形;
                 取色沿用本 View 上原有的 text-primary / text-muted-foreground 两态 */}
@@ -1007,14 +991,12 @@ export default function InputArea({
           {mode === 'text' ? (
             // 开关钮载体 = 矢量(AGENTS §4「UI 图标一律用矢量图标库,禁止 emoji 充当图标」);命中盒 w-9 h-9 / 圆角档 rounded-md / 开合两态色档与原字符实现同档,墨迹取本文件既有具名档 ⇒ 不新增端内数字
             <Button
-              size="auto"
               variant="bare"
               ariaRole="button"
               ariaLabel={t('common.actions')}
-              className={`  flex items-center justify-center rounded-md ${showEmoji ? 'text-primary' : 'text-muted-foreground'}`}
+              className={`min-w-[88rpx] min-h-[88rpx] flex items-center justify-center rounded-md ${showEmoji ? 'text-primary' : 'text-muted-foreground'}`}
               hoverClass="opacity-60"
               onClick={toggleEmoji}
-              style={{ minWidth: rpx(80), minHeight: rpx(80) }}
             >
               <LineIcon
                 name="smile"
@@ -1026,14 +1008,12 @@ export default function InputArea({
           <View className="flex flex-col items-center ml-xs">
             {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
             <Button
-              size="auto"
               variant="bare"
               ariaRole="button"
               ariaLabel={t('a11y.addAttachment')}
-              className="flex items-center justify-center rounded-md text-muted-foreground"
+              className="w-[calc(var(--spacing-3xl)+var(--spacing-xs))] h-[calc(var(--spacing-3xl)+var(--spacing-xs))] flex items-center justify-center rounded-md text-muted-foreground"
               onClick={handleUploadToggle}
               hoverClass="opacity-60"
-              style={{ width: rpx(72), height: rpx(72) }}
             >
               {/* 与 RN `PlusButton`(附件槽位)同字形:lucide Plus */}
               <LineIcon name="plus" size={toUnit(INPUT_AREA_GLYPH_MD_PX)} />
@@ -1047,12 +1027,10 @@ export default function InputArea({
         {mode === 'text' ? (
           // active:bg-primary 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
           <Button
-            size="auto"
             variant="bare"
-            className={`ml-sm px-lg  leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
+            className={`ml-sm px-lg h-[calc(var(--spacing-3xl)+var(--spacing-xs))] leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
             onClick={handleSend}
             hoverClass="opacity-60"
-            style={{ height: rpx(72) }}
           >
             <Text>{t('messageInput.send')}</Text>
           </Button>

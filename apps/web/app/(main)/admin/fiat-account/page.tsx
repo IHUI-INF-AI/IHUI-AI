@@ -15,6 +15,7 @@ import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { useConfirm } from '@/hooks/use-confirm'
 import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
+import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import {
   fiatPaymentMethodLabel,
   fiatRechargeStatusLabel,
@@ -677,7 +678,19 @@ export default function AdminFiatAccountPage() {
                               </div>
                               <div className="break-all text-muted-foreground">
                                 订单号：{o.orderId}
-                                {o.txHash ? ` · 哈希：${o.txHash}` : ''}
+                                {o.txHash ? (
+                                  <>
+                                    {' · 哈希：'}
+                                    <a
+                                      className="text-primary underline-offset-2 hover:underline"
+                                      href={usdtTxExplorerUrl(o.network, o.txHash)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {o.txHash} ↗
+                                    </a>
+                                  </>
+                                ) : null}
                               </div>
                               {canVerify ? (
                                 <div className="flex flex-wrap items-center gap-2">

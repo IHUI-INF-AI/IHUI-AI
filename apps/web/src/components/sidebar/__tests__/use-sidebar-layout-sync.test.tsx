@@ -138,6 +138,50 @@ describe('useSidebarLayoutSync', () => {
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
+  it('上传在途时改回旧布局，旧上传完成后自动补发最新本机值，不被旧结果拉开', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    let resolveUpload: ((value: unknown) => void) | undefined
+    mocks.update
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveUpload = resolve
+        }),
+      )
+      .mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
+    await flush(20)
+    onApplyRemote.mockClear()
+
+    rerender({ width: 170, collapsed: false })
+    await flush(560)
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+
+    rerender({ width: 160, collapsed: false })
+    await act(async () => {
+      resolveUpload?.({ success: true, data: { exists: true } })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2))
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 160, collapsed: false })
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('防抖等待期间组件卸载仍补发最后一次布局，不丢本地改动', async () => {
     mocks.get.mockResolvedValue({
       success: true,

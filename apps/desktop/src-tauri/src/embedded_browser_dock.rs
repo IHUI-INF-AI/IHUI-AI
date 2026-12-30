@@ -23299,19 +23299,90 @@ static PENDING_FAST_REVEAL: OnceLock<std::sync::Mutex<Option<Box<dyn FnOnce() + 
 static PENDING_FAST_PLACE: OnceLock<std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>> =
     OnceLock::new();
 
-/// 2026-12-30(稳定个位数·导航回调零阻塞):导航回调只负责用 channel 唤醒已建好的
-/// 后台线程，绝不在 WebView2 的 NavigationStarting 回调里同步摆位/亮窗（实测摆位
-/// 阻塞 2~4ms，把请求放行和服务器命中一起推后）。后台线程收到唤醒后才把“摆位+亮窗”
-/// 投回主线程事件队列，放行回调立即返回，网络请求立刻起跑。
-static PENDING_FAST_REVEAL_WAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Sender<()>>>> =
+/// 2026-12-30(外链极致压测·常驻唤醒线程):原每次外链都新建一条 `ihui-reveal-fallback`
+/// OS 线程阻塞等导航回调（最多 120ms），连续点击反复创建/销毁线程会抢调度。这里改为
+/// 首次使用时起一条常驻唤醒线程：回调只更新状态并 Condvar notify（微秒级返回），
+/// 常驻线程收到通知或 120ms 超时后再把摆位+亮窗投回主线程，语义与原逐击线程一致。
+struct RevealWakeState {
+    armed: bool,
+    fired: bool,
+    deadline: std::time::Instant,
+}
+
+static REVEAL_WAKE: OnceLock<std::sync::Arc<(std::sync::Mutex<RevealWakeState>, std::sync::Condvar)>> =
     OnceLock::new();
 
+fn reveal_wake_state() -> &'static std::sync::Arc<(std::sync::Mutex<RevealWakeState>, std::sync::Condvar)> {
+    REVEAL_WAKE.get_or_init(|| {
+        let state = std::sync::Arc::new((
+            std::sync::Mutex::new(RevealWakeState {
+                armed: false,
+                fired: false,
+                deadline: std::time::Instant::now(),
+            }),
+            std::sync::Condvar::new(),
+        ));
+        let worker = state.clone();
+        let _ = std::thread::Builder::new()
+            .name("ihui-reveal-wake".to_string())
+            .spawn(move || {
+                let (lock, cv) = &*worker;
+                loop {
+                    let Ok(mut g) = lock.lock() else { return };
+                    loop {
+                        if g.armed {
+                            if g.fired {
+                                g.armed = false;
+                                g.fired = false;
+                                break;
+                            }
+                            let now = std::time::Instant::now();
+                            if now >= g.deadline {
+                                g.armed = false;
+                                g.fired = false;
+                                break;
+                            }
+                            let wait = g.deadline.saturating_duration_since(now);
+                            g = match cv.wait_timeout(g, wait) {
+                                Ok((ng, _)) => ng,
+                                Err(_) => return,
+                            };
+                        } else {
+                            g = match cv.wait(g) {
+                                Ok(ng) => ng,
+                                Err(_) => return,
+                            };
+                        }
+                    }
+                    drop(g);
+                    take_pending_fast_reveal();
+                    // 没有暂存亮窗闭包（无需亮窗）时仍要把宿位显形；有闭包时摆位已被
+                    // schedule_external_reveal 一起取走，这里取到 None 不会重复摆位。
+                    if let Some(place) = take_pending_fast_place() {
+                        place();
+                    }
+                }
+            });
+        state
+    })
+}
+
+/// 在导航提交前武装本次亮窗等待（最多 120ms 超时兜底）。
+fn arm_pending_fast_reveal() {
+    let st = reveal_wake_state();
+    if let Ok(mut g) = st.0.lock() {
+        g.armed = true;
+        g.fired = false;
+        g.deadline = std::time::Instant::now() + std::time::Duration::from_millis(120);
+        st.1.notify_all();
+    }
+}
+
 fn wake_pending_fast_reveal() {
-    let tx = PENDING_FAST_REVEAL_WAKE
-        .get()
-        .and_then(|m| m.lock().ok().and_then(|mut g| g.take()));
-    if let Some(tx) = tx {
-        let _ = tx.send(());
+    let st = reveal_wake_state();
+    if let Ok(mut g) = st.0.lock() {
+        g.fired = true;
+        st.1.notify_all();
     }
 }
 
@@ -24588,13 +24659,7 @@ fn finish_fast_adopted_tab(
             }));
         }
     }
-    let (wake_tx, wake_rx) = std::sync::mpsc::channel::<()>();
-    if let Ok(mut g) = PENDING_FAST_REVEAL_WAKE
-        .get_or_init(|| std::sync::Mutex::new(None))
-        .lock()
-    {
-        *g = Some(wake_tx);
-    }
+    arm_pending_fast_reveal();
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         if crate::startup_trace_enabled() {
             log::info!(
@@ -24611,20 +24676,9 @@ fn finish_fast_adopted_tab(
     } else {
         log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");
     }
+    // 亮窗等待交给常驻 `ihui-reveal-wake` 线程（见 arm_pending_fast_reveal）：
+    // 回调或 120ms 超时后在非主线程调用亮窗闭包并投回主线程，不再每次外链新建 OS 线程。
     crate::startup_trace("newtab-host-placed");
-    // 同一条后台线程：等导航回调唤醒（最多 120ms），收到后才在后台线程调用亮窗闭包，
-    // 由它把摆位+亮窗投回主线程事件队列；极端回调没来时 120ms 后兜底。
-    let _ = std::thread::Builder::new()
-        .name("ihui-reveal-fallback".to_string())
-        .spawn(move || {
-            let _ = wake_rx.recv_timeout(std::time::Duration::from_millis(120));
-            take_pending_fast_reveal();
-            // 没有暂存亮窗闭包（无需亮窗）时仍要把宿位显形；有闭包时摆位已被
-            // schedule_external_reveal 一起取走，这里取到 None 不会重复摆位。
-            if let Some(place) = take_pending_fast_place() {
-                place();
-            }
-        });
     // 2026-12-29(外链秒开二十九压): 接管路径不再先跑全量 show_only。
     // 新宿位以 HWND_TOP+SWP_SHOWWINDOW 摆在最上面；旧活动标签的 hide/低内存切换
     // 推迟到导航入队后的收尾(run_on_main_thread)，不挡在网页导航提交之前。

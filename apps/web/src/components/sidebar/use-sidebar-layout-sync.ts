@@ -95,6 +95,16 @@ export function useSidebarLayoutSync({
         if (generation === uploadGenerationRef.current && res?.success) {
           syncedKeyRef.current = target.key
           if (dirtyRef.current?.key === target.key) dirtyRef.current = null
+          // 上传在途期间用户又改回/改成另一个布局：change effect 可能因它暂时等于旧基线而没排队，
+          // 这里按最新本机值补排一次，避免旧上传晚到把云端和本机拉开到下次可见/改布局才纠正。
+          const latest = { width: widthRef.current, collapsed: collapsedRef.current }
+          const latestKey = sidebarLayoutKey(latest)
+          // 若已有待传队列或防抖计时（dirtyRef 非空），交给既有队列即可；只有“改回旧基线、effect 已清空 dirty”
+          // 这种情况才需在此补排，避免重复 PUT。
+          if (latestKey !== target.key && !dirtyRef.current && !pendingUploadRef.current) {
+            dirtyRef.current = { snapshot: latest, key: latestKey }
+            pendingUploadRef.current = { snapshot: latest, key: latestKey }
+          }
         }
       })
       .catch(() => {
@@ -192,6 +202,7 @@ export function useSidebarLayoutSync({
     }
     dirtyRef.current = { snapshot, key }
     const timer = setTimeout(() => {
+      if (syncedKeyRef.current === key) return
       pendingUploadRef.current = { snapshot, key }
       pumpUploadQueue()
     }, 500)

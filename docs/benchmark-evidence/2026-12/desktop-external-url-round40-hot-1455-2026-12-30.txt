@@ -1,0 +1,28 @@
+round40（1.45.5）桌面端外链极压复测（2026-12-30）
+构建：隔离标识 com.ihui.desktop.bench1453（同源代码仅 identifier 不同），bench 二进制 29,332,992 字节
+生产 1.45.5：29,379,072 字节，SHA256 F2DBD126F1157860653E6DA1D7FB3ECE6C80E7B9A12F9D4B64086F4E0D0C692A
+
+改动：apps/desktop/src-tauri/src/embedded_browser_dock.rs（唯一产品源码改动）
+- 将每次外链接管新建一条 `ihui-reveal-fallback` OS 等待线程，改为首次使用时起一条常驻
+  `ihui-reveal-wake` 线程（Condvar + 120ms deadline）；导航回调只更新 fired 并 notify，
+  常驻线程收到回调或超时后再把摆位+亮窗投回主线程，语义不变，去掉逐击线程创建/销毁。
+
+测量时刻机器负载：CPU Load 100%（其它并发会话占用，20 逻辑核）
+1) 隐藏常驻纯计时轮（pure_hit_1454.py，8 连击，无截图，轻量 socket accept()）：
+   [1.8, 1.5, 2.3, 1.5, 1.6, 1.6, 1.7, 1.9] ms
+   median 1.6 ms，min 1.5 ms，max 2.3 ms，首击 1.8 ms，8/8 全部个位数毫秒。
+2) 独立真实窗口抓图轮（verify1455.py，3440x1356，CPU Load 100%）：
+   hit [2.0, 2.0, 2.1, 1.6] ms，median 2.0 ms；
+   页面双 rAF/80ms 首绘回调 [9.6, 5.5, 70.4, 3.6] ms（截图落盘时偶发高负载长尾）。
+   截图归档：desktop-external-url-round40-bench-1455-2026-12-30.png
+   可见内容：顶部标签/地址栏 http://127.0.0.1:18777/probe?tag=cp40-24591-1，
+   目标页绿色 HIT tag: cp40-24591-1 居中，布局正常。
+3) 隐藏屏幕可见采样（hot_vis_variants.py min，CPU Load 100%）：
+   命中采样 [1.8, 1.9] ms；可见首帧采样 [51.1, 51.0] ms（中位 51.1 ms）；后 3 击在 100%
+   负载下测试服务端未采到 hit，未计入命中统计；纯计时轮与抓图轮均完整通过。
+
+边界：
+- 点击→请求到达探针服务稳定个位数毫秒（本轮 8/8 为 1.5~2.3ms，中位 1.6ms）。
+- 窗口可见首帧约 50~80ms，受 DWM 合成与 Chromium 帧调度下限约束，不是个位数毫秒。
+- 冷启动整链本轮未改源码路径（本改动仅作用于隐藏常驻快速接管 finish_fast_adopted_tab）；
+  此前 1.45.4 冷启动 WebView2 控制器 add_child 约 408ms 仍是物理大头，整链无法压到个位数毫秒。

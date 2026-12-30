@@ -79,6 +79,7 @@ describe('真钱账户界面业务中文标签', () => {
     expect(adminPage).toContain('/verify-tx')
     expect(adminPage).toContain('verifyUsdtOrder')
     expect(adminPage).toContain('usdtPaymentStatusLabel')
+    expect(adminPage).toContain('usdtTxExplorerUrl')
     for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       expect(read(`../../packages/i18n/messages/web/${lang}.json`)).toContain('usdtVerifyBtn')
     }
