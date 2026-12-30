@@ -205,16 +205,8 @@ const Sidebar = React.memo(function Sidebar({
     }
   }, [collapsed, isNarrowViewport])
 
-  // 跨标签页同步:其他标签页切换折叠时,本标签页跟随(与 GlobalShell 旧逻辑一致)
-  React.useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== SIDEBAR_KEY) return
-      const parsed = parseSidebarCollapsed(e.newValue)
-      if (parsed !== null) setCollapsed(parsed)
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
+  // 跨标签页同步（折叠 + 宽度）统一收在下方 useSidebarLayoutSync 之后：storage 事件来自另一标签已落盘的值，
+  // 同步 state 的同时要通过 adoptExternalLayout 标记已同步，避免本标签再把同一布局 PUT 回云端。
 
   // 程序化折叠信号(2026-12-28 李总定规):内置浏览器页面打开时侧边栏自动收回(成图标条)、
   // 关掉再自动恢复。折叠态是本组件本地 state,跨组件只能经 sidebar-preference 的广播通道请求;
@@ -406,6 +398,16 @@ const Sidebar = React.memo(function Sidebar({
     document.documentElement.style.setProperty('--sidebar-width', `${effective}px`)
   }, [effectiveCollapsed, sidebarWidth])
 
+  // 侧栏宽度过渡时长单一真相源：展开/折叠时为 0.2s；拖拽中或用户偏好减少动效时为 0s。
+  // 依赖 --sidebar-width 的浮层（如 file-viewer-dialog 的 left）读取同一变量做 left 过渡，
+  // 折叠/展开时与侧栏 200ms 动画同步，拖拽时立即跟手不滞后。
+  useIsoLayoutEffect(() => {
+    document.documentElement.style.setProperty(
+      '--sidebar-transition-duration',
+      isResizing || prefersReducedMotion() ? '0s' : '0.2s',
+    )
+  }, [isResizing])
+
   // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
   // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）。
   const resizeCleanupRef = React.useRef<(() => void) | null>(null)
@@ -564,17 +566,6 @@ const Sidebar = React.memo(function Sidebar({
     flashWidthReadout()
   }
 
-  // 宽度跨标签页同步（与折叠偏好一致）：另一标签拖动宽度后本标签跟随
-  React.useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== SIDEBAR_WIDTH_STORAGE_KEY) return
-      const parsed = parseSidebarWidth(e.newValue, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
-      if (parsed !== null) setSidebarWidth(parsed)
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
-
   // 侧栏布局偏好跨设备同步(2026-12-30):宽度 + 折叠态随账号存服务端(/settings/sidebar-layout)。
   // 具体拉取/覆盖/防抖上传逻辑收在 useSidebarLayoutSync(带单测)；本组件只提供当前值与回写入口。
   const userId = useAuthStore((s) => s.user?.id ?? null)
@@ -587,7 +578,7 @@ const Sidebar = React.memo(function Sidebar({
     },
     [],
   )
-  useSidebarLayoutSync({
+  const { adoptExternalLayout } = useSidebarLayoutSync({
     userId,
     width: sidebarWidth,
     collapsed,
@@ -595,6 +586,28 @@ const Sidebar = React.memo(function Sidebar({
     maxWidth: SIDEBAR_MAX_WIDTH,
     onApplyRemote: applyRemoteSidebarLayout,
   })
+
+  // 跨标签页同步（折叠 + 宽度）：另一标签改了折叠/宽度后本标签跟随（localStorage storage 事件），
+  // 同时告知同步 hook 这是已落盘的外部值，不再重复 PUT 云端。
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SIDEBAR_WIDTH_STORAGE_KEY) {
+        const parsed = parseSidebarWidth(e.newValue, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
+        if (parsed === null) return
+        adoptExternalLayout({ width: parsed })
+        setSidebarWidth(parsed)
+        return
+      }
+      if (e.key === SIDEBAR_KEY) {
+        const parsed = parseSidebarCollapsed(e.newValue)
+        if (parsed === null) return
+        adoptExternalLayout({ collapsed: parsed })
+        setCollapsed(parsed)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [adoptExternalLayout])
 
   // adminOnly 递归过滤(2026-08-30 修复):原逻辑只过滤分组一级 items,不递归过滤 item.children,
   // adminOnly 子项挂在非 adminOnly 父项下时会对普通用户泄漏(此前仅靠 nav-data 配置约定保障)。

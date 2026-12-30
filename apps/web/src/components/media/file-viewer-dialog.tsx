@@ -404,6 +404,10 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 : {
                     position: 'fixed',
                     left: 'var(--sidebar-width)',
+                    // 与侧栏折叠/展开 200ms 动画同步（Sidebar 同步写入 --sidebar-transition-duration；
+                    // 拖拽中/减少动效为 0s，避免浮层滞后于拖拽）。
+                    transition:
+                      'left var(--sidebar-transition-duration, 0s) cubic-bezier(0.4,0,0.2,1)',
                     right: 0,
                     top: 50,
                     bottom: 0,
