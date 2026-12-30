@@ -254,12 +254,18 @@ export async function syncOnce(opts = {}) {
     const cloudSavedAt = secondsOf(cloud.savedAt)
     const hash = snapshotHash(providerCode, slot)
     const last = state.platforms[providerCode]
-    // 这四家的会话 Cookie 都会被云端探活/续期轮换（华为 authInfo 一次性、OPPO OPPOSID 轮换）。
+    // 这几家的会话 Cookie 都会被云端探活/续期轮换（华为 authInfo 一次性、OPPO OPPOSID 轮换）。
     // 本机种子是浏览器某一刻的副本，云端健康时回推等于拿旧值把云端刚续好的会话顶掉。
-    // 所以云端健康时一律以云端为准，只有云端掉线才允许本机补推（--force-push 强制）。
-    if (CLOUD_AUTHORITATIVE.has(providerCode) && !forcePush && cloud.healthStatus === 'healthy') {
-      skipped.push(`${providerCode}(云端自持)`)
-      continue
+    // 云端掉线/瞬时未判定时也一样：只要云端的 savedAt 不旧于本机，就仍以云端快照为准，
+    // 避免把云端轮换过的 JSESSIONID/ctoken 覆盖成浏览器旧副本；只有新登录使本机 savedAt
+    // 明确更新（或 --force-push）才允许补推。
+    if (CLOUD_AUTHORITATIVE.has(providerCode) && !forcePush) {
+      const cloudNotOlder =
+        cloudSavedAt !== null && (localSavedAt === null || localSavedAt <= cloudSavedAt)
+      if (cloud.healthStatus === 'healthy' || (cloud.canKeepalive === true && cloudNotOlder)) {
+        skipped.push(`${providerCode}(云端自持)`)
+        continue
+      }
     }
     // 云端已有更新的快照（桌面端刚回写过）时，禁止用旧本机种子倒灌。
     if (cloudSavedAt !== null && localSavedAt !== null && cloudSavedAt > localSavedAt) {
