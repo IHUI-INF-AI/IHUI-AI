@@ -433,7 +433,7 @@ export function UnifiedPasteReferencePreview({
               key={p.raw}
               data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge leading-none',
+                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge',
                 p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
               )}
             >
@@ -466,7 +466,8 @@ export function UnifiedPasteReferencePreview({
           </span>
         </div>
         <div className="mt-1.5 flex items-center gap-1.5">
-          <Button size="auto"
+          <Button
+            size="auto"
             variant="bare"
             type="button"
             data-testid="unified-paste-editor-select"
@@ -479,7 +480,8 @@ export function UnifiedPasteReferencePreview({
           >
             {tc('referencePreview.select')}
           </Button>
-          <Button size="auto"
+          <Button
+            size="auto"
             variant="bare"
             type="button"
             data-testid="unified-paste-editor-clear"
@@ -527,7 +529,7 @@ export function UnifiedPasteReferencePreview({
           key={p.raw}
           data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
           className={cn(
-            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge leading-none',
+            'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge',
             p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
           )}
         >

@@ -814,7 +814,7 @@ function TerminalInputRow({
         </span>
         {promptTail ? (
           <span
-            className="truncate font-mono text-size-badge leading-none text-muted-foreground"
+            className="truncate font-mono text-size-badge text-muted-foreground"
             data-testid={`terminal-interaction-prompt-${terminalId}`}
           >
             {t('chat.terminal.promptLabel', { prompt: promptTail })}

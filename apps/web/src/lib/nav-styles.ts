@@ -227,7 +227,7 @@ export const INPUT_ATTACHMENT_BAR_CLASS =
 /** 消息输入框附加状态栏 — 按钮基础类 (h-7 = 28px,2026-08-07 立)
  *  - 高度规整 h-7(28px),与 chip / 状态徽章档一致,小于底部 ai-input-toolbar 的 h-8(32px)
  *  - 视觉层级:顶部附加栏(状态/切换) < 底部工具栏(主操作),h-7 < h-8 自然分层
- *  - gap-1.5 + px-2 + leading-none:紧凑可点击,文字图标不偏斜
+ *  - gap-1.5 + px-2 + text-xs 自带行高:紧凑可点击,文字图标不偏斜(截断文本不吃 leading-none)
  *  - text-xs 字号下,globals.css 专用 0.7px 偏移规则兜底图标/中文对齐
  *  - 含 disabled 兜底(disabled:cursor-not-allowed disabled:opacity-50)
  *  - 不含颜色态(text-/bg-/hover-):使用方按场景在 cn() 中追加(权限模式有风险色变体,历史/添加用中性色)
@@ -236,5 +236,5 @@ export const INPUT_ATTACHMENT_BAR_CLASS =
  *    杜绝"h-7 / h-9 / py-1 各写各的"导致高度参差再发生。
  */
 export const INPUT_ATTACHMENT_BAR_BTN_BASE =
-  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium leading-none whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -15,9 +15,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.06] px-1 py-2.5">
       <span className="text-size-badge leading-none text-white/45">{label}</span>
-      <span className="max-w-full truncate text-size-body-sm font-semibold leading-none">
-        {value}
-      </span>
+      <span className="max-w-full truncate text-size-body-sm font-semibold">{value}</span>
     </div>
   )
 }

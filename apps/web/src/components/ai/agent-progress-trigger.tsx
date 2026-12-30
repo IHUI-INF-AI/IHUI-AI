@@ -199,7 +199,9 @@ export function AgentProgressTrigger({
         data-mode="build"
       >
         {hasLiveActivity ? (
-          <Loading iconOnly size="md"
+          <Loading
+            iconOnly
+            size="md"
             className="h-3.5 w-3.5 shrink-0"
             data-testid="agent-progress-status-spinner"
           />
@@ -253,7 +255,9 @@ export function AgentProgressTrigger({
           <RowIcon className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{t('taskProgressOpen')}</span>
           {hasLiveActivity && (
-            <Loading iconOnly size="md"
+            <Loading
+              iconOnly
+              size="md"
               className="h-3 w-3 shrink-0 text-primary"
               data-testid="agent-progress-live-spinner"
             />
@@ -268,7 +272,9 @@ export function AgentProgressTrigger({
           <ModeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {!iconOnly && <span>{modeLabel}</span>}
           {hasLiveActivity && (
-            <Loading iconOnly size="md"
+            <Loading
+              iconOnly
+              size="md"
               className="h-3 w-3 shrink-0"
               data-testid="agent-progress-live-spinner"
             />

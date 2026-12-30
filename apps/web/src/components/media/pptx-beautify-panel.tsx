@@ -66,7 +66,8 @@ export function PptxBeautifyPanel({
         {PPTX_BEAUTIFY_THEMES.map((item) => {
           const active = item.id === themeId
           return (
-            <Button size="auto"
+            <Button
+              size="auto"
               variant="bare"
               key={item.id}
               type="button"
@@ -84,10 +85,7 @@ export function PptxBeautifyPanel({
                 style={{ backgroundColor: item.background }}
                 aria-hidden
               >
-                <span
-                  className="h-1 w-7 rounded-md"
-                  style={{ backgroundColor: item.primary }}
-                />
+                <span className="h-1 w-7 rounded-md" style={{ backgroundColor: item.primary }} />
                 <span className="h-1.5 w-4 rounded-md" style={{ backgroundColor: item.text }} />
               </span>
               <span className="mt-1.5 block truncate text-label text-foreground">
@@ -137,7 +135,8 @@ export function PptxBeautifyPanel({
         <p className="mt-0.5 text-size-badge text-muted-foreground">{t('templateHint')}</p>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {PPTX_SLIDE_TEMPLATES.map((template) => (
-            <Button size="auto"
+            <Button
+              size="auto"
               variant="bare"
               key={template.id}
               type="button"
@@ -150,17 +149,14 @@ export function PptxBeautifyPanel({
                 style={{ backgroundColor: theme.background }}
                 aria-hidden
               >
+                <span className="h-1 w-6 rounded-md" style={{ backgroundColor: theme.primary }} />
                 <span
-                  className="h-1 w-6 rounded-md"
-                  style={{ backgroundColor: theme.primary }}
-                />
-                <span
-                  className="truncate text-badge font-semibold leading-none"
+                  className="truncate text-badge font-semibold"
                   style={{ color: theme.primary }}
                 >
                   {template.title}
                 </span>
-                <span className="truncate text-caption leading-none" style={{ color: theme.text }}>
+                <span className="truncate text-caption" style={{ color: theme.text }}>
                   {template.body.split('\n')[0]}
                 </span>
               </span>

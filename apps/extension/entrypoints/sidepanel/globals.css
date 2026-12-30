@@ -26,6 +26,34 @@
 @import '../../../../packages/design-tokens/src/styles/base.css';
 @import '../../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 
+/* 2026-12-31 中文截断文字顶部裁切根治(与 apps/web/app/globals.css 同一条 CSS 安全网;守门 scripts/check-text-glyph-clip.mjs):
+   leading-none(line-height:1)叠加 truncate / overflow-hidden / line-clamp 时,overflow 隐藏会裁掉中文字形顶部。
+   命中组合直接声明 line-height:1.4;子孙显式写过其它 leading-* 的让行;只兜底截断文字,不动固定高度徽章。 */
+.truncate[class*='leading-none'],
+.overflow-hidden[class*='leading-none'],
+.overflow-x-hidden[class*='leading-none'],
+.overflow-clip[class*='leading-none'],
+.overflow-x-clip[class*='leading-none'],
+.text-ellipsis[class*='leading-none'],
+.ihui-ellipsis[class*='leading-none'],
+[class*='line-clamp-'][class*='leading-none'] {
+  line-height: 1.4;
+}
+
+:where([class*='leading-none'])
+  :where(
+    .truncate,
+    .overflow-hidden,
+    .overflow-x-hidden,
+    .overflow-clip,
+    .overflow-x-clip,
+    .text-ellipsis,
+    .ihui-ellipsis,
+    [class*='line-clamp-']
+  ):not([class*='leading-']) {
+  line-height: 1.4;
+}
+
 /* 2026-10-31:max-w-* / max-h-none 被 --spacing-<name> 撞名改写(Tailwind v4 的 max-w-<name>
    在具名撞车时取 spacing 而非 container)。未分层规则钉回 Tailwind 默认 container 刻度,
    与 apps/web/app/globals.css 里同一段逐条一致(web 端同根因、同手法);生效机制 = 同优先级后写胜,本块位于 utilities 之后。 */
