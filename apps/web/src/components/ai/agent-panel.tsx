@@ -532,11 +532,12 @@ export function AgentPanel() {
                   >
                     <RotateCcw aria-hidden="true" />
                   </Button>
-                  <Button size="auto"
+                  <Button
+                    size="xs"
                     type="button"
                     onClick={handleSend}
                     disabled={status !== 'ready' || input.trim().length === 0}
-                    className="h-6 bg-cta text-caption text-cta-foreground disabled:opacity-40"
+                    className="text-caption"
                   >
                     <Send className="h-3 w-3" />
                     {t('send')}
