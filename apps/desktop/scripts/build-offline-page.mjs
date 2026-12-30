@@ -21,6 +21,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripGlassFromHtml } from './lib/strip-glass-css.mjs'
+import {
+  readStaticControlsSource,
+  renderStaticControlsBlock,
+} from '../../../scripts/lib/static-html-controls-source.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
@@ -31,8 +35,7 @@ const MARK_MAIN = '<!--IHUI_OFFLINE_MAIN-->'
 const MARK_AI = '<!--IHUI_OFFLINE_AI-->'
 
 const read = (file) => readFileSync(file, 'utf8')
-const dataUri = (file, mime) =>
-  `data:${mime};base64,${readFileSync(file).toString('base64')}`
+const dataUri = (file, mime) => `data:${mime};base64,${readFileSync(file).toString('base64')}`
 
 const icons = JSON.parse(read(path.join(SOURCE, 'lucide-icons.json')))
 
@@ -52,9 +55,18 @@ const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/p
 // 每次重建都会把占位图重新编进 exe,造成“智”图标反复出现。此处起禁止再引用任何“智”字占位图。
 const logoIcon = logoPng
 
-const font400 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-400.woff2'), 'font/woff2')
-const font500 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-500.woff2'), 'font/woff2')
-const font700 = dataUri(path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-700.woff2'), 'font/woff2')
+const font400 = dataUri(
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-400.woff2'),
+  'font/woff2',
+)
+const font500 = dataUri(
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-500.woff2'),
+  'font/woff2',
+)
+const font700 = dataUri(
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-700.woff2'),
+  'font/woff2',
+)
 
 function inlineImages(html) {
   return html
@@ -161,7 +173,10 @@ function shellWithStatus(sourceFile, { wide = false } = {}) {
   )
   html = html.replace(MARK_MAIN, status)
   if (wide) {
-    const ai = read(path.join(SOURCE, 'ai-panel-content.html')).replaceAll('{{LOGO_ICON}}', logoIcon)
+    const ai = read(path.join(SOURCE, 'ai-panel-content.html')).replaceAll(
+      '{{LOGO_ICON}}',
+      logoIcon,
+    )
     html = html.replace(MARK_AI, ai)
   }
   html = renderIcons(html)
@@ -193,10 +208,12 @@ const css = stripExternalFonts(read(path.join(SOURCE, 'shell.css')))
 
 const meta = JSON.parse(read(path.join(SOURCE, 'meta.json')))
 const buildStamp = `<!-- offline-shell source=${meta.sourceUrl} captured=${meta.capturedAt} css=${meta.cssUrls.length} -->`
+const controlsBlock = renderStaticControlsBlock(readStaticControlsSource(ROOT))
 
 const html = `<!doctype html>
 <html lang="zh-CN" class="{{OFFLINE_THEME}}">
 <head>
+${controlsBlock}
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta http-equiv="refresh" content="15" />
@@ -237,7 +254,12 @@ for (const marker of [
   console.log(`[offline-page] ${marker} ${count}`)
 }
 
-for (const forbidden of ['<!--IHUI_OFFLINE_MAIN-->', '<!--IHUI_OFFLINE_AI-->', '{{ICON:', '{{LOGO_ICON}}']) {
+for (const forbidden of [
+  '<!--IHUI_OFFLINE_MAIN-->',
+  '<!--IHUI_OFFLINE_AI-->',
+  '{{ICON:',
+  '{{LOGO_ICON}}',
+]) {
   if (html.includes(forbidden)) throw new Error(`离线页仍有未替换标记：${forbidden}`)
 }
 if (html.includes('src="/images/')) throw new Error('离线页仍引用未内联品牌图')
