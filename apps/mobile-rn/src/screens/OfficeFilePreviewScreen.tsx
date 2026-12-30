@@ -463,6 +463,46 @@ export function OfficeFilePreviewScreen() {
     if (bitable) void saveSerialized(serializeBitable(bitable), '.ibase')
   }, [bitable, saveSerialized])
 
+  const addDocxParagraph = (): void => {
+    if (!docxSeed) return
+    const bodyIndexes = docxSeed.bodyParagraphIndexes
+    const lastBody = bodyIndexes.length > 0 ? (bodyIndexes[bodyIndexes.length - 1] ?? -1) : -1
+    if (lastBody < 0) {
+      setSaveError('当前文档没有可在末尾插入的正文段落')
+      return
+    }
+    const insertAt = lastBody + 1
+    const paragraphs = [...docxSeed.paragraphs]
+    paragraphs.splice(insertAt, 0, '新段落')
+    const bodyParagraphIndexes = bodyIndexes
+      .map((index) => (index >= insertAt ? index + 1 : index))
+      .concat(insertAt)
+      .sort((a, b) => a - b)
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const deleteDocxParagraph = (paragraphIndex: number): void => {
+    if (!docxSeed) return
+    const remainingCount = docxSeed.paragraphs.filter(
+      (text, index) => index !== paragraphIndex && text.trim().length > 0,
+    ).length
+    if (remainingCount === 0) {
+      setSaveError('至少保留一个段落')
+      return
+    }
+    const paragraphs = docxSeed.paragraphs.filter((_, index) => index !== paragraphIndex)
+    const bodyParagraphIndexes = docxSeed.bodyParagraphIndexes
+      .filter((index) => index !== paragraphIndex)
+      .map((index) => (index > paragraphIndex ? index - 1 : index))
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
@@ -2489,30 +2529,43 @@ export function OfficeFilePreviewScreen() {
             <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
           ) : (
             docxSeed.bodyParagraphIndexes.map((paragraphIndex) => (
-              <Input
-                key={paragraphIndex}
-                plain
-                className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                value={docxSeed.paragraphs[paragraphIndex] ?? ''}
-                placeholder={`第 ${paragraphIndex + 1} 段`}
-                onChangeText={(next) => {
-                  setDirty(true)
-                  setSaveHint('')
-                  setSaveError('')
-                  setDocxSeed((current) =>
-                    current
-                      ? {
-                          ...current,
-                          paragraphs: current.paragraphs.map((item, i) =>
-                            i === paragraphIndex ? next : item,
-                          ),
-                        }
-                      : current,
-                  )
-                }}
-              />
+              <View key={paragraphIndex} className="flex-row items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={docxSeed.paragraphs[paragraphIndex] ?? ''}
+                  placeholder={`第 ${paragraphIndex + 1} 段`}
+                  onChangeText={(next) => {
+                    setDirty(true)
+                    setSaveHint('')
+                    setSaveError('')
+                    setDocxSeed((current) =>
+                      current
+                        ? {
+                            ...current,
+                            paragraphs: current.paragraphs.map((item, i) =>
+                              i === paragraphIndex ? next : item,
+                            ),
+                          }
+                        : current,
+                    )
+                  }}
+                />
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => deleteDocxParagraph(paragraphIndex)}
+                >
+                  <Text className="text-xs text-destructive">删除</Text>
+                </Button>
+              </View>
             ))
           )}
+          {docxSeed.bodyParagraphIndexes.length > 0 ? (
+            <Button variant="bare" size="auto" onPress={addDocxParagraph}>
+              <Text className="text-sm text-primary">＋ 新增段落</Text>
+            </Button>
+          ) : null}
           {docxSeed.tables.map((table) => (
             <View key={`docx-table-${table.sourceIndex}`} className="gap-1">
               <Text className="text-xs font-medium text-muted-foreground">

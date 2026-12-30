@@ -2515,6 +2515,51 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
       ['办公椅', '4', '650'],
     ])
   })
+
+  it('在最后一段正文后插入新段落后写回，重新提取正文新增该段且保留原段', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = [...seed.paragraphs]
+    const insertAt = seed.bodyParagraphIndexes[seed.bodyParagraphIndexes.length - 1]! + 1
+    paragraphs.splice(insertAt, 0, '新增段落')
+    const patched = await patchDocxParagraphTexts(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs.join('\n'),
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.insertedParagraphs).toBe(1)
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.paragraphs).toEqual(['第一段', '第二段', '新增段落'])
+    expect(round.bodyParagraphIndexes.map((index) => round.paragraphs[index])).toEqual([
+      '第一段',
+      '第二段',
+      '新增段落',
+    ])
+  })
+
+  it('删除正文段落后写回，重新提取不再包含该段且表格保留', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const removeIndex = seed.bodyParagraphIndexes[0]!
+    const paragraphs = seed.paragraphs.filter((_, index) => index !== removeIndex)
+    const patched = await patchDocxParagraphTexts(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs.join('\n'),
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.deletedParagraphs).toBe(1)
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.bodyParagraphIndexes.map((index) => round.paragraphs[index])).toEqual([
+      '以上为本次采购明细。',
+    ])
+    expect(round.tables[0]!.rows).toEqual([
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ])
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
