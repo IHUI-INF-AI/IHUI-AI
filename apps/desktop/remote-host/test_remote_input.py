@@ -276,7 +276,7 @@ class P2POutboxTests(unittest.TestCase):
 
     def test_drain_loop_has_real_yield_and_channel_backpressure(self) -> None:
         source = inspect.getsource(host.P2PSession.drain_loop)
-        self.assertIn("16 * 1024", source)
+        self.assertIn("8 * 1024", source)
         self.assertIn("await asyncio.sleep(0.001)", source)
         self.assertIn("_sent_since_yield >= 2", source)
 

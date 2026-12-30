@@ -167,7 +167,9 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
         }
       }
       if (entry.parts[idx]) return
-      entry.parts[idx] = new Uint8Array(buffer.slice(8))
+      // 零拷贝：直接持有原分片缓冲的 8 字节后视图，收齐时只做一次整帧拼接；
+      // 旧写法每个 4KB 分片都 slice 复制一份，30Mbps 下每秒近千次额外分配会拖慢手机主线程。
+      entry.parts[idx] = new Uint8Array(buffer, 8)
       entry.got += 1
       if (entry.got < cnt) return
       cur.segs.delete(fid)

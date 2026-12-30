@@ -62,6 +62,12 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(host).toContain('or req_bitrate <= RELAY_SAFE_BITRATE_MBPS')
   })
 
+  it('P2P 视频分片接收走零拷贝，不在每个 4KB 分片上额外复制一次', () => {
+    const receiver = read('use-remote-video-receiver.ts')
+    expect(receiver).toContain('new Uint8Array(buffer, 8)')
+    expect(receiver).not.toContain('new Uint8Array(buffer.slice(8))')
+  })
+
   it('fMP4 MSE 实时播放目标缓冲压到 60 毫秒，降低手机端显示延迟', () => {
     const mse = read('use-remote-mse-decoder.ts')
     expect(mse).toContain('> 0.14')
