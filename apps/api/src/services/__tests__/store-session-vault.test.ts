@@ -249,6 +249,62 @@ describe('store-session-vault 纯逻辑', () => {
     expect(result.cookies.find((c) => c.name === 'accountToken')?.value).toBe('fresh-token')
   })
 
+  it('快手续期用父域重发 account_id 时不再保留错误的 hostOnly 标记，下一次探活仍会带上', async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input)
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://open.kuaishou.com/rest/infra/sts?followUrl=ok&setRootDomain=true',
+          },
+        })
+      }
+      if (url.startsWith('https://open.kuaishou.com/rest/infra/sts?')) {
+        return new Response(JSON.stringify({ result: 1, sid: 'kuaishou.mp.developer' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      if (url === 'https://open.kuaishou.com/account/account_token') {
+        return new Response(JSON.stringify({ result: 1, data: { localTicket: 'ticket-2' } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(JSON.stringify({ result: 1, data: {} }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'set-cookie': 'account_id=fresh-id; Path=/; Domain=kuaishou.com; Max-Age=3600',
+        },
+      })
+    }) as typeof fetch
+    const result = await renewStoreSnapshotTokens(
+      kuaishou,
+      {
+        cookies: [
+          { name: 'account_global_token', value: 'global', domain: '.kuaishou.com', path: '/' },
+          { name: 'userId', value: 'u1', domain: '.kuaishou.com', path: '/' },
+          {
+            name: 'account_id',
+            value: 'old-id',
+            domain: 'open.kuaishou.com',
+            hostOnly: true,
+            path: '/',
+          },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(result.ok).toBe(true)
+    const ids = result.cookies.filter((c) => c.name === 'account_id')
+    expect(ids).toHaveLength(1)
+    expect(ids[0]).toMatchObject({ value: 'fresh-id', domain: 'kuaishou.com', hostOnly: false })
+    const nextHeader = buildStoreCookieHeader(result.cookies, 'open.kuaishou.com', '/', 1_000)
+    expect(nextHeader).toContain('account_id=fresh-id')
+  })
+
   it('快手开放平台 global token 失效时续期明确报失败', async () => {
     let n = 0
     const fetchImpl = (async (input: string | URL | Request) => {

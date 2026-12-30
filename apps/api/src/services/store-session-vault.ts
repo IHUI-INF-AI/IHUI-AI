@@ -502,7 +502,20 @@ function mergeStoreCookies(
     defaultPath,
     nowSec,
   })
-  return { cookies: merged.cookies as StoreCookie[], changed: merged.changed }
+  // 浏览器原本按 host-only 保存的票（如快手 account_id@open.kuaishou.com），服务端轮换时可能用
+  // 父域 Domain=kuaishou.com 重发；合并器会原地保留 prev.hostOnly=true 却换成父域，导致
+  // buildStoreCookieHeader 按 host-only 规则把它过滤掉，续期后下一次探活即误判失效。
+  // 这里按最终 domain 纠正：落到父域且覆盖当前主机时改为普通域 Cookie，避免再被过滤。
+  let normalizedChanged = false
+  const normalizedCookies = (merged.cookies as StoreCookie[]).map((cookie) => {
+    if (cookie.hostOnly !== true) return cookie
+    const d = normalizeDomain(cookie.domain)
+    if (!d || d === host) return cookie
+    normalizedChanged = true
+    if (host === d || host.endsWith(`.${d}`)) return { ...cookie, hostOnly: false }
+    return { ...cookie, domain: host, hostOnly: true }
+  })
+  return { cookies: normalizedCookies, changed: merged.changed || normalizedChanged }
 }
 
 /**
