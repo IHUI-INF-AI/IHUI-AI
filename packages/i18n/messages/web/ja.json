@@ -46336,6 +46336,7 @@
   },
   "remoteUi": {
     "controlCenter": "コントロールセンター",
+    "exitRemote": "リモート操作を終了",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "ツール",
