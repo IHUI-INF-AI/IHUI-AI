@@ -534,9 +534,8 @@ export function InputArea({
   const sendButtonNode = (
     <Button
       variant="default"
-      size="sm"
+      size="icon"
       testID="send-button"
-      style={styles.sendInShell}
       onPressIn={sendPlaneMotion.pressIn}
       onPressOut={sendPlaneMotion.pressOut}
       onPress={() => {
@@ -559,9 +558,8 @@ export function InputArea({
   const stopButtonNode = streamingControllable ? (
     <Button
       variant="default"
-      size="sm"
+      size="icon"
       testID="stop-button"
-      style={styles.sendInShell}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel ?? t('iaa.stop')}
@@ -1361,9 +1359,6 @@ const styles = StyleSheet.create({
     borderWidth: MASTER_COMPOSER_SPEC.handle.borderWidth,
     borderColor: tokens.line.container,
     backgroundColor: tokens.surface.card,
-  },
-  sendInShell: {
-    paddingHorizontal: 0,
   },
 
   inputColumn: {
