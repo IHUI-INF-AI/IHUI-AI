@@ -62,7 +62,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     k += 1
     if (token.startsWith('`')) {
       out.push(
-        <code key={key} className="px-1 py-0.5 rounded bg-background/60 font-mono text-[0.85em]">
+        <code key={key} className="px-1 py-0.5 rounded bg-background font-mono text-[0.85em]">
           {token.slice(1, -1)}
         </code>,
       )
@@ -123,7 +123,7 @@ function renderMarkdownBody(text: string): ReactNode[] {
     out.push(
       <pre
         key={`code${k}`}
-        className="my-1.5 p-2 rounded-md bg-background/70 overflow-x-auto text-xs leading-normal"
+        className="my-1.5 p-2 rounded-md bg-background overflow-x-auto text-xs leading-normal"
       >
         <code className="font-mono whitespace-pre">{m[2] ?? ''}</code>
       </pre>,
@@ -236,7 +236,7 @@ function PartialDiffPreview({ text }: { text: string }) {
     <pre
       ref={ref}
       data-testid="tool-call-partial-diff"
-      className="m-0 mt-1 max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/70 p-1.5 font-mono text-size-caption leading-4"
+      className="m-0 mt-1 max-h-[200px] overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 font-mono text-size-caption leading-4"
     >
       {text}
       <span
@@ -552,7 +552,7 @@ function ToolBlockView({
           小程序 ai-cards.tsx:184 都是 `status==='running' && partialDiff`,
           tool-result 到达即被清,最终 ± 行由上面的徽章与 details 里的 result 接管。
           字号/行高取四端同一档(11px / 16px,对齐 RN monoText 与小程序 22rpx/32rpx),
-          容器沿用本卡内既有等宽块形态(p-1.5 / bg-background/70),限高滚动同 web StreamCode。
+          容器沿用本卡内既有等宽块形态(p-1.5 / bg-background),限高滚动同 web StreamCode。
           不新增文案标签:内容由服务端下发,标签要么多余要么得补五语言键。 */}
       {block.status === 'running' && block.partialDiff ? (
         <PartialDiffPreview text={block.partialDiff} />
@@ -563,12 +563,12 @@ function ToolBlockView({
             {t('chat.toolDetail')}
           </summary>
           {argsText ? (
-            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
+            <pre className="m-0 mt-1 p-1.5 rounded bg-background overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
               {argsText}
             </pre>
           ) : null}
           {resultText ? (
-            <pre className="m-0 mt-1 p-1.5 rounded bg-background/70 overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
+            <pre className="m-0 mt-1 p-1.5 rounded bg-background overflow-x-auto font-mono text-size-badge whitespace-pre-wrap break-all">
               {resultText}
             </pre>
           ) : null}

@@ -147,7 +147,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
       </div>
       {/* 参数预览:后端已截断 200 字符,再超长靠 CSS 截(line-clamp + break-all)。
           禁止用 title 属性补全文 —— 原生提示窗样式不受控(AGENTS §4 禁用原生提示窗) */}
-      <pre className="m-0 mt-1 line-clamp-4 break-all rounded-md bg-background/70 p-1.5 font-mono text-size-badge leading-4 whitespace-pre-wrap">
+      <pre className="m-0 mt-1 line-clamp-4 break-all rounded-md bg-background p-1.5 font-mono text-size-badge leading-4 whitespace-pre-wrap">
         {event.argsPreview}
       </pre>
       <div className="mt-2 flex items-center gap-1.5">

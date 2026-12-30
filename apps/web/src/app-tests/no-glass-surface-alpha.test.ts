@@ -16,10 +16,11 @@ const repoRoot = path.resolve(here, '..', '..', '..', '..')
  *
  * 只允许交互态与遮罩使用 alpha;`bg-card` / `bg-background` / `bg-popover` /
  * `bg-shell-panel` / `bg-master-*` 等结构面一律锁成实底,防止重新出现“浅玻璃”。
+ * 覆盖全部产品面(Web / 共享组件 / 浏览器扩展 / RN / 小程序 / 桌面内嵌页),
  * 扫描口径由 scripts/lib/no-glass-scan.mjs 的 scanSurfaceAlpha 单一维护。
  */
 describe('结构面不允许半透明玻璃底', () => {
-  it('Web 结构面只允许实底,alpha 仅限交互态与遮罩', () => {
+  it('全部产品面结构面只允许实底,alpha 仅限交互态与遮罩', () => {
     const violations = scanSurfaceAlpha(repoRoot)
     expect(violations, `结构面仍带半透明底:\n${violations.join('\n')}`).toEqual([])
   })

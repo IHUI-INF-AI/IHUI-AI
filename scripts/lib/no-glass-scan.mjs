@@ -26,21 +26,21 @@ export const EXTRA_FILES = []
 
 const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
-  '.output', '.wxt', '.vite', '.cache', 'target',
+  '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs',
 ])
-const EXT = /\.(ts|tsx|css|html|rs)$/
-const isTestFile = (name) => /\.(test|spec)\.(ts|tsx)$/.test(name)
+const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs)$/
+const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
 
 export const RULES = [
-  { name: 'backdrop 滤镜工具类', re: /backdrop-(?:blur|brightness|contrast|grayscale|hue-rotate|invert|opacity|saturate|sepia)/ },
+  { name: 'backdrop 滤镜工具类', re: /backdrop-(?:blur|brightness|contrast|grayscale|hue-rotate|invert|opacity|saturate|sepia|\[)/ },
   { name: 'backdrop-filter 声明或条件', re: /backdrop-filter|backdropFilter/i },
   { name: 'BlurView 组件', re: /<BlurView/ },
-  { name: 'expo-blur 依赖', re: /from\s+['"]expo-blur['"]/ },
+  { name: '模糊库依赖', re: /(?:from\s+|require\(\s*)['"](?:expo-blur|@react-native-community\/blur|react-native-blur)['"]/ },
 ]
 
 const SURFACE_ALPHA_PATTERNS = [
-  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3})/g,
-  /((?:[a-z0-9-]+:)*)(bg-\[#[0-9a-fA-F]{3,8}\])\/([0-9]{1,3})/g,
+  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3}|\[[0-9.]+\])/g,
+  /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
 const INTERACTIVE_VARIANT =
   /^(?:hover|group-hover|focus|focus-visible|active|disabled|checked|open|data-[a-z-]+|peer-[a-z-]+):$/
@@ -72,17 +72,17 @@ function walk(dir, out, filter = () => true) {
 }
 
 /**
- * 结构面半透明底扫描(2026-12-05 立;2026-12-31 并入统一去玻璃判据)。
- * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底)锁成实底,防止再长出“浅玻璃”。
+ * 结构面半透明底扫描(2026-12-05 立;2026-12-31 并入统一去玻璃判据并覆盖全部产品面)。
+ * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底、方括号透明度)锁成实底,
+ * 防止 Web、共享组件、浏览器扩展、RN、小程序与桌面内嵌页再长出“浅玻璃”。
  */
 export function scanSurfaceAlpha(repoRoot) {
   const files = []
-  const webFilter = (full) => /\.(ts|tsx)$/.test(full)
-  walk(path.join(repoRoot, 'apps/web/app'), files, webFilter)
-  walk(path.join(repoRoot, 'apps/web/src'), files, webFilter)
+  const surfaceFilter = (full) => /\.(ts|tsx|js|jsx|html|vue|svelte)$/.test(full)
+  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, surfaceFilter)
   const violations = []
   for (const file of files) {
-    const lines = fs.readFileSync(file, 'utf8').split('\n')
+    const lines = stripComments(fs.readFileSync(file, 'utf8')).split('\n')
     lines.forEach((line, index) => {
       if (isCodeComment(line) || OVERLAY_LINE.test(line)) return
       for (const pattern of SURFACE_ALPHA_PATTERNS) {

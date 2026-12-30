@@ -142,8 +142,8 @@ border-radius: 50%    ❌
 
 - 需要圆角裁剪内容时拆两层:外层只负责尺寸、圆角、边框与投影,不写裁剪;内层与外层同档圆角并写 `overflow-hidden` 裁剪内容。
 - 滚动/裁剪容器内叠加悬浮投影时,须为对应档位预留溢出空间(`sm` ≥3px、`md` ≥10px、`lg` ≥20px、`xl` ≥32px),或把悬浮层提升到不裁剪的宿主层。
-- **背景模糊必须由裁剪层承载(强制)**:Chromium 对 `backdrop-filter` 的背景采样按**方形边界**建立合成层,与圆角写在同一元素时,四个圆角外侧会露出方形模糊灰块并被容器直边裁切(2026-12-31 李总在左下角工具条截图四角现场指出);按 2026-12-14「液态玻璃零残留、一律纯色」,Web 产品面禁止 `backdrop-blur*` / `backdrop-filter`(既有测试 `apps/web/src/app-tests/no-glass-implementation.test.ts`),画布悬浮工具条、概览窗、选区栏、提示条统一实色 `bg-card` / `bg-shell-panel` / `bg-background`;确需背景模糊的例外必须拆外层负责圆角/边框/投影 + 内层 `overflow-hidden rounded-[inherit]` 承载 `backdrop-filter`。
-- 守门:`scripts/check-shadow-single-source.mjs` 对 Web/RN 同层裁剪判红(Web 存量按 `scripts/data/shadow-clip-baseline.json` 只减不增,新增即红;画布组件存量已清零)。 画布生产组件另由 `scripts/check-canvas-visual-language.mjs` 的 `canvas-backdrop-glass` 判红,禁止 `backdrop-blur*` / `backdrop-filter` 回潮。
+- **背景模糊必须由裁剪层承载(强制)**:Chromium 对 `backdrop-filter` 的背景采样按**方形边界**建立合成层,与圆角写在同一元素时,四个圆角外侧会露出方形模糊灰块并被容器直边裁切(2026-12-31 李总在左下角工具条截图四角现场指出);按 2026-12-14「液态玻璃零残留、一律纯色」,全部产品面(Web / 共享组件 / 浏览器扩展 / RN / 小程序 / 桌面内嵌页)禁止 `backdrop-blur*` / `backdrop-[...]` / `backdrop-filter` / `<BlurView>` / `expo-blur` 及结构面半透明底(`bg-card/…`、`bg-background/…`、`bg-popover/…`、`bg-shell-panel/…`、`bg-master-*/…`、任意 `bg-[…]/透明度`),画布悬浮工具条、概览窗、选区栏、提示条统一实色 `bg-card` / `bg-shell-panel` / `bg-background`;确需背景模糊的例外必须拆外层负责圆角/边框/投影 + 内层 `overflow-hidden rounded-[inherit]` 承载 `backdrop-filter`。
+- 守门:统一判据 `scripts/lib/no-glass-scan.mjs`(测试 `apps/web/src/app-tests/no-glass-implementation.test.ts` 与 `no-glass-surface-alpha.test.ts`;Web 构建前置硬门 `scripts/check-no-glass.mjs`,接入 `scripts/web-prebuild.mjs`);`scripts/check-shadow-single-source.mjs` 对 Web/RN 同层裁剪判红(Web 存量按 `scripts/data/shadow-clip-baseline.json` 只减不增,新增即红;画布组件存量已清零)。 画布生产组件另由 `scripts/check-canvas-visual-language.mjs` 的 `canvas-backdrop-glass` 判红,禁止 `backdrop-blur*` / `backdrop-filter` 回潮。
 
 ---
 
