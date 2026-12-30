@@ -80,6 +80,18 @@ class P2PDefaultTests(unittest.TestCase):
         self.assertIn("pipeline_direct_cap_active(direct_active, req_bitrate)", source)
         self.assertIn("or req_bitrate <= RELAY_SAFE_BITRATE_MBPS", source)
 
+    def test_p2p_drain_wakes_immediately_when_unit_enters_outbox(self) -> None:
+        # 空队列不再 sleep(3ms) 轮询：新分片入队必须当场置位事件，帧边界零等待。
+        p = host.P2PSession(lambda _event: None)
+        p.pc = type("FakePC", (), {"connectionState": "connected"})()
+        p.video = type("FakeVideo", (), {"readyState": "open", "bufferedAmount": 0})()
+        self.assertFalse(p._outbox_event.is_set())
+        self.assertTrue(p.send_unit(b"x" * 32))
+        self.assertTrue(p._outbox_event.is_set())
+        source = inspect.getsource(host.P2PSession.drain_loop)
+        self.assertIn("self._outbox_event.wait()", source)
+        self.assertNotIn("asyncio.sleep(0.003)", source)
+
 
 class ClientCursorSkipTests(unittest.TestCase):
     def test_all_capture_paths_skip_system_cursor_for_touch_clients(self) -> None:

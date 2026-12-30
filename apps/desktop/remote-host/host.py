@@ -2710,6 +2710,9 @@ class P2PSession:
         self._outbox: deque[bytes] = deque()
         self._outbox_bytes = 0
         self._sent_since_yield = 0
+        # 新分片入队立刻唤醒发送循环：原来空队列固定 sleep(3ms) 轮询，帧边界会随机多等
+        # 0~3ms（每秒 60 次把抖动打进到达间隔），改成事件唤醒后零轮询延迟。
+        self._outbox_event = asyncio.Event()
         # 多端同时（或网页重连与探针相邻）发来 p2p_offer 时串行处理，避免旧连接的
         # closed 回调或旧任务的异常收尾把新建立的连接误关掉。
         self._offer_lock = asyncio.Lock()
@@ -2732,6 +2735,7 @@ class P2PSession:
         self._outbox.clear()
         self._outbox_bytes = 0
         self._sent_since_yield = 0
+        self._outbox_event.set()
         for ch in (v, i):
             try:
                 if ch is not None:
@@ -2873,6 +2877,7 @@ class P2PSession:
             )
             self._outbox.append(msg)
             self._outbox_bytes += len(msg)
+        self._outbox_event.set()
         return True
 
     async def drain_loop(self) -> None:
@@ -2885,7 +2890,13 @@ class P2PSession:
                 await asyncio.sleep(0.01)
                 continue
             if not self._outbox:
-                await asyncio.sleep(0.003)
+                # 队列空时等新帧事件唤醒，不再 sleep(3ms) 轮询；50ms 仅作断连兜底自检。
+                self._outbox_event.clear()
+                if not self._outbox:
+                    try:
+                        await asyncio.wait_for(self._outbox_event.wait(), timeout=0.05)
+                    except asyncio.TimeoutError:
+                        pass
                 continue
             # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，避免发送队列堆成
             # 几百毫秒的长队；16KB 约为 30Mbps 下 4ms 视频量。秒级大关键帧已由
