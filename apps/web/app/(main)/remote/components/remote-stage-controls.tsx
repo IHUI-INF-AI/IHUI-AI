@@ -84,28 +84,31 @@ export function RemoteStageControls({
             immersive
               ? isPhoneUi
                 ? 'hidden'
-                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
-              : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
+                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
+              : 'font-[weight:inherit] flex flex-wrap items-center justify-end gap-2 text-label'
           }
         >
-          <div className="flex gap-1 rounded-md p-0.5">
-            {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
-              <Button
-                variant="bare"
-                key={mode}
-                type="button"
-                onClick={() => setTouchMode(mode)}
-                className={
-                  'rounded-md px-2.5 py-1 transition-colors ' +
-                  (touchMode === mode
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
-                }
-              >
-                {tr(labelKey)}
-              </Button>
-            ))}
-          </div>
+          {isPhoneUi && (
+            <div className="flex gap-1 rounded-md p-0.5">
+              {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
+                <Button
+                  variant="bare"
+                  key={mode}
+                  type="button"
+                  onClick={() => setTouchMode(mode)}
+                  title={tr(labelKey)}
+                  className={
+                    'rounded-md px-2.5 py-1 transition-colors ' +
+                    (touchMode === mode
+                      ? 'bg-cta text-cta-foreground'
+                      : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
+                  }
+                >
+                  {tr(labelKey)}
+                </Button>
+              ))}
+            </div>
+          )}
           <div className="flex items-center gap-1">
             <Button
               variant="bare"

@@ -12,18 +12,15 @@ import {
   AppWindow,
   Clipboard,
   FolderUp,
-  Gamepad2,
   Layers,
   MonitorPlay,
   MoreHorizontal,
-  PictureInPicture2,
   Power,
   Radio,
   RotateCw,
   Shield,
   ShieldOff,
   SlidersHorizontal,
-  SquareTerminal,
   Volume1,
   Volume2,
   VolumeX,
@@ -47,9 +44,6 @@ export interface RemoteHeaderBarProps {
   sessionMenu: SessionMenu
   clipboardOn: boolean
   audioOn: boolean
-  termOpen: boolean
-  miniOn: boolean
-  padPanel: boolean
   onConnect: () => void
   onDisconnect: () => void
   onToggleFullscreen: () => void
@@ -60,9 +54,6 @@ export interface RemoteHeaderBarProps {
   onToggleSessionMenu: (menu: Exclude<SessionMenu, ''>) => void
   onToggleClipboard: () => void
   onToggleAudio: () => void
-  onToggleTerm: () => void
-  onToggleMini: () => void
-  onTogglePad: () => void
   children?: React.ReactNode
 }
 
@@ -84,9 +75,6 @@ export function RemoteHeaderBar({
   sessionMenu,
   clipboardOn,
   audioOn,
-  termOpen,
-  miniOn,
-  padPanel,
   onConnect,
   onDisconnect,
   onToggleFullscreen,
@@ -97,20 +85,33 @@ export function RemoteHeaderBar({
   onToggleSessionMenu,
   onToggleClipboard,
   onToggleAudio,
-  onToggleTerm,
-  onToggleMini,
-  onTogglePad,
   children,
 }: RemoteHeaderBarProps) {
   const t = useTranslations('remoteUi')
+  const linkLabel = link === 'p2p' ? t('p2p') : t('relay')
+  const fullStats =
+    stats.width > 0
+      ? `${t('statsLine', {
+          width: stats.width,
+          height: stats.height,
+          fps: stats.fps,
+          kbps: stats.kbps,
+        })}${latency !== null ? ` · ${t('latencyValue', { latency })}` : ''} · ${linkLabel}`
+      : ''
+  const compactStats =
+    stats.width > 0
+      ? `${t('fpsShort')} ${stats.fps}${
+          latency !== null ? ` · ${t('latencyShort')} ${latency}ms` : ''
+        }`
+      : ''
   return (
     <div
       className={
-        'flex items-center gap-3 ' +
+        'flex items-center gap-1.5 ' +
         (immersive
           ? isPhoneUi
             ? 'hidden'
-            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 border-b border-white/10 bg-[#0b0e14]/95 px-3 py-2 text-white shadow-elevation-lg backdrop-blur-md'
+            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-1.5 border-b border-white/10 bg-[#0b0e14]/95 px-3 py-2 text-white shadow-elevation-lg backdrop-blur-md'
           : 'relative flex-wrap')
       }
     >
@@ -136,6 +137,7 @@ export function RemoteHeaderBar({
           type="button"
           onClick={onDisconnect}
           aria-label={t('disconnect')}
+          title={t('disconnect')}
           className={
             'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
             (immersive
@@ -247,8 +249,9 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onToggleSessionMenu('quality')}
             aria-label={t('quality')}
+            title={t('quality')}
             aria-expanded={sessionMenu === 'quality'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('quality')}</span>
@@ -258,8 +261,9 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onToggleSessionMenu('files')}
             aria-label={t('fileTransfer')}
+            title={t('fileTransfer')}
             aria-expanded={sessionMenu === 'files'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <FolderUp className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('files')}</span>
@@ -269,9 +273,10 @@ export function RemoteHeaderBar({
             type="button"
             onClick={onToggleClipboard}
             aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
+            title={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
             aria-pressed={clipboardOn}
             className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
+              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
               (clipboardOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
                 : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -285,9 +290,10 @@ export function RemoteHeaderBar({
             type="button"
             onClick={onToggleAudio}
             aria-label={audioOn ? t('closeSound') : t('openSound')}
+            title={audioOn ? t('closeSound') : t('openSound')}
             aria-pressed={audioOn}
             className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
+              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
               (audioOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
                 : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -299,58 +305,11 @@ export function RemoteHeaderBar({
           <Button
             variant="immersive"
             type="button"
-            onClick={onToggleTerm}
-            aria-label={termOpen ? t('closeTerminal') : t('openTerminal')}
-            aria-pressed={termOpen}
-            className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
-              (termOpen
-                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
-                : 'border-line-inverse dark:border-line-container-strong text-white')
-            }
-          >
-            <SquareTerminal className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('terminal')}</span>
-          </Button>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={onToggleMini}
-            aria-label={miniOn ? t('exitMini') : t('enterMini')}
-            aria-pressed={miniOn}
-            className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
-              (miniOn
-                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
-                : 'border-line-inverse dark:border-line-container-strong text-white')
-            }
-          >
-            <PictureInPicture2 className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('mini')}</span>
-          </Button>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={onTogglePad}
-            aria-label={t('gamepadKeys')}
-            aria-pressed={padPanel}
-            className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 ' +
-              (padPanel
-                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
-                : 'border-line-inverse dark:border-line-container-strong text-white')
-            }
-          >
-            <Gamepad2 className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('gamepad')}</span>
-          </Button>
-          <Button
-            variant="immersive"
-            type="button"
             onClick={() => onToggleSessionMenu('more')}
             aria-label={t('more')}
+            title={t('more')}
             aria-expanded={sessionMenu === 'more'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <MoreHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('more')}</span>
@@ -358,10 +317,11 @@ export function RemoteHeaderBar({
         </div>
       )}
       <span
+        title={fullStats || undefined}
         className={
-          'font-[weight:inherit] inline-flex items-center gap-1.5 text-body ' +
+          'font-[weight:inherit] inline-flex min-w-0 items-center gap-1.5 text-body ' +
           (immersive
-            ? 'shrink-0 whitespace-nowrap text-white/75 font-[weight:inherit] max-md:ml-auto max-md:text-label max-md:text-white/75'
+            ? 'shrink-0 whitespace-nowrap text-white/75 max-md:ml-auto max-md:text-label max-md:text-white/75'
             : 'text-black/60 dark:text-white/60')
         }
       >
@@ -374,25 +334,20 @@ export function RemoteHeaderBar({
           {phase === 'streaming' && link !== 'p2p' && t('streamingRelay')}
           {phase === 'error' && t('error')}
         </span>
+        {fullStats ? (
+          <>
+            <span className={immersive ? 'hidden xl:inline' : undefined}>
+              {' · '}
+              {fullStats}
+            </span>
+            {immersive ? (
+              <span className="inline-flex items-center gap-1.5 text-label tabular-nums text-white/80 xl:hidden">
+                {compactStats}
+              </span>
+            ) : null}
+          </>
+        ) : null}
       </span>
-      {stats.width > 0 && (
-        <span
-          className={
-            'font-[weight:inherit] whitespace-nowrap text-body tabular-nums ' +
-            (immersive ? 'shrink-0 max-[1090px]:hidden text-white/75' : 'text-black/60 dark:text-white/60')
-          }
-        >
-          {t('statsLine', {
-            width: stats.width,
-            height: stats.height,
-            fps: stats.fps,
-            kbps: stats.kbps,
-          })}
-          {latency !== null ? ` · ${t('latencyValue', { latency })}` : ''}
-          {' · '}
-          {link === 'p2p' ? t('p2p') : t('relay')}
-        </span>
-      )}
       {children}
     </div>
   )

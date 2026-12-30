@@ -986,16 +986,17 @@ export default function RemotePage() {
     setCompose('')
   }, [compose, sendInput])
 
-  // wheel 必须用非 passive 监听才能在 React 里拦住浏览器默认滚动
+  // wheel 挂在整个画面舞台（surface）而不是 canvas：手机/无 WebCodecs 的浏览器走 fmp4
+  // 时 canvas 是 display:none，事件只会落到 video 上，挂 canvas 会导致滚轮完全失效。
   React.useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const surface = surfaceRef.current
+    if (!surface) return
     const handler = (e: WheelEvent) => {
       e.preventDefault()
       sendInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
     }
-    canvas.addEventListener('wheel', handler, { passive: false })
-    return () => canvas.removeEventListener('wheel', handler)
+    surface.addEventListener('wheel', handler, { passive: false })
+    return () => surface.removeEventListener('wheel', handler)
   }, [sendInput])
 
   // 桌面端专属：检测 Tauri 注入（webview 加载后约 100-500ms 到位）
@@ -1147,10 +1148,7 @@ export default function RemotePage() {
           sessionMenu,
           clipboardOn,
           audioOn,
-          termOpen,
-          miniOn,
-          padPanel,
-          // 不带 deviceId 时服务端按「第一台在线设备」配对；多设备时要求用户显式选择，避免画面跑到别的电脑上
+          // 终端/小窗/手柄已收进「更多」面板，顶栏只留高频工具，窄屏更清爽
           onConnect: () => {
             const only = devices.length === 1 ? devices[0] : undefined
             if (only) return void connect(only.deviceId)
@@ -1170,9 +1168,6 @@ export default function RemotePage() {
           onToggleSessionMenu: (menu) => setSessionMenu(sessionMenu === menu ? '' : menu),
           onToggleClipboard: toggleClipboard,
           onToggleAudio: toggleAudio,
-          onToggleTerm: () => setTermOpen((v) => !v),
-          onToggleMini: () => void toggleMini(),
-          onTogglePad: () => setPadPanel((v) => !v),
         }}
         terminal={
           termOpen && immersive && phase === 'streaming'
@@ -1195,11 +1190,26 @@ export default function RemotePage() {
                 monitor,
                 caps,
                 privacyOn,
+                termOpen,
+                miniOn,
+                padPanel,
                 transfer,
                 downloadPath,
                 fileInputRef,
                 onApplyQuality: applyQuality,
                 onApplyMonitor: applyMonitor,
+                onToggleTerm: () => {
+                  setTermOpen((v) => !v)
+                  setSessionMenu('')
+                },
+                onToggleMini: () => {
+                  setSessionMenu('')
+                  void toggleMini()
+                },
+                onTogglePad: () => {
+                  setPadPanel((v) => !v)
+                  setSessionMenu('')
+                },
                 onTogglePrivacy: () => {
                   const next = !privacyOn
                   setPrivacyOn(next)

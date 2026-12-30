@@ -8,7 +8,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { Clipboard, FolderUp, MonitorSmartphone, Shield, ShieldOff } from 'lucide-react'
+import { Clipboard, FolderUp, Gamepad2, MonitorSmartphone, PictureInPicture2, Shield, ShieldOff, SquareTerminal } from 'lucide-react'
 
 import { QUALITY_PRESETS, type MonitorInfo, type QualityKey } from '../remote-shared'
 
@@ -29,11 +29,17 @@ export interface RemoteSessionPanelProps {
   /** 被控端自报能力（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理。 */
   caps: string[]
   privacyOn: boolean
+  termOpen: boolean
+  miniOn: boolean
+  padPanel: boolean
   transfer: TransferProgress | null
   downloadPath: string
   fileInputRef: React.RefObject<HTMLInputElement | null>
   onApplyQuality: (key: QualityKey) => void
   onApplyMonitor: (index: number) => void
+  onToggleTerm: () => void
+  onToggleMini: () => void
+  onTogglePad: () => void
   onTogglePrivacy: () => void
   onPushClipboard: () => void
   onDownloadPathChange: (value: string) => void
@@ -52,11 +58,17 @@ export function RemoteSessionPanel({
   monitor,
   caps,
   privacyOn,
+  termOpen,
+  miniOn,
+  padPanel,
   transfer,
   downloadPath,
   fileInputRef,
   onApplyQuality,
   onApplyMonitor,
+  onToggleTerm,
+  onToggleMini,
+  onTogglePad,
   onTogglePrivacy,
   onPushClipboard,
   onDownloadPathChange,
@@ -68,7 +80,7 @@ export function RemoteSessionPanel({
   const can = (key: string) => caps.length === 0 || caps.includes(key)
 
   return (
-    <div className="absolute right-3 top-full z-30 mt-2 w-[min(92%,440px)] rounded-xl border border-line-inverse dark:border-line-container bg-black p-3 text-white shadow-elevation-lg">
+    <div className="absolute right-3 top-full z-30 mt-2 max-h-[calc(100vh-120px)] w-[min(92%,440px)] overflow-y-auto rounded-xl border border-line-inverse bg-black p-3 text-white shadow-elevation-lg dark:border-line-container">
       {menu === 'quality' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">{t('qualityTitle')}</span>
@@ -164,6 +176,50 @@ export function RemoteSessionPanel({
       {menu === 'more' && (
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">{t('sessionSettings')}</span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              {
+                key: 'terminal',
+                label: t('terminal'),
+                icon: <SquareTerminal className="h-4 w-4" />,
+                active: termOpen,
+                onClick: onToggleTerm,
+              },
+              {
+                key: 'mini',
+                label: t('mini'),
+                icon: <PictureInPicture2 className="h-4 w-4" />,
+                active: miniOn,
+                onClick: onToggleMini,
+              },
+              {
+                key: 'gamepad',
+                label: t('gamepad'),
+                icon: <Gamepad2 className="h-4 w-4" />,
+                active: padPanel,
+                onClick: onTogglePad,
+              },
+            ].map((item) => (
+              <Button
+                key={item.key}
+                variant="immersive"
+                size="auto"
+                type="button"
+                onClick={item.onClick}
+                aria-pressed={item.active}
+                title={item.label}
+                className={
+                  'flex flex-col items-center justify-center gap-1 rounded-md border border-line-container px-2 py-2 text-label hover:bg-white/10 ' +
+                  (item.active
+                    ? 'border-line-inverse dark:border-line-container bg-white/20'
+                    : 'border-line-inverse dark:border-line-container-strong')
+                }
+              >
+                {item.icon}
+                {item.label}
+              </Button>
+            ))}
+          </div>
           <Button
             variant="immersive"
             type="button"

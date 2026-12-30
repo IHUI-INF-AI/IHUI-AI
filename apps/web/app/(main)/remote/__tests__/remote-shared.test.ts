@@ -12,7 +12,9 @@ import {
   base64ToBytes,
   bytesToBase64,
   deviceIdentity,
+  fitRemoteContentRect,
   friendlyError,
+  normalizeRemotePoint,
   wsBaseUrl,
 } from '../remote-shared'
 
@@ -22,6 +24,35 @@ afterEach(() => {
   ;(window as unknown as { happyDOM?: { setURL: (url: string) => void } }).happyDOM?.setURL(
     'http://localhost:3000/',
   )
+})
+
+describe('远程画面坐标映射', () => {
+  it('contain 黑边不参与坐标归一化：窄屏点击画面顶部仍落在桌面顶部', () => {
+    const rect = { left: 60, top: 97, width: 591, height: 375 }
+    const box = fitRemoteContentRect(rect, 1920, 1080)
+    expect(box.width).toBeCloseTo(591)
+    expect(box.height).toBeCloseTo(332.4375)
+    expect(box.top).toBeCloseTo(97 + (375 - 332.4375) / 2)
+    // 点击可见画面最上沿应得到 y=0，而不是把 21px 黑边算进去得到 0.056
+    expect(normalizeRemotePoint(60 + 591 / 2, box.top, rect, 1920, 1080)).toEqual({ x: 0.5, y: 0 })
+    // 落在上方黑边里的点夹到画面顶部，不会点到桌面中间
+    expect(normalizeRemotePoint(60 + 591 / 2, 105, rect, 1920, 1080).y).toBe(0)
+    // 画面中心仍对应 0.5, 0.5
+    const center = normalizeRemotePoint(60 + 591 / 2, 97 + 375 / 2, rect, 1920, 1080)
+    expect(center.x).toBeCloseTo(0.5)
+    expect(center.y).toBeCloseTo(0.5)
+  })
+
+  it('左右黑边（竖屏/窄容器）同样扣掉后再换算', () => {
+    const rect = { left: 10, top: 20, width: 375, height: 591 }
+    const box = fitRemoteContentRect(rect, 1920, 1080)
+    expect(box.width).toBeCloseTo(375)
+    expect(box.height).toBeCloseTo(210.9375)
+    expect(normalizeRemotePoint(box.left, box.top, rect, 1920, 1080)).toEqual({ x: 0, y: 0 })
+    const bottomRight = normalizeRemotePoint(box.left + box.width, box.top + box.height, rect, 1920, 1080)
+    expect(bottomRight.x).toBe(1)
+    expect(bottomRight.y).toBe(1)
+  })
 })
 
 describe('friendlyError', () => {
