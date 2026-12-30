@@ -910,6 +910,15 @@
   - `GlobalTopBar.tsx` 在 `WORKSPACE_TAG_BAR_MARKER` 内层容器、`TagsViewSearchButton` 之前渲染 `{isDesktop && <XiaofangLauncher />}`；浏览器端不渲染，搜索按钮仍保留 `data-topbar-lead` 兜底。
   - `SidebarUserRow.tsx` 移除旧入口与旧渲染；旧组件与旧测试删除，新增 `apps/web/src/components/layout/__tests__/XiaofangLauncher.test.tsx`，并扩展 `topbar-workarea-align-contract.test.ts` 断言桌面端启动器在搜索按钮之前。
 - **验证**：定向单测 3 文件 **11 passed**（`XiaofangLauncher.test.tsx` 2、`topbar-workarea-align-contract.test.ts` 5、`workspace-tag-bar-contract.test.ts` 4）；开发端隔离实例实测启动器在搜索按钮前（x=566 对 x=606，间距 4px，同为 36×36），悬停显示「打开小方 · 快捷键」，点击后 `closed → visible`，再点回到 `closed`。
+
+### 第一百二十五批：顶栏小方按钮升级为 AI 全自动入口（2026-12-31）
+
+- **起因**：李总要求顶栏小方图标和按钮更醒目、带动效，并且点一下就能驱动程序、把后续操作交给 AI 自动化。
+- **实现**：
+  - `XiaofangLauncher.tsx` 改为「主色圆形核心 + 旋转 AI 光晕（复用 `--color-ai-input-glow` 语义令牌）+ 双圈扩散脉冲 + 四根声波条律动」；`animations.css` 新增 `.xiaofang-*` 样式，复用既有 `spin` / `ring-expand` 关键帧，并带 `prefers-reduced-motion` 静态降级，不新增颜色字面量。
+  - 收起态点击复用既有 `desktop_hud_action('wake')` 直接唤醒小方并自动开麦（`DesktopVoiceWakeHost` 以 `autoStart` 打开实时语音胶囊），不再停留在仅展开待命输入器；可见态点击仍收起，工作中点击仍急停。
+  - `launcher-status` 快照既有的 `computer.enabled` 由 `desktop-hud-voice.ts` 解析为 `computerEnabled`；电脑控制关闭时点击顶栏按钮先打开本机「桌面操控设置」，不绕过本机安全开关。
+- **验证**：Web 定向单测 3 文件 **24 passed**（`XiaofangLauncher.test.tsx` 5、`desktop-hud-voice.test.ts` 14、`topbar-workarea-align-contract.test.ts` 5）；本地开发页面真实顶栏渲染核对圆形主色核心、紫色旋转光晕/扩散脉冲与 4 根声波条均生效（`getComputedStyle`：halo `spin 3.2s`、ping `ring-expand`、光晕色 `rgb(139, 92, 246)`）；未触碰生产客户端。
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像目标体验一样顺手"的影响排序:
@@ -921,7 +930,7 @@
 ### 3.1 剩余项收尾清单(第一百二十一批现读,不把未做写成已完成)
 
 已收尾、不再是待办:
-- 桌面小方启动器与语音入口：第一百二十三批把入口收敛为顶部标签栏三态图标启动器（打开/隐藏/停止小方 + 快捷键提示），只开关协作条，HUD 里圆形麦克风按钮才启动语音；第一百二十四批迁到顶部标签栏搜索按钮前第一位（`apps/web/src/components/layout/XiaofangLauncher.tsx`），侧栏头像行旧入口已移除；定向单测 3 文件 11 passed、Rust `desktop_hud_window::tests` 20 passed；开发端隔离实例真实截图与点击开关 HUD 已验证（启动器 x=566 在搜索 x=606 之前）。第一百二十二批的侧栏「唤醒语音」大按钮方案已撤下。
+- 桌面小方启动器与语音入口：第一百二十三批把入口收敛为顶部标签栏三态图标启动器（打开/隐藏/停止小方 + 快捷键提示），只开关协作条，HUD 里圆形麦克风按钮才启动语音；第一百二十四批迁到顶部标签栏搜索按钮前第一位（`apps/web/src/components/layout/XiaofangLauncher.tsx`），侧栏头像行旧入口已移除；定向单测 3 文件 11 passed、Rust `desktop_hud_window::tests` 20 passed；开发端隔离实例真实截图与点击开关 HUD 已验证（启动器 x=566 在搜索 x=606 之前）。第一百二十二批的侧栏「唤醒语音」大按钮方案已撤下。第一百二十五批升级为带旋转 AI 光晕/扩散脉冲/声波条律动的全自动入口：收起态点击直接 `wake` 自动开麦交给 AI（电脑控制未开启先打开本机设置），可见态收起、工作中急停；定向单测 3 文件 24 passed。
 - 模型速度设置页文案与第 9 行收口: 第一百二十一批把设置页“只作用于实时语音、不改网页文字对话”旧说明更新为覆盖实时语音、总管文字对话与总管 Agent 单聊（定义固定模型/显式选择仍优先、不改写作助手等独立工具、不提供付费档），web `desktop-custom-instructions.test.ts` 12 passed；对照表第 9 行据此标为“已对齐”。
 - 总管 Agent 单聊模型速度最快档: 第一百二十批在 `agent-chat-model.ts` 最快档时条件写 `model_speed`，`agent_chat.py` 新增 `_resolve_agent_model`（定义模型 > 显式 model > 复用 `_master_model_for(... "fastest")` 免费快档 > 部署默认）；ai-service 11 passed、web 11 passed；边界是定义固定模型时仍按定义执行、独立写作助手等其它入口尚未逐一接入。
 - 总管文字对话模型速度最快档: 第一百一十九批让 `buildMasterChatPayload` 仅在桌面设置为 `fastest` 时写 `model_speed`，`use-master-chat-send.ts` 复用 `loadDesktopModelSpeed` 读取，`master_chat.py` 在未显式指定模型时经 `resolve_master_model("fast", tier_models=...)` 走既有免费快档；shared 17 passed、web 10 passed、ai-service 3 passed；边界是总管 Agent 单聊与其它文字入口尚未逐一接入。

@@ -3693,9 +3693,129 @@
   pointer-events: none;
 }
 
+/* ============ 顶栏小方全自动启动钮(2026-12-31) ============
+   视觉语言:主色圆形核心 + 旋转流光外环 + 呼吸扩散脉冲 + 声波条律动,
+   让它在顶栏一排灰色图标里一眼可辨。旋转/扩散复用既有 spin / ring-expand,
+   仅新增声波条 keyframes;颜色全部走语义令牌,不新增色值。 */
+.xiaofang-launcher {
+  --xiaofang-accent: var(--color-primary);
+  --xiaofang-halo: var(--color-ai-input-glow, var(--color-primary));
+}
+
+.xiaofang-launcher[data-state='working'] {
+  --xiaofang-accent: var(--color-destructive);
+  --xiaofang-halo: var(--color-destructive);
+}
+
+.xiaofang-launcher-halo {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 48deg,
+    color-mix(in srgb, var(--xiaofang-halo) 55%, transparent) 140deg,
+    var(--xiaofang-halo) 200deg,
+    color-mix(in srgb, var(--xiaofang-halo) 55%, transparent) 260deg,
+    transparent 312deg 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    var(--color-foreground) calc(100% - 1.5px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    var(--color-foreground) calc(100% - 1.5px)
+  );
+  animation: spin 3.2s linear infinite;
+}
+
+.xiaofang-launcher[data-state='visible'] .xiaofang-launcher-halo {
+  animation-duration: 2s;
+}
+
+.xiaofang-launcher[data-state='working'] .xiaofang-launcher-halo {
+  animation-duration: 1.15s;
+}
+
+.xiaofang-launcher-ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1.5px solid var(--xiaofang-halo);
+  animation: ring-expand 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.xiaofang-launcher-ping-delayed {
+  animation-delay: 1.2s;
+}
+
+.xiaofang-bars {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 16px;
+}
+
+.xiaofang-bar {
+  display: block;
+  width: 2.5px;
+  border-radius: 50%;
+  background: currentColor;
+  transform-origin: center;
+  animation: xiaofang-bar-bounce 1.15s ease-in-out infinite;
+}
+
+.xiaofang-bar:nth-child(1) {
+  height: 8px;
+  animation-delay: -0.46s;
+}
+
+.xiaofang-bar:nth-child(2) {
+  height: 15px;
+  animation-delay: -0.28s;
+}
+
+.xiaofang-bar:nth-child(3) {
+  height: 11px;
+  animation-delay: -0.62s;
+}
+
+.xiaofang-bar:nth-child(4) {
+  height: 7px;
+  animation-delay: -0.12s;
+}
+
+@keyframes xiaofang-bar-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stream-caret-host > :last-child::after {
     animation: none;
+  }
+
+  .xiaofang-launcher-halo,
+  .xiaofang-launcher-ping,
+  .xiaofang-bar {
+    animation: none;
+  }
+
+  .xiaofang-launcher-ping {
+    display: none;
   }
 }
 

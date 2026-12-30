@@ -165,6 +165,8 @@ export interface DesktopXiaofangLauncherState {
   visible: boolean
   working: boolean
   shortcut: string
+  /** 桌面壳是否已开启电脑控制;关闭时顶栏入口先打开本机设置页。 */
+  computerEnabled: boolean
 }
 
 function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {
@@ -174,6 +176,10 @@ function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {
   const settings =
     record.settings && typeof record.settings === 'object' && !Array.isArray(record.settings)
       ? (record.settings as Record<string, unknown>)
+      : null
+  const computer =
+    record.computer && typeof record.computer === 'object' && !Array.isArray(record.computer)
+      ? (record.computer as Record<string, unknown>)
       : null
   const shortcutValue =
     typeof record.hudShortcut === 'string' && record.hudShortcut.trim()
@@ -185,6 +191,8 @@ function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {
     visible: record.visible === true,
     working: record.working === true,
     shortcut: shortcutValue,
+    computerEnabled:
+      typeof computer?.enabled === 'boolean' ? computer.enabled : record.computerEnabled !== false,
   }
 }
 

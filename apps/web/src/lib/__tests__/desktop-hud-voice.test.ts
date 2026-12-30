@@ -101,19 +101,43 @@ describe('HUD 本地口令命中事件桥', () => {
     expect(unlisten).toHaveBeenCalledTimes(1)
   })
 
-  it('启动钮状态读取 launcher-status 并解析可见/工作/快捷键', async () => {
+  it('启动钮状态读取 launcher-status 并解析可见/工作/快捷键/电脑控制开关', async () => {
     invokeMock.mockResolvedValueOnce({
       ok: true,
       visible: true,
       working: false,
       settings: { hudShortcut: 'Ctrl+Shift+Space' },
+      computer: { enabled: true },
     })
     await expect(getDesktopXiaofangLauncherState()).resolves.toEqual({
       visible: true,
       working: false,
       shortcut: 'Ctrl+Shift+Space',
+      computerEnabled: true,
     })
     expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'launcher-status' })
+  })
+
+  it('启动钮状态在电脑控制关闭时如实返回 false,旧壳缺少 computer 字段时按可用处理', async () => {
+    invokeMock.mockResolvedValueOnce({
+      ok: true,
+      visible: false,
+      working: false,
+      computer: { enabled: false },
+    })
+    await expect(getDesktopXiaofangLauncherState()).resolves.toEqual({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: false,
+    })
+    invokeMock.mockResolvedValueOnce({ ok: true, visible: false, working: false })
+    await expect(getDesktopXiaofangLauncherState()).resolves.toEqual({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: true,
+    })
   })
 
   it('启动钮切换调用 toggle,不直接发 wake 自动开麦', async () => {
@@ -127,6 +151,7 @@ describe('HUD 本地口令命中事件桥', () => {
       visible: true,
       working: false,
       shortcut: 'Ctrl+Alt+Space',
+      computerEnabled: true,
     })
     expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'toggle' })
     expect(invokeMock).not.toHaveBeenCalledWith('desktop_hud_action', { action: 'wake' })
