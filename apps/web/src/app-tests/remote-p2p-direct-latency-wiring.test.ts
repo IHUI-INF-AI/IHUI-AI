@@ -92,6 +92,16 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(signaling).not.toContain("transportRef.current === 'fmp4' ? { keyframeReq: true }")
   })
 
+  it('直连偶发断开后自动退避重打洞，不永久滞留在低帧率 WS 单通道中继', () => {
+    const src = read('use-remote-p2p-signaling.ts')
+    expect(src).toContain('scheduleP2PRetry')
+    expect(src).toContain('hasDirectConnectedRef')
+    expect(src).toContain('noteDirectConnected()')
+    expect(src).toContain('p2pRetryDelayRef.current = Math.min(delay * 2, 15000)')
+    expect(src).toContain("if (linkRef.current !== 'relay') return")
+    expect(src).toContain('startP2PRef.current()')
+  })
+
   it('fMP4 MSE 实时播放目标缓冲压到 60 毫秒，降低手机端显示延迟', () => {
     const mse = read('use-remote-mse-decoder.ts')
     expect(mse).toContain('> 0.14')

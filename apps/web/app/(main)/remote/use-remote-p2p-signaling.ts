@@ -47,6 +47,38 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     setLinkState,
   } = ctx
 
+  // P2P 曾直连成功后若偶发断开，不能永久滞留在 WS 中继（中继单通道只有 25~30 帧）：
+  // 2s→4s→8s→15s 退避自动重连直连，成功后清空计时与退避；用户重连/关页时由 WS
+  // readyState 守卫自动失效，避免在旧连接上发送 p2p_offer。
+  const p2pRetryTimerRef = React.useRef(0)
+  const p2pRetryDelayRef = React.useRef(2000)
+  const hasDirectConnectedRef = React.useRef(false)
+  const startP2PRef = React.useRef<() => void>(() => {})
+  const clearP2PRetry = React.useCallback(() => {
+    if (p2pRetryTimerRef.current) {
+      window.clearTimeout(p2pRetryTimerRef.current)
+      p2pRetryTimerRef.current = 0
+    }
+  }, [])
+  const noteDirectConnected = React.useCallback(() => {
+    hasDirectConnectedRef.current = true
+    p2pRetryDelayRef.current = 2000
+    clearP2PRetry()
+  }, [clearP2PRetry])
+  const scheduleP2PRetry = React.useCallback(() => {
+    if (!hasDirectConnectedRef.current || p2pRetryTimerRef.current) return
+    const delay = p2pRetryDelayRef.current
+    p2pRetryTimerRef.current = window.setTimeout(() => {
+      p2pRetryTimerRef.current = 0
+      p2pRetryDelayRef.current = Math.min(delay * 2, 15000)
+      const ws = wsRef.current
+      if (!ws || ws.readyState !== WebSocket.OPEN) return
+      if (linkRef.current !== 'relay') return
+      startP2PRef.current()
+    }, delay)
+  }, [linkRef, wsRef])
+  React.useEffect(() => clearP2PRetry, [clearP2PRetry])
+
   const startP2P = React.useCallback(() => {
     const ws = wsRef.current
     if (!ws || ws.readyState !== WebSocket.OPEN) return
@@ -134,6 +166,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       }
       const fallback = () => {
         if (settled) return
+        // 直连偶发断开/假死后在后台继续打洞，避免永远卡在 25~30 帧的 WS 单通道中继。
+        // 放在 p2pRef 归属检查之前：页面假死看门狗先清空了 p2pRef 再关 pc，也要能触发恢复。
+        if (hasDirectConnectedRef.current) scheduleP2PRetry()
         if (p2pRef.current?.pc !== pc) return
         teardown()
         setLatency(null)
@@ -154,6 +189,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       video.onopen = () => {
         if (settled || p2pRef.current?.pc !== pc || directQualityAsked) return
         everConnected = true
+        noteDirectConnected()
         clearLanTimer()
         directQualityAsked = true
         setLinkState('p2p')
@@ -190,6 +226,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         const st = pc.connectionState
         if (st === 'connected') {
           everConnected = true
+          noteDirectConnected()
           clearLanTimer()
           clearDisconnectTimer()
           stopRttProbe()
@@ -257,7 +294,11 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
 
     runAttempt(true)
-  }, [onDcUnit, setLatency, setLinkState])
+  }, [noteDirectConnected, onDcUnit, scheduleP2PRetry, setLatency, setLinkState])
+
+  React.useEffect(() => {
+    startP2PRef.current = startP2P
+  }, [startP2P])
 
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
