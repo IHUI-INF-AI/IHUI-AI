@@ -18,13 +18,16 @@ export interface LoginPreferences {
 }
 
 /**
- * 解析用户登录偏好。autoLogin 默认 false，autoRenew 无记录默认 true（自动续期默认开启）。
+ * 解析用户登录偏好。autoLogin / autoRenew 无记录都默认 true：
+ * 与签发凭证的实际默认（未保存偏好发 30 天）保持同一口径，设置页不再显示成关闭。
+ * 只有用户显式存了 '0' 才表示关闭。
  */
 export function parseLoginPreferences(
   list: { key: string; value: string | null }[],
 ): LoginPreferences {
   const map = new Map(list.map((r) => [r.key, r.value]))
-  const autoLogin = map.get('autoLogin') === '1'
+  const autoLoginRaw = map.get('autoLogin')
+  const autoLogin = autoLoginRaw === undefined ? true : autoLoginRaw === '1'
   const autoRenewRaw = map.get('autoRenew')
   const autoRenew = autoRenewRaw === undefined ? true : autoRenewRaw === '1'
   return { autoLogin, autoRenew }
