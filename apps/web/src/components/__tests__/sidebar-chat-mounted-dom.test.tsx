@@ -92,6 +92,15 @@ const CONV_C = {
 }
 const CONVERSATIONS = [CONV_A, CONV_B, CONV_C]
 const TITLES = CONVERSATIONS.map((c) => c.title)
+const ARCHIVED_TITLE = '已归档任务'
+const ARCHIVED_CONVERSATION = {
+  id: '44444444-4444-4444-8444-444444444444',
+  title: ARCHIVED_TITLE,
+  model: 'gpt-4o',
+  lastMessageAt: '',
+  messageCount: 2,
+  archivedAt: '2026-12-31T00:00:00.000Z',
+}
 // 具名常量而非 TITLES[0] / CONVERSATIONS[0].id:web 端开了 noUncheckedIndexedAccess,
 // 下标取元素要判空 —— 夹具用名字反而读得清楚(哪一行是"匹配行"、哪一行是"被筛掉的行")。
 const TITLE_A = CONV_A.title
@@ -123,9 +132,11 @@ vi.mock('@/lib/api', () => ({
   fetchApi: vi.fn(async (url: string) => {
     const query = new URLSearchParams(url.split('?')[1] ?? '')
     const search = (query.get('search') ?? '').toLowerCase()
+    const archivedOnly = query.get('archivedOnly') === '1'
+    const pool = archivedOnly ? [ARCHIVED_CONVERSATION] : CONVERSATIONS
     const list = search
-      ? CONVERSATIONS.filter((c) => c.title.toLowerCase().includes(search))
-      : CONVERSATIONS
+      ? pool.filter((c) => c.title.toLowerCase().includes(search))
+      : pool
     return {
       success: true,
       data: { conversations: list, total: list.length, page: 1, pageSize: 20 },
@@ -322,20 +333,23 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     for (const title of TITLES) expect(screen.getByText(title as string)).toBeTruthy()
   })
 
-  it('2026-12-30:仅看收藏开关只保留已收藏会话,再点一次恢复完整列表', async () => {
+  it('2026-12-31:归档按钮切换到已归档任务列表,再点一次恢复当前任务列表', async () => {
     renderSidebar()
     await screen.findByText(TITLE_A)
-    const toggle = screen.getByTestId('conversation-favorites-filter')
+    const toggle = screen.getByTestId('conversation-archive-toggle')
+    expect(toggle.getAttribute('aria-label')).toBe(msg('chat.viewArchived'))
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
 
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(TITLE_A)).toBeTruthy()
-    expect(screen.queryByText(TITLE_B)).toBeNull()
-    expect(screen.queryByText(TITLE_C)).toBeNull()
+    await screen.findByText(ARCHIVED_TITLE)
+    expect(screen.queryByText(TITLE_A)).toBeNull()
+    expect(screen.getByTestId('conversation-list-title').textContent).toBe(msg('chat.archiveTitle'))
 
     fireEvent.click(toggle)
-    for (const title of TITLES) expect(screen.getByText(title as string)).toBeTruthy()
+    await screen.findByText(TITLE_A)
+    expect(screen.queryByText(ARCHIVED_TITLE)).toBeNull()
+    expect(screen.getByTestId('conversation-list-title').textContent).toBe(msg('aiChat.history'))
   })
 
   it('折叠态完全不渲染:collapsed=true 时既没有搜索开关也没有多选开关', () => {

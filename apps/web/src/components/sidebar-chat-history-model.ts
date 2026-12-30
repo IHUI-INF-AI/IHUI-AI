@@ -35,10 +35,11 @@ export function groupByDate<T extends ConversationTimeFields>(
  * 后端 GET /api/chat/conversations 的 search 参数按标题+备注跨全量历史匹配，
  * 侧栏不再只在“已加载的首页 20 条”里本地过滤（更早的会话原本永远搜不到）。
  */
-export function buildConversationsListUrl(page: number, search = ''): string {
+export function buildConversationsListUrl(page: number, search = '', archivedOnly = false): string {
   const params = new URLSearchParams({ page: String(page) })
   const keyword = search.trim()
   if (keyword) params.set('search', keyword)
+  if (archivedOnly) params.set('archivedOnly', '1')
   return `/api/chat/conversations?${params.toString()}`
 }
 

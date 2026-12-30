@@ -21,6 +21,15 @@ describe('会话列表搜索地址（跨全量历史服务端搜索）', () => {
     expect(query.get('page')).toBe('2')
     expect(query.get('search')).toBe('Q3 复盘')
   })
+
+  it('归档视图带 archivedOnly=1，与关键词可同时生效', () => {
+    const archived = buildConversationsListUrl(1, '', true)
+    expect(new URLSearchParams(archived.split('?')[1]).get('archivedOnly')).toBe('1')
+    const archivedSearch = buildConversationsListUrl(2, '周报', true)
+    const query = new URLSearchParams(archivedSearch.split('?')[1])
+    expect(query.get('archivedOnly')).toBe('1')
+    expect(query.get('search')).toBe('周报')
+  })
 })
 
 describe('搜索来源合并（服务端全量命中 + 本地元数据命中）', () => {

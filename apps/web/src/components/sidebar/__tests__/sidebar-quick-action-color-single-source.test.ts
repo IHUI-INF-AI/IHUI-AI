@@ -421,15 +421,16 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
       'ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1',
     )
     expect(SIDEBAR_CHAT_HISTORY_SRC).not.toContain('ml-auto flex shrink-0 items-center gap-1')
-    // 头部顶层只保留四枚共享 icon-xs 按钮：搜索/收藏/多选/更多。
+    // 头部顶层只保留四枚共享 icon-xs 按钮：搜索/归档/多选/更多。
     for (const testid of [
       'conversation-search-toggle',
-      'conversation-favorites-filter',
+      'conversation-archive-toggle',
       'conversation-select-toggle',
       'conversation-more-actions',
     ]) {
       expect(SIDEBAR_CHAT_HISTORY_SRC).toContain(`data-testid="${testid}"`)
     }
+    expect(SIDEBAR_CHAT_HISTORY_SRC).not.toContain('data-testid="conversation-favorites-filter"')
     // 文件夹筛选与排序只作为「更多」菜单内的子菜单入口，不再作为头部顶层图标冒出第五枚。
     const moreIndex = SIDEBAR_CHAT_HISTORY_SRC.indexOf('data-testid="conversation-more-actions"')
     const folderIndex = SIDEBAR_CHAT_HISTORY_SRC.indexOf('data-testid="conversation-folder-filter"')

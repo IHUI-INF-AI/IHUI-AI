@@ -89,6 +89,8 @@ interface ListConversationsOpts {
   pageSize: number
   search?: string
   includeArchived?: boolean
+  /** 仅返回已归档会话(侧栏归档视图);优先于 includeArchived 的默认排除规则 */
+  archivedOnly?: boolean
 }
 
 export async function findConversationsByUser(
@@ -110,7 +112,8 @@ export async function findConversationsByUser(
       )!,
     )
   }
-  if (!opts.includeArchived) conds.push(isNull(chatConversations.archivedAt))
+  if (opts.archivedOnly) conds.push(isNotNull(chatConversations.archivedAt))
+  else if (!opts.includeArchived) conds.push(isNull(chatConversations.archivedAt))
   const where = and(...conds)
 
   const [rows, totalRows] = await Promise.all([

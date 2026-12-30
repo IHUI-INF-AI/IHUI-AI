@@ -267,6 +267,10 @@ const paginationSchema = z.object({
   search: z.string().max(255).optional(),
 })
 
+const listConversationsSchema = paginationSchema.extend({
+  archivedOnly: z.enum(['1']).optional(),
+})
+
 const messageListSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
@@ -897,13 +901,14 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
     {
       schema: {
         summary: '对话列表',
-        description: '已登录用户对话列表(分页,可按标题搜索)',
+        description: '已登录用户对话列表(分页,可按标题搜索;archivedOnly=1 仅看已归档任务)',
         tags: ['chat'],
         querystring: {
           type: 'object',
           properties: {
             ...paginationQuerySchema,
             search: { type: 'string', maxLength: 255, description: '按标题搜索' },
+            archivedOnly: { type: 'string', enum: ['1'], description: '仅返回已归档会话' },
           },
         },
         response: buildResponseSchema(400, 401),
@@ -914,7 +919,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
       if (!request.userId) return
       const userId = request.userId
 
-      const parsed = paginationSchema.safeParse(request.query)
+      const parsed = listConversationsSchema.safeParse(request.query)
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
@@ -923,6 +928,7 @@ export const chatRoutes: FastifyPluginAsync = async (server) => {
         page: parsed.data.page,
         pageSize: parsed.data.pageSize,
         search: parsed.data.search,
+        archivedOnly: parsed.data.archivedOnly === '1',
       })
 
       return reply.send(

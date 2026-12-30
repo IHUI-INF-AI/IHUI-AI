@@ -191,10 +191,16 @@ interface ConversationsResponse {
   pageSize: number
 }
 
-async function fetchConversations(page = 1, search = ''): Promise<ConversationsResponse> {
+async function fetchConversations(
+  page = 1,
+  search = '',
+  archivedOnly = false,
+): Promise<ConversationsResponse> {
   // 后端 GET /api/chat/conversations 已支持 search（按标题 + 备注，跨全量历史分页），
-  // 关键词非空时交给服务端过滤，不再只筛当前已加载的首页。
-  const res = await fetchApi<ConversationsResponse>(buildConversationsListUrl(page, search))
+  // archivedOnly=1 时只返回已归档会话；关键词非空时交给服务端过滤，不再只筛当前已加载的首页。
+  const res = await fetchApi<ConversationsResponse>(
+    buildConversationsListUrl(page, search, archivedOnly),
+  )
   return unwrapApiResult(res)
 }
 
@@ -250,6 +256,7 @@ function SidebarChatHistoryContent({
   // D149 三分法处置=保留;该文件删除前本键在此与它双消费,此处不是唯一消费者)
   const t2 = useTranslations('chatSearchBar')
   const tCommon = useTranslations('common')
+  const tChat = useTranslations('chat')
   const ts = useTranslations('settings')
   const locale = useLocale()
   const queryClient = useQueryClient()
@@ -310,8 +317,9 @@ function SidebarChatHistoryContent({
   const clearUnreadMark = useConversationUnreadMarkStore((s) => s.clearMark)
   /** 文件夹筛选:undefined=全部,null=未分组,字符串=指定文件夹 */
   const [folderFilter, setFolderFilter] = React.useState<string | null | undefined>(undefined)
-  // 2026-12-30:仅看收藏(与服务端列表 favorite 字段同源;空态走 favoritesEmpty 专用文案)
-  const [favoriteOnly, setFavoriteOnly] = React.useState(false)
+  // 2026-12-31:头部归档按钮控制任务列表在「进行中 / 已归档」之间切换;
+  // 归档列表由服务端 archivedOnly=1 过滤,前端不再用 favoriteOnly 冒充归档。
+  const [showArchived, setShowArchived] = React.useState(false)
   // 2026-12-30:拖拽会话到另一个会话的文件夹徽章上直接归类(归入后自动沿用该徽章所属分组)
   const [folderDropTargetId, setFolderDropTargetId] = React.useState<string | null>(null)
   // D189:排序方式(pinnedFirst=置顶优先=既有默认行为;byTime=后端返回序=按时间)
@@ -370,8 +378,8 @@ function SidebarChatHistoryContent({
     hasNextPage: baseHasNextPage,
     isFetchingNextPage: isFetchingNextBasePage,
   } = useInfiniteQuery({
-    queryKey: ['chat', 'conversations', 'infinite'],
-    queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam),
+    queryKey: ['chat', 'conversations', 'infinite', showArchived ? 'archived' : 'active'],
+    queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam, '', showArchived),
     initialPageParam: 1,
     getNextPageParam: (last) => {
       const totalPages = Math.ceil(last.total / last.pageSize)
@@ -392,8 +400,16 @@ function SidebarChatHistoryContent({
     hasNextPage: searchHasNextPage,
     isFetchingNextPage: isFetchingNextSearchPage,
   } = useInfiniteQuery({
-    queryKey: ['chat', 'conversations', 'infinite', 'search', serverSearchKeyword],
-    queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam, serverSearchKeyword),
+    queryKey: [
+      'chat',
+      'conversations',
+      'infinite',
+      'search',
+      showArchived ? 'archived' : 'active',
+      serverSearchKeyword,
+    ],
+    queryFn: ({ pageParam = 1 }) =>
+      fetchConversations(pageParam, serverSearchKeyword, showArchived),
     initialPageParam: 1,
     getNextPageParam: (last) => {
       const totalPages = Math.ceil(last.total / last.pageSize)
@@ -488,8 +504,7 @@ function SidebarChatHistoryContent({
       // 防抖窗口内先展示本地即时结果,不阻塞输入
       source = localSearchItems
     }
-    const scoped = favoriteOnly ? source.filter((item) => item.favorite) : source
-    const filtered = filterByFolder(scoped, orgMap, folderFilter)
+    const filtered = filterByFolder(source, orgMap, folderFilter)
     return sortMode === 'pinnedFirst' ? sortPinnedFirst(filtered) : filtered
   }, [
     searching,
@@ -499,7 +514,6 @@ function SidebarChatHistoryContent({
     baseItems,
     folderFilter,
     sortMode,
-    favoriteOnly,
   ])
   /** 当前**可见**会话 id:全选/反选的取值面(不得拿未筛的全量列表,否则会勾上用户看不见的项) */
   const visibleIds = React.useMemo(() => items.map((item) => item.id), [items])
@@ -1448,11 +1462,13 @@ function SidebarChatHistoryContent({
         className="w-full rounded-lg bg-card p-1.5"
       >
         {/* 2026-12-30 实测补：160px 窄侧栏里任务卡内宽仅 132px，头部固定只放四枚 28px 图标
-            （搜索/收藏/多选/更多），124px 正好一行排下；分组筛选与排序收进「更多」菜单，
+            （搜索/归档/多选/更多），124px 正好一行排下；分组筛选与排序收进「更多」菜单，
             不再出现第五枚按钮把图标挤出侧栏。计数徽章单独留在标题行，图标簇保留折行兜底，
             间距只认 4px（gap-1），头部左右内边距取 4px。 */}
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
-          <span className="min-w-0 truncate">{tc('history')}</span>
+          <span className="min-w-0 truncate" data-testid="conversation-list-title">
+            {showArchived ? tChat('archiveTitle') : tc('history')}
+          </span>
           {total > 0 && (
             <span
               data-testid="conversation-total-badge"
@@ -1475,18 +1491,21 @@ function SidebarChatHistoryContent({
             >
               {searchOpen ? <X /> : <Search />}
             </Button>
-            {/* 2026-12-30:仅看收藏开关(与搜索/多选开关同档 20×20) */}
+            {/* 2026-12-31:归档视图开关（点击查看已归档任务,再点回到进行中任务列表） */}
             <Button
               variant="bare"
               size="icon-xs"
               type="button"
-              aria-label={t('viewFavorites')}
-              aria-pressed={favoriteOnly}
-              data-testid="conversation-favorites-filter"
-              onClick={() => setFavoriteOnly((v) => !v)}
-              className={cn('flex hover:bg-accent', favoriteOnly && 'bg-muted text-primary')}
+              aria-label={tChat('viewArchived')}
+              aria-pressed={showArchived}
+              data-testid="conversation-archive-toggle"
+              onClick={() => {
+                if (selection.selectionMode) selection.toggleSelectionMode()
+                setShowArchived((v) => !v)
+              }}
+              className={cn('flex hover:bg-accent', showArchived && 'bg-muted text-primary')}
             >
-              <Star className={cn(favoriteOnly && 'fill-current')} />
+              <Archive />
             </Button>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
@@ -1676,15 +1695,6 @@ function SidebarChatHistoryContent({
           <div className="font-[weight:inherit] px-2 py-3 text-label text-muted-foreground">
             {tCommon('loadFailed')}
           </div>
-        ) : favoriteOnly &&
-          !searching &&
-          folderFilter === undefined &&
-          items.length === 0 &&
-          baseItems.length > 0 ? (
-          // 2026-12-30:仅看收藏筛选后没有结果 → 用收藏空态词(不冒充「未找到匹配/没有会话」)
-          <div className="font-[weight:inherit] px-2 py-4 text-center text-label text-muted-foreground">
-            {t('favoritesEmpty')}
-          </div>
         ) : filteredOut ? (
           // D20(G-11)+V3 #62:有会话、但被文件夹筛选或关键词筛到空 —— 必须走"未找到匹配"
           // 而不是"暂无任务记录"。此前判据顺序是 items.length===0 在前,所以搜不到时
@@ -1694,11 +1704,11 @@ function SidebarChatHistoryContent({
             {t('noResults')}
           </div>
         ) : items.length === 0 ? (
-          // 真的一条会话都没有(首屏空库),给新建引导而不是"未找到"
+          // 真的一条会话都没有(首屏空库 / 归档视图空库),给新建引导或归档空态而不是"未找到"
           <div className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
             <MessageCirclePlus className="h-5 w-5 text-muted-foreground/50" />
             <span className="font-[weight:inherit] text-label text-muted-foreground">
-              {tc('noHistory')}
+              {showArchived ? tChat('archiveEmpty') : tc('noHistory')}
             </span>
           </div>
         ) : (
