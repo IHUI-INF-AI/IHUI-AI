@@ -32,7 +32,6 @@ import {
   LOGIN_POPUP_ROW_PADDING_X_PX,
   LOGIN_POPUP_BODY_FONT_PX,
   LOGIN_POPUP_TITLE_FONT_PX,
-  LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_PILL_FONT_PX,
   LOGIN_POPUP_BUTTON_FONT_PX,
   LOGIN_POPUP_CARD_PADDING_X_PX,
@@ -476,14 +475,9 @@ export default function LoginPopUp({
             </Text>
             {showUpgrade ? (
               <SharedButton
-                size="auto"
+                size="xs"
                 variant="ghost"
                 className="bg-warning rounded-md flex items-center justify-center"
-                style={{
-                  height: rpx(56),
-                  paddingLeft: toUnit(LOGIN_POPUP_PILL_PADDING_X_PX),
-                  paddingRight: toUnit(LOGIN_POPUP_PILL_PADDING_X_PX),
-                }}
                 onClick={onUpgrade}
                 hoverClass="opacity-60"
               >

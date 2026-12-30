@@ -227,9 +227,8 @@ function SamplingNumberRow({
         <View className="mcd-param-control">
           {draft !== '' ? (
             <Button
-              size="auto"
+              size="icon-xs"
               variant="ghost"
-              style={{ padding: 0 }}
               className="mcd-param-clear"
               hoverClass="opacity-60"
               ariaRole="button"
@@ -436,9 +435,8 @@ export default function ModelConfigDialog({
                 <Text className="text-title text-foreground">{SAMPLING_DIALOG_COPY.title}</Text>
               </View>
               <Button
-                size="auto"
+                size="icon-xs"
                 variant="ghost"
-                style={{ padding: 0 }}
                 className="mcd-panel-close"
                 hoverClass="opacity-60"
                 ariaRole="button"
@@ -468,7 +466,7 @@ export default function ModelConfigDialog({
                 size="auto"
                 variant="ghost"
                 className="shrink-0"
-                style={{ padding: 0, borderRadius: 0 }}
+                style={{ borderRadius: 0 }}
                 hoverClass="opacity-60"
                 onClick={onPromoteToDefaults}
               >
@@ -851,7 +849,6 @@ export default function ModelConfigDialog({
           <Button
             size="auto"
             variant="ghost"
-            style={{ padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
@@ -866,7 +863,6 @@ export default function ModelConfigDialog({
               <Button
                 size="auto"
                 variant="ghost"
-                style={{ padding: 0 }}
                 key={it.key}
                 className="flex flex-col items-center"
                 onClick={() => (it.key === 'audio' ? setShowAudioMenu(true) : handleUpload(it.key))}
@@ -904,7 +900,7 @@ export default function ModelConfigDialog({
                       ariaRole="button"
                       ariaLabel={tt('common.delete', '删除')}
                       className="absolute -top-xs -right-xs bg-destructive rounded-md flex items-center justify-center"
-                      style={{ ...modelConfigDeleteBadgeStyle(toUnit), padding: 0 }}
+                      style={{ ...modelConfigDeleteBadgeStyle(toUnit) }}
                       onClick={(e) => {
                         e.stopPropagation()
                         deleteUpload(it.key)
@@ -950,7 +946,6 @@ export default function ModelConfigDialog({
                   <Button
                     size="auto"
                     variant="ghost"
-                    style={{ padding: 0 }}
                     ariaRole="button"
                     ariaLabel={tt('a11y.close', '关闭')}
                     hoverClass="opacity-60"

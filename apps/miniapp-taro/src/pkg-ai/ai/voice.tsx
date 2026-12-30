@@ -257,7 +257,6 @@ export default function VoicePage() {
         <Button
           size="auto"
           variant="ghost"
-          style={{ padding: 0 }}
           className="text-body-sm leading-[normal] text-muted-foreground"
           hoverClass="opacity-60"
           onClick={onClear}
@@ -279,7 +278,6 @@ export default function VoicePage() {
                 <Button
                   size="auto"
                   variant="ghost"
-                  style={{ padding: 0 }}
                   className="flex items-center gap-[12rpx]"
                   onClick={() => onPlayAudio(m, i)}
                   hoverClass="opacity-60"
