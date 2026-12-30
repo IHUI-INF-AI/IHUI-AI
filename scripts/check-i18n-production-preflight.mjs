@@ -195,7 +195,7 @@ async function main() {
   // 提交面上的 route-ns-map/shell-ns 生成物会被并发 i18n 提交甩旧,导致构建反复在
   // 路由/壳词库命名空间覆盖腿失败。净面下先按当前源码用唯一生成器重生成映射(不动提交面;
   // 有 .git 的常规仓仍走原判据,要求提交面与生成物一致)。
-  if (!existsSync(path.join(ROOT, '.git'))) {
+  if (!existsSync(path.join(ROOT, '.git')) && process.env.IHUI_I18N_MAP_ALREADY_SYNCED !== '1') {
     const syncRc = runStep({ label: '净面路由词库映射自动同步', script: 'gen-route-i18n-map.mjs', args: [] });
     if (syncRc !== 0) {
       console.error(`[i18n-preflight] 净面路由词库映射重生成失败 rc=${syncRc}`);

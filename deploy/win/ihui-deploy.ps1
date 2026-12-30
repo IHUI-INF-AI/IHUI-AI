@@ -3486,6 +3486,23 @@ function Build-Web {
                     Remove-Item -LiteralPath $tgOut, $tgErr -Force -ErrorAction SilentlyContinue
                 }
             }
+            # 2026-12-30 极致提速：净面先单独同步路由词库映射（必须早于编译读文件），
+            # 其余 i18n 预检改成与 next build 并行跑（24s 里约 15s 被 70s 构建完全遮住）。
+            $i18nOut = Join-Path $env:TEMP "ihui-i18n-preflight-$PID-try$try-out.log"
+            $i18nErr = Join-Path $env:TEMP "ihui-i18n-preflight-$PID-try$try-err.log"
+            Remove-Item -LiteralPath $i18nOut, $i18nErr -Force -ErrorAction SilentlyContinue
+            $prevDeferI18n = $env:IHUI_DEFER_I18N_PREFLIGHT
+            $prevI18nMapSynced = $env:IHUI_I18N_MAP_ALREADY_SYNCED
+            $i18nProc = $null
+            $i18nExit = 0
+            if ($nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs')) -and -not (Test-Path -LiteralPath (Join-Path $CleanBuildWt '.git'))) {
+                try {
+                    $grSw = [Diagnostics.Stopwatch]::StartNew()
+                    $grOut = @(& $nodeExe (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs') 2>&1 | ForEach-Object { "$_" })
+                    Log "[BUILD-TIME] route-map-sync=$([math]::Round($grSw.Elapsed.TotalSeconds, 1))s exit=$LASTEXITCODE"
+                    if ($LASTEXITCODE -ne 0) { foreach ($gl in ($grOut | Select-Object -Last 4)) { Log "[route-map-sync] $gl" } }
+                } catch { Log "[BUILD-TIME] WARN route-map-sync 异常:$($_.Exception.Message)" }
+            }
             $buildSw = [Diagnostics.Stopwatch]::StartNew()
             $tscProc = $null
             $tscExit = 0; $tscTimedOut = $false; $tscMs = 0
@@ -3519,6 +3536,14 @@ function Build-Web {
             }
             if (-not $tscProc) { Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue }
             try {
+                if ($nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\check-i18n-production-preflight.mjs'))) {
+                    $env:IHUI_DEFER_I18N_PREFLIGHT = '1'
+                    $env:IHUI_I18N_MAP_ALREADY_SYNCED = '1'
+                    $i18nProc = Start-Process -FilePath $nodeExe -ArgumentList 'scripts/check-i18n-production-preflight.mjs' `
+                        -WorkingDirectory $CleanBuildWt -NoNewWindow -PassThru `
+                        -RedirectStandardOutput $i18nOut -RedirectStandardError $i18nErr
+                    try { $i18nProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                }
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
@@ -3616,6 +3641,36 @@ function Build-Web {
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
                 $exitCode = $LASTEXITCODE
             }
+            if ($i18nProc) {
+                if ($exitCode -ne 0) {
+                    try { if (-not $i18nProc.HasExited) { $i18nProc.Kill($true) } } catch {}
+                } else {
+                    $i18nSw = [Diagnostics.Stopwatch]::StartNew()
+                    $i18nDeadline = [DateTime]::UtcNow.AddMinutes(5)
+                    while (-not $i18nProc.HasExited -and [DateTime]::UtcNow -lt $i18nDeadline) {
+                        Update-DeployLockHeartbeat
+                        Start-Sleep -Milliseconds 250
+                    }
+                    if (-not $i18nProc.HasExited) {
+                        try { $i18nProc.Kill($true) } catch {}
+                        $i18nExit = 1
+                        Log "[BUILD-TIME] i18n-preflight 超时(5分钟)"
+                    } else {
+                        $i18nExit = $i18nProc.ExitCode
+                    }
+                    if ($i18nExit -ne 0) {
+                        foreach ($il in @(Get-Content $i18nOut, $i18nErr -ErrorAction SilentlyContinue | Select-Object -Last 15)) { Log "[i18n-err] $il" }
+                        Log "[BUILD-TIME] i18n-preflight=$([math]::Round($i18nSw.Elapsed.TotalSeconds, 1))s exit=$i18nExit"
+                        $exitCode = 1
+                        $lastErrFp = 'i18n-preflight 失败'
+                    } else {
+                        Log "[BUILD-TIME] i18n-preflight=$([math]::Round($i18nSw.Elapsed.TotalSeconds, 1))s exit=0(与构建并行)"
+                    }
+                }
+                Remove-Item -LiteralPath $i18nOut, $i18nErr -Force -ErrorAction SilentlyContinue
+            }
+            if ($null -eq $prevDeferI18n) { Remove-Item Env:\IHUI_DEFER_I18N_PREFLIGHT -ErrorAction SilentlyContinue } else { $env:IHUI_DEFER_I18N_PREFLIGHT = $prevDeferI18n }
+            if ($null -eq $prevI18nMapSynced) { Remove-Item Env:\IHUI_I18N_MAP_ALREADY_SYNCED -ErrorAction SilentlyContinue } else { $env:IHUI_I18N_MAP_ALREADY_SYNCED = $prevI18nMapSynced }
             $buildMs = $buildSw.ElapsedMilliseconds
             if ($tscProc) {
                 if ($exitCode -ne 0) {
