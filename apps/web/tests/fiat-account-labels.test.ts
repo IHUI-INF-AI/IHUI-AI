@@ -178,6 +178,8 @@ describe('真钱账户界面业务中文标签', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("c.kind === 'crypto'")
     expect(userPage).toContain('链上支付（自选）')
+    expect(userPage).toContain('USDT 网络')
+    expect(userPage).toContain('USDC 网络')
     expect(userPage).toContain('常用支付')
     expect(userPage).toContain('交易所直付')
   })
