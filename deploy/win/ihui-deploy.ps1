@@ -3661,7 +3661,7 @@ function Build-Web {
                     }
                     # 2026-12-24 稳产优先:构建只提到 AboveNormal(仍高于并发会话的 Normal),不得与线上服务同为 High;
                     # 实测构建 23 个 High 子进程与生产服务平权抢核时,活跃色 /health 探针偶发 3s 超时。
-                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null
@@ -6948,14 +6948,9 @@ if ($webBg) {
         $edgeBaseGateCmd = $bgGate
         $bgGate = "$edgePreCmd && $edgeBaseGateCmd"
         Log "[EDGE-PREBUILD] 切流前预构建并入前置闸:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length))) port=$edgeTargetPort"
-        # 切流前等边缘把目标色全部公开页/应用外壳渲染并暂存完再切流，消除首批访客冷 SSR 的秒级窗口；
-        # 等待器本身失败/超时只告警放行，不阻断部署。
-        $edgeWarmWaitScript = Join-Path $Root 'deploy\win\edge-inactive-prewarm-wait.mjs'
-        if (Test-Path -LiteralPath $edgeWarmWaitScript) {
-            $edgeWarmWaitCmd = ('"{0}" "{1}" --color {2} --sha {3}' -f $bgNode, $edgeWarmWaitScript, $webTarget, $edgePreSha)
-            $bgGate = "$edgePreCmd && $edgeWarmWaitCmd && $edgeBaseGateCmd"
-            Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
-        }
+        # 2026-12-31 极致提速:目标色预热改后台继续(切流后照常预热/按需渲染),不再作为换流前置条件 ——
+        # 实测高负载下 73 条预热任务曾拖到 52s,占住前置闸;这里只保留边缘合并包预构建 + 对照闸。
+        Log "[EDGE-PREBUILD] 目标色预热转后台继续进行(不占换流前置闸):target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
     }
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '1900') }
