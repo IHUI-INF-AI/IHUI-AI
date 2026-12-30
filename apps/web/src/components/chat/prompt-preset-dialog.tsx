@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, ExternalLink, FileText } from 'lucide-react'
+import { FileText, ChevronRight } from 'lucide-react'
+import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,

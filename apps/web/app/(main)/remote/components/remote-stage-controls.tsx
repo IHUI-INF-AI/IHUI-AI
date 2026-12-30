@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Textarea, Button } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { Send, X } from 'lucide-react'
 import { TOUCH_MODE_OPTIONS, type Phase, type TouchMode } from '../remote-shared'
 
@@ -92,21 +93,21 @@ export function RemoteStageControls({
           {isPhoneUi && (
             <div className="flex gap-1 rounded-md p-0.5">
               {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
-                <Button
-                  variant="bare"
-                  key={mode}
-                  type="button"
-                  onClick={() => setTouchMode(mode)}
-                  title={tr(labelKey)}
-                  className={
-                    'rounded-md px-2.5 py-1 transition-colors ' +
-                    (touchMode === mode
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
-                  }
-                >
-                  {tr(labelKey)}
-                </Button>
+                <Tooltip key={mode} content={tr(labelKey)}>
+                  <Button
+                    variant="bare"
+                    type="button"
+                    onClick={() => setTouchMode(mode)}
+                    className={
+                      'rounded-md px-2.5 py-1 transition-colors ' +
+                      (touchMode === mode
+                        ? 'bg-cta text-cta-foreground'
+                        : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
+                    }
+                  >
+                    {tr(labelKey)}
+                  </Button>
+                </Tooltip>
               ))}
             </div>
           )}
