@@ -105,6 +105,11 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       /aside\[data-viewport-collapsed='true'\] \[data-sidebar-expanded-only\] \{\s*display:\s*none;\s*\}/,
     )
     expect(CSS).not.toMatch(/aside\[data-viewport-collapsed='true'\] nav a > span/)
+    // 桌面 Sidebar 与 Suspense 占位都把 width 放在行内样式上，窄视口强制折叠宽必须带 !important 才压得住；
+    // 否则手机/平板水合前仍以 160/180px 展开，右侧工作区被挤压。
+    expect(CSS).toMatch(
+      /aside\[data-viewport-collapsed='true'\] \{[\s\S]{0,700}?width: var\(--sidebar-collapsed-width\) !important;[\s\S]{0,200}?min-width: var\(--sidebar-collapsed-width\) !important;[\s\S]{0,200}?max-width: var\(--sidebar-collapsed-width\) !important;/,
+    )
     for (const src of SIDEBAR_SOURCES) {
       expect(src).not.toContain('data-sidebar-collapsed-hide')
     }
