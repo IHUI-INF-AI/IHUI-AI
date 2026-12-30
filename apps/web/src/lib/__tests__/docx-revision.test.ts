@@ -2698,6 +2698,16 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(bad.reason).toBe('layout-mismatch')
   })
 
+  it('RN 办公编辑底座：自定义十六进制字色写回与读回', async () => {
+    const bytes = await makeDocx(['第一段'])
+    const patched = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 0, color: '#0080ff' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.paragraphTextStyles[0]).toEqual({ color: '0080FF' })
+  })
+
   it('RN 办公编辑底座：DOCX 表格单元格格式写回并保留文字与其他单元格', async () => {
     const bytes = await makeTableDocx()
     const seed = await extractDocxEditorSeed(bytes)

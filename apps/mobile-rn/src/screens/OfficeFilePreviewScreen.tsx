@@ -303,6 +303,7 @@ export function OfficeFilePreviewScreen() {
   const [docxTextStyleEdits, setDocxTextStyleEdits] = useState<
     Map<number, { fontSize?: number | null; color?: string | null; fontFamily?: string | null }>
   >(new Map())
+  const [docxCustomColorDraft, setDocxCustomColorDraft] = useState('')
   const [docxActiveCell, setDocxActiveCell] = useState<{
     tableIndex: number
     row: number
@@ -375,6 +376,7 @@ export function OfficeFilePreviewScreen() {
     setDocxAlignEdits(new Map())
     setDocxMarkEdits(new Map())
     setDocxTextStyleEdits(new Map())
+    setDocxCustomColorDraft('')
     setDocxActiveCell(null)
     setDocxTableCellStyleEdits(new Map())
     setXlsxSeed(null)
@@ -811,6 +813,15 @@ export function OfficeFilePreviewScreen() {
     updateDocxParagraphTextStyle(paragraphIndex, { color: next })
   }
 
+  const applyDocxCustomColor = (paragraphIndex: number): void => {
+    const raw = docxCustomColorDraft.trim().replace(/^#/, '')
+    if (!/^[0-9A-Fa-f]{6}$/.test(raw)) {
+      setSaveError('请输入六位十六进制字色（如 FF8800）')
+      return
+    }
+    updateDocxParagraphTextStyle(paragraphIndex, { color: raw.toUpperCase() })
+  }
+
   const cycleDocxParagraphFont = (paragraphIndex: number): void => {
     if (!docxSeed) return
     const currentFont = docxSeed.paragraphTextStyles[paragraphIndex]?.fontFamily ?? null
@@ -966,6 +977,7 @@ export function OfficeFilePreviewScreen() {
       setDocxAlignEdits(new Map())
       setDocxMarkEdits(new Map())
       setDocxTextStyleEdits(new Map())
+      setDocxCustomColorDraft('')
       setDocxActiveCell(null)
       setDocxTableCellStyleEdits(new Map())
     }
@@ -3511,6 +3523,15 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
+          <View className="flex-row items-center gap-1">
+            <Input
+              plain
+              className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+              value={docxCustomColorDraft}
+              placeholder="自定义字色（六位色值，如 FF8800）"
+              onChangeText={setDocxCustomColorDraft}
+            />
+          </View>
           {docxSeed.bodyParagraphIndexes.length === 0 && docxSeed.tables.length === 0 ? (
             <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
           ) : (
@@ -3605,6 +3626,13 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">
                       {docxFontLabel(docxSeed.paragraphTextStyles[paragraphIndex]?.fontFamily)}
                     </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => applyDocxCustomColor(paragraphIndex)}
+                  >
+                    <Text className="text-xs text-primary">应用自定义色</Text>
                   </Button>
                   <Button
                     variant="bare"
