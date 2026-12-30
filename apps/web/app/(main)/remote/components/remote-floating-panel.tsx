@@ -128,7 +128,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-2 right-2 top-2 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14]/95 text-white shadow-elevation-xl ring-1 ring-white/10"
+          className="pointer-events-auto absolute bottom-2 right-2 top-2 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-white/10"
         >
           <div className="flex h-12 shrink-0 items-center gap-2 pl-4 pr-2">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
