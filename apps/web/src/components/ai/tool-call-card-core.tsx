@@ -421,11 +421,11 @@ export function ToolArtifactMountBlock({
         </span>
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           data-testid="tool-artifact-preview"
           disabled={busy !== 'idle'}
           onClick={handlePreview}
-          className="ml-auto h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
+          className="ml-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
         >
           {busy === 'loading' ? (
             <Loading iconOnly size="md" className="h-3 w-3" />
@@ -436,11 +436,11 @@ export function ToolArtifactMountBlock({
         </Button>
         <Button
           variant="ghost"
-          size="xs"
+          size="auto"
           data-testid="tool-artifact-open"
           disabled={busy !== 'idle'}
           onClick={handleOpen}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground hover:bg-primary/5 hover:text-muted-foreground [&_svg]:size-3"
+          className="gap-1 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground hover:bg-primary/5 hover:text-muted-foreground [&_svg]:size-3"
         >
           <ExternalLink className="h-3 w-3" />
           {t('toolOutputOpen')}
@@ -459,11 +459,11 @@ export function ToolArtifactMountBlock({
           {expanded && nextOffset > 0 && (
             <Button
               variant="ghost"
-              size="xs"
+              size="auto"
               data-testid="tool-artifact-more"
               disabled={busy !== 'idle'}
               onClick={handleMore}
-              className="h-auto gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
+              className="gap-1 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-primary/5 hover:text-primary [&_svg]:size-3"
             >
               {busy === 'fetching' ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
               {t('toolOutputMore')}

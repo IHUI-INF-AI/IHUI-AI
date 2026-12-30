@@ -740,7 +740,7 @@ function MessageInputImpl(props: MessageInputProps) {
                     避免每个问题都要手工复述「我在哪一页、看到了什么」。 */}
                 <Button
                   variant="bare"
-                  size="icon"
+                  size="auto"
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
@@ -761,7 +761,7 @@ function MessageInputImpl(props: MessageInputProps) {
                   }}
                   className={cn(
                     // 32×32 方形与图标居中一律由 size="icon" 档位给(h-8 w-8 + justify-center);
-                    // 禁止在 className 里写 h-auto/justify-start/px-0 抵消:twMerge 里它们会吃掉
+                    // 禁止在 className 里写 /justify-start/px-0 抵消:twMerge 里它们会吃掉
                     // 档位的 h-8/justify-center,按钮塌成 32×16 扁条(2026-12-27 事故根因)
                     isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
                     workspaceContext && 'bg-muted text-primary',

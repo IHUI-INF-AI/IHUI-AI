@@ -36,7 +36,9 @@ const exchangeSchema = z.object({
 
 const usdtRechargeSchema = z.object({
   amountCents: z.number().int().min(100, '充值金额至少 1 元'),
-  network: z.enum(['TRC20', 'ERC20'], { message: 'USDT 网络仅支持 TRC20 或 ERC20' }),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC'], {
+    message: '链上网络仅支持 TRC20、ERC20 或 POLYGON_USDC',
+  }),
 })
 
 const withdrawCreateSchema = z

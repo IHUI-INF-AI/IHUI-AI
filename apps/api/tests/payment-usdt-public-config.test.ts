@@ -50,12 +50,15 @@ const ERC20_SAMPLE = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 
 const origTron = process.env.USDT_TRC20_ADDRESS
 const origErc = process.env.USDT_ERC20_ADDRESS
+const origPoly = process.env.USDC_POLYGON_ADDRESS
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
   else process.env.USDT_TRC20_ADDRESS = origTron
   if (origErc === undefined) delete process.env.USDT_ERC20_ADDRESS
   else process.env.USDT_ERC20_ADDRESS = origErc
+  if (origPoly === undefined) delete process.env.USDC_POLYGON_ADDRESS
+  else process.env.USDC_POLYGON_ADDRESS = origPoly
 })
 
 let server: FastifyInstance
@@ -73,7 +76,9 @@ async function getPublicConfig() {
   expect(res.statusCode).toBe(200)
   return res.json() as {
     code: number
-    data: { networks: Record<'TRC20' | 'ERC20', { available: boolean }> }
+    data: {
+      networks: Record<'TRC20' | 'ERC20' | 'POLYGON_USDC', { available: boolean }>
+    }
   }
 }
 
@@ -114,6 +119,49 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
   it('端点公开可达(无鉴权 preHandler)', async () => {
     const res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-config' })
     expect(res.statusCode).toBe(200)
+  })
+
+  it('POLYGON_USDC:空值/非法 ⇒ false;合法 EVM 地址 ⇒ true(多币种扩展)', async () => {
+    delete process.env.USDC_POLYGON_ADDRESS
+    let body = await getPublicConfig()
+    expect(body.data.networks.POLYGON_USDC.available).toBe(false)
+
+    process.env.USDC_POLYGON_ADDRESS = 'not-an-address'
+    body = await getPublicConfig()
+    expect(body.data.networks.POLYGON_USDC.available).toBe(false)
+
+    const polygonSample = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+    process.env.USDC_POLYGON_ADDRESS = polygonSample
+    body = await getPublicConfig()
+    expect(body.data.networks.POLYGON_USDC.available).toBe(true)
+    const res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-config' })
+    expect(res.body).not.toContain(polygonSample)
+  })
+})
+
+describe('GET /payment/usdt/public-addresses — 公开收款地址(只回合法值)', () => {
+  it('POLYGON_USDC 未配置/非法 ⇒ address=null;合法 ⇒ 返回地址且带 USDC 合约', async () => {
+    delete process.env.USDC_POLYGON_ADDRESS
+    let res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-addresses' })
+    expect(res.statusCode).toBe(200)
+    let body = res.json() as {
+      data: { networks: { POLYGON_USDC: { address: string | null; contract: string } } }
+    }
+    expect(body.data.networks.POLYGON_USDC.address).toBeNull()
+
+    const bad = '0x123'
+    process.env.USDC_POLYGON_ADDRESS = bad
+    res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-addresses' })
+    body = res.json()
+    expect(body.data.networks.POLYGON_USDC.address).toBeNull()
+    expect(res.body).not.toContain(bad)
+
+    const polygonSample = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
+    process.env.USDC_POLYGON_ADDRESS = polygonSample
+    res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-addresses' })
+    body = res.json()
+    expect(body.data.networks.POLYGON_USDC.address).toBe(polygonSample)
+    expect(body.data.networks.POLYGON_USDC.contract.toLowerCase()).toBe(polygonSample.toLowerCase())
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

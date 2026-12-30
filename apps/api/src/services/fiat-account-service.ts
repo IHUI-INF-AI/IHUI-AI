@@ -62,11 +62,11 @@ function userLabelOf(row: {
   return row.nickname || row.email || row.phone || '未命名用户'
 }
 
-/** 创建真钱账户 USDT 充值单：USDT 订单 + 对应真钱充值订单（orderType=11）双向落库。 */
+/** 创建真钱账户链上充值单：USDT/USDC 订单 + 对应真钱充值订单（orderType=11）双向落库。 */
 export async function createFiatUsdtRecharge(
   userId: string,
   amountCents: number,
-  network: 'TRC20' | 'ERC20',
+  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC',
 ) {
   if (!Number.isInteger(amountCents) || amountCents < 100) {
     throw new FiatAccountError('充值金额至少 1 元')
@@ -84,9 +84,13 @@ export async function createFiatUsdtRecharge(
       amount: amountCents,
       currency: 'CNY',
       status: 'pending',
-      paymentMethod: network === 'TRC20' ? 'usdt_trc20' : 'usdt_erc20',
+      paymentMethod:
+        network === 'TRC20' ? 'usdt_trc20' : network === 'ERC20' ? 'usdt_erc20' : 'usdc_polygon',
       orderType: FIAT_RECHARGE_ORDER_TYPE,
-      targetTitle: `真钱账户充值（USDT ${network}）`,
+      targetTitle:
+        network === 'POLYGON_USDC'
+          ? '真钱账户充值（USDC Polygon）'
+          : `真钱账户充值（USDT ${network}）`,
     })
   } catch (e) {
     // 订单凭证落库失败则撤销刚创建的待支付 USDT 单，避免无凭证悬空单。

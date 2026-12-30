@@ -105,6 +105,7 @@ interface UsdtConfig {
   supportedNetworks: string[]
   trc20Address: string | null
   erc20Address: string | null
+  polygonUsdcAddress: string | null
 }
 
 export default function AdminFiatAccountPage() {
@@ -127,7 +128,7 @@ export default function AdminFiatAccountPage() {
   const [adjustReason, setAdjustReason] = React.useState('')
   const [adjustBusy, setAdjustBusy] = React.useState(false)
   const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
-  const [usdtBusy, setUsdtBusy] = React.useState<'' | 'TRC20' | 'ERC20'>('')
+  const [usdtBusy, setUsdtBusy] = React.useState<'' | 'TRC20' | 'ERC20' | 'POLYGON_USDC'>('')
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
@@ -173,7 +174,7 @@ export default function AdminFiatAccountPage() {
       .finally(() => setLoading(false))
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
-  const toggleUsdtNetwork = async (network: 'TRC20' | 'ERC20') => {
+  const toggleUsdtNetwork = async (network: 'TRC20' | 'ERC20' | 'POLYGON_USDC') => {
     if (!usdtConfig || usdtBusy) return
     const enabled = usdtConfig.supportedNetworks.includes(network)
     const supportedNetworks = enabled
@@ -432,10 +433,14 @@ export default function AdminFiatAccountPage() {
                       {translate('usdtChannelsDesc')}
                     </p>
                   </div>
-                  {(['TRC20', 'ERC20'] as const).map((network) => {
+                  {(['TRC20', 'ERC20', 'POLYGON_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
                     const address =
-                      network === 'TRC20' ? usdtConfig.trc20Address : usdtConfig.erc20Address
+                      network === 'TRC20'
+                        ? usdtConfig.trc20Address
+                        : network === 'ERC20'
+                          ? usdtConfig.erc20Address
+                          : usdtConfig.polygonUsdcAddress
                     return (
                       <div
                         key={network}
@@ -443,7 +448,7 @@ export default function AdminFiatAccountPage() {
                       >
                         <div>
                           <div className="font-medium">
-                            USDT（{network}） ·{' '}
+                            {network === 'POLYGON_USDC' ? 'USDC（Polygon）' : `USDT（${network}）`} ·{' '}
                             {enabled ? translate('usdtChannelOn') : translate('usdtChannelOff')}
                           </div>
                           <div className="text-muted-foreground">

@@ -17,6 +17,11 @@ export const USDT_CONTRACT_ADDRESSES = {
   ERC20: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
 } as const
 
+/** 平台收款所用的 USDC 代币合约（按网络，多币种扩展）。 */
+export const USDC_CONTRACT_ADDRESSES = {
+  POLYGON: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+} as const
+
 /** 支付方式中文标签（API 业务文案与 Web 页面共用，界面不暴露英文方式码）。 */
 export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   alipay: '支付宝',
@@ -26,6 +31,7 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdt: 'USDT',
   usdt_trc20: 'USDT（TRC20）',
   usdt_erc20: 'USDT（ERC20）',
+  usdc_polygon: 'USDC（Polygon）',
   bank_card: '银行卡',
   paypal: 'PayPal',
 }

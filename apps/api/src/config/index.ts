@@ -297,6 +297,12 @@ const envSchema = z.object({
   USDT_CONFIRM_TRC20_MIN: z.coerce.number().int().min(0).default(3),
   USDT_CONFIRM_ERC20_MIN: z.coerce.number().int().min(0).default(12),
 
+  // Polygon USDC（多币种扩展）：收款地址、公共 JSON-RPC 节点、确认数阈值。
+  // 地址或节点未配置 ⇒ 该渠道自动隐藏（fail-closed），不影响 TRC20 / ERC20 USDT。
+  USDC_POLYGON_ADDRESS: z.string().optional(),
+  POLYGON_RPC_URL: z.string().optional(),
+  POLYGON_CONFIRM_MIN: z.coerce.number().int().min(0).default(32),
+
   // 信任代理配置(2026-07-21 安全审计第十轮加固)
   // 严禁 `trustProxy: true` 一刀切 — 任意客户端可伪造 X-Forwarded-For 头绕过 IP 限流/IP 拉黑
   // 生产环境必须显式列出可信代理 IP/CIDR(逗号分隔),如:

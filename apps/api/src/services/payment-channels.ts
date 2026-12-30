@@ -65,8 +65,13 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
     },
   ]
   try {
-    const { getUsdtPaymentConfig, isTronAddress, isErc20Address, isErc20ChainQueryConfigured } =
-      await import('./payment-usdt-service.js')
+    const {
+      getUsdtPaymentConfig,
+      isTronAddress,
+      isErc20Address,
+      isErc20ChainQueryConfigured,
+      isPolygonChainQueryConfigured,
+    } = await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
       cfg.supportedNetworks.includes('TRC20') &&
@@ -77,8 +82,14 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.erc20Address) &&
       isErc20Address(cfg.erc20Address as string) &&
       isErc20ChainQueryConfigured()
+    const polygonUsdcAvailable =
+      cfg.supportedNetworks.includes('POLYGON_USDC') &&
+      Boolean(cfg.polygonUsdcAddress) &&
+      isErc20Address(cfg.polygonUsdcAddress as string) &&
+      isPolygonChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
+    const usdcNote = `按当前 1 USDC = ${rate} 元折算（与美元 1:1 锚定），链上确认到账后进入真钱账户本金`
     channels.push({
       code: 'usdt_trc20',
       name: 'USDT（TRC20）',
@@ -92,6 +103,15 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       kind: 'crypto',
       available: ercAvailable,
       note: ercAvailable ? note : 'USDT（ERC20）链上确认服务暂不可用，可先使用 TRC20',
+    })
+    channels.push({
+      code: 'usdc_polygon',
+      name: 'USDC（Polygon）',
+      kind: 'crypto',
+      available: polygonUsdcAvailable,
+      note: polygonUsdcAvailable
+        ? usdcNote
+        : 'USDC（Polygon）收款地址或公共节点未配置',
     })
   } catch {
     channels.push({
@@ -107,6 +127,13 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       kind: 'crypto',
       available: false,
       note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_polygon',
+      name: 'USDC（Polygon）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
     })
   }
   // 交易所直付（币安支付/欧易支付）：未配置或协议未接通时此函数返回空数组，渠道自动隐藏。

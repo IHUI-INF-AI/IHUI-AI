@@ -28,12 +28,15 @@ import {
   getRememberedPasswordForAccount,
   hasRememberedPasswordForAccount,
   loadAutoLogin,
+  loadAutoLoginPreference,
   loadLoginHistory,
+  loadRememberPasswordPreference,
   loadRememberedCredentials,
   loadRememberedCredentialsWithPassword,
   removeFromLoginHistory,
   saveAutoLogin,
   saveLoginHistory,
+  saveRememberPasswordPreference,
   saveRememberedCredentials,
   saveRememberedCredentialsWithPassword,
 } from '../remember-credentials'
@@ -254,6 +257,28 @@ describe('有牙证明:保险箱加密与表单回填必须同时存在', () => 
     expect(src).toMatch(/save-password-checkbox/)
     expect(src).toMatch(/rememberPasswordAutoFill/)
     expect(src).not.toMatch(/requestSubmit\(\)[\s\S]{0,80}autoLogin/)
+  })
+})
+
+describe('登录偏好三态读取与记住密码偏好', () => {
+  it('自动登录三态：未选择=null，显式开=true，显式关=false（不能被 OR 合并吞掉）', () => {
+    expect(loadAutoLoginPreference()).toBeNull()
+    saveAutoLogin(true)
+    expect(loadAutoLoginPreference()).toBe(true)
+    expect(loadAutoLogin()).toBe(true)
+    saveAutoLogin(false)
+    expect(loadAutoLoginPreference()).toBe(false)
+    expect(loadAutoLogin()).toBe(false)
+    clearAutoLogin()
+    expect(loadAutoLoginPreference()).toBeNull()
+  })
+
+  it('记住密码偏好显式落盘：未选择=null，开启/关闭可跨页面保留', () => {
+    expect(loadRememberPasswordPreference()).toBeNull()
+    saveRememberPasswordPreference(true)
+    expect(loadRememberPasswordPreference()).toBe(true)
+    saveRememberPasswordPreference(false)
+    expect(loadRememberPasswordPreference()).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

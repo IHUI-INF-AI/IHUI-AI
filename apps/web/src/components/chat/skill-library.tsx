@@ -401,12 +401,12 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="xs"
+                size="auto"
                 onClick={() => void handleReloadSkills()}
                 disabled={reloading}
                 aria-label={t('reloadSkills')}
                 data-testid="skill-library-reload"
-                className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+                className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {reloading ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -422,12 +422,12 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="xs"
+                size="auto"
                 onClick={() => void handleReloadPlugins()}
                 disabled={pluginsReloading}
                 aria-label={t('reloadPlugins')}
                 data-testid="skill-library-reload-plugins"
-                className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+                className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
               >
                 {pluginsReloading ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />
@@ -441,12 +441,12 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
           {isAuthenticated && (
             <Button
               variant="ghost"
-              size="xs"
+              size="auto"
               onClick={() => {
                 setEditing(null)
                 setCreating(true)
               }}
-              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
+              className="gap-1 px-1.5 py-0.5 text-size-caption text-muted-foreground [&_svg]:size-3"
             >
               <Plus className="h-3 w-3" />
               <span>{t('create')}</span>

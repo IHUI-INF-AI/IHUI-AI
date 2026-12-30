@@ -2415,6 +2415,45 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     })
   }
 
+  const duplicateImage = (image: UiImage) => {
+    if (!active) return
+    const currentSrc = imageDrafts[image.id] ?? image.src
+    const state = imageStateOf(image)
+    const baseBox = imageBoxDrafts[image.id] ?? image.box
+    const usedNames = new Set(active.images.map((item) => item.name))
+    let copyName = t('duplicateBlockName', { name: image.name })
+    let ordinal = 2
+    while (usedNames.has(copyName)) {
+      copyName = t('duplicateBlockNameOrdinal', { name: image.name, index: ordinal })
+      ordinal += 1
+    }
+    const sourceIndex = nextImageSource.current++
+    const box: PptxTextBoxGeometry = {
+      ...baseBox,
+      x: Math.min(Math.max(0, 1 - baseBox.w), baseBox.x + 0.03),
+      y: Math.min(Math.max(0, 1 - baseBox.h), baseBox.y + 0.03),
+    }
+    const link = state.hyperlink.trim()
+    const copy: UiImage = {
+      id: `${active.key}:image:${sourceIndex}`,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: copyName,
+      src: currentSrc,
+      box,
+      rotation: state.rotation,
+      crop: { ...state.crop },
+      patchSrc: currentSrc,
+      ...(link ? { hyperlink: link } : {}),
+      added: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, images: [...slide.images, copy] } : slide,
+      ),
+    )
+  }
+
   const chooseAddImage = () => {
     if (!active) return
     imageInputTarget.current = null
@@ -2608,6 +2647,58 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
       ),
     )
     setTableSelections((prev) => ({ ...prev, [table.id]: { row: 0, col: 0 } }))
+  }
+
+  const duplicateTable = (table: UiTable) => {
+    if (!active) return
+    const usedNames = new Set(active.tables.map((item) => item.name))
+    let copyName = t('duplicateBlockName', { name: table.name })
+    let ordinal = 2
+    while (usedNames.has(copyName)) {
+      copyName = t('duplicateBlockNameOrdinal', { name: table.name, index: ordinal })
+      ordinal += 1
+    }
+    const sourceIndex = nextTableSource.current++
+    const tableKey = `${active.key}:table:${sourceIndex}`
+    const link = (tableLinkDrafts[table.id] ?? table.hyperlink ?? '').trim()
+    const cells: UiTableCell[] = table.cells.map((cell) => {
+      const text = drafts[cell.id] ?? cell.text
+      const style = cellStyleDrafts[cell.id] ?? cell.style
+      return {
+        ...cell,
+        id: `${tableKey}:${cell.row}:${cell.col}`,
+        tableId: tableKey,
+        slideIndex: activeNumber,
+        sourceIndex,
+        text,
+        patchText: text,
+        style,
+        patchStyle: style,
+      }
+    })
+    const copy: UiTable = {
+      id: tableKey,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: copyName,
+      rowCount: table.rowCount,
+      colCount: table.colCount,
+      columnWidths: [...table.columnWidths],
+      rowHeights: [...table.rowHeights],
+      merges: table.merges.map((merge) => ({ ...merge })),
+      sourceColumnWidths: [...table.columnWidths],
+      sourceRowHeights: [...table.rowHeights],
+      sourceMerges: table.merges.map((merge) => ({ ...merge })),
+      cells,
+      ...(link ? { hyperlink: link } : {}),
+      isNew: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, tables: [...slide.tables, copy] } : slide,
+      ),
+    )
+    setTableSelections((prev) => ({ ...prev, [copy.id]: { row: 0, col: 0 } }))
   }
 
   const alignShape = (
@@ -5365,6 +5456,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 >
                                   {t('replaceImage')}
                                 </Button>
+                                <Tooltip content={t('duplicateBlock')}>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => duplicateImage(image)}
+                                    aria-label={t('duplicateBlock')}
+                                    data-testid={`pptx-edit-image-duplicate-${activeNumber}-${image.sourceIndex}`}
+                                    className="text-muted-foreground hover:text-foreground"
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </Button>
+                                </Tooltip>
                                 <Button
                                   variant="ghost"
                                   size="icon-xs"
@@ -6046,18 +6149,32 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </span>
                                 ) : null}
                               </div>
-                              {tableModified ? (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => resetTable(table)}
-                                  className="gap-1"
-                                  aria-label={t('restoreTableAria', { name: table.name })}
-                                >
-                                  <RotateCcw className="h-3.5 w-3.5" />
-                                  {t('restoreTableText')}
-                                </Button>
-                              ) : null}
+                              <div className="flex shrink-0 items-center gap-1">
+                                {tableModified ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => resetTable(table)}
+                                    className="gap-1"
+                                    aria-label={t('restoreTableAria', { name: table.name })}
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    {t('restoreTableText')}
+                                  </Button>
+                                ) : null}
+                                <Tooltip content={t('duplicateBlock')}>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => duplicateTable(table)}
+                                    aria-label={t('duplicateBlock')}
+                                    data-testid={`pptx-edit-table-duplicate-${activeNumber}-${table.sourceIndex}`}
+                                    className="text-muted-foreground hover:text-foreground"
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </Button>
+                                </Tooltip>
+                              </div>
                             </div>
                             <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label className="inline-flex min-w-0 flex-1 items-center gap-1">

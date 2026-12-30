@@ -9,10 +9,13 @@
  * 收款地址与金额，平台不接触私钥、不托管资产。TRON（TRC20）钱包普遍只认裸地址，
  * 不发明各家私有 deep link，避免把用户引到打不开的链接。
  */
-import { USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
 
 /** 以太坊主网 USDT（ERC20）合约地址（单一真相源 @ihui/shared/constants/payment）。 */
 export const ETHEREUM_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
+
+/** Polygon PoS 网络 USDC 合约地址（单一真相源 @ihui/shared/constants/payment）。 */
+export const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
 
 /**
  * USDT（6 位小数）→ 最小单位整数字符串。
@@ -35,5 +38,13 @@ export function usdtAmountToMicroUnits(amount: string | number): string {
  */
 export function buildErc20UsdtPayUri(to: string, amountUsdt: string | number): string {
   return `ethereum:${ETHEREUM_USDT_CONTRACT}@1/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdt)}`
+}
+
+/**
+ * Polygon 链 USDC 的 EIP-681 `transfer` 链接（chainId=137，USDC 同为 6 位小数）：
+ * `ethereum:<USDC合约>@137/transfer?address=<收款地址>&uint256=<金额最小单位>`
+ */
+export function buildPolygonUsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${POLYGON_USDC_CONTRACT}@137/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -20,7 +20,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
+import { USDC_CONTRACT_ADDRESSES, USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 import { requireAuth, requireAdmin } from '../plugins/require-permission.js'
 import { secretsEqual } from '../plugins/internal-service-token.js'
@@ -44,7 +44,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -57,7 +57,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -344,6 +344,10 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
               ERC20: {
                 available: !!config.erc20Address && isErc20Address(config.erc20Address),
               },
+              POLYGON_USDC: {
+                available:
+                  !!config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress),
+              },
             },
           }),
         )
@@ -367,6 +371,10 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.trc20Address && isTronAddress(config.trc20Address) ? config.trc20Address : null
         const ercAddress =
           config.erc20Address && isErc20Address(config.erc20Address) ? config.erc20Address : null
+        const polygonUsdcAddress =
+          config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress)
+            ? config.polygonUsdcAddress
+            : null
         return reply.send(
           success({
             networks: {
@@ -379,6 +387,11 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 address: ercAddress,
                 contract: USDT_CONTRACT_ADDRESSES.ERC20,
                 explorer: 'https://etherscan.io/address/',
+              },
+              POLYGON_USDC: {
+                address: polygonUsdcAddress,
+                contract: USDC_CONTRACT_ADDRESSES.POLYGON,
+                explorer: 'https://polygonscan.com/address/',
               },
             },
           }),
