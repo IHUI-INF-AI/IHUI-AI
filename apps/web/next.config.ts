@@ -540,11 +540,11 @@ const nextConfig: NextConfig = {
     // 2026-08-05 00:15 生产构建排障(P0 项,官方 memory-usage 文档):
     // 显式关闭 server source map,降低构建内存峰值。
     serverSourceMaps: false,
-    // 2026-12-18 部署提速实测:恢复 Turbopack 构建期持久文件系统缓存,但改由部署环显式开关,
-    // 默认关闭(不让其他手工构建意外吃缓存)。净面构建先种入上一轮 cache,冷跑 73s 落盘,
-    // 热缓存复跑 40s(对比此前关闭缓存约 153s);部署环若遇缓存构建失败,下一轮自动置 0 回退。
-    // 历史 2026-11-18 的 SST 落盘内存失败发生在旧 8GB pagefile/提交上限下,现已扩页文件并
-    // 完成净面 1.7GB 缓存落盘压测;保留 IHUI_TURBO_FS_CACHE=0 作为可靠回退开关。
+    // 2026-12-18 部署提速实测:恢复 Turbopack 构建期持久文件系统缓存,由部署环显式开关。
+    // 2026-12-31 起部署环默认开启(IHUI_TURBO_FS_CACHE=1):同源热缓存编译 25.3s、换提交差量
+    // 编译 57~59s(均低于无缓存 49~69s 的高负载区间);缓存构建失败时部署环下一轮自动置 0 回退。
+    // 净面构建先种入上一轮 cache;历史 2026-11-18 SST 落盘内存失败已在扩页文件后通过压测;
+    // 保留 IHUI_TURBO_FS_CACHE=0 作为可靠回退开关。
     turbopackFileSystemCacheForBuild: process.env.IHUI_TURBO_FS_CACHE === '1',
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
