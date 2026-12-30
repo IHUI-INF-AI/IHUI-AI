@@ -43,6 +43,7 @@ import {
   modelConfigLabelGapStyle,
   modelConfigMenuCardStyle,
   modelConfigMenuRowStyle,
+  modelConfigPanelStyle,
   modelConfigSquareStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
@@ -414,7 +415,7 @@ export default function ModelConfigDialog({
             overflow: 'hidden',
             backgroundColor: 'var(--color-card)',
             border: '1px solid var(--color-line-container)',
-            borderRadius: 'var(--radius-xl)',
+            ...modelConfigPanelStyle(toUnit),
             boxShadow: 'var(--shadow-elevation-lg)',
             boxSizing: 'border-box',
           }}
@@ -783,7 +784,8 @@ export default function ModelConfigDialog({
     <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
       <View className="absolute inset-none bg-[var(--color-black-40)]" />
       <View
-        className="relative bg-card ui-panel rounded-xl mx-lg w-full max-w-md max-h-[85vh] overflow-y-auto"
+        className="relative bg-card ui-panel mx-lg w-full max-w-md max-h-[85vh] overflow-y-auto"
+        style={modelConfigPanelStyle(toUnit)}
         onClick={(e) => e.stopPropagation()}
       >
         <View className="flex items-center justify-between px-lg py-md mb-sm">
