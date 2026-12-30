@@ -171,6 +171,7 @@ export function ConversationList({
 }) {
   const t = useTranslations('chatHistory')
   const tCommon = useTranslations('common')
+  const ts = useTranslations('settings')
   const tc = useTranslations('aiChat')
   const locale = useLocale()
   const router = useRouter()
@@ -231,7 +232,15 @@ export function ConversationList({
       success(msgMap[action])
       if (action === 'delete') setSelectedIds(new Set())
     },
-    onError: (err: Error) => error(toFriendlyOr(err, tc('deleteFailed'))),
+    onError: (err: Error, { action }) => {
+      const fallback =
+        action === 'delete'
+          ? tc('deleteFailed')
+          : action === 'archive' || action === 'unarchive'
+            ? tc('toast.archiveFailed')
+            : ts('operationFailedRetry')
+      error(toFriendlyOr(err, fallback))
+    },
   })
 
   const allSelected = items.length > 0 && selectedIds.size === items.length

@@ -249,6 +249,7 @@ function SidebarChatHistoryContent({
   // D149 三分法处置=保留;该文件删除前本键在此与它双消费,此处不是唯一消费者)
   const t2 = useTranslations('chatSearchBar')
   const tCommon = useTranslations('common')
+  const ts = useTranslations('settings')
   const locale = useLocale()
   const queryClient = useQueryClient()
   const { success, error } = useToast()
@@ -541,7 +542,17 @@ function SidebarChatHistoryContent({
       // 删除成功后显式清空:可见集裁剪已让残留不可见,但选中态本身不该继续挂着
       if (action === 'delete') selection.clear()
     },
-    onError: (err: Error) => error(toFriendlyOr(err, tc('deleteFailed'))),
+    onError: (err: Error, { action }) => {
+      // 2026-12-30 修复:批量归档/收藏失败此前统一回退成「删除失败」,误报操作类型;
+      // 按动作取各自兜底提示(收藏类没有专属失败词条时用通用「操作失败,请稍后重试」)。
+      const fallback =
+        action === 'delete'
+          ? tc('deleteFailed')
+          : action === 'archive' || action === 'unarchive'
+            ? tc('toast.archiveFailed')
+            : ts('operationFailedRetry')
+      error(toFriendlyOr(err, fallback))
+    },
   })
 
   const runBatch = (action: BatchConversationAction) => {

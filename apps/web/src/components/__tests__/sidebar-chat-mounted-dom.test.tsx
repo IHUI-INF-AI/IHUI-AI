@@ -440,6 +440,16 @@ describe('判据 2:侧栏批量选择(进入 / 勾选 / 动作出口 / 退出 / 
     await waitFor(() => expect(h.setConversationIdSpy).toHaveBeenCalledWith(null))
   })
 
+  it('2026-12-30:批量归档失败不再误报「删除失败」', async () => {
+    h.batchSpy.mockRejectedValueOnce(new Error(''))
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+    enterSelectionMode()
+    fireEvent.click(checkbox(ID_A))
+    fireEvent.click(screen.getByTestId('batch-archive'))
+    await waitFor(() => expect(h.errorSpy).toHaveBeenCalledWith(msg('aiChat.toast.archiveFailed')))
+  })
+
   it('未勾选任何项时批量动作不可用;取消选择始终可用(否则进了多选态出不来)', async () => {
     renderSidebar()
     await screen.findByText(TITLE_A)
