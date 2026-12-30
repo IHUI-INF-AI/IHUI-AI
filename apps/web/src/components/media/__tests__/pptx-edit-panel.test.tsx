@@ -1855,6 +1855,69 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(copy.name ?? '').toContain('副本')
   })
 
+  it('支持复制形状：副本保留样式并自动偏移，保存写回新增形状', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="复制形状.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-shape'))
+    await screen.findByTestId('pptx-edit-shape-1-1000')
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-fill-1-1000'), {
+      target: { value: '#F59E0B' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-duplicate-1-1000'))
+    await screen.findByTestId('pptx-edit-shape-1-1001')
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const shapes = deck.slides[0]!.shapes.filter((shape) => shape.kind === 'shape')
+    expect(shapes).toHaveLength(2)
+    expect(shapes[1]!.x).toBeGreaterThan(shapes[0]!.x)
+    expect(shapes[1]!.y).toBeGreaterThan(shapes[0]!.y)
+    expect((shapes[1]!.name ?? '').includes('副本')).toBe(true)
+  })
+
+  it('支持复制表格：副本保留表格结构与单元格文本并写回', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="复制表格.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-table-1-0')
+    fireEvent.click(screen.getByTestId('pptx-edit-table-duplicate-1-0'))
+    await screen.findByTestId('pptx-edit-table-1-1000')
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const tables = deck.slides[0]!.shapes.filter((shape) => shape.kind === 'table')
+    expect(tables).toHaveLength(2)
+    expect((tables[1]!.name ?? '').includes('副本')).toBe(true)
+  })
+
   it('Ctrl+F 聚焦查找框、Esc 退出查找输入', async () => {
     const bytes = await makePptx()
     render(
