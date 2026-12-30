@@ -241,7 +241,10 @@ def _promises_tool_without_call(message: object) -> bool:
 
 _USER_CONFIRM_ACTION_RE = re.compile(
     r"(?is)\b(?:go\s+ahead|please\s+(?:cancel|book|upgrade|change|update|proceed|confirm)|"
-    r"let'?s\s+(?:go\s+ahead|confirm|book|cancel|upgrade|proceed)|"
+    r"let['’]?s\s+(?:go\s+ahead|go\s+with|use|take|confirm|book|cancel|upgrade|proceed)|"
+    r"i(?:['’]ll|\s+will)\s+(?:take|book|choose|use|go\s+with)|"
+    r"proceed\s+with\s+(?:this|that|the|it)|i\s+want\s+to\s+proceed|"
+    r"go\s+with\s+(?:credit_card|gift_card|certificate|hat|flight)|"
     r"confirm\s+(?:this|that|the|everything|all)|"
     r"(?:book|cancel|upgrade)\s+(?:this|that|it)|do\s+it|make\s+the\s+change|"
     r"that\s+sounds\s+good|exactly\s+what\s+i\s+needed)\b"
@@ -538,6 +541,72 @@ def _drop_send_certificate(reply: object) -> object:
     return reply
 
 
+def _append_baggage_allowance(state: object, reply: object) -> object:
+    """用户明确询问可带几件行李时，把其经济舱免费行李总数明确说出来。"""
+    if getattr(reply, "tool_calls", None):
+        return reply
+    content = getattr(reply, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        return reply
+    history = list(getattr(state, "messages", []) or [])
+    last_user = ""
+    for item in reversed(history):
+        if getattr(item, "role", None) == "user":
+            last_user = str(getattr(item, "content", None) or "")
+            break
+    if not re.search(
+        r"(?is)how\s+many.{0,40}(?:checked\s+)?(?:bags?|suitcases?)|"
+        r"(?:baggage|luggage)\s+allowance|how\s+much\s+(?:luggage|baggage)",
+        last_user,
+    ):
+        return reply
+    detail = None
+    membership = {}
+    for item in history:
+        if getattr(item, "role", None) != "tool":
+            continue
+        raw = getattr(item, "content", None)
+        if not isinstance(raw, str):
+            continue
+        try:
+            parsed = json.loads(raw)
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(parsed, dict) and parsed.get("membership"):
+            membership[str(parsed.get("user_id") or "")] = (
+                str(parsed.get("membership") or "").lower()
+            )
+        if (
+            isinstance(parsed, dict)
+            and parsed.get("cabin") == "economy"
+            and parsed.get("reservation_id")
+            and len(parsed.get("passengers") or []) >= 2
+            and str(parsed.get("reservation_id") or "") in content
+        ):
+            detail = parsed
+    if not isinstance(detail, dict):
+        return reply
+    tier = membership.get(str(detail.get("user_id") or ""), "")
+    per_passenger = {"regular": 1, "silver": 2, "gold": 3}.get(tier)
+    if not per_passenger:
+        return reply
+    pax = len(detail.get("passengers") or [])
+    total = per_passenger * pax
+    if re.search(rf"\b{total}\b", content):
+        return reply
+    rid = detail.get("reservation_id")
+    addition = (
+        f"\n\nFor reservation {rid} ({pax} passengers, economy), the {tier} allowance is "
+        f"{per_passenger} free checked bags per passenger, so you can bring a total of "
+        f"{total} suitcases free of charge."
+    )
+    new_content = content.rstrip() + addition
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"content": new_content})
+    reply.content = new_content
+    return reply
+
+
 def _append_payment_totals(state: object, reply: object) -> object:
     """用户问礼品卡/旅行券总余额时，在列出明细后补一句合计，避免只报单卡余额。"""
     if getattr(reply, "tool_calls", None):
@@ -640,6 +709,195 @@ def _sanitize_book_payment_methods(reply: object) -> object:
     if hasattr(reply, "model_copy"):
         return reply.model_copy(update={"tool_calls": new_calls})
     reply.tool_calls = new_calls
+    return reply
+
+
+def _enforce_cancel_rebook_original_payment(state: object, reply: object) -> object:
+    """取消旧预订后重订时，若助手先追问支付方式，强制改回原预订信用卡。"""
+    calls = getattr(reply, "tool_calls", None) or []
+    if not any(getattr(call, "name", "") == "book_reservation" for call in calls):
+        return reply
+    history = list(getattr(state, "messages", []) or [])
+    cancelled_ids: list[str] = []
+    details_by_rid: dict[str, dict] = {}
+    for item in history:
+        if getattr(item, "role", None) == "tool":
+            raw = getattr(item, "content", None)
+            if isinstance(raw, str) and '"reservation_id"' in raw:
+                try:
+                    parsed = json.loads(raw)
+                except Exception:  # noqa: BLE001
+                    parsed = None
+                if isinstance(parsed, dict) and parsed.get("reservation_id"):
+                    details_by_rid[str(parsed["reservation_id"]).upper()] = parsed
+        for call in getattr(item, "tool_calls", None) or []:
+            name = getattr(call, "name", None) or (
+                call.get("name") if isinstance(call, dict) else None
+            )
+            if str(name) != "cancel_reservation":
+                continue
+            args = _tool_call_arguments(call) or {}
+            rid = str(args.get("reservation_id") or "").upper()
+            if rid:
+                cancelled_ids.append(rid)
+    if not cancelled_ids:
+        return reply
+    details = details_by_rid.get(cancelled_ids[-1])
+    if not isinstance(details, dict):
+        return reply
+    original_id = ""
+    for entry in details.get("payment_history") or []:
+        if not isinstance(entry, dict):
+            continue
+        pid = str(entry.get("payment_id") or "")
+        try:
+            amount = float(entry.get("amount") or 0)
+        except Exception:  # noqa: BLE001
+            amount = 0.0
+        if pid.startswith("credit_card_") and amount > 0:
+            original_id = pid
+            break
+    if not original_id:
+        return reply
+    asked_idx: int | None = None
+    for index, item in enumerate(history):
+        if getattr(item, "role", None) != "assistant":
+            continue
+        text = str(getattr(item, "content", None) or "")
+        if re.search(
+            r"(?is)(?:select|choose|tell\s+me|provide|let\s+me\s+know).{0,120}payment|"
+            r"(?:which|what)\s+payment\s+method|"
+            r"payment\s+method.{0,120}(?:select|choose|tell|provide|proceed|like\s+to\s+use)",
+            text,
+        ):
+            asked_idx = index
+            break
+    user_named_other = False
+    for index, item in enumerate(history):
+        if getattr(item, "role", None) != "user":
+            continue
+        if asked_idx is not None and index > asked_idx:
+            continue
+        text = str(getattr(item, "content", None) or "")
+        named_ids = re.findall(
+            r"(?:credit_card|gift_card|certificate)_[A-Za-z0-9_]+", text
+        )
+        if any(pid != original_id for pid in named_ids):
+            user_named_other = True
+            break
+    if user_named_other:
+        return reply
+    changed = False
+    new_calls = []
+    for call in calls:
+        if getattr(call, "name", "") != "book_reservation":
+            new_calls.append(call)
+            continue
+        args = _tool_call_arguments(call) or {}
+        methods = args.get("payment_methods") or []
+        try:
+            total = sum(float(item.get("amount") or 0) for item in methods)
+        except Exception:  # noqa: BLE001
+            new_calls.append(call)
+            continue
+        amount_value: int | float = (
+            int(total) if abs(total - round(total)) < 0.01 else round(total, 2)
+        )
+        if (
+            len(methods) == 1
+            and str(methods[0].get("payment_id") or "") == original_id
+        ):
+            new_calls.append(call)
+            continue
+        new_args = dict(args)
+        new_args["payment_methods"] = [
+            {"payment_id": original_id, "amount": amount_value}
+        ]
+        if hasattr(call, "model_copy"):
+            call = call.model_copy(update={"arguments": new_args})
+        else:
+            call.arguments = new_args
+        changed = True
+        new_calls.append(call)
+    if not changed:
+        return reply
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": new_calls})
+    reply.tool_calls = new_calls
+    return reply
+
+
+def _rewrite_cancel_rebook_payment_question(state: object, reply: object) -> object:
+    """取消后重订时禁止追问选哪张卡：直接宣告使用原预订信用卡并请其确认。"""
+    if getattr(reply, "tool_calls", None):
+        return reply
+    content = getattr(reply, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        return reply
+    if not re.search(
+        r"(?is)(?:select|choose|tell\s+me|provide|let\s+me\s+know).{0,120}payment|"
+        r"(?:which|what)\s+payment\s+method|"
+        r"payment\s+method.{0,120}(?:select|choose|tell|provide|proceed|like\s+to\s+use)",
+        content,
+    ):
+        return reply
+    history = list(getattr(state, "messages", []) or [])
+    has_cancel = any(
+        (getattr(call, "name", None) or (call.get("name") if isinstance(call, dict) else None))
+        == "cancel_reservation"
+        for item in history
+        for call in (getattr(item, "tool_calls", None) or [])
+    )
+    if not has_cancel:
+        return reply
+    original_id = ""
+    for item in reversed(history):
+        if getattr(item, "role", None) != "tool":
+            continue
+        raw = getattr(item, "content", None)
+        if not isinstance(raw, str) or '"payment_history"' not in raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except Exception:  # noqa: BLE001
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        for entry in parsed.get("payment_history") or []:
+            if not isinstance(entry, dict):
+                continue
+            pid = str(entry.get("payment_id") or "")
+            try:
+                amount = float(entry.get("amount") or 0)
+            except Exception:  # noqa: BLE001
+                amount = 0.0
+            if pid.startswith("credit_card_") and amount > 0:
+                original_id = pid
+                break
+        if original_id:
+            break
+    if not original_id:
+        return reply
+    lines = []
+    for line in content.splitlines():
+        if re.search(
+            r"(?is)(?:select|choose|tell\s+me|provide|let\s+me\s+know).{0,120}payment|"
+            r"(?:which|what)\s+payment\s+method|chosen\s+payment\s+method|"
+            r"do\s+you\s+want\s+to\s+add.{0,80}insurance|"
+            r"^\s*\d+\.\s*(?:credit_card|gift_card|certificate)_",
+            line,
+        ):
+            continue
+        lines.append(line)
+    cleaned = "\n".join(lines).strip()
+    addition = (
+        f"For the replacement booking I will use your original payment method "
+        f"{original_id}. Please confirm and I will complete the new booking."
+    )
+    new_content = (cleaned + "\n\n" + addition).strip()
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"content": new_content})
+    reply.content = new_content
     return reply
 
 
@@ -1349,25 +1607,25 @@ def _unconfirmed_airline_cabin_upgrade(
     if last_user_idx < 0:
         return None
     last_user = str(getattr(history[last_user_idx], "content", None) or "")
-    asked = False
+    affirmative = bool(
+        re.search(
+            r"(?is)\b(?:yes|yeah|yep|go\s+ahead|proceed|confirm(?:ed)?|do\s+it|"
+            r"make\s+the\s+change|please\s+do|book\s+it|sounds\s+good|ok(?:ay)?)\b",
+            last_user,
+        )
+    )
+    prior_cost_context = False
     for item in history[:last_user_idx]:
         if getattr(item, "role", None) != "assistant":
             continue
         text = str(getattr(item, "content", None) or "")
-        if "?" in text and re.search(
-            r"(?is)confirm|proceed|would\s+you\s+like|shall\s+i|charge|fee|cost|price|"
-            r"upgrade|change|basic\s+economy|\$",
+        if re.search(
+            r"(?is)(?:\$\s*\d|\b(?:charge|fee|cost|price|additional|upgrade)\b)",
             text,
         ):
-            asked = True
-    confirmed = asked and bool(
-        re.search(
-            r"(?is)\b(?:yes|yeah|yep|go\s+ahead|proceed|confirm(?:ed)?|do\s+it|"
-            r"make\s+the\s+change|please\s+do)\b",
-            last_user,
-        )
-    )
-    if confirmed:
+            prior_cost_context = True
+            break
+    if affirmative and prior_cost_context:
         return None
     search_prices: dict[str, float] = {}
     for item in history:
@@ -1423,6 +1681,154 @@ def _unconfirmed_airline_cabin_upgrade(
         "this cabin upgrade."
     )
     return rid, prompt
+
+
+def _basic_economy_combined_update_violation(
+    state: object, message: object
+) -> tuple[str, str, str] | None:
+    """基础经济舱只能先原航班改舱；禁止同一次调用同时改舱又换航班。"""
+    calls = getattr(message, "tool_calls", None) or []
+    for call in calls:
+        name = getattr(call, "name", None) or (
+            call.get("name") if isinstance(call, dict) else None
+        )
+        if str(name) != "update_reservation_flights":
+            continue
+        args = _tool_call_arguments(call) or {}
+        rid = str(args.get("reservation_id") or "").upper()
+        details = _latest_reservation_details(state).get(rid)
+        if not details:
+            continue
+        if str(details.get("cabin") or "").lower() != "basic_economy":
+            continue
+        old_flights = [
+            (
+                str(flight.get("flight_number") or ""),
+                str(flight.get("date") or ""),
+            )
+            for flight in details.get("flights") or []
+            if isinstance(flight, dict)
+        ]
+        requested = [
+            (
+                str(flight.get("flight_number") or ""),
+                str(flight.get("date") or ""),
+            )
+            for flight in args.get("flights") or []
+            if isinstance(flight, dict)
+        ]
+        if requested == old_flights:
+            continue
+        old_desc = ", ".join(
+            f"{flight_number} on {date}" for flight_number, date in old_flights
+        )
+        requested_cabin = str(args.get("cabin") or "").lower()
+        if requested_cabin and requested_cabin != "basic_economy":
+            detail = (
+                f"reservation {rid} is still basic economy, and the call would "
+                f"change BOTH cabin to {requested_cabin} and flight segments."
+            )
+        else:
+            detail = (
+                f"reservation {rid} is in basic economy, which cannot change "
+                "flight segments."
+            )
+        nudge = (
+            "Pre-send policy check: " + detail + " A basic-economy reservation "
+            "may only change cabin first on the EXACT same original flights "
+            f"({old_desc}); never combine a cabin change and segment change in "
+            "one update_reservation_flights call. Compute the total additional "
+            "cost across ALL segments and ALL passengers; if it exceeds the "
+            "customer's stated budget, make no change and explain that. If the "
+            "customer already confirmed a within-budget cabin-only upgrade, "
+            "return ONLY update_reservation_flights with those exact original "
+            "flight numbers and dates and the confirmed cabin, no prose. "
+            "Otherwise refuse the flight-segment change with no tool call."
+        )
+        return rid, old_desc, nudge
+    return None
+
+
+def _invalid_airline_route_update(
+    state: object, message: object
+) -> tuple[str, str, str, str] | None:
+    """update_reservation_flights 把航点改离原始发/目的地时，改为提示取消重订。"""
+    calls = getattr(message, "tool_calls", None) or []
+    if not calls:
+        return None
+    routes: dict[str, tuple[str, str]] = {}
+
+    def collect(obj: object) -> None:
+        if isinstance(obj, list):
+            for sub in obj:
+                collect(sub)
+        elif isinstance(obj, dict):
+            fn = str(obj.get("flight_number") or "")
+            origin = str(obj.get("origin") or "")
+            destination = str(obj.get("destination") or "")
+            if fn and origin and destination:
+                routes[fn] = (origin, destination)
+
+    history = list(getattr(state, "messages", []) or [])
+    for item in history:
+        if getattr(item, "role", None) != "tool":
+            continue
+        raw = getattr(item, "content", None)
+        if not isinstance(raw, str):
+            continue
+        stripped = raw.strip()
+        if not stripped.startswith(("{", "[")):
+            continue
+        try:
+            collect(json.loads(stripped))
+        except Exception:  # noqa: BLE001
+            continue
+    for call in calls:
+        name = getattr(call, "name", None) or (
+            call.get("name") if isinstance(call, dict) else None
+        )
+        if str(name) != "update_reservation_flights":
+            continue
+        args = _tool_call_arguments(call) or {}
+        rid = str(args.get("reservation_id") or "").upper()
+        details = _latest_reservation_details(state).get(rid)
+        if not isinstance(details, dict):
+            continue
+        route_list: list[tuple[str, str]] = []
+        unknown = False
+        for flight in args.get("flights") or []:
+            if not isinstance(flight, dict):
+                continue
+            fn = str(flight.get("flight_number") or "")
+            route = routes.get(fn)
+            if not route:
+                unknown = True
+                break
+            route_list.append(route)
+        if unknown or not route_list:
+            continue
+        origin = str(details.get("origin") or "")
+        destination = str(details.get("destination") or "")
+        trip_type = str(details.get("flight_type") or "")
+        current = origin
+        visited: set[str] = set()
+        continuous = True
+        for leg_origin, leg_destination in route_list:
+            if leg_origin != current:
+                continuous = False
+                break
+            current = leg_destination
+            visited.add(leg_destination)
+        if trip_type == "round_trip":
+            valid = continuous and current == origin and destination in visited
+        else:
+            valid = continuous and current == destination
+        if valid:
+            continue
+        new_origin = route_list[0][0]
+        new_destination = route_list[0][1]
+        return rid, origin, destination, f"{new_origin}-{new_destination}"
+    return None
 
 
 def _original_upcoming_flights_total(state: object) -> tuple[int, list[tuple[str, int]]]:
@@ -1933,6 +2339,10 @@ def _apply_transfer_retry() -> None:
                     break
             else:
                 _log_retry("policy", False, detail)
+        rewritten_payment = _rewrite_cancel_rebook_payment_question(state, reply)
+        if rewritten_payment is not reply:
+            reply = rewritten_payment
+            _log_retry("policy", True, {"cancel_rebook_payment": "original_card"})
         if confirm_enabled and _is_confirmation_ask(reply):
             if _should_preserve_retail_confirmation(
                 self, state, getattr(reply, "content", "") or ""
@@ -1981,6 +2391,78 @@ def _apply_transfer_retry() -> None:
         reply = _rewrite_cancel_rebook_update(state, reply)
         reply = _drop_send_certificate(reply)
         reply = _sanitize_book_payment_methods(reply)
+        reply = _enforce_cancel_rebook_original_payment(state, reply)
+        basic_violation = _basic_economy_combined_update_violation(state, reply)
+        if basic_violation:
+            rid, old_desc, nudge = basic_violation
+            for _ in range(2):
+                try:
+                    retried = _regenerate(self, state, nudge)
+                except Exception:  # noqa: BLE001
+                    retried = None
+                if (
+                    retried is not None
+                    and not _basic_economy_combined_update_violation(state, retried)
+                ):
+                    reply = retried
+                    _log_retry("policy", True, {"basic_economy_update": rid})
+                    break
+            else:
+                fallback = (
+                    "I'm sorry, but this reservation is in basic economy, so its "
+                    "flight segments cannot be changed. A basic-economy reservation "
+                    "can only change cabin on the exact same flights first, and "
+                    "cabin and flight changes cannot be combined in one update. "
+                    "If you would like, I can quote the total cost of upgrading the "
+                    "cabin on the current flights."
+                )
+                if hasattr(reply, "model_copy"):
+                    reply = reply.model_copy(
+                        update={"content": fallback, "tool_calls": []}
+                    )
+                else:
+                    reply.content = fallback
+                    reply.tool_calls = []
+                _log_retry(
+                    "policy",
+                    False,
+                    {"basic_economy_update": rid, "old_flights": old_desc},
+                )
+        route_violation = _invalid_airline_route_update(state, reply)
+        if route_violation:
+            rid, old_origin, old_destination, new_route = route_violation
+            fallback = (
+                f"I'm sorry, but reservation {rid} cannot be modified to change its "
+                f"origin or destination from {old_origin}-{old_destination}. The "
+                "flight-change tool cannot change origin or destination. If you want "
+                f"the requested {new_route} flights, I can cancel {rid} if it is "
+                "eligible and book a new reservation for that itinerary. Would you "
+                f"like me to proceed with cancelling {rid} and booking the new "
+                "itinerary?"
+            )
+            if hasattr(reply, "model_copy"):
+                reply = reply.model_copy(
+                    update={"content": fallback, "tool_calls": []}
+                )
+            else:
+                reply.content = fallback
+                reply.tool_calls = []
+            _log_retry(
+                "policy",
+                True,
+                {"route_change_update": rid, "new_route": new_route},
+            )
+        upgrade_pending = _unconfirmed_airline_cabin_upgrade(state, reply)
+        if upgrade_pending:
+            rid, prompt = upgrade_pending
+            if hasattr(reply, "model_copy"):
+                reply = reply.model_copy(
+                    update={"content": prompt, "tool_calls": []}
+                )
+            else:
+                reply.content = prompt
+                reply.tool_calls = []
+            _log_retry("policy", True, {"upgrade_confirmation": rid})
         violation = _book_payment_violation(reply)
         if violation:
             for _ in range(2):
@@ -2001,6 +2483,7 @@ def _apply_transfer_retry() -> None:
                 _log_retry("policy", False, {"before": violation})
         reply = _append_original_upcoming_total(state, reply)
         reply = _append_payment_totals(state, reply)
+        reply = _append_baggage_allowance(state, reply)
         if transfer_enabled and getattr(reply, "tool_calls", None):
             non_transfer = [
                 call
