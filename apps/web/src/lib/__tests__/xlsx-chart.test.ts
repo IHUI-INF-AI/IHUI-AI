@@ -246,6 +246,21 @@ describe('xlsx-chart', () => {
     expect(chartXml2).not.toContain('<c:doughnutChart>')
   })
 
+  it('瀑布图生成堆叠柱双系列并可读回 waterfall 类型', async () => {
+    const original = await makeWorkbook()
+    const result = await patchXlsxCharts(original, [
+      { ...barChart, type: 'waterfall', title: '累计销量', anchor: { col: 4, row: 1 } },
+    ])
+    expect(result.reason).toBeUndefined()
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
+    expect(chartXml).toContain('<c:barChart><c:barDir val="col"/><c:grouping val="stacked"/>')
+    expect(chartXml.match(/<c:ser>/g)).toHaveLength(2)
+    expect(chartXml).toContain('<c:numLit>')
+    const drafts = await readXlsxCharts(result.bytes!)
+    expect(drafts[0]).toMatchObject({ type: 'waterfall', title: '累计销量' })
+  })
+
   it('拒绝非法数据区域且不破坏工作簿', async () => {
     const original = await makeWorkbook()
     const result = await patchXlsxCharts(original, [{ ...barChart, range: 'bad' }])

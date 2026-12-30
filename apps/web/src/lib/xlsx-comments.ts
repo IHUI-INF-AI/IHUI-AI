@@ -213,6 +213,11 @@ export async function patchXlsxComments(
     let commentsRid = ''
     if (existing?.[0]) {
       commentsRid = /\bId="([^"]+)"/.exec(existing[0])?.[1] ?? ''
+      const oldTarget = /\bTarget="([^"]+)"/.exec(existing[0])?.[1]?.replace(/&amp;/g, '&')
+      if (oldTarget) {
+        const oldPath = resolveTarget(sheetPath.slice(0, sheetPath.lastIndexOf('/')), oldTarget)
+        zip.remove(oldPath)
+      }
       relsXml = relsXml.replace(
         existing[0],
         `<Relationship Id="${commentsRid}" Type="${COMMENTS_REL_TYPE}" Target="${target}"/>`,
@@ -239,6 +244,11 @@ export async function patchXlsxComments(
     let vmlRid = ''
     if (existingVml?.[0]) {
       vmlRid = /\bId="([^"]+)"/.exec(existingVml[0])?.[1] ?? ''
+      const oldTarget = /\bTarget="([^"]+)"/.exec(existingVml[0])?.[1]?.replace(/&amp;/g, '&')
+      if (oldTarget) {
+        const oldPath = resolveTarget(sheetPath.slice(0, sheetPath.lastIndexOf('/')), oldTarget)
+        zip.remove(oldPath)
+      }
       relsXml = relsXml.replace(
         existingVml[0],
         `<Relationship Id="${vmlRid}" Type="${VML_REL_TYPE}" Target="${vmlTarget}"/>`,

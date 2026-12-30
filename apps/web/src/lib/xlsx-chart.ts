@@ -5,7 +5,7 @@
 import type JSZip from 'jszip'
 import type { XlsxPatchResult } from './xlsx-revision'
 
-export type XlsxChartType = 'bar' | 'line' | 'pie' | 'area' | 'doughnut' | 'scatter'
+export type XlsxChartType = 'bar' | 'line' | 'pie' | 'area' | 'doughnut' | 'scatter' | 'waterfall'
 
 export interface XlsxChartAnchor {
   /** 图表左上角所在列（0 基）。 */
@@ -154,7 +154,65 @@ function quotedSheet(sheetName: string): string {
   return `'${sheetName.replace(/'/g, "''")}'`
 }
 
-function buildChartXml(chart: XlsxChartDraft, rect: RangeRect): string {
+function readSheetNumericValues(sheetXml: string, rect: RangeRect): number[] {
+  const values = new Map<string, number>()
+  for (const match of sheetXml.matchAll(
+    /<c\b[^>]*\br="([A-Z]{1,3}[1-9]\d*)"[^>]*>([\s\S]*?)<\/c>/g,
+  )) {
+    const tag = match[0]
+    const ref = match[1]!
+    const body = match[2]!
+    if (/\bt="(?:s|inlineStr|str)"/.test(tag)) continue
+    const num = /<v>([^<]+)<\/v>/.exec(body)?.[1]
+    if (!num) continue
+    const parsed = Number(num.replace(/,/g, ''))
+    if (Number.isFinite(parsed)) values.set(ref.toUpperCase(), parsed)
+  }
+  const result: number[] = []
+  for (let row = rect.r1 + 1; row <= rect.r2; row += 1) {
+    result.push(values.get(`${colLetters(rect.c1 + 1)}${row + 1}`) ?? 0)
+  }
+  return result
+}
+
+function buildWaterfallChartXml(
+  chart: XlsxChartDraft,
+  rect: RangeRect,
+  values: readonly number[],
+  titleXml: string,
+): string {
+  const sheet = quotedSheet(chart.sheetName)
+  const colName = colLetters(rect.c1 + 1)
+  const catRef = `${sheet}!$${colLetters(rect.c1)}$${rect.r1 + 2}:$${colLetters(rect.c1)}$${rect.r2 + 1}`
+  const nameRef = `${sheet}!$${colName}$${rect.r1 + 1}`
+  const bases: number[] = []
+  const deltas: number[] = []
+  let cumulative = 0
+  for (const value of values) {
+    if (value >= 0) {
+      bases.push(cumulative)
+      deltas.push(value)
+      cumulative += value
+    } else {
+      cumulative += value
+      bases.push(cumulative)
+      deltas.push(-value)
+    }
+  }
+  const literal = (items: readonly number[]) =>
+    `<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="${items.length}"/>${items
+      .map((value, index) => `<c:pt idx="${index}"><c:v>${value}</c:v></c:pt>`)
+      .join('')}</c:numLit>`
+  const baseSer = `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:strRef><c:f>${escapeXml(nameRef)}</c:f></c:strRef></c:tx><c:cat><c:strRef><c:f>${escapeXml(catRef)}</c:f></c:strRef></c:cat><c:val>${literal(bases)}</c:val><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:ser>`
+  const deltaSer = `<c:ser><c:idx val="1"/><c:order val="1"/><c:val>${literal(deltas)}</c:val></c:ser>`
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:lang val="zh-CN"/><c:roundedCorners val="0"/><c:chart>${titleXml}<c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="stacked"/><c:varyColors val="0"/>${baseSer}${deltaSer}<c:axId val="1001"/><c:axId val="1002"/></c:barChart><c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="1002"/></c:catAx><c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1001"/></c:valAx></c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`
+}
+
+function buildChartXml(
+  chart: XlsxChartDraft,
+  rect: RangeRect,
+  waterfallValues?: readonly number[] | null,
+): string {
   const sheet = quotedSheet(chart.sheetName)
   const seriesXml: string[] = []
   const lastCol = chart.type === 'pie' || chart.type === 'doughnut' ? rect.c1 + 1 : rect.c2
@@ -177,6 +235,9 @@ function buildChartXml(chart: XlsxChartDraft, rect: RangeRect): string {
   const titleXml = chart.title.trim()
     ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN"/><a:t>${escapeXml(chart.title.trim())}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`
     : '<c:autoTitleDeleted val="1"/>'
+  if (chart.type === 'waterfall' && waterfallValues && waterfallValues.length > 0) {
+    return buildWaterfallChartXml(chart, rect, waterfallValues, titleXml)
+  }
   const chartTypeXml =
     chart.type === 'scatter'
       ? `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:scatterChart>`
@@ -327,7 +388,10 @@ function chartTypeOfXml(xml: string): XlsxChartType | null {
   if (has('pieChart')) return 'pie'
   if (has('lineChart')) return 'line'
   if (has('areaChart')) return 'area'
-  if (has('barChart')) return 'bar'
+  if (has('barChart')) {
+    if (/<c:grouping\b[^>]*\bval="stacked"/.test(xml)) return 'waterfall'
+    return 'bar'
+  }
   return null
 }
 
@@ -567,6 +631,12 @@ export async function patchXlsxCharts(
   }
   try {
     for (const { chart, rect, sheetPath } of validCharts) {
+      let waterfallValues: number[] | null = null
+      if (chart.type === 'waterfall') {
+        const sheetEntry = zip.file(sheetPath)
+        if (sheetEntry)
+          waterfallValues = readSheetNumericValues(await sheetEntry.async('string'), rect)
+      }
       if (chart.chartPath && chart.drawingPath && chart.chartRid) {
         const chartEntry = zip.file(chart.chartPath)
         const drawingEntry = zip.file(chart.drawingPath)
@@ -579,7 +649,7 @@ export async function patchXlsxCharts(
         )
         const shapeId = shapeIdMatch ? Number(shapeIdMatch[1]) : 2
         const nextAnchor = anchorXml(chart, chart.chartRid, Number.isFinite(shapeId) ? shapeId : 2)
-        zip.file(chart.chartPath, buildChartXml(chart, rect))
+        zip.file(chart.chartPath, buildChartXml(chart, rect, waterfallValues))
         zip.file(
           chart.drawingPath,
           `${currentDrawing.slice(0, anchorRange.start)}${nextAnchor}${currentDrawing.slice(anchorRange.end)}`,
@@ -650,7 +720,7 @@ export async function patchXlsxCharts(
           `<Relationship Id="${chartRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${chartIndex}.xml"/></Relationships>`,
         ),
       )
-      zip.file(chartPath, buildChartXml(chart, rect))
+      zip.file(chartPath, buildChartXml(chart, rect, waterfallValues))
       if (contentTypesXml) {
         contentTypesXml = addContentType(
           contentTypesXml,
