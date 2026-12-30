@@ -250,7 +250,7 @@ export function GenAppsPanel() {
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-caption hover:bg-accent disabled:opacity-50"
+                    className="inline-flex items-center rounded-md border border-line-container text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />

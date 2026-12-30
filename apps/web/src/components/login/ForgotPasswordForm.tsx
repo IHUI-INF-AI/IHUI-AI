@@ -159,7 +159,7 @@ export function ForgotPasswordForm() {
             size="lg"
             type="button"
             variant="outline"
-            className="shrink-0 px-4"
+            className="shrink-0"
             disabled={sending || countdown > 0}
             onClick={handleSendCode}
           >
@@ -196,7 +196,7 @@ export function ForgotPasswordForm() {
       <Button
         size="lg"
         type="button"
-        className="w-full px-4"
+        className="w-full"
         disabled={submitting}
         onClick={handleReset}
       >

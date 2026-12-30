@@ -295,7 +295,7 @@ export default function FinanceAiPage() {
                 {t('txHint')}
               </p>
             </div>
-            <Button size="lg" className="w-full gap-1.5" disabled={busy !== null} onClick={bookOk}>
+            <Button size="lg" className="w-full" disabled={busy !== null} onClick={bookOk}>
               <MessageSquare className="h-4 w-4" />
               <span>{busy === 'bookkeeping' ? t('starting') : t('bookkeepingCta')}</span>
             </Button>
@@ -403,7 +403,7 @@ export default function FinanceAiPage() {
                 className="font-[weight:inherit] w-full resize-y rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label leading-relaxed focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
               />
             </div>
-            <Button size="lg" className="w-full gap-1.5" disabled={busy !== null} onClick={taxOk}>
+            <Button size="lg" className="w-full" disabled={busy !== null} onClick={taxOk}>
               <MessageSquare className="h-4 w-4" />
               <span>{busy === 'taxFiling' ? t('starting') : t('taxCta')}</span>
             </Button>
@@ -461,7 +461,7 @@ export default function FinanceAiPage() {
                 {t('reimbursementHint')}
               </p>
             </div>
-            <Button size="lg" className="w-full gap-1.5" disabled={busy !== null} onClick={reimOk}>
+            <Button size="lg" className="w-full" disabled={busy !== null} onClick={reimOk}>
               <MessageSquare className="h-4 w-4" />
               <span>{busy === 'reimbursement' ? t('starting') : t('reimbursementCta')}</span>
             </Button>
@@ -512,7 +512,7 @@ export default function FinanceAiPage() {
             </div>
             <Button
               size="lg"
-              className="w-full gap-1.5"
+              className="w-full"
               disabled={busy !== null}
               onClick={socialOk}
             >
@@ -554,7 +554,7 @@ export default function FinanceAiPage() {
             </div>
             <Button
               size="lg"
-              className="w-full gap-1.5"
+              className="w-full"
               disabled={busy !== null}
               onClick={deductionOk}
             >

@@ -182,7 +182,7 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
               type="button"
               variant="outline"
               size="sm"
-              className="w-full gap-1"
+              className="w-full"
               onClick={addItem}
             >
               <Plus className="h-3.5 w-3.5" />

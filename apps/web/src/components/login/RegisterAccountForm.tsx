@@ -254,7 +254,7 @@ export function RegisterAccountForm({
             size="lg"
             type="button"
             variant="outline"
-            className="shrink-0 px-4"
+            className="shrink-0"
             disabled={countdown > 0 || sendingCode}
             onClick={handleSendCode}
           >
@@ -312,7 +312,7 @@ export function RegisterAccountForm({
       {showAgreeErr && !agreed && (
         <p className="text-label text-destructive">{t('agreeRequired')}</p>
       )}
-      <Button size="lg" type="submit" className="w-full px-4" disabled={submitting || !agreed}>
+      <Button size="lg" type="submit" className="w-full" disabled={submitting || !agreed}>
         {submitting && <Loading iconOnly size="md" className="mr-2 h-4 w-4" />}
         {t('registerBtn')}
       </Button>

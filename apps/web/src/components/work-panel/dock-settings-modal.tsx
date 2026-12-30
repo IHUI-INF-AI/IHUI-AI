@@ -267,7 +267,7 @@ export function DockSettingsModal({
                 size="sm"
                 variant="tertiary"
                 onClick={() => void handlePickDir()}
-                className="shrink-0 gap-1"
+                className="shrink-0"
               >
                 <FolderOpen aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsChooseFolder')}

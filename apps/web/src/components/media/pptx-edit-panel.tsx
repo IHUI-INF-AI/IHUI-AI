@@ -5256,7 +5256,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       }))
                                     }
                                     data-testid={`pptx-edit-shape-aspect-lock-${activeNumber}-${shape.sourceIndex}`}
-                                    className="gap-1"
                                   >
                                     <Lock className="h-3.5 w-3.5" />
                                     {t('lockAspect')}
@@ -5282,7 +5281,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         toast.success(t('styleCopied'))
                                       }}
                                       data-testid={`pptx-edit-shape-copy-style-${activeNumber}-${shape.sourceIndex}`}
-                                      className="gap-1"
                                     >
                                       <Copy className="h-3.5 w-3.5" />
                                       {t('copyStyle')}
@@ -5299,7 +5297,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                           patchShapeDraft(shape, { ...copiedShapeStyle })
                                         }}
                                         data-testid={`pptx-edit-shape-paste-style-${activeNumber}-${shape.sourceIndex}`}
-                                        className="gap-1"
                                       >
                                         <ClipboardPaste className="h-3.5 w-3.5" />
                                         {t('pasteStyle')}
@@ -5523,7 +5520,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   }))
                                 }
                                 data-testid={`pptx-edit-image-aspect-lock-${activeNumber}-${image.sourceIndex}`}
-                                className="gap-1"
                               >
                                 <Lock className="h-3.5 w-3.5" />
                                 {t('lockAspect')}
@@ -5679,7 +5675,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => resetBlock(block)}
-                                    className="gap-1"
                                     aria-label={t('restoreBlockAria', { name: block.name })}
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />
@@ -5961,7 +5956,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     toast.success(t('styleCopied'))
                                   }}
                                   data-testid={`pptx-edit-copy-style-${activeNumber}-${block.sourceIndex}`}
-                                  className="gap-1"
                                 >
                                   <Copy className="h-3.5 w-3.5" />
                                   {t('copyStyle')}
@@ -5978,7 +5972,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       setBlockStyle(block, { ...copiedTextStyle })
                                     }}
                                     data-testid={`pptx-edit-paste-style-${activeNumber}-${block.sourceIndex}`}
-                                    className="gap-1"
                                   >
                                     <ClipboardPaste className="h-3.5 w-3.5" />
                                     {t('pasteStyle')}
@@ -5991,7 +5984,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   size="sm"
                                   onClick={() => duplicateBlock(block)}
                                   data-testid={`pptx-edit-duplicate-block-${activeNumber}-${block.sourceIndex}`}
-                                  className="gap-1"
                                 >
                                   <Copy className="h-3.5 w-3.5" />
                                   {t('duplicateBlock')}
@@ -6042,7 +6034,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     }))
                                   }
                                   data-testid={`pptx-edit-aspect-lock-${activeNumber}-${block.sourceIndex}`}
-                                  className="gap-1"
                                 >
                                   <Lock className="h-3.5 w-3.5" />
                                   {t('lockAspect')}
@@ -6155,7 +6146,6 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => resetTable(table)}
-                                    className="gap-1"
                                     aria-label={t('restoreTableAria', { name: table.name })}
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />

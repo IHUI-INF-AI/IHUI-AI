@@ -284,7 +284,7 @@ export default function ModelRecordPage() {
                 </option>
               ))}
             </NativeSelect>
-            <Button type="submit" size="default" className="px-3 text-label">
+            <Button type="submit" size="default" className="text-label">
               <Search className="h-4 w-4" />
               {t('modelRecordSearch')}
             </Button>

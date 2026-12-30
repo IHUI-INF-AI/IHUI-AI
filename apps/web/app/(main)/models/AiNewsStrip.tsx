@@ -115,7 +115,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
             <TrendingUp className="h-3 w-3" />
             <span>{t('aiNews.liveTag')}</span>
           </StatusPill>
-          <Button variant="ghost" size="default" className="gap-1 px-3 text-label" asChild>
+          <Button variant="ghost" size="default" className="text-label" asChild>
             <Link href="/news" className="whitespace-nowrap">
               <span>{t('aiNews.viewAll')}</span>
               <ChevronRight className="h-3 w-3" />

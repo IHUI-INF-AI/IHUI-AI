@@ -308,7 +308,7 @@ export default function AdminRelayParamOpsPage() {
             <Button
               variant="ghost"
               size="default"
-              className="px-3 text-label"
+              className="text-label"
               onClick={() => openEdit(r)}
             >
               <Pencil className="h-3 w-3" /> {t('edit')}
@@ -316,7 +316,7 @@ export default function AdminRelayParamOpsPage() {
             <Button
               variant="ghost"
               size="default"
-              className="px-3 text-label"
+              className="text-label"
               onClick={() => openDryRun(r)}
             >
               <Play className="h-3 w-3" /> {t('dryRun')}

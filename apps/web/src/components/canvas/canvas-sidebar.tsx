@@ -116,7 +116,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="bg-card text-size-caption hover:border-line-container-strong"
             onClick={onCreateWorkflow}
           >
             <Workflow className="h-3.5 w-3.5 shrink-0" />
@@ -126,7 +126,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="bg-card text-size-caption hover:border-line-container-strong"
             onClick={onCreateAiBoard}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -293,7 +293,7 @@ export function CanvasSidebar({
                         data-testid={`canvas-add-${spec.type}`}
                         aria-label={`${spec.label}：${spec.description}`}
                         onClick={() => onAddNode(spec.type)}
-                        className="group/tile w-full justify-start gap-2 overflow-hidden rounded-md border-transparent bg-transparent px-2 text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
+                        className="group/tile w-full justify-start overflow-hidden rounded-md border-transparent bg-transparent text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
                       >
                         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-muted-foreground">
                           <CanvasNodeTypeIcon type={spec.type} className="h-3 w-3" />

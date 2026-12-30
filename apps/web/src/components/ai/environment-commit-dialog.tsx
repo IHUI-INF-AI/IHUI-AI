@@ -122,7 +122,7 @@ export function EnvironmentCommitDialog() {
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="inline-flex items-center gap-1 rounded-md border border-line-container text-label text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-line-container text-label text-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-only"
           >
             {busy === 'commit' ? (

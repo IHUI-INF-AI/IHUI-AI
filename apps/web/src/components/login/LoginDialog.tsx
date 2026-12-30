@@ -242,7 +242,7 @@ export function LoginDialog() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="w-full px-4"
+                    className="w-full"
                     onClick={handleDesktopSso}
                   >
                     <ExternalLink className="mr-2 h-4 w-4" />

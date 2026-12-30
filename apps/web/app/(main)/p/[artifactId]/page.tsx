@@ -111,7 +111,6 @@ export default function ArtifactProjectPage() {
           type="button"
           variant="ghost"
           size="sm"
-          className="gap-1 px-2"
           onClick={backToChat}
           aria-label="返回对话"
         >
@@ -130,7 +129,6 @@ export default function ArtifactProjectPage() {
           type="button"
           variant="ghost"
           size="sm"
-          className="gap-1 px-2"
           onClick={copyLink}
           aria-label="复制页面地址"
         >

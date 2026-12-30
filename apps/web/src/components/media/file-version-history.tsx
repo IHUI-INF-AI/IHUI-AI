@@ -370,7 +370,6 @@ export function FileVersionHistory({
                     downloadBlob(compareView.download.blob, compareView.download.name)
                   }}
                   data-testid="file-version-compare-download"
-                  className="gap-1"
                 >
                   <Download className="h-3.5 w-3.5" />
                   {t('versionCompareDownload')}

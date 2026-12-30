@@ -732,7 +732,7 @@ export function LocalFolderPicker({
                   variant="tertiary"
                   onClick={() => onOpenChange(false)}
                   disabled={openMutation.isPending}
-                  className="font-[weight:inherit] px-4 text-body"
+                  className="font-[weight:inherit] text-body"
                 >
                   {t('cancel')}
                 </Button>
@@ -741,7 +741,7 @@ export function LocalFolderPicker({
                   type="button"
                   onClick={openSelected}
                   disabled={!canOpen}
-                  className="font-[weight:inherit] min-w-[7rem] px-4 text-body"
+                  className="font-[weight:inherit] min-w-[7rem] text-body"
                 >
                   {openMutation.isPending && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
                   <span className="truncate">

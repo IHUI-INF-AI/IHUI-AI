@@ -1326,7 +1326,7 @@ export default function ChatPage() {
           variant="ghost"
           size="sm"
           onClick={onLogout}
-          className="bg-transparent border-none text-primary cursor-pointer px-1.5 py-0.5"
+          className="bg-transparent border-none text-primary cursor-pointer"
         >
           {t('chat.exit')}
         </Button>

@@ -148,7 +148,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
         </div>
         <Button
           size="lg"
-          className="w-full gap-1.5"
+          className="w-full"
           disabled={busy || selected.size === 0}
           onClick={submit}
         >

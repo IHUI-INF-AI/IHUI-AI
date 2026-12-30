@@ -332,7 +332,7 @@ export default function SsoLoginPage() {
             <Button
               size="lg"
               variant="outline"
-              className="w-full px-4"
+              className="w-full"
               onClick={() => generateCodeAndRedirect()}
               disabled={exchanging}
             >
@@ -358,7 +358,7 @@ export default function SsoLoginPage() {
         >
           <Button
             size="lg"
-            className="w-full px-4"
+            className="w-full"
             onClick={() => generateCodeAndRedirect()}
             disabled={exchanging}
           >

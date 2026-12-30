@@ -132,7 +132,7 @@ export default function AdminCommentsPage() {
             ))}
           </NativeSelect>
         </div>
-        <Button variant="outline" size="default" onClick={resetFilters} className="px-3 text-label">
+        <Button variant="outline" size="default" onClick={resetFilters} className="text-label">
           <Search className="h-4 w-4" />
           {t('reset')}
         </Button>

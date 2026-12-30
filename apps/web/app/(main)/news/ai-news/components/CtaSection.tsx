@@ -27,14 +27,14 @@ export function CtaSection() {
           </p>
         </div>
         <div className="flex flex-col justify-center gap-3">
-          <Button size="lg" asChild className="w-full px-4">
+          <Button size="lg" asChild className="w-full">
             <Link href="/support?source=ai-news">
               <MailPlus className="mr-1.5 h-4 w-4" />
               {t('cta.subscribe')}
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Link>
           </Button>
-          <Button size="lg" asChild variant="outline" className="w-full px-4">
+          <Button size="lg" asChild variant="outline" className="w-full">
             <Link href="/community/circles">
               <Users className="mr-1.5 h-4 w-4" />
               {t('cta.community')}

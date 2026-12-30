@@ -512,7 +512,7 @@ export function PasswordLoginForm({
                 size="lg"
                 type="button"
                 variant="outline"
-                className="shrink-0 px-3 px-4"
+                className="shrink-0"
                 onClick={() => void refreshCaptcha()}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

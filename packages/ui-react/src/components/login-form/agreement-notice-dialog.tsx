@@ -202,7 +202,7 @@ export function AgreementNoticeDialog({
             size="lg"
             type="button"
             variant="outline"
-            className="flex-1 bg-muted/40 hover:bg-muted px-4"
+            className="flex-1 bg-muted/40 hover:bg-muted"
             onClick={onCancel}
             data-testid="agreement-notice-disagree"
           >
@@ -213,7 +213,7 @@ export function AgreementNoticeDialog({
             ref={agreeBtnRef}
             type="button"
             variant="default"
-            className="flex-1 gap-1.5 px-4"
+            className="flex-1"
             onClick={onAgree}
             data-testid="agreement-notice-agree"
           >

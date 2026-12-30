@@ -233,7 +233,7 @@ export default function SsoRegisterPage() {
         >
           <Button
             size="lg"
-            className="w-full px-4"
+            className="w-full"
             onClick={() => generateCodeAndRedirect()}
             disabled={exchanging}
           >
@@ -308,7 +308,7 @@ export default function SsoRegisterPage() {
                 variant="tertiary"
                 onClick={handleSendCode}
                 disabled={sendingCode || countdown > 0 || phone.length !== 11}
-                className="shrink-0 px-4"
+                className="shrink-0"
               >
                 {countdown > 0 ? `${countdown}s` : t('getCode')}
               </Button>
@@ -345,7 +345,7 @@ export default function SsoRegisterPage() {
           {showAgreeErr && !agreed && (
             <p className="text-label text-destructive">{t('mustAgree')}</p>
           )}
-          <Button size="lg" type="submit" className="w-full px-4" disabled={loading || exchanging}>
+          <Button size="lg" type="submit" className="w-full" disabled={loading || exchanging}>
             {loading || exchanging ? (
               <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             ) : (
