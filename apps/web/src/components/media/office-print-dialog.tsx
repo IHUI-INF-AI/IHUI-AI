@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw } from 'lucide-react'
 import {
@@ -614,7 +613,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       className={SELECT_CLASS}
                       value={duplexSupported ? duplex : 'simplex'}
                       disabled={busyAny || !duplexSupported}
-                      data-tooltip={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
+                      title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
                       onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
                       data-testid="office-print-duplex"
                     >
@@ -914,75 +913,71 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           </div>
         </DialogContent>
       </Dialog>
-      {previewOpen && previewPages.length > 0
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-popover flex items-center justify-center bg-black/90"
-              role="dialog"
-              aria-modal="true"
-              aria-label={fileName}
-              data-ihui-print-dialog=""
-              data-testid="office-print-preview-dialog"
-            >
+      <Dialog
+        open={previewOpen && previewPages.length > 0}
+        onOpenChange={(next) => {
+          if (next) return
+          closePreview()
+        }}
+      >
+        <DialogContent
+          hideCloseButton
+          portalContainer={typeof document !== 'undefined' ? document.body : null}
+          overlayClassName="z-popover bg-black/90"
+          aria-label={fileName}
+          data-ihui-print-dialog=""
+          data-testid="office-print-preview-dialog"
+          className="fixed inset-0 left-0 top-0 z-popover flex h-screen w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center gap-0 rounded-none border-0 bg-black/90 p-0 shadow-none min-[640px]:gap-0 min-[640px]:rounded-none"
+        >
+          <DialogTitle className="sr-only">{fileName}</DialogTitle>
+          <div className="absolute left-4 top-4 z-10 flex min-w-0 items-center gap-1.5">
+            <CloseButton onDark aria-label={t('closePreview')} onClick={closePreview} />
+            <span className="pointer-events-none max-w-[44vw] truncate text-sm font-medium text-white/90">
+              {fileName}
+            </span>
+            <span className="pointer-events-none shrink-0 rounded-xs bg-white/10 px-1.5 py-0.5 text-caption tabular-nums text-white/65">
+              {previewIndex + 1} / {previewPages.length}
+            </span>
+          </div>
+          {previewPages[previewIndex] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={previewPages[previewIndex]}
+              alt=""
+              className="relative z-10 max-h-[94vh] max-w-[94vw] object-contain shadow-elevation-lg"
+              draggable={false}
+            />
+          ) : null}
+          {previewPages.length > 1 ? (
+            <>
               <Button
-                variant="bare"
-                size="auto"
+                variant="immersive"
+                size="icon"
                 type="button"
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={closePreview}
-                className="absolute inset-0 cursor-default rounded-none"
-              />
-              <div className="absolute left-4 top-4 z-10 flex min-w-0 items-center gap-1.5">
-                <CloseButton onDark aria-label={t('closePreview')} onClick={closePreview} />
-                <span className="pointer-events-none max-w-[44vw] truncate text-sm font-medium text-white/90">
-                  {fileName}
-                </span>
-                <span className="pointer-events-none shrink-0 rounded-xs bg-white/10 px-1.5 py-0.5 text-caption tabular-nums text-white/65">
-                  {previewIndex + 1} / {previewPages.length}
-                </span>
-              </div>
-              {previewPages[previewIndex] ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewPages[previewIndex]}
-                  alt=""
-                  className="relative z-10 max-h-[94vh] max-w-[94vw] object-contain shadow-elevation-lg"
-                  draggable={false}
-                />
-              ) : null}
-              {previewPages.length > 1 ? (
-                <>
-                  <Button
-                    variant="immersive"
-                    size="icon"
-                    type="button"
-                    aria-label={t('prevPage')}
-                    disabled={previewIndex <= 0}
-                    onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
-                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    variant="immersive"
-                    size="icon"
-                    type="button"
-                    aria-label={t('nextPage')}
-                    disabled={previewIndex >= previewPages.length - 1}
-                    onClick={() =>
-                      setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
-                    }
-                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </Button>
-                </>
-              ) : null}
-            </div>,
-            document.body,
-          )
-        : null}
+                aria-label={t('prevPage')}
+                disabled={previewIndex <= 0}
+                onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
+                className="absolute left-3 top-1/2 z-10 -translate-y-1/2"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="immersive"
+                size="icon"
+                type="button"
+                aria-label={t('nextPage')}
+                disabled={previewIndex >= previewPages.length - 1}
+                onClick={() =>
+                  setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
+                }
+                className="absolute right-3 top-1/2 z-10 -translate-y-1/2"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
