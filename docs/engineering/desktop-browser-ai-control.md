@@ -1665,3 +1665,24 @@ egister_all() 前过 should_register_system_links() 闸门。
 **边界与结论**:
 - **隐藏常驻点击→请求到达已稳定个位数毫秒**（8/8 为 1.2~2.3ms，中位 1.6ms）。
 - **隐藏常驻页面可见首帧约 54~107ms**，受 Chromium 帧调度与 DWM 屏幕合成物理下限约束，无法压到个位数毫秒；**从未运行冷启动经 Launcher 整链**中 WebView2 控制器冷创建约 350~600ms 为固定成本，同样无法压到个位数毫秒。本轮把冷启动首帧前抢主线程的两项开销后移，只优化“首帧可见优先”，不虚报整链个位数。
+
+## round40（1.45.5，2026-12-30）：常驻亮窗唤醒线程，去掉逐击 OS 线程创建
+
+**改动文件**:`apps/desktop/src-tauri/src/embedded_browser_dock.rs`（唯一产品源码改动）
+- 隐藏常驻外链快速接管路径原先每击都在 `finish_fast_adopted_tab` 里新建一条 `ihui-reveal-fallback` OS 线程，阻塞等导航回调（最多 120ms）后再把摆位+亮窗投回主线程。
+- 本轮改为首次使用时启动一条常驻 `ihui-reveal-wake` 线程（`Mutex<RevealWakeState> + Condvar`，120ms deadline）：导航回调 `wake_pending_fast_reveal` 只置 `fired=true` 并 `notify_all`（微秒级返回），常驻线程收到通知或超时后执行原亮窗闭包/摆位兜底；语义与原先逐击线程一致，去掉了连续点击反复创建/销毁线程的调度开销。
+- 期间验证并排除：曾把回调改为直接调用 `run_on_main_thread` 内联执行（读到 tauri-runtime-wry 源码确认在主线程调用会同步内联，会阻塞导航回调）；曾试 tokio 运行时 spawn 任务唤醒（实测导致外链命中长尾，已还原）；曾试先亮窗再摆宿位（高负载下无稳定收益，已还原）。最终仅保留常驻线程这一处改动。
+
+**构建与部署**:
+- 版本 **1.45.5**（`app-version.json`、`apps/desktop/src-tauri/tauri.conf.json`）；正式构建 `build34-1455.cmd`（`--release --bin ihui-desktop --features tauri/custom-protocol`，identifier `com.ihui.desktop`）成功（`Finished release profile in 4m02s`）。
+- `D:\software\智汇AI\versions\1.45.5\ihui-app.exe`：**29,379,072 字节**，SHA256 **`F2DBD126F1157860653E6DA1D7FB3ECE6C80E7B9A12F9D4B64086F4E0D0C692A`**；`state.json` 更新为 `current=1.45.5 / previous=1.45.4 / pending=null / fail_count=0 / bad=null`；未杀/未置前正在运行的 1.45.4 进程，下次正常启动由 Launcher 自动切换。
+
+**实测（隔离构建 `com.ihui.desktop.bench1453`，同源代码仅 identifier 不同；测量时其它并发会话把 CPU Load 拉到 100%）**:
+- 隐藏常驻纯计时轮（8 连击，轻量 socket `accept()` 时刻）：`hit=[1.8,1.5,2.3,1.5,1.6,1.6,1.7,1.9]ms` → **中位 1.6ms、最小 1.5ms、最大 2.3ms，8/8 全部个位数毫秒，首击 1.8ms**（原始输出 `docs/benchmark-evidence/2026-12/desktop-external-url-round40-hot-1455-2026-12-30.txt`）。
+- 独立真实窗口抓图轮（3440×1356）：`hit=[2.0,2.0,2.1,1.6]ms` 中位 2.0ms；双 rAF/80ms 首绘回调 `[9.6,5.5,70.4,3.6]ms`（截图保存瞬间偶发高负载长尾）；截图 `docs/benchmark-evidence/2026-12/desktop-external-url-round40-bench-1455-2026-12-30.png` 显示地址栏 `tag=cp40-24591-1`、绿色 `HIT tag: cp40-24591-1` 居中、布局正常。
+- 隐藏屏幕可见采样（`hot_vis_variants.py min`，Load 100%）：命中采样 1.8~1.9ms；可见首帧采样 51.0~51.1ms（中位 51.1ms）；后 3 击在 100% 负载下测试服务端未采到 hit，未计入命中统计。
+
+**边界与结论**:
+- **点击→请求到达探针服务稳定个位数毫秒**（本轮 8/8 为 1.5~2.3ms，中位 1.6ms）。
+- **窗口可见首帧约 50~80ms**（本轮采样 51ms），受 DWM 合成与 Chromium 帧调度物理下限约束，无法压到个位数毫秒。
+- **冷启动整链**本轮改为只动隐藏常驻快速接管路径，未改冷启动 WebView2 控制器创建路径；控制器冷创建约 350~600ms 仍是整链固定大头，整链不能声称个位数毫秒。
