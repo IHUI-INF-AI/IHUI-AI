@@ -639,8 +639,9 @@ export function LocalFolderPicker({
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{errorMessage}</span>
-                <Button size="auto"
-                  variant="bare"
+                <Button
+                  size="xs"
+                  variant="outline"
                   type="button"
                   onClick={() => {
                     if (localError) {
@@ -650,7 +651,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="h-5 shrink-0 gap-1 bg-background px-1.5 text-size-badge font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                  className="shrink-0 gap-1 border-line-danger bg-transparent text-size-badge font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}

@@ -375,17 +375,13 @@ export function DecisionsTab() {
                     </div>
                   )}
                 </div>
-                <Button size="auto"
-                  variant="bare"
+                <Button
+                  size="xs"
+                  variant={enabled ? 'secondary' : 'outline'}
                   type="button"
                   onClick={() => void handleToggle(pb.id)}
                   disabled={isToggling}
-                  className={cn(
-                    'h-5 shrink-0 gap-1 border border-line-container px-1.5 text-size-badge disabled:opacity-50',
-                    enabled
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
-                  )}
+                  className="shrink-0 gap-1 text-size-badge"
                 >
                   {isToggling ? (
                     <Loading iconOnly size="md" className="h-2.5 w-2.5" />

@@ -77,14 +77,14 @@ export function RowTile({
   return (
     <Button
       variant="bare"
-      size="auto"
+      size="lg"
       type="button"
       aria-label={ariaLabel ?? label}
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-[2.9rem] gap-2 px-2.5 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35' +
+        'flex gap-2 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35' +
         (active
           ? 'bg-white text-black'
           : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')

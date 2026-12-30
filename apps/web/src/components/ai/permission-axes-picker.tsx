@@ -118,19 +118,14 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
       <div className="flex items-center gap-1.5">
         <Layers className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="text-size-caption font-medium text-foreground">{t('axesTitle')}</span>
-        <Button size="auto"
-          variant="bare"
+        <Button
+          size="xs"
+          variant={explicit === null ? 'secondary' : 'ghost'}
           type="button"
           onClick={() => setAxes(null)}
           disabled={disabled || explicit === null}
           data-testid="permission-axes-follow"
-          className={cn(
-            'ml-auto h-5 px-1.5 text-size-badge',
-            'disabled:cursor-not-allowed disabled:opacity-50',
-            explicit === null
-              ? 'bg-primary/10 text-foreground'
-              : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-          )}
+          className="ml-auto text-size-badge"
         >
           {t('axesFollowMode')}
         </Button>
