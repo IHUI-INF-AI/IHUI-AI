@@ -10,7 +10,8 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     const src = read('use-remote-p2p-signaling.ts')
     expect(src).toContain("type: '__rtt_ping'")
     expect(src).toContain("msg.type === '__rtt_pong'")
-    expect(src).toContain('setInterval(probeRtt, 2000)')
+    expect(src).toContain('setInterval(probeRtt, 1000)')
+    expect(src).toContain('rttSamples')
     expect(src).toContain('setLatency')
   })
 
