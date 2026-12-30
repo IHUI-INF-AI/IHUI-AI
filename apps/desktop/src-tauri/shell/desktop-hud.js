@@ -366,12 +366,9 @@
       else text = { label: '已静音', sub: '麦克风已关闭，点麦克风按钮恢复' };
     }
     if (commandPrompt) commandPrompt.textContent = typingMode ? '打字' : '口令';
-    btnCommand.title = typingMode
-      ? (idleTyping ? '收起打字框（' + modeShortcut + '）' : '收起打字框，切回语音（' + modeShortcut + '）')
-      : '本地快捷口令 / 打字（' + modeShortcut + ' 切换语音与打字）';
     btnCommand.setAttribute('aria-label', typingMode
-      ? (idleTyping ? '退出打字开场' : '退出打字模式，切回语音')
-      : '输入本地快捷口令或打字');
+      ? (idleTyping ? '收起打字框（' + modeShortcut + '）' : '收起打字框，切回语音（' + modeShortcut + '）')
+      : '本地快捷口令 / 打字（' + modeShortcut + ' 切换语音与打字）');
     stateLabel.textContent = text.label;
     stateSub.textContent = text.sub;
 
@@ -379,12 +376,11 @@
       ? snap.actionSpeed
       : 'balanced';
     speedChip.textContent = SPEED_LABELS[speed];
-    speedChip.title = '当前操作速度：' + SPEED_LABELS[speed] + '，点击切换';
+    speedChip.setAttribute('aria-label', '当前操作速度：' + SPEED_LABELS[speed] + '，点击切换');
     btnMute.hidden = !voiceActive;
     btnMute.dataset.muted = snap.muted ? 'true' : 'false';
     btnMute.setAttribute('aria-pressed', snap.muted ? 'true' : 'false');
-    btnMute.title = snap.muted ? '已静音，点击取消静音' : '静音麦克风';
-    btnMute.setAttribute('aria-label', btnMute.title);
+    btnMute.setAttribute('aria-label', snap.muted ? '已静音，点击取消静音' : '静音麦克风');
     btnCommandVoice.hidden = !voiceActive;
     btnCommandVoice.disabled = !canVoiceText;
 
@@ -392,7 +388,7 @@
       modeChip.hidden = false;
       modeChip.textContent = MODE_LABELS[computer.mode];
       modeChip.dataset.mode = computer.mode;
-      modeChip.title = '当前：' + MODE_LABELS[computer.mode] + '模式，点击切换';
+      modeChip.setAttribute('aria-label', '当前：' + MODE_LABELS[computer.mode] + '模式，点击切换');
     } else {
       modeChip.hidden = true;
     }
@@ -402,8 +398,7 @@
     btnStop.hidden = paused || pageIdle(phase, snap);
     var voiceIdle = (snap.voiceState || 'idle') === 'idle';
     btnWake.hidden = !(voiceIdle && !typingMode && !paused);
-    btnWake.title = '对小方说话，共享屏幕';
-    btnWake.setAttribute('aria-label', btnWake.title);
+    btnWake.setAttribute('aria-label', '对小方说话，共享屏幕');
   }
 
   function pageIdle(phase, snap) {

@@ -281,7 +281,7 @@ function shareOembed(
 ): Record<string, unknown> {
   const url = share.url.replace(/\/+$/, '')
   const embedUrl = `${url}/?embed=1`
-  const iframe = `<iframe src="${escapeHtmlAttr(embedUrl)}" width="960" height="640" style="border:0;border-radius:var(--radius-xl,12px);max-width:100%" loading="lazy" allowfullscreen title="${escapeHtmlAttr(title)}"></iframe>`
+  const iframe = `<iframe src="${escapeHtmlAttr(embedUrl)}" width="960" height="640" style="border:0;border-radius:var(--radius-xl,12px);max-width:100%" loading="lazy" allowfullscreen aria-label="${escapeHtmlAttr(title)}"></iframe>`
   let origin = url
   try {
     origin = new URL(url).origin

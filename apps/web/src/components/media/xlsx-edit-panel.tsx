@@ -3728,7 +3728,7 @@ export function XlsxEditPanel({
           <span aria-hidden className="shrink-0">
             ·
           </span>
-          <span className="min-w-0 flex-1 truncate" title={formatHintText(ext, t)}>
+          <span className="min-w-0 flex-1 truncate" data-tooltip={formatHintText(ext, t)}>
             {formatHintText(ext, t)}
           </span>
           {modifiedCount > 0 ||

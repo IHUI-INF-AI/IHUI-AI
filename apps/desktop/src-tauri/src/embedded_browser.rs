@@ -354,6 +354,10 @@ fn webview_debug_port() -> Option<String> {
 ///
 /// **只允许 CSSOM**(`style.setProperty`),不得出现 `<style>`/`style="..."`,
 /// 否则被第三方站点 CSP `style-src` 拦掉(见模块头 §2)。
+/// 独立静态页统一提示气泡运行时(由 packages/shared/src/design/static-html-tooltip.ts 生成),
+/// 给内置浏览器注入的工具栏/阅读模式按钮提供与站内同一规格的悬停提示。
+pub(crate) const STATIC_TOOLTIP_JS: &str = include_str!("../resources/ihui-static-tooltip.js");
+
 const BAR_JS: &str = r#"(function () {
   if (__ihuiBarInstalled) return;
   __ihuiBarInstalled = true;
@@ -393,7 +397,7 @@ const BAR_JS: &str = r#"(function () {
       cursor: 'pointer', 'font-size': '14px'
     }, label);
     b.type = 'button';
-    b.title = title;
+    b.setAttribute('data-tooltip', title); b.setAttribute('aria-label', title);
     b.addEventListener('mouseenter', function () { b.style.setProperty('background', '#2f2f2f'); });
     b.addEventListener('mouseleave', function () { b.style.setProperty('background', 'transparent'); });
     b.addEventListener('click', function (e) { e.preventDefault(); __ihuiNav(action, params); });
@@ -892,9 +896,16 @@ const BAR_JS: &str = r#"(function () {
       }
     } catch (e) { pulseAnim = null; }
     agentText.textContent = c.text;
-    agentBadge.title = agentPhase === 'operating' ? 'AI 正在操作当前页面，页面已锁定；点一下接管'
+    var agentTip = agentPhase === 'operating' ? 'AI 正在操作当前页面，页面已锁定；点一下接管'
       : agentPhase === 'user_taken' ? '你已接管,点一下交还 AI'
       : agentPhase === 'waiting_user' ? 'AI 在等你完成当前步骤' : '';
+    if (agentTip) {
+      agentBadge.setAttribute('data-tooltip', agentTip);
+      agentBadge.setAttribute('aria-label', agentTip);
+    } else {
+      agentBadge.removeAttribute('data-tooltip');
+      agentBadge.removeAttribute('aria-label');
+    }
     // 交权提示条只在等待态且有话要说时出现;其余状态一律收起
     var showHint = agentPhase === 'waiting_user' && !!msg;
     hintText.textContent = msg;
@@ -1063,10 +1074,14 @@ const BAR_JS: &str = r#"(function () {
     urlInput.style.setProperty('min-width', s.pip ? '0px' : '60px');
     // 点选态
     pickBtn.style.setProperty('background', s.picking ? '#3b3b7a' : 'transparent');
-    pickBtn.title = s.picking ? '退出点选' : '元素点选';
+    var pickTip = s.picking ? '退出点选' : '元素点选';
+    pickBtn.setAttribute('data-tooltip', pickTip);
+    pickBtn.setAttribute('aria-label', pickTip);
     // 画中画态
     pipBtn.style.setProperty('background', s.pip ? '#2f5d50' : 'transparent');
-    pipBtn.title = s.pip ? '退出画中画并接管' : '画中画小窗';
+    var pipTip = s.pip ? '退出画中画并接管' : '画中画小窗';
+    pipBtn.setAttribute('data-tooltip', pipTip);
+    pipBtn.setAttribute('aria-label', pipTip);
     roBadge.style.setProperty('display', s.pip ? 'inline-flex' : 'none');
     syncShield(!!s.pip, multi);
   };
@@ -1915,6 +1930,7 @@ fn build_tab_builder(
     builder
         .background_color(Color(0x24, 0x24, 0x24, 0xff))
         .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
+        .initialization_script(STATIC_TOOLTIP_JS)
         .initialization_script(bar_js_with_token(&sentinel_token))
         .initialization_script(pick_js_with_token(&sentinel_token))
         .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)

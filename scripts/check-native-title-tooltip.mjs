@@ -289,28 +289,70 @@ function scanFile(src) {
  *  - `el.setAttribute('title', ...)`
  * 编译后不会留下 JSX title= 字面量,但浏览器仍会生成原生悬浮提示,必须用统一 Tooltip 替代。
  */
+const HTML_STRING_NATIVE_TITLE_RE = /<([a-zA-Z][a-zA-Z0-9-]*)\b([^<>]*?)(?<![\w$&?.-])title\s*=/g
+
+/**
+ * .ts 服务端/生成器文件里的独立 HTML 字符串扫描。
+ * 这些文件不走 JSX 扫描(避免正则字面量误报),但字符串里写出的
+ * 形如 <button title="..."> 的 HTML 仍会在独立页/注入脚本里弹出浏览器原生提示。
+ * 豁免 iframe/html/head/title;跳过注释、正则字面量(如 /<span ... title="..."\\.exec(chunk))。
+ */
+function scanHtmlStringTitle(src) {
+  const findings = []
+  const lines = src.split('\n')
+  const re = new RegExp(HTML_STRING_NATIVE_TITLE_RE.source, 'g')
+  let m
+  while ((m = re.exec(src)) !== null) {
+    const tag = m[1]
+    if (/^(iframe|html|head|title|Document)$/i.test(tag)) continue
+    if (!/^[a-z][a-z0-9-]*$/.test(tag)) continue
+    const before = src.slice(0, m.index)
+    const line = (before.match(/\n/g) || []).length + 1
+    const lineText = lines[line - 1] || ''
+    const col = m.index - before.lastIndexOf('\n')
+    const trimmed = lineText.trim()
+    if (/^(\/\/|\/\*|\*)/.test(trimmed)) continue
+    if (before.lastIndexOf('/*') > before.lastIndexOf('*/')) continue
+    const prefix = lineText.slice(0, col - 1)
+    if (/=\s*\/[^/\n]*$/.test(prefix)) continue
+    if (/\bnew\s+RegExp\s*\(/.test(lineText)) continue
+    findings.push({ line, col, snippet: trimmed.slice(0, 140) })
+  }
+  return findings
+}
+
+/**
+ * 动态 DOM 原生 title 扫描 — 补 JSX 静态扫描盲区:
+ *  - document.createElement(...).title = ... / marker.title = ...
+ *  - el.setAttribute('title', ...)
+ *  - 多变量声明 / el()/makeEl() 等 DOM 帮助函数 / 对象属性持有的 DOM(tts.soundBtn.title=)
+ * 编译后不会留下 JSX title= 字面量,但浏览器仍会生成原生悬浮提示,必须用统一 Tooltip 替代。
+ */
 function scanDynamicDomTitle(src) {
   const lines = src.split('\n')
   const domVars = new Set()
   const findings = []
+  const createsIframeRe = /document\s*\.\s*createElement(?:NS)?\s*\(\s*['"`]iframe['"`]/
+  const createsDomRe = /(?:\bdocument\s*\.\s*(?:createElement|createElementNS|getElementById|getElementsBy\w+)|querySelector(?:All)?\s*\(|\b(?:makeEl|makeElement|createEl|createDomElement|el)\s*\()/
+  function registerDomRef(name, rhs) {
+    if (!name || !rhs) return
+    if (createsIframeRe.test(rhs)) return
+    if (createsDomRe.test(rhs)) domVars.add(name.replace(/\s+/g, ''))
+  }
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx]
     const trimmed = line.trim()
     if (/^\s*(\/\/|\/\*|\*)/.test(trimmed)) continue
-    const decl = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+)$/.exec(trimmed)
+    const decl = /(?:const|let|var)\s+(.+)$/.exec(trimmed)
     if (decl) {
-      const [, name, rhs] = decl
-      // iframe.title 是 WCAG 要求的无障碍名称(等价 <iframe title>),不是 hover 原生提示;
-      // 内嵌脚本里 fr = document.createElement('iframe') 的 title 赋值不纳入违规。
-      const createsIframe = /document\s*\.\s*createElement(?:NS)?\s*\(\s*['"`]iframe['"`]/.test(rhs)
-      if (
-        !createsIframe &&
-        /(?:\bdocument\s*\.\s*(?:createElement|createElementNS)|querySelector(?:All)?\s*\(|\b(?:makeEl|makeElement|createEl|createDomElement)\s*\()/.test(
-          rhs,
-        )
-      ) {
-        domVars.add(name)
+      // 支持多变量声明: var a=document.getElementById(...), b=...
+      for (const part of decl[1].split(',')) {
+        const m = /^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*=\s*([\s\S]+)$/.exec(part)
+        if (m) registerDomRef(m[1], m[2])
       }
+    } else {
+      const assign = /^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*=(?!=)\s*([\s\S]+)$/.exec(trimmed)
+      if (assign) registerDomRef(assign[1], assign[2])
     }
     let violation = false
     if (/\.setAttribute(?:NS)?\s*\([^)]*['"`]title['"`]/.test(line)) violation = true
@@ -320,7 +362,8 @@ function scanDynamicDomTitle(src) {
         line,
       )
     ) {
-      violation = true
+      // iframe.title 是 WCAG 要求的无障碍名称(等价 <iframe title>),不是 hover 原生提示
+      if (!/createElement(?:NS)?\s*\(\s*['"`]iframe['"`]/.test(line)) violation = true
     }
     if (!violation) {
       const m = /([A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*)\s*\.\s*title\s*=(?!=)/.exec(
@@ -331,7 +374,11 @@ function scanDynamicDomTitle(src) {
         const parts = receiver.split('.')
         // document.title 是窗口标题元数据,不是元素悬浮提示,放行。
         const isDocumentTitle = receiver === 'document' || parts[parts.length - 1] === 'document'
-        if (!isDocumentTitle && parts.some((part) => domVars.has(part))) violation = true
+        const isDomReceiver =
+          domVars.has(receiver) ||
+          parts.some((part) => domVars.has(part)) ||
+          parts.some((_, i) => domVars.has(parts.slice(i).join('.')))
+        if (!isDocumentTitle && isDomReceiver) violation = true
       }
     }
     if (violation) {
@@ -396,6 +443,16 @@ if (process.argv.includes('--self-test')) {
       0,
       '只读 DOM 引用不误报',
     ],
+    [
+      "var a=document.getElementById('a'), b=el('button')\nb.title = 'x'\n",
+      1,
+      '多变量/el 帮助函数 DOM .title',
+    ],
+    [
+      "var tts={}\ntts.soundBtn=el('button')\ntts.soundBtn.title='x'\n",
+      1,
+      '对象属性持有的 DOM .title',
+    ],
   ]
   let failed = 0
   for (const [src, expected, label] of cases) {
@@ -419,6 +476,19 @@ if (process.argv.includes('--self-test')) {
       '白名单放行 title 仍算违规',
     ],
   ]
+  const htmlStringCases = [
+    ["const html = `<button type=\"button\" title=\"x\">x</button>`\n", 1, 'TS HTML 字符串原生 title'],
+    ["const html = `<iframe title=\"x\"></iframe>`\n", 0, 'TS HTML 字符串 iframe title 豁免'],
+    ["const title = /<span title=\"([^\"]+)\">/.exec(s)\n", 0, 'TS 正则字面量 title= 不误报'],
+    ["const html = `<div\n  class=\"x\"\n  title=\"x\">x</div>`\n", 1, 'TS 多行 HTML 字符串原生 title'],
+  ]
+  for (const [src, expected, label] of htmlStringCases) {
+    const got = scanHtmlStringTitle(src).length
+    if (got !== expected) {
+      failed += 1
+      console.error(`SELFTEST FAIL ${label}: expected ${expected}, got ${got}`)
+    }
+  }
   for (const [src, expected, label] of sanitizerCases) {
     const got = scanSanitizerNativeTitle(src).length
     if (got !== expected) {
@@ -427,9 +497,8 @@ if (process.argv.includes('--self-test')) {
     }
   }
   if (failed > 0) process.exit(1)
-  console.log(
-    `SELFTEST OK (${cases.length + sanitizerCases.length}/${cases.length + sanitizerCases.length})`,
-  )
+  const total = cases.length + htmlStringCases.length + sanitizerCases.length
+  console.log(`SELFTEST OK (${total}/${total})`)
   process.exit(0)
 }
 
@@ -478,7 +547,6 @@ function getStagedFiles() {
       .filter((f) => SCAN_EXTS.some((e) => f.endsWith(e)))
       .filter((f) => !EXCLUDE_DIRS.has(f.split('/')[0]) && f.split('/')[0] !== '.rollback')
       .map((f) => join(ROOT, f))
-      .filter((f) => existsSync(f))
   } catch {
     return []
   }
@@ -624,6 +692,7 @@ for (const file of files) {
   // 2026-08-07:改为文件级扫描,支持多行 JSX title= 检测
   const allFindings = [
     ...(JSX_SCAN_EXTS.has(extname(file)) ? scanFile(src) : []),
+    ...(extname(file) === '.ts' ? scanHtmlStringTitle(src) : []),
     ...scanDynamicDomTitle(src),
     ...scanSanitizerNativeTitle(src),
   ]

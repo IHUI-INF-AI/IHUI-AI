@@ -4216,7 +4216,6 @@ function embedPicture(el,linkOrId){
   fr.setAttribute("sandbox","allow-scripts");
   fr.inert=true;
   fr.referrerPolicy="no-referrer";
-  fr.title=el.title||"Preview";
   fr.setAttribute("aria-label",el.title||"Artifact preview");
   fr.name=JSON.stringify({__magpie_embed_depth:embedDepth+1,__magpie_embed_chain:embedChain.concat(embedSelfId?[embedSelfId]:[]),__magpie_embed_picture:true});
   fr.src=embedURL(ref)+"#picture_"+ref.id;
@@ -4354,7 +4353,6 @@ function embedRender(el,target){
     var fr=document.createElement("iframe");
     fr.setAttribute("sandbox","allow-scripts allow-forms allow-modals allow-popups");
     fr.referrerPolicy="no-referrer";
-    fr.title=el.title||"Frame host";
     fr.setAttribute("aria-label",el.title||"Embedded artifact");
     fr.style.cssText="display:block;width:100%;min-height:240px;height:100%;border:0;border-radius:var(--radius-lg,8px)";
     var frameMeta={__magpie_embed_depth:embedDepth+1,__magpie_embed_chain:embedChain.concat(embedSelfId?[embedSelfId]:[])};

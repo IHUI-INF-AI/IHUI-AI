@@ -3997,7 +3997,7 @@ export function PptxEditPanel({
           <span aria-hidden className="shrink-0">
             ·
           </span>
-          <span className="min-w-0 flex-1 truncate" title={t('supportText')}>
+          <span className="min-w-0 flex-1 truncate" data-tooltip={t('supportText')}>
             {t('supportText')}
           </span>
           {changedCount > 0 ? (

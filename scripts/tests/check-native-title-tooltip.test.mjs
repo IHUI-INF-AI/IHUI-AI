@@ -481,4 +481,48 @@ test('回归: .ts 服务端文件里的正则/字符串 title= 不是原生 titl
     rmScratch(dir)
   }
 })
+
+test('违规: .ts 独立 HTML 字符串里的原生 title → 报告 [title]', () => {
+  const dir = createTempScanDir({
+    'apps/api/HtmlString.ts': "export const html = `<button type=\"button\" title=\"打开\">打开</button>`\n",
+  })
+  try {
+    const r = runScript(dir)
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
+    assertHasViolation(r, /\[title\]/)
+    assert.match(r.stdout, /HtmlString\.ts/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('违规: .ts 多行 HTML 字符串 title= / 动态 el() 与对象属性 DOM .title → 逐一报告', () => {
+  const dir = createTempScanDir({
+    'apps/api/HtmlStringMulti.ts': "export const html = `<div\n  class=\"x\"\n  title=\"提示\">x</div>`\n",
+    'apps/api/DynamicDom.ts': "var tts={}\ntts.soundBtn=el('button')\ntts.soundBtn.title='y'\nvar a=document.getElementById('a'), b=document.getElementById('b')\nb.title='z'\n",
+  })
+  try {
+    const r = runScript(dir)
+    assert.equal(r.status, 1, '全量模式违规应 exit 1(阻塞)')
+    assert.match(r.stdout, /违规数:\s+3\s+处/, `应恰好 3 处违规:\n${r.stdout}`)
+    assert.match(r.stdout, /HtmlStringMulti\.ts/)
+    assert.match(r.stdout, /DynamicDom\.ts/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('回归: .ts 正则抓取 HTML 的 title= 不误报(provider-cost-sync 场景)', () => {
+  const dir = createTempScanDir({
+    'apps/api/RegexExtract.ts': 'const modelId = /<span class="m-name" title="([^"]+)"/.exec(chunk)?.[1]?.trim()\n',
+  })
+  try {
+    const r = runScript(dir)
+    assert.equal(r.status, 0, '正则不得当作 HTML 字符串扫描')
+    assert.match(r.stdout, /违规数:\s+0\s+处/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

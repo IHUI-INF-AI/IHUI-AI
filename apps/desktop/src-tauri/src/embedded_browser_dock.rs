@@ -17605,14 +17605,14 @@ const READER_SCRIPT: &str = r##"(function(){
     fontMinus.className = 'rd-font';
     fontMinus.type = 'button';
     fontMinus.textContent = 'A−';
-    fontMinus.title = LBL.fontSmaller || '缩小字号';
-    fontMinus.setAttribute('aria-label', fontMinus.title);
+    fontMinus.setAttribute('data-tooltip', LBL.fontSmaller || '缩小字号');
+    fontMinus.setAttribute('aria-label', LBL.fontSmaller || '缩小字号');
     var fontPlus = document.createElement('button');
     fontPlus.className = 'rd-font';
     fontPlus.type = 'button';
     fontPlus.textContent = 'A+';
-    fontPlus.title = LBL.fontLarger || '放大字号';
-    fontPlus.setAttribute('aria-label', fontPlus.title);
+    fontPlus.setAttribute('data-tooltip', LBL.fontLarger || '放大字号');
+    fontPlus.setAttribute('aria-label', LBL.fontLarger || '放大字号');
     var close = document.createElement('button');
     close.className = 'rd-close';
     close.type = 'button';
@@ -21232,6 +21232,7 @@ fn create_tab_locked(
         // 连带阻断后续脚本。
         let cold_scripts = join_initialization_scripts(&[
             crate::embedded_browser_agent_tools::HELPER_HIDE_JS,
+            crate::embedded_browser::STATIC_TOOLTIP_JS,
             crate::embedded_browser_agent_tools::DIALOG_SHIM_JS,
             // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
             // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
@@ -21250,6 +21251,7 @@ fn create_tab_locked(
         let pick_js = pick_script(&token);
         let prewarm_scripts = join_initialization_scripts(&[
             crate::embedded_browser_agent_tools::HELPER_HIDE_JS,
+            crate::embedded_browser::STATIC_TOOLTIP_JS,
             crate::embedded_browser_agent_tools::DIALOG_SHIM_JS,
             PAGE_WINDOW_SHIM_JS,
             PAGE_CONTEXT_MENU_JS,
@@ -21268,6 +21270,7 @@ fn create_tab_locked(
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         builder = builder
             .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
+            .initialization_script(crate::embedded_browser::STATIC_TOOLTIP_JS)
             .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
             // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
             // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。

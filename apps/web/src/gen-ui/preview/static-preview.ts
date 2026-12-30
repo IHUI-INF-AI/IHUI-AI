@@ -15,6 +15,7 @@
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
+import { staticHtmlTooltipScript } from '@ihui/shared/design/static-html-tooltip'
 import { formatNumber } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
@@ -36,8 +37,8 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>): strin
     case 'code':
       return `<code>${esc(raw)}</code>`
     case 'truncate':
-      // 统一悬停提示:独立预览页没有 React Tooltip,用 data-tooltip + 下方同规格 CSS 气泡,
-      // 不再用浏览器原生 title(样式/延迟与站内不一致)。
+      // 统一悬停提示:独立预览页复用 @ihui/shared/design/static-html-tooltip 的共享运行时,
+      // 与站内 Tooltip 同规格,不再手写第二套 CSS 气泡或浏览器原生 title。
       return `<span class="truncate" data-tooltip="${esc(raw)}" tabindex="0">${esc(raw)}</span>`
     case 'badge': {
       const text = column.valueLabels?.[String(raw)] ?? String(raw)
@@ -57,6 +58,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>): strin
 
 const STYLE = `
 :root{
+  --ihui-static-tip-bg:#ffffff;--ihui-static-tip-fg:var(--fg);--ihui-static-tip-border:rgba(0,0,0,.18);
   --bg:#ffffff;--fg:#0f172a;--muted-bg:#f8fafc;--muted-fg:#64748b;--border:#e2e8f0;
   --primary:#2563eb;--destructive:#dc2626;
   --radius-xs:2px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px;--radius-pill:9999px;
@@ -94,13 +96,6 @@ code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;f
 .muted{color:var(--muted-fg)}
 .num{font-variant-numeric:tabular-nums}
 .truncate{position:relative;display:block;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted-fg)}
-.truncate:hover::after,.truncate:focus-visible::after{content:attr(data-tooltip);position:absolute;left:0;bottom:calc(100% + 4px);z-index:10;
-  width:max-content;max-width:min(24rem,80vw);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
-  padding:6px 12px;border:1px solid rgba(0,0,0,.2);border-radius:6px;background:#fff;color:var(--fg);
-  font-size:12px;line-height:16px;text-align:left;box-shadow:/* 豁免类别:静态预览文档独立内嵌样式,无主站 tokens;工具提示投影按 elevation md 回退值,效果说明不是卡片层级投影 */0 2px 8px rgba(0,0,0,.08);
-  animation:ihui-tooltip-in 200ms cubic-bezier(0.65,0,0.35,1) both}
-@keyframes ihui-tooltip-in{from{opacity:0;transform:translateY(4px) scale(.95)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.truncate:hover::after,.truncate:focus-visible::after{animation-duration:.01ms}}
 .row-actions{display:flex;gap:4px;justify-content:flex-end}
 .row-actions .btn{height:28px;padding:0 8px;font-size:12px}
 .row-actions .danger{color:var(--destructive)}
@@ -220,6 +215,7 @@ ${staticHtmlControlsStyleTag()}
     </div>
   </div>
 </div>
+<script>${staticHtmlTooltipScript()}</script>
 </body>
 </html>`
 }
