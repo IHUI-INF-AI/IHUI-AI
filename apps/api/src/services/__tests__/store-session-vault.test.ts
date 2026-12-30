@@ -655,9 +655,11 @@ describe('OPPO / 荣耀云端续期', () => {
   it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {
     let called = ''
     let referer = ''
+    let cookieHeader = ''
     const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
       called = String(url)
       referer = String((init?.headers as Record<string, string>)?.Referer ?? '')
+      cookieHeader = String((init?.headers as Record<string, string>)?.Cookie ?? '')
       return new Response(JSON.stringify({ ret: 0, msg: '', data: { userId: '1001', name: '测试' } }), {
         status: 200,
         headers: {
@@ -668,11 +670,24 @@ describe('OPPO / 荣耀云端续期', () => {
     }) as typeof fetch
     const r = await renewStoreSnapshotTokens(
       yyb,
-      { cookies: [{ name: 'sid', value: 'old-yyb', domain: '.open.qq.com', path: '/' }] },
+      {
+        cookies: [
+          { name: 'sid', value: 'old-yyb', domain: '.open.qq.com', path: '/' },
+          {
+            name: 'ovb_open_access_token',
+            value: 'expired-token',
+            domain: '.open.qq.com',
+            path: '/',
+            expires: 1,
+          },
+        ],
+      },
       { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
     )
     expect(called).toContain('current_user_info')
     expect(referer).toBe('https://app.open.qq.com/p/home')
+    // 应用宝服务端仍认已过期的 ovb_open_access_token，续期请求必须像探活一样原样全带
+    expect(cookieHeader).toContain('ovb_open_access_token=expired-token')
     expect(r.ok).toBe(true)
     expect(r.changed).toBe(true)
     expect(r.cookies.find((c) => c.name === 'sid')?.value).toBe('new-yyb')
