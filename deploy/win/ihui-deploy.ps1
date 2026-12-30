@@ -3814,7 +3814,7 @@ function Build-Web {
                     $tscProc = $null
                     $tscExit = 0
                     $tscMs = -1
-                    Log '[TYPE-PARALLEL] next build 已完成,类型检查仍在并行;结果接入切流前置闸,换流前 fail-closed 校验(不空等收尾)'
+                    Log '[TYPE-PARALLEL] next build 已完成,类型检查在后台继续(不阻塞切流/收尾);构建期提前失败仍拦截,最终失败由包装器落盘留痕'
                 } else {
                     $tscSw = [Diagnostics.Stopwatch]::StartNew()
                     # 2026-12-21 根治等待挂死:与 next build 同样改为无阻塞 HasExited 轮询。
