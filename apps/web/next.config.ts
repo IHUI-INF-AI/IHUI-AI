@@ -544,7 +544,7 @@ const nextConfig: NextConfig = {
     // 2026-12-31 起部署环默认开启(IHUI_TURBO_FS_CACHE=1):同源热缓存编译 25.3s、换提交差量
     // 编译 57~59s(均低于无缓存 49~69s 的高负载区间);缓存构建失败时部署环下一轮自动置 0 回退。
     // 净面构建先种入上一轮 cache;历史 2026-11-18 SST 落盘内存失败已在扩页文件后通过压测;
-    // 保留 IHUI_TURBO_FS_CACHE=0 作为可靠回退开关。
+    // 保留 IHUI_TURBO_FS_CACHE=0 作为可靠回退开关（切流前静态搬运与灰度镜像已并行/后置）。
     turbopackFileSystemCacheForBuild: process.env.IHUI_TURBO_FS_CACHE === '1',
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
