@@ -69,6 +69,21 @@ export interface DocxParagraphAlignEdit {
   readonly align: DocxParagraphAlign | null
 }
 
+/** 整段文字格式开关：加粗 / 斜体 / 下划线。 */
+export interface DocxParagraphMarks {
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly underline: boolean
+}
+
+export interface DocxParagraphMarkEdit {
+  /** 非空段落在文档中的顺序号（与 extractDocxEditorSeed().paragraphs 对齐） */
+  readonly paragraphIndex: number
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+}
+
 export type DocxTableCellAlign = 'left' | 'center' | 'right'
 export type DocxTableCellVertical = 'top' | 'center' | 'bottom'
 
@@ -2991,6 +3006,114 @@ export async function patchDocxParagraphAlignments(
   }
 }
 
+function runMarkEnabled(rPr: string, tag: string): boolean {
+  const match = new RegExp(`<w:${tag}(?:\\s[^>]*)?(?:/>|>([\\s\\S]*?)</w:${tag}>)`).exec(rPr)
+  if (!match) return false
+  const val = /\bw:val="([^"]*)"/.exec(match[0])?.[1]
+  return !(val === '0' || val === 'false' || val === 'none')
+}
+
+function paragraphMarksOf(paragraphXml: string): DocxParagraphMarks {
+  const runs = [...paragraphXml.matchAll(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g)]
+    .map((match) => match[0])
+    .filter((run) => /<w:t\b/.test(run))
+  if (runs.length === 0) return { bold: false, italic: false, underline: false }
+  const all = (tag: string): boolean =>
+    runs.every((run) => {
+      const rPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)?.[1] ?? ''
+      return runMarkEnabled(rPr, tag)
+    })
+  return { bold: all('b'), italic: all('i'), underline: all('u') }
+}
+
+function applyDocxParagraphRunMark(
+  paragraphXml: string,
+  tag: string,
+  enabled: boolean,
+  extra = '',
+): string {
+  return paragraphXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    if (!/<w:t\b/.test(run)) return run
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    const selfClosed = !rPrMatch && /<w:rPr\s*\/>/.test(run)
+    const base = rPrMatch ? rPrMatch[1]! : ''
+    const nextInner = applyMark(base, tag, enabled, extra)
+    if (rPrMatch) {
+      const nextRPr = nextInner ? `<w:rPr>${nextInner}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextRPr)
+    }
+    if (selfClosed) {
+      if (!nextInner) return run
+      return run.replace(/<w:rPr\s*\/>/, `<w:rPr>${nextInner}</w:rPr>`)
+    }
+    if (!nextInner) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr>${nextInner}</w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+/**
+ * 改写指定正文段落的整段文字格式（加粗 w:b / 斜体 w:i / 下划线 w:u），
+ * 只动段落内文字 run 的 rPr，不改文字、对齐与表格。
+ */
+export async function patchDocxParagraphMarks(
+  data: Uint8Array,
+  edits: readonly DocxParagraphMarkEdit[],
+): Promise<DocxPatchResult> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  const { zip, xml } = loaded
+  const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
+  if (docParagraphs.length === 0) return { bytes: null, reason: 'empty-document' }
+  const targets = new Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>()
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.paragraphIndex) ||
+      edit.paragraphIndex < 0 ||
+      edit.paragraphIndex >= docParagraphs.length
+    ) {
+      return { bytes: null, reason: 'layout-mismatch' }
+    }
+    const merged: { bold?: boolean; italic?: boolean; underline?: boolean } = {
+      ...(targets.get(edit.paragraphIndex) ?? {}),
+    }
+    if (edit.bold !== undefined) merged.bold = edit.bold
+    if (edit.italic !== undefined) merged.italic = edit.italic
+    if (edit.underline !== undefined) merged.underline = edit.underline
+    targets.set(edit.paragraphIndex, merged)
+  }
+  if (targets.size === 0) return { bytes: data, changedParagraphs: 0 }
+  const replacements = new Map<number, string>()
+  for (const [index, marks] of targets) {
+    const node = docParagraphs[index]!
+    let next = node.xml
+    if (marks.bold !== undefined) next = applyDocxParagraphRunMark(next, 'b', marks.bold)
+    if (marks.italic !== undefined) next = applyDocxParagraphRunMark(next, 'i', marks.italic)
+    if (marks.underline !== undefined) {
+      next = applyDocxParagraphRunMark(next, 'u', marks.underline, ' w:val="single"')
+    }
+    if (next !== node.xml) replacements.set(index, next)
+  }
+  if (replacements.size === 0) return { bytes: data, changedParagraphs: 0 }
+  const segments: string[] = []
+  let cursor = 0
+  for (let index = 0; index < docParagraphs.length; index += 1) {
+    const node = docParagraphs[index]!
+    segments.push(xml.slice(cursor, node.start))
+    segments.push(replacements.get(index) ?? node.xml)
+    cursor = node.end
+  }
+  segments.push(xml.slice(cursor))
+  try {
+    zip.file('word/document.xml', segments.join(''))
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedParagraphs: replacements.size }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 /** 文档编辑器里的一段内联文字；marks 与 Tiptap 工具栏的基础格式对齐。 */
 export interface DocxEditorRun {
   readonly text: string
@@ -4672,6 +4795,8 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly bodyParagraphIndexes: readonly number[]
   /** 与 paragraphs 一一对应的段落对齐；未显式设置时记为 'left'。 */
   readonly paragraphAligns: readonly DocxParagraphAlign[]
+  /** 与 paragraphs 一一对应的整段文字格式摘要（段落内全部文字 run 都启用才算启用）。 */
+  readonly paragraphMarks: readonly DocxParagraphMarks[]
   readonly images: readonly DocxEditableImage[]
   readonly tables: readonly DocxEditableTable[]
   readonly pageLayout: DocxPageLayout
@@ -4685,6 +4810,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       paragraphs: [],
       bodyParagraphIndexes: [],
       paragraphAligns: [],
+      paragraphMarks: [],
       images: [],
       tables: [],
       pageLayout: EMPTY_DOCX_PAGE_LAYOUT,
@@ -4713,6 +4839,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
         paragraphs: [],
         bodyParagraphIndexes: [],
         paragraphAligns: [],
+        paragraphMarks: [],
         images,
         tables,
         pageLayout,
@@ -4724,6 +4851,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       paragraphs: [],
       bodyParagraphIndexes: [],
       paragraphAligns: [],
+      paragraphMarks: [],
       images,
       tables,
       pageLayout,
@@ -4734,6 +4862,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
 
   const paragraphs = nodes.map((node) => node.text)
   const paragraphAligns: DocxParagraphAlign[] = []
+  const paragraphMarks: DocxParagraphMarks[] = []
   const numbering = parseDocxNumberingInfo(await zip.file('word/numbering.xml')?.async('string'))
   const out: string[] = []
   const listStack: Array<{ tag: 'ul' | 'ol'; itemOpen: boolean }> = []
@@ -4746,6 +4875,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   }
   for (const node of nodes) {
     const maskedNode = maskDocxTextboxes(node.xml)
+    paragraphMarks.push(paragraphMarksOf(maskedNode))
     const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedNode)?.[0] ?? ''
     const heading = headingLevelOf(pPr)
     const align = alignmentOf(pPr)
@@ -4833,6 +4963,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     paragraphs,
     bodyParagraphIndexes,
     paragraphAligns,
+    paragraphMarks,
     images,
     tables,
     pageLayout,

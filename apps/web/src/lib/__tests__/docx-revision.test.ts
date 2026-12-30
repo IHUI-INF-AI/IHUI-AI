@@ -8,6 +8,7 @@ import {
   extractDocxEditorSeed,
   parseEditorHtmlToParagraphs,
   patchDocxParagraphAlignments,
+  patchDocxParagraphMarks,
   patchDocxParagraphTexts,
   patchDocxRichParagraphs,
   patchDocxTables,
@@ -2598,6 +2599,38 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     const round = await extractDocxEditorSeed(aligned.bytes!)
     expect(round.paragraphs).toEqual(['第一段改', '第二段'])
     expect(round.paragraphAligns).toEqual(['center', 'left'])
+  })
+
+  it('RN 办公编辑底座：整段加粗/斜体/下划线写回与读回', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const seed0 = await extractDocxEditorSeed(bytes)
+    expect(seed0.paragraphMarks).toEqual([
+      { bold: true, italic: false, underline: false },
+      { bold: true, italic: false, underline: false },
+    ])
+    const patched = await patchDocxParagraphMarks(bytes, [
+      { paragraphIndex: 0, bold: true, italic: true, underline: true },
+      { paragraphIndex: 1, italic: true },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedParagraphs).toBe(2)
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.paragraphs).toEqual(['第一段', '第二段'])
+    expect(seed.paragraphMarks).toEqual([
+      { bold: true, italic: true, underline: true },
+      { bold: true, italic: true, underline: false },
+    ])
+    const cleared = await patchDocxParagraphMarks(patched.bytes!, [
+      { paragraphIndex: 0, bold: false, underline: false },
+    ])
+    const seed2 = await extractDocxEditorSeed(cleared.bytes!)
+    expect(seed2.paragraphMarks).toEqual([
+      { bold: false, italic: true, underline: false },
+      { bold: true, italic: true, underline: false },
+    ])
+    const bad = await patchDocxParagraphMarks(bytes, [{ paragraphIndex: 9, bold: true }])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('layout-mismatch')
   })
 })
 

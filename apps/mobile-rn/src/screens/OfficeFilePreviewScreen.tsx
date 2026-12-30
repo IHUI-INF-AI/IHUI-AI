@@ -102,11 +102,14 @@ import {
 import {
   extractDocxEditorSeed,
   patchDocxParagraphAlignments,
+  patchDocxParagraphMarks,
   patchDocxParagraphTexts,
   patchDocxTables,
   type DocxEditableTable,
   type DocxParagraphAlign,
   type DocxParagraphAlignEdit,
+  type DocxParagraphMarkEdit,
+  type DocxParagraphMarks,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -241,10 +244,14 @@ export function OfficeFilePreviewScreen() {
     paragraphs: string[]
     bodyParagraphIndexes: number[]
     paragraphAligns: DocxParagraphAlign[]
+    paragraphMarks: DocxParagraphMarks[]
     tables: DocxEditableTable[]
   } | null>(null)
   const [docxTableEdits, setDocxTableEdits] = useState<Map<number, DocxTableEdit>>(new Map())
   const [docxAlignEdits, setDocxAlignEdits] = useState<Map<number, DocxParagraphAlign>>(new Map())
+  const [docxMarkEdits, setDocxMarkEdits] = useState<
+    Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>
+  >(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
@@ -301,6 +308,7 @@ export function OfficeFilePreviewScreen() {
     setDocxSeed(null)
     setDocxTableEdits(new Map())
     setDocxAlignEdits(new Map())
+    setDocxMarkEdits(new Map())
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
@@ -360,6 +368,7 @@ export function OfficeFilePreviewScreen() {
           paragraphs: [...seed.paragraphs],
           bodyParagraphIndexes: [...seed.bodyParagraphIndexes],
           paragraphAligns: [...seed.paragraphAligns],
+          paragraphMarks: seed.paragraphMarks.map((marks) => ({ ...marks })),
           tables: seed.tables.map((table) => ({
             ...table,
             rows: table.rows.map((row) => [...row]),
@@ -534,15 +543,23 @@ export function OfficeFilePreviewScreen() {
     paragraphs.splice(insertAt, 0, '新段落')
     const paragraphAligns = [...docxSeed.paragraphAligns]
     paragraphAligns.splice(insertAt, 0, 'left')
+    const paragraphMarks = [...docxSeed.paragraphMarks]
+    paragraphMarks.splice(insertAt, 0, { bold: false, italic: false, underline: false })
     const bodyParagraphIndexes = bodyIndexes
       .map((index) => (index >= insertAt ? index + 1 : index))
       .concat(insertAt)
       .sort((a, b) => a - b)
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns })
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns, paragraphMarks })
     setDocxAlignEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<number, DocxParagraphAlign>()
       for (const [index, align] of current) next.set(index >= insertAt ? index + 1 : index, align)
+      return next
+    })
+    setDocxMarkEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>()
+      for (const [index, marks] of current) next.set(index >= insertAt ? index + 1 : index, marks)
       return next
     })
     setDirty(true)
@@ -561,16 +578,26 @@ export function OfficeFilePreviewScreen() {
     }
     const paragraphs = docxSeed.paragraphs.filter((_, index) => index !== paragraphIndex)
     const paragraphAligns = docxSeed.paragraphAligns.filter((_, index) => index !== paragraphIndex)
+    const paragraphMarks = docxSeed.paragraphMarks.filter((_, index) => index !== paragraphIndex)
     const bodyParagraphIndexes = docxSeed.bodyParagraphIndexes
       .filter((index) => index !== paragraphIndex)
       .map((index) => (index > paragraphIndex ? index - 1 : index))
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns })
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns, paragraphMarks })
     setDocxAlignEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<number, DocxParagraphAlign>()
       for (const [index, align] of current) {
         if (index === paragraphIndex) continue
         next.set(index > paragraphIndex ? index - 1 : index, align)
+      }
+      return next
+    })
+    setDocxMarkEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>()
+      for (const [index, marks] of current) {
+        if (index === paragraphIndex) continue
+        next.set(index > paragraphIndex ? index - 1 : index, marks)
       }
       return next
     })
@@ -603,13 +630,38 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const toggleDocxParagraphMark = (
+    paragraphIndex: number,
+    key: 'bold' | 'italic' | 'underline',
+  ): void => {
+    if (!docxSeed) return
+    const current = docxSeed.paragraphMarks[paragraphIndex] ?? {
+      bold: false,
+      italic: false,
+      underline: false,
+    }
+    const nextValue = !current[key]
+    const paragraphMarks = [...docxSeed.paragraphMarks]
+    paragraphMarks[paragraphIndex] = { ...current, [key]: nextValue }
+    setDocxSeed({ ...docxSeed, paragraphMarks })
+    setDocxMarkEdits((edits) => {
+      const map = new Map(edits)
+      map.set(paragraphIndex, { ...(map.get(paragraphIndex) ?? {}), [key]: nextValue })
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
     if (
       merged === docxSeed.original &&
       docxTableEdits.size === 0 &&
-      docxAlignEdits.size === 0
+      docxAlignEdits.size === 0 &&
+      docxMarkEdits.size === 0
     ) {
       setDirty(false)
       return
@@ -652,6 +704,25 @@ export function OfficeFilePreviewScreen() {
         nextBytes = patched.bytes
       }
     }
+    if (docxMarkEdits.size > 0) {
+      const markEdits: DocxParagraphMarkEdit[] = []
+      let ordinal = -1
+      for (let index = 0; index < docxSeed.paragraphs.length; index += 1) {
+        if ((docxSeed.paragraphs[index] ?? '').trim().length === 0) continue
+        ordinal += 1
+        const marks = docxMarkEdits.get(index)
+        if (!marks) continue
+        markEdits.push({ paragraphIndex: ordinal, ...marks })
+      }
+      if (markEdits.length > 0) {
+        const patched = await patchDocxParagraphMarks(nextBytes, markEdits)
+        if (!patched.bytes) {
+          setSaveError('文档文字格式写回失败')
+          return
+        }
+        nextBytes = patched.bytes
+      }
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -665,12 +736,14 @@ export function OfficeFilePreviewScreen() {
         paragraphs: [...docxSeed.paragraphs],
         bodyParagraphIndexes: [...docxSeed.bodyParagraphIndexes],
         paragraphAligns: [...docxSeed.paragraphAligns],
+        paragraphMarks: docxSeed.paragraphMarks.map((marks) => ({ ...marks })),
         tables: docxSeed.tables,
       })
       setDocxTableEdits(new Map())
       setDocxAlignEdits(new Map())
+      setDocxMarkEdits(new Map())
     }
-  }, [docxSeed, officeBytes, docxTableEdits, docxAlignEdits, saveBytes])
+  }, [docxSeed, officeBytes, docxTableEdits, docxAlignEdits, docxMarkEdits, saveBytes])
 
   const updateDocxTableCell = (
     sourceIndex: number,
@@ -2928,10 +3001,10 @@ export function OfficeFilePreviewScreen() {
             <Text className="text-sm text-muted-foreground">没有可编辑的段落文本</Text>
           ) : (
             docxSeed.bodyParagraphIndexes.map((paragraphIndex) => (
-              <View key={paragraphIndex} className="flex-row items-center gap-1">
+              <View key={paragraphIndex} className="gap-1">
                 <Input
                   plain
-                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
                   value={docxSeed.paragraphs[paragraphIndex] ?? ''}
                   placeholder={`第 ${paragraphIndex + 1} 段`}
                   onChangeText={(next) => {
@@ -2950,22 +3023,57 @@ export function OfficeFilePreviewScreen() {
                     )
                   }}
                 />
-                <Button
-                  variant="bare"
-                  size="auto"
-                  onPress={() => cycleDocxParagraphAlign(paragraphIndex)}
-                >
-                  <Text className="text-xs text-primary">
-                    {docxAlignLabel(docxSeed.paragraphAligns[paragraphIndex] ?? 'left')}
-                  </Text>
-                </Button>
-                <Button
-                  variant="bare"
-                  size="auto"
-                  onPress={() => deleteDocxParagraph(paragraphIndex)}
-                >
-                  <Text className="text-xs text-destructive">删除</Text>
-                </Button>
+                <View className="flex-row flex-wrap items-center gap-1">
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => toggleDocxParagraphMark(paragraphIndex, 'bold')}
+                  >
+                    <Text className="text-xs text-primary">
+                      {(docxSeed.paragraphMarks[paragraphIndex]?.bold ?? false)
+                        ? '取消加粗'
+                        : '加粗'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => toggleDocxParagraphMark(paragraphIndex, 'italic')}
+                  >
+                    <Text className="text-xs text-primary">
+                      {(docxSeed.paragraphMarks[paragraphIndex]?.italic ?? false)
+                        ? '取消斜体'
+                        : '斜体'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => toggleDocxParagraphMark(paragraphIndex, 'underline')}
+                  >
+                    <Text className="text-xs text-primary">
+                      {(docxSeed.paragraphMarks[paragraphIndex]?.underline ?? false)
+                        ? '取消下划线'
+                        : '下划线'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => cycleDocxParagraphAlign(paragraphIndex)}
+                  >
+                    <Text className="text-xs text-primary">
+                      {docxAlignLabel(docxSeed.paragraphAligns[paragraphIndex] ?? 'left')}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => deleteDocxParagraph(paragraphIndex)}
+                  >
+                    <Text className="text-xs text-destructive">删除</Text>
+                  </Button>
+                </View>
               </View>
             ))
           )}
