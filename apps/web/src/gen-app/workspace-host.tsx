@@ -469,33 +469,33 @@ export function GenAppWorkspaceHost() {
           {route.mode === 'edit' && (
             <>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="font-[weight:inherit] gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+                className="gap-1"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 {t('settings')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() =>
                   router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
                 }
-                className="font-[weight:inherit] gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+                className="gap-1"
               >
                 <Database className="h-3.5 w-3.5" />
                 {t('data')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="default"
+                size="sm"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800 [&_svg]:size-3.5"
+                className="gap-1"
               >
                 <Rocket className="h-3.5 w-3.5" />
                 {t('publish')}
@@ -505,19 +505,17 @@ export function GenAppWorkspaceHost() {
           <ShareButton
             label={copied ? t('copied') : t('share')}
             variant="outline"
-            size="auto"
+            size="sm"
             iconClassName="h-3.5 w-3.5"
             onClick={() => void shareApp()}
-            className="font-[weight:inherit] rounded-lg border-line-container text-label text-slate-600 hover:bg-slate-50"
           />
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
             <Button
-              variant="bare"
+              variant="outline"
               size="icon-xs"
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
-              className="border border-line-container text-slate-600 hover:bg-slate-50"
             >
               {isFullscreen ? <Minimize2 /> : <Maximize2 />}
             </Button>
