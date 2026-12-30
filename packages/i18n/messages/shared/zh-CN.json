@@ -8617,6 +8617,7 @@
       "waitMin": "{n} 分",
       "waitMinSec": "{m} 分 {s} 秒",
       "stageProcessing": "正在处理…",
+      "stageAccountCoolingWait": "免费账号池在冷却，正在自动排队重试",
       "stageAgentOps": "正在把这件事交给子智能体去做",
       "stageAgentRegistry": "正在查智能体注册表",
       "stageMasterMemory": "正在翻我记住的东西",

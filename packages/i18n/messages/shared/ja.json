@@ -8617,6 +8617,7 @@
       "waitMin": "{n}分",
       "waitMinSec": "{m}分{s}秒",
       "stageProcessing": "処理中…",
+      "stageAccountCoolingWait": "無料アカウントプールがクールダウン中、自動で再試行します",
       "stageAgentOps": "この作業をサブエージェントに引き継いでいます",
       "stageAgentRegistry": "エージェント登録簿を確認中",
       "stageMasterMemory": "記憶している内容を確認中",

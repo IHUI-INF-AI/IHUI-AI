@@ -8617,6 +8617,7 @@
       "waitMin": "{n}분",
       "waitMinSec": "{m}분 {s}초",
       "stageProcessing": "처리 중…",
+      "stageAccountCoolingWait": "무료 계정 풀이 쿨다운 중이라 자동으로 다시 시도합니다",
       "stageAgentOps": "이 작업을 하위 에이전트에게 맡기는 중",
       "stageAgentRegistry": "에이전트 등록부를 확인하는 중",
       "stageMasterMemory": "기억해 둔 내용을 찾는 중",

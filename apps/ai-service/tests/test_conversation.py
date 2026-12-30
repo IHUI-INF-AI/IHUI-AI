@@ -992,6 +992,92 @@ async def test_stream_fallback_keeps_cooling_error_over_later_paid_block(
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 
 
+def test_cooling_recovery_wait_seconds_parses_and_caps() -> None:
+    """冷却恢复时刻 → 自动等待秒数：只等短窗口，超一小时/已过期不排队。"""
+    from app.services import conversation as conv_mod
+
+    now = conv_mod.datetime(2026, 12, 30, 12, 0, 0, tzinfo=conv_mod._SHANGHAI_TZ)
+    assert conv_mod._cooling_recovery_wait_seconds(
+        "号池都在冷却，最近恢复时间 2026/12/30 12:00:30", now=now
+    ) == pytest.approx(30.6)
+    assert (
+        conv_mod._cooling_recovery_wait_seconds(
+            "号池都在冷却，最近恢复时间 2026/12/30 13:30:00", now=now
+        )
+        is None
+    )
+    assert (
+        conv_mod._cooling_recovery_wait_seconds(
+            "号池都在冷却，最近恢复时间 2026/12/30 11:59:59", now=now
+        )
+        is None
+    )
+
+
+@pytest.mark.asyncio
+async def test_stream_round_cools_waits_then_retries_and_emits_stage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """整链因免费账号池冷却失败时，短等待后自动重试一次并通知前端正在排队。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import conversation as conv_mod
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    attempts = 0
+
+    async def fake_astream(messages, model=None, **kwargs):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            yield {
+                "type": "error",
+                "message": "号池 3 个可用账号都在冷却/额度用尽中，最近恢复时间 2026/12/30 12:34:56",
+            }
+            return
+        yield {"type": "chunk", "content": "自动重试成功了"}
+        yield {"type": "done", "model": model}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        return {"error": True, "error_message": "降级候选也在冷却"}
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    monkeypatch.setattr(conv_mod, "_cooling_recovery_wait_seconds", lambda _msg: 0.01)
+
+    events: list[tuple[str, dict]] = []
+
+    async def on_event(event: str, payload: dict) -> None:
+        events.append((event, dict(payload)))
+
+    async def _noop(_token: str) -> None:
+        return None
+
+    result = await conv_mod._stream_round(
+        [{"role": "user", "content": "你好"}],
+        "primary-cooling",
+        {
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "list_agents",
+                        "parameters": {"type": "object", "properties": {}},
+                    },
+                }
+            ]
+        },
+        _noop,
+        fallback_models=["fallback-cooling"],
+        on_event=on_event,
+    )
+    assert attempts == 2
+    assert result.get("error") is not True
+    assert result.get("content") == "自动重试成功了"
+    assert ("stage", {"stage": "tool_call", "tools": ["account_cooling_wait"]}) in events
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
 @pytest.mark.asyncio
 async def test_master_primary_timeout_goes_straight_to_fallback_without_retry(
     monkeypatch: pytest.MonkeyPatch,

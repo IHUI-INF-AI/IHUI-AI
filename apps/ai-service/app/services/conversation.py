@@ -30,7 +30,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 from ..core.llm_gateway import llm_gateway
@@ -109,6 +109,48 @@ def _model_fallback_attempt_timeout_seconds() -> float:
 
 def _model_chain_budget_seconds() -> float:
     return _float_timeout_env(_MODEL_CHAIN_BUDGET_ENV, _MODEL_CHAIN_BUDGET_DEFAULT)
+
+
+# 整链都因免费账号池冷却失败时，不把“到点再问一次”直接甩给用户：
+# 恢复等待在短窗口内自动等完并重试一次；等待+重试仍留在 180 秒客户端上限内。
+# 恢复时间超过上限（如额度冷却 1 小时）不排队，仍走已有的“到点再问一次”提示。
+_COOLING_AUTO_WAIT_MAX_ENV = "CONVERSATION_MODEL_COOLING_WAIT_MAX_SECONDS"
+_COOLING_AUTO_WAIT_MAX_DEFAULT = 65.0
+_COOLING_RETRY_CHAIN_BUDGET_DEFAULT = 80.0
+_SHANGHAI_TZ = timezone(timedelta(hours=8))
+_COOLING_RECOVERY_TIME_RE = re.compile(
+    r"最近恢复时间\s*(\d{4})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?"
+)
+
+
+def _cooling_recovery_wait_seconds(
+    message: str,
+    *,
+    now: datetime | None = None,
+) -> float | None:
+    """从“最近恢复时间 YYYY/M/D HH:MM:SS”算出应等待秒数；过长/已过期/解析不了返回 None。"""
+    match = _COOLING_RECOVERY_TIME_RE.search(str(message or ""))
+    if not match:
+        return None
+    year, month, day, hour, minute = (int(match.group(i)) for i in range(1, 6))
+    second = int(match.group(6) or 0)
+    try:
+        target = datetime(year, month, day, hour, minute, second, tzinfo=_SHANGHAI_TZ)
+    except ValueError:
+        return None
+    current = now or datetime.now(_SHANGHAI_TZ)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=_SHANGHAI_TZ)
+    else:
+        current = current.astimezone(_SHANGHAI_TZ)
+    delta = (target - current).total_seconds()
+    if delta <= 0:
+        return None
+    max_wait = _float_timeout_env(_COOLING_AUTO_WAIT_MAX_ENV, _COOLING_AUTO_WAIT_MAX_DEFAULT)
+    if delta > max_wait:
+        return None
+    # 多给 0.6 秒，避免客户端时钟略快于 API 时在冷却边界上提前重试又撞一次。
+    return delta + 0.6
 
 
 async def _complete_with_auto_timeout(
@@ -2392,6 +2434,9 @@ async def _stream_round(
     on_token: Callable[[str], Awaitable[None]],
     *,
     fallback_models: list[str] | None = None,
+    on_event: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None,
+    _cooling_retries_left: int = 1,
+    _chain_budget_override: float | None = None,
 ) -> dict[str, Any]:
     """单轮流式调用:边推 token 边聚合,返回与 complete() 同形的结果。
 
@@ -2492,7 +2537,12 @@ async def _stream_round(
             mark_master_model_unhealthy,
         )
 
-        deadline = time.monotonic() + _model_chain_budget_seconds()
+        chain_budget = (
+            _chain_budget_override
+            if _chain_budget_override is not None
+            else _model_chain_budget_seconds()
+        )
+        deadline = time.monotonic() + chain_budget
         primary_error = ""
         last_result: dict[str, Any] = {}
         emitted = ""
@@ -2656,6 +2706,34 @@ async def _stream_round(
             or primary_error
             or "主模型与降级候选均失败"
         )
+        cooling_wait = _cooling_recovery_wait_seconds(failure["error_message"])
+        if (
+            _cooling_retries_left > 0
+            and on_event is not None
+            and cooling_wait is not None
+            and not str(failure.get("content") or "").strip()
+        ):
+            logger.info(
+                "总管模型整链冷却，等待 %.1fs 后自动重试: %s",
+                cooling_wait,
+                str(failure["error_message"])[:160],
+            )
+            await _emit_event(
+                on_event,
+                "stage",
+                {"stage": "tool_call", "tools": ["account_cooling_wait"]},
+            )
+            await asyncio.sleep(cooling_wait)
+            return await _stream_round(
+                messages,
+                model,
+                call_kwargs,
+                on_token,
+                fallback_models=fallback_models,
+                on_event=on_event,
+                _cooling_retries_left=_cooling_retries_left - 1,
+                _chain_budget_override=_COOLING_RETRY_CHAIN_BUDGET_DEFAULT,
+            )
         return failure
 
     result = await _consume(model)
@@ -3592,6 +3670,7 @@ class ConversationService:
                         call_kwargs,
                         on_token,
                         fallback_models=fallback_models,
+                        on_event=on_event,
                     )
                     if result.pop("_auto_fallback_used", False):
                         active_model = "auto"

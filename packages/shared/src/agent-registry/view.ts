@@ -373,6 +373,7 @@ export function judgeMasterPulse(counts: MasterPulseCounts): 'busy' | 'quiet' | 
  * 只翻译总管链路上真会出现的那几个；没登记的保留原名，不硬编。
  */
 const MASTER_STAGE_LABELS: Record<string, string> = {
+  account_cooling_wait: '免费账号池在冷却，正在自动排队重试',
   agent_ops: '正在把这件事交给子智能体去做',
   agent_registry: '正在查智能体注册表',
   master_memory: '正在翻我记住的东西',
@@ -418,6 +419,7 @@ export function getMasterToolDisplayName(
  * `packages/i18n/messages/shared/*.json` 的 `master.chatFeed` 下。
  */
 export const MASTER_STAGE_LABEL_KEYS: Record<string, string> = {
+  account_cooling_wait: 'stageAccountCoolingWait',
   agent_ops: 'stageAgentOps',
   agent_registry: 'stageAgentRegistry',
   master_memory: 'stageMasterMemory',
