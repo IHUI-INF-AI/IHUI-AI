@@ -1447,11 +1447,10 @@ function SidebarChatHistoryContent({
         aria-label={t('title')}
         className="w-full rounded-lg bg-card p-1.5"
       >
-        {/* 2026-12-30 实测补：160px 窄侧栏里任务卡内宽仅 132px，计数徽章 + 4 枚 28px 图标
-            （有分组时 5 枚）再塞进一个 shrink-0 图标簇会横向溢出，最右排序按钮被裁到卡片外。
-            计数徽章单独留在标题行，图标簇自身可折行并贴右对齐：宽侧栏仍单行，窄侧栏自动换行，
-            横向/纵向间距都只认 4px（gap-1）；头部左右内边距取 4px，160px 侧栏里 4 枚图标
-            124px 正好一行排下不溢出，有分组筛选的 5 枚时再折行，按钮不再越界。 */}
+        {/* 2026-12-30 实测补：160px 窄侧栏里任务卡内宽仅 132px，头部固定只放四枚 28px 图标
+            （搜索/收藏/多选/更多），124px 正好一行排下；分组筛选与排序收进「更多」菜单，
+            不再出现第五枚按钮把图标挤出侧栏。计数徽章单独留在标题行，图标簇保留折行兜底，
+            间距只认 4px（gap-1），头部左右内边距取 4px。 */}
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span className="min-w-0 truncate">{tc('history')}</span>
           {total > 0 && (
@@ -1506,113 +1505,126 @@ function SidebarChatHistoryContent({
             >
               <ListChecks />
             </Button>
-            {/* D20(G-11):文件夹筛选器(仅在已建文件夹时出现,undefined=不过滤) */}
-            {orgFolders.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="bare"
-                    size="icon-xs"
-                    type="button"
-                    aria-label={tc('org.filterLabel')}
-                    data-testid="conversation-folder-filter"
-                    className={cn(
-                      'flex hover:bg-accent',
-                      folderFilter !== undefined && 'bg-muted text-primary',
-                    )}
-                  >
-                    <ListFilter />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
-                >
-                  <DropdownMenuItem
-                    className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
-                    onClick={() => setFolderFilter(undefined)}
-                    data-testid="conversation-folder-filter-all"
-                  >
-                    <span>{tc('org.filterAll')}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
-                    onClick={() => setFolderFilter(null)}
-                  >
-                    <span className="min-w-0 truncate">{tc('org.folderNone')}</span>
-                  </DropdownMenuItem>
-                  {/* D165:分组行 = 「筛到这一组」+「置顶/取消置顶」两枚独立控件。
-                      置顶钮刻意**不**做成 DropdownMenuItem:菜单项一点即收菜单,
-                      而置顶是可反复切换的开关,收掉菜单等于逼用户每改一次重开一次。 */}
-                  {orderedFolders.map((f) => {
-                    const pinned = pinnedFolders.includes(f)
-                    return (
-                      <div key={f} className="flex items-center gap-1">
-                        <DropdownMenuItem
-                          onClick={() => setFolderFilter(f)}
-                          className={cn(SIDEBAR_MENU_POPUP_ITEM_CLASS, 'min-w-0 flex-1')}
-                        >
-                          {pinned && <Pin className="shrink-0 fill-current text-primary" />}
-                          <span className="min-w-0 truncate">{f}</span>
-                        </DropdownMenuItem>
-                        <Button
-                          variant="bare"
-                          size="icon-xs"
-                          type="button"
-                          onClick={() => handleGroupPinToggle(f)}
-                          aria-label={pinned ? t('groupUnpin') : t('groupPin')}
-                          aria-pressed={pinned}
-                          data-state={pinned ? 'on' : 'off'}
-                          data-testid={`conversation-group-pin-toggle-${f}`}
-                          className={cn(
-                            'flex shrink-0 hover:bg-accent hover:text-accent-foreground',
-                            pinned ? 'text-primary' : 'text-muted-foreground',
-                          )}
-                        >
-                          {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
-                          <PinToggleIcon pressed={pinned} />
-                        </Button>
-                      </div>
-                    )
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {/* D189:排序方式切换器(置顶优先=既有默认;按时间=后端返回序) */}
+            {/* 2026-12-30:头部固定四枚按钮，分组筛选与排序收进「更多」菜单。
+                这样无论是否已建分组，头部都不会冒出第五枚图标被窄侧栏裁切。 */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="bare"
                   size="icon-xs"
                   type="button"
-                  aria-label={t('sorting.label')}
-                  data-testid="conversation-sort-toggle"
+                  aria-label={tCommon('more')}
+                  data-testid="conversation-more-actions"
                   className={cn(
                     'flex hover:bg-accent',
-                    sortMode !== 'pinnedFirst' && 'bg-muted text-primary',
+                    (folderFilter !== undefined || sortMode !== 'pinnedFirst') &&
+                      'bg-muted text-primary',
                   )}
                 >
-                  <ArrowUpDown />
+                  <MoreVertical />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
                 className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
               >
-                <DropdownMenuItem
-                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
-                  onClick={() => setSortMode('pinnedFirst')}
-                  data-testid="conversation-sort-pinned-first"
-                >
-                  <span>{t('sorting.pinnedFirst')}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
-                  onClick={() => setSortMode('byTime')}
-                  data-testid="conversation-sort-by-time"
-                >
-                  <span>{t('sorting.byTime')}</span>
-                </DropdownMenuItem>
+                {/* D20(G-11):文件夹筛选器(仅在已建文件夹时出现,undefined=不过滤) */}
+                {orgFolders.length > 0 && (
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger
+                      className={cn(
+                        SIDEBAR_MENU_POPUP_ITEM_CLASS,
+                        folderFilter !== undefined && 'text-primary',
+                      )}
+                      data-testid="conversation-folder-filter"
+                    >
+                      <ListFilter />
+                      <span>{tc('org.filterLabel')}</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent
+                      className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
+                    >
+                      <DropdownMenuItem
+                        className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                        onClick={() => setFolderFilter(undefined)}
+                        data-testid="conversation-folder-filter-all"
+                      >
+                        <span>{tc('org.filterAll')}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                        onClick={() => setFolderFilter(null)}
+                      >
+                        <span className="min-w-0 truncate">{tc('org.folderNone')}</span>
+                      </DropdownMenuItem>
+                      {/* D165:分组行 = 「筛到这一组」+「置顶/取消置顶」两枚独立控件。
+                          置顶钮刻意**不**做成 DropdownMenuItem:菜单项一点即收菜单,
+                          而置顶是可反复切换的开关,收掉菜单等于逼用户每改一次重开一次。 */}
+                      {orderedFolders.map((f) => {
+                        const pinned = pinnedFolders.includes(f)
+                        return (
+                          <div key={f} className="flex items-center gap-1">
+                            <DropdownMenuItem
+                              onClick={() => setFolderFilter(f)}
+                              className={cn(SIDEBAR_MENU_POPUP_ITEM_CLASS, 'min-w-0 flex-1')}
+                            >
+                              {pinned && <Pin className="shrink-0 fill-current text-primary" />}
+                              <span className="min-w-0 truncate">{f}</span>
+                            </DropdownMenuItem>
+                            <Button
+                              variant="bare"
+                              size="icon-xs"
+                              type="button"
+                              onClick={() => handleGroupPinToggle(f)}
+                              aria-label={pinned ? t('groupUnpin') : t('groupPin')}
+                              aria-pressed={pinned}
+                              data-state={pinned ? 'on' : 'off'}
+                              data-testid={`conversation-group-pin-toggle-${f}`}
+                              className={cn(
+                                'flex shrink-0 hover:bg-accent hover:text-accent-foreground',
+                                pinned ? 'text-primary' : 'text-muted-foreground',
+                              )}
+                            >
+                              {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
+                              <PinToggleIcon pressed={pinned} />
+                            </Button>
+                          </div>
+                        )
+                      })}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                )}
+                {/* D189:排序方式切换器(置顶优先=既有默认;按时间=后端返回序) */}
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger
+                    className={cn(
+                      SIDEBAR_MENU_POPUP_ITEM_CLASS,
+                      sortMode !== 'pinnedFirst' && 'text-primary',
+                    )}
+                    data-testid="conversation-sort-toggle"
+                  >
+                    <ArrowUpDown />
+                    <span>{t('sorting.label')}</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent
+                    className={cn('min-w-[11rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
+                  >
+                    <DropdownMenuItem
+                      className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                      onClick={() => setSortMode('pinnedFirst')}
+                      data-testid="conversation-sort-pinned-first"
+                    >
+                      <span>{t('sorting.pinnedFirst')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+                      onClick={() => setSortMode('byTime')}
+                      data-testid="conversation-sort-by-time"
+                    >
+                      <span>{t('sorting.byTime')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
