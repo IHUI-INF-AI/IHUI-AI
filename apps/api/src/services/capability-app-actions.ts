@@ -180,6 +180,34 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
       }
     },
   },
+
+  'payments.fiatAccountSummary': {
+    readOnly: true,
+    async run(userId) {
+      const { getFiatAccountSummary } = await import('./fiat-account-service.js')
+      const summary = await getFiatAccountSummary(userId)
+      return {
+        account: {
+          availableCents: summary.account.availableCents,
+          frozenCents: summary.account.frozenCents,
+          principalCents: summary.account.principalCents,
+          profitCents: summary.account.profitCents,
+          giftCents: summary.account.giftCents,
+          totalRechargedCents: summary.account.totalRechargedCents,
+          totalWithdrawnCents: summary.account.totalWithdrawnCents,
+          totalExchangedCents: summary.account.totalExchangedCents,
+        },
+        zhihuiValue: {
+          balanceCents: summary.zhihuiValue.balanceCents,
+          dailyCents: summary.zhihuiValue.dailyCents,
+          availableCents: summary.zhihuiValue.availableCents,
+        },
+        exchangeRate: summary.exchangeRate,
+        minExchangeCents: summary.minExchangeCents,
+        minWithdrawCents: summary.minWithdrawCents,
+      }
+    },
+  },
 }
 
 type CapabilityAppInvokeFailure =
