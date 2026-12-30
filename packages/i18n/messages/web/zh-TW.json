@@ -50326,6 +50326,10 @@
     "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
+    "commentTitle": "批註",
+    "commentPlaceholder": "輸入目前儲存格批註",
+    "commentSave": "儲存批註",
+    "commentRemove": "刪除批註",
     "sparkline": "迷你圖",
     "sparklineTitle": "在儲存格內插入迷你圖",
     "sparklineTypeLabel": "迷你圖類型",

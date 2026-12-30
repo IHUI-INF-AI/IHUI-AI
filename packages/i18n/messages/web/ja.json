@@ -50316,6 +50316,10 @@
     "duplicateBlockNameOrdinal": "{name} のコピー {index}"
   },
   "xlsxEdit": {
+    "commentTitle": "コメント",
+    "commentPlaceholder": "選択セルにコメントを入力",
+    "commentSave": "コメントを保存",
+    "commentRemove": "コメントを削除",
     "sparkline": "スパークライン",
     "sparklineTitle": "セルにスパークラインを挿入",
     "sparklineTypeLabel": "スパークラインの種類",

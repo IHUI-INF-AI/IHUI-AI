@@ -33,6 +33,7 @@ import { useAuthStore, type AuthUser } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { fetchApi } from '@/lib/api'
 import {
+  fetchLoginPreferences,
   loadLocalLoginPrefs,
   saveLocalLoginPrefs,
   saveLoginPreferences,
@@ -490,6 +491,10 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         } catch {
           /* 本地偏好已持久化，服务端同步失败不阻塞登录 */
         }
+      } else {
+        // 扫码/验证码/第三方登录没有勾选框：登录成功后从服务端拉一次真实偏好回填本地，
+        // 避免本地默认值把后续密码登录的“自动登录”默认态与设置页口径弄反。
+        void fetchLoginPreferences().catch(() => null)
       }
       qc.invalidateQueries({ queryKey: ['header'] })
       qc.invalidateQueries({ queryKey: ['announcements'] })

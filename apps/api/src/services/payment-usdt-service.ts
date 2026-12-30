@@ -102,6 +102,10 @@ interface EvmNetworkSpec {
   contracts: readonly string[]
   /** 读取 JSON-RPC 节点列表的环境变量名 */
   rpcEnv: string
+  /** eth_getLogs 单次最大区块跨度（公共节点对区间上限不同：X Layer 公共节点上限 100） */
+  logBlockSpan: number
+  /** 单次查询最多向前扫描的分片数（覆盖到订单创建时间即停） */
+  maxLogChunks: number
 }
 const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   ERC20: {
@@ -109,24 +113,33 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
     coin: 'USDT',
     contracts: [ERC20_USDT_CONTRACT],
     rpcEnv: 'ERC20_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
   },
   POLYGON_USDC: {
     network: 'POLYGON_USDC',
     coin: 'USDC',
     contracts: [POLYGON_USDC_CONTRACT],
     rpcEnv: 'POLYGON_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
   },
   XLAYER_USDT: {
     network: 'XLAYER_USDT',
     coin: 'USDT',
     contracts: XLAYER_USDT_CONTRACTS,
     rpcEnv: 'XLAYER_RPC_URL',
+    // 实测 X Layer 公共节点 eth_getLogs 上限 100 块/次（超出报 -32602 block range greater than 100 max）
+    logBlockSpan: 100,
+    maxLogChunks: 200,
   },
   XLAYER_USDC: {
     network: 'XLAYER_USDC',
     coin: 'USDC',
     contracts: [XLAYER_USDC_CONTRACT],
     rpcEnv: 'XLAYER_RPC_URL',
+    logBlockSpan: 100,
+    maxLogChunks: 200,
   },
 }
 
@@ -149,15 +162,14 @@ const DETECT_PAGE_SIZE = 100
 const DETECT_MAX_PAGES = 8
 
 /**
- * ERC20 公共 JSON-RPC 节点配置(2026-12-19 立,零成本方案)。
+ * EVM 公共 JSON-RPC 节点配置(2026-12-19 立,零成本方案)。
  * 未购买 Etherscan 密钥时用免费公共节点做链上查询与取证:
- * - ERC20_RPC_URL 支持逗号/空白分隔多个节点,前一个失败自动换下一个;
- * - 每片 eth_getLogs 最多查 2000 个区块(公共节点普遍有此限制);
- * - 从最新区块向前分片扫描,最多 40 片(约 8 万区块,>11 天),覆盖订单创建时间即停。
+ * - RPC 节点 env 支持逗号/空白分隔多个节点,前一个失败自动换下一个;
+ * - 每片 eth_getLogs 的最大区块跨度与最大分片数按网络写在 EVM_NETWORK_SPECS 里
+ *   (Ethereum/Polygon 2000 块/片、40 片;X Layer 公共节点上限 100 块/片、200 片);
+ * - 从最新区块向前分片扫描,覆盖订单创建时间即停。
  */
 const ERC20_TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
-const ERC20_RPC_LOG_BLOCK_SPAN = 2_000
-const ERC20_RPC_MAX_LOG_CHUNKS = 40
 
 /** 读取某个 EVM 网络的 JSON-RPC 节点列表(仅 http/https) */
 function getEvmRpcUrls(spec: EvmNetworkSpec): string[] {
@@ -1997,8 +2009,8 @@ async function checkEvmPaymentViaRpc(
   let covered = false
   let toBlock = latest
 
-  for (let chunk = 0; chunk < ERC20_RPC_MAX_LOG_CHUNKS && toBlock >= 0; chunk++) {
-    const fromBlock = Math.max(0, toBlock - ERC20_RPC_LOG_BLOCK_SPAN + 1)
+  for (let chunk = 0; chunk < spec.maxLogChunks && toBlock >= 0; chunk++) {
+    const fromBlock = Math.max(0, toBlock - spec.logBlockSpan + 1)
     const logs = await evmRpcCall<EthLog[]>(spec, 'eth_getLogs', [
       {
         address: spec.contracts.length === 1 ? spec.contracts[0] : [...spec.contracts],
@@ -2034,7 +2046,7 @@ async function checkEvmPaymentViaRpc(
 
   if (!covered) {
     throw new Error(
-      `${spec.network} 日志超过 ${ERC20_RPC_MAX_LOG_CHUNKS} 个分片仍未覆盖订单创建时间,存在漏单风险,需人工核对`,
+      `${spec.network} 日志超过 ${spec.maxLogChunks} 个分片仍未覆盖订单创建时间,存在漏单风险,需人工核对`,
     )
   }
 

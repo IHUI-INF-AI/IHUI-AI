@@ -18,6 +18,7 @@ import {
   Filter,
   Italic,
   Link2,
+  MessageSquare,
   ListChecks,
   Merge as MergeIcon,
   Plus,
@@ -119,6 +120,7 @@ import {
   type XlsxChartRemoval,
   type XlsxChartType,
 } from '@/lib/xlsx-chart'
+import { patchXlsxComments, readXlsxComments, type XlsxCellComment } from '@/lib/xlsx-comments'
 import {
   buildXlsxPivotRows,
   computeXlsxPivot,
@@ -1020,6 +1022,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const renameInputRef = React.useRef<HTMLInputElement | null>(null)
   const cellInputRef = React.useRef<HTMLInputElement | null>(null)
   const [findOpen, setFindOpen] = React.useState(false)
+  const [commentOpen, setCommentOpen] = React.useState(false)
+  const [commentDraft, setCommentDraft] = React.useState('')
+  const [comments, setComments] = React.useState<XlsxCellComment[]>([])
+  const commentsTouchedRef = React.useRef(false)
   const findInputRef = React.useRef<HTMLInputElement>(null)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
@@ -1274,6 +1280,15 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           } catch {
             existingChartDrafts = []
           }
+          try {
+            const rawComments = await readXlsxComments(bytes)
+            if (!cancelled) {
+              setComments(rawComments)
+              commentsTouchedRef.current = false
+            }
+          } catch {
+            if (!cancelled) setComments([])
+          }
         }
         if (cancelled) return
         originRef.current = origins
@@ -1318,11 +1333,40 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     activeSheet && activePoint ? cellRefAt(activeSheet, activePoint.row, activePoint.col) : ''
   const activeHyperlink =
     activeSheet && selectedRef ? (activeSheet.hyperlinks?.[selectedRef] ?? '') : ''
+  const activeComment =
+    activeSheet && selectedRef
+      ? (comments.find((item) => item.sheet === activeSheet.name && item.ref === selectedRef)
+          ?.text ?? '')
+      : ''
+  React.useEffect(() => {
+    if (!commentOpen) return
+    setCommentDraft(activeComment)
+  }, [commentOpen, selectedRef, activeComment])
+  const saveComment = () => {
+    if (!activeSheet || !selectedRef) return
+    const text = commentDraft.trim()
+    setComments((prev) => {
+      const rest = prev.filter(
+        (item) => !(item.sheet === activeSheet.name && item.ref === selectedRef),
+      )
+      return text ? [...rest, { sheet: activeSheet.name, ref: selectedRef, text }] : rest
+    })
+    commentsTouchedRef.current = true
+    setCommentOpen(false)
+  }
   React.useEffect(() => {
     if (!linkOpen) return
     setLinkDraft(activeHyperlink)
     setLinkError(false)
   }, [linkOpen, selectedRef, activeHyperlink])
+  const removeComment = () => {
+    if (!activeSheet || !selectedRef) return
+    setComments((prev) =>
+      prev.filter((item) => !(item.sheet === activeSheet.name && item.ref === selectedRef)),
+    )
+    commentsTouchedRef.current = true
+    setCommentOpen(false)
+  }
   const saveHyperlink = () => {
     if (!activeSheet || !selectedRef) return
     const target = normalizeHyperlinkTarget(linkDraft)
@@ -3261,6 +3305,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           }
           bytes = result.bytes
         }
+        if (commentsTouchedRef.current) {
+          const result = await patchXlsxComments(bytes, comments)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason, t))
+            return
+          }
+          bytes = result.bytes
+        }
         outputBytes = bytes
       } else {
         const result = await patchSheetJsWorkbook(originalBytes, ext, {
@@ -3947,6 +3999,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               testId="xlsx-edit-link-toggle"
             >
               <Link2 className="h-3.5 w-3.5" />
+            </ToolButton>
+            <ToolButton
+              title={t('commentTitle')}
+              aria-label={t('commentTitle')}
+              onClick={() => setCommentOpen((prev) => !prev)}
+              disabled={!activeSheet || !selectedRef}
+              active={commentOpen || Boolean(activeComment)}
+              testId="xlsx-edit-comment-toggle"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
             </ToolButton>
             {activeHyperlink && canOpenHyperlink(activeHyperlink) ? (
               <ToolButton
@@ -5302,6 +5364,57 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 variant="bare"
                 aria-label={t('closeFind')}
                 onClick={() => setLinkOpen(false)}
+                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          ) : null}
+
+          {commentOpen ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-comment-panel"
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-size-badge font-medium text-foreground">{selectedRef}</span>
+              <Input
+                value={commentDraft}
+                onChange={(event) => setCommentDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    saveComment()
+                  } else if (event.key === 'Escape') {
+                    setCommentOpen(false)
+                  }
+                }}
+                placeholder={t('commentPlaceholder')}
+                data-testid="xlsx-edit-comment-input"
+                className="h-7 w-72 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+              />
+              <ToolButton
+                title={t('commentSave')}
+                onClick={saveComment}
+                testId="xlsx-edit-comment-save"
+              >
+                {t('commentSave')}
+              </ToolButton>
+              {activeComment ? (
+                <ToolButton
+                  title={t('commentRemove')}
+                  onClick={removeComment}
+                  testId="xlsx-edit-comment-remove"
+                >
+                  {t('commentRemove')}
+                </ToolButton>
+              ) : null}
+              <Button
+                size="icon-xs"
+                type="button"
+                variant="bare"
+                aria-label={t('closeFind')}
+                onClick={() => setCommentOpen(false)}
                 className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
