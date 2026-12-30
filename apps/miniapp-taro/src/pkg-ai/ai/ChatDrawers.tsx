@@ -238,14 +238,9 @@ export function HistoryDrawer({
       )}
       {histories.length ? (
         <Button
-          size="auto"
+          size="lg"
           variant="ghost"
-          className="history-clear-btn"
-          style={{
-            padding: 'var(--spacing-md)',
-            borderRadius: 0,
-            color: 'var(--color-destructive)',
-          }}
+          className="w-full text-destructive"
           onClick={handleClear}
           hoverClass="opacity-60"
         >

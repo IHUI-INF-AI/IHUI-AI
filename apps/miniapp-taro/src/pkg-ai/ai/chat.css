@@ -421,13 +421,6 @@
   opacity: 0.7;
 }
 
-/* 历史清空按钮(对齐原 ai_assistant.vue clearHistory) */
-.history-clear-btn {
-  text-align: center;
-  padding: var(--spacing-md);
-  color: var(--color-destructive);
-  font-size: var(--text-body);
-}
 
 /* 收藏按钮(对齐原 ai_assistant.vue 收藏爱心图标) */
 .bubble-favorite {

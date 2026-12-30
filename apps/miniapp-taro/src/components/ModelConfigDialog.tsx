@@ -31,8 +31,6 @@ import {
 import {
   MODEL_CONFIG_BLOCK_GLYPH_PX,
   MODEL_CONFIG_CHIP_GAP_PX,
-  MODEL_CONFIG_CHIP_PAD_X_PX,
-  MODEL_CONFIG_CHIP_PAD_Y_PX,
   MODEL_CONFIG_INLINE_GLYPH_PX,
   MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
@@ -40,7 +38,6 @@ import {
   MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
   MODEL_CONFIG_UPLOAD_TILE_PX,
   modelConfigAudioMenuIconStyle,
-  modelConfigChipInnerStyle,
   modelConfigChipRowGapStyle,
   modelConfigDeleteBadgeStyle,
   modelConfigInputBoxStyle,
@@ -550,17 +547,10 @@ export default function ModelConfigDialog({
                   >
                     {ASPECT_RATIOS.map((r) => (
                       <Button
-                        size="auto"
+                        size="xs"
                         variant="ghost"
                         key={r}
-                        style={{
-                          ...modelConfigChipInnerStyle(
-                            MODEL_CONFIG_CHIP_PAD_X_PX,
-                            MODEL_CONFIG_CHIP_PAD_Y_PX,
-                            toUnit,
-                          ),
-                        }}
-                        className={`text-label rounded-md border border-line-container ${
+                        className={`border ${
                           config.aspectRatio === r
                             ? 'border-line-selected bg-primary/10 text-primary'
                             : 'border-line-container text-muted-foreground'
@@ -586,17 +576,10 @@ export default function ModelConfigDialog({
                   >
                     {RESOLUTIONS.map((r) => (
                       <Button
-                        size="auto"
+                        size="xs"
                         variant="ghost"
                         key={r}
-                        style={{
-                          ...modelConfigChipInnerStyle(
-                            MODEL_CONFIG_CHIP_PAD_X_PX,
-                            MODEL_CONFIG_CHIP_PAD_Y_PX,
-                            toUnit,
-                          ),
-                        }}
-                        className={`text-label rounded-md border border-line-container ${
+                        className={`border ${
                           config.resolution === r
                             ? 'border-line-selected bg-primary/10 text-primary'
                             : 'border-line-container text-muted-foreground'
@@ -629,17 +612,10 @@ export default function ModelConfigDialog({
                   >
                     {FRAME_COUNTS.map((f) => (
                       <Button
-                        size="auto"
+                        size="xs"
                         variant="ghost"
                         key={f}
-                        style={{
-                          ...modelConfigChipInnerStyle(
-                            MODEL_CONFIG_CHIP_PAD_X_PX,
-                            MODEL_CONFIG_CHIP_PAD_Y_PX,
-                            toUnit,
-                          ),
-                        }}
-                        className={`text-label rounded-md border border-line-container ${
+                        className={`border ${
                           config.frameCount === f
                             ? 'border-line-selected bg-primary/10 text-primary'
                             : 'border-line-container text-muted-foreground'
@@ -672,17 +648,10 @@ export default function ModelConfigDialog({
                   >
                     {TIMBRES.map((tb) => (
                       <Button
-                        size="auto"
+                        size="xs"
                         variant="ghost"
                         key={tb.id}
-                        style={{
-                          ...modelConfigChipInnerStyle(
-                            MODEL_CONFIG_CHIP_PAD_X_PX,
-                            MODEL_CONFIG_CHIP_PAD_Y_PX,
-                            toUnit,
-                          ),
-                        }}
-                        className={`text-label rounded-md border border-line-container ${
+                        className={`border ${
                           config.timbre === tb.id
                             ? 'border-line-selected bg-primary/10 text-primary'
                             : 'border-line-container text-muted-foreground'
@@ -844,9 +813,9 @@ export default function ModelConfigDialog({
             {tt('model.configTitle', '模型配置')}
           </Text>
           <Button
-            size="auto"
+            size="xs"
             variant="ghost"
-            className="text-body text-muted-foreground"
+            className="text-muted-foreground hover:text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
           >
@@ -941,7 +910,7 @@ export default function ModelConfigDialog({
                       `<X size={INLINE_GLYPH} color={tokens.text.secondary}>` 同字形同档;
                       墨迹档走 spec 具名档(不新增端内字面量),前景仍是本元素原档 muted-foreground。 */}
                   <Button
-                    size="auto"
+                    size="icon-xs"
                     variant="ghost"
                     ariaRole="button"
                     ariaLabel={tt('a11y.close', '关闭')}

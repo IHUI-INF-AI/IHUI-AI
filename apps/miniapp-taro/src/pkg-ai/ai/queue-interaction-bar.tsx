@@ -146,22 +146,20 @@ export default function QueueInteractionBar({
       className="mx-[20rpx] mt-[8rpx] overflow-hidden rounded-lg border border-line-container bg-card"
     >
       <Button
-        size="auto"
+        size="sm"
         variant="ghost"
-
         data-testid="queue-title"
         ariaRole="button"
         ariaLabel={t(qk(expanded ? 'collapseQueue' : 'expandQueue'))}
-        className="flex flex-row items-center px-[16rpx]"
+        className="w-full justify-start"
         hoverClass="opacity-60"
         onClick={() => {
           if (expanded) cancelEdit()
           setExpanded((prev) => !prev)
         }}
-        style={{ minHeight: rpx(64) }}
       >
         <LineIcon name="list-todo" size={28} color="var(--color-muted-foreground)" />
-        <Text className="ml-[12rpx] min-w-[var(--spacing-none)] flex-1 truncate text-caption text-muted-foreground">
+        <Text className="min-w-[var(--spacing-none)] flex-1 truncate text-caption text-muted-foreground">
           {t(qk('queueTitle'), { count: items.length })}
         </Text>
         <View
@@ -187,13 +185,12 @@ export default function QueueInteractionBar({
                 {!editing && items.length > 1 ? (
                   <>
                     <Button
-                      size="auto"
+                      size="icon"
                       variant="ghost"
-                      style={{ minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveUp')}
                       data-testid={`queue-op-reorder-up-${index}`}
-                      className="mr-[4rpx] flex flex-row items-center justify-center"
+                      className="mr-[4rpx]"
                       hoverClass="opacity-60"
                       onClick={() => {
                         if (!reorderVerdict.allowed) {
@@ -207,13 +204,12 @@ export default function QueueInteractionBar({
                       <LineIcon name="chevron-up" size={24} color="var(--color-muted-foreground)" />
                     </Button>
                     <Button
-                      size="auto"
+                      size="icon"
                       variant="ghost"
-                      style={{ minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveDown')}
                       data-testid={`queue-op-reorder-down-${index}`}
-                      className="mr-[4rpx] flex flex-row items-center justify-center"
+                      className="mr-[4rpx]"
                       hoverClass="opacity-60"
                       onClick={() => {
                         if (!reorderVerdict.allowed) {
@@ -241,26 +237,22 @@ export default function QueueInteractionBar({
                       onInput={(e) => setEditDraft(e.detail.value)}
                     />
                     <Button
-                      size="auto"
+                      size="sm"
                       variant="ghost"
-
                       data-testid={`queue-op-edit-confirm-${item.id}`}
-                      className="ml-[12rpx] flex items-center px-[8rpx]"
+                      className="ml-[12rpx]"
                       hoverClass="opacity-60"
                       onClick={confirmEdit}
-                      style={{ minHeight: rpx(64) }}
                     >
                       <Text className="text-caption text-primary">{t(qk('editConfirm'))}</Text>
                     </Button>
                     <Button
-                      size="auto"
+                      size="sm"
                       variant="ghost"
-
                       data-testid={`queue-op-edit-cancel-${item.id}`}
-                      className="ml-[12rpx] flex items-center px-[8rpx]"
+                      className="ml-[12rpx]"
                       hoverClass="opacity-60"
                       onClick={cancelEdit}
-                      style={{ minHeight: rpx(64) }}
                     >
                       <Text className="text-caption text-muted-foreground">
                         {t(qk('editCancel'))}
