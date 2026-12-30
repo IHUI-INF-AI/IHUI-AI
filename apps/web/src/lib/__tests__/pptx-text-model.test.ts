@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import {
+  appendPptxTextBoxes,
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -204,5 +205,50 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const bytes = await zip.generateAsync({ type: 'uint8array' })
     const seed = await extractPptxTextSeed(bytes)
     expect(seed.slides.map((slide) => slide.blocks[0]?.text)).toEqual(['一', '二'])
+  })
+
+  it('追加文本框后重新提取种子包含新文本块，且不破坏既有形状与表格', async () => {
+    const original = await makePptx()
+    const appended = await appendPptxTextBoxes(original, [
+      { slideIndex: 0, text: '新文本框 & <x>' },
+      { slideIndex: 0, text: '第二个\n多行' },
+      { slideIndex: 1, text: '第二页新增' },
+    ])
+    expect(appended.reason).toBeUndefined()
+    expect(appended.addedBoxes).toBe(3)
+    expect(appended.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(appended.bytes!)
+    expect(seed.slides[0]!.blocks).toEqual([
+      { sourceIndex: 1, text: '旧标题' },
+      { sourceIndex: 2, text: '第一段\n第二段' },
+      { sourceIndex: 3, text: '新文本框 & <x>' },
+      { sourceIndex: 4, text: '第二个\n多行' },
+    ])
+    expect(seed.slides[1]!.blocks).toEqual([
+      { sourceIndex: 0, text: '第二页内容' },
+      { sourceIndex: 1, text: '第二页新增' },
+    ])
+    expect(seed.slides[0]!.tables[0]!.cells).toHaveLength(4)
+    const zip = await JSZip.loadAsync(appended.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('name="文本框 10"')
+    expect(xml).toContain('name="文本框 11"')
+    expect(xml).toContain('新文本框 &amp; &lt;x&gt;')
+    expect(xml.indexOf('</p:spTree>')).toBeGreaterThan(xml.lastIndexOf('</p:sp>'))
+  })
+
+  it('追加文本框的非法索引返回明确原因，空列表原样返回', async () => {
+    const original = await makePptx()
+    const badSlide = await appendPptxTextBoxes(original, [{ slideIndex: 9, text: 'x' }])
+    expect(badSlide.bytes).toBeNull()
+    expect(badSlide.reason).toBe('slide-missing')
+    const noop = await appendPptxTextBoxes(original, [])
+    expect(noop.bytes).toBe(original)
+    expect(noop.addedBoxes).toBe(0)
+    const notPptx = await appendPptxTextBoxes(new Uint8Array([1, 2, 3]), [
+      { slideIndex: 0, text: 'x' },
+    ])
+    expect(notPptx.bytes).toBeNull()
+    expect(notPptx.reason).toBe('not-pptx')
   })
 })

@@ -680,6 +680,8 @@ export default function FiatAccountView() {
   const selectedMethodName = selectedChannel?.name ?? '可用渠道'
   const fiatChannels = summary.channels.filter((c) => c.kind !== 'crypto' && c.kind !== 'exchange')
   const cryptoChannels = summary.channels.filter((c) => c.kind === 'crypto')
+  const usdtCryptoChannels = cryptoChannels.filter((c) => c.code.startsWith('usdt_'))
+  const usdcCryptoChannels = cryptoChannels.filter((c) => c.code.startsWith('usdc_'))
   const exchangeChannels = summary.channels.filter((c) => c.kind === 'exchange')
   const recommendation = recommendFiatPayMethod(summary.channels)
   const renderChannelButton = (c: FiatSummary['channels'][number]) => (
@@ -768,7 +770,24 @@ export default function FiatAccountView() {
               {cryptoChannels.length > 0 ? (
                 <div className="space-y-1.5">
                   <div className="text-label text-muted-foreground">链上支付（自选）</div>
-                  <div className="flex flex-wrap gap-2">{cryptoChannels.map(renderChannelButton)}</div>
+                  <div className="space-y-1.5">
+                    {usdtCryptoChannels.length > 0 ? (
+                      <div className="space-y-1">
+                        <div className="text-label text-muted-foreground">USDT 网络</div>
+                        <div className="flex flex-wrap gap-2">
+                          {usdtCryptoChannels.map(renderChannelButton)}
+                        </div>
+                      </div>
+                    ) : null}
+                    {usdcCryptoChannels.length > 0 ? (
+                      <div className="space-y-1">
+                        <div className="text-label text-muted-foreground">USDC 网络</div>
+                        <div className="flex flex-wrap gap-2">
+                          {usdcCryptoChannels.map(renderChannelButton)}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
               {exchangeChannels.length > 0 ? (
