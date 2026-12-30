@@ -51,7 +51,7 @@
 
 ### BNB Smart Chain（币安链）USDT / USDC
 
-新增链上网络 `BSC_USDT`、`BSC_USDC`（BNB Smart Chain 主网 chainId 56，BEP20）：合约地址经 BSC 主网公共 RPC `https://bsc-rpc.publicnode.com` 实测核验（USDT `0x55d3…7955`、USDC `0x8AC7…580d`，两者均为 **18 位小数**，与 EVM 其他链的 6 位不同）；为此把代币精度收口为每个网络 spec 的 `decimals` 字段，到账日志匹配与交易取证均按 spec 精度换算（避免 18 位链按 6 位换算导致金额错 1e12 倍被拒），Web 钱包 EIP-681 直付链接也改为通用的精度换算函数（chainId 56，18 位）。配置读取 `BSC_RPC_URL`、`USDT_BSC_ADDRESS`、`USDC_BSC_ADDRESS`、`BSC_CONFIRM_MIN`（默认 15）；实测公共节点按收款地址过滤 topic 时 2000/5000 块区间均可用，扫描按 2000 块/片、40 片。下单、RPC 到账检测与取证、渠道清单、后台渠道开关与节点就绪提示、智能推荐、Web 付款面板、BscScan 浏览器链接、CSV 导出、公开收款地址、部署文档与充值说明均已同步；渠道同样 fail-closed，地址或节点未配置时自动隐藏。同时修正能力应用 `payments.recentOnchainOrders` 与 CSV 导出对 XLAYER_USDC/BSC_USDC 的币种误标为 USDT 的问题。
+新增链上网络 `BSC_USDT`、`BSC_USDC`（BNB Smart Chain 主网 chainId 56，BEP20）：合约地址经 BSC 主网公共 RPC `https://bsc-rpc.publicnode.com` 实测核验（USDT `0x55d3…7955`、USDC `0x8AC7…580d`，两者均为 **18 位小数**，与 EVM 其他链的 6 位不同）；为此把代币精度收口为每个网络 spec 的 `decimals` 字段，到账日志匹配与交易取证均按 spec 精度换算（避免 18 位链按 6 位换算导致金额错 1e12 倍被拒），Web 钱包 EIP-681 直付链接也改为通用的精度换算函数（chainId 56，18 位）。配置读取 `BSC_RPC_URL`、`USDT_BSC_ADDRESS`、`USDC_BSC_ADDRESS`、`BSC_CONFIRM_MIN`（默认 15）；实测公共节点按收款地址过滤 topic 时 2000/5000 块区间均可用，扫描按 2000 块/片、40 片。下单、RPC 到账检测与取证、渠道清单、后台渠道开关与节点就绪提示、智能推荐、Web 付款面板、BscScan 浏览器链接、CSV 导出、公开收款地址、部署文档与充值说明均已同步；渠道同样 fail-closed，地址或节点未配置时自动隐藏。同时修正能力应用 `payments.recentOnchainOrders` 与 CSV 导出对 XLAYER_USDC/BSC_USDC 的币种误标为 USDT 的问题。新增规格锁测试 `payment-bsc-spec.test.ts` 钉住 BSC 合约地址、chainId 56、18 位精度与 2000 块/40 片扫描参数，另在能力工具测试中覆盖 Polygon/X Layer/BSC 的 USDC 币种与浏览器链接。
 
 ### 上下文是否贯通
 

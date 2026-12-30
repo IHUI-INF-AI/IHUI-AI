@@ -187,7 +187,7 @@ describe('invokeCapabilityAppCall', () => {
 
   it('payments.recentOnchainOrders 返回用户最近链上订单（只读，不含地址，带浏览器链接）', async () => {
     mocks.listUserUsdtPayments.mockResolvedValue({
-      total: 1,
+      total: 4,
       records: [
         {
           orderId: 'USDT-1',
@@ -199,6 +199,39 @@ describe('invokeCapabilityAppCall', () => {
           address: '0xshouldnotleak',
           createdAt: new Date('2026-12-30T01:00:00.000Z'),
           expiresAt: new Date('2026-12-30T01:30:00.000Z'),
+        },
+        {
+          orderId: 'USDT-2',
+          network: 'XLAYER_USDC',
+          amount: '5.000000',
+          amountPaid: '5.000000',
+          status: 'confirmed',
+          txHash: '0xdef',
+          address: '0xshouldnotleak',
+          createdAt: new Date('2026-12-30T01:01:00.000Z'),
+          expiresAt: new Date('2026-12-30T01:31:00.000Z'),
+        },
+        {
+          orderId: 'USDT-3',
+          network: 'BSC_USDC',
+          amount: '6.000000',
+          amountPaid: '6.000000',
+          status: 'confirmed',
+          txHash: '0xghi',
+          address: '0xshouldnotleak',
+          createdAt: new Date('2026-12-30T01:02:00.000Z'),
+          expiresAt: new Date('2026-12-30T01:32:00.000Z'),
+        },
+        {
+          orderId: 'USDT-4',
+          network: 'BSC_USDT',
+          amount: '7.000000',
+          amountPaid: '7.000000',
+          status: 'pending',
+          txHash: null,
+          address: '0xshouldnotleak',
+          createdAt: new Date('2026-12-30T01:03:00.000Z'),
+          expiresAt: new Date('2026-12-30T01:33:00.000Z'),
         },
       ],
     })
@@ -214,7 +247,7 @@ describe('invokeCapabilityAppCall', () => {
     expect(mocks.listUserUsdtPayments).toHaveBeenCalledWith('u1', 1, 10)
     if (outcome.ok) {
       const result = outcome.result as { total: number; items: Array<Record<string, unknown>> }
-      expect(result.total).toBe(1)
+      expect(result.total).toBe(4)
       expect(result.items[0]).toMatchObject({
         orderId: 'USDT-1',
         network: 'POLYGON_USDC',
@@ -222,7 +255,25 @@ describe('invokeCapabilityAppCall', () => {
         status: 'confirmed',
         explorerUrl: 'https://polygonscan.com/tx/0xabc',
       })
-      expect(result.items[0]).not.toHaveProperty('address')
+      expect(result.items[1]).toMatchObject({
+        orderId: 'USDT-2',
+        network: 'XLAYER_USDC',
+        coin: 'USDC',
+        explorerUrl: 'https://www.oklink.com/x-layer/tx/0xdef',
+      })
+      expect(result.items[2]).toMatchObject({
+        orderId: 'USDT-3',
+        network: 'BSC_USDC',
+        coin: 'USDC',
+        explorerUrl: 'https://bscscan.com/tx/0xghi',
+      })
+      expect(result.items[3]).toMatchObject({
+        orderId: 'USDT-4',
+        network: 'BSC_USDT',
+        coin: 'USDT',
+        explorerUrl: null,
+      })
+      for (const item of result.items) expect(item).not.toHaveProperty('address')
     }
   })
 

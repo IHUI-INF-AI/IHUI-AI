@@ -409,16 +409,17 @@ const Sidebar = React.memo(function Sidebar({
   }, [isResizing])
 
   // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
-  // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）。
-  const resizeCleanupRef = React.useRef<(() => void) | null>(null)
+  // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）；
+  // persist=true 用于卸载时保留已拖到的最新宽度，false 用于跨断点打断（不写偏好）。
+  const resizeCleanupRef = React.useRef<((persist: boolean) => void) | null>(null)
   React.useEffect(() => {
     return () => {
-      resizeCleanupRef.current?.()
+      resizeCleanupRef.current?.(true)
     }
   }, [])
-  // 拖拽途中窗口跨到窄视口：取消进行中的拖拽并停写宽度偏好（窄视口桌面条宽度被 CSS 锁 60px）
+  // 拖拽途中窗口跨到窄视口：取消进行中的拖拽且不写宽度偏好（窄视口桌面条宽度被 CSS 锁 60px）
   React.useEffect(() => {
-    if (isNarrowViewport) resizeCleanupRef.current?.()
+    if (isNarrowViewport) resizeCleanupRef.current?.(false)
   }, [isNarrowViewport])
 
   const handleResizeStart = React.useCallback(
@@ -479,15 +480,16 @@ const Sidebar = React.memo(function Sidebar({
         persistSidebarWidth(latest)
         removeListeners()
       }
-      // 卸载 / 跨断点打断：不 setState，只取消待执行帧、落盘已拖到的宽度并摘监听
-      resizeCleanupRef.current = () => {
+      // 卸载 / 跨断点打断：不 setState，只取消待执行帧并摘监听；卸载时落盘已拖到的宽度，
+      // 跨断点打断不写偏好（窄视口下侧栏实际宽度由 CSS 锁 60px，此时落盘用户看不到结果）。
+      resizeCleanupRef.current = (persist: boolean) => {
         if (finished) return
         finished = true
         if (raf) {
           cancelAnimationFrame(raf)
           raf = 0
         }
-        persistSidebarWidth(latest)
+        if (persist) persistSidebarWidth(latest)
         removeListeners()
       }
       try {
@@ -502,18 +504,7 @@ const Sidebar = React.memo(function Sidebar({
     [sidebarWidth, collapsed, isNarrowViewport, onToggleCollapse],
   )
 
-  // 双击手柄复位默认宽度（160）：用户拖窄/拖宽后想回默认，不必一格格挪。
-  // 窄视口桌面折叠条同样忽略（与 handleResizeStart 一致，不触碰桌面端宽度偏好）。
-  const handleResetWidth = React.useCallback(
-    (surface: 'desktop' | 'mobile') => {
-      if (surface === 'desktop' && isNarrowViewport) return
-      setSidebarWidth(SIDEBAR_WIDTH)
-      persistSidebarWidth(SIDEBAR_WIDTH)
-    },
-    [isNarrowViewport],
-  )
-
-  // 键盘调节时也短暂显示宽度读数气泡：此前只有指针拖拽会显示，键盘用户看不到当前值。
+  // 宽度读数气泡：指针拖拽期间常显；键盘调节 / 双击复位后短暂显示 1.2 秒。
   const [widthReadoutPinned, setWidthReadoutPinned] = React.useState(false)
   const widthReadoutTimerRef = React.useRef<number | null>(null)
   const flashWidthReadout = React.useCallback(() => {
@@ -530,6 +521,18 @@ const Sidebar = React.memo(function Sidebar({
     }
   }, [])
   const showWidthReadout = isResizing || widthReadoutPinned
+
+  // 双击手柄复位默认宽度（160）：用户拖窄/拖宽后想回默认，不必一格格挪；复位后也闪现一次读数。
+  // 窄视口桌面折叠条同样忽略（与 handleResizeStart 一致，不触碰桌面端宽度偏好）。
+  const handleResetWidth = React.useCallback(
+    (surface: 'desktop' | 'mobile') => {
+      if (surface === 'desktop' && isNarrowViewport) return
+      setSidebarWidth(SIDEBAR_WIDTH)
+      persistSidebarWidth(SIDEBAR_WIDTH)
+      flashWidthReadout()
+    },
+    [isNarrowViewport, flashWidthReadout],
+  )
 
   // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），
   // Home 回最小档（与默认宽同值）、End 到最大档；调节时短暂显示读数气泡。
