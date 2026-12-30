@@ -35,6 +35,7 @@ import {
 import {
   RULES as STATIC_HTML_RULES,
   countStaticControls,
+  isDynamicRuntimeScanFile,
   isScannedStaticHtml,
   isScannedStaticTs,
   isStaticHtmlWrapperFile,
@@ -1031,7 +1032,10 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     const staticChanged = changed.some(
       ({ status, file }) =>
         (status !== 'D' &&
-          (isScannedStaticTs(file) || isScannedStaticHtml(file) || isStaticHtmlWrapperFile(file))) ||
+          (isScannedStaticTs(file) ||
+            isScannedStaticHtml(file) ||
+            isStaticHtmlWrapperFile(file) ||
+            isDynamicRuntimeScanFile(file))) ||
         file === STATIC_CONTROLS_SOURCE_REL,
     )
     if (staticChanged) {
@@ -1090,7 +1094,10 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       }
       if (
         status !== 'D' &&
-        (isScannedStaticTs(file) || isScannedStaticHtml(file) || isStaticHtmlWrapperFile(file))
+        (isScannedStaticTs(file) ||
+          isScannedStaticHtml(file) ||
+          isStaticHtmlWrapperFile(file) ||
+          isDynamicRuntimeScanFile(file))
       ) {
         const staticText = await snap.readNew(file)
         if (staticText != null) {

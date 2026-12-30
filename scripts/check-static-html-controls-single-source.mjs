@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 守门:服务端渲染页 / 独立静态 HTML 页控件单源(零基线硬锁,新增即红)
@@ -90,6 +91,9 @@ export const STATIC_TS_FRAGMENT_COVERED_BY = {
   // 报告正文片段(工具条里的筛选 input/button)由文档组装器在 <head> 注入共享基座
   'packages/shared/src/reports/report-views.ts':
     'packages/shared/src/reports/agent-trace-report.ts',
+  // 扩展查词弹层动态创建按钮,样式表与共享基座由 content-toolbar.tsx 的 ensureContentStyles 注入
+  'apps/extension/entrypoints/content.ts':
+    'apps/extension/entrypoints/content/content-toolbar.tsx',
 }
 
 const STATIC_TS_COVERING_DOCUMENTS = new Set(Object.values(STATIC_TS_FRAGMENT_COVERED_BY))
@@ -117,6 +121,10 @@ const SCAN_PATHS = STATIC_HTML_SCAN_PATHS
 
 const TS_SCAN_RE =
   /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview)\/.+\.ts$/
+const DYNAMIC_RUNTIME_SCAN_RE =
+  /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview|apps\/extension\/entrypoints)\/.+\.(?:ts|tsx|js|jsx)$/
+const DYNAMIC_CONTROL_CREATE_RE =
+  /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)/
 const HTML_SCAN_RE =
   /^(?:apps\/api\/src\/.+\.(?:html|htm)|apps\/web\/public\/.+\.(?:html|htm)|apps\/web\/public\/sw\.js|apps\/desktop\/src-tauri\/offline\/index\.html|deploy\/oneclick\/.+\.(?:html|htm)|apps\/extension\/entrypoints\/.+\.(?:html|htm)|apps\/miniapp-taro\/src\/.+\.(?:html|htm))$/
 const TEST_PATH_RE = /\/(?:__tests__|tests?)\/|\.(?:test|spec)\./
@@ -129,6 +137,11 @@ export function isScannedStaticTs(file) {
 export function isScannedStaticHtml(file) {
   const f = String(file).replace(/\\/g, '/')
   return HTML_SCAN_RE.test(f) && !TEST_PATH_RE.test(f)
+}
+
+export function isDynamicRuntimeScanFile(file) {
+  const f = String(file).replace(/\\/g, '/')
+  return DYNAMIC_RUNTIME_SCAN_RE.test(f) && !TEST_PATH_RE.test(f) && !f.endsWith('.d.ts')
 }
 
 export function isStaticHtmlWrapperFile(file) {
@@ -172,8 +185,12 @@ function usesInjectedStyle(body) {
 /** S4:制品 HTML 包装器/运行时注入器必须接入共享基座注入器。 */
 export function validateStaticHtmlWrapper(file, text) {
   const f = String(file).replace(/\\/g, '/')
-  if (!(f in STATIC_TS_HTML_WRAPPERS)) return []
-  if (usesInjectedStyle(stripJsComments(text))) return []
+  if (f in STATIC_TS_FRAGMENT_COVERED_BY) return []
+  const body = stripJsComments(text)
+  const registered = f in STATIC_TS_HTML_WRAPPERS
+  const dynamicCreates = isDynamicRuntimeScanFile(f) && DYNAMIC_CONTROL_CREATE_RE.test(body)
+  if (!registered && !dynamicCreates) return []
+  if (usesInjectedStyle(body)) return []
   return [{ id: 'S4' }]
 }
 
@@ -229,7 +246,11 @@ export function countStaticControls(file, text, source) {
 
 function loadFaceTexts(root, face) {
   const all = listFaceFiles(root, face, { paths: SCAN_PATHS })
-  const matched = new Set(all.filter((p) => isScannedStaticTs(p) || isScannedStaticHtml(p)))
+  const matched = new Set(
+    all.filter(
+      (p) => isScannedStaticTs(p) || isScannedStaticHtml(p) || isDynamicRuntimeScanFile(p),
+    ),
+  )
   for (const wrapperFile of Object.keys(STATIC_TS_HTML_WRAPPERS)) {
     matched.add(wrapperFile)
   }
@@ -491,6 +512,22 @@ function selfTest() {
       want: 'S4',
     },
     {
+      name: '动态创建原生控件但未接入共享基座 → S4',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/new-dynamic-panel.ts',
+        "const b = document.createElement('button'); b.textContent = 'ok'",
+      )[0]?.id,
+      want: 'S4',
+    },
+    {
+      name: '动态创建原生控件且已接入共享基座 → 通过',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/new-dynamic-panel.ts',
+        "import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\nconst b = document.createElement('button'); const h = ensureStaticHtmlControlsStyleTag('<head></head>')",
+      ).length,
+      want: 0,
+    },
+    {
       name: '普通服务文件不在包装器清单中不误报 → 通过',
       got: validateStaticHtmlWrapper(
         'apps/api/src/services/other-service.ts',
@@ -552,3 +589,4 @@ function main() {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
