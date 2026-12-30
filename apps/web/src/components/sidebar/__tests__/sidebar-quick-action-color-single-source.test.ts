@@ -161,6 +161,13 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(sectionTokens).toContain('justify-start')
     expect(sectionTokens).toContain('section-title-sm')
     expect(sectionTokens).toContain('[&_svg]:size-4')
+    // 分区标题与菜单行都必须是定高 36px 且不可被纵向 flex 压缩：
+    // 「更多」直接挂在定高 nav 下，曾因 flex-1(flex-basis:0%) 被压成 20px 高，与其余 36px 行高矮不齐。
+    expect(sectionTokens).toContain('shrink-0')
+    expect(sectionTokens).not.toContain('flex-1')
+    expect(tokens(readConstSource('SIDEBAR_MENU_ITEM_BASE_CLASS'))).toContain('shrink-0')
+    // 横向「自定义」标题行需靠 flex-1 占据加号按钮之外的剩余宽度（父容器是横向 flex，不会压高度）。
+    expect(CUSTOM_NAV_SECTION_SRC).toContain('className="group/cgrp flex-1"')
     for (const src of [NAV_GROUP_SECTION_SRC, CUSTOM_NAV_SECTION_SRC, SIDEBAR_SRC]) {
       expect(src).toContain('variant="section"')
       expect(src).not.toContain('<TapTarget')
