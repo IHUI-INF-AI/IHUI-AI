@@ -13,8 +13,8 @@ import { Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {
+  SIDEBAR_ICON_ACTION_CLASS,
   SIDEBAR_MENU_LIST_CLASS,
-  SIDEBAR_QUICK_ICON_CLASS,
   SIDEBAR_SECTION_CHEVRON_CLASS,
 } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
@@ -257,12 +257,9 @@ const CustomNavSection = React.memo(function CustomNavSection({
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className={cn(
-              'flex shrink-0 items-center justify-center rounded-md',
-              SIDEBAR_QUICK_ICON_CLASS,
-            )}
+            className={SIDEBAR_ICON_ACTION_CLASS}
           >
-            <Plus className="h-4 w-4" />
+            <Plus />
           </Button>
         </Tooltip>
       </div>
