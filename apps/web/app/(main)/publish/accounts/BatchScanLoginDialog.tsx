@@ -709,7 +709,7 @@ export function BatchScanLoginDialog({
                   variant="outline"
                   type="button"
                   onClick={toggleReuseSession}
-                  className="flex w-full items-center justify-between rounded-md border border-line-container px-3 text-label text-muted-foreground transition-colors hover:bg-accent/40"
+                  className="flex w-full items-center justify-between rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:bg-accent/40"
                 >
                   <span>{t('accounts.scanLoginReuseLabel')}</span>
                   <span className={reuseSession ? 'font-medium text-foreground' : ''}>

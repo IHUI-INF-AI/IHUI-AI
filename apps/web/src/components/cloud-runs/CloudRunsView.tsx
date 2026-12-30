@@ -182,7 +182,7 @@ export function CloudRunsView() {
           variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
-          className="inline-flex items-center rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
+          className="inline-flex items-center rounded-md border border-line-container text-body transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
             <Loading iconOnly size="md" className="h-4 w-4" />
@@ -250,7 +250,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.max(1, (data.page ?? 1) - 1))}
                 disabled={(data.page ?? 1) <= 1}
-                className="rounded-md border border-line-container px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
               >
                 {t('prev')}
               </Button>
@@ -261,7 +261,7 @@ export function CloudRunsView() {
                 variant="outline"
                 onClick={() => void loadList(Math.min(totalPages, (data.page ?? 1) + 1))}
                 disabled={(data.page ?? 1) >= totalPages}
-                className="rounded-md border border-line-container px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
               >
                 {t('next')}
               </Button>

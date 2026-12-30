@@ -756,7 +756,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={reconnect}
-              className="pointer-events-auto mt-2 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.06] px-2 py-1 text-size-badge text-slate-200 hover:bg-white/10"
+              className="pointer-events-auto mt-2 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.06] text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
             </Button>

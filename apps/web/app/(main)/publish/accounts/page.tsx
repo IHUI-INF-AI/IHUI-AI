@@ -352,7 +352,7 @@ export default function AccountsPage() {
               variant="warning"
               type="button"
               onClick={() => setQuickScanOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-label font-semibold shadow-elevation-sm transition-colors"
+              className="inline-flex shrink-0 items-center rounded-md text-label font-semibold shadow-elevation-sm transition-colors"
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>

@@ -415,7 +415,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <Button
               variant="outline"
               type="button"
-              className="mt-2 rounded-md px-2 py-1 text-size-caption hover:bg-destructive/10"
+              className="mt-2 rounded-md text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
@@ -438,7 +438,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               <Button
                 variant="outline"
                 type="button"
-                className="ml-auto inline-flex items-center gap-1 rounded border border-line-divider px-2 py-1 hover:bg-muted"
+                className="ml-auto inline-flex items-center rounded border border-line-divider hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -454,7 +454,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <Button
               variant="brand-ai"
               type="button"
-              className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption"
+              className="inline-flex items-center rounded text-size-caption"
               onClick={() => void run('summary')}
             >
               <Sparkles className="h-3 w-3" />

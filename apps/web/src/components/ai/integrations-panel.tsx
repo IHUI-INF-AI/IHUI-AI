@@ -220,7 +220,7 @@ export function IntegrationsPanel() {
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
-                className="flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
@@ -231,7 +231,7 @@ export function IntegrationsPanel() {
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
                 disabled={testing === 'github'}
-                className="rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('githubTest')}
               </Button>
@@ -255,7 +255,7 @@ export function IntegrationsPanel() {
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
               disabled={testing === 'slack'}
-              className="w-full rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('slackTest')}
             </Button>
@@ -272,7 +272,7 @@ export function IntegrationsPanel() {
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}
-              className="w-full rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="w-full rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {permission === 'granted' ? t('pushTest') : t('pushRequest')}
             </Button>

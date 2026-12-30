@@ -358,7 +358,6 @@ export default function EduAiVideoComposePage() {
                 void handleCreate()
               }}
               disabled={!prompt.trim() || creating}
-              className="gap-1.5"
             >
               {creating ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />

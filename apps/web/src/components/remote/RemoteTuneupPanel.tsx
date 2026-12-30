@@ -145,7 +145,7 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1.5 text-label text-foreground hover:bg-accent disabled:opacity-50"
+            className="font-[weight:inherit] rounded-md border border-line-container text-label text-foreground hover:bg-accent disabled:opacity-50"
           >
             {loading ? t('checking') : t('recheck')}
           </Button>
@@ -153,7 +153,7 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onApply}
             disabled={applying || !hasFixable}
-            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex-1 rounded-md bg-cta text-label text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {applying ? t('applying') : t('optimize')}
           </Button>

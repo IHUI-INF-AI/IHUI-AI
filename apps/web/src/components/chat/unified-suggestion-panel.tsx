@@ -497,7 +497,7 @@ export function UnifiedPasteReferencePreview({
               onSend(draft.trim())
               onDismiss()
             }}
-            className="ml-auto rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto rounded-md bg-cta text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tc('referencePreview.send')}
           </Button>

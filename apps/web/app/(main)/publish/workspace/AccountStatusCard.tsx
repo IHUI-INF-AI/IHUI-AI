@@ -87,7 +87,7 @@ export function AccountStatusCard({
           <Button
             variant="outline"
             type="button"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-accent/50"
+            className="inline-flex items-center rounded-md border border-line-container text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -95,7 +95,7 @@ export function AccountStatusCard({
           </Button>
           <Button
             type="button"
-            className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label text-cta-foreground hover:opacity-90"
+            className="inline-flex items-center rounded-md bg-cta text-label text-cta-foreground hover:opacity-90"
             onClick={onLogin}
             disabled={loginPhase === 'loading' || loginPhase === 'waiting'}
           >
@@ -106,7 +106,7 @@ export function AccountStatusCard({
             <Button
               variant="outline"
               type="button"
-              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="inline-flex items-center rounded-md text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
               onClick={onLogout}
               disabled={loggingOut}
             >

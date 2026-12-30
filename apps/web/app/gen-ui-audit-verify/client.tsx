@@ -156,7 +156,7 @@ export function VerifyClient() {
                 variant="outline"
                 type="button"
                 onClick={reset}
-                className="rounded-md border border-line-container px-3 py-1.5 text-muted-foreground hover:text-foreground"
+                className="rounded-md border border-line-container text-muted-foreground hover:text-foreground"
               >
                 重新选择
               </Button>

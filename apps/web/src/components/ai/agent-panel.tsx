@@ -395,7 +395,7 @@ export function AgentPanel() {
               variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-md border border-line-container text-caption text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
             </Button>
@@ -435,7 +435,7 @@ export function AgentPanel() {
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
-                      className="rounded-md bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
+                      className="rounded-md bg-primary/5 text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
                     </Button>

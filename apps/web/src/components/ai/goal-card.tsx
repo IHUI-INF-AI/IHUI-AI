@@ -252,7 +252,7 @@ export function GoalCard() {
               data-testid="goal-edit-save"
               aria-label={t('editSave')}
               onClick={saveEditing}
-              className="shrink-0 rounded-md bg-cta px-2 py-1 text-label text-cta-foreground transition-colors hover:bg-cta/90"
+              className="shrink-0 rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('editSave')}
             </Button>
@@ -262,7 +262,7 @@ export function GoalCard() {
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
               onClick={() => setEditing(false)}
-              className="shrink-0 rounded-md border border-line-container px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+              className="shrink-0 rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:bg-accent"
             >
               {t('editCancel')}
             </Button>
@@ -337,7 +337,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-dec"
                 onClick={() => advance(-10)}
-                className="rounded-md border border-line-container px-2 py-1 text-label transition-colors hover:bg-accent"
+                className="rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 -10
               </Button>
@@ -346,7 +346,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-inc"
                 onClick={() => advance(10)}
-                className="rounded-md border border-line-container px-2 py-1 text-label transition-colors hover:bg-accent"
+                className="rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 +10
               </Button>
@@ -355,7 +355,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
-                className="rounded-md border border-line-container px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+                className="rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:bg-accent"
               >
                 {goal.progress >= 100 ? t('resetProgress') : t('fullProgress')}
               </Button>
@@ -421,7 +421,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-continue"
               onClick={handleContinue}
-              className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-label text-cta-foreground transition-colors hover:bg-cta/90"
+              className="flex items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
             >
               <Zap className="h-3 w-3" />
               {t('continue')}
@@ -434,7 +434,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handleResume()
                 }}
-                className="flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+                className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 <Play className="h-3 w-3" />
                 {t('resume')}
@@ -447,7 +447,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handlePause()
                 }}
-                className="flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+                className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 <Pause className="h-3 w-3" />
                 {t('pause')}
@@ -458,7 +458,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
-              className="flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+              className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}

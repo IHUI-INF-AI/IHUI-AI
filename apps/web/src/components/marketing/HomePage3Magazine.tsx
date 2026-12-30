@@ -587,7 +587,7 @@ export function HomePage3Magazine() {
             onClick={activeRefetch}
             disabled={activeRefetching}
             data-testid="magazine-retry"
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
+            className="inline-flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
           >
             {activeRefetching ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />

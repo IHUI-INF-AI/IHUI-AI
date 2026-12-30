@@ -221,7 +221,7 @@ export default function AssetsPage() {
             variant="outline"
             type="button"
             onClick={exportSummary}
-            className="font-[weight:inherit] border-line-container text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
+            className="font-[weight:inherit] border-line-container text-muted-foreground hover:bg-muted inline-flex items-center rounded-md border text-body"
           >
             <Download className="h-4 w-4" />
             {t('exportList')}
