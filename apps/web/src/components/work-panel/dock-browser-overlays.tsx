@@ -162,7 +162,7 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
           tabIndex={0}
           aria-label={t('pageSourceTitle')}
           data-testid="dock-source-text"
-          className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-background/60 p-3 font-mono text-size-caption leading-relaxed text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus"
+          className="hover-scroll min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-all bg-muted-soft p-3 font-mono text-size-caption leading-relaxed text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus"
         >
           {source}
         </pre>

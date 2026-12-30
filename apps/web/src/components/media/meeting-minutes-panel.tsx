@@ -430,7 +430,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {phase === 'idle' && !minutes ? (
-          <div className="space-y-2.5 rounded-lg bg-background/70 p-3">
+          <div className="space-y-2.5 rounded-lg bg-muted-soft p-3">
             <p className="font-[weight:inherit] text-label leading-relaxed text-muted-foreground">
               {t('minutesHint')}
             </p>
@@ -485,7 +485,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
         {transcript ? (
           <details
             data-testid="meeting-minutes-transcript"
-            className="rounded-lg bg-background/70 p-2.5 text-label"
+            className="rounded-lg bg-muted-soft p-2.5 text-label"
           >
             <summary className="cursor-pointer text-size-caption text-muted-foreground">
               {t('minutesTranscript')}

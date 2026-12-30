@@ -2026,7 +2026,7 @@ export function BitableGrid({
         />
         <div
           className={cn(
-            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2',
+            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-muted-soft p-2',
             activeView.type === 'form' && 'hidden',
           )}
           data-testid="bitable-filter-panel"
@@ -2151,7 +2151,7 @@ export function BitableGrid({
         </div>
         <div
           className={cn(
-            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2',
+            'flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-muted-soft p-2',
             activeView.type === 'form' && 'hidden',
           )}
           data-testid="bitable-sort-panel"
@@ -2236,7 +2236,7 @@ export function BitableGrid({
         </div>
         {editable && conditionalFormatOpen && activeView.type === 'grid' ? (
           <div
-            className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-background/60 p-2"
+            className="flex w-full flex-col gap-1.5 rounded-md border border-line-container bg-muted-soft p-2"
             data-testid="bitable-conditional-format-panel"
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -2644,7 +2644,7 @@ export function BitableGrid({
         ) : null}
         {activeView.type === 'dashboard' ? (
           <div
-            className="flex w-full flex-wrap items-center gap-2 rounded-md border border-line-container bg-background/60 p-2"
+            className="flex w-full flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft p-2"
             data-testid="bitable-dashboard-toolbar"
           >
             <span className="text-label font-medium text-foreground">
@@ -3039,7 +3039,7 @@ export function BitableGrid({
                   <div
                     key={rule.id}
                     data-testid={`bitable-automation-rule-${index}`}
-                    className="flex flex-col gap-2 rounded-md border border-line-container bg-background/70 p-2"
+                    className="flex flex-col gap-2 rounded-md border border-line-container bg-muted-soft p-2"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <Checkbox
@@ -3519,7 +3519,7 @@ export function BitableGrid({
                     <div
                       key={entry.id}
                       data-testid={`bitable-automation-log-${logIndex}`}
-                      className="flex flex-col gap-0.5 rounded border border-line-container bg-background/60 px-2 py-1 text-label"
+                      className="flex flex-col gap-0.5 rounded border border-line-container bg-muted-soft px-2 py-1 text-label"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-foreground">{ruleLabel}</span>
@@ -3634,7 +3634,7 @@ export function BitableGrid({
 
       {editable && activeView.type === 'grid' && visibleSelectedIds.length > 0 && batchEditOpen ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-label"
           data-testid="bitable-batch-edit-panel"
         >
           <span className="font-medium text-foreground">{t('bitableBatchField')}</span>
@@ -3689,7 +3689,7 @@ export function BitableGrid({
 
       {editable && activeView.type === 'grid' && permissionOpen ? (
         <div
-          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-label"
           data-testid="bitable-permission-panel"
         >
           <Checkbox
@@ -3833,7 +3833,7 @@ export function BitableGrid({
 
       {activeView.type === 'grid' && editHistoryOpen ? (
         <div
-          className="flex flex-col gap-1.5 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          className="flex flex-col gap-1.5 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-label"
           data-testid="bitable-edit-history-panel"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -3888,7 +3888,7 @@ export function BitableGrid({
 
       {editable && activeView.type === 'grid' && fieldsOpen ? (
         <div
-          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-label"
           data-testid="bitable-fields-panel"
         >
           <span className="font-medium text-foreground">{t('bitableFields')}</span>
@@ -4049,7 +4049,7 @@ export function BitableGrid({
           {editable ? (
             <div
               data-testid="bitable-form-config"
-              className="flex w-full flex-col gap-2 rounded-md border border-line-container bg-background/60 p-2"
+              className="flex w-full flex-col gap-2 rounded-md border border-line-container bg-muted-soft p-2"
             >
               <div className="text-label font-medium text-foreground">{t('bitableFormDesign')}</div>
               <div className="grid gap-2 sm:grid-cols-2">

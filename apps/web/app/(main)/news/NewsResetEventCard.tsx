@@ -63,7 +63,7 @@ function PostBlock({ post }: { post: NewsResetPost }) {
       {post.context.map((ctx, index) => (
         <div
           key={`${ctx.url ?? ctx.author ?? 'ctx'}-${index}`}
-          className="mt-1.5 rounded-lg bg-background/70 px-2.5 py-1.5 text-caption text-muted-foreground"
+          className="mt-1.5 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption text-muted-foreground"
         >
           <span className="font-medium text-foreground">
             {t(ctx.relation === 'reply' ? 'resetMonitor.reply' : 'resetMonitor.quote')} @

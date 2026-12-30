@@ -105,7 +105,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
       </div>
 
       <div className="mt-3 grid gap-3 md:grid-cols-3">
-        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-background/60 p-4">
+        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-muted-soft p-4">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Wallet className="h-4 w-4" aria-hidden />
@@ -159,7 +159,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
           </div>
         </div>
 
-        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-background/60 p-4">
+        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-muted-soft p-4">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <UserRound className="h-4 w-4" aria-hidden />
@@ -183,7 +183,7 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
           </div>
         </div>
 
-        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-background/60 p-4">
+        <div className="flex h-full flex-col rounded-xl border border-line-divider bg-muted-soft p-4">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <ClipboardCheck className="h-4 w-4" aria-hidden />

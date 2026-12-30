@@ -215,7 +215,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-lg bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>
@@ -248,7 +248,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-lg bg-card/70 px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>

@@ -575,7 +575,7 @@ export function DockAiTimelineModal({
 
         <div className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/70 px-2 py-1 text-size-badge text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1 text-size-badge text-foreground">
               <span
                 aria-hidden="true"
                 className={cn('h-1.5 w-1.5 shrink-0 rounded-full', phaseTone(phase))}
@@ -725,7 +725,7 @@ export function DockAiTimelineModal({
                 return (
                   <div
                     key={workflow.id}
-                    className="flex items-center gap-2 rounded-md bg-background/60 px-2 py-1"
+                    className="flex items-center gap-2 rounded-md bg-muted-soft px-2 py-1"
                   >
                     <div className="min-w-0 flex-1">
                       <div

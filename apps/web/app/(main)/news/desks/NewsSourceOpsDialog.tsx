@@ -332,7 +332,7 @@ export function NewsSourceOpsDialog({
                           ? 'bg-red-500/10 text-red-700 dark:text-red-300'
                           : alert.level === 'warn'
                             ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
-                            : 'bg-background/70 text-muted-foreground',
+                            : 'bg-muted-soft text-muted-foreground',
                       )}
                     >
                       {alert.message}
@@ -477,7 +477,7 @@ export function NewsSourceOpsDialog({
               </div>
               <ol className="space-y-1 text-caption">
                 {probe.items.slice(0, 5).map((item) => (
-                  <li key={item.url} className="truncate rounded-lg bg-background/70 px-2 py-1">
+                  <li key={item.url} className="truncate rounded-lg bg-muted-soft px-2 py-1">
                     <a
                       href={item.url}
                       target="_blank"

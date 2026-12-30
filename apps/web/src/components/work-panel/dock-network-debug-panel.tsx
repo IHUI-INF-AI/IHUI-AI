@@ -508,7 +508,7 @@ export function DockNetworkDebugPanel({
 
       {showForm ? (
         <div
-          className="mt-2 space-y-2 rounded-lg bg-background/60 p-2"
+          className="mt-2 space-y-2 rounded-lg bg-muted-soft p-2"
           data-testid="dock-network-rule-form"
         >
           <div
@@ -655,7 +655,7 @@ export function DockNetworkDebugPanel({
           {rules.map((rule) => (
             <div
               key={rule.id}
-              className="flex items-center gap-2 rounded-md bg-background/60 px-2 py-1"
+              className="flex items-center gap-2 rounded-md bg-muted-soft px-2 py-1"
             >
               <span
                 className={cn(

@@ -49,7 +49,7 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
             <span
               className={cn(
                 'rounded-md px-1.5 py-0.5 text-caption tabular-nums',
-                active ? 'bg-black/15 text-current' : 'bg-background/70 text-foreground',
+                active ? 'bg-black/15 text-current' : 'bg-background text-foreground',
               )}
             >
               {item.stats.resetCount}

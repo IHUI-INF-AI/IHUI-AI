@@ -333,7 +333,7 @@ export function NewsEngineIssueDialog({
                   </Button>
                 </div>
                 {active.overview ? (
-                  <p className="rounded-xl bg-background/70 p-3 text-body-sm leading-relaxed">
+                  <p className="rounded-xl bg-muted-soft p-3 text-body-sm leading-relaxed">
                     {active.overview}
                   </p>
                 ) : null}
@@ -350,7 +350,7 @@ export function NewsEngineIssueDialog({
                       </div>
                       <ol className="space-y-2">
                         {section.items.map((item, index) => (
-                          <li key={item.id} className="rounded-xl bg-background/75 p-3">
+                          <li key={item.id} className="rounded-xl bg-muted-soft p-3">
                             <div className="flex items-start gap-2">
                               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-size-caption font-semibold text-primary">
                                 {index + 1}
@@ -394,7 +394,7 @@ export function NewsEngineIssueDialog({
                         {active.flashes.map((item) => (
                           <li
                             key={item.id}
-                            className="flex items-start justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-caption"
+                            className="flex items-start justify-between gap-3 rounded-lg bg-muted-soft px-3 py-2 text-caption"
                           >
                             <a
                               href={item.url}
