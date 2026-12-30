@@ -376,18 +376,19 @@ async function main() {
         const specs = JSON.parse(readFileSync(join(HERE, 'edge-bundle-pattern-routes.json'), 'utf8'))
         sampleByKey = new Map(specs.map((s) => [s.key, s.sample]))
       } catch {}
-      for (const route of ROUTES) {
-        if (linksByRoute.has(route)) continue
+      // 2026-12-31：回退样例请求并发 4 路，避免 5 条动态模板串行等 2~3s。
+      const fallbackRoutes = ROUTES.filter((route) => !linksByRoute.has(route))
+      const fallbackResults = await mapLimit(fallbackRoutes, 4, async (route) => {
         const sample = sampleByKey.get(route) || (!/[\[\]]/.test(route) ? route : null)
         if (!sample) {
           console.log(`SKIP ${route} (no page manifest in active build, edge falls back to raw upstream)`)
-          continue
+          return null
         }
         try {
           const res = await request(client, sample, routeFetchHeaders)
           if (res.status < 200 || res.status >= 300) {
             console.log(`SKIP ${route} (sample ${sample} status ${res.status})`)
-            continue
+            return null
           }
           const html = res.body.toString('utf8')
           let links = stylesheetLinks(html)
@@ -397,14 +398,19 @@ async function main() {
           }
           if (!links.length) {
             console.log(`SKIP ${route} (sample ${sample} has no css links)`)
-            continue
+            return null
           }
-          linksByRoute.set(route, links)
-          builtRoutes.push(route)
-          console.log(`FALLBACK ${route} sample=${sample} links=${links.length}`)
+          return { route, sample, links }
         } catch (err) {
           console.log(`SKIP ${route} (sample ${sample} failed: ${err.message})`)
+          return null
         }
+      })
+      for (const item of fallbackResults) {
+        if (!item) continue
+        linksByRoute.set(item.route, item.links)
+        builtRoutes.push(item.route)
+        console.log(`FALLBACK ${item.route} sample=${item.sample} links=${item.links.length}`)
       }
     }
     console.log(`css links resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${ROUTES.length - builtRoutes.length}`)
@@ -485,8 +491,13 @@ async function main() {
           gzLen: statSync(baseFile + '.gz').size,
         })
       } else {
-        const br = brotliQ11(raw)
-        const gz = zlib.gzipSync(raw, { level: 9 })
+        const br = zlib.brotliCompressSync(raw, {
+          params: {
+            [zlib.constants.BROTLI_PARAM_QUALITY]: 9,
+            [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
+          },
+        })
+        const gz = zlib.gzipSync(raw, { level: 4 })
         outputs.set(name, {
           reuse: false,
           raw,

@@ -508,6 +508,8 @@ const nextConfig: NextConfig = {
     // worker 会丢 React dispatcher,/_global-error 报 useContext null 使整仓构建 exit 1。
     // 实测置 false + cpus=2 后 1024/1024 页预渲染通过(28.6s)。
     // 2026-12-06 提速:20 逻辑核只开 2 个 worker 是编译慢的主因之一;4 个为内存安全上限
+    // 2026-12-31 实测：8 workers 静态页生成 14.2s，慢于 6 workers 的 10.3s（更多 worker 抢内存/调度），
+    // 保持 6；如需调整必须同机同构建实测对比后再改。
     cpus: 6,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
