@@ -16,6 +16,7 @@ import { useSidebarLayoutSync } from './use-sidebar-layout-sync'
 import { resolveActiveNavScope } from './sidebar-scroll-scope'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
 import { MOBILE_MENU_OVERLAY_ID } from '@/lib/overlay-stack'
 import type { SidebarChatHistoryProps } from '@/components/sidebar-chat-history'
@@ -370,7 +371,9 @@ const Sidebar = React.memo(function Sidebar({
   // 同步当前实际宽度(折叠态用 60px,展开态用 sidebarWidth)到 :root 的 --sidebar-width CSS 变量,
   // 供 AISidePanel 等 fixed 定位组件通过 left: var(--sidebar-width) 紧贴 Sidebar 右侧。
   // 2026-08-01 升级:首次 mount 读 localStorage 同步 state(不设 CSS 变量),根治首屏宽度闪烁。
-  React.useEffect(() => {
+  // 2026-12-30 改用 useIsoLayoutEffect:--sidebar-width 是几何变量(决定 AISidePanel 等 fixed 层的
+  // left 偏移),用 useEffect 会晚于浏览器绘制一帧 —— 跨 1024 断点或叠加层瞬间贴在旧宽度上。
+  useIsoLayoutEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false
       // 首次 mount:读 localStorage 同步 sidebarWidth state。
@@ -478,6 +481,17 @@ const Sidebar = React.memo(function Sidebar({
       window.addEventListener('pointercancel', finish)
     },
     [sidebarWidth, collapsed, isNarrowViewport, onToggleCollapse],
+  )
+
+  // 双击手柄复位默认宽度（160）：用户拖窄/拖宽后想回默认，不必一格格挪。
+  // 窄视口桌面折叠条同样忽略（与 handleResizeStart 一致，不触碰桌面端宽度偏好）。
+  const handleResetWidth = React.useCallback(
+    (surface: 'desktop' | 'mobile') => {
+      if (surface === 'desktop' && isNarrowViewport) return
+      setSidebarWidth(SIDEBAR_WIDTH)
+      persistSidebarWidth(SIDEBAR_WIDTH)
+    },
+    [isNarrowViewport],
   )
 
   // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），
@@ -841,7 +855,7 @@ const Sidebar = React.memo(function Sidebar({
           //  侧栏以全亮度浮在暗化页面之上,表现为"登录框弹出侧栏高亮";
           //  对齐 ai-side-panel/agent-task-progress-pane 的既有 z-sticky 做法。
           //  侧栏内 Tooltip/PortalPanel 均 Portal 到 body 自带 z-popover,不依赖本层。)
-          'relative h-screen shrink-0 flex-col overflow-visible bg-background transition-[width] duration-200 flex z-sticky',
+          'relative h-screen shrink-0 flex-col overflow-visible bg-background flex z-sticky',
           // 折叠态宽度不再配 `w-[60px]` 类:宽度只留 inline style 一处来源
           // ({ width: SIDEBAR_COLLAPSED_WIDTH },值来自几何档 sidebarCollapsedWidth)。
           // 类名里再写一份 60px 就是第二份真相,且 Tailwind JIT 认不出模板插值 ⇒ 改档必漏。
@@ -854,19 +868,15 @@ const Sidebar = React.memo(function Sidebar({
         // - 2026-11-07:fallback 直接取 SIDEBAR_WIDTH(几何档),不再写字面量 160px
         // - 2026-09-07:effectiveCollapsed 含平板视口强制折叠
         //   (与 globals.css 平板区间的 var(--sidebar-collapsed-width) 一致)
-        style={
-          effectiveCollapsed
-            ? { width: SIDEBAR_COLLAPSED_WIDTH }
-            : {
-                // fallback 也取几何档(不再写字面量 160px):inline script 被 CSP 拦或
-                // 尚未执行时,首帧宽度仍是三端同一个数 —— 改档一处即生效。
-                width: `var(--sidebar-width, ${SIDEBAR_WIDTH}px)`,
-                transition:
-                  isResizing || prefersReducedMotion()
-                    ? 'none'
-                    : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
-              }
-        }
+        // - 2026-12-30:展开/折叠两分支统一走同一份内联 transition(缓动/时长同一真相源),
+        //   折叠分支不再靠 className 里的宽度过渡类兜(两套缓动不同步)。
+        style={{
+          width: effectiveCollapsed
+            ? SIDEBAR_COLLAPSED_WIDTH
+            : `var(--sidebar-width, ${SIDEBAR_WIDTH}px)`,
+          transition:
+            isResizing || prefersReducedMotion() ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
+        }}
       >
         <SidebarHeaderMemo
           variant="desktop"
@@ -885,13 +895,18 @@ const Sidebar = React.memo(function Sidebar({
         </div>
         {desktopFooter}
         {/* 右侧拖拽手柄:展开/折叠态均显示(折叠态可拖拽展开)。
-            外层 w-2(8px)为透明命中区,right-[-4px] 让命中区居中跨越 aside 右边缘(左右各 4px)。
+            外层 w-3(12px)为透明命中区,right-[-6px] 让命中区居中跨越 aside 右边缘(左右各 6px)。
             内层 w-0.5(0.5px)可见细线,left-[calc(50%-0.25px)] -translate-x-1/2 让线居中在命中区中心,正好与 aside 右边缘重合。
             0.5px 线在 2x DPR 高分屏渲染为 1 物理像素,更纤细精致;子像素 calc 避免 1px 线在奇数像素容器中模糊。
-            默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。 */}
+            默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。
+            2026-12-30 命中区 8px→12px 更好抓;双击复位默认宽;拖动中在手柄右侧显示当前宽度读数气泡。 */}
         <div
           onPointerDown={(e) => handleResizeStart(e, 'desktop')}
-          className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize touch-none select-none"
+          onDoubleClick={(e) => {
+            e.preventDefault()
+            handleResetWidth('desktop')
+          }}
+          className="group absolute right-[-6px] top-0 bottom-0 z-20 w-3 cursor-col-resize touch-none select-none"
         >
           <div
             role="separator"
@@ -909,6 +924,15 @@ const Sidebar = React.memo(function Sidebar({
               isResizing && 'is-resizing',
             )}
           />
+          {isResizing && (
+            <span
+              aria-hidden="true"
+              data-sidebar-width-readout=""
+              className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+            >
+              {effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px
+            </span>
+          )}
         </div>
       </aside>
 
@@ -970,12 +994,17 @@ const Sidebar = React.memo(function Sidebar({
           {mobileFooter}
           {/* 移动端拖拽手柄(2026-07-31 第十五次新增):复用 desktop 同款结构
             - onPointerDown 兼容鼠标 + 触屏,无需额外 touch event listener
-            - 命中区 w-2 (8px),right-[-4px] 跨越 aside 右边缘
+            - 命中区 w-3 (12px),right-[-6px] 跨越 aside 右边缘(2026-12-30 与桌面端一起加宽)
             - 内层 w-0.5 可见细线,默认 opacity:0,hover/拖拽时显渐变色
-            - 范围自动跟随 SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH(即几何档 drawerWidth..sidebarMaxWidth),跟 web 统一 */}
+            - 范围自动跟随 SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH(即几何档 drawerWidth..sidebarMaxWidth),跟 web 统一
+            - 双击复位默认宽 + 拖动中宽度读数气泡,与桌面端同一套微交互 */}
           <div
             onPointerDown={(e) => handleResizeStart(e, 'mobile')}
-            className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize touch-none select-none"
+            onDoubleClick={(e) => {
+              e.preventDefault()
+              handleResetWidth('mobile')
+            }}
+            className="group absolute right-[-6px] top-0 bottom-0 z-20 w-3 cursor-col-resize touch-none select-none"
           >
             <div
               role="separator"
@@ -992,6 +1021,15 @@ const Sidebar = React.memo(function Sidebar({
                 isResizing && 'is-resizing',
               )}
             />
+            {isResizing && (
+              <span
+                aria-hidden="true"
+                data-sidebar-width-readout=""
+                className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+              >
+                {sidebarWidth}px
+              </span>
+            )}
           </div>
         </aside>
       )}

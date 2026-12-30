@@ -213,5 +213,28 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain("import { useSidebarLayoutSync } from './use-sidebar-layout-sync'")
     expect(SIDEBAR).toContain('useSidebarLayoutSync({')
   })
+
+  it('⑮ 手柄微交互：12px 命中区、双击复位、拖动宽度气泡、折叠/展开同一份宽度过渡、CSS 变量用 layout effect 同步', () => {
+    // 2026-12-30 第二轮优化：8px 命中区太窄难抓，加宽到 12px（左右各跨 aside 右边缘 6px，内线仍居中贴边）。
+    expect(
+      SIDEBAR.match(
+        /right-\[-6px\] top-0 bottom-0 z-20 w-3 cursor-col-resize touch-none select-none/g,
+      )?.length ?? 0,
+    ).toBe(2)
+    // 双击手柄回到默认宽度并持久化（窄视口桌面折叠条忽略，不写偏好）。
+    expect(SIDEBAR).toContain('handleResetWidth')
+    expect(SIDEBAR).toContain("handleResetWidth('desktop')")
+    expect(SIDEBAR).toContain("handleResetWidth('mobile')")
+    expect(SIDEBAR).toContain("if (surface === 'desktop' && isNarrowViewport) return")
+    // 拖动中读数气泡：桌面与移动各一份，且不拦截指针事件。
+    expect(SIDEBAR.match(/data-sidebar-width-readout=""/g)?.length ?? 0).toBe(2)
+    expect(SIDEBAR).toContain('pointer-events-none absolute left-full')
+    // 折叠/展开宽度过渡收口到同一份内联 transition，className 不再留第二套缓动。
+    expect(SIDEBAR).not.toContain('transition-[width]')
+    expect(SIDEBAR.split("'width 0.2s cubic-bezier(0.4,0,0.2,1)'").length - 1).toBe(1)
+    // --sidebar-width 是几何变量，必须 paint 前同步（单一真相源 hooks/use-iso-layout-effect）。
+    expect(SIDEBAR).toContain("import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'")
+    expect(SIDEBAR).toContain('useIsoLayoutEffect(() => {')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
