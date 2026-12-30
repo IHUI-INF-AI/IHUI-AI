@@ -660,6 +660,17 @@ export default function FiatAccountView() {
                         : '等待链上到账'}
                   </span>
                 </div>
+                <div className="flex items-center gap-2 text-label text-muted-foreground">
+                  <span className="min-w-0 flex-1 break-all">订单号 {usdtOrder.orderId}</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void copyText(usdtOrder.orderId, '订单号')}
+                  >
+                    复制
+                  </Button>
+                </div>
                 <div className="flex justify-center rounded-md bg-white p-2">
                   <QRCodeSVG value={usdtOrder.address} size={124} />
                 </div>

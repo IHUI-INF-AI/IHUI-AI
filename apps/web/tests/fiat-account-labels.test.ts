@@ -187,6 +187,12 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('自动恢复未过期的待支付 USDT 订单')
   })
 
+  it('USDT 付款面板显示订单号并支持复制', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('订单号 {usdtOrder.orderId}')
+    expect(userPage).toContain("copyText(usdtOrder.orderId, '订单号')")
+  })
+
   it('USDT 订单过期后可一键重新生成订单', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('重新生成订单')
