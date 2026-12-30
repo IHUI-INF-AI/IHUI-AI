@@ -90,7 +90,7 @@ export function AgentInputArea({
           type="button"
           onClick={onRun}
           disabled={!canRun}
-          className="inline-flex items-center gap-1 rounded-md bg-cta text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-40"
           size="xs"
           data-testid="agent-pane-run-btn"
         >

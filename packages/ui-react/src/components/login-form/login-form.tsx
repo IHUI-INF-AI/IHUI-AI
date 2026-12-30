@@ -339,7 +339,7 @@ export function LoginForm(props: LoginFormProps) {
             variant="link"
             size="auto"
             onClick={handleRegister}
-            className="font-medium text-primary hover:underline"
+            className="text-primary hover:underline"
           >
             {t('auth.registerNow')}
           </Button>

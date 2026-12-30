@@ -849,7 +849,7 @@ function FormBlock({ block, runAction }: BlockProps) {
       <Button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+        className="inline-flex items-center rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {block.submitLabel}
       </Button>

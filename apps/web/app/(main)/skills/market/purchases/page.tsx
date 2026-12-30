@@ -282,7 +282,7 @@ export default function MySkillPurchasesPage() {
               </Button>
               <Button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground disabled:opacity-60"
+                className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground disabled:opacity-60"
                 disabled={requestMutation.isPending || reason.trim().length < 5}
                 onClick={() =>
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })

@@ -33,7 +33,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleSubmitReview}
             disabled={p.reviewLoading}
-            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md bg-cta px-3 text-label font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md bg-cta px-3 text-label text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
             size="xs"
           >
             {p.reviewLoading ? (
@@ -52,7 +52,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               type="button"
               onClick={p.handleApprove}
               disabled={p.reviewLoading}
-              className="flex shrink-0 whitespace-nowrap items-center gap-1 px-3 text-label font-medium disabled:opacity-60"
+              className="flex shrink-0 whitespace-nowrap items-center gap-1 px-3 text-label disabled:opacity-60"
             >
               {p.reviewLoading ? (
                 <Loading iconOnly size="md" className="h-3 w-3" />
@@ -67,7 +67,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               type="button"
               onClick={p.handleReject}
               disabled={p.reviewLoading}
-              className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-3 text-label font-medium disabled:opacity-60"
+              className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md px-3 text-label disabled:opacity-60"
             >
               <Square className="h-3 w-3" />
               <span>{t('reject')}</span>

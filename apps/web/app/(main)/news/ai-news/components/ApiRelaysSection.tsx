@@ -348,7 +348,7 @@ export function ApiRelaysSection() {
                 size="auto"
                 onClick={handleSpeedTestAll}
                 disabled={testing || filtered.length === 0}
-                className="gap-0.5 px-1.5 py-0.5 text-size-badge font-medium text-primary hover:bg-cta/10 [&_svg]:size-2.5"
+                className="gap-0.5 px-1.5 py-0.5 text-size-badge text-primary hover:bg-cta/10 [&_svg]:size-2.5"
               >
                 <Gauge className={`h-2.5 w-2.5 ${testing ? 'animate-spin' : ''}`} />
                 <span>{testing ? t('speedTesting') : t('speedTest')}</span>

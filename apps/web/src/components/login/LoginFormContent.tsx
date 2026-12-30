@@ -106,7 +106,7 @@ function TwoFactorPanel({
           type="button"
           onClick={handleSubmit}
           disabled={!code.trim()}
-          className="flex-1 rounded-md bg-cta text-body font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="flex-1 rounded-md bg-cta text-body text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {tAuth('twoFactorSubmit')}
         </Button>

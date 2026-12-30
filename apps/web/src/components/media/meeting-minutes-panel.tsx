@@ -446,7 +446,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
               data-testid="meeting-minutes-start"
               variant="brand-ai"
               type="button"
-              className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption font-medium"
+              className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-size-caption"
               onClick={() => void run()}
             >
               <Sparkles className="h-3 w-3" />
@@ -657,7 +657,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                               variant="brand-ai"
                               type="button"
                               disabled={todoBusy === index}
-                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-size-caption font-medium"
+                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-size-caption"
                               onClick={() => void submitTodo(index, item)}
                             >
                               {todoBusy === index ? (
