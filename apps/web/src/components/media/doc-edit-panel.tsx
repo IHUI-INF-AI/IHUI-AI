@@ -3079,9 +3079,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </details>
             {tables.length > 0 ? (
-              <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-tables">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-label">
+              <details
+                className="group mb-4 rounded-lg bg-muted/20 p-3"
+                data-testid="doc-edit-tables"
+              >
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-label [&::-webkit-details-marker]:hidden">
+                  <div className="flex items-center gap-2">
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                      aria-hidden
+                    />
                     <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="font-medium text-foreground">{t('tablesSection')}</span>
                     <span className="text-size-badge text-muted-foreground">
@@ -3099,8 +3106,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   <span className="text-size-badge text-muted-foreground">
                     {t('tableEditHint')}
                   </span>
-                </div>
-                <div className="space-y-3">
+                </summary>
+                <div className="mt-2 space-y-3">
                   {tables.map((table, tableIndex) => {
                     const rows = tableRowsOf(table)
                     const cellStyles = tableCellStylesOf(table)
@@ -3846,7 +3853,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     )
                   })}
                 </div>
-              </div>
+              </details>
             ) : null}
 
             <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-extras">

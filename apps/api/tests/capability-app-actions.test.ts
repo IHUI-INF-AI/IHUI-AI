@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   findNotificationsByUser: vi.fn(),
   getDailyCreditsUsage: vi.fn(),
   listFiatRechargeChannels: vi.fn(),
+  listUserUsdtPayments: vi.fn(),
 }))
 
 vi.mock('../src/db/chat-queries.js', () => ({
@@ -35,6 +36,9 @@ vi.mock('../src/services/credits-usage-service.js', () => ({
 vi.mock('../src/services/payment-channels.js', () => ({
   listFiatRechargeChannels: mocks.listFiatRechargeChannels,
 }))
+vi.mock('../src/services/payment-usdt-service.js', () => ({
+  listUserUsdtPayments: mocks.listUserUsdtPayments,
+}))
 
 import { coerceCallArgs, invokeCapabilityAppCall } from '../src/services/capability-app-actions.js'
 import type { CapabilityAppCallName } from '@ihui/types'
@@ -44,6 +48,7 @@ const declaration = new Set<CapabilityAppCallName>([
   'notifications.recent',
   'usage.daily',
   'payments.rechargeRecommendation',
+  'payments.recentOnchainOrders',
 ])
 
 beforeEach(() => {
@@ -172,6 +177,47 @@ describe('invokeCapabilityAppCall', () => {
         kind: 'crypto',
         available: true,
       })
+    }
+  })
+
+  it('payments.recentOnchainOrders 返回用户最近链上订单（只读，不含地址，带浏览器链接）', async () => {
+    mocks.listUserUsdtPayments.mockResolvedValue({
+      total: 1,
+      records: [
+        {
+          orderId: 'USDT-1',
+          network: 'POLYGON_USDC',
+          amount: '12.500000',
+          amountPaid: '12.500000',
+          status: 'confirmed',
+          txHash: '0xabc',
+          address: '0xshouldnotleak',
+          createdAt: new Date('2026-12-30T01:00:00.000Z'),
+          expiresAt: new Date('2026-12-30T01:30:00.000Z'),
+        },
+      ],
+    })
+
+    const outcome = await invokeCapabilityAppCall({
+      userId: 'u1',
+      call: 'payments.recentOnchainOrders',
+      args: { limit: '10' },
+      declaration,
+    })
+
+    expect(outcome.ok, JSON.stringify(outcome)).toBe(true)
+    expect(mocks.listUserUsdtPayments).toHaveBeenCalledWith('u1', 1, 10)
+    if (outcome.ok) {
+      const result = outcome.result as { total: number; items: Array<Record<string, unknown>> }
+      expect(result.total).toBe(1)
+      expect(result.items[0]).toMatchObject({
+        orderId: 'USDT-1',
+        network: 'POLYGON_USDC',
+        coin: 'USDC',
+        status: 'confirmed',
+        explorerUrl: 'https://polygonscan.com/tx/0xabc',
+      })
+      expect(result.items[0]).not.toHaveProperty('address')
     }
   })
 })
