@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useMounted } from '@/hooks/use-mounted'
@@ -1013,7 +1014,7 @@ export function SidebarUserRow({
 
   return (
     // 机主 2026-10-21 定档:这一格不做任何透明/玻璃效果 —— 纯色底(与侧栏同源)+ 上下对称 8px。
-    <div className="px-2 py-2 bg-background">
+    <div className={cn(SIDEBAR_MENU_LIST_CLASS, 'px-2 py-2 bg-background')}>
       {/*
         2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
         (下载；登录后另加设置，外观与消息已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,
@@ -1023,7 +1024,7 @@ export function SidebarUserRow({
       {collapsed && <SidebarRailActions actions={railActions} />}
       {/* 2026-12-18 李总纠偏：60px 折叠条没有横向空间，重启胶囊退化为 36×36 图标钮，与折叠动作同列。 */}
       {collapsed && (
-        <div className="mb-1 flex justify-center">
+        <div className="flex justify-center">
           <UpdateReadyMini collapsed />
         </div>
       )}

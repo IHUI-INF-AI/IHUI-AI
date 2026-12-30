@@ -34,7 +34,7 @@ import { SidebarHeader } from './SidebarHeader'
 import { ScrollEdgeFades } from '@/components/common/ScrollEdgeFades'
 import { SidebarMenuItem } from './SidebarMenuItem'
 import { SidebarQuickActions } from './SidebarQuickActions'
-import { SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
+import { SIDEBAR_MENU_LIST_CLASS, SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
 import { useNavVisibilityFilter } from './use-nav-visibility'
 import {
   SIDEBAR_COLLAPSE_EVENT,
@@ -86,7 +86,7 @@ function SidebarChatHistoryFallback() {
       role="region"
       data-sidebar-expanded-only
       aria-label={tChatHistory('title')}
-      className="mb-1 w-full rounded-lg bg-card p-1.5"
+      className="w-full rounded-lg bg-card p-1.5"
     >
       <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
         <span>{tAiChat('history')}</span>
@@ -646,7 +646,8 @@ const Sidebar = React.memo(function Sidebar({
         id={navId}
         aria-label={t('title')}
         className={cn(
-          'hover-scroll min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto py-2',
+          SIDEBAR_MENU_LIST_CLASS,
+          'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-2',
           // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
           // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[calc(var(--spacing-sm)_+_1px)] pr-2 补偿图标视觉中心。
           collapsedState ? 'pl-[calc(var(--spacing-sm)_+_1px)] pr-2' : 'px-2',
@@ -717,7 +718,7 @@ const Sidebar = React.memo(function Sidebar({
           </SidebarMenuItem>
         )}
 
-        <div id={moreGroupContentId} className="space-y-1">
+        <div id={moreGroupContentId} className={SIDEBAR_MENU_LIST_CLASS}>
           {(collapsedState || showSecondaryGroups) &&
             secondaryGroups.map((group, gi) => (
               <NavGroupSection

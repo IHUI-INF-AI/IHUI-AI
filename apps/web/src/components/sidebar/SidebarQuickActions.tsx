@@ -100,7 +100,7 @@ export function SidebarQuickActions({
     <>
       {/* AI总管入口(2026-11-28 用户定档):
           不新开页面,点击把现有 AI 面板切成总管形态,并落到 `/master` 工作台。 */}
-      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+      <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={`${tchat('masterTitle')} · Ctrl+U`} side="right">
             <SidebarMenuItem
@@ -164,7 +164,7 @@ export function SidebarQuickActions({
       </div>
 
       {/* 新建任务按钮：流式中禁用；折叠态保留 <span> 包裹以便禁用时 Tooltip 仍可触发。 */}
-      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+      <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tchat('newConversation')} side="right">
             <span className="inline-flex">
@@ -198,7 +198,7 @@ export function SidebarQuickActions({
       </div>
 
       {/* 插件市场按钮 */}
-      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+      <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('pluginMarket')} side="right">
             <SidebarMenuItem
@@ -232,7 +232,7 @@ export function SidebarQuickActions({
       </div>
 
       {/* 自动化按钮(2026-12-18 页面治理):指向统一的定时自动化中心 /automations */}
-      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+      <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={t('automationsNav')} side="right">
             <SidebarMenuItem
@@ -266,7 +266,7 @@ export function SidebarQuickActions({
       </div>
 
       {/* 产物中心按钮(2026-10-30 G3 新增,文案取 artifacts.navEntry) */}
-      <div className={cn('mb-1', collapsed && 'flex justify-center')}>
+      <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
           <Tooltip content={tart('navEntry')} side="right">
             <SidebarMenuItem

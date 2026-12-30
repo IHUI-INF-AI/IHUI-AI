@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { Dropdown } from '@/components/feedback'
 import { UnreadCountBadge } from '@ihui/ui-react'
@@ -139,7 +140,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   )
 
   const childList = (
-    <div id={listId} role="group" aria-label={label} className="flex flex-col gap-0.5">
+    <div id={listId} role="group" aria-label={label} className={SIDEBAR_MENU_LIST_CLASS}>
       {children.map((child) => {
         const ChildIcon = child.icon
         const active = effActiveHref === child.href
@@ -207,7 +208,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   }
 
   return (
-    <div>
+    <div className={SIDEBAR_MENU_LIST_CLASS}>
       <SidebarMenuItem
         type="button"
         data-testid={`nav-${item.labelKey}`}
@@ -250,7 +251,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           />
         </span>
       </SidebarMenuItem>
-      {open && <div className="mt-0.5">{childList}</div>}
+      {open && childList}
     </div>
   )
 })

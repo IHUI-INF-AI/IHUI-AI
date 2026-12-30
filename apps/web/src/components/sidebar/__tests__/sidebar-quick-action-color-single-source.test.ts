@@ -29,6 +29,10 @@ const CUSTOM_NAV_SORTABLE_LIST_SRC = readFileSync(
   'utf8',
 )
 const SIDEBAR_SRC = readFileSync(join(HERE, '..', 'Sidebar.tsx'), 'utf8')
+const SIDEBAR_CHAT_HISTORY_SRC = readFileSync(
+  join(HERE, '..', '..', 'sidebar-chat-history.tsx'),
+  'utf8',
+)
 const NAV_GROUP_SECTION_SRC = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const SIDEBAR_USER_ROW_SRC = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
 
@@ -174,5 +178,44 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
       expect(source, name).toMatch(/^SIDEBAR_MENU_(ITEM|ICON)/)
     }
     expect(NAV_STYLES_SRC).not.toContain('BTN_NEW_CONVERSATION_CLASS')
+  })
+
+  it('⑫ 侧栏菜单行纵向间距只认单一档:所有列表/分组/折叠容器统一走 SIDEBAR_MENU_LIST_CLASS', () => {
+    expect(tokens(readConstSource('SIDEBAR_MENU_LIST_GAP_CLASS'))).toEqual(['gap-1'])
+    const listSource = readConstSource('SIDEBAR_MENU_LIST_CLASS')
+    expect(tokens(listSource)).toContain('flex')
+    expect(tokens(listSource)).toContain('flex-col')
+    expect(listSource).toContain('SIDEBAR_MENU_LIST_GAP_CLASS')
+
+    // 每个承载菜单行的列表/分组容器都必须引用同一个常量,不能再各自拼 mb-1/space-y-1/gap-0.5/pt-2/mt-0.5。
+    for (const [name, src] of [
+      ['Sidebar', SIDEBAR_SRC],
+      ['CustomNavSection', CUSTOM_NAV_SECTION_SRC],
+      ['CustomNavSortableList', CUSTOM_NAV_SORTABLE_LIST_SRC],
+      ['NavGroupSection', NAV_GROUP_SECTION_SRC],
+      ['ExpandableNavItem', EXPANDABLE_NAV_ITEM_SRC],
+      ['SidebarRailActions', SIDEBAR_RAIL_ACTIONS_SRC],
+      ['SidebarUserRow', SIDEBAR_USER_ROW_SRC],
+    ] as const) {
+      expect(src, `${name} 未接入 SIDEBAR_MENU_LIST_CLASS`).toContain('SIDEBAR_MENU_LIST_CLASS')
+    }
+
+    // 快捷区/任务卡/更多区/折叠动作不得再靠子块自身外边距顶开间距
+    expect(QUICK_ACTIONS_SRC).not.toContain("'mb-1'")
+    expect(SIDEBAR_CHAT_HISTORY_SRC).not.toContain('mb-1')
+    expect(SIDEBAR_SRC).not.toContain('space-y-1')
+    expect(SIDEBAR_SRC).not.toContain('mb-1 w-full rounded-lg')
+    expect(SIDEBAR_RAIL_ACTIONS_SRC).not.toContain('gap-0.5')
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('mb-1 flex justify-center')
+    expect(SIDEBAR_USER_ROW_SRC).not.toContain('"px-2 py-2 bg-background"')
+
+    // 分组/自定义/子项列表不得再保留旧的 2px/8px 硬编码间距
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain('flex flex-col gap-0.5')
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain("'pt-2'")
+    expect(CUSTOM_NAV_SORTABLE_LIST_SRC).not.toContain('flex flex-col gap-0.5')
+    expect(NAV_GROUP_SECTION_SRC).not.toContain("'pt-2'")
+    expect(NAV_GROUP_SECTION_SRC).not.toContain('flex flex-col gap-0.5')
+    expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('flex flex-col gap-0.5')
+    expect(EXPANDABLE_NAV_ITEM_SRC).not.toContain('mt-0.5')
   })
 })

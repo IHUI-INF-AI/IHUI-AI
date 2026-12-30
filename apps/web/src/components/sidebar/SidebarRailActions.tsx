@@ -5,6 +5,8 @@
 'use client'
 
 import * as React from 'react'
+import { SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
+import { cn } from '@/lib/utils'
 import { Dropdown, Tooltip, type DropdownItem } from '@/components/feedback'
 import { SidebarMenuItem } from './SidebarMenuItem'
 
@@ -38,7 +40,7 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
   if (actions.length === 0) return null
 
   return (
-    <div data-testid="sidebar-rail-actions" className="mb-1 flex flex-col items-center gap-0.5">
+    <div data-testid="sidebar-rail-actions" className={cn(SIDEBAR_MENU_LIST_CLASS, 'items-center')}>
       {actions.map((action) => {
         const Icon = action.icon
         const button = (

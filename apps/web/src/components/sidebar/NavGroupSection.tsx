@@ -6,7 +6,11 @@
 
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
+import {
+  SIDEBAR_MENU_LIST_CLASS,
+  SIDEBAR_MENU_LIST_GAP_CLASS,
+  SIDEBAR_SECTION_CHEVRON_CLASS,
+} from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 
 import { NavLink } from './NavLink'
@@ -70,7 +74,6 @@ const NavGroupSection = React.memo(function NavGroupSection({
   registerRef,
   t,
   scope,
-  isFirst,
   onBeforeNav,
 }: NavGroupSectionProps) {
   // 分组是否参与折叠(2026-11-15 用户要求;2026-11-16 管理域收敛后补充):
@@ -200,12 +203,12 @@ const NavGroupSection = React.memo(function NavGroupSection({
 
   // 不参与折叠:不渲染分组标题(分类标题只保留「自定义」与「热门」两处)
   if (!isCollapsible) {
-    return <div className={isFirst ? '' : 'pt-2'}>{group.items.map(renderItem)}</div>
+    return <div className={SIDEBAR_MENU_LIST_CLASS}>{group.items.map(renderItem)}</div>
   }
 
   // 可折叠分组(展开态 + 有 label)
   return (
-    <div className={isFirst ? '' : 'pt-2'}>
+    <div className={cn('flex flex-col', open && SIDEBAR_MENU_LIST_GAP_CLASS)}>
       <SidebarMenuItem
         type="button"
         variant="section"
@@ -262,7 +265,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
         <div className="overflow-hidden">
           {/* 2026-11-15 用户要求:展开后的所属菜单整体右缩进 8px,与分组标题形成层级 */}
           {contentMounted ? (
-            <div className="flex flex-col gap-0.5 pl-2">{group.items.map(renderItem)}</div>
+            <div className={cn(SIDEBAR_MENU_LIST_CLASS, 'pl-2')}>{group.items.map(renderItem)}</div>
           ) : null}
         </div>
       </div>

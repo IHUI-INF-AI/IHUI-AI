@@ -24,7 +24,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { SIDEBAR_ICON_ACTION_CLASS } from '@/lib/nav-styles'
+import { SIDEBAR_ICON_ACTION_CLASS, SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
 import type { NavItem, RegisterRef } from './types'
@@ -164,7 +164,7 @@ export function CustomNavSortableList({
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={rows.map((r) => r.item.href)} strategy={verticalListSortingStrategy}>
-        <div className="flex flex-col gap-0.5">
+        <div className={SIDEBAR_MENU_LIST_CLASS}>
           {rows.map((row) => (
             <SortableCustomItem
               key={row.item.href}

@@ -49,6 +49,16 @@
 export const SIDEBAR_MENU_ITEM_BASE_CLASS =
   'flex h-9 min-w-0 w-full items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
 
+/** 侧栏菜单行纵向间距唯一真相源（2026-12-30 收口）
+ *  - 快捷入口、任务卡、自定义栏、分组菜单、更多子项、可展开子项、底部折叠动作统一只用这一档 4px；
+ *  - 所有纵向菜单容器必须使用 SIDEBAR_MENU_LIST_CLASS（flex-col + 同一个 gap），由父容器负责行间距；
+ *  - 禁止调用点另写 mb-1 / space-y-1 / gap-0.5 / pt-2 / mt-0.5 等第二套纵向节奏，否则边距叠出 0/2/4/12px 混排。
+ */
+export const SIDEBAR_MENU_LIST_GAP_CLASS = 'gap-1'
+
+/** 侧栏菜单行纵向列表容器唯一实现：flex 纵向堆叠 + 统一行间距。 */
+export const SIDEBAR_MENU_LIST_CLASS = `flex flex-col ${SIDEBAR_MENU_LIST_GAP_CLASS}`
+
 /** 兼容旧命名：主导向导项与子项都引用同一份几何真相源，不再另写字面量。 */
 export const NAV_ITEM_BASE_CLASS = SIDEBAR_MENU_ITEM_BASE_CLASS
 

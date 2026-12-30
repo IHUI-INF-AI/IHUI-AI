@@ -12,7 +12,11 @@ import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { SIDEBAR_QUICK_ICON_CLASS, SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
+import {
+  SIDEBAR_MENU_LIST_CLASS,
+  SIDEBAR_QUICK_ICON_CLASS,
+  SIDEBAR_SECTION_CHEVRON_CLASS,
+} from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
 import { SidebarMenuItem } from './SidebarMenuItem'
@@ -164,7 +168,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
   // 折叠态:36×36 的 + 按钮 + 已添加项的纯图标入口(不显示分组标题,也不开拖拽)
   if (collapsed) {
     return (
-      <div className="pt-2">
+      <div className={SIDEBAR_MENU_LIST_CLASS}>
         <Tooltip content={t('customAddTitle')} side="right">
           <SidebarMenuItem
             collapsed
@@ -176,20 +180,22 @@ const CustomNavSection = React.memo(function CustomNavSection({
             <Plus className="h-5 w-5 shrink-0" />
           </SidebarMenuItem>
         </Tooltip>
-        <div className="flex flex-col gap-0.5">
-          {customItems.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              collapsed
-              active={isHrefActive(item.href, pathname)}
-              label={item.dynamicLabel ?? t(item.labelKey)}
-              onCloseMobile={onCloseMobile}
-              registerRef={registerRef}
-              onBeforeNav={onBeforeNav}
-            />
-          ))}
-        </div>
+        {customItems.length > 0 && (
+          <div className={SIDEBAR_MENU_LIST_CLASS}>
+            {customItems.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                collapsed
+                active={isHrefActive(item.href, pathname)}
+                label={item.dynamicLabel ?? t(item.labelKey)}
+                onCloseMobile={onCloseMobile}
+                registerRef={registerRef}
+                onBeforeNav={onBeforeNav}
+              />
+            ))}
+          </div>
+        )}
         {dialog}
       </div>
     )
@@ -202,7 +208,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
     active: isHrefActive(item.href, pathname),
   }))
   const plainRows = (
-    <div className="flex flex-col gap-0.5">
+    <div className={SIDEBAR_MENU_LIST_CLASS}>
       {sortableRows.map((row) => (
         <NavLink
           key={row.item.href}
@@ -218,7 +224,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
     </div>
   )
   return (
-    <div data-sidebar-expanded-only className="pt-2">
+    <div data-sidebar-expanded-only className={SIDEBAR_MENU_LIST_CLASS}>
       {/* 分组标题与「热门」「更多」共用 SidebarMenuItem variant="section" 同一套几何/字号;
           + 号按钮 24×24 独立点击区,避免嵌套按钮:标题只负责展开/收起,加号只负责打开添加弹层。 */}
       <div data-sidebar-expanded-only className="flex items-center gap-1.5 pr-2.5">
