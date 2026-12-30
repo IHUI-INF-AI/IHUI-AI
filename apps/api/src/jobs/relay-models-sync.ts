@@ -114,6 +114,7 @@ const PROVIDER_CONFIG_BASE_URL: Partial<Record<RelayProviderCode, string>> = {
   doubao: 'https://ark.cn-beijing.volces.com/api/v3',
   minimax: 'https://api.minimax.chat/v1',
   codearts: 'https://codearts.huawei.com',
+  qwenwork: 'https://gateway.qwenwork.cn',
 }
 
 /** 缺父表行时自动建的显示名(平台可读名,便于 admin 识别)。导出供 admin 手动登记端点复用。 */
@@ -129,6 +130,7 @@ const PROVIDER_CONFIG_NAME: Partial<Record<RelayProviderCode, string>> = {
   doubao: '字节豆包(免费体验)',
   minimax: 'MiniMax(免费额度)',
   codearts: 'CodeArts 账号池(反代)',
+  qwenwork: '千问办公账号池(反代)',
 }
 
 /** 平台是否有可拉取的模型清单接口(2026-11-24 修):listModels 与 listModelsDetailed 任一存在即有能力。

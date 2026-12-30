@@ -150,6 +150,8 @@ const CLIENT_FIRST_FLAGS: Record<string, string> = {
   trae: 'RELAY_TRAE_CLIENT_FIRST_REFRESH',
   qoder: 'RELAY_QODER_CLIENT_FIRST_REFRESH',
   minimax: 'RELAY_MINIMAX_CLIENT_FIRST_REFRESH',
+  // 千问办公:auth-v2.dat 与本机客户端共用同一枚轮换 refresh_token,池抢刷会顶掉客户端
+  qwenwork: 'RELAY_QWENWORK_CLIENT_FIRST_REFRESH',
 }
 
 export function renewalPolicyOf(

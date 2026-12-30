@@ -362,6 +362,45 @@ function mapQoderImport(acc: ImportAccountInput): QoderImportMapping | null {
   }
 }
 
+/**
+ * 千问办公(2026-12-30 接入):本机 auth-v2.dat 解出的登录态是 opaque token +
+ * refreshToken(轮换式),接口端点随登录态保存在 endpoints.apiOrigin。token/refreshToken
+ * 落加密凭据列,endpoints 落 secretsEnc 供适配器刷新/健康检查使用。
+ */
+interface QwenworkImportMapping {
+  token: string
+  refreshToken: string | null
+  uid: string
+  expiresAt: Date | null
+  refreshExpiresAt: Date | null
+  name: string | null
+  secrets?: Record<string, unknown>
+}
+
+function mapQwenworkImport(acc: ImportAccountInput): QwenworkImportMapping | null {
+  const a = acc as Record<string, unknown>
+  const { hits } = resolveRelayCredentialSlots(a, 'qwenwork')
+  const token = hits[0]?.value ?? ''
+  if (!token) return null
+  const user = objField(a, 'user')
+  const uid =
+    cstr(a['uid']) ||
+    (user ? cstr(user['id']) || cstr(user['userId']) || cstr(user['uid']) : '') ||
+    extractUid(token)
+  const endpoints = objField(a, 'endpoints')
+  const secrets: Record<string, unknown> = {}
+  if (endpoints) secrets.endpoints = endpoints
+  return {
+    token,
+    refreshToken: cstr(a['refreshToken']) || null,
+    uid,
+    expiresAt: parseFlexibleExpiry(a['expiresAt']) ?? extractTokenExpiry(token),
+    refreshExpiresAt: parseFlexibleExpiry(a['refreshTokenExpiresAt']),
+    name: cstr(a['nickname']) || cstr(a['name']) || null,
+    ...(Object.keys(secrets).length > 0 ? { secrets } : {}),
+  }
+}
+
 // =============================================================================
 // 2026-10-27 扩容八平台导入映射(提取器 raw 直通 → 在此单一映射,§0.6)
 // =============================================================================
@@ -734,6 +773,8 @@ function mapImportedAccount(providerCode: RelayProviderCode, acc: ImportAccountI
     ? mapCodeartsImport(acc)
     : providerCode === 'qoder'
       ? mapQoderImport(acc)
+      : providerCode === 'qwenwork'
+        ? mapQwenworkImport(acc)
       : providerCode === 'codex'
         ? mapCodexImport(acc)
         : providerCode === 'opencode'
@@ -2285,6 +2326,16 @@ export function buildExportPayload(
       }
       const tpl = s['sessionTemplate']
       if (tpl && typeof tpl === 'object') base['sessionTemplate'] = tpl
+      break
+    }
+    case 'qwenwork': {
+      base['token'] = creds.token
+      if (creds.refreshToken) base['refreshToken'] = creds.refreshToken
+      if (row.tokenExpiresAt) base['expiresAt'] = row.tokenExpiresAt.toISOString()
+      const endpoints = s['endpoints']
+      if (endpoints && typeof endpoints === 'object' && !Array.isArray(endpoints)) {
+        base['endpoints'] = endpoints
+      }
       break
     }
     case 'minimax': {

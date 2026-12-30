@@ -56,6 +56,7 @@ export const LOCAL_LOGIN_UNSUPPORTED_REASONS: Partial<Record<RelayProviderCode, 
   // 2026-12-29 根治:号池与本机客户端必须彻底隔离 —— 一键写回会把号池同一枚轮换刷新票塞进
   // 客户端,客户端稍后刷新/退出即把池票顶成 401 判死。号池走服务端独立会话续期。
   workbuddy: '为防号池与本机客户端共用同一枚轮换刷新票互相顶死,已禁用一键写回;号池独立续期,客户端请独立登录',
+  qwenwork: '本机千问办公登录态与号池共用轮换刷新票,写回配方尚未取证;请保持本机登录并在续期后重新捕获入池',
 }
 
 /** 由 scripts/local-login.mjs 接管写回的十平台 */

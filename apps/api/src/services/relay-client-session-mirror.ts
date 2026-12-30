@@ -63,6 +63,7 @@ export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
   raccoon: '池内无票(面世时按同判据评估)',
   lingma: '池内无票(面世时按同判据评估)',
   grokbot: '池内无票(面世时按同判据评估)',
+  qwenwork: '本机客户端与池共用轮换 refreshToken，池不抢刷；本机重新捕获回灌最新票',
   workbuddy: '2026-12-29 根治:号池与客户端彻底隔离,同一枚轮换刷新票两端共用会被上游判冲突 401;池走服务端独立续期',
 })
 
