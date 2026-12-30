@@ -1100,6 +1100,51 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.hyperlinks).toBeUndefined()
   })
 
+  it('RN 底座链路：数值范围与文本长度数据验证写入后种子读回', async () => {
+    const bytes = makeWorkbook()
+    const validated = await patchXlsxSheetFeatures(bytes, [
+      {
+        sheet: '成绩',
+        dataValidations: [
+          {
+            range: 'B2:B3',
+            type: 'decimal',
+            operator: 'between',
+            formula1: '0',
+            formula2: '100',
+          },
+          {
+            range: 'A2:A3',
+            type: 'textLength',
+            operator: 'lessThanOrEqual',
+            formula1: '10',
+            allowBlank: false,
+            prompt: '姓名不超过10字',
+          },
+        ],
+      },
+    ])
+    expect(validated.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(validated.bytes!)
+    expect(seed.sheets[0]!.dataValidations).toEqual([
+      {
+        range: 'B2:B3',
+        type: 'decimal',
+        operator: 'between',
+        formula1: '0',
+        formula2: '100',
+      },
+      {
+        range: 'A2:A3',
+        type: 'textLength',
+        operator: 'lessThanOrEqual',
+        formula1: '10',
+        allowBlank: false,
+        prompt: '姓名不超过10字',
+      },
+    ])
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

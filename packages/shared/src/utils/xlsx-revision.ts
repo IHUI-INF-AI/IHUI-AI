@@ -2338,13 +2338,15 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
     const operator = XLSX_DATA_VALIDATION_OPS.find((item) => item === operatorRaw)
     const formula2 = decodeXmlEntities(/<formula2>([\s\S]*?)<\/formula2>/.exec(inner)?.[1] ?? '')
     const promptRaw = /prompt="([^"]*)"/.exec(attrs)?.[1]
+    const allowBlankRaw = /allowBlank="([^"]*)"/.exec(attrs)?.[1]
+    const allowBlankAllowed = allowBlankRaw === '1' || allowBlankRaw === 'true'
     rules.push({
       range,
       type,
       ...(operator ? { operator } : {}),
       formula1,
       ...(formula2.trim() ? { formula2 } : {}),
-      ...(/allowBlank="(?:0|false)"/.exec(attrs) ? { allowBlank: false } : {}),
+      ...(allowBlankAllowed ? {} : { allowBlank: false }),
       ...(promptRaw ? { prompt: decodeXmlEntities(promptRaw) } : {}),
     })
   }

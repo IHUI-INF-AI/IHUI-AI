@@ -146,8 +146,11 @@ function docxAlignLabel(align: DocxParagraphAlign): string {
 }
 
 function xlsxDataValidationSummary(rule: XlsxDataValidationRule): string {
-  if (rule.type === 'list') return rule.formula1.replace(/^"|"$/g, '')
-  return `${rule.formula1}${rule.formula2 ? ` ~ ${rule.formula2}` : ''}`
+  if (rule.type === 'list') return `下拉：${rule.formula1.replace(/^"|"$/g, '')}`
+  const range = `${rule.formula1}${rule.formula2 ? ` ~ ${rule.formula2}` : ''}`
+  if (rule.type === 'textLength') return `文本长度 ${range}`
+  if (rule.type === 'whole') return `整数 ${range}`
+  return `数值 ${range}`
 }
 
 function xlsxConditionalSummary(rule: XlsxConditionalRule): string {
@@ -250,6 +253,7 @@ export function OfficeFilePreviewScreen() {
     new Map(),
   )
   const [xlsxValidationDraft, setXlsxValidationDraft] = useState('')
+  const [xlsxNumberRangeDraft, setXlsxNumberRangeDraft] = useState('')
   const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
   const [xlsxHyperlinkDraft, setXlsxHyperlinkDraft] = useState('')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
@@ -300,6 +304,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxSizeEdits(new Map())
     setXlsxFeatureEdits(new Map())
     setXlsxValidationDraft('')
+    setXlsxNumberRangeDraft('')
     setXlsxConditionDraft('')
     setXlsxHyperlinkDraft('')
     setPptxSeed(null)
@@ -790,6 +795,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxSizeEdits(new Map())
       setXlsxFeatureEdits(new Map())
       setXlsxValidationDraft('')
+      setXlsxNumberRangeDraft('')
       setXlsxConditionDraft('')
       setXlsxHyperlinkDraft('')
     }
@@ -1358,6 +1364,48 @@ export function OfficeFilePreviewScreen() {
       ],
     })
     setXlsxValidationDraft('')
+  }
+
+  const addXlsxNumberRangeValidation = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) {
+      setSaveError('请先选中一个单元格')
+      return
+    }
+    const parts = xlsxNumberRangeDraft
+      .split(/[,，]/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+    if (parts.length !== 2) {
+      setSaveError('请输入最小值,最大值（用逗号分隔）')
+      return
+    }
+    const min = Number(parts[0])
+    const max = Number(parts[1])
+    if (!Number.isFinite(min) || !Number.isFinite(max)) {
+      setSaveError('数值范围请输入数字')
+      return
+    }
+    if (min > max) {
+      setSaveError('最小值不能大于最大值')
+      return
+    }
+    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    const existing = (sheet.dataValidations ?? []).filter((rule) => rule.range !== ref)
+    applyXlsxSheetFeature({
+      dataValidations: [
+        ...existing,
+        {
+          range: ref,
+          type: 'decimal',
+          operator: 'between',
+          formula1: String(min),
+          formula2: String(max),
+          allowBlank: true,
+        },
+      ],
+    })
+    setXlsxNumberRangeDraft('')
   }
 
   const removeXlsxDataValidation = (range: string): void => {
@@ -3001,10 +3049,22 @@ export function OfficeFilePreviewScreen() {
                   <Text className="text-sm text-primary">设为下拉</Text>
                 </Button>
               </View>
+              <View className="flex-row items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxNumberRangeDraft}
+                  placeholder="数值范围（最小值,最大值）"
+                  onChangeText={setXlsxNumberRangeDraft}
+                />
+                <Button variant="bare" size="auto" onPress={addXlsxNumberRangeValidation}>
+                  <Text className="text-sm text-primary">设为数值范围</Text>
+                </Button>
+              </View>
               {(xlsxSeed.sheets[xlsxSheetIndex]!.dataValidations ?? []).map((rule) => (
                 <View key={rule.range} className="flex-row items-center justify-between">
                   <Text className="text-xs text-muted-foreground">
-                    {`下拉 ${rule.range}：${xlsxDataValidationSummary(rule)}`}
+                    {`数据验证 ${rule.range}：${xlsxDataValidationSummary(rule)}`}
                   </Text>
                   <Button
                     variant="bare"
