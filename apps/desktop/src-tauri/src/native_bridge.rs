@@ -59,6 +59,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "set_sleep_prevention",
     "update_v2_sync_autostart",
     "update_v2_stage",
+    // 2026-12-31:用户点“一会再说”推迟自动重启(取消壳侧兜底自动重启)。
+    "update_v2_defer_auto_restart",
     "update_v2_restart",
     "get_native_bridge_manifest",
     // 2026-12-13:内嵌浏览器停靠页修复(他人已入 web 注册表,本轮补齐壳侧清单)
@@ -128,7 +130,8 @@ mod tests {
         // 2026-12-26:并到 40 项(补 read_opened_local_file,与 web 注册表 DESKTOP_COMMAND_VALUES 逐名一致)。
         // 2026-12-27:并到 41 项(补 net_accel_watch_8k 一键看 8K 在线视频)。
         // 2026-12-30:并到 42 项(补 relay_pool_login_local 号池账号写入本机客户端)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "2985e72b");
+        // 2026-12-31:并到 45 项(补 update_v2_defer_auto_restart；之前清单已扩到 44 项但摘要常量未同步，本轮按真实清单校准)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "d83b91e3");
     }
 
     #[test]

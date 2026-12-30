@@ -18,6 +18,7 @@ const bridge = vi.hoisted(() => {
   return {
     base,
     restart: vi.fn<() => Promise<void>>(),
+    deferRestart: vi.fn<() => Promise<void>>(async () => {}),
     stage: vi.fn<() => Promise<void>>(),
     check: vi.fn(async () => ({
       ...base,
@@ -35,6 +36,7 @@ vi.mock('@/lib/tauri-bridge', () => ({
   updateV2Check: bridge.check,
   updateV2Ready: bridge.ready,
   updateV2Restart: bridge.restart,
+  updateV2DeferAutoRestart: bridge.deferRestart,
   updateV2Rollback: vi.fn(async () => bridge.ready()),
   updateV2TakeRollbackNotice: vi.fn(async () => null),
   updateV2Stage: bridge.stage,
@@ -104,6 +106,30 @@ describe('useUpdateReady 下载失败自动重试', () => {
     })
     act(() => {
       result.current.deferAutoRestart()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(bridge.restart).not.toHaveBeenCalled()
+    expect(bridge.deferRestart).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('壳侧返回已推迟标记（刷新/重启后）不自动重启', async () => {
+    vi.useFakeTimers()
+    const ready = {
+      ...bridge.base,
+      available: '1.45.9',
+      kind: 'update' as const,
+      ready: true,
+      autoRestartDeferred: true,
+    }
+    bridge.ready.mockResolvedValue(ready as never)
+    bridge.check.mockResolvedValue(ready as never)
+
+    const { unmount } = renderHook(() => useUpdateReady())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000)

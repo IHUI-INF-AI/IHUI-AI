@@ -3223,6 +3223,8 @@ export interface UpdateV2Status {
   ready: boolean
   mandatory: boolean
   requiresBootstrap: boolean
+  /** 用户已点“一会再说”推迟当前待装版本：前端与壳侧都不再自动重启。 */
+  autoRestartDeferred?: boolean
   notes: string | null
   /** 待下载 / 已下载的 zip 包体（字节）；legacy feed 可能缺省。 */
   size?: number
@@ -3291,6 +3293,12 @@ export async function updateV2Stage(): Promise<void> {
 export async function updateV2Restart(): Promise<void> {
   if (!isTauri()) return
   await invoke(DESKTOP_COMMANDS.updateV2Restart)
+}
+
+/** 用户点“一会再说”：取消壳侧兜底自动重启，并把推迟状态按版本持久化。 */
+export async function updateV2DeferAutoRestart(): Promise<void> {
+  if (!isTauri()) return
+  await invoke(DESKTOP_COMMANDS.updateV2DeferAutoRestart)
 }
 
 /** 设置页“退回上一版”：只写 pending，重启后由 Launcher 切。 */
