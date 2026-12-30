@@ -50,6 +50,8 @@ export function useSidebarLayoutSync({
     null,
   )
   const uploadInFlightRef = React.useRef(false)
+  // 上传代际：采纳外部布局/切换账号后旧请求即使晚到，也不得把已同步基线改回旧值（否则会再补传一次甚至回写旧宽度）。
+  const uploadGenerationRef = React.useRef(0)
   // 跨标签 storage 同步来的布局是另一标签已经落盘的值，标记为已同步可避免本标签再发一次幂等 PUT；
   // 用 ref 合并同一 tick 内连续到达的宽度/折叠两条 storage 事件，避免只记到最后一条导致基线错位。
   const localSnapshotRef = React.useRef<SidebarLayoutSnapshot>({ width, collapsed })
@@ -65,6 +67,7 @@ export function useSidebarLayoutSync({
       syncedKeyRef.current = key
       lastSeenKeyRef.current = key
       pendingUploadRef.current = null
+      uploadGenerationRef.current += 1
     },
     [],
   )
@@ -74,9 +77,12 @@ export function useSidebarLayoutSync({
     if (!target) return
     pendingUploadRef.current = null
     uploadInFlightRef.current = true
+    const generation = uploadGenerationRef.current
     void updateSidebarLayoutPreference(target.snapshot)
       .then((res) => {
-        if (res?.success) syncedKeyRef.current = target.key
+        if (generation === uploadGenerationRef.current && res?.success) {
+          syncedKeyRef.current = target.key
+        }
       })
       .catch(() => {
         // 上传失败保留旧基线，下一次改动再试
@@ -92,7 +98,8 @@ export function useSidebarLayoutSync({
     let cancelled = false
     let appliedKey: string | null = null
     let shouldSeedRemote = false
-    // 换号/重新登录:上一位用户的同步基线不能沿用到新账号
+    // 换号/重新登录:上一位用户的同步基线不能沿用到新账号,在途旧请求的结果也作废。
+    uploadGenerationRef.current += 1
     syncedKeyRef.current = null
     pendingUploadRef.current = null
     localChangedBeforeSyncRef.current = false

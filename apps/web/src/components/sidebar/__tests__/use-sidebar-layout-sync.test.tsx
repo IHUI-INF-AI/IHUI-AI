@@ -232,5 +232,46 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).not.toHaveBeenCalled()
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
+
+  it('采纳外部布局后，在途旧上传用完不得把同步基线改回旧值', async () => {
+    mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
+    let resolveSeed: ((value: unknown) => void) | undefined
+    mocks.update
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSeed = resolve
+        }),
+      )
+      .mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 165, collapsed: false } },
+    )
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1))
+
+    // 另一标签的布局先到：本标签采纳 172，旧的 165 上传仍在飞。
+    act(() => {
+      result.current.adoptExternalLayout({ width: 172 })
+    })
+    rerender({ width: 172, collapsed: false })
+    await act(async () => {
+      resolveSeed?.({ success: true, data: { exists: true } })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    // 旧请求晚到不得覆盖已采纳的同步基线；否则联网/可见恢复时会误以为 172 未同步而上行。
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await flush(560)
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

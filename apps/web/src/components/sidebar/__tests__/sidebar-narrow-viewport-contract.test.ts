@@ -255,6 +255,10 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('flashWidthReadout()')
     expect(SIDEBAR).toContain('[isNarrowViewport, flashWidthReadout]')
     expect(SIDEBAR.match(/\{showWidthReadout && \(/g)?.length ?? 0).toBe(2)
+    // 键盘/双击复位的闪现气泡在开始拖拽时先清计时；窗口失焦按当前宽度收尾，避免拖拽态卡死。
+    expect(SIDEBAR).toContain('clearWidthReadoutFlash()')
+    expect(SIDEBAR).toContain("window.addEventListener('blur', finish)")
+    expect(SIDEBAR).toContain("window.removeEventListener('blur', finish)")
   })
 
   it('⑰ 跨标签 storage 同步不重复上云；浮层 left 与侧栏过渡同源', () => {

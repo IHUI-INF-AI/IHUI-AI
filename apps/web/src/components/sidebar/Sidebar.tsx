@@ -422,6 +422,31 @@ const Sidebar = React.memo(function Sidebar({
     if (isNarrowViewport) resizeCleanupRef.current?.(false)
   }, [isNarrowViewport])
 
+  // 宽度读数气泡：指针拖拽期间常显；键盘调节 / 双击复位后短暂显示 1.2 秒。
+  const [widthReadoutPinned, setWidthReadoutPinned] = React.useState(false)
+  const widthReadoutTimerRef = React.useRef<number | null>(null)
+  const clearWidthReadoutFlash = React.useCallback(() => {
+    if (widthReadoutTimerRef.current !== null) {
+      window.clearTimeout(widthReadoutTimerRef.current)
+      widthReadoutTimerRef.current = null
+    }
+    setWidthReadoutPinned(false)
+  }, [])
+  const flashWidthReadout = React.useCallback(() => {
+    if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
+    setWidthReadoutPinned(true)
+    widthReadoutTimerRef.current = window.setTimeout(() => {
+      widthReadoutTimerRef.current = null
+      setWidthReadoutPinned(false)
+    }, 1200)
+  }, [])
+  React.useEffect(() => {
+    return () => {
+      if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
+    }
+  }, [])
+  const showWidthReadout = isResizing || widthReadoutPinned
+
   const handleResizeStart = React.useCallback(
     (e: React.PointerEvent<HTMLDivElement>, surface: 'desktop' | 'mobile') => {
       // 仅响应主键（触摸/笔的 button 为 0）；右键菜单不进入拖拽
@@ -436,6 +461,8 @@ const Sidebar = React.memo(function Sidebar({
         onToggleCollapse()
       }
       setIsResizing(true)
+      // 清掉键盘/双击复位留下的 1.2s 气泡计时，避免拖拽松手后旧计时还让气泡多挂一会儿。
+      clearWidthReadoutFlash()
       const startX = e.clientX
       const startWidth = sidebarWidth
       let latest = startWidth
@@ -461,6 +488,7 @@ const Sidebar = React.memo(function Sidebar({
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', finish)
         window.removeEventListener('pointercancel', finish)
+        window.removeEventListener('blur', finish)
         resizeCleanupRef.current = null
       }
       const finish = () => {
@@ -500,27 +528,11 @@ const Sidebar = React.memo(function Sidebar({
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', finish)
       window.addEventListener('pointercancel', finish)
+      // 捕获不可用/窗口失焦时 pointerup 可能永远不来：blur 时按当前宽度收尾，避免拖拽态与监听器卡死。
+      window.addEventListener('blur', finish)
     },
-    [sidebarWidth, collapsed, isNarrowViewport, onToggleCollapse],
+    [sidebarWidth, collapsed, isNarrowViewport, onToggleCollapse, clearWidthReadoutFlash],
   )
-
-  // 宽度读数气泡：指针拖拽期间常显；键盘调节 / 双击复位后短暂显示 1.2 秒。
-  const [widthReadoutPinned, setWidthReadoutPinned] = React.useState(false)
-  const widthReadoutTimerRef = React.useRef<number | null>(null)
-  const flashWidthReadout = React.useCallback(() => {
-    setWidthReadoutPinned(true)
-    if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
-    widthReadoutTimerRef.current = window.setTimeout(() => {
-      widthReadoutTimerRef.current = null
-      setWidthReadoutPinned(false)
-    }, 1200)
-  }, [])
-  React.useEffect(() => {
-    return () => {
-      if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
-    }
-  }, [])
-  const showWidthReadout = isResizing || widthReadoutPinned
 
   // 双击手柄复位默认宽度（160）：用户拖窄/拖宽后想回默认，不必一格格挪；复位后也闪现一次读数。
   // 窄视口桌面折叠条同样忽略（与 handleResizeStart 一致，不触碰桌面端宽度偏好）。
