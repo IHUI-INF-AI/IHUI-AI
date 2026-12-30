@@ -1351,4 +1351,26 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(after.slides[0]!.blocks.find((block) => block.text === '乙')?.sourceIndex).toBe(3)
     expect(after.slides[0]!.blocks.find((block) => block.text === '甲')?.sourceIndex).toBe(4)
   })
+
+  it('取消嵌套组合时递归展开子组合并保留形状与文字', async () => {
+    const original = await makePptx()
+    const zip = await JSZip.loadAsync(original)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    const innerGroup = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="23" name="子组合"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="2000000" cy="1000000"/><a:chOff x="0" y="0"/><a:chExt cx="2000000" cy="1000000"/></a:xfrm></p:grpSpPr>${textShapeXml(21, '组内甲', ['甲'])}${textShapeXml(22, '组内乙', ['乙'])}</p:grpSp>`
+    const outerGroup = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="20" name="外层组合"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="100000" y="100000"/><a:ext cx="4000000" cy="2000000"/><a:chOff x="0" y="0"/><a:chExt cx="2000000" cy="1000000"/></a:xfrm></p:grpSpPr>${innerGroup}</p:grpSp>`
+    zip.file('ppt/slides/slide1.xml', xml.replace('</p:spTree>', `${outerGroup}</p:spTree>`))
+    const withGroups = await zip.generateAsync({ type: 'uint8array' })
+    const seed = await extractPptxShapeGroupSeed(withGroups)
+    expect(seed.slides[0]!.groups).toHaveLength(1)
+    const ungrouped = await patchPptxShapeGroup(withGroups, [
+      { slideIndex: 0, ops: [{ kind: 'ungroup', groupIndex: 0 }] },
+    ])
+    expect(ungrouped.reason).toBeUndefined()
+    const roundZip = await JSZip.loadAsync(ungrouped.bytes!)
+    const roundXml = await roundZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(roundXml).not.toContain('<p:grpSp>')
+    const blocks = (await extractPptxTextSeed(ungrouped.bytes!)).slides[0]!.blocks
+    expect(blocks.map((block) => block.text)).toContain('甲')
+    expect(blocks.map((block) => block.text)).toContain('乙')
+  })
 })

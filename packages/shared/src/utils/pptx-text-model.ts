@@ -4183,20 +4183,10 @@ function transformChildXfrmForUngroup(
   return block.replace(xfrm, next)
 }
 
-function ungroupInXml(xml: string, groupIndex: number): string | null {
-  const info = spTreeInfoOf(xml)
-  if (!info) return null
-  const groupEntries = info.children
-    .map((child, index) => ({ child, index }))
-    .filter((entry) => localXmlName(entry.child.name) === 'grpSp')
-  if (!Number.isInteger(groupIndex) || groupIndex < 0 || groupIndex >= groupEntries.length) {
-    return null
-  }
-  const target = groupEntries[groupIndex]!
-  const groupBlock = target.child.block
+function flattenGroupLeaves(groupBlock: string): string[] {
   const openEnd = groupBlock.indexOf('>') + 1
   const closeStart = groupBlock.lastIndexOf('</')
-  if (openEnd <= 0 || closeStart < openEnd) return null
+  if (openEnd <= 0 || closeStart <= openEnd) return []
   const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(groupBlock)?.[0] ?? ''
   const offTag = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
   const extTag = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrm)?.[0] ?? ''
@@ -4217,10 +4207,32 @@ function ungroupInXml(xml: string, groupIndex: number): string | null {
   const flattened: string[] = []
   for (const child of children) {
     if (!PPTX_DRAWABLE_TAGS.has(localXmlName(child.name))) continue
+    if (localXmlName(child.name) === 'grpSp') {
+      for (const leaf of flattenGroupLeaves(child.block)) {
+        flattened.push(
+          transformChildXfrmForUngroup(leaf, offX, offY, scaleX, scaleY, chOffX, chOffY),
+        )
+      }
+      continue
+    }
     flattened.push(
       transformChildXfrmForUngroup(child.block, offX, offY, scaleX, scaleY, chOffX, chOffY),
     )
   }
+  return flattened
+}
+
+function ungroupInXml(xml: string, groupIndex: number): string | null {
+  const info = spTreeInfoOf(xml)
+  if (!info) return null
+  const groupEntries = info.children
+    .map((child, index) => ({ child, index }))
+    .filter((entry) => localXmlName(entry.child.name) === 'grpSp')
+  if (!Number.isInteger(groupIndex) || groupIndex < 0 || groupIndex >= groupEntries.length) {
+    return null
+  }
+  const target = groupEntries[groupIndex]!
+  const flattened = flattenGroupLeaves(target.child.block)
   if (flattened.length === 0) return null
   return rebuildSpTree(xml, info, (child, index) =>
     index === target.index ? flattened : [child.block],

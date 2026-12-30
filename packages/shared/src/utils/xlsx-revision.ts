@@ -3963,9 +3963,12 @@ export async function createXlsxPivotTable(
     if (index === spec.valueField) return '<pivotField dataField="1" showAll="0"/>'
     return '<pivotField showAll="0"/>'
   }).join('')
-  const valueFieldName = `求和项:${fieldNames[spec.valueField] ?? '数值'}`
+  const aggregate = spec.aggregate ?? 'sum'
+  const aggName = aggregate === 'count' ? '计数项' : aggregate === 'average' ? '平均值项' : '求和项'
+  const subtotal = aggregate === 'count' ? 'count' : aggregate === 'average' ? 'average' : 'sum'
+  const valueFieldName = `${aggName}:${fieldNames[spec.valueField] ?? '数值'}`
   const lastCol = colLetters(Math.max(1, spec.valueField <= 1 ? 1 : 1))
-  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="sum"/></dataFields></pivotTableDefinition>`
+  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields></pivotTableDefinition>`
   const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
   if (!added.bytes) return { bytes: null, reason: added.reason }
   let nextZip: JSZip

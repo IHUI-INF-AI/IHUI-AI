@@ -682,6 +682,9 @@ export function OfficeFilePreviewScreen() {
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxChartSeed, setXlsxChartSeed] = useState<Map<string, XlsxChartInfo[]>>(new Map())
   const [xlsxChartObjectOps, setXlsxChartObjectOps] = useState<XlsxChartObjectOp[]>([])
+  const [xlsxPivotRowField, setXlsxPivotRowField] = useState(0)
+  const [xlsxPivotValueField, setXlsxPivotValueField] = useState(1)
+  const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -833,6 +836,9 @@ export function OfficeFilePreviewScreen() {
     setXlsxSeed(null)
     setXlsxChartSeed(new Map())
     setXlsxChartObjectOps([])
+    setXlsxPivotRowField(0)
+    setXlsxPivotValueField(1)
+    setXlsxPivotAggregate('sum')
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
@@ -2186,10 +2192,15 @@ export function OfficeFilePreviewScreen() {
     setSaving(true)
     setSaveError('')
     try {
+      if (xlsxPivotRowField === xlsxPivotValueField) {
+        setSaveError('分组列和数值列不能相同')
+        return
+      }
       const result = await createXlsxPivotTable(officeBytes, {
         sourceSheet: sheet.name,
-        rowField: 0,
-        valueField: 1,
+        rowField: xlsxPivotRowField,
+        valueField: xlsxPivotValueField,
+        aggregate: xlsxPivotAggregate,
         targetSheet: '透视分析',
         name: `${sheet.name}透视表`,
       })
@@ -6659,6 +6670,47 @@ export function OfficeFilePreviewScreen() {
             >
               <Text className="text-xs text-primary">生成透视表</Text>
             </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                const colCount = Math.max(
+                  2,
+                  ...(xlsxSeed.sheets[xlsxSheetIndex]?.rows.map((row) => row.length) ?? [2]),
+                )
+                const limit = Math.min(20, colCount)
+                setXlsxPivotRowField((current) => (current + 1) % limit)
+              }}
+            >
+              <Text className="text-xs text-primary">{`分组列：第${xlsxPivotRowField + 1}列`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                const colCount = Math.max(
+                  2,
+                  ...(xlsxSeed.sheets[xlsxSheetIndex]?.rows.map((row) => row.length) ?? [2]),
+                )
+                const limit = Math.min(20, colCount)
+                setXlsxPivotValueField((current) => (current + 1) % limit)
+              }}
+            >
+              <Text className="text-xs text-primary">{`数值列：第${xlsxPivotValueField + 1}列`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() =>
+                setXlsxPivotAggregate((current) =>
+                  current === 'sum' ? 'average' : current === 'average' ? 'count' : 'sum',
+                )
+              }
+            >
+              <Text className="text-xs text-primary">
+                {`汇总：${xlsxPivotAggregate === 'sum' ? '求和' : xlsxPivotAggregate === 'average' ? '平均值' : '计数'}`}
+              </Text>
+            </Button>
             <Button variant="bare" size="auto" onPress={addXlsxChart}>
               <Text className="text-xs text-primary">＋图表</Text>
             </Button>
@@ -7496,6 +7548,14 @@ export function OfficeFilePreviewScreen() {
               }
               const layoutInch = (value: number | undefined): string =>
                 value === undefined ? '?' : (value / 914400).toFixed(1)
+              const layoutCanvasWidth = Math.max(
+                1,
+                ...slideLayoutPlaceholders.map((item) => (item.x ?? 0) + (item.width ?? 0)),
+              )
+              const layoutCanvasHeight = Math.max(
+                1,
+                ...slideLayoutPlaceholders.map((item) => (item.y ?? 0) + (item.height ?? 0)),
+              )
               const slideAnimations = animationsOfSlide(slide.slideIndex)
               const slideImagePending = pptxImageLifecycleOps.filter(
                 (op) => op.slideIndex === slide.slideIndex,
@@ -7649,17 +7709,43 @@ export function OfficeFilePreviewScreen() {
                         </Button>
                       </View>
                       {slideLayoutPlaceholders.length > 0 ? (
-                        <View className="flex-row flex-wrap items-center gap-1">
-                          {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
-                            <View
-                              key={`layout-ph-${placeholderIndex}-${placeholder.name}`}
-                              className="rounded-md border border-border px-2 py-1"
-                            >
-                              <Text className="text-xs text-muted-foreground">
-                                {`${layoutPlaceholderLabel(placeholder.type)} · ${placeholder.name}（${layoutInch(placeholder.x)},${layoutInch(placeholder.y)} 英寸 · ${layoutInch(placeholder.width)}×${layoutInch(placeholder.height)}）`}
-                              </Text>
-                            </View>
-                          ))}
+                        <View>
+                          <View
+                            className="w-full overflow-hidden rounded-md border border-border bg-muted"
+                            style={{ height: 120 }}
+                          >
+                            {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
+                              <View
+                                key={`layout-box-${placeholderIndex}-${placeholder.name}`}
+                                className="absolute rounded-sm border border-border bg-background p-0.5"
+                                style={{
+                                  left: `${Math.max(0, ((placeholder.x ?? 0) / layoutCanvasWidth) * 100)}%`,
+                                  top: `${Math.max(0, ((placeholder.y ?? 0) / layoutCanvasHeight) * 100)}%`,
+                                  width: `${Math.max(4, ((placeholder.width ?? 0) / layoutCanvasWidth) * 100)}%`,
+                                  height: `${Math.max(6, ((placeholder.height ?? 0) / layoutCanvasHeight) * 100)}%`,
+                                }}
+                              >
+                                <Text
+                                  numberOfLines={1}
+                                  className="text-xs text-muted-foreground"
+                                >
+                                  {layoutPlaceholderLabel(placeholder.type)}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                          <View className="mt-1 flex-row flex-wrap items-center gap-1">
+                            {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
+                              <View
+                                key={`layout-ph-${placeholderIndex}-${placeholder.name}`}
+                                className="rounded-md border border-border px-2 py-1"
+                              >
+                                <Text className="text-xs text-muted-foreground">
+                                  {`${layoutPlaceholderLabel(placeholder.type)} · ${placeholder.name}（${layoutInch(placeholder.x)},${layoutInch(placeholder.y)} 英寸 · ${layoutInch(placeholder.width)}×${layoutInch(placeholder.height)}）`}
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
                         </View>
                       ) : null}
                     </View>
