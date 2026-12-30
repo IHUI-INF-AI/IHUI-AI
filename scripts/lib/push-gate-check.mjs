@@ -47,6 +47,7 @@ import {
   extractStaticControlsSource,
 } from './static-html-controls-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
+import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
@@ -1011,6 +1012,26 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of canvas.violations) {
         errors.push(`无限画布视觉语言红线 ${v.file}:${v.line} [${v.rule}] ${v.label}`)
+      }
+    }
+  }
+  // 2026-12-31 立(分割线根治):pre-commit 的 check-no-divider 会被 --no-verify /
+  // commit-tree 绕过;接收端按区间新增行再守一道,单边分隔线维持文件级差值棘轮。
+  const dividerCandidates = changed.filter(({ status }) => status !== 'D').map(({ file }) => file)
+  if (dividerCandidates.length) {
+    const divider = checkNoDividerRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: dividerCandidates,
+      env,
+    })
+    stats.noDivider = divider.scanned || 0
+    if (divider.error) {
+      errors.push(`分割线守门未判定:${divider.error}`)
+    } else {
+      for (const v of divider.violations) {
+        errors.push(`分割线红线 ${v.file}:${v.line} [${v.label}] ${v.detail || v.snippet || ''}`)
       }
     }
   }

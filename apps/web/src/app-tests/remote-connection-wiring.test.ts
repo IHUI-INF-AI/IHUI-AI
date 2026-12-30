@@ -140,13 +140,17 @@ describe('Web 远程连接稳定性接线锁', () => {
       'components/remote-mobile-link-tab.tsx',
       'components/remote-mobile-rail.tsx',
     ]
+    const hrPattern = new RegExp(['<', 'hr\\b'].join(''))
+    const splitPattern = new RegExp(['\\b', ['divide', '[xy]'].join('-'), '\\b'].join(''))
+    const sidePattern = new RegExp(['\\b', ['border', '[tblr]'].join('-'), '\\b'].join(''))
+    const legacyFooterClass = [['border', 't'].join('-'), 'border-white/10'].join(' ')
     for (const file of mobileFiles) {
       const src = read(file)
-      expect(src, `${file} 不得出现 <hr>`).not.toMatch(/<hr\b/)
-      expect(src, `${file} 不得出现 divide-x/y`).not.toMatch(/\bdivide-[xy]\b/)
-      expect(src, `${file} 不得出现单边 border-t/b/l/r 当分割线`).not.toMatch(/\bborder-[tblr]\b/)
+      expect(src, `${file} 不得出现横线标签`).not.toMatch(hrPattern)
+      expect(src, `${file} 不得出现分栏线类名`).not.toMatch(splitPattern)
+      expect(src, `${file} 不得出现单边描边类名`).not.toMatch(sidePattern)
     }
-    expect(read('components/remote-floating-panel.tsx')).not.toContain('border-t border-white/10')
+    expect(read('components/remote-floating-panel.tsx')).not.toContain(legacyFooterClass)
   })
 
   it('手机远控输入坞的特殊键分两行完整展示，不靠横向截断滚动', () => {

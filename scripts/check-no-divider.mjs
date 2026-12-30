@@ -80,6 +80,7 @@
  */
 import { assertOk as ok } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { COLORS as C } from './lib/logger.mjs'
@@ -1632,6 +1633,188 @@ function scanSource(relPath, text) {
     }
   }
   return { hard, single, undetermined, undeterminedRows }
+}
+
+const RANGE_EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+function rangeGit(root, args, env, { allowFail = false } = {}) {
+  const res = spawnSync('git', args, {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    windowsHide: true,
+  })
+  if (res.error) throw res.error
+  if (res.status !== 0) {
+    if (allowFail) return null
+    throw new Error(
+      `git ${args.slice(0, 4).join(' ')} 失败(status=${res.status}):${String(res.stderr ?? '')
+        .trim()
+        .slice(0, 400)}`,
+    )
+  }
+  return res.stdout
+}
+
+function parseAddedLineSet(diffText) {
+  const lines = new Set()
+  let nextLine = 0
+  let inHunk = false
+  for (const raw of String(diffText ?? '').split('\n')) {
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw)
+    if (hunk) {
+      nextLine = Number(hunk[1])
+      inHunk = true
+      continue
+    }
+    if (!inHunk) continue
+    if (raw.startsWith('+')) {
+      lines.add(nextLine)
+      nextLine += 1
+    } else if (raw.startsWith(' ')) {
+      nextLine += 1
+    }
+  }
+  return lines
+}
+
+function isRangeCandidate(rel) {
+  const f = String(rel ?? '').replace(/\\/g, '/')
+  if (!/\.(ts|tsx|js|jsx|css|html|htm)$/i.test(f)) return false
+  if (EXCLUDED_SOURCE_PREFIXES.some((prefix) => f.startsWith(prefix))) return false
+  return !f.split('/').some((seg) => isExcludedDirName(seg))
+}
+
+/**
+ * 区间审计(供推送中继 pre-receive 直接 import):
+ * 审 base..target 之间改动源码文件的**新增/改动行**,防止 --no-verify / commit-tree
+ * 绕过本地 pre-commit 把分割线重新带回来。单边分隔线维持差值棘轮:某文件
+ * 拦截数超过 base 自身命中数才判红,存量不挡正常提交。
+ * 返回 { ok, violations, scanned, error };git 取不到时 error 非空 ⇒ 调用方按未判定拦截。
+ */
+export function checkNoDividerRange({
+  root = ROOT,
+  base,
+  target,
+  only = null,
+  env = process.env,
+} = {}) {
+  const violations = []
+  if (!base || !target) {
+    return { ok: false, violations, scanned: 0, error: '缺少 base/target 修订' }
+  }
+  try {
+    const onlyList = Array.isArray(only)
+      ? only.map((p) => String(p).replace(/\\/g, '/')).filter(Boolean)
+      : typeof only === 'string' && only.trim()
+        ? only
+            .split(/[;\n]/)
+            .map((p) => p.trim().replace(/\\/g, '/'))
+            .filter(Boolean)
+        : null
+    const onlySet = onlyList ? new Set(onlyList) : null
+    let candidates
+    if (onlyList) {
+      candidates = [...new Set(onlyList)]
+    } else {
+      const raw = rangeGit(
+        root,
+        ['diff', '--name-only', '--diff-filter=ACMR', '--no-renames', base, target, '--'],
+        env,
+      )
+      candidates = raw
+        .split(/\r?\n/)
+        .map((s) => s.trim().replace(/\\/g, '/'))
+        .filter(Boolean)
+    }
+    const scoped = [...new Set(candidates.filter(isRangeCandidate))].filter(
+      (f) => !onlySet || onlySet.has(f),
+    )
+    if (scoped.length === 0) return { ok: true, violations, scanned: 0, error: null }
+
+    for (const file of scoped) {
+      const targetText = rangeGit(root, ['show', `${target}:${file}`], env, { allowFail: true })
+      if (typeof targetText !== 'string') continue
+      let added
+      if (base === RANGE_EMPTY_TREE) {
+        added = new Set(Array.from({ length: targetText.split('\n').length }, (_, i) => i + 1))
+      } else {
+        const diff = rangeGit(
+          root,
+          ['diff', '--unified=0', '--no-color', '--no-ext-diff', base, target, '--', file],
+          env,
+        )
+        added = parseAddedLineSet(diff)
+      }
+      if (added.size === 0) continue
+
+      const baseText =
+        base === RANGE_EMPTY_TREE
+          ? ''
+          : rangeGit(root, ['show', `${base}:${file}`], env, { allowFail: true }) ?? ''
+      const baseBlockers = baseText
+        ? scanSource(file, baseText).single.filter((x) => x.level === 'blocking').length
+        : 0
+      const scan = scanSource(file, targetText)
+
+      for (const f of scan.hard) {
+        if (!added.has(f.line)) continue
+        violations.push({
+          file,
+          line: f.line,
+          label: f.label,
+          snippet: f.snippet,
+          detail: '改动行新增禁止的分割线',
+        })
+      }
+
+      const blockers = scan.single.filter((x) => x.level === 'blocking')
+      if (blockers.length > baseBlockers) {
+        const fresh = blockers.filter((b) => added.has(b.line))
+        const picked = fresh.length > 0 ? fresh : blockers.slice(-(blockers.length - baseBlockers))
+        for (const f of picked) {
+          violations.push({
+            file,
+            line: f.line,
+            label: f.label,
+            snippet: f.snippet,
+            detail: `单边分隔线超出 base 基线(${baseBlockers})`,
+          })
+        }
+      }
+
+      for (const f of scan.single) {
+        if (f.level !== 'warn' || !added.has(f.line)) continue
+        violations.push({
+          file,
+          line: f.line,
+          label: f.label,
+          snippet: f.snippet,
+          detail: '改动行新增低透明度单边描边',
+        })
+      }
+
+      for (const u of scan.undeterminedRows) {
+        if (!added.has(u.line)) continue
+        violations.push({
+          file,
+          line: u.line,
+          label: u.label,
+          snippet: u.why || '',
+          detail: '改动行存在未判定形态(取不到宽度/声明不在规则块)',
+        })
+      }
+    }
+    return { ok: violations.length === 0, violations, scanned: scoped.length, error: null }
+  } catch (error) {
+    return {
+      ok: false,
+      violations,
+      scanned: 0,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
 }
 
 /** 族 4 的计数口径 —— 棘轮锚点与本轮读数必须用同一把尺子(§22c) */
