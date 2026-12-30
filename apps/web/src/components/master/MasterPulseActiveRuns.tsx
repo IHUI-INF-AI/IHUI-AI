@@ -97,10 +97,30 @@ export function MasterPulseActiveRuns({
           const agentName = runAgentLabel(run, t)
           const busyThis = controllingRunId === run.id
           const canResume = run.status === 'paused'
+          const waiting = run.status !== 'running' && !canResume
           const statusLabel =
             run.status === 'running' ? '' : statusT(masterStatusLabelKey(run.status))
-          const rowTone = canResume ? 'bg-master-gold-soft' : 'bg-master-green-soft'
-          const dotTone = canResume ? 'bg-master-gold' : 'bg-master-green'
+          const rowTone = canResume
+            ? 'bg-master-gold-soft'
+            : waiting
+              ? 'bg-master-soft'
+              : 'bg-master-green-soft'
+          const dotTone = canResume
+            ? 'bg-master-gold'
+            : waiting
+              ? 'bg-master-ink-faint'
+              : 'bg-master-green'
+          const timeTone = canResume
+            ? 'text-master-gold'
+            : waiting
+              ? 'text-master-ink-subtle'
+              : 'text-master-green'
+          const talkAria = t('talkAria', { name: agentName })
+          const pauseOrResumeAria = canResume
+            ? t('resumeAria', { name: agentName })
+            : t('pauseAria', { name: agentName })
+          const stopAria = t('stopAria', { name: agentName })
+          const whyAria = t('whyAria', { name: agentName })
           return (
             <li key={run.id} className={`rounded-md ${rowTone} transition hover:opacity-95`}>
               <div className="flex items-center gap-0.5 pr-1">
@@ -134,11 +154,7 @@ export function MasterPulseActiveRuns({
                         {statusLabel}
                       </span>
                     ) : null}
-                    <span
-                      className={`shrink-0 text-size-badge tabular-nums ${
-                        canResume ? 'text-master-gold' : 'text-master-green'
-                      }`}
-                    >
+                    <span className={`shrink-0 text-size-badge tabular-nums ${timeTone}`}>
                       {elapsed}
                     </span>
                   </span>
@@ -153,7 +169,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => toggleTalk(run.id)}
-                  aria-label={t('talkAria', { name: agentName })}
+                  aria-label={talkAria}
                   aria-expanded={talkRunId === run.id}
                   className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
@@ -165,11 +181,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, canResume ? 'resume' : 'pause')}
-                  aria-label={
-                    canResume
-                      ? t('resumeAria', { name: agentName })
-                      : t('pauseAria', { name: agentName })
-                  }
+                  aria-label={pauseOrResumeAria}
                   className={`flex shrink-0 items-center justify-center rounded-md transition hover:bg-master-surface disabled:opacity-40 ${
                     canResume ? 'text-master-green' : 'text-master-ink-subtle hover:text-master-ink'
                   }`}
@@ -188,7 +200,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'stop')}
-                  aria-label={t('stopAria', { name: agentName })}
+                  aria-label={stopAria}
                   className="flex shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
                 >
                   <Square className="h-3 w-3" aria-hidden />
@@ -198,7 +210,7 @@ export function MasterPulseActiveRuns({
                   size="icon-xs"
                   type="button"
                   onClick={() => askWhyRun(run.id, agentName)}
-                  aria-label={t('whyAria', { name: agentName })}
+                  aria-label={whyAria}
                   className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
                 >
                   <CircleHelp className="h-3 w-3" aria-hidden />
