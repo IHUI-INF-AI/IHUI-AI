@@ -10,8 +10,6 @@ import {
 } from '@ihui/shared/canvas'
 import { cn } from '@/lib/utils'
 
-const LINE_WIDTHS = ['w-[76%]', 'w-[58%]', 'w-[68%]'] as const
-
 function ChatPreview() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5 rounded-lg bg-card p-2.5">
