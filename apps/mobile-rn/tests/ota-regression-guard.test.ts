@@ -68,7 +68,7 @@ describe('OTA 更新链路防回退锁', () => {
     expect(mini).toContain("from '@ihui/shared/stores'")
     expect(mini).toContain('UPDATE_PROMPT.mini')
     expect(mini).toContain('compact')
-    expect(mini).toContain('mini.compactSize')
+    expect(mini).toContain("compact ? 'icon-xs' : 'xs'")
     expect(mini).toContain('RotateCw')
     expect(mini).toContain('flexDirection')
     expect(mini).not.toContain('LinearGradient')

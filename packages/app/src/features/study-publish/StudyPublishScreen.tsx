@@ -68,7 +68,7 @@ function CoverPicker({
               一起下移到子 View 的数组形态上,并按外层定尺寸撑满,画出来的圆与改前逐像素同位。 */}
           <Button
             variant="overlay"
-            size="xs"
+            size="auto"
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
@@ -127,7 +127,7 @@ function VideoPicker({
           {/* 同上(封面那处关闭钮):定尺寸圆盒整盒下移,外层只留定位与尺寸。 */}
           <Button
             variant="overlay"
-            size="xs"
+            size="auto"
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
@@ -624,7 +624,6 @@ function createCoverStyles(tk: AppThemeTokens) {
       right: rnSpacing.xs,
       width: rnSpacing['2xl'],
       height: rnSpacing['2xl'],
-      paddingHorizontal: 0,
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
     icon: {

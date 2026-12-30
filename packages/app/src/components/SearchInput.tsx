@@ -248,13 +248,6 @@ const WEB_INPUT_STYLE: TextStyle = {
   // 字号不在这里写死:常驻条 14(styles.input)与面板 17(styles.panelInput)各自定档,
   // 这个兜底对象排在最后,写死会像第 11 轮那样把面板的 17 又压回 14。
 } as unknown as TextStyle
-const WEB_VOICE_BUTTON_GEOMETRY: ViewStyle = {
-  width: rnControlHeight.compact,
-  height: rnControlHeight.compact,
-  alignItems: 'center',
-  justifyContent: 'center',
-}
-
 export function SearchInput({
   value,
   onChangeText,
@@ -562,10 +555,6 @@ export function SearchInput({
             <Button
               variant="icon-muted"
               size="icon"
-              style={[
-                styles.voiceToggleButton,
-                Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
-              ]}
               onPress={() => {
                 setPanelOpen(true)
                 if (!isVoiceMode) handleToggleVoiceMode()
@@ -707,10 +696,6 @@ export function SearchInput({
                 <Button
                   variant="icon-muted"
                   size="icon"
-                  style={[
-                    styles.voiceToggleButton,
-                    Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
-                  ]}
                   onPress={handleToggleVoiceMode}
                   hitSlop={VOICE_TOGGLE_HIT_SLOP}
                   accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
@@ -900,10 +885,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
-  },
-  voiceToggleButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   voiceArea: {
     flex: 1,

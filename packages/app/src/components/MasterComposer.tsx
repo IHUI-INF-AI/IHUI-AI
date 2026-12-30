@@ -553,9 +553,8 @@ export function MasterComposer({
   const stopButtonNode = streamingControllable ? (
     <Button
       variant="default"
-      size="sm"
+      size="icon"
       testID="master-composer-stop"
-      style={styles.sendInShell}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel}
@@ -565,12 +564,10 @@ export function MasterComposer({
   ) : null
 
   const sendButtonNode = (
-    /* button-exempt: 发送钮走共享 Button 的品牌 CTA 默认变体，仅保留方形尺寸样式 */
     <Button
       variant="default"
-      size="sm"
+      size="icon"
       testID="master-composer-send"
-      style={styles.sendInShell}
       onPressIn={sendPlaneMotion.pressIn}
       onPressOut={sendPlaneMotion.pressOut}
       onPress={() => { sendPlaneMotion.launch(); submitNow() }}
@@ -696,7 +693,7 @@ export function MasterComposer({
                   /* button-exempt: 悬浮在输入框内的清除钮需与卡片同底色遮住正文，属浮层身份色 */
                   <Button
                     variant="icon-muted"
-                    size="icon-xs"
+                    size="auto"
                     style={[
                       styles.clearInTextRow,
                       {

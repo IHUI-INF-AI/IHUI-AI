@@ -117,11 +117,6 @@ export const masterComposerStyles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  sendInShell: {
-    width: SPEC.toolbar.control,
-    height: SPEC.toolbar.control,
-    paddingHorizontal: 0,
-  },
   micLabelContent: {
     flexDirection: 'row',
     alignItems: 'center',

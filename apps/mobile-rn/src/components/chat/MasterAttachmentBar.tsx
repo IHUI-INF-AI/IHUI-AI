@@ -87,7 +87,6 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
                 onPress={() => onRetry(item.id)}
                 accessibilityLabel={mat(locale, 'retry')}
                 hitSlop={8}
-                style={styles.iconBtn}
               >
                 <RefreshCw size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
@@ -98,7 +97,6 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
               onPress={() => onRemove(item.id)}
               accessibilityLabel={mat(locale, 'remove')}
               hitSlop={8}
-              style={styles.iconBtn}
             >
               <X size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
@@ -137,9 +135,6 @@ const styles = StyleSheet.create({
   state: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-  },
-  iconBtn: {
-    padding: 0,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

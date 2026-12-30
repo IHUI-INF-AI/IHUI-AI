@@ -229,7 +229,7 @@ describe('桌面更新卡视觉守卫', () => {
     expect(spec).toContain('compactSize: 28')
     expect(stripCode(webMini)).toContain('mini.compactSize')
     expect(stripCode(webMini)).toContain('data-compact')
-    expect(stripCode(mobileMini)).toContain('mini.compactSize')
+    expect(stripCode(mobileMini)).toContain("compact ? 'icon-xs' : 'xs'")
     expect(stripCode(mobileMini)).toContain('compact')
     // 跨端共用同一份小钮状态机：3 秒计时在共享 store，抽屉晚打开也直接是图标态。
     const storeCode = stripCode(miniStore)

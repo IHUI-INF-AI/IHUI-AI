@@ -39,14 +39,10 @@ function MiniButton({
     // button-exempt: 更新重启轻量胶囊:高度/圆角/底色统一由 UPDATE_PROMPT.mini 跨端契约管控
     <Button
       variant="ghost"
-      size="xs"
+      size={compact ? 'icon-xs' : 'xs'}
       onPress={onRestart}
       hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
-      style={[
-        styles.button,
-        { backgroundColor: bg },
-        compact ? { width: mini.compactSize, paddingHorizontal: 0 } : null,
-      ]}
+      style={[styles.button, { backgroundColor: bg }]}
       accessibilityLabel={label}
       testID="update-ready-mini"
     >
