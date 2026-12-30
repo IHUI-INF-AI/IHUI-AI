@@ -174,13 +174,14 @@ export function CanvasMinimap() {
           data-testid="canvas-minimap-panel"
           aria-hidden={!open}
           className={cn(
-            'absolute bottom-8 right-0 z-10 h-[90px] w-[138px] overflow-hidden rounded-lg border border-line-container bg-card/70 p-1 shadow-elevation-md backdrop-blur-md motion-safe:transition-[opacity,transform] motion-safe:duration-150 motion-reduce:transition-none',
+            'absolute bottom-8 right-0 z-10 h-[90px] w-[138px] rounded-lg border border-line-container bg-card/70 p-1 shadow-elevation-md backdrop-blur-md motion-safe:transition-[opacity,transform] motion-safe:duration-150 motion-reduce:transition-none',
             open
               ? 'visible scale-100 opacity-100'
               : 'invisible pointer-events-none translate-x-1 scale-95 opacity-0',
           )}
         >
-          <MiniMap
+          <div className="h-full w-full overflow-hidden rounded-md">
+            <MiniMap
             pannable
             zoomable
             nodeComponent={CanvasMinimapMarker}
@@ -197,6 +198,7 @@ export function CanvasMinimap() {
             className="!bg-transparent [&_.react-flow__minimap-mask]:!fill-transparent [&_.react-flow__minimap-mask]:stroke-muted-foreground/40 [&_.react-flow__minimap-mask]:[stroke-width:1px] [&_svg]:block"
             maskColor="transparent"
           />
+          </div>
         </div>
 
         <Tooltip content={triggerLabel}>

@@ -136,6 +136,14 @@ border-radius: 50%    ❌
 
 > 详见 [GATEKEEPERS.md 第 11 项](./GATEKEEPERS.md)。
 
+### 3.4 投影与裁剪分层(强制)
+
+**投影必须允许溢出容器边界**:承载 `shadow-elevation-*` / `var(--shadow-elevation-*)` 的同一元素不得同时写 `overflow-hidden`(Web)或 `overflow: hidden`(RN/CSS),否则外散阴影会被容器边界硬裁。
+
+- 需要圆角裁剪内容时拆两层:外层只负责尺寸、圆角、边框与投影,不写裁剪;内层与外层同档圆角并写 `overflow-hidden` 裁剪内容。
+- 滚动/裁剪容器内叠加悬浮投影时,须为对应档位预留溢出空间(`sm` ≥3px、`md` ≥10px、`lg` ≥20px、`xl` ≥32px),或把悬浮层提升到不裁剪的宿主层。
+- 守门:`scripts/check-shadow-single-source.mjs` 对 Web/RN 同层裁剪判红(Web 存量按 `scripts/data/shadow-clip-baseline.json` 只减不增,新增即红;画布组件存量已清零)。
+
 ---
 
 ## 4. 中文字体 + 图标垂直对齐

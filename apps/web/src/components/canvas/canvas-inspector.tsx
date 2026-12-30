@@ -69,13 +69,14 @@ export function CanvasInspector({
   return (
     <aside
       data-testid="canvas-inspector"
-      className={`flex flex-col overflow-hidden bg-card ${
+      className={`flex flex-col bg-card ${
         docked
           ? 'relative h-full w-[272px] shrink-0 rounded-xl border border-line-container shadow-elevation-sm'
           : 'absolute right-3 top-3 z-30 max-h-[calc(100%-24px)] w-[min(272px,calc(100%-24px))] rounded-xl border border-line-container shadow-elevation-lg'
       }`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-divider px-3.5 py-2.5">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-divider px-3.5 py-2.5">
         <span className="flex items-center gap-2 text-label font-semibold">
           <span
             aria-hidden="true"
@@ -292,6 +293,7 @@ export function CanvasInspector({
           >
             <span>{t('delete')}</span>
           </RowDeleteButton>
+        </div>
         </div>
       </div>
     </aside>

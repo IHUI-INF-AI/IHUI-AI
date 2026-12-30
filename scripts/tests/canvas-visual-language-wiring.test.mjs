@@ -28,6 +28,8 @@ test('视觉规范文档已写入画布预览 token 红线与守门入口', () =
   assert.match(doc, /概览图/)
   assert.match(doc, /canvas-minimap\.tsx/)
   assert.match(doc, /最小化/)
+  assert.match(doc, /### 3\.4 投影与裁剪分层/)
+  assert.match(doc, /投影必须允许溢出容器边界/)
   const agents = read('AGENTS.md')
   assert.match(agents, /6\.9 \*\*无限画布(?:预览)?视觉语言红线/)
   assert.match(agents, /Tailwind 彩色名调色板|check-canvas-visual-language\.mjs/)
@@ -178,6 +180,32 @@ test('极简专业工具风画布:工具栏收口、左下视图工具条与低�
     assert.match(read(file), /motion-safe:transition|motion-reduce:transition-none/, `${file} 必须适配 reduced motion`)
   }
   assert.match(workbench, /prefers-reduced-motion/)
+})
+
+test('画布投影宿主不带 overflow-hidden,投影层与内容裁剪层已拆开', () => {
+  const nodeCard = read('apps/web/src/components/canvas/canvas-node-card.tsx')
+  assert.doesNotMatch(nodeCard, /group relative flex h-full w-full flex-col overflow-hidden/)
+  assert.match(nodeCard, /flex min-h-0 flex-1 flex-col overflow-hidden/)
+  assert.match(nodeCard, /border-line-focus shadow-elevation-sm/)
+
+  const minimap = read('apps/web/src/components/canvas/canvas-minimap.tsx')
+  assert.doesNotMatch(minimap, /h-\[90px\] w-\[138px\] overflow-hidden/)
+  assert.match(minimap, /h-full w-full overflow-hidden rounded-md/)
+  assert.match(minimap, /shadow-elevation-md/)
+
+  const inspector = read('apps/web/src/components/canvas/canvas-inspector.tsx')
+  assert.doesNotMatch(inspector, /flex flex-col overflow-hidden bg-card/)
+  assert.match(inspector, /flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl/)
+  assert.match(inspector, /shadow-elevation-lg/)
+
+  const sidebar = read('apps/web/src/components/canvas/canvas-sidebar.tsx')
+  assert.doesNotMatch(sidebar, /flex flex-col overflow-hidden bg-card/)
+  assert.match(sidebar, /flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl/)
+  assert.match(sidebar, /shadow-elevation-lg/)
+
+  const guard = read('scripts/check-shadow-single-source.mjs')
+  assert.match(guard, /judgeWebClipViolations/)
+  assert.match(guard, /scripts\/data\/shadow-clip-baseline\.json/)
 })
 
 test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {

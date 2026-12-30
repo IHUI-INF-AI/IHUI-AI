@@ -33,6 +33,12 @@
  *      任意值 `shadow-[...]` 的逃生口也判:值必须是纯 `var(--shadow-elevation-*)`,否则命中行
  *      上方 5 行内须有「豁免类别:…」中文注释。
  *      这一族是投影的唯一尺子,浮起门(287)不再重复判 shadow。
+ *   6. 投影不得被同层裁剪(2026-12-31 立,李总定规「投影应该可以超出容器」):
+ *      承载投影的同一元素/样式对象不得同时写 `overflow-hidden` / `overflow: hidden`;
+ *      需要圆角裁剪内容时拆两层——外层只负责尺寸、圆角、边框与投影(不裁剪),内层写
+ *      `overflow-hidden` 裁内容并继承圆角。Web 判据覆盖 className/class/style 属性(含
+ *      cn() 跨行表达式)与 CSS 规则块;存量按 scripts/data/shadow-clip-baseline.json
+ *      只减不增,新增同型违规直接判红。
  *
  * 取材面(照 AGENTS §0.4,统一走 scripts/lib/face-reader.mjs):
  *   默认 = 盘上现读(worktree)。样式门判的是"当前源码",工作树里正是待提交的那份内容;
@@ -48,6 +54,8 @@
  *   scripts/run-8end-consistency-cert.mjs(CI 认证维度)。
  */
 
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -88,6 +96,13 @@ const EXEMPT_COMMENT_RE = /豁免|效果/
 
 /** RN 三包源码前缀:投影消费点登记制只在这三包生效(Web/小程序各有自己的消费面)。 */
 const RN_SOURCE_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/']
+
+/** Web 端源码前缀:投影宿主不得与 overflow-hidden 同层。 */
+const WEB_SOURCE_PREFIXES = ['apps/web/', 'packages/ui-react/', 'packages/shared/']
+/** Web 端存量违规基线(只减不增;新增同型违规直接判红)。 */
+const WEB_CLIP_BASELINE = 'scripts/data/shadow-clip-baseline.json'
+const WEB_CLIP_SHADOW_RE = /(?<![\w-])shadow-elevation-(?:sm|md|lg|xl)\b/
+const WEB_CLIP_OVERFLOW_RE = /(?<![\w-])overflow-hidden\b/
 
 /**
  * RN 端允许消费投影常量的**非模态悬浮构件**台账(2026-12-18 定档)。
@@ -278,6 +293,139 @@ function cssContext(masked, lines, index, line) {
   const ruleLine = masked.slice(0, open).split('\n').length
   const from = Math.max(0, ruleLine - 1 - 6)
   return lines.slice(from, line).join('\n')
+}
+
+/**
+ * 是否属于需要检查「投影宿主不得同层裁剪」的 Web 源码。
+ * @param {string} rel 仓库相对路径
+ */
+function isWebClipScope(rel) {
+  if (!WEB_SOURCE_PREFIXES.some((p) => rel.startsWith(p))) return false
+  if (!CODE_EXT_RE.test(rel)) return false
+  if (/\.(test|spec)\.[cm]?[jt]sx?$/i.test(rel)) return false
+  return true
+}
+
+/**
+ * 提取 JSX/TSX 中指定属性的表达式文本(支持引号、模板字符串与 `{...}` 平衡大括号)。
+ * 只做结构扫描,不依赖换行;返回 start/end 下标用于按行定位与去重。
+ * @param {string} masked 已去注释源码
+ * @param {string} attrName 属性名(className / class / style)
+ */
+function attributeExpressionRanges(masked, attrName) {
+  const out = []
+  const re = new RegExp(`(?<![\\w-])${attrName}\\s*=\\s*`, 'g')
+  for (const m of masked.matchAll(re)) {
+    const i = m.index + m[0].length
+    const ch = masked[i]
+    if (ch === '"' || ch === "'") {
+      const end = masked.indexOf(ch, i + 1)
+      if (end < 0) continue
+      out.push({ start: m.index, end, text: masked.slice(i + 1, end) })
+      re.lastIndex = end + 1
+    } else if (ch === '`') {
+      const end = masked.indexOf('`', i + 1)
+      if (end < 0) continue
+      out.push({ start: m.index, end, text: masked.slice(i + 1, end) })
+      re.lastIndex = end + 1
+    } else if (ch === '{') {
+      let depth = 0
+      let end = -1
+      for (let j = i; j < masked.length; j++) {
+        if (masked[j] === '{') depth += 1
+        else if (masked[j] === '}') {
+          depth -= 1
+          if (depth === 0) {
+            end = j
+            break
+          }
+        }
+      }
+      if (end < 0) continue
+      out.push({ start: m.index, end, text: masked.slice(i + 1, end) })
+      re.lastIndex = end + 1
+    }
+  }
+  return out
+}
+
+/**
+ * Web 投影宿主同层裁剪判据:同一元素(className/class/style 表达式)或同一 CSS 规则块里
+ * 同时出现投影与裁剪 ⇒ 投影会在容器边界被硬切。
+ * @returns {Array} 与 judgeFile 同形的违规项数组
+ */
+function judgeWebClipViolations(rel, masked) {
+  if (!isWebClipScope(rel)) return []
+  const out = []
+  const seenLines = new Set()
+
+  const reportLine = (line, value) => {
+    if (seenLines.has(line)) return
+    seenLines.add(line)
+    out.push({
+      file: rel,
+      line,
+      kind: 'web-clip',
+      value: String(value).replace(/\s+/g, ' ').trim().slice(0, 160),
+      reason: '投影与 overflow-hidden 写在同一元素/同一层 ⇒ 外散阴影被容器边界硬裁',
+      fix: '拆两层:外层只承担圆角/边框/投影且不写 overflow-hidden,内层用 overflow-hidden(圆角继承外层)裁剪内容',
+    })
+  }
+
+  if (/\.(tsx|jsx|ts|js|mjs|cjs|vue)$/i.test(rel)) {
+    const attrRanges = []
+    for (const attr of ['className', 'class', 'style']) {
+      for (const expr of attributeExpressionRanges(masked, attr)) {
+        attrRanges.push(expr)
+        const isClassAttr = attr !== 'style'
+        const hit = isClassAttr
+          ? WEB_CLIP_SHADOW_RE.test(expr.text) && WEB_CLIP_OVERFLOW_RE.test(expr.text)
+          : /overflow\s*:\s*['"]hidden['"]/.test(expr.text) &&
+            /(?:boxShadow|box-shadow)\s*:\s*[^}]*shadow-elevation-/.test(expr.text)
+        if (!hit) continue
+        const line = masked.slice(0, expr.start).split('\n').length
+        reportLine(line, expr.text)
+      }
+    }
+    // 变量/常量里的静态类名(不在 className 属性中):同行同时命中两条也判红。
+    const attrLineRanges = attrRanges.map((r) => ({
+      start: masked.slice(0, r.start).split('\n').length,
+      end: masked.slice(0, r.end).split('\n').length,
+    }))
+    const srcLines = masked.split('\n')
+    for (let i = 0; i < srcLines.length; i++) {
+      const lineNo = i + 1
+      if (attrLineRanges.some((r) => lineNo >= r.start && lineNo <= r.end)) continue
+      const text = srcLines[i]
+      if (WEB_CLIP_SHADOW_RE.test(text) && WEB_CLIP_OVERFLOW_RE.test(text)) {
+        reportLine(lineNo, text)
+      }
+    }
+  }
+
+  if (/\.(css|scss|sass|less)$/i.test(rel)) {
+    const seenBlocks = new Set()
+    const ovRe = /overflow\s*:\s*hidden\b/g
+    for (const m of masked.matchAll(ovRe)) {
+      const block = innermostBraceBlock(masked, m.index)
+      if (!block || seenBlocks.has(block.start)) continue
+      const hasShadow =
+        /box-shadow\s*:[^;}]*shadow-elevation-/.test(block.text) ||
+        /@apply\b[^;}]*shadow-elevation-(?:sm|md|lg|xl)\b/.test(block.text)
+      if (!hasShadow) continue
+      seenBlocks.add(block.start)
+      const line = masked.slice(0, m.index).split('\n').length
+      reportLine(line, block.text)
+    }
+    for (const m of masked.matchAll(/@apply\b[^;{}]*/g)) {
+      if (WEB_CLIP_SHADOW_RE.test(m[0]) && WEB_CLIP_OVERFLOW_RE.test(m[0])) {
+        const line = masked.slice(0, m.index).split('\n').length
+        reportLine(line, m[0])
+      }
+    }
+  }
+
+  return out
 }
 
 /**
@@ -473,6 +621,13 @@ function judgeFile(rel, text) {
     }
   }
 
+  // ── Web:投影宿主不得与 overflow-hidden 同层(含 className/cn()/CSS 规则块) ──
+  const webClipViolations = judgeWebClipViolations(rel, masked)
+  for (const v of webClipViolations) {
+    hits += 1
+    violations.push(v)
+  }
+
   // ── RN:投影层不得与 overflow:'hidden' 同层(否则外散阴影被自身圆角/裁剪硬切) ──
   const overflowHiddenRe = /overflow\s*:\s*['"]hidden['"]/g
   const rnShadowRefRe = /\.\.\.\s*ELEVATION_STEPS\s*\.|\bshadow(?:Opacity|Radius|Offset)\s*:/
@@ -603,6 +758,36 @@ function readFaceTexts(top, face) {
   return { texts, skippedMissing, files: files.filter((f) => texts.has(f)) }
 }
 
+/** 读取 Web 投影同层裁剪存量基线(按取材面读取:staged 取索引面,head 取 HEAD,worktree 取盘上)。 */
+function readShadowClipBaseline(top, face) {
+  let raw = ''
+  try {
+    if (face === 'worktree') {
+      raw = readFileSync(join(top, WEB_CLIP_BASELINE), 'utf8')
+    } else {
+      const ref = face === 'head' ? `HEAD:${WEB_CLIP_BASELINE}` : `:${WEB_CLIP_BASELINE}`
+      raw = execFileSync('git', ['show', ref], {
+        cwd: top,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+    }
+  } catch {
+    return { files: {} }
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new Error(`${WEB_CLIP_BASELINE} 不是合法 JSON,无法判定 Web 投影裁剪基线`)
+  }
+  const files = {}
+  for (const [f, n] of Object.entries(parsed?.files ?? {})) {
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0) files[f] = Math.floor(n)
+  }
+  return { files }
+}
+
 async function run({ staged = false, head = false, worktree = false, json = false } = {}) {
   const top = assertRepoRoot(ROOT, '投影唯一源守门')
   // 2026-12-18 修:此前 def 恒为 worktree,`--head` 传进来后 worktree 旗为 false 会落回缺省
@@ -646,7 +831,35 @@ async function run({ staged = false, head = false, worktree = false, json = fals
     }
     realViolations.push(v)
   }
-  realViolations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+  realViolations.sort(
+    (a, b) =>
+      a.file.localeCompare(b.file) ||
+      a.line - b.line ||
+      String(a.value).localeCompare(String(b.value)),
+  )
+
+  // Web 投影同层裁剪:存量按文件计数走基线(只减不增),基线之外的同型违规一律判红。
+  const baseline = readShadowClipBaseline(top, face)
+  const baselineRemaining = new Map(Object.entries(baseline.files))
+  const baselineSeenFiles = new Set()
+  let clipBaselineAllowed = 0
+  const finalViolations = []
+  for (const v of realViolations) {
+    if (v.kind === 'web-clip') {
+      baselineSeenFiles.add(v.file)
+      const rem = baselineRemaining.get(v.file) ?? 0
+      if (rem > 0) {
+        baselineRemaining.set(v.file, rem - 1)
+        clipBaselineAllowed += 1
+        continue
+      }
+    }
+    finalViolations.push(v)
+  }
+  const scannedSet = new Set(files)
+  const clipBaselineStale = [...baselineRemaining.entries()]
+    .filter(([f, n]) => n > 0 && scannedSet.has(f))
+    .reduce((sum, [, n]) => sum + n, 0)
 
   if (json) {
     console.log(
@@ -657,16 +870,18 @@ async function run({ staged = false, head = false, worktree = false, json = fals
           hits: hitTotal,
           allowlist: ALLOWLIST.length,
           allowedHits: exemptTotal,
-          violations: realViolations,
+          webClipBaselineAllowed: clipBaselineAllowed,
+          webClipBaselineStale: clipBaselineStale,
+          violations: finalViolations,
         },
         null,
         2,
       ),
     )
-    return realViolations.length === 0 ? 0 : 1
+    return finalViolations.length === 0 ? 0 : 1
   }
 
-  for (const v of realViolations) {
+  for (const v of finalViolations) {
     console.log(`${C.red}❌ ${v.file}:${v.line}${C.reset} [${v.kind}] ${v.reason}`)
     console.log(`   值:${v.value}`)
     console.log(`   修复:${v.fix}`)
@@ -679,10 +894,13 @@ async function run({ staged = false, head = false, worktree = false, json = fals
 
   console.log(
     `投影唯一源守门:面=${faceLabel} | 扫描 ${files.length} 文件 | 阴影命中 ${hitTotal} 处 | ` +
-      `allowlist ${ALLOWLIST.length} 条(本次命中豁免 ${exemptTotal} 处) | 违规 ${realViolations.length} 处` +
-      (realViolations.length === 0 ? ' ⇒ 通过' : ' ⇒ 不通过'),
+      `allowlist ${ALLOWLIST.length} 条(本次命中豁免 ${exemptTotal} 处) | ` +
+      `Web 裁剪基线豁免 ${clipBaselineAllowed} 处` +
+      (clipBaselineStale > 0 ? `(基线可缩表 ${clipBaselineStale} 处)` : '') +
+      ` | 违规 ${finalViolations.length} 处` +
+      (finalViolations.length === 0 ? ' ⇒ 通过' : ' ⇒ 不通过'),
   )
-  return realViolations.length === 0 ? 0 : 1
+  return finalViolations.length === 0 ? 0 : 1
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
@@ -722,6 +940,34 @@ function runSelfTest() {
     ['反例:安卓高程写死数字判红', count('const s = { elevation: 3 }') === 1],
     ['反例:RN 投影与 overflow hidden 同对象判红', count("const s = { overflow: 'hidden', ...ELEVATION_STEPS.lg }") === 1],
     ['正例:投影外层不带 overflow hidden', count("const s = { ...ELEVATION_STEPS.lg }\nconst c = { overflow: 'hidden' }") === 0],
+    [
+      '反例:Web 投影与 overflow-hidden 同元素判红',
+      judgeFile(
+        'apps/web/src/components/canvas/__clip_fixture__.tsx',
+        'export const A = () => <div className="overflow-hidden rounded-lg shadow-elevation-md" />',
+      ).violations.filter((v) => v.kind === 'web-clip').length === 1,
+    ],
+    [
+      '反例:Web cn() 跨行同元素裁剪判红',
+      judgeFile(
+        'apps/web/src/components/canvas/__clip_fixture__.tsx',
+        "export const A = ({ open }: { open: boolean }) => <div className={cn(\n  'rounded-lg shadow-elevation-md',\n  open ? 'overflow-hidden' : '',\n)} />",
+      ).violations.filter((v) => v.kind === 'web-clip').length === 1,
+    ],
+    [
+      '正例:Web 投影外宿与裁剪内层拆两层 → 绿',
+      judgeFile(
+        'apps/web/src/components/canvas/__clip_fixture__.tsx',
+        'export const A = () => <div className="rounded-lg shadow-elevation-md"><div className="overflow-hidden rounded-lg">x</div></div>',
+      ).violations.filter((v) => v.kind === 'web-clip').length === 0,
+    ],
+    [
+      '反例:Web CSS 同规则 overflow hidden + 投影判红',
+      judgeFile(
+        'apps/web/src/fixture.css',
+        '.card{overflow:hidden;box-shadow:var(--shadow-elevation-md);}',
+      ).violations.filter((v) => v.kind === 'web-clip').length === 1,
+    ],
     ['反例:cardSurface 再叠投影判红', count('const s = { ...cardSurface(tk), ...ELEVATION_STEPS.md }') === 1],
     ['正例:cardSurface 只带内边距', count('const s = { ...cardSurface(tk), padding: 12 }') === 0],
     [

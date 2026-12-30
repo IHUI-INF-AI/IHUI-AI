@@ -77,13 +77,14 @@ export function CanvasSidebar({
   return (
     <aside
       data-testid="canvas-sidebar"
-      className={`flex flex-col overflow-hidden bg-card ${
+      className={`flex flex-col bg-card ${
         docked
           ? 'relative h-full w-[248px] shrink-0 rounded-xl border border-line-container shadow-elevation-sm'
           : 'absolute bottom-3 left-3 top-3 z-30 w-[min(248px,calc(100%-24px))] rounded-xl border border-line-container shadow-elevation-lg'
       }`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-divider px-3 py-2.5">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-divider px-3 py-2.5">
         <span className="flex min-w-0 items-center gap-2 text-label font-semibold tracking-tight">
           <span
             aria-hidden="true"
@@ -308,6 +309,7 @@ export function CanvasSidebar({
             )
           })
         )}
+        </div>
       </div>
     </aside>
   )
