@@ -240,5 +240,17 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain("import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'")
     expect(SIDEBAR).toContain('useIsoLayoutEffect(() => {')
   })
+
+  it('⑯ 拖拽清理不碰卸载组件状态；跨断点取消拖拽；键盘 Home/End 与调节读数气泡', () => {
+    // 卸载/跨断点清理只摘监听 + 落盘，不再把 finish（内含 setState）直接当清理函数。
+    expect(SIDEBAR).not.toContain('resizeCleanupRef.current = finish')
+    expect(SIDEBAR).toContain('const removeListeners = () => {')
+    expect(SIDEBAR).toContain('if (isNarrowViewport) resizeCleanupRef.current?.()')
+    // 键盘支持 Home / End 并短暂显示读数气泡（指针与键盘共用 showWidthReadout）。
+    expect(SIDEBAR).toContain("e.key === 'Home'")
+    expect(SIDEBAR).toContain("e.key === 'End'")
+    expect(SIDEBAR).toContain('flashWidthReadout()')
+    expect(SIDEBAR.match(/\{showWidthReadout && \(/g)?.length ?? 0).toBe(2)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -33,7 +33,7 @@ function runBoot(
     theme?: string
     tauri?: boolean
     sidebarCollapsed?: boolean
-    sidebarWidth?: number
+    sidebarWidth?: number | string
     /** 2026-12-27:模拟服务端可见的折叠 cookie(与 localStorage 同键同名)。 */
     cookieCollapsed?: boolean
   } = {},
@@ -137,6 +137,14 @@ describe('首屏 boot 偏好快照完整性', () => {
 
     runBoot()
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
+  })
+
+  it('首屏宽度解析与 parseSidebarWidth 同口径:小数四舍五入,带单位等非法值回落默认', () => {
+    runBoot({ sidebarWidth: '175.5' })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('176px')
+
+    runBoot({ sidebarWidth: '170px' })
     expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
   })
 

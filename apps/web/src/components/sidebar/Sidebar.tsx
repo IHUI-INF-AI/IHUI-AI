@@ -406,14 +406,18 @@ const Sidebar = React.memo(function Sidebar({
     document.documentElement.style.setProperty('--sidebar-width', `${effective}px`)
   }, [effectiveCollapsed, sidebarWidth])
 
-  // 拖拽收尾函数存一份：拖拽中组件被卸载（切到轻壳页等）时由下面 unmount effect 调一次，
-  // 把挂在 window 上的 pointermove/pointerup 监听摘干净，不留残留。
+  // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
+  // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）。
   const resizeCleanupRef = React.useRef<(() => void) | null>(null)
   React.useEffect(() => {
     return () => {
       resizeCleanupRef.current?.()
     }
   }, [])
+  // 拖拽途中窗口跨到窄视口：取消进行中的拖拽并停写宽度偏好（窄视口桌面条宽度被 CSS 锁 60px）
+  React.useEffect(() => {
+    if (isNarrowViewport) resizeCleanupRef.current?.()
+  }, [isNarrowViewport])
 
   const handleResizeStart = React.useCallback(
     (e: React.PointerEvent<HTMLDivElement>, surface: 'desktop' | 'mobile') => {
@@ -450,6 +454,12 @@ const Sidebar = React.memo(function Sidebar({
       }
       // pointerup / pointercancel 共用同一收尾：触屏被系统打断（pointercancel）时
       // 也必须退出拖拽态并摘掉全局监听，不能把 isResizing 与监听器留在窗口上。
+      const removeListeners = () => {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', finish)
+        window.removeEventListener('pointercancel', finish)
+        resizeCleanupRef.current = null
+      }
       const finish = () => {
         if (finished) return
         finished = true
@@ -465,12 +475,19 @@ const Sidebar = React.memo(function Sidebar({
         }
         setIsResizing(false)
         persistSidebarWidth(latest)
-        window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', finish)
-        window.removeEventListener('pointercancel', finish)
-        resizeCleanupRef.current = null
+        removeListeners()
       }
-      resizeCleanupRef.current = finish
+      // 卸载 / 跨断点打断：不 setState，只取消待执行帧、落盘已拖到的宽度并摘监听
+      resizeCleanupRef.current = () => {
+        if (finished) return
+        finished = true
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+        persistSidebarWidth(latest)
+        removeListeners()
+      }
       try {
         e.currentTarget.setPointerCapture?.(e.pointerId)
       } catch {
@@ -494,7 +511,26 @@ const Sidebar = React.memo(function Sidebar({
     [isNarrowViewport],
   )
 
+  // 键盘调节时也短暂显示宽度读数气泡：此前只有指针拖拽会显示，键盘用户看不到当前值。
+  const [widthReadoutPinned, setWidthReadoutPinned] = React.useState(false)
+  const widthReadoutTimerRef = React.useRef<number | null>(null)
+  const flashWidthReadout = React.useCallback(() => {
+    setWidthReadoutPinned(true)
+    if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
+    widthReadoutTimerRef.current = window.setTimeout(() => {
+      widthReadoutTimerRef.current = null
+      setWidthReadoutPinned(false)
+    }, 1200)
+  }, [])
+  React.useEffect(() => {
+    return () => {
+      if (widthReadoutTimerRef.current !== null) window.clearTimeout(widthReadoutTimerRef.current)
+    }
+  }, [])
+  const showWidthReadout = isResizing || widthReadoutPinned
+
   // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），
+  // Home 回最小档（与默认宽同值）、End 到最大档；调节时短暂显示读数气泡。
   // 折叠态首次按键先展开，与指针拖拽的"拖拽即展开"语义一致。
   // allowExpand=false（窄视口折叠条 / 移动抽屉）时按键不翻折叠偏好。
   const handleSeparatorKeyDown = (
@@ -502,17 +538,30 @@ const Sidebar = React.memo(function Sidebar({
     collapsedView: boolean,
     allowExpand = true,
   ) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const isArrow = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+    const isJump = e.key === 'Home' || e.key === 'End'
+    if (!isArrow && !isJump) return
     e.preventDefault()
     if (collapsedView) {
       if (allowExpand) onToggleCollapse()
       return
     }
-    const step = e.shiftKey ? 24 : 8
-    const next = clampSidebarWidth(sidebarWidth + (e.key === 'ArrowRight' ? step : -step))
-    if (next === sidebarWidth) return
+    let next: number
+    if (e.key === 'Home') {
+      next = SIDEBAR_MIN_WIDTH
+    } else if (e.key === 'End') {
+      next = SIDEBAR_MAX_WIDTH
+    } else {
+      const step = e.shiftKey ? 24 : 8
+      next = clampSidebarWidth(sidebarWidth + (e.key === 'ArrowRight' ? step : -step))
+    }
+    if (next === sidebarWidth) {
+      flashWidthReadout()
+      return
+    }
     setSidebarWidth(next)
     persistSidebarWidth(next)
+    flashWidthReadout()
   }
 
   // 宽度跨标签页同步（与折叠偏好一致）：另一标签拖动宽度后本标签跟随
@@ -928,7 +977,7 @@ const Sidebar = React.memo(function Sidebar({
                 isResizing && 'is-resizing',
               )}
             />
-            {isResizing && (
+            {showWidthReadout && (
               <span
                 aria-hidden="true"
                 data-sidebar-width-readout=""
@@ -1026,7 +1075,7 @@ const Sidebar = React.memo(function Sidebar({
                 isResizing && 'is-resizing',
               )}
             />
-            {isResizing && (
+            {showWidthReadout && (
               <span
                 aria-hidden="true"
                 data-sidebar-width-readout=""
