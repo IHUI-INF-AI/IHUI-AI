@@ -50311,6 +50311,10 @@
     "duplicateBlockNameOrdinal": "{name} copy {index}"
   },
   "xlsxEdit": {
+    "commentTitle": "Comment",
+    "commentPlaceholder": "Enter a comment for the selected cell",
+    "commentSave": "Save comment",
+    "commentRemove": "Delete comment",
     "sparkline": "Sparkline",
     "sparklineTitle": "Insert a sparkline in a cell",
     "sparklineTypeLabel": "Sparkline type",

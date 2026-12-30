@@ -50316,6 +50316,10 @@
     "duplicateBlockNameOrdinal": "{name} 사본 {index}"
   },
   "xlsxEdit": {
+    "commentTitle": "메모",
+    "commentPlaceholder": "선택한 셀에 메모 입력",
+    "commentSave": "메모 저장",
+    "commentRemove": "메모 삭제",
     "sparkline": "스파크라인",
     "sparklineTitle": "셀에 스파크라인 삽입",
     "sparklineTypeLabel": "스파크라인 유형",
