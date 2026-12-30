@@ -17,6 +17,8 @@ import {
 } from '@/config/downloads.config'
 import { useDownloadTrack } from '@ihui/shared/hooks'
 
+import { isTauri, openExternalUrl } from '@/lib/tauri-bridge'
+
 /** 单个下载资源卡片(format / arch / size + 下载按钮) */
 export function DownloadAssetCard({
   asset,
@@ -85,7 +87,22 @@ export function DownloadAssetCard({
           href={legHref}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
-          onClick={() => trackDownload(platform, 'detail_page', asset.href)}
+          onClick={(e) => {
+            trackDownload(platform, 'detail_page', asset.href)
+            if (!isExternal) return
+            // 与侧栏下载栏同一口径(2026-12-30):桌面壳主窗会拦掉 target=_blank/window.open,
+            // 浏览器里给附件开新标签页只会留下空白页。桌面端改走系统默认浏览器;
+            // 安卓安装包在浏览器里同页发起下载(附件响应不会离开当前页)。
+            if (isTauri()) {
+              e.preventDefault()
+              void openExternalUrl(new URL(legHref, window.location.origin).toString())
+              return
+            }
+            if (platform === 'android-apk') {
+              e.preventDefault()
+              window.location.assign(legHref)
+            }
+          }}
           className={cn(
             'inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
           )}
