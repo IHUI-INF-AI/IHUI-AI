@@ -333,12 +333,13 @@ function isScannedFile(rel) {
   return true
 }
 /**
- * 解析 style={styles.X} 引用的样式对象里是否写了固定 height。
- * 返回命中值（如 `52rpx`）或 null；跳过 height:'auto'（无论是否 auto 档都由内联规则单独判）。
+ * 解析 style={styles.X} 引用的样式对象里是否写了固定高度覆盖(height/minHeight/maxHeight)。
+ * 返回命中列表（如 `{ prop: 'height', val: '52rpx' }`）；跳过值为 auto 的声明（无论是否 auto 档都由内联规则单独判）。
  * 只看对象花括号内部，避免把同名类型的其它字段误当样式块。
  */
-function findStyleObjectHeight(src, name) {
+function findStyleObjectHeightOverrides(src, name) {
   const re = new RegExp(`(?:^|[^A-Za-z0-9_$])${name.replace(/[$]/g, '\\$&')}\\s*:\\s*\\{`, 'g')
+  const hits = []
   let m
   while ((m = re.exec(src))) {
     const open = src.indexOf('{', m.index)
@@ -392,13 +393,15 @@ function findStyleObjectHeight(src, name) {
         top += ch
       }
     }
-    const hm = /(?:^|[\n,;])\s*height\s*:\s*([^,\n}]+)/.exec(top)
-    if (hm) {
-      const val = hm[1].trim()
-      if (!/^['"]auto['"]$/.test(val)) return val
+    const hre = /(?:^|[\n,;])\s*(height|minHeight|maxHeight)\s*:\s*([^,\n}]+)/g
+    let hm
+    while ((hm = hre.exec(top))) {
+      const val = hm[2].trim()
+      if (/^['"]auto['"]$/.test(val)) continue
+      hits.push({ prop: hm[1], val })
     }
   }
-  return null
+  return hits
 }
 
 /**
@@ -483,10 +486,9 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
     if (size !== 'auto') {
       const styleRefs = [...new Set([...cleanTag.matchAll(/\bstyles\.([A-Za-z_$][\w$]*)/g)].map((x) => x[1]))]
       for (const styleName of styleRefs) {
-        const hv = findStyleObjectHeight(src, styleName)
-        if (hv) {
+        for (const { prop, val } of findStyleObjectHeightOverrides(src, styleName)) {
           conflict.push(
-            `style={styles.${styleName}} 的 height:${hv} 隐藏覆盖了按钮高度档(高度改走四档,整行铺满/内容自适应必须显式 size="auto")`,
+            `style={styles.${styleName}} 的 ${prop}:${val} 隐藏覆盖了按钮高度档(高度改走四档,整行铺满/内容自适应必须显式 size="auto")`,
           )
         }
       }
@@ -937,6 +939,29 @@ async function runSelfTest() {
       new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
     )
     ck('样式对象嵌套字段 shadowOffset.height 不误判为按钮高度', styleObjectShadowOk.length === 0)
+    const styleObjectMinHeightRed = collectViolationsInSource(
+      `const styles = { row: { minHeight: 32, flexDirection: 'row' } };\nexport const T = () => <Button size="xs" style={styles.row}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      'style={styles.X} 样式对象里的固定 minHeight 即使不在 className 也必红',
+      styleObjectMinHeightRed.length === 1 &&
+        styleObjectMinHeightRed[0].bad.some((b) => b.includes('styles.row') && b.includes('minHeight:32')),
+    )
+    const styleObjectMaxHeightRed = collectViolationsInSource(
+      `const styles = { cap: { maxHeight: 28 } };\nexport const T = () => <Button style={styles.cap}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      'style={styles.X} 样式对象里的固定 maxHeight 必红',
+      styleObjectMaxHeightRed.length === 1 &&
+        styleObjectMaxHeightRed[0].bad.some((b) => b.includes('maxHeight:28')),
+    )
+    const styleObjectMinHeightAutoOk = collectViolationsInSource(
+      `const styles = { row: { minHeight: 32 } };\nexport const T = () => <Button size="auto" style={styles.row}>x</Button>\n`,
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('显式 size="auto" 允许样式对象的 minHeight 自适应几何', styleObjectMinHeightAutoOk.length === 0)
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──
     ck(
