@@ -61,8 +61,8 @@
 .purchase-quick {
   flex: 1;
   min-width: 150rpx;
-  height: calc(var(--spacing-2xs) * 17);
-  line-height: 68rpx;
+  height: 64rpx;
+  line-height: 64rpx;
   margin: 0;
   padding: 0 var(--spacing-xs);
   border-radius: var(--radius-md);
@@ -86,8 +86,8 @@
 
 .purchase-method {
   flex: 1;
-  height: calc(var(--spacing-2xs) * 19);
-  line-height: 76rpx;
+  height: 72rpx;
+  line-height: 72rpx;
   margin: 0;
   border-radius: var(--radius-md);
   font-size: var(--text-body);
@@ -116,8 +116,8 @@
 
 .purchase-primary,
 .purchase-secondary {
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);
   text-align: center;

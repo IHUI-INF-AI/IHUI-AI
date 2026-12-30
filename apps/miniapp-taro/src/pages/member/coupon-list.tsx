@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
@@ -89,8 +90,9 @@ export default function CouponListPage() {
           <View className="flex flex-col items-center py-[64rpx] text-muted-foreground text-body">
             <Text>{tt('member.couponList.loadFailed', '加载失败')}</Text>
             <SharedButton
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className="mt-[16rpx] py-[8rpx] px-[32rpx] text-body text-primary"
               hoverClass="opacity-60"
               onClick={load}
@@ -124,10 +126,12 @@ export default function CouponListPage() {
                     {tt('member.couponList.expireText', '有效期至 {time}', { time: c.expireTime })}
                   </Text>
                   <SharedButton
+                    size="auto"
                     variant="bare"
                     hoverClass="opacity-60"
-                    className="self-end mt-[16rpx] text-label text-cta-foreground bg-cta rounded-md px-[28rpx] leading-[56rpx]"
+                    className="self-end mt-[16rpx] text-label text-cta-foreground bg-cta rounded-md px-[28rpx]"
                     onClick={() => onReceive(c.id)}
+                    style={{ lineHeight: rpx(56) }}
                   >
                     {tt('member.couponList.receive', '立即领取')}
                   </SharedButton>

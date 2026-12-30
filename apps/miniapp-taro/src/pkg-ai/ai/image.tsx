@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { View, Text, Image } from '@tarojs/components'
@@ -185,14 +186,16 @@ export default function ImagePage() {
             {t('ai.image.share')}
           </OpenTypeButton>
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
-            className={`flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] ${
+            className={`flex-1 text-label rounded-md ${
               isFavorited
                 ? 'bg-cta text-cta-foreground'
                 : 'border border-line-container bg-transparent text-muted-foreground'
             }`}
             onClick={onToggleFavorite}
+            style={{ height: rpx(80), lineHeight: rpx(80) }}
           >
             {isFavorited ? t('ai.image.favorited') : t('ai.image.favorite')}
           </SharedButton>
@@ -204,8 +207,9 @@ export default function ImagePage() {
           <View className="flex flex-wrap gap-[16rpx] mt-[16rpx]">
             {examples.map((ex) => (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={ex}
                 className="py-[12rpx] px-[24rpx] bg-muted rounded-md text-label text-muted-foreground"
                 onClick={() => setPrompt(ex)}
@@ -230,7 +234,7 @@ export default function ImagePage() {
             {sizes.map((s) => (
               <SharedButton
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={s.value}
                 className={`py-[12rpx] px-[24rpx] rounded-md text-badge ${
                   size === s.value
@@ -249,8 +253,9 @@ export default function ImagePage() {
           <View className="flex gap-[16rpx] mt-[16rpx] flex-wrap">
             {styles.map((s) => (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={s}
                 className={`px-[24rpx] py-[12rpx] text-badge rounded-md ${
                   style === s
@@ -266,11 +271,13 @@ export default function ImagePage() {
           </View>
         ) : null}
         <SharedButton
+          size="auto"
           variant="bare"
           hoverClass="opacity-60"
-          className="bg-[var(--color-cta)] text-[var(--color-cta-foreground)] rounded-md text-badge font-medium mt-[32rpx] w-full h-[88rpx] leading-[88rpx] disabled:opacity-60"
+          className="bg-[var(--color-cta)] text-[var(--color-cta-foreground)] rounded-md text-badge font-medium mt-[32rpx] w-full disabled:opacity-60"
           onClick={onGenerate}
           disabled={!prompt || loading}
+          style={{ height: rpx(80), lineHeight: rpx(80) }}
         >
           {loading ? t('ai.image.generating') : t('ai.image.generate')}
         </SharedButton>
@@ -284,8 +291,9 @@ export default function ImagePage() {
           <View className="flex flex-col gap-[16rpx]">
             {history.map((h) => (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={h.id}
                 className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                 onClick={() => replayHistory(h)}

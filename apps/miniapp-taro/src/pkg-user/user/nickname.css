@@ -98,8 +98,8 @@
 .nick-submit {
   margin: var(--spacing-xs) 0 0;
   width: 100%;
-  height: calc(var(--spacing-2xs) * 25);
-  line-height: 100rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   text-align: center;
   background: var(--color-cta);
   color: var(--color-cta-foreground);

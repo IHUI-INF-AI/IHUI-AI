@@ -32,7 +32,6 @@ import {
   LOGIN_POPUP_ROW_PADDING_X_PX,
   LOGIN_POPUP_BODY_FONT_PX,
   LOGIN_POPUP_TITLE_FONT_PX,
-  LOGIN_POPUP_PILL_HEIGHT_PX,
   LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_PILL_FONT_PX,
   LOGIN_POPUP_BUTTON_FONT_PX,
@@ -42,7 +41,6 @@ import {
   LOGIN_POPUP_DRAG_BAR_WIDTH_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
   LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX,
-  LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
   LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
@@ -278,13 +276,14 @@ export default function LoginPopUp({
         />
         {/* 右上 × 关闭(矢量 LineIcon,与 RN lucide X 同槽) */}
         <SharedButton
+          size="auto"
           variant="bare"
           className="absolute flex items-center justify-center"
           style={{
             top: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
             right: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
-            width: toUnit(LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX),
-            height: toUnit(LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX),
+            width: rpx(64),
+            height: rpx(64),
           }}
           ariaRole="button"
           ariaLabel={tt('common.close', '关闭')}
@@ -326,10 +325,11 @@ export default function LoginPopUp({
           {/* 授权卡主/次按钮(RN 授权卡模式;缺省不渲染) */}
           {onPrimary ? (
             <SharedButton
+              size="auto"
               variant="ghost"
               className="w-full bg-primary rounded-md flex items-center justify-center"
               style={{
-                height: rpx(taroControlHeight.touch),
+                height: rpx(80),
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}
               onClick={onPrimary}
@@ -345,10 +345,11 @@ export default function LoginPopUp({
           ) : null}
           {onSecondary ? (
             <SharedButton
+              size="auto"
               variant="ghost"
               className="w-full rounded-md border border-line-container flex items-center justify-center"
               style={{
-                height: rpx(taroControlHeight.touch),
+                height: rpx(80),
                 marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX),
               }}
               onClick={onSecondary}
@@ -475,10 +476,11 @@ export default function LoginPopUp({
             </Text>
             {showUpgrade ? (
               <SharedButton
+                size="auto"
                 variant="ghost"
                 className="bg-warning rounded-md flex items-center justify-center"
                 style={{
-                  height: toUnit(LOGIN_POPUP_PILL_HEIGHT_PX),
+                  height: rpx(56),
                   paddingLeft: toUnit(LOGIN_POPUP_PILL_PADDING_X_PX),
                   paddingRight: toUnit(LOGIN_POPUP_PILL_PADDING_X_PX),
                 }}
@@ -542,6 +544,7 @@ export default function LoginPopUp({
           {/* 网页授权登录(G-957):一行收起入口,点一下由宿主页打开 web 中转页。 */}
           {onWebAuthLogin ? (
             <SharedButton
+              size="auto"
               variant="bare"
               className="justify-start"
               style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
@@ -566,9 +569,18 @@ export default function LoginPopUp({
               {pwdOpen ? (
                 <>
                   <View className="login-field">
-                    <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.account', '账号')}</Text>
+                    <Text
+                      className="login-label"
+                      style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                    >
+                      {tt('login.account', '账号')}
+                    </Text>
                     <FocusInput
-                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input"
+                      style={{
+                        height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
+                        fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX),
+                      }}
                       type="text"
                       placeholder={tt('login.accountPlaceholder', '手机号 / 邮箱 / 账号')}
                       placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
@@ -578,8 +590,14 @@ export default function LoginPopUp({
                   </View>
                   <View className="login-field">
                     <View className="login-label-row">
-                      <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.password', '密码')}</Text>
+                      <Text
+                        className="login-label"
+                        style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      >
+                        {tt('login.password', '密码')}
+                      </Text>
                       <SharedButton
+                        size="auto"
                         variant="bare"
                         className="text-label text-muted-foreground"
                         hoverClass="opacity-60"
@@ -589,7 +607,11 @@ export default function LoginPopUp({
                       </SharedButton>
                     </View>
                     <FocusInput
-                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input"
+                      style={{
+                        height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
+                        fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX),
+                      }}
                       password
                       type="text"
                       placeholder={tt('login.passwordPlaceholder', '请输入密码')}
@@ -599,12 +621,13 @@ export default function LoginPopUp({
                     />
                   </View>
                   <SharedButton
+                    size="auto"
                     variant="bare"
                     className="w-full px-lg rounded-md !border-none text-center"
                     style={{
                       paddingTop: 0,
                       paddingBottom: 0,
-                      height: rpx(taroControlHeight.touch),
+                      height: rpx(80),
                       background: 'var(--color-primary)',
                     }}
                     hoverClass="opacity-60"
@@ -640,6 +663,7 @@ export default function LoginPopUp({
                 </>
               ) : (
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   className="text-label text-muted-foreground justify-start"
                   hoverClass="opacity-60"
@@ -661,24 +685,37 @@ export default function LoginPopUp({
               {tokenOpen ? (
                 <>
                   <View className="login-field">
-                    <Text className="login-label" style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}>{tt('login.accessToken', '访问令牌')}</Text>
+                    <Text
+                      className="login-label"
+                      style={{ fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                    >
+                      {tt('login.accessToken', '访问令牌')}
+                    </Text>
                     <FocusInput
-                      className="login-input" style={{ height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX), fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX) }}
+                      className="login-input"
+                      style={{
+                        height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
+                        fontSize: toUnit(LOGIN_POPUP_BODY_FONT_PX),
+                      }}
                       type="text"
                       maxlength={-1}
-                      placeholder={tt('login.accessTokenPlaceholder', '粘贴访问令牌（eyJ 开头的一长串）')}
+                      placeholder={tt(
+                        'login.accessTokenPlaceholder',
+                        '粘贴访问令牌（eyJ 开头的一长串）',
+                      )}
                       placeholderStyle={`color: var(--color-muted-foreground);font-weight: ${FONT_WEIGHTS.regular};`}
                       value={tokenValue}
                       onInput={(e) => setTokenValue(e.detail.value)}
                     />
                   </View>
                   <SharedButton
+                    size="auto"
                     variant="bare"
                     className="w-full px-lg rounded-md !border-none text-center"
                     style={{
                       paddingTop: 0,
                       paddingBottom: 0,
-                      height: rpx(taroControlHeight.touch),
+                      height: rpx(80),
                       background: 'var(--color-primary)',
                     }}
                     hoverClass="opacity-60"
@@ -695,9 +732,12 @@ export default function LoginPopUp({
                         setTokenValue('')
                         setTokenOpen(false)
                       } catch (e) {
-                        onToast(toFriendlyOr(e, tt('login.accessTokenFailed', '令牌无效或已过期')), {
-                          kind: 'error',
-                        })
+                        onToast(
+                          toFriendlyOr(e, tt('login.accessTokenFailed', '令牌无效或已过期')),
+                          {
+                            kind: 'error',
+                          },
+                        )
                       } finally {
                         setTokenSubmitting(false)
                       }
@@ -707,7 +747,9 @@ export default function LoginPopUp({
                       className="text-primary-foreground font-medium"
                       style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
                     >
-                      {tokenSubmitting ? tt('login.verifying', '验证中…') : tt('login.loginByToken', '用令牌登录')}
+                      {tokenSubmitting
+                        ? tt('login.verifying', '验证中…')
+                        : tt('login.loginByToken', '用令牌登录')}
                     </Text>
                   </SharedButton>
                   <Text
@@ -717,11 +759,15 @@ export default function LoginPopUp({
                       marginTop: toUnit(LOGIN_POPUP_NOTE_MARGIN_TOP_PX),
                     }}
                   >
-                    {tt('login.accessTokenHint', '令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。')}
+                    {tt(
+                      'login.accessTokenHint',
+                      '令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。',
+                    )}
                   </Text>
                 </>
               ) : (
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   className="text-label text-muted-foreground justify-start"
                   hoverClass="opacity-60"
@@ -740,6 +786,7 @@ export default function LoginPopUp({
           {/* 用户协议勾选(受控;传入 onAgreeChange 才渲染)。勾选框复用共享 @ihui/ui-native Checkbox。 */}
           {onAgreeChange ? (
             <SharedButton
+              size="auto"
               variant="bare"
               className="w-full flex items-center justify-center"
               style={{
@@ -774,9 +821,10 @@ export default function LoginPopUp({
             >
               {onSave ? (
                 <SharedButton
+                  size="auto"
                   variant="ghost"
                   className="flex-1 bg-primary rounded-md flex items-center justify-center"
-                  style={{ height: rpx(taroControlHeight.touch) }}
+                  style={{ height: rpx(80) }}
                   onClick={() => onSave?.({ avatar, nickname })}
                   hoverClass="opacity-60"
                 >
@@ -790,9 +838,10 @@ export default function LoginPopUp({
               ) : null}
               {onBindPhone ? (
                 <SharedButton
+                  size="auto"
                   variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: rpx(taroControlHeight.touch) }}
+                  style={{ height: rpx(80) }}
                   onClick={onBindPhone}
                   hoverClass="opacity-60"
                 >
@@ -806,9 +855,10 @@ export default function LoginPopUp({
               ) : null}
               {onLogout ? (
                 <SharedButton
+                  size="auto"
                   variant="ghost"
                   className="flex-1 rounded-md border border-line-container flex items-center justify-center"
-                  style={{ height: rpx(taroControlHeight.touch) }}
+                  style={{ height: rpx(80) }}
                   onClick={onLogout}
                   hoverClass="opacity-60"
                 >

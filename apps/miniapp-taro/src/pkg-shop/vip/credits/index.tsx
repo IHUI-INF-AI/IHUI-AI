@@ -65,6 +65,7 @@ export default function VipCreditsPage() {
             <View className="vip-service-card">
               <Text className="vip-service-meta">{tt('common.loadFailed', '加载失败')}</Text>
               <SharedButton
+                size="auto"
                 variant="bare"
                 hoverClass="opacity-60"
                 className="vip-service-secondary"
@@ -104,6 +105,7 @@ export default function VipCreditsPage() {
               </Text>
               <View className="vip-service-row">
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   hoverClass="opacity-60"
                   className="vip-service-primary"
@@ -112,6 +114,7 @@ export default function VipCreditsPage() {
                   {tt('vipService.goRecharge', '去充值')}
                 </SharedButton>
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   hoverClass="opacity-60"
                   className="vip-service-secondary"

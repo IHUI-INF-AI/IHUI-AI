@@ -74,6 +74,7 @@ export default function VipLicensePage() {
           </View>
 
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
             className="vip-service-secondary"

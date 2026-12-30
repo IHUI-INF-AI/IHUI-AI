@@ -11,6 +11,7 @@
  * 催费订阅消息跳转页 = /pkg-user/bill/index(本页)。
  */
 
+import { rpx } from '@/utils/rpx'
 import { View, Text } from '@tarojs/components'
 import Taro, { usePullDownRefresh } from '@tarojs/taro'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
@@ -239,6 +240,7 @@ export default function Bill() {
             </Text>
           </View>
           <SharedButton
+            size="auto"
             variant="bare"
             className="shrink-0 rounded-md bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
             hoverClass="opacity-60"
@@ -316,11 +318,12 @@ export default function Bill() {
                   ) : null}
                   {ledger && due > 0 ? (
                     <SharedButton
+                      size="auto"
                       variant="ghost"
                       className={`mt-[20rpx] rounded-md bg-primary py-[16rpx] text-center ${
                         payingId === item.id ? 'opacity-50' : ''
                       }`}
-                      style={{ height: 'auto' }}
+
                       hoverClass="opacity-60"
                       onClick={() => void onPay(item)}
                     >
@@ -381,10 +384,12 @@ export default function Bill() {
         {/* 底部说明 */}
         <View className="mt-[32rpx] px-[40rpx] text-center">
           <SharedButton
+            size="auto"
             variant="bare"
-            className="h-[72rpx] rounded-md border border-line-container text-body-sm leading-[72rpx] text-foreground"
+            className="rounded-md border border-line-container text-body-sm text-foreground"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
+            style={{ height: rpx(72), lineHeight: rpx(72) }}
           >
             {tt('bill.enableArrearsRemind', '开启欠费提醒')}
           </SharedButton>

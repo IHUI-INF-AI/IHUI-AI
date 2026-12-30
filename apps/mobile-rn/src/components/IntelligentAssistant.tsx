@@ -22,7 +22,7 @@ export interface IntelligentAssistantProps {
   isLoggedIn?: boolean
   /** 充值按钮点击(对齐原 topupClick → /pagesA/top-up/index) */
   onRecharge?: () => void
-  /** 小方形象地址(可选;缺省使用官方招手小方) */
+  /** 小方形象地址(可选;缺省使用品牌招手小方) */
   robotImage?: string
 }
 

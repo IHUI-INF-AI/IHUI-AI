@@ -417,6 +417,7 @@ export default function PayIndex() {
           <Text className="py-section-title">{t('pay.selectMethod')}</Text>
 
           <SharedButton
+            size="auto"
             variant="bare"
             className={`${methodBase}${payMethod === 'wechat' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
@@ -432,6 +433,7 @@ export default function PayIndex() {
           </SharedButton>
 
           <SharedButton
+            size="auto"
             variant="bare"
             className={`${methodBase}${payMethod === 'alipay' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
@@ -447,6 +449,7 @@ export default function PayIndex() {
           </SharedButton>
 
           <SharedButton
+            size="auto"
             variant="bare"
             className={`${methodBase}${payMethod === 'balance' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
@@ -466,6 +469,7 @@ export default function PayIndex() {
             </View>
             {balanceInsufficient ? (
               <SharedButton
+                size="auto"
                 variant="bare"
                 className="py-recharge-link"
                 hoverClass="opacity-60"
@@ -483,6 +487,7 @@ export default function PayIndex() {
         </View>
 
         <SharedButton
+          size="auto"
           variant="bare"
           className="py-coupon-card"
           hoverClass="opacity-60"
@@ -509,6 +514,7 @@ export default function PayIndex() {
         </SharedButton>
 
         <SharedButton
+          size="auto"
           variant="bare"
           hoverClass="opacity-60"
           className={`py-submit${payDisabled ? ' py-submit--disabled' : ''}`}

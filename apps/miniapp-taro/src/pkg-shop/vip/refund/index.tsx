@@ -48,6 +48,7 @@ export default function VipRefundPage() {
             {tt('refundPolicy.contactAfter', '')}
           </Text>
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
             className="vip-service-secondary"

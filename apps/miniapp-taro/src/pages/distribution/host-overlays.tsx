@@ -40,6 +40,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
             <SharedButton
+              size="auto"
               variant="bare"
               className="dist-verify-close"
               aria-role="button"
@@ -78,8 +79,9 @@ export function renderVerifySheet(props: VerifySheetProps) {
         />
         <Text className="dist-verify-copyright">{props.copyright}</Text>
         <SharedButton
+          size="auto"
           className="dist-verify-btn"
-          style={{ height: `${rpx(88)}`, padding: 0 }}
+          style={{ height: rpx(80), padding: 0 }}
           onClick={props.onConfirm}
           hoverClass="opacity-60"
         >

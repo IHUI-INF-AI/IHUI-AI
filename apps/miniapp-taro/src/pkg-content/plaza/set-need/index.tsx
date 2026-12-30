@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { logger } from '@/utils/logger'
@@ -105,8 +106,9 @@ export default function SetNeed() {
             const active = selected.includes(key)
             return (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={key}
                 className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => toggleCategory(key)}
@@ -132,8 +134,9 @@ export default function SetNeed() {
             const active = level === lv
             return (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={lv}
                 className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setLevel(lv)}
@@ -159,8 +162,9 @@ export default function SetNeed() {
             const active = budget === b
             return (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={b}
                 className={`px-[24rpx] py-[28rpx] rounded-md ${active ? 'bg-primary' : 'bg-muted'}`}
                 onClick={() => setBudget(b)}
@@ -178,12 +182,14 @@ export default function SetNeed() {
       </View>
 
       <SharedButton
+        size="auto"
         variant="bare"
         hoverClass="opacity-60"
-        className="fixed bottom-[32rpx] left-[20rpx] right-[20rpx] h-[100rpx] leading-[100rpx] bg-cta text-cta-foreground rounded-md text-title font-semibold"
+        className="fixed bottom-[32rpx] left-[20rpx] right-[20rpx] bg-cta text-cta-foreground rounded-md text-title font-semibold"
         loading={saving}
         onClick={save}
         disabled={saving}
+        style={{ height: rpx(80), lineHeight: rpx(80) }}
       >
         {t('plaza.setNeed.save')}
       </SharedButton>

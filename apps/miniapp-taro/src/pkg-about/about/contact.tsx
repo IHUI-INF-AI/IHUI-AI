@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
@@ -151,8 +152,9 @@ export default function ContactPage() {
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
             {contactItems.map((item, idx) => (
               <SharedButton
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={item.key}
                 className={`flex items-center p-[28rpx]${idx > 0 ? ' mt-[16rpx]' : ''}`}
                 onClick={() =>
@@ -195,8 +197,9 @@ export default function ContactPage() {
         {info.address ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
             <SharedButton
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className="flex items-center p-[28rpx]"
               onClick={() => openLocation(info.address)}
               hoverClass="opacity-60"
@@ -243,10 +246,12 @@ export default function ContactPage() {
         {info.phone ? (
           <View className="pt-[16rpx] pb-[16rpx]">
             <SharedButton
+              size="auto"
               variant="bare"
               hoverClass="opacity-60"
-              className="w-full h-[100rpx] leading-[100rpx] bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-line-container after:border-0"
+              className="w-full bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-line-container after:border-0"
               onClick={() => call(info.phone)}
+              style={{ height: rpx(80), lineHeight: rpx(80) }}
             >
               {tt('about.contact.callNow', '立即拨打客服')}
             </SharedButton>

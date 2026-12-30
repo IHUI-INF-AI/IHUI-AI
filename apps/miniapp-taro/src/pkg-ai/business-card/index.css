@@ -67,8 +67,8 @@
 }
 .action-btn {
   width: 100%;
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   padding: 0;
   background: transparent;
   color: var(--color-text-medium);

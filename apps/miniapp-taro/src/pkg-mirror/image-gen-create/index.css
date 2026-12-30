@@ -59,8 +59,8 @@
 
 .image-gen-create-primary,
 .image-gen-create-secondary {
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   border-radius: var(--radius-lg);
   font-size: var(--text-body);
   text-align: center;

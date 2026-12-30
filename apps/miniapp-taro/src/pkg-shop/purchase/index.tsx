@@ -133,6 +133,7 @@ export default function PurchasePage() {
             <View className="purchase-quick-row">
               {TOPUP_QUICK_AMOUNTS.map((v) => (
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   hoverClass="opacity-60"
                   key={v}
@@ -150,6 +151,7 @@ export default function PurchasePage() {
             <View className="purchase-methods">
               {(['wechat', 'alipay'] as const).map((m) => (
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   hoverClass="opacity-60"
                   key={m}
@@ -171,6 +173,7 @@ export default function PurchasePage() {
           {done ? <Text className="purchase-done">{done}</Text> : null}
 
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
             className="purchase-primary"
@@ -182,6 +185,7 @@ export default function PurchasePage() {
           </SharedButton>
 
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
             className="purchase-secondary"

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { View, Text, ScrollView } from '@tarojs/components'
 import OpenTypeButton from '@/components/OpenTypeButton'
@@ -230,8 +231,9 @@ export default function VideoPage() {
         <View className="flex gap-[16rpx] px-[24rpx] py-[24rpx]">
           {VENDORS.map((v) => (
             <SharedButton
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               key={v.key}
               className={`flex-1 py-[12rpx] text-center rounded-md ${
                 vendor === v.key ? 'bg-[var(--color-cta)]' : 'bg-secondary'
@@ -273,8 +275,9 @@ export default function VideoPage() {
                 <View className="flex gap-[8rpx]">
                   {p.options.map((opt) => (
                     <SharedButton
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       key={opt}
                       className={`flex-1 py-[12rpx] text-center text-badge rounded-md ${
                         params[p.key] === opt
@@ -292,11 +295,13 @@ export default function VideoPage() {
             ))}
           </View>
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
-            className="mt-[24rpx] w-full h-[88rpx] leading-[88rpx] rounded-md text-label font-medium bg-[var(--color-cta)] text-[var(--color-cta-foreground)] disabled:opacity-60"
+            className="mt-[24rpx] w-full rounded-md text-label font-medium bg-[var(--color-cta)] text-[var(--color-cta-foreground)] disabled:opacity-60"
             disabled={!prompt || status === 'pending' || status === 'running'}
             onClick={onGenerate}
+            style={{ height: rpx(80), lineHeight: rpx(80) }}
           >
             {status === 'pending' || status === 'running' ? statusText : t('ai.video.generate')}
           </SharedButton>
@@ -348,8 +353,9 @@ export default function VideoPage() {
             <View className="flex flex-col gap-[16rpx]">
               {history.map((h) => (
                 <SharedButton
+                  size="auto"
                   variant="ghost"
-                  style={{ height: 'auto' }}
+
                   key={h.id}
                   className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                   onClick={() => replayHistory(h)}

@@ -147,6 +147,7 @@ export default function Nickname() {
             onInput={onInput}
           />
           <SharedButton
+            size="auto"
             variant="bare"
             className="nick-random"
             hoverClass="opacity-60"
@@ -172,6 +173,7 @@ export default function Nickname() {
         </View>
 
         <SharedButton
+          size="auto"
           variant="bare"
           hoverClass="opacity-60"
           className={`nick-submit${canSubmit ? '' : ' disabled'}`}

@@ -100,6 +100,7 @@ export default function BusinessCardIndex() {
         </View>
 
         <SharedButton
+          size="auto"
           variant="bare"
           className="card-entry"
           onClick={buyToken}
@@ -118,6 +119,7 @@ export default function BusinessCardIndex() {
         </SharedButton>
 
         <SharedButton
+          size="auto"
           variant="bare"
           className="card-entry"
           onClick={goManage}
@@ -159,6 +161,7 @@ export default function BusinessCardIndex() {
             </View>
           ) : (
             <SharedButton
+              size="auto"
               variant="bare"
               className="upload-placeholder"
               onClick={onUploadClick}

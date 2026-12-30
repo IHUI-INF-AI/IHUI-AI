@@ -175,6 +175,7 @@ export default function ChatMessageItem({
             {onRegenerate ? (
               <View className="px-md pb-sm">
                 <SharedButton
+                  size="auto"
                   variant="bare"
                   className="inline-flex items-center"
                   onClick={() => onRegenerate(msg)}
@@ -221,6 +222,7 @@ export default function ChatMessageItem({
       renderIcon={({ name, size, color, className, style, onClick }) =>
         isIconName(name) ? (
           <SharedButton
+            size="auto"
             variant="bare"
             ariaLabel={t('common.actions')}
             ariaRole="button"

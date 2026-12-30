@@ -5,9 +5,9 @@
 /**
  * IntelligentAssistant 智汇值卡片 —— RN / 微信小程序共用的唯一实现。
  *
- * 2026-12-28 跨端统一:此前 RN 已是暖金 Ivory 助手卡(官方小方 + 余额面板 + 共享
+ * 2026-12-28 跨端统一:此前 RN 已是暖金 Ivory 助手卡(品牌小方 + 余额面板 + 共享
  * MoneyCtaButton),小程序仍是旧暖灰文字卡。现在两端都只委托本组件,不再各写一份:
- * - 右上角常驻官方小方形象(与 Web brand/Xiaofang 同一份外挂资产),原生驱动摇摆;
+ * - 右上角常驻品牌小方形象(与 Web brand/Xiaofang 同一份外挂资产),原生驱动摇摆;
  * - 左上金色胶囊眉标「小方 · AI 助手」+ 大标题「Hi，我是小方」+ 两行副标题;
  * - 下半部分香槟金余额面板 + 共享 MoneyNumberText 余额数字 + 共享 MoneyCtaButton 充值钮;
  * - 几何档走 `intelligent-assistant-spec`,颜色走动态主题 tokens,按钮/数字动画复用单一实现。
@@ -53,13 +53,13 @@ export type IntelligentAssistantTranslate = (
   params?: Record<string, string | number>,
 ) => string
 
-/** 官方招手小方静态首帧(与 Web brand/Xiaofang.tsx wave 同一资源路径与版本号);动效由原生驱动摇摆。 */
+/** 品牌招手小方静态首帧(与 Web brand/Xiaofang.tsx wave 同一资源路径与版本号);动效由原生驱动摇摆。 */
 const XIAOFANG_WAVE_URL =
   'https://www.aizhs.top/images/xiaofang-assets/xiaofang-wave-still.webp?v=20261220a'
-/** 招手图多次重试仍失败时的官方小方兜底,避免卡片右上角只剩灰块。 */
+/** 招手图多次重试仍失败时的品牌小方兜底,避免卡片右上角只剩灰块。 */
 const XIAOFANG_FALLBACK_URL =
   'https://www.aizhs.top/images/xiaofang-assets/xiaofang.webp?v=20261220a'
-/** 首帧偶发弱网失败时最多重挂三次,随后才切旧版官方小方兜底。 */
+/** 首帧偶发弱网失败时最多重挂三次,随后才切旧版品牌小方兜底。 */
 const MASCOT_MAX_RETRIES = 2
 
 export interface IntelligentAssistantCardProps {
@@ -69,7 +69,7 @@ export interface IntelligentAssistantCardProps {
   isLoggedIn?: boolean
   /** 充值按钮点击 */
   onRecharge?: () => void
-  /** 小方形象地址(可选;缺省使用官方招手小方) */
+  /** 小方形象地址(可选;缺省使用品牌招手小方) */
   robotImage?: string
   /** 启动屏是否已退场(小程序无启动屏时恒为 true) */
   revealed?: boolean
@@ -192,7 +192,7 @@ export function IntelligentAssistantCard({
           </Svg>
         </View>
 
-        {/* 招手小方:官方蓝色水晶小方招手形象,原生驱动上下浮动 + 左右轻摆 */}
+        {/* 招手小方:品牌蓝色水晶小方招手形象,原生驱动上下浮动 + 左右轻摆 */}
         <View style={styles.mascotWrap}>
           <Animated.View
             style={[

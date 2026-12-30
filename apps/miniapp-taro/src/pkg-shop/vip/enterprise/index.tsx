@@ -131,6 +131,7 @@ export default function VipEnterprisePage() {
               <Text className="vip-enterprise-done-text">{done}</Text>
               {/* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */}
               <SharedButton
+                size="auto"
                 variant="bare"
                 hoverClass="opacity-60"
                 className="vip-enterprise-secondary"
@@ -158,6 +159,7 @@ export default function VipEnterprisePage() {
             </View>
           ) : (
             <SharedButton
+              size="auto"
               variant="bare"
               hoverClass="opacity-60"
               className="vip-enterprise-submit"

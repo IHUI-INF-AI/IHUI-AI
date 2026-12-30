@@ -90,6 +90,7 @@ export default function ImageGenCreatePage() {
           <View className="image-gen-create-chips">
             {SIZES.map((item) => (
               <SharedButton
+                size="auto"
                 variant="bare"
                 hoverClass="opacity-60"
                 key={item.value}
@@ -102,6 +103,7 @@ export default function ImageGenCreatePage() {
           </View>
           {error ? <Text className="image-gen-create-error">{error}</Text> : null}
           <SharedButton
+            size="auto"
             variant="bare"
             hoverClass="opacity-60"
             className="image-gen-create-primary"
@@ -117,6 +119,7 @@ export default function ImageGenCreatePage() {
             <View className="image-gen-create-result">
               <Image className="image-gen-create-image" src={resultUrl} mode="widthFix" />
               <SharedButton
+                size="auto"
                 variant="bare"
                 hoverClass="opacity-60"
                 className="image-gen-create-secondary"

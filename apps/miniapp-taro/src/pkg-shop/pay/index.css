@@ -199,9 +199,9 @@
   bottom: var(--spacing-lg);
   left: var(--spacing-lg);
   right: var(--spacing-lg);
-  /* 对齐 RN primaryBtn:高 50dp→100rpx / 圆角 12dp→24rpx / brand 黑底白字 */
-  height: calc(var(--spacing-2xs) * 25);
-  line-height: 100rpx;
+  /* 对齐 RN primaryBtn:高 40dp→80rpx / 圆角 12dp→24rpx / brand 黑底白字 */
+  height: 80rpx;
+  line-height: 80rpx;
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   border-radius: var(--radius-xl);

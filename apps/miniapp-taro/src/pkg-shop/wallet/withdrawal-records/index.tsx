@@ -109,6 +109,7 @@ export default function WithdrawalRecordsPage() {
             <View className="withdrawal-records-card">
               <Text className="withdrawal-records-error">{error}</Text>
               <SharedButton
+                size="auto"
                 variant="bare"
                 hoverClass="opacity-60"
                 className="withdrawal-records-retry"

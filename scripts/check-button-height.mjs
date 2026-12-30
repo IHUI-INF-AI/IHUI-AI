@@ -202,7 +202,8 @@ function maskComments(src) {
 
 // 提取从 <Button 开始的完整开标签(感知字符串/花括号,零误报)
 function extractTag(src, start) {
-  let i = start + 7 // "<Button".length
+  let i = start + 1
+  while (i < src.length && /[A-Za-z0-9]/.test(src[i])) i++
   let depth = 0
   let quote = null
   while (i < src.length) {
@@ -341,7 +342,7 @@ function isScannedFile(rel) {
 function collectViolationsInSource(src, validSizes, rel = '<memory>') {
   const masked = maskComments(src)
   const violations = []
-  const re = /<(Button|ShareButton|CloseButton|IconButton)(?=[\s/>])/g
+  const re = /<(Button|SharedButton|ShareButton|CloseButton|IconButton)(?=[\s/>])/g
   let m
   while ((m = re.exec(masked))) {
     const tag = extractTag(src, m.index)
@@ -358,7 +359,9 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       }
     }
     const badSize =
-      (tagName === 'Button' || tagName === 'ShareButton') && size !== null && !validSizes.has(size)
+      (tagName === 'Button' || tagName === 'SharedButton' || tagName === 'ShareButton') &&
+      size !== null &&
+      !validSizes.has(size)
         ? [`size="${size}" 不在档位表 ${[...validSizes].join('/')}`]
         : []
     // 尺寸抵消冲突族(宽松取词,覆盖模板串/双引号/常量引用;先剥标签内注释,防注释里的
@@ -755,6 +758,27 @@ async function runSelfTest() {
       '包装按钮 ShareButton 固定 sm 档 + h-auto 必红',
       wrapperRed.length === 1 && wrapperRed[0].bad.some((b) => b.includes('h-auto')),
     )
+    const aliasRed = collectViolationsInSource(
+      '<SharedButton size="sm" className="h-auto px-2">别名</SharedButton>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '别名 SharedButton 固定 sm 档 + h-auto 必红',
+      aliasRed.length === 1 && aliasRed[0].bad.some((b) => b.includes('h-auto')),
+    )
+    const aliasInlineRed = collectViolationsInSource(
+      '<SharedButton style={{ height: 56 }}>别名</SharedButton>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '别名 SharedButton 未声明 auto 且内联固定高度必红',
+      aliasInlineRed.length === 1 && aliasInlineRed[0].bad.some((b) => b.includes('内联 style')),
+    )
+    const aliasAutoOk = collectViolationsInSource(
+      '<SharedButton size="auto" style={{ height: 56 }} className="px-2">别名</SharedButton>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('别名 SharedButton 显式 auto + 内联自身几何放行', aliasAutoOk.length === 0)
     const inlineRed = collectViolationsInSource(
       '<Button size="icon-xs" style={{ width: 32, height: 28 }} />',
       new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { View, Text } from '@tarojs/components'
@@ -157,11 +158,13 @@ export default function CachePage() {
 
         <View className="mx-[20rpx] mt-[32rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
           <SharedButton
+            size="auto"
             variant="ghost"
-            style={{ height: 'auto' }}
-            className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
+
+            className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearImage}
             hoverClass="opacity-60"
+            style={{ height: rpx(80), minHeight: rpx(120) }}
           >
             <Text className="text-title text-muted-foreground">
               {t('setting.cache.clearImage')}
@@ -170,11 +173,13 @@ export default function CachePage() {
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
           </SharedButton>
           <SharedButton
+            size="auto"
             variant="ghost"
-            style={{ height: 'auto' }}
-            className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
+
+            className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearFile}
             hoverClass="opacity-60"
+            style={{ height: rpx(80), minHeight: rpx(120) }}
           >
             <Text className="text-title text-muted-foreground">{t('setting.cache.clearFile')}</Text>
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
@@ -185,10 +190,11 @@ export default function CachePage() {
             + brand(--color-primary)底;文字 16dp→32rpx semibold;
             文字色用 --color-primary-foreground 修正 RN surface.light 在暗色 brand 白底下不可读 */}
         <SharedButton
+          size="auto"
           variant="bare"
           hoverClass="opacity-60"
-          className="mx-[20rpx] mt-[32rpx] flex h-[100rpx] items-center justify-center rounded-md bg-primary text-title font-semibold disabled:opacity-60"
-          style={{ color: 'var(--color-primary-foreground)' }}
+          className="mx-[20rpx] mt-[32rpx] flex items-center justify-center rounded-md bg-primary text-title font-semibold disabled:opacity-60"
+          style={{ color: 'var(--color-primary-foreground)', height: rpx(80) }}
           onClick={onClearAll}
           disabled={clearing}
           loading={clearing}

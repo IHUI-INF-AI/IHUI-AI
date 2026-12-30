@@ -100,7 +100,7 @@ describe('VideoPlayer title 真消费', () => {
 })
 
 describe('IntelligentAssistant robotImage 真消费', () => {
-  it('传 robotImage 时渲染位图;缺省回退官方招手小方', () => {
+  it('传 robotImage 时渲染位图;缺省回退品牌招手小方', () => {
     const withImage = render(IntelligentAssistant, {
       robotImage: 'https://cdn.example.com/bot.png',
     })

@@ -7,6 +7,7 @@
  * name/title/company/phone/email/wechat/address/avatar/intro/template。
  * 写入口与 Web 相同:`POST /api/business-card/me`(按登录用户 upsert)。
  */
+import { rpx } from '@/utils/rpx'
 import { BUSINESS_CARD_TEMPLATES } from '@ihui/types'
 import { asString as textOf } from '@ihui/shared/utils/trim-string'
 import { updateFieldValue } from '@ihui/shared/utils/form-field'
@@ -283,12 +284,14 @@ export default function BusinessCardEditPage() {
             </View>
 
             <SharedButton
+              size="auto"
               variant="bare"
               hoverClass="opacity-60"
-              className="h-xl rounded-md bg-cta text-cta-foreground text-title"
+              className="rounded-md bg-cta text-cta-foreground text-title"
               loading={saving}
               disabled={saving}
               onClick={() => void onSave()}
+              style={{ height: rpx(80) }}
             >
               {t('businessCardEditor.save')}
             </SharedButton>
