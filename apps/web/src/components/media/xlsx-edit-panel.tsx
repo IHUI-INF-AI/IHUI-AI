@@ -196,6 +196,16 @@ interface XlsxEditPanelProps {
   readonly onSaved?: (blob: Blob, name: string) => void
   /** 工作区文件 ID:传入后启用多人单元格实时协同(仅登录且工作区文件可用)。 */
   readonly collabFileId?: string
+  /**
+   * 把「是否有未保存修改 / 保存」两个能力交给查看器:查看器顶栏点打印前若编辑面板有未保存的改稿,
+   * 会先走一次自动保存再打印,不打印旧内容也不丢未保存的修改。
+   */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 interface OriginSheetSnapshot {
@@ -993,7 +1003,14 @@ function formatPivotPreviewValue(value: number | null): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
 }
 
-export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: XlsxEditPanelProps) {
+export function XlsxEditPanel({
+  file,
+  name,
+  onClose,
+  onSaved,
+  collabFileId,
+  registerSaveHandle,
+}: XlsxEditPanelProps) {
   const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
   const stylesSupported = supportsSpreadsheetStyles(ext)
@@ -3169,10 +3186,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     }))
   }
 
-  const save = async (): Promise<void> => {
-    if (!originalBytes || saving) return
+  const save = async (): Promise<boolean> => {
+    if (!originalBytes || saving) return false
     const state = stateRef.current
-    if (state.sheets.length === 0) return
+    if (state.sheets.length === 0) return false
     const structure = collectSheetStructure(state, originRef.current)
     const cellChanges = collectCellChanges(state, originRef.current)
     const styleEdits = stylesSupported ? collectXlsxStyleEdits(state, originRef.current) : []
@@ -3198,7 +3215,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         const range = parseXlsxChartRange(draft.range)
         if (!range) {
           toast.error(t('chartInvalidRange'))
-          return
+          return false
         }
         const resolved: XlsxChartDraft = {
           ...draft,
@@ -3227,14 +3244,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       !hasStructure
     ) {
       toast.error(t('noCellChanges'))
-      return
+      return false
     }
     setSaving(true)
     try {
       let outputBytes: Uint8Array | null = null
       if (ext === 'csv' || ext === 'tsv') {
         const sheet = activeSheetOf(state) ?? state.sheets[0]
-        if (!sheet) return
+        if (!sheet) return false
         outputBytes = serializeDelimitedRows(
           trimDelimitedRows(sheet.raws),
           ext === 'tsv' ? '\t' : ',',
@@ -3245,7 +3262,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxSheetStructure(bytes, structure)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3261,7 +3278,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxCells(bytes, edits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3269,7 +3286,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxCellStyles(bytes, styleEdits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3277,7 +3294,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxMerges(bytes, mergeEdits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3285,7 +3302,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxSheetSizes(bytes, sizeEdits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3293,7 +3310,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxSheetFeatures(bytes, featureEdits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3301,7 +3318,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxCharts(bytes, resolvedChartDrafts, removedCharts)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3309,7 +3326,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           const result = await patchXlsxComments(bytes, comments)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
-            return
+            return false
           }
           bytes = result.bytes
         }
@@ -3330,13 +3347,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         })
         if (!result) {
           toast.error(t('saveFailedCorrupt'))
-          return
+          return false
         }
         outputBytes = result
       }
       if (!outputBytes) {
         toast.error(t('saveFailed'))
-        return
+        return false
       }
       const copy = new Uint8Array(outputBytes.byteLength)
       copy.set(outputBytes)
@@ -3345,12 +3362,29 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
       toast.success(t('generatedCopy', { name: outputName }))
       onSaved?.(output, outputName)
+      return true
     } catch {
       toast.error(t('saveFailed'))
+      return false
     } finally {
       setSaving(false)
     }
   }
+
+  // 把保存句柄交给查看器：顶栏点「打印」时若这里有未保存的改稿，查看器先调用 save 再取新字节打印，
+  // 不会打印旧文件，也不会丢掉没保存的修改。每次渲染重新登记，保证闭包里的状态最新。
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () =>
+        historyRef.current.past.length > 0 ||
+        chartDrafts.length > 0 ||
+        removedChartDrafts.length > 0 ||
+        commentsTouchedRef.current,
+      save: () => save(),
+    })
+    return () => registerSaveHandle(null)
+  })
 
   React.useEffect(() => {
     const handleMouseUp = (): void => {

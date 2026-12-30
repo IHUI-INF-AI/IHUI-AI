@@ -168,6 +168,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [printOpen, setPrintOpen] = React.useState(false)
   const [printPreparing, setPrintPreparing] = React.useState(false)
   const [printSource, setPrintSource] = React.useState<OfficePrintSource | null>(null)
+  /** 最近一次预览字节(含编辑稿保存后同步替换的那份):刚 setBlob 后立刻读取也能拿到新字节。 */
+  const latestBlobRef = React.useRef<Blob | null>(null)
   /** 编辑面板注册的「是否有未保存修改 / 保存」句柄:点打印前先自动保存改稿再切回预览。 */
   const editSaveHandleRef = React.useRef<{
     isDirty: () => boolean
@@ -207,6 +209,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     if (!target) {
       setUrl(null)
       setBlob(null)
+      latestBlobRef.current = null
       setSize(0)
       setLoading(false)
       setFailed(false)
@@ -216,6 +219,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     let objectUrl: string | null = null
     setUrl(null)
     setBlob(null)
+    latestBlobRef.current = null
     setSize(0)
     setFailed(false)
     setLoading(true)
@@ -225,6 +229,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         if (cancelled) return
         objectUrl = URL.createObjectURL(loaded)
         setBlob(loaded)
+        latestBlobRef.current = loaded
         setSize(loaded.size)
         setUrl(objectUrl)
       })
@@ -258,6 +263,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       return nextUrl
     })
     setBlob(nextBlob)
+    latestBlobRef.current = nextBlob
     setSize(nextBlob.size)
   }
 
@@ -412,7 +418,23 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     if (spreadsheetPrintExt) {
       setPrintPreparing(true)
       try {
-        const bytes = new Uint8Array(await blob.arrayBuffer())
+        // 表格编辑面板里有未保存的改稿:先自动保存再取新字节出表格打印稿,不能打印旧文件。
+        let printBlob: Blob = blob
+        if (panel === 'edit') {
+          const handle = editSaveHandleRef.current
+          if (handle?.isDirty()) {
+            let saved = false
+            try {
+              saved = await handle.save()
+            } catch {
+              saved = false
+            }
+            // 保存失败时表格编辑面板自己已经提示原因，留在编辑面板不打印。
+            if (!saved) return
+            printBlob = latestBlobRef.current ?? blob
+          }
+        }
+        const bytes = new Uint8Array(await printBlob.arrayBuffer())
         const { sheets } = await readSpreadsheetModel(bytes, spreadsheetPrintExt)
         const input = buildSpreadsheetPrintInput(target.name, sheets, sheets[0]?.name)
         setPrintSource({ kind: 'spreadsheet', fileName: target.name, input })
@@ -796,6 +818,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             ) : isPptxEdit ? (
               <PptxEditPanel

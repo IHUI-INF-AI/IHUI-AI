@@ -209,6 +209,40 @@ describe('XlsxEditPanel 图表插入', () => {
     await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
   })
 
+  it('交给查看器的保存句柄：初始未修改，插入透视表后 isDirty 为真，save() 真实写回并回调 onSaved', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    const saved: { blob: Blob; name: string }[] = []
+    const box: { handle: { isDirty: () => boolean; save: () => Promise<boolean> } | null } = {
+      handle: null,
+    }
+    render(
+      <XlsxEditPanel
+        file={file}
+        name="销售.xlsx"
+        onClose={() => undefined}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+        registerSaveHandle={(next) => {
+          box.handle = next
+        }}
+      />,
+    )
+    const toggle = await screen.findByTestId('xlsx-edit-pivot-toggle')
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() => expect(box.handle?.isDirty()).toBe(false))
+    fireEvent.click(toggle)
+    fireEvent.click(await screen.findByTestId('xlsx-edit-pivot-insert'))
+    await waitFor(() => expect(screen.queryByTestId('xlsx-edit-pivot-panel')).toBeNull())
+    await waitFor(() => expect(box.handle?.isDirty()).toBe(true))
+    const ok = await box.handle?.save()
+    expect(ok).toBe(true)
+    expect(saved).toHaveLength(1)
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    expect(await zip.file('xl/workbook.xml')!.async('string')).toContain('透视表')
+  })
+
   it('查找面板自动聚焦输入框并支持 Esc 关闭', async () => {
     const bytes = await makeWorkbook()
     const file = new File([bytes], '销售.xlsx', {

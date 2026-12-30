@@ -40,6 +40,7 @@ vi.mock('@/components/common', () => ({
 }))
 
 const docEditMock = vi.hoisted(() => ({ dirty: false, saveCalls: 0, failSave: false }))
+const xlsxEditMock = vi.hoisted(() => ({ dirty: false, saveCalls: 0, failSave: false }))
 
 vi.mock('./doc-edit-panel', () => {
   const editedBlob = () =>
@@ -74,6 +75,45 @@ vi.mock('./doc-edit-panel', () => {
       return (
         <button type="button" onClick={() => onSaved?.(editedBlob())}>
           doc-edit-save
+        </button>
+      )
+    },
+  }
+})
+
+vi.mock('./xlsx-edit-panel', () => {
+  const editedBlob = () =>
+    new Blob(['xlsx-edited'], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+  return {
+    XlsxEditPanel: ({
+      onSaved,
+      registerSaveHandle,
+    }: {
+      onSaved?: (blob: Blob) => void
+      registerSaveHandle?: (
+        handle: {
+          isDirty: () => boolean
+          save: () => Promise<boolean>
+        } | null,
+      ) => void
+    }) => {
+      React.useEffect(() => {
+        registerSaveHandle?.({
+          isDirty: () => xlsxEditMock.dirty,
+          save: async () => {
+            xlsxEditMock.saveCalls += 1
+            if (xlsxEditMock.failSave) return false
+            onSaved?.(editedBlob())
+            return true
+          },
+        })
+        return () => registerSaveHandle?.(null)
+      }, [onSaved, registerSaveHandle])
+      return (
+        <button type="button" onClick={() => onSaved?.(editedBlob())}>
+          xlsx-edit-save
         </button>
       )
     },
@@ -118,6 +158,9 @@ beforeEach(() => {
   docEditMock.dirty = false
   docEditMock.saveCalls = 0
   docEditMock.failSave = false
+  xlsxEditMock.dirty = false
+  xlsxEditMock.saveCalls = 0
+  xlsxEditMock.failSave = false
   useFileHandoffStore.getState().clear()
   // AI 面板优先走原生 fetch 的 SSE;测试环境没有真实同源代理,
   // 显式置空让它走 JSON 回退,避免连接 127.0.0.1:3000 的噪音。
@@ -499,6 +542,34 @@ describe('FileViewerDialog', () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(onClose).not.toHaveBeenCalled()
     overlay.remove()
+  })
+
+  it('表格编辑面板有未保存改稿时点「打印」：先自动保存，再用新字节打开表格打印弹窗', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['xlsx'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+    xlsxEditMock.dirty = true
+
+    render(
+      <FileViewerDialog
+        target={{ name: '销售报表.xlsx', src: '/api/files/xlsx-print-unsaved' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editSpreadsheet'))
+    await screen.findByText('xlsx-edit-save')
+
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    expect(await screen.findByTestId('spreadsheet-print-dialog')).toBeTruthy()
+    expect(xlsxEditMock.saveCalls).toBe(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
