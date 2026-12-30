@@ -652,18 +652,22 @@ function SidebarChatHistoryContent({
   }
 
   // D186:归档/取消归档的执行体(从确认弹层与行内菜单两条路径收敛到这里)
-  const runArchiveToggle = (item: ConversationItem, onSettledExtra?: () => void) => {
+  const runArchiveToggle = (
+    item: ConversationItem,
+    callbacks?: { onSuccess?: () => void; onError?: () => void },
+  ) => {
     setBusyId(item.id)
     const mutation = item.archivedAt ? unarchiveMutation : archiveMutation
     mutation.mutate(item.id, {
-      onSettled: () => {
-        setBusyId(null)
-        onSettledExtra?.()
-      },
+      onSettled: () => setBusyId(null),
       onSuccess: () => {
         success(item.archivedAt ? tc('toast.unarchived') : tc('toast.archived'))
+        callbacks?.onSuccess?.()
       },
-      onError: () => error(tc('toast.archiveFailed')),
+      onError: () => {
+        error(tc('toast.archiveFailed'))
+        callbacks?.onError?.()
+      },
     })
   }
 
@@ -677,16 +681,23 @@ function SidebarChatHistoryContent({
     runArchiveToggle(item)
   }
 
-  // D186:确认归档(勾选「不再提示」则持久化偏好;确认钮在途时由弹层显示「正在归档...」)
+  // D186:确认归档(勾选「不再提示」则成功后才持久化偏好;确认钮在途时由弹层显示「正在归档...」)
   const confirmArchive = () => {
     if (!pendingArchive) return
-    if (archiveNoAsk) useArchivePrefsStore.getState().setSkipArchiveConfirm(true)
     setArchiveConfirmPending(true)
     const target = pendingArchive
-    runArchiveToggle(target, () => {
-      setArchiveConfirmPending(false)
-      setPendingArchive(null)
-      setArchiveNoAsk(false)
+    runArchiveToggle(target, {
+      onSuccess: () => {
+        // 2026-12-30:归档失败时保留确认弹层供直接重试,也不提前把「不再提示」写死;
+        // 成功后才收口弹层并落偏好。
+        if (archiveNoAsk) useArchivePrefsStore.getState().setSkipArchiveConfirm(true)
+        setArchiveConfirmPending(false)
+        setPendingArchive(null)
+        setArchiveNoAsk(false)
+      },
+      onError: () => {
+        setArchiveConfirmPending(false)
+      },
     })
   }
 
