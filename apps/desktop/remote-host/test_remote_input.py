@@ -196,6 +196,31 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("SetThreadAffinityMask", raise_src)
         self.assertIn("_pin_main_thread_to_performance_cores()", inspect.getsource(host.main))
 
+    def test_parallel_half_scale_matches_full_frame_i420_and_uses_priority_workers(self) -> None:
+        try:
+            import cv2 as cv2_mod
+            import numpy as np_mod
+        except Exception:  # noqa: BLE001
+            self.skipTest("需要 OpenCV 与 numpy")
+        from concurrent.futures import ThreadPoolExecutor
+
+        rng = np_mod.random.default_rng(123)
+        frame = rng.integers(0, 256, size=(160, 320, 3), dtype=np_mod.uint8)
+        out_w, out_h = 240, 60  # 60 不是 8 的倍数，验证色度面半行跨界按字节拼接
+        ref = cv2_mod.cvtColor(
+            cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR),
+            cv2_mod.COLOR_RGB2YUV_I420,
+        )
+        with mock.patch.object(host, "np", np_mod):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                got = host._scale_to_i420_parallel(frame, out_w, out_h, pool, cv2_mod)
+            self.assertTrue(host._can_parallel_scale(frame, out_w, out_h))
+            self.assertFalse(host._can_parallel_scale(frame[:, :, ::-1], out_w, out_h))
+        self.assertTrue(np_mod.array_equal(got, ref))
+        src = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("initializer=_raise_current_thread_priority", src)
+        self.assertIn("_scale_to_i420_parallel(", src)
+
     def test_static_frame_reuses_converted_i420_and_new_frame_always_reconverts(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         # 真静屏（fresh=False 且光标没动）才能复用 I420；新画面（fresh=True）必须重算，

@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import base64
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import ctypes
 import faulthandler
 import gc
@@ -1678,11 +1679,66 @@ def _prepare_cv2(cv2_module) -> None:
     2026-12-30 真机实测：系统高负载且桌面全动态时，4 线程 OpenCV 的辅助线程是普通优先级，
     调用线程（已提到 TIME_CRITICAL）反而要等它们干活，采集准备段峰值 25~35ms，60 帧窗口
     被拖到 50~58fps。改为单线程后在采集线程内一次跑完，不再等外部线程，尾延迟稳定。
+    2026-12-31：双半屏并行只使用两个显式提到 TIME_CRITICAL 并绑能效核的自己的线程，
+    与 OpenCV 内部普通优先级线程池无关，缩放在两线程内同时完成后拼回同一份 I420。
     """
     try:
         cv2_module.setNumThreads(1)
     except Exception:  # noqa: BLE001 - 设置失败不影响推流
         pass
+
+
+def _resize_convert_band(cv2_module, band, out_w: int, half_out_h: int):
+    small = cv2_module.resize(band, (out_w, half_out_h), interpolation=cv2_module.INTER_LINEAR)
+    return cv2_module.cvtColor(small, cv2_module.COLOR_RGB2YUV_I420)
+
+
+def _can_parallel_scale(frame, out_w: int, out_h: int) -> bool:
+    return (
+        isinstance(frame, np.ndarray)
+        and frame.ndim == 3
+        and frame.shape[2] == 3
+        and frame.dtype == np.uint8
+        and frame.shape[0] >= 8
+        and frame.shape[0] % 4 == 0
+        and out_w % 2 == 0
+        and out_h % 4 == 0
+        and frame.flags["C_CONTIGUOUS"]
+    )
+
+
+def _scale_to_i420_parallel(frame, out_w: int, out_h: int, pool, cv2_module):
+    """上下各半屏并行缩放+转 I420，两半按字节写进同一份目标缓冲，与整帧单线程逐字节一致。
+
+    按字节偏移拼接而非按整行：目标高度可能是 804 这类只有 4 的倍数、色度平面半行
+    跨界的尺寸，必须用字节区间才能严格对齐。
+    """
+    in_half = frame.shape[0] // 2
+    out_half = out_h // 2
+    u_half = (out_w // 2) * (out_half // 2)
+    y_full = out_w * out_h
+    u_full = (out_w // 2) * (out_h // 2)
+    yuv = np.empty((out_h * 3 // 2, out_w), dtype=np.uint8)
+    flat = yuv.reshape(-1)
+    top_f = pool.submit(
+        _resize_convert_band, cv2_module, frame[:in_half], out_w, out_half
+    )
+    bot_f = pool.submit(
+        _resize_convert_band, cv2_module, frame[in_half:], out_w, out_half
+    )
+    top = top_f.result().reshape(-1)
+    bot = bot_f.result().reshape(-1)
+    y_half = out_w * out_half
+    flat[0:y_half] = top[0:y_half]
+    flat[y_half:y_full] = bot[0:y_half]
+    flat[y_full : y_full + u_half] = top[y_half : y_half + u_half]
+    flat[y_full + u_half : y_full + 2 * u_half] = bot[y_half : y_half + u_half]
+    v_full = y_full + u_full
+    flat[v_full : v_full + u_half] = top[y_half + u_half : y_half + 2 * u_half]
+    flat[v_full + u_half : v_full + 2 * u_half] = bot[
+        y_half + u_half : y_half + 2 * u_half
+    ]
+    return yuv
 
 
 def requested_fps(value, fallback: int = 60) -> int:
@@ -2011,6 +2067,8 @@ class CapturePipeline:
         # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
         # 光标一移动缓存键变化会立即重算，不会定格旧光标。
         avcc_yuv_cache: dict = {"frame": None, "yuv": None, "cursor": None, "base": None}
+        prep_pool: ThreadPoolExecutor | None = None
+        parallel_fail_logged = [False]
         worker_thread: threading.Thread | None = None
 
         def avcc_worker() -> None:
@@ -2261,13 +2319,37 @@ class CapturePipeline:
                     if frame is None:
                         return
                     _t_rs = time.perf_counter()
+                    need_cvt = True
                     if need_scale:
-                        small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
-                        resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                        if not self.client_cursor:
-                            _t_cu = time.perf_counter()
-                            small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
-                            cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
+                        yuv = None
+                        if (
+                            self.client_cursor
+                            and prep_pool is not None
+                            and _can_parallel_scale(frame, out_w, out_h)
+                        ):
+                            _t_pv = time.perf_counter()
+                            try:
+                                yuv = _scale_to_i420_parallel(
+                                    frame, out_w, out_h, prep_pool, cv2
+                                )
+                                cvt_ms += (time.perf_counter() - _t_pv) * 1000.0
+                                need_cvt = False
+                            except Exception as exc:  # noqa: BLE001 - 并行失败回退单线程
+                                yuv = None
+                                if not parallel_fail_logged[0]:
+                                    parallel_fail_logged[0] = True
+                                    print(f"[host] 并行准备失败，回退单线程：{exc}", flush=True)
+                        if need_cvt:
+                            small = cv2.resize(
+                                frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR
+                            )
+                            resize_ms += (time.perf_counter() - _t_rs) * 1000.0
+                            if not self.client_cursor:
+                                _t_cu = time.perf_counter()
+                                small = draw_cursor(
+                                    small, scale=scale, inplace=True, monitor=self.monitor
+                                )
+                                cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
                     elif not self.client_cursor:
                         small = np.array(frame, copy=True)
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
@@ -2277,9 +2359,10 @@ class CapturePipeline:
                     else:
                         small = frame
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                    _t_cv = time.perf_counter()
-                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
+                    if need_cvt:
+                        _t_cv = time.perf_counter()
+                        yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                        cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
                     avcc_yuv_cache["frame"] = frame
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
@@ -2354,8 +2437,16 @@ class CapturePipeline:
         prep_thread: threading.Thread | None = None
 
         def prep_worker() -> None:
+            nonlocal last_raw, prep_pool
             _raise_current_thread_priority()
-            nonlocal last_raw
+            try:
+                # 两个自有半屏线程同样提最高优先级并绑能效核，避免普通辅助线程晚调度尖峰。
+                prep_pool = ThreadPoolExecutor(
+                    max_workers=2, initializer=_raise_current_thread_priority
+                )
+            except Exception as exc:  # noqa: BLE001 - 创建失败自动回退单线程缩放转色
+                prep_pool = None
+                print(f"[host] 并行准备线程池创建失败，回退单线程：{exc}", flush=True)
             last_prep_entry = 0.0
             while True:
                 item = tick_q.get()
@@ -2385,6 +2476,8 @@ class CapturePipeline:
                     prepare_tick(frame, fresh)
                 except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                     print(f"[host] 编码异常：{exc}", flush=True)
+            if prep_pool is not None:
+                prep_pool.shutdown(wait=False)
 
         def publish_tick(payload) -> None:
             while True:
