@@ -611,28 +611,43 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           <DialogHeader
             data-file-viewer-header=""
             className={cn(
-              'flex flex-row items-center gap-3 space-y-0 text-left @container',
-              isWorkspace ? 'border-b border-line-divider px-4 py-2 pr-12' : 'pr-10',
+              'flex h-11 flex-row items-center gap-3 space-y-0 text-left @container',
+              isWorkspace ? 'border-b border-line-divider pl-4 pr-12' : 'pr-10',
             )}
           >
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <DialogTitle className="truncate text-title font-semibold">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <FileText
+                aria-hidden
+                strokeWidth={1.75}
+                className="h-[18px] w-[18px] shrink-0 text-muted-foreground"
+              />
+              <DialogTitle className="truncate text-body font-semibold leading-5">
                 {target?.name ?? ''}
               </DialogTitle>
               {target ? (
-                <div className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-medium">
+                <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-label text-muted-foreground">
+                  <span className="shrink-0">
                     {previewExtOf(target.name).toUpperCase() || 'FILE'}
                   </span>
                   {size > 0 ? (
-                    <span className="shrink-0 tabular-nums">{formatBytes(size)}</span>
+                    <>
+                      <span aria-hidden className="shrink-0">
+                        ·
+                      </span>
+                      <span className="shrink-0 tabular-nums">{formatBytes(size)}</span>
+                    </>
                   ) : null}
                   {target.subtitle ? (
-                    <Tooltip content={target.subtitle}>
-                      <span className="min-w-0 truncate">{target.subtitle}</span>
-                    </Tooltip>
+                    <>
+                      <span aria-hidden className="shrink-0">
+                        ·
+                      </span>
+                      <Tooltip content={target.subtitle}>
+                        <span className="min-w-0 truncate">{target.subtitle}</span>
+                      </Tooltip>
+                    </>
                   ) : null}
-                </div>
+                </span>
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
