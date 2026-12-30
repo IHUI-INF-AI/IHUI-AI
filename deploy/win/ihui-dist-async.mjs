@@ -86,6 +86,16 @@ for (const item of cfg.packages) {
     process.exit(1);
   }
   writeStamp(cleanDist, stamp);
+  // 2026-12-30 修复：此前只写净面 dist 的 stamp，主仓 dist 既没同步也没 stamp ⇒
+  // 下一轮清源码层后主仓永远判不中缓存、三个包每轮重编（实测 shared 77s + ui-react 27s）；
+  // 同时主仓（API 直跑源码时读它）可能滞留旧 dist。这里顺手镜像回主仓并落同一指纹。
+  if (stamp) {
+    if (mirrorDist(cleanDist, mainDist)) {
+      writeStamp(mainDist, stamp);
+    } else {
+      log(`WARN 主仓 dist 镜像失败:${pkg}（下一轮会重编）`);
+    }
+  }
   log(`完成 dist:${pkg}`);
 }
 log(`全部完成(${cfg.packages.length} 个包)`);
