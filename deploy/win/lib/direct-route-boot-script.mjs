@@ -8,8 +8,15 @@ export const DIRECT_ROUTE_COOKIE = 'ihui_direct_route'
 export const DIRECT_ROUTE_PROXY_TTL_SECONDS = 300
 export const DIRECT_PROBE_PATH = '/api/health'
 export const DIRECT_PROBE_TIMEOUT_MS = 2000
+/** fast 页内周期探活超时：页面首屏加载/切回前台时浏览器会排队资源，2s 极易误判，放宽到 6s。 */
+export const DIRECT_HEALTH_PROBE_TIMEOUT_MS = 6000
 export const DIRECT_HEALTH_INTERVAL_MS = 30000
-export const DIRECT_HEALTH_FAIL_THRESHOLD = 2
+/** 连续 3 次确认失败才回退，避免一次瞬断或切前台抖动把整页踢回代理域。 */
+export const DIRECT_HEALTH_FAIL_THRESHOLD = 3
+/** 失败计数最小间隔：visibilitychange/focus 连发不会把 3 次失败在几秒内叠满。 */
+export const DIRECT_HEALTH_MIN_RETRY_GAP_MS = 15000
+/** 远控会话进行中由页面置 true，探活不得把正在用的 fast 页面踢回 www。 */
+export const DIRECT_KEEP_ROUTE_FLAG = '__ihuiKeepDirectRoute'
 
 /** 生成根布局 <head> 内的同步启动脚本(字符串形式,便于单测断言、SSR 内联与边缘注入) */
 export function buildDirectRouteBootScript() {
@@ -19,8 +26,11 @@ var FAST=${JSON.stringify(FAST_DIRECT_ORIGIN)};
 var WWW=${JSON.stringify(PROXY_WEB_ORIGIN)};
 var COOKIE=${JSON.stringify(DIRECT_ROUTE_COOKIE)};
 var TIMEOUT=${DIRECT_PROBE_TIMEOUT_MS};
+var HPROBE=${DIRECT_HEALTH_PROBE_TIMEOUT_MS};
 var INTERVAL=${DIRECT_HEALTH_INTERVAL_MS};
 var FAILS=${DIRECT_HEALTH_FAIL_THRESHOLD};
+var MIN_GAP=${DIRECT_HEALTH_MIN_RETRY_GAP_MS};
+var KEEP_FLAG=${JSON.stringify(DIRECT_KEEP_ROUTE_FLAG)};
 if(window.top!==window)return;
 var ua=String(navigator.userAgent||'');
 if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
@@ -43,11 +53,12 @@ function hasProxyCookie(){try{var parts=String(document.cookie||'').split(';');f
 function markProxy(){try{document.cookie=COOKIE+'=proxy; Path=/'+domainSuffix()+'; Max-Age=300; Secure; SameSite=Lax';}catch(e){}}
 function clearProxy(){try{document.cookie=COOKIE+'=; Path=/'+domainSuffix()+'; Max-Age=0; Secure; SameSite=Lax';}catch(e){}}
 function switchUrl(base){return base+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||'');}
-function probe(url,sameOrigin,cb){
+function probe(url,sameOrigin,cb,waitMs){
   var settled=false;
   var ctrl=null;
+  var wait=waitMs||TIMEOUT;
   function finish(ok){if(settled)return;settled=true;clearTimeout(timer);cb(ok);}
-  var timer=setTimeout(function(){try{if(ctrl)ctrl.abort();}catch(e){}finish(false);},TIMEOUT);
+  var timer=setTimeout(function(){try{if(ctrl)ctrl.abort();}catch(e){}finish(false);},wait);
   if(typeof fetch!=='function'){finish(false);return;}
   try{ctrl=typeof AbortController==='function'?new AbortController():null;}catch(e){ctrl=null;}
   try{
@@ -57,17 +68,28 @@ function probe(url,sameOrigin,cb){
 if(isFast()){
   var failed=0;
   var checking=false;
+  var lastCheck=0;
+  function held(){try{return window[KEEP_FLAG]===true;}catch(e){return false;}}
   function checkFast(){
     if(checking||(document.visibilityState&&document.visibilityState==='hidden'))return;
+    if(held()){failed=0;clearProxy();return;}
+    var now=Date.now();
+    if(lastCheck&&now-lastCheck<MIN_GAP)return;
+    lastCheck=now;
     checking=true;
     probe('/api/health',true,function(ok){
       checking=false;
       if(ok){failed=0;clearProxy();return;}
+      if(held()){failed=0;return;}
       failed+=1;
       if(failed>=FAILS){markProxy();loc.replace(switchUrl(WWW));}
-    });
+    },HPROBE);
   }
-  setTimeout(checkFast,400);
+  function startInitial(){
+    if(document.readyState==='complete'){setTimeout(checkFast,1200);return;}
+    setTimeout(startInitial,400);
+  }
+  setTimeout(startInitial,400);
   setInterval(checkFast,INTERVAL);
   if(document.addEventListener){document.addEventListener('visibilitychange',function(){if(!document.hidden)checkFast();});}
   return;

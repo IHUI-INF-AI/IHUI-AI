@@ -10,6 +10,10 @@ import { fileURLToPath } from 'node:url'
 import {
   buildDirectRouteBootScript,
   buildRouteSwitchUrl,
+  DIRECT_HEALTH_FAIL_THRESHOLD,
+  DIRECT_HEALTH_MIN_RETRY_GAP_MS,
+  DIRECT_HEALTH_PROBE_TIMEOUT_MS,
+  DIRECT_KEEP_ROUTE_FLAG,
   DIRECT_ROUTE_BOOT_SCRIPT,
   DESKTOP_DIRECT_UA_MARKER,
   FAST_DIRECT_ORIGIN,
@@ -89,6 +93,20 @@ describe('direct-route — URL 切换与爬虫跳过', () => {
     expect(script).toContain('_ihui_desktop=1')
     expect(script).toContain('ihui-dock-tab-')
     expect(script).toContain('browser-tab-')
+  })
+
+  it('fast 页内探活不因首屏排队/切前台抖动误判回退 www，远控中可冻结路由切换', () => {
+    const script = buildDirectRouteBootScript()
+    // 6s 超时、3 次确认、至少 15s 间隔：首屏加载或快速切换标签页不会叠满失败次数。
+    expect(DIRECT_HEALTH_PROBE_TIMEOUT_MS).toBeGreaterThanOrEqual(6000)
+    expect(DIRECT_HEALTH_FAIL_THRESHOLD).toBeGreaterThanOrEqual(3)
+    expect(DIRECT_HEALTH_MIN_RETRY_GAP_MS).toBeGreaterThanOrEqual(15000)
+    expect(script).toContain('HPROBE')
+    expect(script).toContain('MIN_GAP')
+    expect(script).toContain("document.readyState==='complete'")
+    // 远控会话进行中页面置位，探活直接跳过且不累计失败。
+    expect(script).toContain(DIRECT_KEEP_ROUTE_FLAG)
+    expect(script).toContain('if(held())')
   })
 
   it('旧版桌面薄壳(无直连 UA 标记)跳过直连;新版带标记才放行', () => {

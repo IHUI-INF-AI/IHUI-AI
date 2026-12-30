@@ -31,7 +31,15 @@ import {
   buildDirectRouteBootScript,
 } from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
 
-export { FAST_DIRECT_ORIGIN, PROXY_WEB_ORIGIN, buildDirectRouteBootScript }
+export {
+  FAST_DIRECT_ORIGIN,
+  PROXY_WEB_ORIGIN,
+  buildDirectRouteBootScript,
+  DIRECT_HEALTH_FAIL_THRESHOLD,
+  DIRECT_HEALTH_MIN_RETRY_GAP_MS,
+  DIRECT_HEALTH_PROBE_TIMEOUT_MS,
+  DIRECT_KEEP_ROUTE_FLAG,
+} from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
 
 const FAST_DIRECT_HOST = 'fast.aizhs.top'
 const FAST_DIRECT_PORT = '8443'

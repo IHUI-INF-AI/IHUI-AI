@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
+import { DIRECT_KEEP_ROUTE_FLAG } from '@/lib/direct-route'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
   isValidRemotePairCode,
@@ -422,6 +423,18 @@ export default function RemotePage() {
 
   React.useEffect(() => {
     phaseRef.current = phase
+  }, [phase])
+
+  // 远控会话进行中禁止直连路由探活把整页踢回 www：探活只是一次 HTTP 探测，
+  // 页面加载/切前台抖动时曾误判并触发整页跳转，正在跑的 P2P/中继远控会瞬间断开。
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const flagHost = window as unknown as Record<string, unknown>
+    flagHost[DIRECT_KEEP_ROUTE_FLAG] =
+      phase === 'streaming' || phase === 'waiting' || phase === 'connecting'
+    return () => {
+      flagHost[DIRECT_KEEP_ROUTE_FLAG] = false
+    }
   }, [phase])
 
   // 统计窗口只在真正出画面的 streaming 阶段喂样本：握手/等待期的空窗口和不足一秒的残窗

@@ -4,6 +4,9 @@ export const DIRECT_ROUTE_COOKIE: string
 export const DIRECT_ROUTE_PROXY_TTL_SECONDS: number
 export const DIRECT_PROBE_PATH: string
 export const DIRECT_PROBE_TIMEOUT_MS: number
+export const DIRECT_HEALTH_PROBE_TIMEOUT_MS: number
 export const DIRECT_HEALTH_INTERVAL_MS: number
 export const DIRECT_HEALTH_FAIL_THRESHOLD: number
+export const DIRECT_HEALTH_MIN_RETRY_GAP_MS: number
+export const DIRECT_KEEP_ROUTE_FLAG: string
 export function buildDirectRouteBootScript(): string
