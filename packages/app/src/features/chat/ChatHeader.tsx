@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     right: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    navItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
+    navItem: { flexDirection: 'row', alignItems: 'center' },
     navText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

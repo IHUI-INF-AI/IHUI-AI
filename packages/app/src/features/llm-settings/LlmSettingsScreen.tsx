@@ -1113,9 +1113,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     centerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    primaryBtn: {
-      gap: rnSpacing.xs,
-    },
+    primaryBtn: {},
     primaryBtnText: {
       ...rnType.body,
       color: buttonForeground(tk, 'primary'),
