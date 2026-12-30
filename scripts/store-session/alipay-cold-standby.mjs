@@ -568,6 +568,7 @@ async function cycle() {
         lastError = `push: ${String(error?.message ?? error).slice(0, 160)}`
       }
     }
+    updateStatus()
     return
   }
 
@@ -578,6 +579,7 @@ async function cycle() {
       const staleFor = lastFreshCloudAt ? now - lastFreshCloudAt : STALE_MS
       if (staleFor >= STALE_MS) {
         await enterStandby(now, 'production_stale')
+        await runStandbyBeat(now)
       }
     }
     updateStatus()
@@ -611,6 +613,7 @@ async function cycle() {
         standby: standbyActive,
       })
     }
+    updateStatus()
   }
 }
 
