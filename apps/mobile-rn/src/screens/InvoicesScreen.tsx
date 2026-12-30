@@ -332,7 +332,6 @@ function makeStyles() {
     },
     applyBtn: {
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     applyBtnText: {
       fontSize: rnType.label.size,

@@ -228,7 +228,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     runBtn: {
-      gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
     },
     runText: {

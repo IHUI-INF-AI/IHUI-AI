@@ -652,7 +652,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                     type="button"
                     variant="bare"
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
+                      'flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
                       active && 'bg-muted text-primary',
                     )}
                     onClick={() => void selectEntry(entry)}

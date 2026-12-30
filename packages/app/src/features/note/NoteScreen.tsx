@@ -233,7 +233,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
     editBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     editBtnText: { color: tk.text.medium, fontSize: rnType.body.size },
 

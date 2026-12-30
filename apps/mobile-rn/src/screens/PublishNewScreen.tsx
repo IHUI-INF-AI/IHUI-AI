@@ -483,7 +483,6 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     primaryBtn: {
-      gap: rnSpacing.sm,
     },
     primaryBtnText: {
       fontSize: rnType.strong.size,

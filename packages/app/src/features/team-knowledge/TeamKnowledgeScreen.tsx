@@ -665,7 +665,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
-      paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
     outlineBtnText: {

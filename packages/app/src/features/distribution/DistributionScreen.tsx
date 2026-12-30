@@ -678,7 +678,6 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       right: rnSpacing['md-loose'],
       bottom: rnSpacing['2xl'],
-      gap: rnSpacing.sm,
       ...ELEVATION_STEPS.lg,
     },
     serviceFloatInfo: { gap: rnSpacing['2xs'] },

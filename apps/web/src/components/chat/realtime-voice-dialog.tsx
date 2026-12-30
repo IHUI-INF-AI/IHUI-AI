@@ -431,7 +431,7 @@ export function RealtimeVoiceDialog({
               aria-pressed={voice.backgroundWatchEnabled === true}
               data-testid="realtime-voice-background-watch"
               className={cn(
-                'gap-1.5 px-1.5 text-size-caption transition-colors hover:bg-background/10',
+                'px-1.5 text-size-caption transition-colors hover:bg-background/10',
                 voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
               )}
               onClick={() => voice.toggleBackgroundWatch?.()}

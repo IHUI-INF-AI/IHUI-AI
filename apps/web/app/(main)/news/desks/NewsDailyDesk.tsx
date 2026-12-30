@@ -109,7 +109,7 @@ export function NewsDailyDesk({
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
           className={cn(
-            'w-full rounded-md px-2.5 py-2 text-left transition-colors',
+            'w-full rounded-md px-2.5 text-left transition-colors',
             active ? 'bg-foreground text-background' : 'hover:bg-accent',
           )}
         >

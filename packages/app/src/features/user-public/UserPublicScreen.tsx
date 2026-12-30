@@ -216,7 +216,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     followBtn: {
       flex: 1,
-      gap: rnSpacing.sm,
     },
     followBtnText: {
       ...rnType.body,
@@ -230,7 +229,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     messageBtn: {
       flex: 1,
-      gap: rnSpacing.sm,
     },
     messageBtnText: {
       ...rnType.body,

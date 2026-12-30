@@ -463,7 +463,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     secondaryBtn: {
-      paddingHorizontal: rnSpacing.lg,
     },
     secondaryBtnText: {
       fontSize: rnType.body.size,

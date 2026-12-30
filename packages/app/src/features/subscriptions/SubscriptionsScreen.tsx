@@ -290,7 +290,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     cancelBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     cancelBtnText: {
       fontSize: rnType.body.size,

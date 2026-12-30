@@ -289,7 +289,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     deleteBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     deleteBtnText: {
       fontSize: rnType.body.size,
