@@ -80,7 +80,8 @@ const SOURCE_CODE_ICON_ALIAS: Record<string, string> = {
 }
 
 export function resolveSourceIconSrc(sourceCode: string, icon: string | null): string | null {
-  const key = icon || SOURCE_CODE_ICON_ALIAS[sourceCode] || sourceCode
+  // 历史同品牌别名优先于旧 icon 字段（如 xinzhiqiang 旧源指向智东西 zhidx 图标）
+  const key = SOURCE_CODE_ICON_ALIAS[sourceCode] || icon || sourceCode
   return SOURCE_ICON_SRC[key] ?? null
 }
 
@@ -97,7 +98,7 @@ export function AiFeedSourceIcon({ sourceCode, icon, name, color }: AiFeedSource
 
   if (src && !failed) {
     return (
-      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5">
+      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-black/10">
         {/* 站内静态官方图标，按原始比例 object-contain 展示 */}
         <img
           src={src}
@@ -115,7 +116,7 @@ export function AiFeedSourceIcon({ sourceCode, icon, name, color }: AiFeedSource
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-semibold text-white ring-1 ring-black/10"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-body font-semibold text-white ring-1 ring-black/10"
       style={color ? { backgroundColor: color } : undefined}
     >
       {initial}
