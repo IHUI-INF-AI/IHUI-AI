@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/layout'
 import { fetchApi } from '@/lib/api'
 import { RefreshCw, Activity, AlertTriangle } from 'lucide-react'
 import { AdminPageContainer } from '@/components/common'
+import { AiFeedSourceIcon } from './source-icon'
 
 /**
  * AI 资讯采集健康看板（管理端）。
@@ -26,6 +27,8 @@ interface AiFeedSource {
   id: string
   sourceCode: string
   sourceName: string
+  icon: string | null
+  color: string | null
   category: string | null
   enabled: boolean
   sourceType: string
@@ -171,6 +174,12 @@ export default function AiFeedHealthPage() {
             <div>
               {list.map(({ source: s, itemCount, snapshotCount }) => (
                 <div key={s.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <AiFeedSourceIcon
+                    sourceCode={s.sourceCode}
+                    icon={s.icon}
+                    name={s.sourceName}
+                    color={s.color}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-body font-medium">{s.sourceName}</span>
