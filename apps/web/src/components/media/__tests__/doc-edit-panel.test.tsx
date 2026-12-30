@@ -1258,5 +1258,39 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
       '第二段正文',
     )
   })
+
+  it('交给查看器的保存句柄：编辑后 isDirty 为真，调用 save() 真实写回并回调 onSaved', async () => {
+    const bytes = await makeDocx(['原始正文'])
+    const saved: { blob: Blob; name: string }[] = []
+    const box: { handle: { isDirty: () => boolean; save: () => Promise<boolean> } | null } = {
+      handle: null,
+    }
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="自动保存验证.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+        registerSaveHandle={(next) => {
+          box.handle = next
+        }}
+      />,
+    )
+
+    await screen.findByLabelText('文档正文')
+    await waitFor(() => expect(box.handle?.isDirty()).toBe(false))
+
+    fireEvent.change(screen.getByLabelText('文档正文'), {
+      target: { value: '<p>改后的正文</p>' },
+    })
+    await waitFor(() => expect(box.handle?.isDirty()).toBe(true))
+
+    const ok = await box.handle?.save()
+    expect(ok).toBe(true)
+    expect(saved).toHaveLength(1)
+    expect(saved[0]!.name).toContain('自动保存验证')
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    expect(await zip.file('word/document.xml')!.async('string')).toContain('改后的正文')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
