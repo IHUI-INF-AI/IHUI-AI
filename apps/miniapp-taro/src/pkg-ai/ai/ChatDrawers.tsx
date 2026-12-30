@@ -231,11 +231,11 @@ export function HistoryDrawer({
         <Button
           size="lg"
           variant="ghost"
-          className="w-full text-destructive"
+          className="w-full"
           onClick={handleClear}
           hoverClass="opacity-60"
         >
-          <Text className="font-normal">{t('ai.clear')}</Text>
+          <Text className="text-destructive">{t('ai.clear')}</Text>
         </Button>
       ) : null}
     </DrawerComponent>

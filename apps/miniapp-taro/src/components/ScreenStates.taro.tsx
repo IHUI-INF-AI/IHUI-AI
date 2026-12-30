@@ -16,7 +16,6 @@ import {
   taroType,
 } from '@ihui/design-tokens'
 import {
-  EMPTY_ASK_GAP_PX,
   EMPTY_BARE_PADDING_Y_PX,
   EMPTY_DENSE_GAP_PX,
   EMPTY_DENSE_GLYPH_PX,
@@ -65,19 +64,6 @@ const STATE_BTN_TEXT_STYLE: CSSProperties = {
   fontSize: taroType.body.fontSize,
   lineHeight: taroType.body.lineHeight,
 }
-/** 「问 AI」按钮与 RN stateAskBtn/stateAskText 同取间距/字号单一源,小程序用 taroSpacing/taroType 已折 rpx 档。 */
-const stateAskBtnStyle: CSSProperties = {
-  marginTop: taroSpacing['xs-loose'],
-  gap: toRpx(EMPTY_ASK_GAP_PX),
-  backgroundColor: 'var(--color-master-soft)',
-}
-const STATE_ASK_TEXT_STYLE: CSSProperties = {
-  fontSize: taroType.strong.fontSize,
-  lineHeight: taroType.strong.lineHeight,
-  fontWeight: FONT_WEIGHTS.semibold,
-  color: 'var(--color-master-ink)',
-}
-
 type Scheme = 'light' | 'dark'
 type BareSize = 'caption' | 'bodySm' | 'body' | 'label'
 type BareTone = 'medium' | 'secondary'
@@ -357,15 +343,14 @@ export function EmptyState({
       ) : null}
       {askAiLabel && onAskAi ? (
         <Button
-          variant="ghost"
+          variant="secondary"
           size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateAskBtnStyle }}
           onClick={onAskAi}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
-          <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
+          {askAiLabel}
         </Button>
       ) : null}
     </View>
@@ -439,15 +424,14 @@ export function ErrorState({
       ) : null}
       {askAiLabel && onAskAi ? (
         <Button
-          variant="ghost"
+          variant="secondary"
           size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateAskBtnStyle }}
           onClick={onAskAi}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
-          <Text style={STATE_ASK_TEXT_STYLE}>{askAiLabel}</Text>
+          {askAiLabel}
         </Button>
       ) : null}
     </View>

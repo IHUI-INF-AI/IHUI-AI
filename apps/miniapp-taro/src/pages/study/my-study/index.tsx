@@ -151,16 +151,12 @@ export default function MyStudy() {
             <Button
               size="sm"
               key={tab.key}
-              variant="ghost"
-              className={`flex-1 ${
-                activeTab === tab.key
-                  ? 'bg-cta text-cta-foreground font-semibold'
-                  : 'bg-card text-muted-foreground'
-              }`}
+              variant={activeTab === tab.key ? 'default' : 'tertiary'}
+              className="flex-1"
               hoverClass="opacity-60"
               onClick={() => onTabChange(tab.key)}
             >
-              <Text>{tt(tab.labelKey, tab.fallback)}</Text>
+              {tt(tab.labelKey, tab.fallback)}
             </Button>
           ))}
         </View>

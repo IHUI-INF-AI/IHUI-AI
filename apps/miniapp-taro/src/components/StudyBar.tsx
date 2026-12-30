@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 import { useState, type CSSProperties } from 'react'
 import { rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
@@ -64,23 +64,13 @@ export default function StudyBar({ barList, onChange, className = '' }: StudyBar
           {barList.map((item, index) => (
             <Button
               size="xs"
-              variant="ghost"
+              variant={selectIndex === index ? 'secondary' : 'ghost'}
               key={item.id}
-              className={`flex-1 mx-[6rpx] text-body ${
-                selectIndex === index
-                  ? 'bg-card text-foreground font-bold'
-                  : 'text-muted-foreground'
-              }`}
+              className="flex-1 mx-[6rpx]"
               onClick={() => handleSelect(item, index)}
               hoverClass="opacity-60"
             >
-              <Text
-                className={
-                  selectIndex === index ? 'text-foreground' : 'text-muted-foreground'
-                }
-              >
-                {item.name}
-              </Text>
+              {item.name}
             </Button>
           ))}
         </View>

@@ -39,7 +39,6 @@ import {
   MODEL_CONFIG_UPLOAD_TILE_PX,
   modelConfigAudioMenuIconStyle,
   modelConfigChipRowGapStyle,
-  modelConfigDeleteBadgeStyle,
   modelConfigInputBoxStyle,
   modelConfigLabelGapStyle,
   modelConfigMenuCardStyle,
@@ -547,13 +546,8 @@ export default function ModelConfigDialog({
                     {ASPECT_RATIOS.map((r) => (
                       <Button
                         size="xs"
-                        variant="ghost"
+                        variant={config.aspectRatio === r ? 'default' : 'outline'}
                         key={r}
-                        className={`border ${
-                          config.aspectRatio === r
-                            ? 'border-line-selected bg-primary/10 text-primary'
-                            : 'border-line-container text-muted-foreground'
-                        }`}
                         onClick={() => update({ aspectRatio: r })}
                         hoverClass="opacity-60"
                       >
@@ -576,13 +570,8 @@ export default function ModelConfigDialog({
                     {RESOLUTIONS.map((r) => (
                       <Button
                         size="xs"
-                        variant="ghost"
+                        variant={config.resolution === r ? 'default' : 'outline'}
                         key={r}
-                        className={`border ${
-                          config.resolution === r
-                            ? 'border-line-selected bg-primary/10 text-primary'
-                            : 'border-line-container text-muted-foreground'
-                        }`}
                         onClick={() => update({ resolution: r })}
                         hoverClass="opacity-60"
                       >
@@ -612,13 +601,8 @@ export default function ModelConfigDialog({
                     {FRAME_COUNTS.map((f) => (
                       <Button
                         size="xs"
-                        variant="ghost"
+                        variant={config.frameCount === f ? 'default' : 'outline'}
                         key={f}
-                        className={`border ${
-                          config.frameCount === f
-                            ? 'border-line-selected bg-primary/10 text-primary'
-                            : 'border-line-container text-muted-foreground'
-                        }`}
                         onClick={() => update({ frameCount: f })}
                         hoverClass="opacity-60"
                       >
@@ -648,13 +632,8 @@ export default function ModelConfigDialog({
                     {TIMBRES.map((tb) => (
                       <Button
                         size="xs"
-                        variant="ghost"
+                        variant={config.timbre === tb.id ? 'default' : 'outline'}
                         key={tb.id}
-                        className={`border ${
-                          config.timbre === tb.id
-                            ? 'border-line-selected bg-primary/10 text-primary'
-                            : 'border-line-container text-muted-foreground'
-                        }`}
                         onClick={() => update({ timbre: tb.id })}
                         hoverClass="opacity-60"
                       >
@@ -859,11 +838,11 @@ export default function ModelConfigDialog({
                   )}
                   {it.url && (
                     <Button
-                      variant="ghost"
+                      size="icon-xs"
+                      variant="destructive"
                       ariaRole="button"
                       ariaLabel={tt('common.delete', '删除')}
-                      className="absolute -top-xs -right-xs bg-destructive rounded-md flex items-center justify-center"
-                      style={{ ...modelConfigDeleteBadgeStyle(toUnit) }}
+                      className="absolute -top-xs -right-xs"
                       onClick={(e) => {
                         e.stopPropagation()
                         deleteUpload(it.key)

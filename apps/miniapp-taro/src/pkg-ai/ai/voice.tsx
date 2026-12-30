@@ -335,13 +335,12 @@ export default function VoicePage() {
           {SPEEDS.map((s) => (
             <Button
               size="xs"
-              variant="ghost"
+              variant={speed === s ? 'brand-outline' : 'ghost'}
               key={s}
-              className={`${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setSpeed(s)}
               hoverClass="opacity-60"
             >
-              <Text>{tt(SPEED_KEY[s] ?? 'aiVoice.q1', speedLabel[s])}</Text>
+              {tt(SPEED_KEY[s] ?? 'aiVoice.q1', speedLabel[s])}
             </Button>
           ))}
         </View>
@@ -352,13 +351,12 @@ export default function VoicePage() {
           {TIMBRES.map((tb) => (
             <Button
               size="xs"
-              variant="ghost"
+              variant={timbre === tb ? 'brand-outline' : 'ghost'}
               key={tb}
-              className={`${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setTimbre(tb)}
               hoverClass="opacity-60"
             >
-              <Text>{tt(TIMBRE_KEY[tb] ?? 'aiVoice.q4', timbreLabel[tb])}</Text>
+              {tt(TIMBRE_KEY[tb] ?? 'aiVoice.q4', timbreLabel[tb])}
             </Button>
           ))}
         </View>

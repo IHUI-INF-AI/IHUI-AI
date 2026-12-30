@@ -163,8 +163,7 @@ export default function RankingIndex() {
           </Text>
           <Button
             size="xs"
-            variant="ghost"
-            className="bg-card"
+            variant="secondary"
             onClick={() => {
               const title = tt('aiWorld.title', 'AI 世界')
               Taro.navigateTo({
@@ -175,9 +174,7 @@ export default function RankingIndex() {
             }}
             hoverClass="opacity-60"
           >
-            <Text className="text-label text-muted-foreground">
-              {tt('aiWorld.fullWorld', '完整 AI 世界')}
-            </Text>
+            {tt('aiWorld.fullWorld', '完整 AI 世界')}
           </Button>
         </View>
       </View>
@@ -197,19 +194,13 @@ export default function RankingIndex() {
           {FILE_TABS(tt).map((tab) => (
             <Button
               size="sm"
-              variant="ghost"
+              variant={fileType === tab.key ? 'default' : 'secondary'}
               key={tab.key}
-              className={`mr-[12rpx] ${fileType === tab.key ? 'bg-primary' : 'bg-card'}`}
+              className="mr-[12rpx]"
               onClick={() => onTabChange(tab.key)}
               hoverClass="opacity-60"
             >
-              <Text
-                className={`text-body ${
-                  fileType === tab.key ? 'text-primary-foreground' : 'text-muted-foreground'
-                }`}
-              >
-                {tt(tab.labelKey, tab.fallback)}
-              </Text>
+              {tt(tab.labelKey, tab.fallback)}
             </Button>
           ))}
         </View>

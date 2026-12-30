@@ -265,21 +265,12 @@ export default function DeveloperIndex() {
           {STATUS_TABS.map((tab) => (
             <Button
               size="sm"
-              variant="ghost"
+              variant={mainTabActive(tab.id) ? 'default' : 'tertiary'}
               key={tab.id}
-              className={`bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
               onClick={() => onChangeStatus(tab.id)}
               hoverClass="opacity-60"
             >
-              <Text
-                className={
-                  mainTabActive(tab.id)
-                    ? 'text-body leading-[normal] text-primary-foreground font-semibold'
-                    : 'text-body leading-[normal] text-muted-foreground'
-                }
-              >
-                {tt(tab.key, tab.name)}
-              </Text>
+              {tt(tab.key, tab.name)}
             </Button>
           ))}
         </View>
@@ -313,21 +304,12 @@ export default function DeveloperIndex() {
             {SUB_TABS.map((tab) => (
               <Button
                 size="xs"
-                variant="ghost"
+                variant={status === tab.id ? 'tertiary' : 'ghost'}
                 key={tab.id}
-                className={`${status === tab.id ? 'bg-muted' : ''}`}
                 onClick={() => onChangeStatus(tab.id)}
                 hoverClass="opacity-60"
               >
-                <Text
-                  className={
-                    status === tab.id
-                      ? 'text-body-sm leading-[normal] text-primary font-semibold'
-                      : 'text-body-sm leading-[normal] text-muted-foreground'
-                  }
-                >
-                  {tt(tab.key, tab.name)}
-                </Text>
+                {tt(tab.key, tab.name)}
               </Button>
             ))}
           </View>

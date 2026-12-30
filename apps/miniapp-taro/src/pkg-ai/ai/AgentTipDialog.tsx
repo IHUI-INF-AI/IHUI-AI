@@ -86,14 +86,12 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
         </View>
         <Button
           size="lg"
-          variant="ghost"
-          className="bg-cta text-cta-foreground rounded-md flex items-center justify-center"
+          variant="default"
+          className="w-full"
           onClick={onClose}
           hoverClass="opacity-60"
         >
-          <Text className="text-body text-[var(--color-primary-foreground)]">
-            {tt('ai.chat.agentTipConfirm', '我知道了')}
-          </Text>
+          {tt('ai.chat.agentTipConfirm', '我知道了')}
         </Button>
       </View>
     </View>

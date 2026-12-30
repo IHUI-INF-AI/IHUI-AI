@@ -231,18 +231,13 @@ export default function ImagePage() {
           <View className="flex gap-[16rpx] flex-1">
             {sizes.map((s) => (
               <SharedButton
-                variant="ghost"
                 size="sm"
+                variant={size === s.value ? 'default' : 'secondary'}
                 key={s.value}
-                className={`rounded-md text-badge ${
-                  size === s.value
-                    ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
-                    : 'bg-secondary text-muted-foreground'
-                }`}
                 onClick={() => setSize(s.value)}
                 hoverClass="opacity-60"
               >
-                <Text>{s.label}</Text>
+                {s.label}
               </SharedButton>
             ))}
           </View>
