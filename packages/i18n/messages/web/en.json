@@ -45295,6 +45295,7 @@
     "viewRunningAria": "View running task: {name}",
     "talkAria": "Add a note for “{name}”",
     "pauseAria": "Pause the running task for “{name}”",
+    "resumeAria": "Resume the paused task for “{name}”",
     "stopAria": "Stop the running task for “{name}”",
     "whyAria": "Ask the supervisor why “{name}” is stuck",
     "talkInputAria": "Add a note to the task for “{name}”",

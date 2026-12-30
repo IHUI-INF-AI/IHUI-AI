@@ -104,7 +104,7 @@ export function useMasterPulseRail(onOpen: MasterPulseRailProps['onOpen']) {
    */
   const [controllingRunId, setControllingRunId] = React.useState('')
   const controlRun = React.useCallback(
-    async (runId: string, action: 'pause' | 'stop') => {
+    async (runId: string, action: 'pause' | 'resume' | 'stop') => {
       if (controllingRunId) return
       setControllingRunId(runId)
       try {

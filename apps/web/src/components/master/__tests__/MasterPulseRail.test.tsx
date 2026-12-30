@@ -353,6 +353,38 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
   })
 
+  it('暂停中的任务标出已暂停，按钮变成继续并走 /resume', async () => {
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 0,
+      items: [{ ...runs[0], status: 'paused' }],
+      unavailable: false,
+    })
+    const calls: Array<{ url: string; method?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, method: init?.method })
+        return Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: { outcome: 'resumed', runStatus: 'running' },
+          }),
+        )
+      }),
+    )
+    render(<MasterPulseRail />)
+
+    expect(screen.getByText('已暂停')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /暂停「代码评审」/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /继续「代码评审」/ }))
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toMatchObject({ url: '/api/master/runs/run-1/resume', method: 'POST' })
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
   it('点停止走的是同一条控制面的 /stop，结果码翻成人话再提示', async () => {
     const calls: string[] = []
     vi.stubGlobal(
