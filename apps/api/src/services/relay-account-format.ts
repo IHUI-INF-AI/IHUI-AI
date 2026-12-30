@@ -908,6 +908,28 @@ interface ImportShapeVerdict {
 }
 
 /**
+ * WorkBuddy 网页控制台 Cookie 识别(2026-12-30 李总定规:号池重登只走插件授权)。
+ *
+ * 实测(2026-12-30):网页控制台登录拿到的 `session`/`session_2`/`_pre_auth_session`
+ * Cookie 只能调 `/console/accounts`、`/console/enterprises/personal/models`,调
+ * `/v2/chat/completions` 恒 401;它不是号池能用的 accessToken。此前桌面一键重登与
+ * 手工导入把网页 Cookie 当 token 写进号池,账号随即在真实业务请求里变 401 死号。
+ * 判据只认网页控制台会话 Cookie 键名,合法的插件 accessToken(JWT / opaque / JSON /
+ * `token=..; refresh_token=..` 串)一律放行,避免误伤。
+ */
+const WORKBUDDY_WEB_CONSOLE_COOKIE_RE = /(?:^|;\s*)(?:session|session_2|_pre_auth_session)=/i
+export const WORKBUDDY_WEB_CONSOLE_COOKIE_REJECT_REASON =
+  'WorkBuddy 网页控制台 Cookie 不是号池凭据(只能看后台、调不了对话接口);' +
+  '请走插件授权登录:node scripts/relay-account-pool.mjs --from workbuddy --plugin-login(一次短信验证码)'
+export function isWorkBuddyWebConsoleCookieCredential(value: string): boolean {
+  const v = value.trim()
+  if (!v || v.startsWith('{') || v.startsWith('[')) return false
+  if (/^(?:token|accessToken|access_token|refreshToken|refresh_token)=/i.test(v)) return false
+  if (/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v)) return false
+  return WORKBUDDY_WEB_CONSOLE_COOKIE_RE.test(v)
+}
+
+/**
  * 形状闸门(单源判据):这条载荷是不是"本仓认得的 <平台> 凭据形状"。
  *
  * 先过 normalizeForeignAccountShape(外来形状归一:access_token → token 等),
@@ -960,6 +982,15 @@ export function recognizeImportShape(
     // 主凭据只取首槽值:CodeArts 永久密钥形状票槽缺位 ⇒ credential 保持 null(主票为空),
     // 绝不让 accessKey 冒充主凭据被当 token 消费
     if (credential === null && slotIndex === 0) credential = hit.value
+  }
+  if (providerCode === 'workbuddy' && credential && isWorkBuddyWebConsoleCookieCredential(credential)) {
+    return {
+      recognized: true,
+      importable: false,
+      credentialKeys,
+      credential: null,
+      reason: WORKBUDDY_WEB_CONSOLE_COOKIE_REJECT_REASON,
+    }
   }
   return { recognized: true, importable: true, credentialKeys, credential, reason: null }
 }
