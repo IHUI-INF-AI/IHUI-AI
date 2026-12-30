@@ -29,7 +29,7 @@ export interface BadgeBaseProps {
 export type ButtonBaseVariant = 'default' | 'destructive' | 'outline' | 'ghost'
 
 /** Button size 共同子集(ui-react 有 default/icon,ui-native 有 md) */
-export type ButtonBaseSize = 'sm' | 'lg'
+export type ButtonBaseSize = 'xs' | 'sm' | 'default' | 'lg'
 
 /** Button 共享 props(variant/size 限制为共同子集,各端可扩展) */
 export interface ButtonBaseProps {

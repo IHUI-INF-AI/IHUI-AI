@@ -77,11 +77,8 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       ...SHARED_BUTTON_SIZE_CLASSES,
       // 内容自适应档(与 Web 同名同义):不预设高度/内边距,几何由调用方 className/style 决定。
       auto: '',
-      // 2026-12-30 全端统一四档高度:28(xs) / 32(sm) / 36(default) / 40(lg),
+      // 2026-12-30 全端四档几何都由 SHARED_BUTTON_SIZE_CLASSES 提供(高度+水平内边距);
       // 图标按钮同源四档:28(icon-xs) / 32(icon) / 36(icon-lg) / 40(icon-xl)。
-      xs: 'h-7 px-2.5',
-      default: 'h-9 px-4',
-      lg: SHARED_BUTTON_SIZE_CLASSES.lg,
       'icon-xs': ICON_BUTTON_SIZES.xs.box,
       icon: ICON_BUTTON_SIZES.sm.box,
       'icon-lg': ICON_BUTTON_SIZES.lg.box,

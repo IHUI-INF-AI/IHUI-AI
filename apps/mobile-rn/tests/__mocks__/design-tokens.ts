@@ -406,7 +406,7 @@ export interface BadgeBaseProps {
 
 export type ButtonBaseVariant = 'default' | 'destructive' | 'outline' | 'ghost'
 
-export type ButtonBaseSize = 'sm' | 'lg'
+export type ButtonBaseSize = 'xs' | 'sm' | 'default' | 'lg'
 
 export interface ButtonBaseProps {
   variant?: ButtonBaseVariant

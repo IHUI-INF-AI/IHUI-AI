@@ -114,8 +114,8 @@ const buttonVariants = cva(
         // font-normal 必写:基座带 font-medium(500),而 text-label 令牌是 400 ——
         // 补上才与"小标签"语义一致,否则谁用这档都会比原先粗一号(视觉保真要求)。
         // 高度由 h-6 定,故不写 py(与 xs 档形态对齐,避免同族两套写法)。
-        xs: 'h-7 gap-1.5 rounded-md px-2.5 text-xs',
-        default: 'h-9 px-4 py-2',
+        xs: `${SHARED_BUTTON_SIZE_CLASSES.xs} gap-1.5 rounded-md text-xs`,
+        default: `${SHARED_BUTTON_SIZE_CLASSES.default} py-2`,
         // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。
         // 背景:此前 28px 需求只能靠 className="h-7 w-7" 覆盖既有档位满足 —— 这既违反
         // AGENTS.md §4「禁止 className 覆盖高度」,又因 check-button-height 是全仓扫描,
