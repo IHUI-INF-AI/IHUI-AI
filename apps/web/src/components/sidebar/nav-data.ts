@@ -1246,6 +1246,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Database,
         dynamicLabel: '知识库管理',
       },
+      // 2026-12-31 全站页面体检补录：/wiki 知识库 Wiki 页(2026-12-29 新增)此前未进全部功能与站内搜索。
+      { href: '/wiki', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '知识库 Wiki' },
     ],
   },
   {

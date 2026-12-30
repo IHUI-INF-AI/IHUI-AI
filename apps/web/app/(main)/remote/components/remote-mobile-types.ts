@@ -52,6 +52,8 @@ export interface RemoteFloatingPanelProps {
   latency: number | null
   onPushClipboard: () => void
   onDisconnect: () => void
+  /** 退出整个远控页面（移动端 WebView 走原生返回桥，普通浏览器退回上一页）；菜单常驻入口「退出远控」 */
+  onExitRemote: () => void
 }
 
 export type MobileTabProps = RemoteFloatingPanelProps & { flashHint: (text: string) => void }

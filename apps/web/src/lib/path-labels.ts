@@ -234,6 +234,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/hr', spec: { ns: 'hrHub', key: 'title' } },
   { href: '/knowledge-rag/[id]/chunks', spec: { ns: 'knowledgeRag', key: 'chunks.title' } },
   { href: '/knowledge-rag/manage', spec: { ns: 'knowledgeRag', key: 'manage.title' } },
+  { href: '/wiki', spec: { ns: 'nav', key: 'knowledgeBase' } },
   { href: '/learn/topic/[id]', spec: { ns: 'tagsview', key: 'titles.learnTopicDetail' } },
   { href: '/member', spec: { ns: 'tagsview', key: 'titles.memberCenter' } },
   { href: '/oauth/authorize', spec: { ns: 'oauth', key: 'authorizeTitle' } },

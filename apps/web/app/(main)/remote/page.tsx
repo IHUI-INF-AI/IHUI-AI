@@ -9,11 +9,17 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { DIRECT_KEEP_ROUTE_FLAG } from '@/lib/direct-route'
+import { runBackOr } from '@/lib/browser-back'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
   isValidRemotePairCode,
@@ -66,6 +72,7 @@ import { RemoteOverlays } from './components/remote-overlays'
 
 export default function RemotePage() {
   const tr = useTranslations('remoteUi')
+  const router = useRouter()
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
@@ -167,13 +174,26 @@ export default function RemotePage() {
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
-  // 手机上手指按下去看不到指针在哪，等于闭着眼点；这里在画面里画一枚本地光标，
-  // 手指/触控板推到哪它就出现在哪，被控端那层系统光标由被控端自己合成。
+  // 虚拟光标只给没有系统真实鼠标的被控设备使用：被控电脑有真实光标时由被控端叠进画面，
+  // 控制端（手机/电脑）都不再画自己的箭头，避免两个鼠标位置不一致。
   const cursorRef = React.useRef<HTMLDivElement>(null)
+  const virtualCursorRef = React.useRef(false)
+  const [virtualCursor, setVirtualCursor] = React.useState(false)
   // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
   // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
   // 拿不到权限时画面照样满屏，不会退回半屏。
   const rootRef = React.useRef<HTMLDivElement>(null)
+  // 被控端能力在 paired / host_online 里到达：同步更新 ref（供紧随其后的 start 使用）与界面显示。
+  const applyHostCursorCapability = React.useCallback((hasSystemCursor: boolean) => {
+    const virtual = !hasSystemCursor
+    virtualCursorRef.current = virtual
+    setVirtualCursor(virtual)
+  }, [])
+  React.useEffect(() => {
+    if (virtualCursor) return
+    const el = cursorRef.current
+    if (el) el.style.visibility = 'hidden'
+  }, [virtualCursor])
   // 旋转兜底态的根节点是 fixed：工作区卡片已是封闭画框(isolate+translateZ(0))，卡内 fixed 的包含块
   // 变成卡片而非视口 —— 写死 100vh/100vw 会让旋转后的画面按卡片原点伸出右下角、被 overflow-hidden 裁掉。
   // 量卡片自身尺寸：未旋转宽 = 卡片高、未旋转高 = 卡片宽，绕左上角顺时针转 90° 后正好铺满工作区卡片。
@@ -408,9 +428,7 @@ export default function RemotePage() {
       // 不能停在 error 让连接码模式巡检放弃重试；立刻按当前模式自动重连。
       const curWs = wsRef.current
       const wsDead =
-        !curWs ||
-        curWs.readyState === WebSocket.CLOSED ||
-        curWs.readyState === WebSocket.CLOSING
+        !curWs || curWs.readyState === WebSocket.CLOSED || curWs.readyState === WebSocket.CLOSING
       if (wsDead) {
         setPhase('waiting')
         setMessage(trRef.current('reconnectInProgress'))
@@ -709,6 +727,7 @@ export default function RemotePage() {
     sendStartRef,
     startSentAt,
     transportRef,
+    virtualCursorRef,
     wsRef,
     flushMse,
     setLatency,
@@ -757,6 +776,7 @@ export default function RemotePage() {
     transportRef,
     onFrame,
     playAudioChunk,
+    applyHostCursorCapability,
     sendStart,
     setLinkState,
     setupMse,
@@ -799,6 +819,18 @@ export default function RemotePage() {
     setMessage,
     setPhase,
   })
+
+  // 移动端「退出远控」：与旧原生悬浮返回键同义——先断开并停流，再离开远控屏。
+  // 在智汇AI App 的 WebView 里通过统一桥通知原生 goBack（卸载本屏、恢复竖屏）；
+  // 普通手机浏览器没有桥，退回上一页，直接打开无站内历史时回首页。
+  const exitRemote = React.useCallback(() => {
+    const bridged = postWebviewBridgeEvent(
+      createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' }),
+    )
+    disconnect()
+    if (bridged) return
+    runBackOr(router, () => router.replace('/'))
+  }, [disconnect, router])
 
   const sendInput = React.useCallback((event: unknown) => {
     // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
@@ -1035,6 +1067,7 @@ export default function RemotePage() {
     videoRef,
     surfaceRef,
     cursorRef,
+    virtualCursorRef,
     cssRotateRef,
     touchModeRef,
     transportRef,
@@ -1412,7 +1445,7 @@ export default function RemotePage() {
             size="auto"
             type="button"
             onClick={refreshDevices}
-            className="items-center gap-1.5 border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('refreshDevicesLabel')}
           </Button>
@@ -1604,6 +1637,7 @@ export default function RemotePage() {
           latency,
           onPushClipboard: () => void pushClipboard(),
           onDisconnect: disconnect,
+          onExitRemote: exitRemote,
         }}
       />
     </div>

@@ -8,7 +8,6 @@ import * as React from 'react'
 import { createSecureClientId } from '@ihui/shared/utils/client-id'
 import { REMOTE_P2P_DISCONNECT_GRACE_MS } from '@ihui/shared/constants/remote-connection'
 import type { RemoteP2PState } from './use-remote-control-handler'
-import { isCoarsePointerDevice } from './use-is-coarse-pointer'
 
 export interface RemoteQualityPreset {
   fps: number
@@ -25,6 +24,7 @@ interface RemoteP2PSignalingContext {
   sendStartRef: { current: (force?: boolean, rebuild?: boolean) => void }
   startSentAt: { current: number }
   transportRef: { current: 'avcc' | 'fmp4' }
+  virtualCursorRef: { current: boolean }
   wsRef: { current: WebSocket | null }
   onDcUnit: (buffer: ArrayBuffer) => void
   setLatency: (value: number | null) => void
@@ -41,6 +41,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     sendStartRef,
     startSentAt,
     transportRef,
+    virtualCursorRef,
     wsRef,
     onDcUnit,
     setLatency,
@@ -342,8 +343,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         monitor: monitorRef.current,
         // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
         transport: transportRef.current,
-        // 触屏端自己叠大光标；让被控端别再叠系统光标，避免画面出现两个鼠标
-        clientCursor: isCoarsePointerDevice(),
+        // 光标模式只看被控端能力：被控电脑有真实系统鼠标时必须由被控端叠真实光标，
+        // 只有被控端没有系统光标（非电脑设备）时，控制端才接管虚拟光标。
+        clientCursor: virtualCursorRef.current,
         // 只有当前确实处于 P2P 直连时，被控端才放开高码率档；中继端/回退态始终按安全档。
         direct: linkRef.current === 'p2p',
         // 声明支持按需关键帧请求：被控端才对 AVCC 启用帧内刷新（去掉每秒大 IDR 尖峰）；
