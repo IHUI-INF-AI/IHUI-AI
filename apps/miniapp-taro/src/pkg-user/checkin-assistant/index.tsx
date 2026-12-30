@@ -263,13 +263,12 @@ export default function CheckinAssistant() {
             <Button
               size="lg"
               variant="default"
-              className={`mt-[24rpx]${busy ? ' opacity-60' : ''}`}
+              className="mt-[24rpx]"
+              disabled={busy}
               hoverClass="opacity-60"
               onClick={() => void submit()}
             >
-              <Text className="text-strong font-semibold text-[var(--color-cta-foreground)]">
-                {busy ? t('checkinAssistant.adding') : t('checkinAssistant.add')}
-              </Text>
+              {busy ? t('checkinAssistant.adding') : t('checkinAssistant.add')}
             </Button>
           </View>
         </View>

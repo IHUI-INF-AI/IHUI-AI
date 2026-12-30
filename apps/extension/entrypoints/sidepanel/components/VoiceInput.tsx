@@ -246,19 +246,15 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex">
-            <Button variant="bare" size="icon"
-            type="button"
-            onClick={toggle}
-            disabled={disabled}
-            aria-label={buttonTitle}
-            className={`shrink-0 rounded-md transition-colors ${
-              recording
-                ? 'bg-red-500 text-white hover:bg-red-500/90'
-                : error
-                  ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-                  : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            } disabled:cursor-not-allowed disabled:opacity-50`}
-          >
+            <Button
+              variant={recording ? 'destructive' : error ? 'destructive-soft' : 'tertiary'}
+              size="icon"
+              type="button"
+              onClick={toggle}
+              disabled={disabled}
+              aria-label={buttonTitle}
+              className="shrink-0"
+            >
             {error && !recording ? (
               <AlertTriangle className="h-4 w-4" />
             ) : (

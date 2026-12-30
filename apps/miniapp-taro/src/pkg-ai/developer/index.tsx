@@ -367,11 +367,12 @@ export default function DeveloperIndex() {
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="text-body text-[var(--color-brand-accent-deep)] font-medium underline"
                       onClick={() => onDelete(agent)}
                       hoverClass="opacity-60"
                     >
-                      <Text>{tt('developer.index.deleteBtn', '删除')}</Text>
+                      <Text className="text-[var(--color-brand-accent-deep)] font-medium underline">
+                        {tt('developer.index.deleteBtn', '删除')}
+                      </Text>
                     </Button>
                   </View>
                 </View>

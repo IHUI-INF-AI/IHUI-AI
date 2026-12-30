@@ -74,7 +74,11 @@ interface OfficePrintDialogProps {
 }
 
 const SELECT_CLASS =
-  'h-9 rounded-md border border-line-container bg-background px-2.5 text-label text-foreground shadow-none outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
+  'h-9 rounded-md border border-line-container bg-popover px-2.5 text-body-sm text-foreground shadow-none outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
+const PICKER_SELECT_CLASS =
+  'h-6 border-0 bg-transparent p-0 pr-5 text-body-sm font-medium text-foreground shadow-none outline-none focus-visible:ring-0'
+const FIELD_LABEL_CLASS = 'text-caption text-muted-foreground'
+const SECTION_LABEL_CLASS = 'text-size-badge font-semibold tracking-[0.12em] text-muted-foreground'
 
 function kindTitle(kind: OfficePrintSource['kind'], t: (key: string) => string): string {
   switch (kind) {
@@ -187,6 +191,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   React.useEffect(() => {
     if (!duplexSupported) setDuplex('simplex')
   }, [duplexSupported])
+  const [preview, setPreview] = React.useState<{ dataUrl: string; total: number } | null>(null)
+  const [previewLoading, setPreviewLoading] = React.useState(false)
+  const [previewFailed, setPreviewFailed] = React.useState(false)
   const title = source ? kindTitle(source.kind, t) : t('titlePrint')
   const fileName = source?.fileName ?? ''
 
@@ -237,6 +244,42 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       notesLabel: t('slideNotesLabel'),
     })
   }, [orientation, paper, sheetOptions, slideLayout, source, t])
+  const preparePagesRef = React.useRef(preparePages)
+  preparePagesRef.current = preparePages
+  React.useEffect(() => {
+    if (!open || !source) {
+      setPreview(null)
+      setPreviewLoading(false)
+      setPreviewFailed(false)
+      return
+    }
+    let cancelled = false
+    setPreviewLoading(true)
+    setPreviewFailed(false)
+    const timer = window.setTimeout(() => {
+      void preparePagesRef
+        .current()
+        .then((result) => {
+          if (cancelled) return
+          const first = result.pages[0]
+          if (!first) {
+            setPreviewFailed(true)
+            return
+          }
+          setPreview({ dataUrl: first.dataUrl, total: result.pages.length })
+        })
+        .catch(() => {
+          if (!cancelled) setPreviewFailed(true)
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false)
+        })
+    }, 160)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [open, source, paper, orientation, slideLayout, sheetOptions])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
@@ -320,418 +363,482 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   return (
     <Dialog open={open && !!source} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent
-        className="max-w-2xl"
+        className="max-w-3xl gap-0 overflow-hidden p-0"
         data-ihui-print-dialog=""
         data-testid={
           source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
         }
       >
-        <DialogHeader className="items-center gap-1.5 space-y-0 border-b border-line-container px-8 pb-4 text-center">
-          <span
-            className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-foreground"
-            aria-hidden="true"
-          >
-            <Printer className="h-5 w-5" />
-          </span>
-          <DialogTitle className="text-title font-semibold leading-snug">{title}</DialogTitle>
-          {fileName ? (
-            <p className="max-w-full truncate text-size-badge text-muted-foreground">{fileName}</p>
-          ) : null}
-        </DialogHeader>
-        <div className="mt-1 space-y-4 text-label">
-          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{t('printer')}</span>
-              <Button
-                variant="ghost"
-                size="xs"
-                type="button"
-                disabled={printersLoading || busyAny}
-                onClick={() => void loadPrinters()}
+        <div className="flex flex-col sm:flex-row">
+          {/* 左侧：纸面预览 + 文档信息 */}
+          <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[268px] sm:shrink-0 sm:border-b-0 sm:border-r">
+            <div className="flex w-full flex-1 items-center justify-center">
+              <div
+                className="relative overflow-hidden rounded-xs bg-white shadow-elevation-lg"
+                style={{
+                  height: 220,
+                  maxWidth: '100%',
+                  aspectRatio: orientation === 'landscape' ? '297 / 210' : '210 / 297',
+                }}
               >
-                <RefreshCw className={cn('h-3.5 w-3.5', printersLoading && 'animate-spin')} />
-                {t('refresh')}
-              </Button>
-            </div>
-            {printersLoading && printers.length === 0 ? (
-              <p className="flex items-center gap-1.5 text-muted-foreground">
-                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
-                {t('loadingPrinters')}
-              </p>
-            ) : printersSupported && printers.length > 0 ? (
-              <>
-                <label className="flex flex-col gap-1">
-                  <span className="sr-only">{t('selectPrinter')}</span>
-                  <NativeSelect
-                    className={SELECT_CLASS}
-                    value={selectedPrinter}
-                    disabled={busyAny}
-                    onChange={(event) => setSelectedPrinter(event.target.value)}
-                    data-testid="office-print-printer"
-                  >
-                    {printers.map((printer) => (
-                      <option key={printer.name} value={printer.name}>
-                        {printer.name}
-                        {printer.isDefault ? t('isDefault') : ''}
-                        {printer.isVirtual ? t('isVirtual') : ''}
-                        {!printer.isValid || printer.workOffline ? t('unavailable') : ''}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                {currentPrinter ? (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-size-badge text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          'inline-block h-2 w-2 rounded-full',
-                          localReady ? 'bg-emerald-500' : 'bg-destructive',
-                        )}
-                      />
-                      <span className={localReady ? 'text-foreground' : 'text-destructive'}>
-                        {printerStateText(currentPrinter, t)}
-                      </span>
-                      {localReady && currentPrinter.statusLabel ? (
-                        <span>· {currentPrinter.statusLabel}</span>
-                      ) : null}
+                {preview ? (
+                  <>
+                    {/* 打印页 dataURL 缩略图，非远程图片，不走 next/image 优化 */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={preview.dataUrl}
+                      alt=""
+                      className="h-full w-full object-contain"
+                      draggable={false}
+                    />
+                    <span className="absolute bottom-1.5 right-1.5 rounded-xs bg-black/60 px-1.5 py-0.5 text-size-badge font-medium text-white">
+                      1 / {preview.total}
                     </span>
-                    {currentPrinter.isDefault ? (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
-                        {t('defaultPrinter')}
+                  </>
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    {previewLoading && !previewFailed ? (
+                      <Loading iconOnly size="md" className="h-5 w-5 text-black/30" />
+                    ) : (
+                      <Printer className="h-9 w-9 text-black/20" />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+            <p className="mt-5 w-full break-all text-body-sm font-semibold leading-snug text-foreground">
+              {fileName}
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+              <span className="rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                {t(orientation === 'landscape' ? 'landscape' : 'portrait')}
+              </span>
+              <span className="rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                {paper}
+              </span>
+            </div>
+          </aside>
+
+          {/* 右侧：设置区 */}
+          <div className="relative flex min-w-0 flex-1 flex-col px-5 pb-4 pt-5 sm:px-6">
+            <DialogHeader className="space-y-0 pr-9 text-left">
+              <DialogTitle className="text-title font-semibold leading-snug">{title}</DialogTitle>
+            </DialogHeader>
+
+            <div className="mt-1 flex-1 text-label">
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className={SECTION_LABEL_CLASS}>{t('printer')}</span>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  type="button"
+                  disabled={printersLoading || busyAny}
+                  onClick={() => void loadPrinters()}
+                  className="-mr-1.5 h-7 gap-1 px-2 text-size-badge text-muted-foreground"
+                >
+                  <RefreshCw className={cn('h-3 w-3', printersLoading && 'animate-spin')} />
+                  {t('refresh')}
+                </Button>
+              </div>
+              {printersLoading && printers.length === 0 ? (
+                <p className="mt-2 flex items-center gap-1.5 rounded-lg border border-line-container bg-card px-3 py-3 text-muted-foreground">
+                  <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+                  {t('loadingPrinters')}
+                </p>
+              ) : printersSupported && printers.length > 0 ? (
+                <label className="mt-2 flex items-center gap-2.5 rounded-lg border border-line-container bg-card px-3 py-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line-container bg-secondary text-foreground">
+                    <Printer className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="sr-only">{t('selectPrinter')}</span>
+                    <NativeSelect
+                      className={PICKER_SELECT_CLASS}
+                      value={selectedPrinter}
+                      disabled={busyAny}
+                      onChange={(event) => setSelectedPrinter(event.target.value)}
+                      data-testid="office-print-printer"
+                    >
+                      {printers.map((printer) => (
+                        <option key={printer.name} value={printer.name}>
+                          {printer.name}
+                          {printer.isDefault ? t('isDefault') : ''}
+                          {printer.isVirtual ? t('isVirtual') : ''}
+                          {!printer.isValid || printer.workOffline ? t('unavailable') : ''}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                    {currentPrinter ? (
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-badge text-muted-foreground">
+                        <span
+                          className={cn(
+                            'inline-block h-1.5 w-1.5 rounded-xs',
+                            localReady ? 'bg-success' : 'bg-destructive',
+                          )}
+                        />
+                        <span className={localReady ? 'text-foreground' : 'text-destructive'}>
+                          {printerStateText(currentPrinter, t)}
+                        </span>
+                        {localReady && currentPrinter.statusLabel ? (
+                          <span>· {currentPrinter.statusLabel}</span>
+                        ) : null}
+                        {currentPrinter.isDefault ? (
+                          <span className="rounded-md border border-line-container px-1.5 py-px">
+                            {t('defaultPrinter')}
+                          </span>
+                        ) : null}
+                        {currentPrinter.isVirtual ? (
+                          <span className="rounded-md border border-line-container px-1.5 py-px">
+                            {t('virtualPrinter')}
+                          </span>
+                        ) : null}
                       </span>
                     ) : null}
-                    {currentPrinter.isVirtual ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5">{t('virtualPrinter')}</span>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <div className="space-y-1 text-muted-foreground">
-                <p>
-                  {printerError
-                    ? t('notConnectedHint')
-                    : printersSupported
-                      ? t('noPrintersHint')
-                      : t('unsupportedHint')}
-                </p>
-                {printerError ? <p className="text-size-badge">{printerError}</p> : null}
-              </div>
-            )}
-          </section>
-
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">{t('paper')}</span>
-              <NativeSelect
-                className={SELECT_CLASS}
-                value={paper}
-                disabled={busyAny}
-                onChange={(event) => setPaper(event.target.value as PrintPaper)}
-              >
-                <option value="A4">A4</option>
-                <option value="A3">A3</option>
-                <option value="Letter">Letter</option>
-              </NativeSelect>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">{t('orientation')}</span>
-              <NativeSelect
-                className={SELECT_CLASS}
-                value={orientation}
-                disabled={busyAny}
-                onChange={(event) => {
-                  orientationTouchedRef.current = true
-                  setOrientation(event.target.value as PrintOrientation)
-                }}
-              >
-                <option value="portrait">{t('portrait')}</option>
-                <option value="landscape">{t('landscape')}</option>
-              </NativeSelect>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">{t('copiesLocal')}</span>
-              <Input
-                type="number"
-                min={1}
-                max={99}
-                className={SELECT_CLASS}
-                value={copies}
-                disabled={busyAny}
-                onChange={(event) => {
-                  const next = Number.parseInt(event.target.value, 10)
-                  setCopies(Number.isFinite(next) ? Math.max(1, Math.min(99, next)) : 1)
-                }}
-                data-testid="office-print-copies"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">{t('duplex')}</span>
-              <NativeSelect
-                className={SELECT_CLASS}
-                value={duplexSupported ? duplex : 'simplex'}
-                disabled={busyAny || !duplexSupported}
-                title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
-                onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
-                data-testid="office-print-duplex"
-              >
-                <option value="simplex">{t('simplex')}</option>
-                <option value="vertical">{t('duplexLong')}</option>
-                <option value="horizontal">{t('duplexShort')}</option>
-              </NativeSelect>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">{t('pageRange')}</span>
-              <NativeSelect
-                className={SELECT_CLASS}
-                value={pageRangeMode}
-                disabled={busyAny}
-                onChange={(event) => setPageRangeMode(event.target.value as 'all' | 'custom')}
-                data-testid="office-print-page-range-mode"
-              >
-                <option value="all">{t('allPages')}</option>
-                <option value="custom">{t('customPages')}</option>
-              </NativeSelect>
-            </label>
-            {source?.kind !== 'spreadsheet' ? (
-              <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('pageNumber')}</span>
-                <NativeSelect
-                  className={SELECT_CLASS}
-                  value={pageNumberMode}
-                  disabled={busyAny}
-                  onChange={(event) => setPageNumberMode(event.target.value as PrintPageNumberMode)}
-                  data-testid="office-print-page-number"
-                >
-                  <option value="none">{t('pageNumberNone')}</option>
-                  <option value="page">{t('pageNumberPage')}</option>
-                  <option value="page-total">{t('pageNumberTotal')}</option>
-                  <option value="slash-total">X / N</option>
-                </NativeSelect>
-              </label>
-            ) : null}
-            {pageRangeMode === 'custom' ? (
-              <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground">{t('pagesToPrint')}</span>
-                <Input
-                  className={SELECT_CLASS}
-                  value={pageRangeText}
-                  disabled={busyAny}
-                  onChange={(event) => setPageRangeText(event.target.value)}
-                  placeholder={t('rangePlaceholder')}
-                  data-testid="office-print-page-range"
-                />
-              </label>
-            ) : null}
-          </div>
-          <p className="text-size-badge text-muted-foreground">
-            {pageRangeMode === 'custom'
-              ? t('rangeHint')
-              : source?.kind === 'spreadsheet'
-                ? t('sheetFooterHint')
-                : t('pageNumberHint')}
-          </p>
-
-          {source?.kind === 'spreadsheet' ? (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('margins')}</span>
-                  <NativeSelect
-                    className={SELECT_CLASS}
-                    value={sheetOptions.margins}
-                    disabled={busyAny}
-                    onChange={(event) =>
-                      updateSheet(
-                        'margins',
-                        event.target.value as SpreadsheetPrintOptions['margins'],
-                      )
-                    }
-                  >
-                    <option value="narrow">{t('narrow')}</option>
-                    <option value="normal">{t('normal')}</option>
-                    <option value="wide">{t('wide')}</option>
-                  </NativeSelect>
+                  </span>
                 </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('printScope')}</span>
-                  <NativeSelect
-                    className={SELECT_CLASS}
-                    value={sheetOptions.scope}
-                    disabled={busyAny}
-                    onChange={(event) =>
-                      updateSheet('scope', event.target.value as SpreadsheetPrintOptions['scope'])
-                    }
-                  >
-                    <option value="active">{t('activeSheet')}</option>
-                    <option value="all">
-                      {t('allSheets', { count: source.input.sheets.length })}
-                    </option>
-                  </NativeSelect>
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('repeatHeader')}</span>
-                  <NativeSelect
-                    className={SELECT_CLASS}
-                    value={String(sheetOptions.repeatHeaderRows ?? 0)}
-                    disabled={busyAny}
-                    onChange={(event) =>
-                      updateSheet('repeatHeaderRows', Number(event.target.value) || 0)
-                    }
-                    data-testid="office-print-repeat-header"
-                  >
-                    <option value="0">{t('repeatNone')}</option>
-                    <option value="1">{t('repeat1')}</option>
-                    <option value="2">{t('repeat2')}</option>
-                    <option value="3">{t('repeat3')}</option>
-                  </NativeSelect>
-                </label>
-              </div>
-              <div className="grid gap-2">
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('printRange')}</span>
-                  <Input
-                    className={SELECT_CLASS}
-                    value={sheetOptions.printRange ?? ''}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('printRange', event.target.value)}
-                    placeholder={t.raw('printRangePlaceholder')}
-                    data-testid="office-print-range"
-                  />
-                </label>
-                <p className="text-size-badge text-muted-foreground">{t.raw('printRangeHint')}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <Checkbox
-                  checked={sheetOptions.fitToWidth}
-                  disabled={busyAny}
-                  onChange={(checked) => updateSheet('fitToWidth', checked)}
-                  label={t('fitWidth')}
-                />
-                <Checkbox
-                  checked={sheetOptions.gridlines}
-                  disabled={busyAny}
-                  onChange={(checked) => updateSheet('gridlines', checked)}
-                  label={t('gridlines')}
-                />
-                <Checkbox
-                  checked={sheetOptions.showSheetTitle !== false}
-                  disabled={busyAny}
-                  onChange={(checked) => updateSheet('showSheetTitle', checked)}
-                  data-testid="office-print-sheet-title"
-                  label={t('showSheetTitle')}
-                />
-                <label className="inline-flex items-center gap-1.5">
-                  <span className="text-muted-foreground">{t('colorMode')}</span>
-                  <NativeSelect
-                    className={SELECT_CLASS}
-                    value={sheetOptions.colorMode ?? 'color'}
-                    disabled={busyAny}
-                    onChange={(event) =>
-                      updateSheet(
-                        'colorMode',
-                        event.target.value as NonNullable<SpreadsheetPrintOptions['colorMode']>,
-                      )
-                    }
-                    data-testid="office-print-color-mode"
-                  >
-                    <option value="color">{t('colorPrint')}</option>
-                    <option value="mono">{t('monoPrint')}</option>
-                  </NativeSelect>
-                </label>
-              </div>
-              <div className="grid gap-2">
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('header')}</span>
-                  <Input
-                    className={SELECT_CLASS}
-                    value={sheetOptions.header}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('header', event.target.value)}
-                    placeholder={t.raw('headerPlaceholder')}
-                  />
-                </label>
-                <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">{t('footer')}</span>
-                  <Input
-                    className={SELECT_CLASS}
-                    value={sheetOptions.footer}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('footer', event.target.value)}
-                    placeholder={t.raw('footerPlaceholder')}
-                  />
-                </label>
-                <p className="text-size-badge text-muted-foreground">{t.raw('placeholdersHint')}</p>
-              </div>
-            </>
-          ) : (
-            <p className="text-size-badge text-muted-foreground">
-              {source?.kind === 'pdf' || source?.kind === 'converted'
-                ? t('sourcePdfHint')
-                : source?.kind === 'pptx'
-                  ? t('sourcePptxHint')
-                  : t('sourceDefaultHint')}
-            </p>
-          )}
-
-          {source?.kind === 'pptx' ? (
-            <label className="flex max-w-[280px] flex-col gap-1">
-              <span className="text-muted-foreground">{t('slideLayoutLabel')}</span>
-              <NativeSelect
-                className={SELECT_CLASS}
-                value={slideLayout}
-                disabled={busyAny}
-                onChange={(event) =>
-                  setSlideLayout(
-                    event.target.value as
-                      'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6',
-                  )
-                }
-                data-testid="office-print-slide-layout"
-              >
-                <option value="standard">{t('slideLayoutStandard')}</option>
-                <option value="notes">{t('slideLayoutNotes')}</option>
-                <option value="handout2">{t('slideLayoutHandout2')}</option>
-                <option value="handout4">{t('slideLayoutHandout4')}</option>
-                <option value="handout6">{t('slideLayoutHandout6')}</option>
-              </NativeSelect>
-            </label>
-          ) : null}
-
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-container pt-3">
-            <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
-              {t('cancel')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busyAny || !source}
-              onClick={() => void printSystem()}
-              data-testid="office-print-system"
-            >
-              {busy === 'system' ? (
-                <Loading iconOnly size="md" className="h-4 w-4" />
               ) : (
-                <Printer className="h-4 w-4" />
+                <div className="mt-2 space-y-1 rounded-lg border border-line-container bg-card px-3 py-3 text-muted-foreground">
+                  <p>
+                    {printerError
+                      ? t('notConnectedHint')
+                      : printersSupported
+                        ? t('noPrintersHint')
+                        : t('unsupportedHint')}
+                  </p>
+                  {printerError ? <p className="text-size-badge">{printerError}</p> : null}
+                </div>
               )}
-              {t('systemPrint')}
-            </Button>
-            {printersSupported && printers.length > 0 ? (
-              <Button
-                variant="default"
-                size="sm"
-                disabled={busyAny || !localReady}
-                onClick={() => void printLocal()}
-                data-testid="office-print-local"
-              >
-                {busy === 'local' ? (
-                  <Loading iconOnly size="md" className="h-4 w-4" />
-                ) : (
-                  <Printer className="h-4 w-4" />
-                )}
-                {busy === 'local' ? t('preparing') : t('localPrint')}
-              </Button>
-            ) : null}
+
+              <p className={cn(SECTION_LABEL_CLASS, 'mt-4')}>{t('layoutSection')}</p>
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('paper')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={paper}
+                    disabled={busyAny}
+                    onChange={(event) => setPaper(event.target.value as PrintPaper)}
+                  >
+                    <option value="A4">A4</option>
+                    <option value="A3">A3</option>
+                    <option value="Letter">Letter</option>
+                  </NativeSelect>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('orientation')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={orientation}
+                    disabled={busyAny}
+                    onChange={(event) => {
+                      orientationTouchedRef.current = true
+                      setOrientation(event.target.value as PrintOrientation)
+                    }}
+                  >
+                    <option value="portrait">{t('portrait')}</option>
+                    <option value="landscape">{t('landscape')}</option>
+                  </NativeSelect>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('duplex')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={duplexSupported ? duplex : 'simplex'}
+                    disabled={busyAny || !duplexSupported}
+                    title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
+                    onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
+                    data-testid="office-print-duplex"
+                  >
+                    <option value="simplex">{t('simplex')}</option>
+                    <option value="vertical">{t('duplexLong')}</option>
+                    <option value="horizontal">{t('duplexShort')}</option>
+                  </NativeSelect>
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('copiesLocal')}</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={99}
+                    className={SELECT_CLASS}
+                    value={copies}
+                    disabled={busyAny}
+                    onChange={(event) => {
+                      const next = Number.parseInt(event.target.value, 10)
+                      setCopies(Number.isFinite(next) ? Math.max(1, Math.min(99, next)) : 1)
+                    }}
+                    data-testid="office-print-copies"
+                  />
+                </label>
+              </div>
+
+              <p className={cn(SECTION_LABEL_CLASS, 'mt-4')}>{t('rangeSection')}</p>
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('pageRange')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={pageRangeMode}
+                    disabled={busyAny}
+                    onChange={(event) => setPageRangeMode(event.target.value as 'all' | 'custom')}
+                    data-testid="office-print-page-range-mode"
+                  >
+                    <option value="all">{t('allPages')}</option>
+                    <option value="custom">{t('customPages')}</option>
+                  </NativeSelect>
+                </label>
+                {source?.kind !== 'spreadsheet' ? (
+                  <label className="flex flex-col gap-1.5">
+                    <span className={FIELD_LABEL_CLASS}>{t('pageNumber')}</span>
+                    <NativeSelect
+                      className={SELECT_CLASS}
+                      value={pageNumberMode}
+                      disabled={busyAny}
+                      onChange={(event) =>
+                        setPageNumberMode(event.target.value as PrintPageNumberMode)
+                      }
+                      data-testid="office-print-page-number"
+                    >
+                      <option value="none">{t('pageNumberNone')}</option>
+                      <option value="page">{t('pageNumberPage')}</option>
+                      <option value="page-total">{t('pageNumberTotal')}</option>
+                      <option value="slash-total">X / N</option>
+                    </NativeSelect>
+                  </label>
+                ) : null}
+                {pageRangeMode === 'custom' ? (
+                  <label className="flex flex-col gap-1.5">
+                    <span className={FIELD_LABEL_CLASS}>{t('pagesToPrint')}</span>
+                    <Input
+                      className={SELECT_CLASS}
+                      value={pageRangeText}
+                      disabled={busyAny}
+                      onChange={(event) => setPageRangeText(event.target.value)}
+                      placeholder={t('rangePlaceholder')}
+                      data-testid="office-print-page-range"
+                    />
+                  </label>
+                ) : null}
+              </div>
+              <p className="mt-3 text-size-badge leading-relaxed text-muted-foreground">
+                {pageRangeMode === 'custom'
+                  ? t('rangeHint')
+                  : source?.kind === 'spreadsheet'
+                    ? t('sheetFooterHint')
+                    : t('pageNumberHint')}
+              </p>
+
+              {source?.kind === 'spreadsheet' ? (
+                <div className="mt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-x-3.5 gap-y-3">
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('margins')}</span>
+                      <NativeSelect
+                        className={SELECT_CLASS}
+                        value={sheetOptions.margins}
+                        disabled={busyAny}
+                        onChange={(event) =>
+                          updateSheet(
+                            'margins',
+                            event.target.value as SpreadsheetPrintOptions['margins'],
+                          )
+                        }
+                      >
+                        <option value="narrow">{t('narrow')}</option>
+                        <option value="normal">{t('normal')}</option>
+                        <option value="wide">{t('wide')}</option>
+                      </NativeSelect>
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('printScope')}</span>
+                      <NativeSelect
+                        className={SELECT_CLASS}
+                        value={sheetOptions.scope}
+                        disabled={busyAny}
+                        onChange={(event) =>
+                          updateSheet(
+                            'scope',
+                            event.target.value as SpreadsheetPrintOptions['scope'],
+                          )
+                        }
+                      >
+                        <option value="active">{t('activeSheet')}</option>
+                        <option value="all">
+                          {t('allSheets', { count: source.input.sheets.length })}
+                        </option>
+                      </NativeSelect>
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('repeatHeader')}</span>
+                      <NativeSelect
+                        className={SELECT_CLASS}
+                        value={String(sheetOptions.repeatHeaderRows ?? 0)}
+                        disabled={busyAny}
+                        onChange={(event) =>
+                          updateSheet('repeatHeaderRows', Number(event.target.value) || 0)
+                        }
+                        data-testid="office-print-repeat-header"
+                      >
+                        <option value="0">{t('repeatNone')}</option>
+                        <option value="1">{t('repeat1')}</option>
+                        <option value="2">{t('repeat2')}</option>
+                        <option value="3">{t('repeat3')}</option>
+                      </NativeSelect>
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('colorMode')}</span>
+                      <NativeSelect
+                        className={SELECT_CLASS}
+                        value={sheetOptions.colorMode ?? 'color'}
+                        disabled={busyAny}
+                        onChange={(event) =>
+                          updateSheet(
+                            'colorMode',
+                            event.target.value as NonNullable<SpreadsheetPrintOptions['colorMode']>,
+                          )
+                        }
+                        data-testid="office-print-color-mode"
+                      >
+                        <option value="color">{t('colorPrint')}</option>
+                        <option value="mono">{t('monoPrint')}</option>
+                      </NativeSelect>
+                    </label>
+                  </div>
+                  <div>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('printRange')}</span>
+                      <Input
+                        className={SELECT_CLASS}
+                        value={sheetOptions.printRange ?? ''}
+                        disabled={busyAny}
+                        onChange={(event) => updateSheet('printRange', event.target.value)}
+                        placeholder={t.raw('printRangePlaceholder')}
+                        data-testid="office-print-range"
+                      />
+                    </label>
+                    <p className="mt-1.5 text-size-badge text-muted-foreground">
+                      {t.raw('printRangeHint')}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Checkbox
+                      checked={sheetOptions.fitToWidth}
+                      disabled={busyAny}
+                      onChange={(checked) => updateSheet('fitToWidth', checked)}
+                      label={t('fitWidth')}
+                    />
+                    <Checkbox
+                      checked={sheetOptions.gridlines}
+                      disabled={busyAny}
+                      onChange={(checked) => updateSheet('gridlines', checked)}
+                      label={t('gridlines')}
+                    />
+                    <Checkbox
+                      checked={sheetOptions.showSheetTitle !== false}
+                      disabled={busyAny}
+                      onChange={(checked) => updateSheet('showSheetTitle', checked)}
+                      data-testid="office-print-sheet-title"
+                      label={t('showSheetTitle')}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3.5 gap-y-3">
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('header')}</span>
+                      <Input
+                        className={SELECT_CLASS}
+                        value={sheetOptions.header}
+                        disabled={busyAny}
+                        onChange={(event) => updateSheet('header', event.target.value)}
+                        placeholder={t.raw('headerPlaceholder')}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={FIELD_LABEL_CLASS}>{t('footer')}</span>
+                      <Input
+                        className={SELECT_CLASS}
+                        value={sheetOptions.footer}
+                        disabled={busyAny}
+                        onChange={(event) => updateSheet('footer', event.target.value)}
+                        placeholder={t.raw('footerPlaceholder')}
+                      />
+                    </label>
+                  </div>
+                  <p className="text-size-badge text-muted-foreground">
+                    {t.raw('placeholdersHint')}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-size-badge leading-relaxed text-muted-foreground">
+                  {source?.kind === 'pdf' || source?.kind === 'converted'
+                    ? t('sourcePdfHint')
+                    : source?.kind === 'pptx'
+                      ? t('sourcePptxHint')
+                      : t('sourceDefaultHint')}
+                </p>
+              )}
+
+              {source?.kind === 'pptx' ? (
+                <label className="mt-3 flex max-w-[280px] flex-col gap-1.5">
+                  <span className={FIELD_LABEL_CLASS}>{t('slideLayoutLabel')}</span>
+                  <NativeSelect
+                    className={SELECT_CLASS}
+                    value={slideLayout}
+                    disabled={busyAny}
+                    onChange={(event) =>
+                      setSlideLayout(
+                        event.target.value as
+                          'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6',
+                      )
+                    }
+                    data-testid="office-print-slide-layout"
+                  >
+                    <option value="standard">{t('slideLayoutStandard')}</option>
+                    <option value="notes">{t('slideLayoutNotes')}</option>
+                    <option value="handout2">{t('slideLayoutHandout2')}</option>
+                    <option value="handout4">{t('slideLayoutHandout4')}</option>
+                    <option value="handout6">{t('slideLayoutHandout6')}</option>
+                  </NativeSelect>
+                </label>
+              ) : null}
+            </div>
+
+            <div className="mt-auto pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-container pt-3.5">
+                <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
+                  {t('cancel')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busyAny || !source}
+                  onClick={() => void printSystem()}
+                  data-testid="office-print-system"
+                >
+                  {busy === 'system' ? (
+                    <Loading iconOnly size="md" className="h-4 w-4" />
+                  ) : (
+                    <Printer className="h-4 w-4" />
+                  )}
+                  {t('systemPrint')}
+                </Button>
+                {printersSupported && printers.length > 0 ? (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    disabled={busyAny || !localReady}
+                    onClick={() => void printLocal()}
+                    data-testid="office-print-local"
+                  >
+                    {busy === 'local' ? (
+                      <Loading iconOnly size="md" className="h-4 w-4" />
+                    ) : (
+                      <Printer className="h-4 w-4" />
+                    )}
+                    {busy === 'local' ? t('preparing') : t('localPrint')}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
       </DialogContent>

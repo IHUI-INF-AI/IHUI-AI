@@ -81,15 +81,17 @@ export function isApprovalResolvable(event: ToolApprovalEvent | null): boolean {
  * 按钮外观与取词档:一张表按封闭集穷尽(Record 缺键即编译期红),所以加档时不会
  * 出现「渲出一个没样式的按钮」或「按钮上印着键名」。
  */
-const BUTTON_BY_KIND: Record<ApprovalButtonKind, { className: string; labelKey: string }> = {
+const BUTTON_BY_KIND: Record<
+  ApprovalButtonKind,
+  { variant: 'default' | 'destructive-outline'; labelKey: string }
+> = {
   approve: {
     labelKey: 'agent.approve',
-    className: 'rounded-md border-none bg-cta px-2.5 py-1 text-xs font-medium text-cta-foreground',
+    variant: 'default',
   },
   reject: {
     labelKey: 'agent.reject',
-    className:
-      'rounded-md border border-line-danger bg-transparent px-2.5 py-1 text-xs font-medium text-destructive',
+    variant: 'destructive-outline',
   },
 }
 
@@ -149,14 +151,15 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
       </pre>
       <div className="mt-2 flex items-center gap-1.5">
         {APPROVAL_BUTTON_KINDS.map((kind) => (
-          <Button size="auto" variant="bare"
+          <Button
+            size="sm"
+            variant={BUTTON_BY_KIND[kind].variant}
             key={kind}
             type="button"
-            className={`gap-0 ${BUTTON_BY_KIND[kind].className}`}
             data-testid={`tool-approval-${kind}`}
             onClick={() => fire(kind)}
           >
-            <span>{t(BUTTON_BY_KIND[kind].labelKey)}</span>
+            {t(BUTTON_BY_KIND[kind].labelKey)}
           </Button>
         ))}
       </div>
