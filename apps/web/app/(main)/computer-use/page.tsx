@@ -236,7 +236,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -245,7 +245,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -253,7 +253,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center rounded-md border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -261,7 +261,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="inline-flex items-center rounded-md text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>

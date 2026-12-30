@@ -201,7 +201,7 @@ export function AnnotationStylePanel({
         type="button"
         onClick={handleAdd}
         disabled={note.trim().length === 0}
-        className="self-start rounded-md bg-cta px-2 py-0.5 text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="self-start rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
         data-testid="add-to-conversation"
       >
         {t('addToConversation')}

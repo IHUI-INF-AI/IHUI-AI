@@ -537,7 +537,7 @@ export function AiRevisionPanel({
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-size-caption transition-colors disabled:opacity-50"
+            className="inline-flex items-center text-size-caption transition-colors disabled:opacity-50"
           >
             {running ? (
               <Loading iconOnly size="md" className="h-3 w-3" />
@@ -553,7 +553,7 @@ export function AiRevisionPanel({
               variant="outline"
               type="button"
               onClick={stop}
-              className="rounded-md border border-line-container px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
+              className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
             >
               {t('reviseStop')}
             </Button>
@@ -568,7 +568,7 @@ export function AiRevisionPanel({
           <Button
             variant="outline"
             type="button"
-            className="mt-2 rounded-md px-2 py-1 text-size-caption hover:bg-destructive/10"
+            className="mt-2 rounded-md text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
           >
             {t('retry')}
@@ -851,7 +851,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={continueRevision}
-                className="rounded-md px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                className="rounded-md text-size-caption text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 {t('reviseContinue')}
               </Button>
@@ -922,7 +922,7 @@ export function AiRevisionPanel({
                     type="button"
                     onClick={() => void saveToDocs(pickerProjectId)}
                     disabled={!pickerProjectId || saving}
-                    className="px-2.5 py-1 disabled:opacity-50"
+                    className="disabled:opacity-50"
                   >
                     {t('reviseSaveConfirm')}
                   </Button>
@@ -934,7 +934,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto rounded-md border border-line-container px-2.5 py-1 text-muted-foreground hover:bg-muted"
+                className="ml-auto rounded-md border border-line-container text-muted-foreground hover:bg-muted"
               >
                 {t('reviseClose')}
               </Button>

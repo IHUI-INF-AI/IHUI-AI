@@ -46,13 +46,13 @@ export default async function OpenClawPage() {
               <h2 className="section-title">{t('openclaw.hero.title')}</h2>
               <p className="page-subtitle">{t('openclaw.hero.desc')}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button asChild className="gap-1.5">
+                <Button asChild >
                   <Link href="/openclaw">
                     <Rocket className="h-4 w-4" />
                     {t('openclaw.hero.deploy')}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="gap-1.5">
+                <Button asChild variant="outline" >
                   <Link href="/docs/models">
                     <Terminal className="h-4 w-4" />
                     {t('openclaw.hero.docs')}

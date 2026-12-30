@@ -214,7 +214,7 @@ export function MasterSessionTaskRow({
             variant="outline"
             type="submit"
             disabled={busy !== null || !talkText.trim()}
-            className="inline-flex shrink-0 items-center rounded-md border border-line-container px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+            className="inline-flex shrink-0 items-center rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talkSend')}
           </Button>

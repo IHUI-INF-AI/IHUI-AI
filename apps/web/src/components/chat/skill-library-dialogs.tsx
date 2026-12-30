@@ -593,7 +593,7 @@ export function AiSkillResultDialog({
               onSendToChat(result.content)
               onClose()
             }}
-            className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+            className="rounded-md bg-cta text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
           >
             {t('invokeSendToChat')}
           </Button>
@@ -601,7 +601,7 @@ export function AiSkillResultDialog({
         <Button
           type="button"
           onClick={() => onFillInput(result.content)}
-          className="rounded-md bg-cta px-2 py-1 text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
+          className="rounded-md bg-cta text-size-caption text-cta-foreground transition-colors hover:bg-cta/90"
         >
           {t('invokeFillInput')}
         </Button>

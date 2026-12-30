@@ -179,7 +179,7 @@ export function GenAppsPanel() {
               setTrashOpen(next)
               if (next) void loadTrash()
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 text-caption hover:bg-accent"
+            className="inline-flex items-center rounded-md border border-line-container text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             {t('trash')}

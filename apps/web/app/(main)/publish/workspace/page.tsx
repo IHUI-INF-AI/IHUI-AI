@@ -102,7 +102,7 @@ export default function WorkspacePage() {
           <Button
             variant="outline"
             type="button"
-            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-label hover:bg-accent/50 disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-line-container text-label hover:bg-accent/50 disabled:opacity-50"
             onClick={() => void handleExport()}
             disabled={ws.items.length === 0 || exporting}
           >
@@ -159,7 +159,7 @@ export default function WorkspacePage() {
             ws.loggedIn ? undefined : (
               <Button
                 type="button"
-                className="rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground hover:opacity-90"
+                className="rounded-md bg-cta text-label text-cta-foreground hover:opacity-90"
                 onClick={() => void ws.startLogin()}
               >
                 {t('login')}

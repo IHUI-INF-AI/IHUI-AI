@@ -100,7 +100,7 @@ export function MobileDashboardClient() {
               variant="outline"
               type="button"
               onClick={() => void refetch()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body hover:bg-muted"
+              className="inline-flex items-center rounded-md border border-line-container text-body hover:bg-muted"
             >
               <RefreshCw className="h-4 w-4" />
               重试

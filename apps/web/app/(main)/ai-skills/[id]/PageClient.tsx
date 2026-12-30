@@ -446,7 +446,7 @@ export default function AiSkillDetailPage() {
             <Button
               type="button"
               onClick={() => sendToChat(result.content)}
-              className="inline-flex items-center gap-1 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground transition-colors hover:bg-cta/90"
+              className="inline-flex items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
             >
               <MessageSquare className="h-3 w-3" />
               {t('sendToChat')}

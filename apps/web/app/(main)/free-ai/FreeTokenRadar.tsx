@@ -355,7 +355,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -469,7 +469,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             <Button
               type="submit"
               disabled={reportBusy || !reportUrl.trim()}
-              className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reportBusy ? (
                 <Loading iconOnly size="md" className="h-3 w-3" />

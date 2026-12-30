@@ -98,7 +98,7 @@ export function RemoteChannelBar({
             type="button"
             onClick={onRepair}
             disabled={busy}
-            className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-label text-cta-foreground hover:opacity-90 disabled:opacity-60"
+            className="flex items-center rounded-md bg-cta text-label text-cta-foreground hover:opacity-90 disabled:opacity-60"
           >
             {t('repairTunnel')}
           </Button>

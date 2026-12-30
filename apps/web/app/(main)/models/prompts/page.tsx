@@ -311,7 +311,7 @@ export default function PromptsPage() {
             <h1 className="page-title">{t('prompts.title')}</h1>
             <p className="page-subtitle">{t('prompts.subtitle')}</p>
           </div>
-          <Button className="gap-1.5" onClick={openCreate}>
+          <Button  onClick={openCreate}>
             <Plus className="h-4 w-4" />
             {t('prompts.create')}
           </Button>

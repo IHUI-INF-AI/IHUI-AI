@@ -642,7 +642,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
                       data-testid="timeline-evidence-rollback"
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line-divider px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center rounded-md border border-line-divider text-size-badge text-muted-foreground transition-colors hover:bg-accent/30 disabled:cursor-default disabled:opacity-50"
                     >
                       {rollbackState === 'rolling' ? (
                         <Loading iconOnly size="md" className="h-2.5 w-2.5" />

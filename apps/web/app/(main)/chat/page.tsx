@@ -170,7 +170,7 @@ export default function ChatPage() {
             {t('loginRequiredDesc') ||
               '登录后即可与 AI 智能体对话,支持多模型切换、附件上传、深度思考等功能'}
           </p>
-          <Button type="button" onClick={() => open('login')} className="mt-6 gap-1.5">
+          <Button type="button" onClick={() => open('login')} className="mt-6">
             <Sparkles className="h-4 w-4" />
             <span>{tc('login')}</span>
           </Button>

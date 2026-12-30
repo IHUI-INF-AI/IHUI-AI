@@ -931,7 +931,7 @@ function VisualSlideView({
             type="button"
             onClick={onAiReview}
             disabled={aiReviewBusy}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors disabled:opacity-60"
+            className="flex items-center rounded transition-colors disabled:opacity-60"
             aria-label={tv('aiReviewSlideAria', { n: slide.index })}
           >
             {aiReviewBusy ? (

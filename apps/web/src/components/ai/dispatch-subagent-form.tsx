@@ -347,7 +347,7 @@ export function DispatchForm({
                   variant="outline"
                   type="button"
                   onClick={addDagNode}
-                  className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                  className="rounded-md border border-line-container bg-background text-size-badge text-foreground hover:bg-muted"
                 >
                   {t('dagAddNode')}
                 </Button>
@@ -400,7 +400,7 @@ export function DispatchForm({
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
-                  className="rounded-md border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
+                  className="rounded-md border border-line-container bg-background text-size-badge text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   {t('dagAddEdge')}
                 </Button>

@@ -943,7 +943,7 @@ export function CdpBrowserView({
               type="button"
               onClick={runJs}
               disabled={!jsCode.trim()}
-              className="mt-1 rounded-md bg-cta px-2 py-1 text-size-badge text-cta-foreground disabled:opacity-50"
+              className="mt-1 rounded-md bg-cta text-size-badge text-cta-foreground disabled:opacity-50"
             >
               {t('run')}
             </Button>

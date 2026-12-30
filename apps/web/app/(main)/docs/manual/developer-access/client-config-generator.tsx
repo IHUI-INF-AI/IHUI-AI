@@ -127,7 +127,7 @@ export function ClientConfigGenerator() {
         <Button
           type="button"
           onClick={copy}
-          className="rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground"
+          className="rounded-md bg-cta text-label text-cta-foreground"
         >
           {copied ? '已复制' : '复制配置'}
         </Button>

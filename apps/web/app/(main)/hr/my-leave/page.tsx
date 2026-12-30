@@ -78,7 +78,7 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
       <Button
         variant="outline"
         type="button"
-        className="inline-flex items-center gap-1 rounded-md border border-line-divider px-2 py-0.5 text-label hover:bg-muted"
+        className="inline-flex items-center rounded-md border border-line-divider text-label hover:bg-muted"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >

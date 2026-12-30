@@ -129,7 +129,7 @@ export default function SkillEarningsPage() {
             <Button
               variant="outline"
               type="button"
-              className="inline-flex items-center rounded-md border border-line-container px-3 text-label hover:bg-muted/40"
+              className="inline-flex items-center rounded-md border border-line-container text-label hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
             >
               {t('settlementAllPeriods')}

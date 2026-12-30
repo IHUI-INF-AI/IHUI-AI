@@ -248,7 +248,6 @@ export default function StockAnalysePage() {
               void handleAnalyse()
             }}
             disabled={!canAnalyse}
-            className="gap-1.5"
           >
             {analysing ? (
               <Loading iconOnly size="md" className="h-4 w-4" />

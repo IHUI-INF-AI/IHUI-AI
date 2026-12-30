@@ -137,7 +137,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         variant="outline"
         type="button"
         onClick={p.handleDownload}
-        className="ml-auto flex items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
+        className="ml-auto flex items-center rounded-md border border-line-container bg-background text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>{t('exportAction')}</span>
