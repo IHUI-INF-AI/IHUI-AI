@@ -72,6 +72,31 @@ export function phoneMatchesMask(phone: string, maskShape: PhoneMaskShape): bool
   return phone.startsWith(maskShape.prefix) && phone.endsWith(maskShape.suffix)
 }
 
+/**
+ * 从号池行里取「可长期带回全号」的手机号(2026-12-31 立,根治「重登要手机号时只剩
+ * 脱敏号、历史全号查不回来」的事故)。
+ *
+ * 读位优先级:extraMetadata.phone(独立持久字段,不随 name 改名/重导入丢失) →
+ * name 本身是 11 位全号(历史行没有 metadata.phone 时的兼容读位)。两处都取不到才 null,
+ * 绝不再把脱敏号或 #序号当成可回带的全号。
+ */
+export function durableFullPhoneOf(input: {
+  name?: unknown
+  extraMetadata?: unknown
+}): string | null {
+  const meta =
+    input.extraMetadata &&
+    typeof input.extraMetadata === 'object' &&
+    !Array.isArray(input.extraMetadata)
+      ? (input.extraMetadata as Record<string, unknown>)
+      : {}
+  const stored = cstr(meta['phone'])
+  if (stored && isFullPhone(stored)) return stored
+  const name = cstr(input.name)
+  if (name && isFullPhone(name)) return name
+  return null
+}
+
 // =============================================================================
 // 号池统一名判定(手机号优先,O66 单源)
 // =============================================================================
