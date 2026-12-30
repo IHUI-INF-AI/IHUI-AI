@@ -96,9 +96,12 @@ import {
 } from '@ihui/shared/utils/xlsx-revision'
 import {
   extractDocxEditorSeed,
+  patchDocxParagraphAlignments,
   patchDocxParagraphTexts,
   patchDocxTables,
   type DocxEditableTable,
+  type DocxParagraphAlign,
+  type DocxParagraphAlignEdit,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -131,6 +134,13 @@ function formatBitableCell(value: unknown): string {
 
 const DEFAULT_XLSX_COL_WIDTH = 64
 const DEFAULT_XLSX_ROW_HEIGHT = 20
+
+function docxAlignLabel(align: DocxParagraphAlign): string {
+  if (align === 'center') return '居中'
+  if (align === 'right') return '右对齐'
+  if (align === 'justify') return '两端对齐'
+  return '左对齐'
+}
 
 function xlsxTabColorLabel(color: string | undefined): string {
   if (!color) return '标签色 无'
@@ -200,9 +210,11 @@ export function OfficeFilePreviewScreen() {
     original: string
     paragraphs: string[]
     bodyParagraphIndexes: number[]
+    paragraphAligns: DocxParagraphAlign[]
     tables: DocxEditableTable[]
   } | null>(null)
   const [docxTableEdits, setDocxTableEdits] = useState<Map<number, DocxTableEdit>>(new Map())
+  const [docxAlignEdits, setDocxAlignEdits] = useState<Map<number, DocxParagraphAlign>>(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
@@ -251,6 +263,7 @@ export function OfficeFilePreviewScreen() {
     setOfficeBytes(null)
     setDocxSeed(null)
     setDocxTableEdits(new Map())
+    setDocxAlignEdits(new Map())
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
@@ -302,6 +315,7 @@ export function OfficeFilePreviewScreen() {
           original: seed.paragraphs.join('\n'),
           paragraphs: [...seed.paragraphs],
           bodyParagraphIndexes: [...seed.bodyParagraphIndexes],
+          paragraphAligns: [...seed.paragraphAligns],
           tables: seed.tables.map((table) => ({
             ...table,
             rows: table.rows.map((row) => [...row]),
@@ -474,11 +488,19 @@ export function OfficeFilePreviewScreen() {
     const insertAt = lastBody + 1
     const paragraphs = [...docxSeed.paragraphs]
     paragraphs.splice(insertAt, 0, '新段落')
+    const paragraphAligns = [...docxSeed.paragraphAligns]
+    paragraphAligns.splice(insertAt, 0, 'left')
     const bodyParagraphIndexes = bodyIndexes
       .map((index) => (index >= insertAt ? index + 1 : index))
       .concat(insertAt)
       .sort((a, b) => a - b)
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes })
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns })
+    setDocxAlignEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, DocxParagraphAlign>()
+      for (const [index, align] of current) next.set(index >= insertAt ? index + 1 : index, align)
+      return next
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -494,10 +516,44 @@ export function OfficeFilePreviewScreen() {
       return
     }
     const paragraphs = docxSeed.paragraphs.filter((_, index) => index !== paragraphIndex)
+    const paragraphAligns = docxSeed.paragraphAligns.filter((_, index) => index !== paragraphIndex)
     const bodyParagraphIndexes = docxSeed.bodyParagraphIndexes
       .filter((index) => index !== paragraphIndex)
       .map((index) => (index > paragraphIndex ? index - 1 : index))
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes })
+    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns })
+    setDocxAlignEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, DocxParagraphAlign>()
+      for (const [index, align] of current) {
+        if (index === paragraphIndex) continue
+        next.set(index > paragraphIndex ? index - 1 : index, align)
+      }
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cycleDocxParagraphAlign = (paragraphIndex: number): void => {
+    if (!docxSeed) return
+    const current = docxSeed.paragraphAligns[paragraphIndex] ?? 'left'
+    const next: DocxParagraphAlign =
+      current === 'left'
+        ? 'center'
+        : current === 'center'
+          ? 'right'
+          : current === 'right'
+            ? 'justify'
+            : 'left'
+    const paragraphAligns = [...docxSeed.paragraphAligns]
+    paragraphAligns[paragraphIndex] = next
+    setDocxSeed({ ...docxSeed, paragraphAligns })
+    setDocxAlignEdits((edits) => {
+      const map = new Map(edits)
+      map.set(paragraphIndex, next)
+      return map
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -506,7 +562,11 @@ export function OfficeFilePreviewScreen() {
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
-    if (merged === docxSeed.original && docxTableEdits.size === 0) {
+    if (
+      merged === docxSeed.original &&
+      docxTableEdits.size === 0 &&
+      docxAlignEdits.size === 0
+    ) {
       setDirty(false)
       return
     }
@@ -529,6 +589,25 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (docxAlignEdits.size > 0) {
+      const alignEdits: DocxParagraphAlignEdit[] = []
+      let ordinal = -1
+      for (let index = 0; index < docxSeed.paragraphs.length; index += 1) {
+        if ((docxSeed.paragraphs[index] ?? '').trim().length === 0) continue
+        ordinal += 1
+        const align = docxAlignEdits.get(index)
+        if (align === undefined) continue
+        alignEdits.push({ paragraphIndex: ordinal, align: align === 'left' ? null : align })
+      }
+      if (alignEdits.length > 0) {
+        const patched = await patchDocxParagraphAlignments(nextBytes, alignEdits)
+        if (!patched.bytes) {
+          setSaveError('文档段落对齐写回失败')
+          return
+        }
+        nextBytes = patched.bytes
+      }
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -541,11 +620,13 @@ export function OfficeFilePreviewScreen() {
         original: merged,
         paragraphs: [...docxSeed.paragraphs],
         bodyParagraphIndexes: [...docxSeed.bodyParagraphIndexes],
+        paragraphAligns: [...docxSeed.paragraphAligns],
         tables: docxSeed.tables,
       })
       setDocxTableEdits(new Map())
+      setDocxAlignEdits(new Map())
     }
-  }, [docxSeed, officeBytes, docxTableEdits, saveBytes])
+  }, [docxSeed, officeBytes, docxTableEdits, docxAlignEdits, saveBytes])
 
   const updateDocxTableCell = (
     sourceIndex: number,
@@ -2551,6 +2632,15 @@ export function OfficeFilePreviewScreen() {
                     )
                   }}
                 />
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => cycleDocxParagraphAlign(paragraphIndex)}
+                >
+                  <Text className="text-xs text-primary">
+                    {docxAlignLabel(docxSeed.paragraphAligns[paragraphIndex] ?? 'left')}
+                  </Text>
+                </Button>
                 <Button
                   variant="bare"
                   size="auto"

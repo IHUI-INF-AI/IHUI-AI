@@ -55,6 +55,18 @@ interface DocxPatchResult {
   changedTables?: number
   /** 是否改写了页面设置或页眉页脚 */
   changedPageLayout?: boolean
+  /** 改写对齐方式的段落数 */
+  changedParagraphs?: number
+}
+
+/** 正文段落对齐方式；`left` 表示默认左对齐（不写 w:jc）。 */
+export type DocxParagraphAlign = 'left' | 'center' | 'right' | 'justify'
+
+export interface DocxParagraphAlignEdit {
+  /** 非空段落在文档中的顺序号（与 extractDocxEditorSeed().paragraphs 对齐） */
+  readonly paragraphIndex: number
+  /** 目标对齐；传 null 表示清除 w:jc 回到默认左对齐 */
+  readonly align: DocxParagraphAlign | null
 }
 
 export type DocxTableCellAlign = 'left' | 'center' | 'right'
@@ -2910,6 +2922,75 @@ export async function patchDocxParagraphTexts(
   )
 }
 
+function applyDocxParagraphAlign(paragraphXml: string, align: DocxParagraphAlign | null): string {
+  const openMatch = /^<w:p(?:\s+[^>]*)?>/.exec(paragraphXml)
+  if (!openMatch) return paragraphXml
+  const pPrMatch = /<w:pPr>([\s\S]*?)<\/w:pPr>/.exec(paragraphXml)
+  const inner = removeWordTag(pPrMatch ? pPrMatch[1]! : '', 'jc')
+  const jc =
+    align === null || align === 'left'
+      ? ''
+      : `<w:jc w:val="${align === 'justify' ? 'both' : align}"/>`
+  if (pPrMatch) return paragraphXml.replace(pPrMatch[0], `<w:pPr>${inner}${jc}</w:pPr>`)
+  const selfClosed = /<w:pPr\s*\/>/.exec(paragraphXml)
+  if (selfClosed) {
+    if (!jc && inner.length === 0) return paragraphXml
+    return paragraphXml.replace(selfClosed[0], `<w:pPr>${inner}${jc}</w:pPr>`)
+  }
+  if (!jc) return paragraphXml
+  return `${openMatch[0]}<w:pPr>${jc}</w:pPr>${paragraphXml.slice(openMatch[0].length)}`
+}
+
+/**
+ * 只改写指定正文段落的对齐方式（w:pPr/w:jc），不改动段落文字、字体与表格。
+ * `paragraphIndex` 为文档非空段落的顺序号（含表格内段落，与 extractDocxEditorSeed().paragraphs 一致）。
+ */
+export async function patchDocxParagraphAlignments(
+  data: Uint8Array,
+  edits: readonly DocxParagraphAlignEdit[],
+): Promise<DocxPatchResult> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  const { zip, xml } = loaded
+  const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
+  if (docParagraphs.length === 0) return { bytes: null, reason: 'empty-document' }
+  const targets = new Map<number, DocxParagraphAlign | null>()
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.paragraphIndex) ||
+      edit.paragraphIndex < 0 ||
+      edit.paragraphIndex >= docParagraphs.length
+    ) {
+      return { bytes: null, reason: 'layout-mismatch' }
+    }
+    targets.set(edit.paragraphIndex, edit.align)
+  }
+  if (targets.size === 0) return { bytes: data, changedParagraphs: 0 }
+  const replacements = new Map<number, string>()
+  for (const [index, align] of targets) {
+    const node = docParagraphs[index]!
+    const next = applyDocxParagraphAlign(node.xml, align)
+    if (next !== node.xml) replacements.set(index, next)
+  }
+  if (replacements.size === 0) return { bytes: data, changedParagraphs: 0 }
+  const segments: string[] = []
+  let cursor = 0
+  for (let index = 0; index < docParagraphs.length; index += 1) {
+    const node = docParagraphs[index]!
+    segments.push(xml.slice(cursor, node.start))
+    segments.push(replacements.get(index) ?? node.xml)
+    cursor = node.end
+  }
+  segments.push(xml.slice(cursor))
+  try {
+    zip.file('word/document.xml', segments.join(''))
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedParagraphs: replacements.size }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 /** 文档编辑器里的一段内联文字；marks 与 Tiptap 工具栏的基础格式对齐。 */
 export interface DocxEditorRun {
   readonly text: string
@@ -4589,6 +4670,8 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
    * RN 端据此只把正文段落列成段落输入框，表格单元格交给表格区单独编辑。
    */
   readonly bodyParagraphIndexes: readonly number[]
+  /** 与 paragraphs 一一对应的段落对齐；未显式设置时记为 'left'。 */
+  readonly paragraphAligns: readonly DocxParagraphAlign[]
   readonly images: readonly DocxEditableImage[]
   readonly tables: readonly DocxEditableTable[]
   readonly pageLayout: DocxPageLayout
@@ -4601,6 +4684,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       html: '',
       paragraphs: [],
       bodyParagraphIndexes: [],
+      paragraphAligns: [],
       images: [],
       tables: [],
       pageLayout: EMPTY_DOCX_PAGE_LAYOUT,
@@ -4628,6 +4712,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
         html: '',
         paragraphs: [],
         bodyParagraphIndexes: [],
+        paragraphAligns: [],
         images,
         tables,
         pageLayout,
@@ -4638,6 +4723,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       html: '',
       paragraphs: [],
       bodyParagraphIndexes: [],
+      paragraphAligns: [],
       images,
       tables,
       pageLayout,
@@ -4647,6 +4733,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   }
 
   const paragraphs = nodes.map((node) => node.text)
+  const paragraphAligns: DocxParagraphAlign[] = []
   const numbering = parseDocxNumberingInfo(await zip.file('word/numbering.xml')?.async('string'))
   const out: string[] = []
   const listStack: Array<{ tag: 'ul' | 'ol'; itemOpen: boolean }> = []
@@ -4662,6 +4749,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedNode)?.[0] ?? ''
     const heading = headingLevelOf(pPr)
     const align = alignmentOf(pPr)
+    paragraphAligns.push(align ?? 'left')
     const styleParts: string[] = []
     if (align) styleParts.push(`text-align:${align}`)
 
@@ -4740,7 +4828,16 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     out.push(`</${top.tag}>`)
   }
   const html = out.join('')
-  return { html, paragraphs, bodyParagraphIndexes, images, tables, pageLayout, sectionCount }
+  return {
+    html,
+    paragraphs,
+    bodyParagraphIndexes,
+    paragraphAligns,
+    images,
+    tables,
+    pageLayout,
+    sectionCount,
+  }
 }
 
 function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {

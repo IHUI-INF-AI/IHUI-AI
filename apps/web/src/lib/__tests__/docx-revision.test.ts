@@ -7,6 +7,7 @@ import JSZip from 'jszip'
 import {
   extractDocxEditorSeed,
   parseEditorHtmlToParagraphs,
+  patchDocxParagraphAlignments,
   patchDocxParagraphTexts,
   patchDocxRichParagraphs,
   patchDocxTables,
@@ -2559,6 +2560,44 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
       ['办公桌', '2', '800'],
       ['办公椅', '4', '600'],
     ])
+  })
+
+  it('RN 办公编辑底座：段落对齐读取与写回（居中/右/两端/清除）', async () => {
+    const bytes = await makeDocx(['第一段', '第二段', '第三段'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.paragraphAligns).toEqual(['left', 'left', 'left'])
+    const center = await patchDocxParagraphAlignments(bytes, [{ paragraphIndex: 1, align: 'center' }])
+    expect(center.bytes).toBeTruthy()
+    expect(center.changedParagraphs).toBe(1)
+    const rightAndBoth = await patchDocxParagraphAlignments(center.bytes!, [
+      { paragraphIndex: 0, align: 'right' },
+      { paragraphIndex: 2, align: 'justify' },
+    ])
+    expect(rightAndBoth.bytes).toBeTruthy()
+    const seed2 = await extractDocxEditorSeed(rightAndBoth.bytes!)
+    expect(seed2.paragraphAligns).toEqual(['right', 'center', 'justify'])
+    expect(seed2.paragraphs).toEqual(['第一段', '第二段', '第三段'])
+    const cleared = await patchDocxParagraphAlignments(rightAndBoth.bytes!, [
+      { paragraphIndex: 1, align: null },
+    ])
+    expect(cleared.bytes).toBeTruthy()
+    const seed3 = await extractDocxEditorSeed(cleared.bytes!)
+    expect(seed3.paragraphAligns).toEqual(['right', 'left', 'justify'])
+    const bad = await patchDocxParagraphAlignments(bytes, [{ paragraphIndex: 9, align: 'center' }])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('layout-mismatch')
+  })
+
+  it('RN 办公编辑底座：改对齐不覆盖已改文字，段落增删后对齐按新段落序生效', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const first = await patchDocxParagraphTexts(bytes, '第一段\n第二段', '第一段改\n第二段')
+    expect(first.bytes).toBeTruthy()
+    const aligned = await patchDocxParagraphAlignments(first.bytes!, [
+      { paragraphIndex: 0, align: 'center' },
+    ])
+    const round = await extractDocxEditorSeed(aligned.bytes!)
+    expect(round.paragraphs).toEqual(['第一段改', '第二段'])
+    expect(round.paragraphAligns).toEqual(['center', 'left'])
   })
 })
 
