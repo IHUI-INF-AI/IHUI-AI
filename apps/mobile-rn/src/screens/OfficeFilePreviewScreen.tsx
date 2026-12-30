@@ -79,6 +79,7 @@ import {
   classifyCellInput,
   extractXlsxEditorSeed,
   patchXlsxCells,
+  patchXlsxSheetStructure,
   xlsxCellRef,
   type XlsxCellEdit,
   type XlsxEditorSeed,
@@ -114,6 +115,7 @@ function formatBitableCell(value: unknown): string {
   return ''
 }
 import NavBar from '../components/NavBar'
+import { appAlert } from '../components/BottomPops'
 import { OfficeFileMembersPanel } from '../components/OfficeFileMembersPanel'
 import { OfficeFileVersionsPanel } from '../components/OfficeFileVersionsPanel'
 import { NavChrome } from '../components/NavChrome'
@@ -155,6 +157,8 @@ export function OfficeFilePreviewScreen() {
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
+  const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
+  const [xlsxDeletedSheets, setXlsxDeletedSheets] = useState<string[]>([])
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -181,6 +185,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
+    setXlsxAddedSheets([])
+    setXlsxDeletedSheets([])
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -450,23 +456,42 @@ export function OfficeFilePreviewScreen() {
   }
 
   const saveXlsx = useCallback(async () => {
-    if (!xlsxSeed || !officeBytes || xlsxEdits.size === 0) return
-    const patched = await patchXlsxCells(officeBytes, Array.from(xlsxEdits.values()))
-    if (!patched.bytes) {
-      setSaveError('表格写回失败')
-      return
+    if (!xlsxSeed || !officeBytes) return
+    const hasStructureChange = xlsxAddedSheets.length > 0 || xlsxDeletedSheets.length > 0
+    if (xlsxEdits.size === 0 && !hasStructureChange) return
+    let nextBytes: Uint8Array = officeBytes
+    if (hasStructureChange) {
+      const patched = await patchXlsxSheetStructure(nextBytes, {
+        ...(xlsxAddedSheets.length > 0 ? { add: xlsxAddedSheets } : {}),
+        ...(xlsxDeletedSheets.length > 0 ? { delete: xlsxDeletedSheets } : {}),
+      })
+      if (!patched.bytes) {
+        setSaveError('工作表结构写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (xlsxEdits.size > 0) {
+      const patched = await patchXlsxCells(nextBytes, Array.from(xlsxEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('表格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
     }
     if (
       await saveBytes(
-        patched.bytes,
+        nextBytes,
         '.xlsx',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       )
     ) {
-      setOfficeBytes(patched.bytes)
+      setOfficeBytes(nextBytes)
       setXlsxEdits(new Map())
+      setXlsxAddedSheets([])
+      setXlsxDeletedSheets([])
     }
-  }, [xlsxSeed, officeBytes, xlsxEdits, saveBytes])
+  }, [xlsxSeed, officeBytes, xlsxEdits, xlsxAddedSheets, xlsxDeletedSheets, saveBytes])
 
   const updateXlsxCell = (
     sheetIndex: number,
@@ -497,6 +522,63 @@ export function OfficeFilePreviewScreen() {
       next.set(`${sheet.name}!${ref}`, { sheet: sheet.name, ref, ...classifyCellInput(value) })
       return next
     })
+  }
+
+  const addXlsxSheet = (): void => {
+    if (!xlsxSeed) return
+    const taken = new Set([...xlsxSeed.sheets.map((item) => item.name), ...xlsxDeletedSheets])
+    let seq = xlsxSeed.sheets.length + 1
+    while (taken.has(`工作表${seq}`)) seq += 1
+    const name = `工作表${seq}`
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: [
+        ...xlsxSeed.sheets,
+        {
+          name,
+          rows: Array.from({ length: 8 }, () => Array.from({ length: 4 }, () => '')),
+        },
+      ],
+    })
+    setXlsxSheetIndex(xlsxSeed.sheets.length)
+    setXlsxAddedSheets((current) => [...current, name])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const deleteXlsxSheet = (name: string): void => {
+    if (!xlsxSeed || xlsxSeed.sheets.length <= 1) return
+    const index = xlsxSeed.sheets.findIndex((item) => item.name === name)
+    if (index < 0) return
+    const confirmDelete = (): void => {
+      const remaining = xlsxSeed.sheets.filter((item) => item.name !== name)
+      setXlsxSeed({ ...xlsxSeed, sheets: remaining })
+      setXlsxSheetIndex((current) => {
+        if (current > index) return current - 1
+        if (current === index) return Math.min(index, remaining.length - 1)
+        return current
+      })
+      setXlsxEdits((current) => {
+        const next = new Map<string, XlsxCellEdit>()
+        for (const [key, value] of current) {
+          if (value.sheet !== name) next.set(key, value)
+        }
+        return next
+      })
+      if (xlsxAddedSheets.includes(name)) {
+        setXlsxAddedSheets((current) => current.filter((item) => item !== name))
+      } else {
+        setXlsxDeletedSheets((current) => [...current, name])
+      }
+      setDirty(true)
+      setSaveHint('')
+      setSaveError('')
+    }
+    appAlert('删除工作表', `确定删除「${name}」吗？保存后生效。`, [
+      { text: '取消', style: 'cancel' },
+      { text: '删除', style: 'destructive', onPress: confirmDelete },
+    ])
   }
 
   const savePptx = useCallback(async () => {
@@ -1470,12 +1552,23 @@ export function OfficeFilePreviewScreen() {
               variant="bare"
               size="auto"
               onPress={() => {
-                if (dirty && !saving && xlsxEdits.size > 0) void saveXlsx()
+                if (
+                  dirty &&
+                  !saving &&
+                  (xlsxEdits.size > 0 ||
+                    xlsxAddedSheets.length > 0 ||
+                    xlsxDeletedSheets.length > 0)
+                )
+                  void saveXlsx()
               }}
             >
               <Text
                 className={
-                  dirty && !saving && xlsxEdits.size > 0
+                  dirty &&
+                  !saving &&
+                  (xlsxEdits.size > 0 ||
+                    xlsxAddedSheets.length > 0 ||
+                    xlsxDeletedSheets.length > 0)
                     ? 'text-sm font-medium text-primary'
                     : 'text-sm text-muted-foreground'
                 }
@@ -1484,7 +1577,7 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
-          <View className="flex-row flex-wrap gap-1">
+          <View className="flex-row flex-wrap items-center gap-1">
             {xlsxSeed.sheets.map((sheet, index) => (
               <Button
                 key={sheet.name}
@@ -1503,6 +1596,18 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
             ))}
+            <Button variant="bare" size="auto" onPress={addXlsxSheet}>
+              <Text className="text-sm text-primary">＋ 新建工作表</Text>
+            </Button>
+            {xlsxSeed.sheets.length > 1 && xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => deleteXlsxSheet(xlsxSeed.sheets[xlsxSheetIndex]!.name)}
+              >
+                <Text className="text-sm text-destructive">删除工作表</Text>
+              </Button>
+            ) : null}
           </View>
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           xlsxSeed.sheets[xlsxSheetIndex]!.rows.length > 0 ? (
