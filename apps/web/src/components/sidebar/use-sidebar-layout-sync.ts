@@ -125,7 +125,18 @@ export function useSidebarLayoutSync({
   }
 
   React.useEffect(() => {
-    if (!userId) return
+    if (!userId) {
+      // 退出登录：作废上一账号仍在途的拉取/上传结果，否则迟到的响应会把旧账号的布局
+      // 写回当前未登录的本机存储；同时清掉待传队列，避免残留到下一个账号。
+      pullSeqRef.current += 1
+      uploadGenerationRef.current += 1
+      readyRef.current = false
+      pendingUploadRef.current = null
+      dirtyRef.current = null
+      localChangedBeforeSyncRef.current = false
+      initialFetchFailedRef.current = false
+      return
+    }
     let cancelled = false
     let appliedKey: string | null = null
     let shouldSeedRemote = false
