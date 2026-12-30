@@ -130,6 +130,25 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(controlTab).not.toContain('tall')
   })
 
+  it('手机远控浮层禁止分割线，区块只用间距与背景对比区分', () => {
+    const mobileFiles = [
+      'components/remote-floating-panel.tsx',
+      'components/remote-mobile-ui.tsx',
+      'components/remote-mobile-control-tab.tsx',
+      'components/remote-mobile-view-tab.tsx',
+      'components/remote-mobile-tools-tab.tsx',
+      'components/remote-mobile-link-tab.tsx',
+      'components/remote-mobile-rail.tsx',
+    ]
+    for (const file of mobileFiles) {
+      const src = read(file)
+      expect(src, `${file} 不得出现 <hr>`).not.toMatch(/<hr\b/)
+      expect(src, `${file} 不得出现 divide-x/y`).not.toMatch(/\bdivide-[xy]\b/)
+      expect(src, `${file} 不得出现单边 border-t/b/l/r 当分割线`).not.toMatch(/\bborder-[tblr]\b/)
+    }
+    expect(read('components/remote-floating-panel.tsx')).not.toContain('border-t border-white/10')
+  })
+
   it('手机远控输入坞的特殊键分两行完整展示，不靠横向截断滚动', () => {
     const controls = read('components/remote-stage-controls.tsx')
     expect(controls).toContain('const navKeys')

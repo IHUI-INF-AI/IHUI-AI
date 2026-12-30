@@ -189,7 +189,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             {tab === 'link' && <LinkTab {...props} />}
           </div>
 
-          <div className="shrink-0 border-t border-white/10 p-2">
+          <div className="shrink-0 px-2 pb-2 pt-1">
             <Button
               size="sm"
               variant="bare"
