@@ -511,9 +511,9 @@ export default function SecurityCenterScreen() {
         </View>
 
         <Button
-          variant="ghost"
-          size="auto"
-          style={styles.linkRow}
+          variant="secondary"
+          size="lg"
+          className="w-full justify-start gap-2"
           onPress={() => navigation.navigate('SecuritySettings')}
           accessibilityLabel={t('securityCenter.openSwitches')}
         >
@@ -636,14 +636,6 @@ function makeStyles() {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.danger.deepText,
-    },
-    linkRow: {
-      ...cardSurface(tokens),
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
     },
     linkText: { flex: 1, fontSize: rnType.strong.size, color: tokens.text.primary },
     footerNote: {
