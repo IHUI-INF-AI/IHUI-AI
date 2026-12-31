@@ -457,6 +457,7 @@ describe('FileViewerDialog', () => {
     expect(cls).toContain('shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_24px_rgba(255,255,255,0.06)]')
     expect(cls).toContain('ring-white/15')
     expect(cls).not.toContain('mx-auto')
+    expect(cls).toContain('!overflow-visible')
     expect(cls).toContain('!bg-transparent')
     expect(cls).not.toContain('[&_section]:!w-full')
     expect(cls).not.toContain('[&_section]:!min-h-0')
