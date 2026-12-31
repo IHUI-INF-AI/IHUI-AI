@@ -673,6 +673,53 @@ class DesktopEngineIsolationTests(unittest.TestCase):
         self.assertEqual(heartbeat_bus.map_name(), heartbeat_bus.MAP_NAME)
 
 
+class FirewallAutoSetupTests(unittest.TestCase):
+    def test_firewall_netsh_args_bind_current_exe(self) -> None:
+        add = host._firewall_netsh_args("missing")
+        self.assertIn("add", add)
+        self.assertIn("rule", add)
+        self.assertIn(f"name={host.FIREWALL_RULE}", add)
+        self.assertIn(f"program={os.path.normpath(sys.executable)}", add)
+        self.assertIn("protocol=udp", add)
+        self.assertIn("action=allow", add)
+        self.assertIn("profile=any", add)
+        upd = host._firewall_netsh_args("wrong")
+        self.assertIn("set", upd)
+        self.assertIn("new", upd)
+        self.assertIn(f"program={os.path.normpath(sys.executable)}", upd)
+
+    def test_firewall_rule_state_reads_program_path(self) -> None:
+        import subprocess
+
+        fake_out = (
+            "规则名称: IHUI-Remote-P2P-UDP\n"
+            "Program: C:\\IHUI\\runtime\\python.exe\n"
+        ).encode("utf-8")
+        ok = subprocess.CompletedProcess([], 0, fake_out, b"")
+        with unittest.mock.patch.object(host.subprocess, "run", return_value=ok), unittest.mock.patch.object(
+            host.sys, "executable", r"C:\IHUI\runtime\python.exe"
+        ):
+            self.assertEqual(host._firewall_rule_state(), "valid")
+            with unittest.mock.patch.object(host.sys, "executable", r"C:\Other\python.exe"):
+                self.assertEqual(host._firewall_rule_state(), "wrong")
+        missing = subprocess.CompletedProcess([], 1, b"", b"")
+        with unittest.mock.patch.object(host.subprocess, "run", return_value=missing):
+            self.assertEqual(host._firewall_rule_state(), "missing")
+
+    def test_firewall_attempt_marker_throttles_repeat_prompt(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = os.path.join(tmp, "state", "firewall-setup.json")
+            self.assertFalse(host._firewall_marker_recent(marker))
+            host._write_firewall_marker(marker, 42)
+            self.assertTrue(host._firewall_marker_recent(marker))
+            self.assertFalse(host._firewall_marker_recent(marker, time.time() + host.FIREWALL_PROMPT_RETRY_SEC + 5))
+            with open(marker, "w", encoding="utf-8") as f:
+                f.write("not-json")
+            self.assertFalse(host._firewall_marker_recent(marker))
+
+
 if __name__ == "__main__":
     unittest.main()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

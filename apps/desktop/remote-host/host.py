@@ -6298,63 +6298,191 @@ async def run(
 
 
 FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
+# 普通用户不该被要求开管理员终端输 netsh：首次缺失规则时由系统签名的 netsh 发起一次
+# 标准 UAC 授权（只有 MS 发布者，界面正常）；同意后写入规则，拒绝也只在 30 天后
+# 才再次询问，期间直接回落中继，远程控制照常可用。内置引擎通过稳定目录联接启动
+# Python（见 Rust engine.rs），自动更新换版本后程序路径不变，规则不会失效。
+FIREWALL_PROMPT_RETRY_SEC = 30 * 24 * 3600
 
 
-def ensure_p2p_firewall() -> None:
-    """Windows 默认拦入站 UDP：没有放行规则时 P2P 打洞必败（对端回包被丢弃）。
+def _netsh_path() -> str:
+    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
 
-    只检测与提示，不自动提权修改（改防火墙属系统动作，交给管理员/安装器更可控）。
-    """
-    if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
-        return
+
+def _firewall_rule_state() -> str:
+    """返回 valid / wrong / missing；查询失败按 missing 处理（后续补建）。"""
+    if sys.platform != "win32":
+        return "valid"
     try:
-        # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
-        netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
         out = subprocess.run(
-            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}", "verbose"],
+            [_netsh_path(), "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}", "verbose"],
             capture_output=True,
             timeout=10,
             creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
         )
-        text = _decode_console(out.stdout or b"")
-        if FIREWALL_RULE in text:
-            # 只看规则名会被旧规则骗过去：曾出现同名规则绑定到 sandbox_runtime 的
-            # python.exe，导致真实被控端进程的入站 UDP 全被丢弃、手机永远卡在中继。
-            # 这里必须核对规则里的 Program 就是当前解释器（或显式 Any）才算放行。
-            program = ""
-            for line in text.splitlines():
-                key, sep, value = line.partition(":")
-                if sep and key.strip().lower() == "program":
-                    program = value.strip().strip('"')
-                    break
-            if program.lower() == "any" or (
-                program
-                and os.path.normcase(os.path.normpath(program))
-                == os.path.normcase(os.path.normpath(sys.executable))
-            ):
+    except (OSError, subprocess.SubprocessError):
+        return "missing"
+    text = _decode_console(out.stdout or b"")
+    if FIREWALL_RULE not in text:
+        return "missing"
+    # 只看规则名会被旧规则骗过去：曾出现同名规则绑定到 sandbox_runtime 的
+    # python.exe，导致真实被控端进程的入站 UDP 全被丢弃、手机永远卡在中继。
+    # 这里必须核对规则里的 Program 就是当前解释器（或显式 Any）才算放行。
+    program = ""
+    for line in text.splitlines():
+        key, sep, value = line.partition(":")
+        if sep and key.strip().lower() == "program":
+            program = value.strip().strip('"')
+            break
+    if program.lower() == "any":
+        return "valid"
+    current = os.path.normcase(os.path.normpath(sys.executable))
+    if program and os.path.normcase(os.path.normpath(program)) == current:
+        return "valid"
+    if not program and sys.executable.lower() in text.lower():
+        return "valid"
+    return "wrong"
+
+
+def _firewall_netsh_args(state: str) -> list[str]:
+    exe = os.path.normpath(sys.executable)
+    if state == "wrong":
+        # 同名旧规则绑了别的解释器（旧版本路径/测试路径）：原地改成当前解释器。
+        return [
+            "advfirewall",
+            "firewall",
+            "set",
+            "rule",
+            f"name={FIREWALL_RULE}",
+            "new",
+            f"program={exe}",
+            "dir=in",
+            "action=allow",
+            "protocol=udp",
+            "enable=yes",
+            "profile=any",
+        ]
+    return [
+        "advfirewall",
+        "firewall",
+        "add",
+        "rule",
+        f"name={FIREWALL_RULE}",
+        "dir=in",
+        "action=allow",
+        f"program={exe}",
+        "protocol=udp",
+        "enable=yes",
+        "profile=any",
+    ]
+
+
+def _is_admin() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _run_netsh_firewall(args: list[str]) -> bool:
+    try:
+        out = subprocess.run(
+            [_netsh_path(), *args],
+            capture_output=True,
+            timeout=15,
+            creationflags=0x08000000,
+        )
+        return out.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _firewall_marker_file() -> str:
+    override = os.environ.get("IHUI_REMOTE_FIREWALL_FILE", "").strip()
+    if override:
+        return override
+    heartbeat = os.environ.get("IHUI_REMOTE_HEARTBEAT_FILE", "").strip()
+    if heartbeat:
+        return os.path.join(os.path.dirname(os.path.abspath(heartbeat)), "firewall-setup.json")
+    base = os.environ.get("LOCALAPPDATA", "").strip() or os.path.expanduser("~")
+    return os.path.join(base, "IHUI", "remote-host", "firewall-setup.json")
+
+
+def _firewall_marker_recent(path: str, now: float | None = None) -> bool:
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        at = float(data.get("at") or 0.0)
+        current = time.time() if now is None else float(now)
+        return 0.0 <= current - at < FIREWALL_PROMPT_RETRY_SEC
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def _write_firewall_marker(path: str, result: int) -> None:
+    try:
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"at": time.time(), "result": int(result), "exe": sys.executable}, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _request_firewall_elevation(args: list[str]) -> int:
+    """用系统签名的 netsh.exe 发起一次 UAC，不弹控制台窗口。"""
+    try:
+        params = subprocess.list2cmdline(args)
+        shell32 = ctypes.windll.shell32
+        shell32.ShellExecuteW.restype = ctypes.c_void_p
+        rc = shell32.ShellExecuteW(None, "runas", _netsh_path(), params, None, 0)
+        return int(rc or 0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def ensure_p2p_firewall() -> None:
+    """Windows 默认拦入站 UDP：缺规则时自动向系统申请一次放行，普通用户免手动配置。"""
+    if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
+        return
+    try:
+        state = _firewall_rule_state()
+        if state == "valid":
+            return
+        args = _firewall_netsh_args(state)
+        if _is_admin():
+            if _run_netsh_firewall(args) and _firewall_rule_state() == "valid":
                 return
-            if not program and sys.executable.lower() in text.lower():
-                return
+            print("[host] 自动放行 P2P 防火墙规则失败，P2P 暂回落中继", flush=True)
+            return
+        marker = _firewall_marker_file()
+        if _firewall_marker_recent(marker):
+            return
+        # 桌面端刚启动时先让主窗口稳定下来，再弹系统授权，避免抢启动焦点。
+        time.sleep(1.5)
+        rc = _request_firewall_elevation(args)
+        _write_firewall_marker(marker, rc)
+        if rc <= 32:
             print(
-                f"[host] 防火墙规则 {FIREWALL_RULE} 绑定的程序是 {program or '未知'}，"
-                f"不是当前被控端 {sys.executable}，P2P 入站 UDP 仍会被丢弃。\n"
-                "       管理员 PowerShell 执行一次即可修正：\n"
-                f'       netsh advfirewall firewall set rule name="{FIREWALL_RULE}" '
-                f'new program="{sys.executable}"',
+                "[host] 未获得系统防火墙放行授权，P2P 将先回落中继（不影响远控使用；"
+                "30 天内不会重复弹窗）",
                 flush=True,
             )
             return
-    except (OSError, subprocess.SubprocessError):
-        return
-    print(
-        "[host] 未检测到防火墙放行规则 "
-        + FIREWALL_RULE
-        + "，Windows 会丢弃打洞回包（P2P 必失败，只能走中继）。\n"
-        "       管理员 PowerShell 执行一次即可：\n"
-        f'       netsh advfirewall firewall add rule name="{FIREWALL_RULE}" dir=in action=allow '
-        f'program="{sys.executable}" protocol=udp enable=yes profile=any',
-        flush=True,
-    )
+        for _ in range(40):
+            time.sleep(0.5)
+            if _firewall_rule_state() == "valid":
+                print("[host] 已自动放行 P2P 入站 UDP（普通用户免手动配置）", flush=True)
+                return
+        print("[host] 防火墙授权窗口尚未确认；确认后 P2P 会自动生效", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        try:
+            print(f"[host] 自动配置 P2P 防火墙异常：{exc}", flush=True)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def raise_process_priority() -> None:

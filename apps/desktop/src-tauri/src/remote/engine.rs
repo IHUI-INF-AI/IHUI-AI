@@ -12,6 +12,8 @@
 //! 凭据只经标准输入交给子进程（不落盘、不进命令行）；子进程继承桌面端已有的
 //! kill-on-close 作业对象，桌面端退出即自动清理，不留孤儿。心跳/协助码写入
 //! 应用自己的数据目录，绝不覆盖独立安装版被控端的文件。
+//! 运行时经 app_local_data_dir/remote-host/runtime 的稳定目录联接启动，
+//! 自动更新换版本后 Python 进程路径不变，P2P 防火墙规则无需重新授权。
 
 use std::collections::hash_map::DefaultHasher;
 use std::fs::{self, OpenOptions};
@@ -115,6 +117,67 @@ fn ensure_state_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .join("remote-host");
     fs::create_dir_all(&dir).map_err(|e| format!("创建被控端状态目录失败：{e}"))?;
     Ok(clean_path(dir))
+}
+
+#[cfg(windows)]
+fn same_runtime_target(link: &Path, target: &Path) -> bool {
+    let Ok(a) = fs::canonicalize(link) else {
+        return false;
+    };
+    let Ok(b) = fs::canonicalize(target) else {
+        return false;
+    };
+    let a = clean_path(a)
+        .to_string_lossy()
+        .trim_end_matches(|c| c == '\\' || c == '/')
+        .to_ascii_lowercase();
+    let b = clean_path(b)
+        .to_string_lossy()
+        .trim_end_matches(|c| c == '\\' || c == '/')
+        .to_ascii_lowercase();
+    a == b
+}
+
+#[cfg(windows)]
+fn ensure_runtime_junction(link: &Path, target: &Path) -> bool {
+    if engine_available(link) && same_runtime_target(link, target) {
+        return true;
+    }
+    if fs::symlink_metadata(link).is_ok() {
+        // 只移除旧目录联接本身（RemoveDirectory 不跟到目标），绝不能递归删目标运行时。
+        let _ = fs::remove_dir(link);
+        if fs::symlink_metadata(link).is_ok() {
+            return false;
+        }
+    }
+    let link_s = link.to_string_lossy();
+    let target_s = target.to_string_lossy();
+    if link_s.contains('"') || target_s.contains('"') {
+        return false;
+    }
+    let comspec = std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into());
+    let mut cmd = Command::new(comspec);
+    cmd.raw_arg(format!("/C mklink /J \"{link_s}\" \"{target_s}\""));
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW);
+    let created = cmd.status().map(|s| s.success()).unwrap_or(false);
+    created && engine_available(link) && same_runtime_target(link, target)
+}
+
+#[cfg(not(windows))]
+fn ensure_runtime_junction(_link: &Path, _target: &Path) -> bool {
+    false
+}
+
+fn stable_runtime_dir(state_dir: &Path, runtime_dir: &Path) -> PathBuf {
+    let link = state_dir.join("runtime");
+    if ensure_runtime_junction(&link, runtime_dir) {
+        link
+    } else {
+        runtime_dir.to_path_buf()
+    }
 }
 
 fn heartbeat_map_name(state_dir: &Path) -> String {
@@ -280,10 +343,14 @@ pub fn ensure(
     let dir = dir.expect("available engine dir");
 
     let state_dir = ensure_state_dir(app)?;
+    // 自动更新会把内置运行时换到新的 versions/<ver>/remote-host；通过状态目录里的
+    // 稳定目录联接启动，让 Python 进程路径在升级后保持不变。P2P 防火墙规则绑定这个
+    // 稳定解释器路径，所以普通用户只在首次运行授权一次，后续更新不再弹窗。
+    let runtime_dir = stable_runtime_dir(&state_dir, &dir);
 
     // 启动前先做完整校验，避免半途失败留下状态不一致。
-    let host_script = dir.join("host.py");
-    let python_exe = dir.join("python.exe");
+    let host_script = runtime_dir.join("host.py");
+    let python_exe = runtime_dir.join("python.exe");
     let log_path = state_dir.join("engine.log");
     let log_out = OpenOptions::new()
         .create(true)
@@ -312,7 +379,7 @@ pub fn ensure(
     let args = build_args(&host_script, &api_base, &ws_base, &device_id, &name);
     let mut cmd = Command::new(&python_exe);
     cmd.args(&args)
-        .current_dir(&dir)
+        .current_dir(&runtime_dir)
         .env("IHUI_REMOTE_PAIR_FILE", &pair_file)
         .env("IHUI_REMOTE_HEARTBEAT_FILE", &heartbeat_file)
         .env("IHUI_REMOTE_HEARTBEAT_MAP", heartbeat_map_name(&state_dir))
@@ -380,6 +447,31 @@ mod tests {
         assert!(validate_endpoint("通道", "wss://ok.example/path", &["wss://", "ws://"]).is_ok());
         assert_eq!(validate_name("  a\nb  "), "a b");
         assert_eq!(validate_name(""), "Windows 桌面");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stable_runtime_junction_repoints_without_touching_old_target() {
+        let root = std::env::temp_dir().join(format!("ihui-engine-junction-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let state_dir = root.join("state");
+        let old_dir = root.join("version-a");
+        let new_dir = root.join("version-b");
+        fs::create_dir_all(&state_dir).unwrap();
+        for (dir, mark) in [(&old_dir, "old"), (&new_dir, "new")] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("python.exe"), b"exe").unwrap();
+            fs::write(dir.join("host.py"), mark.as_bytes()).unwrap();
+        }
+        let first = stable_runtime_dir(&state_dir, &old_dir);
+        assert_eq!(first, state_dir.join("runtime"));
+        assert!(engine_available(&first));
+        let second = stable_runtime_dir(&state_dir, &new_dir);
+        assert_eq!(second, first);
+        assert_eq!(fs::read(first.join("host.py")).unwrap(), b"new");
+        assert!(old_dir.join("python.exe").is_file());
+        let _ = fs::remove_dir(&first);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
