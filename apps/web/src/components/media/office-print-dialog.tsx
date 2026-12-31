@@ -402,7 +402,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         }}
       >
         <DialogContent
-          className="max-w-3xl gap-0 overflow-hidden p-0"
+          className="max-w-4xl gap-0 overflow-hidden p-0"
           data-ihui-print-dialog=""
           data-testid={
             source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
@@ -410,7 +410,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         >
           <div className="flex flex-col sm:flex-row">
             {/* 左侧：纸面预览 + 文档信息 */}
-            <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[268px] sm:shrink-0 sm:border-b-0 sm:border-r">
+            <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[320px] sm:shrink-0 sm:border-b-0 sm:border-r">
               <div className="flex w-full flex-1 items-center justify-center">
                 <Button
                   variant="bare"
@@ -428,7 +428,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     setPreviewOpen(true)
                   }}
                   style={{
-                    height: 220,
+                    height: 300,
                     maxWidth: '100%',
                     aspectRatio: orientation === 'landscape' ? '297 / 210' : '210 / 297',
                   }}
@@ -932,7 +932,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           <DialogTitle className="sr-only">{fileName}</DialogTitle>
           <div className="absolute left-4 top-4 z-10 flex min-w-0 items-center gap-1.5">
             <CloseButton onDark aria-label={t('closePreview')} onClick={closePreview} />
-            <span className="pointer-events-none max-w-[44vw] truncate text-sm font-medium text-white/90">
+            <span className="pointer-events-none max-w-[44vw] truncate text-body font-medium text-white/90">
               {fileName}
             </span>
             <span className="pointer-events-none shrink-0 rounded-xs bg-white/10 px-1.5 py-0.5 text-caption tabular-nums text-white/65">
