@@ -51,7 +51,6 @@ const EXPIRY_GUARD_MS = 60_000
  * 这些平台仍可正常入池/转发/保活,只是不能一键写回本机客户端。
  */
 export const LOCAL_LOGIN_UNSUPPORTED_REASONS: Partial<Record<RelayProviderCode, string>> = {
-  lingma: '字段级登录态形状尚未实证(本机未安装),没有可验证的写回配方',
   grokbot: '本机凭证是 sandSealedFile 密封串,没有明文 token 可重建',
   // 2026-12-29 根治:号池与本机客户端必须彻底隔离 —— 一键写回会把号池同一枚轮换刷新票塞进
   // 客户端,客户端稍后刷新/退出即把池票顶成 401 判死。号池走服务端独立会话续期。

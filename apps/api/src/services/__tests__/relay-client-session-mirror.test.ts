@@ -123,7 +123,7 @@ describe('注册面不变量', () => {
     expect(MIRROR_PROVIDERS.has('workbuddy')).toBe(false)
   })
   it('每个未注册平台都必须写明排除理由(漏接比错接更危险)', () => {
-    for (const p of ['trae', 'doubao', 'loomy', 'opencode', 'zcode', 'codearts', 'codex', 'raccoon', 'lingma', 'grokbot', 'workbuddy']) {
+    for (const p of ['trae', 'doubao', 'loomy', 'opencode', 'zcode', 'codearts', 'codex', 'raccoon', 'grokbot', 'workbuddy']) {
       expect(MIRROR_EXCLUDED[p], `${p} 缺排除理由`).toBeTruthy()
     }
   })

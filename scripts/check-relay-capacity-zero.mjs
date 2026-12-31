@@ -453,9 +453,6 @@ function judgeCapacity({ judges, accountRows, keyRows, sentinel, allowEmptyReaso
     doubao:
       '若系豆包凭据已死:在本机重新登录豆包桌面端后跑' +
       ' `node scripts/relay-account-pool.mjs --from doubao` 重新提取(passport 会话 cookie 直读)',
-    lingma:
-      '若系灵码凭据已死:在本机 IDE 登录通义灵码后跑' +
-      ' `node scripts/relay-account-pool.mjs --from lingma` 重新提取(凭证文件/vscdb 双路探测)',
     grokbot:
       'GrokBot 本机凭证为密封串(sandSealedFile,提取器只取证不解封)——当前唯一出路:' +
       ' 后台「中转-号池-账号池」导入账号 JSON,或拿到明文凭据后 `--file` 导入',

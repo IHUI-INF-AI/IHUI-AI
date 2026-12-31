@@ -1049,7 +1049,7 @@ export async function importAccounts(
       }
       // 非 JWT 平台映射分支:CodeArts(2026-10-22)STS 凭据包 / Qoder(2026-10-23)
       // opaque token 会话 / 2026-10-27 扩容八平台(codex/opencode/minimax/zcode/
-      // loomy/doubao/lingma/grokbot)。各格式的 uid/expiresAt 都在映射层显式解析,
+      // loomy/doubao/grokbot)。各格式的 uid/expiresAt 都在映射层显式解析,
       // 不透传则退化为哈希 uid + 无过期时刻。
       // 2026-11-06 分派链抽出到 mapImportedAccount(逐字搬迁,语义不变):预检面经
       // resolveImportAccountUid 复用同一枚,杜绝"预检 uid ≠ 入库 uid"两套键源。
@@ -2320,7 +2320,7 @@ function applyExportExtraFidelity(base: Record<string, unknown>, row: AiRelayAcc
 
 /**
  * 单行 → 导入载荷。返回载荷对象;返回字符串 = 该行不可导出(拒出原因,不含凭据值)。
- * 公共保真键(uid/name/deviceId/enabled/keepAlive)最后落:zcode/lingma 摊平的
+ * 公共保真键(uid/name/deviceId/enabled/keepAlive)最后落:zcode 摊平的
  * 原始键不得覆盖确定性回填。
  */
 export function buildExportPayload(

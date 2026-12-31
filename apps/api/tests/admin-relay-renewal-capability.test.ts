@@ -111,7 +111,7 @@ describe('续期能力位端点', () => {
     expect(summary.providers).toBe(RELAY_PROVIDERS.length)
   })
 
-  it('无续期通道的平台判 false:codex/opencode/zcode/lingma/grokbot 无 refreshToken 方法,doubao/loomy 是显式 false 空壳', async () => {
+  it('无续期通道的平台判 false:codex/opencode/zcode/grokbot 无 refreshToken 方法,doubao/loomy 是显式 false 空壳', async () => {
     const { items } = await fetchCapability()
     const byCode = new Map(items.map((i) => [i.providerCode, i]))
     // zcode/loomy 2026-11-12 桌面端取证复核仍无 refresh 通路(见各适配器头注),
@@ -120,7 +120,6 @@ describe('续期能力位端点', () => {
       'codex',
       'opencode',
       'zcode',
-      'lingma',
       'grokbot',
       'doubao',
       'loomy',

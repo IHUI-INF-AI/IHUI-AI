@@ -13,7 +13,7 @@
  * 客户端独立登录,绝不再共用同一枚刷新票。本档锁死:
  * - LOCAL_LOGIN_UNSUPPORTED_REASONS 必须含 workbuddy(带禁止共用说明);
  * - loginAccountLocal(workbuddy) 必须同步抛 409 unsupported-provider,且绝不起子进程(spawn 0 次);
- * - loomy 等其它平台不受影响,lingma/grokbot 原不支持原因仍在。
+ * - loomy 等其它平台不受影响,grokbot 原不支持原因仍在。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -74,11 +74,10 @@ beforeEach(() => {
 })
 
 describe('workbuddy 必须锁进本机不支持矩阵(禁止号池与客户端共用刷新票)', () => {
-  it('矩阵含 workbuddy 且原因点名禁止共用/隔离;loomy 不受影响;lingma/grokbot 仍在', () => {
+  it('矩阵含 workbuddy 且原因点名禁止共用/隔离;loomy 不受影响;grokbot 仍在', () => {
     expect(LOCAL_LOGIN_UNSUPPORTED_REASONS).toHaveProperty('workbuddy')
     expect(LOCAL_LOGIN_UNSUPPORTED_REASONS.workbuddy).toMatch(/共用|隔离|刷新票/)
     expect(LOCAL_LOGIN_UNSUPPORTED_REASONS).not.toHaveProperty('loomy')
-    expect(LOCAL_LOGIN_UNSUPPORTED_REASONS).toHaveProperty('lingma')
     expect(LOCAL_LOGIN_UNSUPPORTED_REASONS).toHaveProperty('grokbot')
   })
 

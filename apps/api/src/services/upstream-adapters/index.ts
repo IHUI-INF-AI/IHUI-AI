@@ -19,7 +19,6 @@ import { minimaxAdapter } from './minimax-adapter.js'
 import { zcodeAdapter } from './zcode-adapter.js'
 import { loomyAdapter } from './loomy-adapter.js'
 import { doubaoAdapter } from './doubao-adapter.js'
-import { lingmaAdapter } from './lingma-adapter.js'
 import { grokbotAdapter } from './grokbot-adapter.js'
 import { raccoonAdapter } from './raccoon-adapter.js'
 import { cursorAdapter } from './cursor-adapter.js'
@@ -39,7 +38,6 @@ export function registerAllRelayAdapters(): void {
   registerRelayAdapter(zcodeAdapter)
   registerRelayAdapter(loomyAdapter)
   registerRelayAdapter(doubaoAdapter)
-  registerRelayAdapter(lingmaAdapter)
   registerRelayAdapter(grokbotAdapter)
   registerRelayAdapter(raccoonAdapter)
   registerRelayAdapter(cursorAdapter)

@@ -223,10 +223,6 @@ describe('T4 12 平台逐型键源同一(预检探针 === 落库 uid 列)', () =
     },
     { providerCode: 'zcode', account: { 'oauth:bigmodel:access_token': 'syn-zc' } },
     {
-      providerCode: 'lingma',
-      account: { user_id: 'lm-7', accessToken: 'syn-lm' },
-    },
-    {
       providerCode: 'codearts',
       account: {
         securitytoken: 'syn-sts',

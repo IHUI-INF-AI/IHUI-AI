@@ -21,7 +21,6 @@ export const RELAY_PROVIDERS = [
   'zcode',
   'loomy',
   'doubao',
-  'lingma',
   'grokbot',
   'raccoon',
   'cursor',

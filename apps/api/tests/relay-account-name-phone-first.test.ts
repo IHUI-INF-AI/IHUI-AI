@@ -8,7 +8,7 @@
  * 立因(2026-10-30 现读):O66 的 ①② 两件只落了 12 平台里的 3 个 —— 预检链给
  * qoder/trae/workbuddy 探了 `phone`,入库链只有 qoder(经 mapQoderImport)与
  * workbuddy(经票内 preferred_username)探得到手机号,余下 9 个平台(codearts/codex/
- * opencode/minimax/zcode/loomy/doubao/lingma/grokbot)**从未看过 `phone` 这个键**,
+ * opencode/minimax/zcode/loomy/doubao/grokbot)**从未看过 `phone` 这个键**,
  * 落库名退成 `minimax:cn` / `codex:<id8>` / `#序号` 这类合成名。且预检与入库是两份
  * 各写各的链(同一枚号报告里是手机号、库里是合成名)。
  *
@@ -303,7 +303,7 @@ describe('resolveRelayAccountName:手机号优先与退化归因(判据单源)',
 describe('validateAccountExport:预检名与统一名同源', () => {
   const base = { name: 'trae号', token: fakeJwt({ data: { id: 'u-1' }, exp: 4e9 }) }
 
-  it('此前不探 phone 的八平台预检也认 phone', () => {
+  it('此前不探 phone 的七平台预检也认 phone', () => {
     // 载荷形状必须过各平台凭据槽位,否则预检只会报 missing-token
     const payloadOf: Record<string, Record<string, unknown>> = {
       codearts: {
@@ -319,7 +319,6 @@ describe('validateAccountExport:预检名与统一名同源', () => {
       zcode: { 'oauth:bigmodel:access_token': 'zc-1', name: 'zc', phone: FULL },
       loomy: { value: 'lm-1', key: 'loomy-session', name: 'lm', phone: FULL },
       doubao: { value: 'db-1', key: 'session_token', name: 'db', phone: FULL },
-      lingma: { token: 'lg-1', name: 'lg', phone: FULL },
     }
     for (const [provider, row] of Object.entries(payloadOf)) {
       const r = validateAccountExport(

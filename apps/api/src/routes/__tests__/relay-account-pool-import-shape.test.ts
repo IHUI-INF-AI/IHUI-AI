@@ -186,7 +186,6 @@ const NATIVE_SHAPES: Array<{ providerCode: string; account: Record<string, unkno
   { providerCode: 'zcode', account: { 'oauth:bigmodel:access_token': 'zcode-native' } },
   { providerCode: 'loomy', account: { source: 's', key: 'k', host: 'h', value: 'loomy-native' } },
   { providerCode: 'doubao', account: { source: 's', key: 'k', host: 'h', value: 'doubao-native' } },
-  { providerCode: 'lingma', account: { token: 'lingma-native' } },
   // GrokBot:本机凭证是 sandSealedFile 密封串 —— 形状认得(能过路由层),导不进去由 service 点名
   {
     providerCode: 'grokbot',

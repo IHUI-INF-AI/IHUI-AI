@@ -50,7 +50,7 @@ export const MIRROR_PROVIDERS: ReadonlySet<string> = new Set(['minimax', 'qoder'
  *   轮转 rt,这里要重新评估接入。
  * - doubao/loomy/opencode/zcode/codearts/minimax(sk-api 票):无 refreshToken 或凭据
  *   不轮换(AK/SK 长期有效、sessionid/静态 key),不存在双消费者轮换竞态。
- * - codex/raccoon/lingma/grokbot:当前池内无票;接入后面世时按同判据评估。
+ * - codex/raccoon/grokbot:当前池内无票;接入后面世时按同判据评估。
  */
 export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
   trae: 'GetUserToken 主通道不轮换 rt + 设备证明绑定 + 10 分钟级客户端回灌收敛,无竞态暴露',
@@ -61,7 +61,6 @@ export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
   codearts: 'AK/SK 长期凭据,STS 派生不互踢',
   codex: '池内无票(面世时按同判据评估)',
   raccoon: '池内无票(面世时按同判据评估)',
-  lingma: '池内无票(面世时按同判据评估)',
   grokbot: '池内无票(面世时按同判据评估)',
   qwenwork: '本机客户端与池共用轮换 refreshToken，池不抢刷；本机重新捕获回灌最新票',
   workbuddy: '2026-12-29 根治:号池与客户端彻底隔离,同一枚轮换刷新票两端共用会被上游判冲突 401;池走服务端独立续期',

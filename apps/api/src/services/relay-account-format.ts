@@ -133,7 +133,6 @@ export const RELAY_ACCOUNT_PHONE_KEYS: Record<RelayProviderCode, readonly string
   zcode: ['phone'],
   loomy: ['phone'],
   doubao: ['phone'],
-  lingma: ['phone'],
   grokbot: ['phone'],
   raccoon: ['phone'],
   // Cursor(2026-11-14 收录):本机 state.vscdb 提取器只解 JWT 的 email/name,无手机号维度
@@ -147,7 +146,7 @@ export const RELAY_ACCOUNT_PHONE_KEYS: Record<RelayProviderCode, readonly string
  * 这张表把此前**两份**逐平台 if-else(预检 `validateAccountExport` 一份、入库
  * `importAccounts` 一份,两者对 12 平台里的 9 个根本没探 phone)折成一处口径。
  * 顺序 = 改前逐平台读数的并集(trae/workbuddy 取 name、qoder 取 nickname→name、
- * codearts 取 name→account.label→user_name、lingma 补 user_name、余者取 name),
+ * codearts 取 name→account.label→user_name、余者取 name),
  * 即:除"phone 提前 + 补齐缺失的平台"外不改任何既有优先关系。
  */
 export const RELAY_ACCOUNT_NAME_KEYS: Record<RelayProviderCode, readonly string[]> = {
@@ -162,7 +161,6 @@ export const RELAY_ACCOUNT_NAME_KEYS: Record<RelayProviderCode, readonly string[
   zcode: ['name'],
   loomy: ['name'],
   doubao: ['name'],
-  lingma: ['name', 'user_name'],
   grokbot: ['name'],
   raccoon: ['name'],
   // Cursor:JWT claims 的 email 优先,其次 name;提取器两者都没有时以 `cursor:<sub 尾8>` 兜底
@@ -809,7 +807,6 @@ const RELAY_IMPORT_CREDENTIAL_SLOTS: Record<RelayProviderCode, RelayCredentialSl
   ],
   loomy: [{ top: ['value'] }],
   doubao: [{ top: ['token', 'value'] }],
-  lingma: [{ top: ['token', 'accessToken', 'access_token'] }],
   // GrokBot:形状认得(本机凭证是 sandSealedFile 密封串),但没有明文凭据可导
   grokbot: [{ sealed: { parent: 'credential', keys: ['sandSealedFile', 'data'] } }],
   // 商汤小浣熊:提取器把 auth.json 的 access_token 折成顶层 token(2026-11-11 实证)
@@ -835,7 +832,6 @@ const RELAY_IMPORT_SHAPE_REASON: Record<RelayProviderCode, string> = {
   zcode: 'ZCode 导入缺可用凭据(oauth:bigmodel:access_token / zcodejwttoken / project key 全缺)',
   loomy: 'Loomy 导入条目缺 value(会话候选形状不符)',
   doubao: '豆包导入条目缺 token/value(cookie 会话族形状不符)',
-  lingma: '灵码导入 raw 凭证无 token/accessToken/access_token 字段(字段级形状未实证)',
   grokbot: 'GrokBot 本机凭证为 sandSealedFile 密封串,无明文 token 可导入(待解封方案取证)',
   raccoon: '小浣熊导入缺少 token(auth.json 形状不符或 access_token 为空)',
   cursor: 'Cursor 导入缺少 token(state.vscdb 形状不符或 accessToken 解密为空)',
@@ -854,7 +850,6 @@ const RELAY_IMPORT_SHAPE_ISSUE_CODE: Record<RelayProviderCode, string> = {
   zcode: 'zcode-credentials',
   loomy: 'session-entry-credentials',
   doubao: 'session-entry-credentials',
-  lingma: 'missing-token',
   grokbot: 'grokbot-sealed',
   raccoon: 'missing-token',
   cursor: 'missing-token',

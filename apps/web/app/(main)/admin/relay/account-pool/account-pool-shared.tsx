@@ -106,7 +106,6 @@ export const PROVIDER_OPTIONS = [
   'zcode',
   'loomy',
   'doubao',
-  'lingma',
   'grokbot',
   'raccoon',
   'cursor',
@@ -130,7 +129,6 @@ export const LOCAL_LOGIN_LABEL: Partial<Record<ProviderCode, string>> = {
 
 const LOCAL_LOGIN_LABEL_KEYS: Partial<Record<ProviderCode, string>> = {
   doubao: 'providerDoubao',
-  lingma: 'providerLingma',
   raccoon: 'providerRaccoon',
 }
 
@@ -146,7 +144,6 @@ export function localLoginLabel(provider: ProviderCode, tf: (key: string) => str
  * 并在 tooltip 点名原因,不做假入口(判据见各平台提取器头注)。
  */
 export const LOCAL_LOGIN_UNSUPPORTED_KEY: Partial<Record<ProviderCode, string>> = {
-  lingma: 'unsupportedLingma',
   grokbot: 'unsupportedGrokbot',
   cursor: 'unsupportedCursor',
   workbuddy: 'unsupportedWorkbuddy',

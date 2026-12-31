@@ -1475,7 +1475,6 @@ describe('providerFromModelPrefix', () => {
       'zcode',
       'loomy',
       'doubao',
-      'lingma',
       'grokbot',
     ]) {
       expect(providerFromModelPrefix(`${code}/some-model`)).toBe(code)

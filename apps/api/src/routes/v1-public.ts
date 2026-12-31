@@ -1151,7 +1151,6 @@ const RELAY_LOOPBACK_LABELS: Record<RelayProviderCode, string> = {
   zcode: 'ZCode',
   loomy: 'Loomy',
   doubao: '豆包',
-  lingma: 'Lingma',
   grokbot: 'Grok Bot',
   raccoon: '小浣熊 Raccoon',
   cursor: 'Cursor',

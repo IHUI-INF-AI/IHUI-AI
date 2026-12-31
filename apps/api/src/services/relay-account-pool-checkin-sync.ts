@@ -66,7 +66,6 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   // 2026-11-11 接入豆包签到(checkin_doubao.py 引擎,v3/detail+landing/checkin,
   // cookie 头会话;频控期 710010702 → BusinessError 冷却,不熔断):
   doubao: 'doubao',
-  lingma: null,
   grokbot: null,
   // 2026-12-07:商汤小浣熊(raccoon)签到引擎 checkin_raccoon.py 早已存在，
   // internal_checkin_pool._POOL_PLATFORMS 也收录；此前映射 null 导致号池 3 个

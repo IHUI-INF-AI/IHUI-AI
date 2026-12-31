@@ -468,7 +468,6 @@ describe('导入形状闸门 recognizeImportShape:Web 路由 / CLI 预检 / 服�
     ['zcode', { 'oauth:bigmodel:access_token': 'zc-at' }],
     ['loomy', { source: 's', key: 'k', host: 'h', value: 'loomy-v' }],
     ['doubao', { source: 's', key: 'k', host: 'h', value: 'doubao-v' }],
-    ['lingma', { token: 'lingma-native' }],
     ['grokbot', { credential: { sandSealedFile: 1, data: 'sealed' } }],
   ]
 

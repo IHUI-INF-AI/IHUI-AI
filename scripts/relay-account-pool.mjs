@@ -67,7 +67,7 @@ const HELP = `反代账号池导入
   node scripts/relay-account-pool.mjs --file <accounts.json>       # 直接导入标准账号 JSON
   node scripts/relay-account-pool.mjs --tokens-file <tokens.txt> --provider <code>   # 「一行一个 token」的行文本入池
     [--name-prefix <前缀>]                 缺名称时的自动名前缀(名=<前缀->token-<12位指纹>)
-    [--provider <trae|workbuddy|qoder|qwenwork|codearts|codex|opencode|minimax|zcode|loomy|doubao|lingma|grokbot>]   文件顶层无 providerCode 时必须给;--tokens-file 无顶层 providerCode ⇒ 必须给
+    [--provider <trae|workbuddy|qoder|qwenwork|codearts|codex|opencode|minimax|zcode|loomy|doubao|grokbot>]   文件顶层无 providerCode 时必须给;--tokens-file 无顶层 providerCode ⇒ 必须给
     [--dry-run]                              只校验预检,不写库
     [--all-profiles]                         仅 --from doubao:扫本机全部已登录 profile(加号后一条命令全量入池;默认只读 Default)
     [--no-health]                            跳过导入后的上游健康检查
@@ -134,7 +134,6 @@ const FROM_PROVIDERS = Object.freeze({
   loomy: { module: 'loomy-auth-extract.mjs', fn: 'extractLoomyAccounts' },
   // 2026-11-17:豆包提取显式打开上游手机号读取(全号直取;掩码由号池按已知全号唯一归位)
   doubao: { module: 'doubao-auth-extract.mjs', fn: 'extractDoubaoAccounts', fetchPhone: true },
-  lingma: { module: 'lingma-auth-extract.mjs', fn: 'extractLingmaAccounts' },
   grokbot: { module: 'grokbot-auth-extract.mjs', fn: 'extractGrokbotAccounts' },
   // 2026-11-12 接车:小浣熊本机提取器就位(raccoon-auth-extract.mjs),凭据落点经 candidateAuthFiles()
   // 自动跟 %APPDATA%/office-raccoon junction 取到 D:\SOFTWARE\商汤小浣熊\_data\box-agent;通用分发分支即通。
