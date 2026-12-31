@@ -227,6 +227,19 @@ const stateWrapStyle = (dense: boolean): CSSProperties =>
         minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
       }
 
+const EMPTY_BARE_PADDING_Y_RPX = toRpx(EMPTY_BARE_PADDING_Y_PX)
+const BARE_PADDING_RPX: Record<NonNullable<EmptyStateProps['barePadding']>, string> = {
+  none: toRpx(rnSpacing.none),
+  sm: toRpx(rnSpacing.sm),
+  lg: toRpx(rnSpacing.lg),
+  xl: toRpx(rnSpacing.xl),
+  '2xl': toRpx(rnSpacing['2xl']),
+  '3xl': toRpx(rnSpacing['3xl']),
+  '4xl': toRpx(rnSpacing['4xl']),
+  '5xl': toRpx(rnSpacing['5xl']),
+  '6xl': toRpx(rnSpacing['6xl']),
+}
+
 const stateGlyphBoxStyle = (dense: boolean): CSSProperties => ({
   width: dense ? STATE_GLYPH_BOX_DENSE_PX : STATE_GLYPH_BOX_REGULAR_PX,
   height: dense ? STATE_GLYPH_BOX_DENSE_PX : STATE_GLYPH_BOX_REGULAR_PX,
@@ -284,14 +297,14 @@ export function EmptyState({
     )
   }
   if (bare) {
-    const pad = barePadding ? rnSpacing[barePadding] : EMPTY_BARE_PADDING_Y_PX
+    const pad = barePadding ? BARE_PADDING_RPX[barePadding] : EMPTY_BARE_PADDING_Y_RPX
     return (
       <Text
         style={{
           display: 'block',
           textAlign: 'center',
-          paddingTop: toRpx(pad),
-          paddingBottom: toRpx(pad),
+          paddingTop: pad,
+          paddingBottom: pad,
           fontSize: taroType[bareSize].fontSize,
           lineHeight: taroType[bareSize].lineHeight,
           color:
