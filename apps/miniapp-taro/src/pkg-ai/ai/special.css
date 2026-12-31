@@ -54,7 +54,7 @@
   gap: var(--spacing-xs);
   margin-top: var(--spacing-md);
   padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }
@@ -140,7 +140,7 @@
   vertical-align: middle;
 }
 .special-tab-active {
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border-color: var(--color-line-selected);
 }
 .special-tab-icon {
@@ -219,7 +219,7 @@
   align-self: flex-start;
   margin-top: var(--spacing-sm);
   padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md-loose);
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }

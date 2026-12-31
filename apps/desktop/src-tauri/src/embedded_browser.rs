@@ -623,7 +623,7 @@ const BAR_JS: &str = r#"(function () {
   var agentLockShield = el('div', {
     position: 'fixed', left: '0', right: '0', top: TOP0 + 'px', bottom: '0',
     display: 'none', 'pointer-events': 'none', 'z-index': '2147483645',
-    background: 'rgba(99,102,241,0.025)',
+    background: 'transparent',
     'box-shadow': 'inset 0 0 0 2px rgba(99,102,241,0.42)',
     'box-sizing': 'border-box', cursor: 'default'
   });
@@ -831,7 +831,7 @@ const BAR_JS: &str = r#"(function () {
       shield = el('div', {
         position: 'fixed', left: '0', right: '0', bottom: '0',
         top: (multi ? TOTAL : TOOL_H) + 'px',
-        'z-index': '2147483646', background: 'rgba(15,17,21,0.03)',
+        'z-index': '2147483646', background: 'transparent',
         'pointer-events': 'auto', cursor: 'default', 'box-sizing': 'border-box'
       });
       shield.id = '__ihui_pip_shield';
@@ -1103,6 +1103,8 @@ const PICK_JS: &str = r#"(function () {
     if (__ihuiPickActive) return;
     __ihuiPickActive = true;
     var hl = document.createElement('div');
+    /* 豁免类别：元素拾取高亮框叠层(非结构底色) */
+    /* 豁免类别：元素拾取高亮框叠层(非结构底色) */
     var hlProps = {
       position: 'fixed', 'pointer-events': 'none', 'z-index': '2147483646',
       border: '2px solid #6366f1', background: 'rgba(99,102,241,0.12)',

@@ -44,22 +44,26 @@ const ANNOTATION_STYLE = `
     transition: background-color 150ms ease, box-shadow 150ms ease;
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='yellow'] {
-    background-color: rgba(245, 185, 66, 0.34);
+    color: #1a1a1a;
+    background-color: #fbe4ad;
     /* 豁免类别：批注下划线效果光,不是层级投影 */
     box-shadow: inset 0 -2px 0 rgba(217, 148, 20, 0.7);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='green'] {
-    background-color: rgba(63, 169, 122, 0.26);
+    color: #1a1a1a;
+    background-color: #d5efe2;
     /* 豁免类别：批注下划线效果光,不是层级投影 */
     box-shadow: inset 0 -2px 0 rgba(36, 138, 96, 0.65);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='blue'] {
-    background-color: rgba(79, 143, 236, 0.24);
+    color: #1a1a1a;
+    background-color: #d7e5fb;
     /* 豁免类别：批注下划线效果光,不是层级投影 */
     box-shadow: inset 0 -2px 0 rgba(55, 114, 204, 0.62);
   }
   #news-reader-body mark[data-news-annotation-id][data-news-annotation-color='pink'] {
-    background-color: rgba(232, 111, 154, 0.24);
+    color: #1a1a1a;
+    background-color: #f8dbe6;
     /* 豁免类别：批注下划线效果光,不是层级投影 */
     box-shadow: inset 0 -2px 0 rgba(207, 76, 126, 0.62);
   }

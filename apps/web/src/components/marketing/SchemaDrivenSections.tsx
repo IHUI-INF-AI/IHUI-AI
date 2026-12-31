@@ -190,8 +190,9 @@ function AtlasSection({ pageIndex }: SectionProps) {
         <div
           className="absolute inset-0 opacity-80"
           style={{
+            // 豁免类别：点阵装饰图案(非结构面底色)
             backgroundImage:
-              'radial-gradient(circle at 1px 1px, var(--color-line-container) 1px, transparent 0)',
+              'radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-muted-foreground) 16%, var(--color-card)) 1px, transparent 0)',
             backgroundSize: '22px 22px',
           }}
         />

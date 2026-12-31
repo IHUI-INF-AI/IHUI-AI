@@ -132,7 +132,7 @@
   text-align: center;
   font-size: var(--text-badge);
   color: var(--color-white-98);
-  background: var(--color-black-50);
+  background: var(--color-black);
 }
 .pf-avatar-hint {
   flex: 1;

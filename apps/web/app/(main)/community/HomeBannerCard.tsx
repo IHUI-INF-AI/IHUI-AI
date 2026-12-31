@@ -76,7 +76,7 @@ export function CommunityBannerCard({
           />
         </>
       ) : null}
-      {/* 只有真的解码成功才走「图 + 白字 + 底部压暗」;代理 502 / CSP 拦截时
+      {/* 只有真的解码成功才走「图 + 白字 + 底部实色标题条」;代理 502 / CSP 拦截时
           onError 把这张卡切成品牌深色底 + 白字 + 同心圆纹理,不再留下半截黑色遮罩。 */}
       {hasImage ? (
         <Image
@@ -90,22 +90,17 @@ export function CommunityBannerCard({
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       ) : null}
-      {hasImage ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(to top, rgba(0,0,0,0.66) 0%, rgba(0,0,0,0.34) 46%, rgba(0,0,0,0.06) 100%)',
-          }}
-        />
-      ) : null}
-      <span className="absolute inset-x-0 bottom-0 px-3 pb-2 pt-2">
+      <span
+        className={cn(
+          'absolute inset-x-0 bottom-0 block px-3 pb-2 pt-2',
+          hasImage && 'bg-black',
+        )}
+      >
         <span className="block truncate section-title-sm text-white">
           {banner.title || fallbackLabel}
         </span>
         {banner.description ? (
-          <span className="mt-0.5 block truncate text-caption text-white/80">
+          <span className="mt-0.5 block truncate text-caption text-white">
             {banner.description}
           </span>
         ) : null}

@@ -144,11 +144,11 @@ export const WALLBOARD_CSS = `
  * 这里把宿主机一并纳入同一档;面板内部滚动条仍由 .wb-root 那条负责。 */
 .wb-scroll-host {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 55%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-muted-foreground) 55%, var(--color-background)) transparent;
 }
 .wb-root ::-webkit-scrollbar, .wb-scroll-host::-webkit-scrollbar { width: 6px; height: 6px; }
 .wb-root ::-webkit-scrollbar-thumb, .wb-scroll-host::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-muted-foreground) 55%, transparent);
+  background: color-mix(in srgb, var(--color-muted-foreground) 55%, var(--color-background));
   border-radius: var(--radius-xs);
 }
 .wb-root ::-webkit-scrollbar-track, .wb-scroll-host::-webkit-scrollbar-track { background: transparent; }

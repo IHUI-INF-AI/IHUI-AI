@@ -14812,6 +14812,8 @@ fn pick_script(token: &str) -> String {
     s.zIndex = '2147483646';
     s.pointerEvents = 'none';
     s.boxSizing = 'border-box';
+    /* 豁免类别：元素拾取高亮框叠层(非结构底色) */
+    /* 豁免类别：元素拾取高亮框叠层(非结构底色) */
     s.border = '2px solid #6366f1';
     s.background = 'rgba(99,102,241,0.12)';
     s.borderRadius = '2px';

@@ -13,7 +13,6 @@ import type { FasciaCategory } from './fascia'
 export const ANATOMY_ACTIVE_COLOR = '#f59e0b'
 /** 节点/器官轮廓线的高对比描边色（不随明暗主题切换）。 */
 export const ANATOMY_STROKE_COLOR = '#ffffff'
-export const ANATOMY_BOARD_BG = 'rgba(148,163,184,0.09)'
 export const ANATOMY_BODY_COLOR = '#94a3b8'
 export const ANATOMY_WIRE_COLOR = '#64748b'
 export const ANATOMY_MERIDIAN_COLOR = '#14b8a6'

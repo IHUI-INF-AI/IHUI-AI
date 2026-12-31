@@ -221,7 +221,7 @@ function insertTranslation(_original: string, translated: string) {
       --color-info: #14b8a6;
       --color-line-selected: #a3c4d6;
       --color-info-foreground: #0f766e;
-      --color-info-muted: rgba(20, 184, 166, 0.08);
+      --color-info-muted: #ecf9f8;
       display: block;
       margin: 4px 0;
       padding: 6px 10px;

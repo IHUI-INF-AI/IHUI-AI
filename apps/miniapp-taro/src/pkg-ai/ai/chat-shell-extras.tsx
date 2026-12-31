@@ -326,7 +326,7 @@ function MaterialPopup({
                         <Image className="w-3xl h-3xl" src={icon('addPicter')} mode="aspectFit" />
                       </View>
                     )}
-                    <View className="absolute bottom-none left-none right-none px-xs py-xs bg-[var(--color-black-40)]">
+                    <View className="absolute bottom-none left-none right-none px-xs py-xs bg-black">
                       <Text className="block text-label text-[var(--color-white-98)] truncate">
                         {item.title}
                       </Text>

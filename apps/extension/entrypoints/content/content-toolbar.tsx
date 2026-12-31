@@ -273,14 +273,14 @@ export function ensureContentStyles(doc: Document): void {
         --color-info: #14b8a6;
         --color-info-foreground: #0f766e;
         --color-info-muted: rgba(20, 184, 166, 0.08);
-        --color-warning: rgba(250, 204, 21, 0.45);
+        --color-warning: #fde68a;
         /* 层级投影:注入第三方页面拿不到本站 :root 的 --shadow-elevation-*,故在构建期从唯一源
            elevation.ts 的 ELEVATION_CSS 派生写入(工具栏=浮层 lg / 查词弹窗=模态级 xl),不手写数值 */
         --shadow-toolbar: ${ELEVATION_CSS.lg};
         --shadow-popup: ${ELEVATION_CSS.xl};
       }
       mark.ihui-hl {
-        --color-warning: rgba(250, 204, 21, 0.45);
+        --color-warning: #fde68a;
         background: var(--color-warning);
         color: inherit;
         padding: 0 1px;

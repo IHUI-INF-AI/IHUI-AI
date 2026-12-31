@@ -143,7 +143,7 @@ export function AppRenderer({
   return (
     <GenAppRenderProvider app={app} mode={mode} role={role} collections={collections}>
       <div
-        className="min-h-full bg-[radial-gradient(circle_at_top_left,var(--gen-primary-soft),transparent_42%)]"
+        className="min-h-full bg-background"
         style={themeStyle(spec)}
       >
         {spec.pages.length > 1 && (

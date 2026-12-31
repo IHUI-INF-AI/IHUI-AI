@@ -146,7 +146,7 @@
   font-size: var(--text-badge);
   /* 白色文字在半透明黑色遮罩上,需始终保持白色;用 white-98(恒白) */
   color: var(--color-white-98);
-  background: var(--color-black-50);
+  background: var(--color-black);
 }
 .rn-photo-hint {
   display: block;

@@ -50,7 +50,7 @@
   height: var(--spacing-lg);
   line-height: 32rpx;
   text-align: center;
-  background: var(--color-black-50);
+  background: var(--color-black);
 }
 .avatar-preview-tip-text {
   font-size: var(--text-badge);

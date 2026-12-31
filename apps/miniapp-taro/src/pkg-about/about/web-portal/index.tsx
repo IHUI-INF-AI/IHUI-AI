@@ -92,7 +92,7 @@ export default function WebPortalPage() {
             <Text className="mb-[16rpx] block text-body text-muted-foreground">
               {tt(section.titleKey, section.fallbackLabel)}
             </Text>
-            <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
+            <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-muted">
               {section.entries.map((entry) => (
                 <View
                   key={entry.key}

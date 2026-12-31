@@ -561,7 +561,7 @@ export default function InputArea({
                           padding: `0 ${rpx(12)}`,
                           fontSize: toUnit(INPUT_AREA_ATTACHMENT_BADGE_FONT_PX),
                           lineHeight: toUnit(INPUT_AREA_ATTACHMENT_BADGE_LINE_PX),
-                          background: 'var(--color-scrim)',
+                          background: 'var(--color-neutral-800)',
                           color: 'var(--color-scrim-foreground)',
                           borderRadius: `${rpx(8)} 0 0 0`,
                         }}

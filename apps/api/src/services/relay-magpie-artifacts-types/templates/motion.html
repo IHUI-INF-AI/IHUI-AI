@@ -136,6 +136,7 @@ function drawFrame(t) {
     ctx.scale(sc, sc);
     if (ly.kind === "orb") {
       const rg = ctx.createRadialGradient(0, 0, 8, 0, 0, 110);
+      // 豁免类别：动态光球渐隐尾迹(非结构面底色)
       rg.addColorStop(0, ly.color); rg.addColorStop(1, "rgba(99,102,241,0)");
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 110, 0, Math.PI * 2); ctx.fill();
     } else if (ly.kind === "pill") {

@@ -141,13 +141,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   ctx.fillStyle = background
   ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT)
 
-  const glow = ctx.createRadialGradient(860, 180, 20, 860, 180, 520)
-  glow.addColorStop(0, 'rgba(45, 212, 191, 0.22)')
-  glow.addColorStop(1, 'rgba(45, 212, 191, 0)')
-  ctx.fillStyle = glow
-  ctx.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT)
-
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'
+  ctx.strokeStyle = '#2c3d4b'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.roundRect(48, 48, POSTER_WIDTH - 96, POSTER_HEIGHT - 96, 36)
@@ -157,7 +151,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   ctx.fillStyle = '#ffffff'
   ctx.font = `700 40px ${POSTER_FONT}`
   ctx.fillText('智汇 AI', 100, 140)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.56)'
+  ctx.fillStyle = '#939ca3'
   ctx.font = `500 26px ${POSTER_FONT}`
   ctx.textAlign = 'right'
   ctx.fillText('AI 深度情报', POSTER_WIDTH - 100, 136)
@@ -184,7 +178,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   const category = article.categoryName ?? article.topicTags[0] ?? 'AI 资讯'
   drawPill(ctx, category.slice(0, 10), pillX, pillY, {
     background: '#1c2a35',
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: '#ccd1d4',
     font: `500 26px ${POSTER_FONT}`,
   })
 
@@ -212,11 +206,11 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   const summary = article.summary || article.recommendReason || ''
   const hasReason = Boolean(article.recommendReason && article.recommendReason !== summary)
   if (summary) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.56)'
+    ctx.fillStyle = '#939ca3'
     ctx.font = `600 28px ${POSTER_FONT}`
     ctx.fillText('核心摘要', CONTENT_LEFT, cursorY)
     cursorY += 52
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)'
+    ctx.fillStyle = '#dee0e2'
     ctx.font = `400 34px ${POSTER_FONT}`
     const summaryLineHeight = 54
     const reasonReserve = hasReason ? 18 + 38 + 2 * 46 : 0
@@ -238,7 +232,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
     ctx.font = `600 28px ${POSTER_FONT}`
     ctx.fillText('为什么值得看', CONTENT_LEFT, cursorY)
     cursorY += 40
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.76)'
+    ctx.fillStyle = '#c5cdd2'
     ctx.font = `400 30px ${POSTER_FONT}`
     const reasonLines = wrapCanvasLines(ctx, article.recommendReason ?? '', CONTENT_WIDTH, 2)
     for (const line of reasonLines) {
@@ -247,7 +241,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
     }
   }
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
+  ctx.fillStyle = '#253744'
   ctx.fillRect(CONTENT_LEFT, FOOTER_DIVIDER_Y, CONTENT_WIDTH, 2)
 
   ctx.fillStyle = '#ffffff'
@@ -264,7 +258,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
       ? sourceUrl
       : wrapCanvasLines(ctx, sourceUrl, maxUrlWidth, 1)[0] || sourceUrl
   ctx.fillText(urlText, 100, 1312)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'
+  ctx.fillStyle = '#838d96'
   ctx.font = `400 26px ${POSTER_FONT}`
   const date = posterDate(article)
   ctx.fillText(

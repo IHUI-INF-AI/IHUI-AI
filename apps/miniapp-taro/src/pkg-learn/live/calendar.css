@@ -76,7 +76,7 @@
   padding: var(--spacing-xs) 0;
 }
 .cal-cell-active {
-  background: var(--color-line-container);
+  background: var(--color-muted);
 }
 .cal-cell-num {
   font-size: var(--text-body-sm);

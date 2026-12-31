@@ -147,8 +147,8 @@ export function NewsReaderBar({
   return (
     <>
       <style>{`
-        ::highlight(ihui-news-find) { background-color: rgba(250, 204, 21, 0.38); }
-        ::highlight(ihui-news-find-current) { background-color: rgba(249, 115, 22, 0.68); color: inherit; }
+        ::highlight(ihui-news-find) { background-color: #fde68a; color: #1a1a1a; }
+        ::highlight(ihui-news-find-current) { background-color: #fdba74; color: #1a1a1a; }
       `}</style>
       {progress > 0 && (
         <div

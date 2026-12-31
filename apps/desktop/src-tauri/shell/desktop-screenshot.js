@@ -374,6 +374,8 @@
     ctx.beginPath()
     ctx.rect(0, 0, W, H)
     if (hole) ctx.rect(hole.x, hole.y, hole.w, hole.h)
+    // 豁免类别：截屏选区外暗化遮罩叠层(非结构底色)
+    // 豁免类别：截屏选区外暗化遮罩叠层(非结构底色)
     ctx.fillStyle = sel ? 'rgba(0, 0, 0, 0.46)' : 'rgba(0, 0, 0, 0.34)'
     ctx.fill('evenodd')
     ctx.restore()

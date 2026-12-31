@@ -3670,8 +3670,9 @@ export function AISidePanel() {
               !masterMode && !canvasOpen
                 ? {
                     backgroundColor: 'var(--color-master-canvas)',
+                    // 豁免类别：点阵装饰图案(非结构面底色)
                     backgroundImage:
-                      'radial-gradient(circle, var(--color-line-container) 1px, transparent 1px)',
+                      'radial-gradient(circle, color-mix(in srgb, var(--color-muted-foreground) 18%, var(--color-master-canvas)) 1px, transparent 1px)',
                     backgroundSize: 'var(--ai-flow-grid-size, 24px) var(--ai-flow-grid-size, 24px)',
                     backgroundPosition: 'var(--ai-flow-grid-x, 0px) var(--ai-flow-grid-y, 0px)',
                   }

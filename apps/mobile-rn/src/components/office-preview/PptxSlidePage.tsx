@@ -20,11 +20,11 @@ function alignOf(align: PptxPreviewSlide['blocks'][number]['align']) {
 
 function highlightStyle(highlight: 'none' | 'match' | 'active') {
   if (highlight === 'active') {
-    // color-literal-exempt: 查找当前命中高亮底色(幻灯片只读层叠色)
+    // color-literal-exempt: 查找当前命中高亮底色(幻灯片只读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
     return { backgroundColor: 'rgba(245, 158, 11, 0.6)' }
   }
   if (highlight === 'match') {
-    // color-literal-exempt: 查找其余命中高亮底色(幻灯片只读层叠色)
+    // color-literal-exempt: 查找其余命中高亮底色(幻灯片只读层叠色)；豁免类别：文档查找命中文字高亮叠层(非结构底色)
     return { backgroundColor: 'rgba(250, 204, 21, 0.35)' }
   }
   return undefined

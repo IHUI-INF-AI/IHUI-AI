@@ -187,7 +187,7 @@
   padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md);
   font-size: var(--text-label);
   color: var(--color-primary);
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }

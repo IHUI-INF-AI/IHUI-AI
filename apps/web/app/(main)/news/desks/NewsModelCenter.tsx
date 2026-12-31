@@ -69,15 +69,6 @@ export function NewsModelCenter({
       <NewsDeskNav />
 
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-slate-100 shadow-elevation-md sm:p-6">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.16]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)',
-            backgroundSize: '36px 36px',
-          }}
-        />
         <div className="relative">
           <div className="flex items-center gap-2 text-size-badge font-semibold uppercase tracking-[0.18em] text-cyan-300">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />

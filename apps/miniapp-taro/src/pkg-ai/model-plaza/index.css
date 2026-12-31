@@ -63,7 +63,7 @@
   transition: all 0.2s ease;
 }
 .provider-tab.active {
-  background: var(--color-black-8);
+  background: var(--color-muted);
 }
 /* RN providerTabIcon:18x18 圆角方块;小程序用 LineIcon,底取中性 token(厂商品牌色未 token 化) */
 .provider-icon-wrap {

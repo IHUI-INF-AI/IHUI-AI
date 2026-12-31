@@ -1902,6 +1902,7 @@ iframe::-webkit-scrollbar {
     color-mix(in srgb, var(--chart-1) 85%, transparent) 60%,
     color-mix(in srgb, var(--chart-1) 50%, transparent) 75%,
     color-mix(in srgb, var(--chart-1) 20%, transparent) 90%, transparent 100%;
+  /* 豁免类别：ai-panel resize 手柄装饰光带渐变(非结构面背景) */
   background: linear-gradient(to bottom, var(--resize-line-stops));
   opacity: 0;
   transition:
@@ -1926,6 +1927,7 @@ iframe::-webkit-scrollbar {
 
 /* 浮窗上/下边的横向细线:色标不变,只把渐变方向换成向右 */
 .ai-float-resize-line--h {
+  /* 豁免类别：ai-panel resize 手柄装饰光带渐变(非结构面背景) */
   background: linear-gradient(to right, var(--resize-line-stops));
 }
 

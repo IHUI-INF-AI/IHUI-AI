@@ -191,18 +191,6 @@ export function CompactionStatusBar() {
           </Tooltip>
         )}
 
-        {/* 扫光条(压缩中:使用项目已有 shimmer 动画) */}
-        {isCompacting && (
-          <span
-            className="absolute inset-0 -translate-x-full animate-shimmer"
-            style={{
-              backgroundImage:
-                'linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent)',
-              backgroundSize: '200% 100%',
-            }}
-            aria-hidden
-          />
-        )}
       </div>
 
       {/* 压缩归档查看弹层(打开期间状态栏不自动隐藏) */}

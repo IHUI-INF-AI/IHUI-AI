@@ -12,7 +12,6 @@ import { OptionChip } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   ANATOMY_ACTIVE_COLOR,
-  ANATOMY_BOARD_BG,
   ANATOMY_BODY_COLOR,
   ANATOMY_MERIDIAN_COLOR,
   ANATOMY_ORGAN_COLOR,
@@ -606,7 +605,6 @@ const local = StyleSheet.create({
   board: {
     height: rnSpacing['2xs'] * 224,
     borderRadius: rnRadius.lg,
-    backgroundColor: ANATOMY_BOARD_BG,
     overflow: 'hidden',
   },
   boardHeader: {
@@ -730,7 +728,7 @@ export function HealthBody3D({ t, styles, selection, briefName, onSelect }: Heal
         ))}
       </View>
 
-      <View style={local.board} {...panResponder.panHandlers}>
+      <View style={[local.board, styles.boardSurface]} {...panResponder.panHandlers}>
         <View style={local.boardHeader}>
           <Text style={[styles.muted, local.hint]}>{t('health.layer.rotateHint')}</Text>
           <View style={styles.wrap}>

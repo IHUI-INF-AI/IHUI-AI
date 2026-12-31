@@ -57,6 +57,8 @@ function collectCanvasFingerprint(): string | undefined {
     ctx.fillRect(125, 1, 62, 20)
     ctx.fillStyle = '#069'
     ctx.fillText('IHUI-AI 设备指纹 🛡', 2, 15)
+    // 豁免类别：设备指纹离屏采样画布(不呈现界面)
+    // 豁免类别：设备指纹离屏采样画布(不呈现界面)
     ctx.fillStyle = 'rgba(102, 204, 0, 0.7)'
     ctx.fillText('IHUI-AI 设备指纹 🛡', 4, 17)
     return hash16(canvas.toDataURL())

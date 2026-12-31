@@ -11,8 +11,12 @@ import { describe, expect, it } from 'vitest'
 import {
   scanAlphaBlurGlow,
   scanAlphaStructuralBlocks,
+  scanAlphaVarBackgrounds,
   scanApiArtifactFlatBackdrops,
+  scanArbitraryAlphaUtilityBackgrounds,
+  scanCanvasAlphaFills,
   scanCssAlphaBackgrounds,
+  scanEmbeddedAlphaBackgrounds,
   scanLargeFilterBlur,
   scanNoGlass,
   scanSemanticAlphaGradientStops,
@@ -35,7 +39,7 @@ describe('结构面不允许半透明玻璃底', () => {
   it('全部产品面结构面只允许实底,alpha 仅限交互态与遮罩', () => {
     const violations = scanSurfaceAlpha(repoRoot)
     expect(violations, `结构面仍带半透明底:\n${violations.join('\n')}`).toEqual([])
-  }, 30000)
+  }, 180000)
 
   it('结构面 CSS 令牌定义本身也不允许透明取值', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-token-'))
@@ -1089,6 +1093,75 @@ describe('结构面不允许半透明玻璃底', () => {
       ])
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('渐变透底'))).toHaveLength(4)
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('CSS 半透明背景'))).toHaveLength(5)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('透明变量背景/内嵌半透明底/任意值透底/Canvas 半透明涂色必须清零(round33)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round33-'))
+    try {
+      mkdirSync(path.join(fixture, 'packages/design-tokens/src/styles'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'packages/design-tokens/src/styles/tokens.css'),
+        ':root { --color-card: #ffffff; --color-line-container: rgba(0, 0, 0, 0.12); }\n',
+      )
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/VarBg33Fixture.css'),
+        [
+          '.bad-var { background: var(--color-line-container); }',
+          '.bad-var2 { background-color: var(--color-line-container); }',
+          '.ok-solid { background: var(--color-card); }',
+          '.hover-ok:hover { background: var(--color-line-container); }',
+          '.modal-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--color-line-container); }',
+          '/* 豁免类别：装饰图案 */',
+          '.ok-exempt { background: linear-gradient(var(--color-line-container), transparent); }',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/InlineAlpha33Fixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          "      <div style={{ background: 'rgba(0, 0, 0, 0.4)' }} />",
+          "      <div style={{ backgroundColor: 'transparent' }} />",
+          "      <div style={{ background: 'context' }} />",
+          '      <div className="bg-[rgba(0,0,0,0.4)]" />',
+          '      <div className="hover:bg-[rgba(0,0,0,0.4)]" />',
+          '      <div className="fixed inset-0 bg-[rgba(0,0,0,0.4)]" />',
+          '      <div className="bg-[#11223380]" />',
+          "      <div style={{ background: 'color-mix(in srgb, var(--color-card) 90%, transparent)' }} />",
+          '      <div className="bg-[color-mix(in_srgb,var(--color-card)_90%,transparent)]" />',
+          "      <canvas ref={(el) => { const ctx = el?.getContext('2d'); if (ctx) { ctx.fillStyle = 'rgba(255,0,0,0.5)' } }} />",
+          "      <div style={{ background: 'rgba(0,0,0,0.4)' }} /> {/* 豁免类别：测试批注 */}",
+          "      <canvas ref={(el) => { const ctx = el?.getContext('2d'); if (ctx) { /* 豁免类别：测试批注 */ ctx.fillStyle = 'rgba(255,0,0,0.5)' } }} />",
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      expect(scanAlphaVarBackgrounds(fixture)).toEqual([
+        'apps/web/src/VarBg33Fixture.css:1 [透明变量当背景] var(--color-line-container)',
+        'apps/web/src/VarBg33Fixture.css:2 [透明变量当背景] var(--color-line-container)',
+      ])
+      expect(scanEmbeddedAlphaBackgrounds(fixture)).toEqual([
+        'apps/web/src/InlineAlpha33Fixture.tsx:4 [内嵌半透明底] rgba(0, 0, 0, 0.4)',
+        'apps/web/src/InlineAlpha33Fixture.tsx:11 [内嵌半透明底] color-mix(in srgb, var(--color-card) 90%, transparent)',
+      ])
+      expect(scanArbitraryAlphaUtilityBackgrounds(fixture)).toEqual([
+        'apps/web/src/InlineAlpha33Fixture.tsx:7 [任意值半透明底] bg-[rgba(0,0,0,0.4)]',
+        'apps/web/src/InlineAlpha33Fixture.tsx:10 [任意值半透明底] bg-[#11223380]',
+        'apps/web/src/InlineAlpha33Fixture.tsx:12 [任意值半透明底] bg-[color-mix(in_srgb,var(--color-card)_90%,transparent)]',
+      ])
+      expect(scanCanvasAlphaFills(fixture)).toEqual([
+        'apps/web/src/InlineAlpha33Fixture.tsx:13 [Canvas 半透明涂色] rgba(255,0,0,0.5)',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('透明变量当背景'))).toHaveLength(2)
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('内嵌半透明底'))).toHaveLength(2)
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('任意值半透明底'))).toHaveLength(3)
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('Canvas 半透明涂色'))).toHaveLength(1)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

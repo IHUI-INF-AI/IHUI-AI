@@ -150,6 +150,8 @@ export function useTerminalSearch(
             endLine: m.line,
             startColumn: m.col,
             endColumn: m.col + m.len,
+            // 豁免类别：终端搜索命中高亮叠层(非结构底色)
+            // 豁免类别：终端搜索命中高亮叠层(非结构底色)
             backgroundColor: 'rgba(255, 213, 0, 0.25)',
           })
           if (decoration) {

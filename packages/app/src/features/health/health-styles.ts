@@ -30,6 +30,12 @@ export function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
     },
+    boardSurface: {
+      backgroundColor: tk.surface.muted,
+    },
+    boardSurface: {
+      backgroundColor: tk.surface.muted,
+    },
     row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     rowBetween: {
       flexDirection: 'row',

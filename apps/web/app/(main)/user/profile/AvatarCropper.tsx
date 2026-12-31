@@ -113,6 +113,8 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
     const crop = cropRef.current
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE)
     ctx.drawImage(src, draw.dx, draw.dy, draw.dw, draw.dh)
+    // 豁免类别：头像裁切遮罩叠层(非结构底色)
+    // 豁免类别：头像裁切遮罩叠层(非结构底色)
     ctx.fillStyle = 'rgba(0,0,0,0.55)'
     ctx.fillRect(0, 0, CANVAS_SIZE, draw.dy)
     ctx.fillRect(0, draw.dy, draw.dx, draw.dh)

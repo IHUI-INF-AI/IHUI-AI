@@ -224,7 +224,7 @@ export function InspectorPanel({
                 padding: '6px 8px',
                 border: '1px solid var(--border)',
                 borderRadius: rnRadius.md,
-                background: 'var(--background, transparent)',
+                background: 'var(--background, var(--color-card))',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,

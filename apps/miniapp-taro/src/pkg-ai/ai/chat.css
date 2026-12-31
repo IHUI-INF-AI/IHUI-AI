@@ -945,7 +945,7 @@
 /* ============ tishi 渐变边框(对齐原项目 .tishi_box + .tishi_box_back) ============ */
 .tishi-box-gradient {
   padding: calc(var(--spacing-2xs) * 0.5);
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border-radius: var(--radius-md);
   margin: var(--spacing-xs-loose) var(--spacing-sm);
 }

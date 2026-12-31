@@ -135,7 +135,7 @@
 }
 .following-status {
   padding: var(--spacing-2xs) var(--spacing-xs-loose);
-  background: var(--color-line-container);
+  background: var(--color-muted);
   border: 2rpx solid var(--color-line-container);
   border-radius: var(--radius-md);
 }

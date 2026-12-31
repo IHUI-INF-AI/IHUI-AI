@@ -267,7 +267,7 @@ export default function LoginPopUp({
           style={{
             width: toUnit(LOGIN_POPUP_DRAG_BAR_WIDTH_PX),
             height: toUnit(LOGIN_POPUP_DRAG_BAR_HEIGHT_PX),
-            background: 'var(--color-line-container)',
+            background: 'var(--color-muted)',
             marginBottom: toUnit(LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX),
             flexShrink: 0,
           }}

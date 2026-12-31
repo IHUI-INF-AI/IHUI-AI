@@ -1428,6 +1428,261 @@ export function scanDynamicAlphaBackdrops(repoRoot, entries) {
   return violations
 }
 
+/* ============================================================================
+ * round33(2027-01-01): 透明变量当背景 / 内嵌 CSS 与 JS 字面量半透明底 /
+ * 任意值半透明工具类 / canvas 半透明涂色 四类漏网补口
+ * ========================================================================== */
+
+const ALPHA_VAR_EXT_RE = /\.(css|scss|less|sass|wxss|ts|tsx|js|jsx|mjs|cjs|rs|html|htm|vue|svelte)$/
+const EMBEDDED_BG_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs|rs|py)$/
+const ARBITRARY_BG_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|html|htm)$/
+const CANVAS_FILL_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm)$/
+const AI_ARTIFACT_DEDICATED_RE = /^apps\/api\/src\/services\/relay-magpie-artifacts-/
+
+function alphaVarDefsFrom(text) {
+  const map = new Map()
+  const re = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+)/g
+  let m
+  while ((m = re.exec(text))) {
+    if (hasCssAlphaBackgroundValue(m[2])) map.set(m[1], m[2].trim())
+  }
+  return map
+}
+
+function readAlphaVarDefs(repoRoot, rel) {
+  const abs = path.join(repoRoot, rel)
+  if (!fs.existsSync(abs)) return new Map()
+  return alphaVarDefsFrom(stripComments(fs.readFileSync(abs, 'utf8')))
+}
+
+function mergeAlphaMaps(...maps) {
+  const out = new Map()
+  for (const m of maps) for (const [k, v] of m) out.set(k, v)
+  return out
+}
+
+function tailwindInteractiveVariantBefore(before) {
+  const m = before.match(/([a-z0-9_-]+(?::[a-z0-9_-]+)*:)$/i)
+  if (!m) return false
+  return m[1].split(':').filter(Boolean).some((v) => INTERACTIVE_VARIANT.test(`${v}:`))
+}
+
+function lineTextAt(raw, index) {
+  const start = raw.lastIndexOf('\n', index) + 1
+  const end = raw.indexOf('\n', index)
+  return raw.slice(start, end < 0 ? raw.length : end)
+}
+
+function cssSelectorAt(raw, index) {
+  const open = raw.lastIndexOf('{', index)
+  if (open < 0) return ''
+  const close = raw.indexOf('}', open)
+  const nestedOpen = raw.indexOf('{', open + 1)
+  if (nestedOpen >= 0 && nestedOpen < index && (close < 0 || nestedOpen < close)) return ''
+  const prevBreak = Math.max(
+    raw.lastIndexOf('}', open - 1),
+    raw.lastIndexOf('\n', open - 1),
+    raw.lastIndexOf(';', open - 1),
+  )
+  const selector = raw
+    .slice(prevBreak + 1, open)
+    .replace(/\s+/g, ' ')
+    .trim()
+  return selector.length > 180 ? selector.slice(-180) : selector
+}
+
+/**
+ * 全屏遮罩判断: CSS 规则块或 JS 内联 style 以 position fixed/absolute + inset 0 /
+ * 四边为 0(含小程序 inset-none 与四角 *-none)铺满视口;只豁免这种非结构面叠层。
+ */
+function isFullScreenOverlayAt(raw, index) {
+  const line = lineTextAt(raw, index)
+  if (/(?:^|[\s"'`])(?:fixed|absolute)\b[^"'`\n]*\binset-(?:0|none)\b/.test(line)) return true
+  if (
+    /\b(?:fixed|absolute)\b/.test(line) &&
+    ['top', 'left', 'right', 'bottom'].every((e) => new RegExp(`\\b${e}-none\\b`).test(line))
+  ) {
+    return true
+  }
+  const before = raw.slice(Math.max(0, index - 700), index)
+  const after = raw.slice(index, Math.min(raw.length, index + 200))
+  const ctx = before + after
+  const posOk = /position\s*:\s*['"]?(?:fixed|absolute)['"]?/.test(before)
+  if (!posOk) return false
+  if (/inset\s*:\s*['"]?0(?:px)?['"]?/.test(before)) return true
+  const edges = ['top', 'right', 'bottom', 'left'].filter((e) =>
+    new RegExp(`\\b${e}\\s*:\\s*['"]?0(?:px|rpx|%)?['"]?\\s*[,;}]`).test(ctx),
+  ).length
+  return edges >= 4
+}
+
+/**
+ * 透明 CSS 变量被当背景用(2027-01-01 round33 补口):
+ * 例: 小程序 --color-line-container: rgba(0,0,0,0.12) 被 background: var(--color-line-container)
+ * 写成标签/时间线/按钮底色; --color-scrim / --color-black-40 / 扩展本地 --color-warning 同理。
+ * 按文件所在域解析变量定义,避免跨文件同名变量误判;全屏遮罩/交互态/批注豁免。
+ */
+export function scanAlphaVarBackgrounds(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const tokensMap = readAlphaVarDefs(repoRoot, 'packages/design-tokens/src/styles/tokens.css')
+  const webMap = readAlphaVarDefs(repoRoot, 'apps/web/app/globals.css')
+  const miniappMap = readAlphaVarDefs(repoRoot, 'apps/miniapp-taro/src/app.css')
+  const webMerged = mergeAlphaMaps(tokensMap, webMap)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (isOfflineArtifact(rel)) continue
+    if (isTestFile(rel) || rel.includes('/app-tests/') || !ALPHA_VAR_EXT_RE.test(rel)) continue
+    if (AI_ARTIFACT_DEDICATED_RE.test(rel)) continue
+    const ownMap = alphaVarDefsFrom(raw)
+    let base
+    if (rel.startsWith('apps/miniapp-taro/')) base = miniappMap
+    else if (rel.startsWith('apps/extension/')) base = new Map()
+    else if (rel.startsWith('apps/desktop/')) base = tokensMap
+    else base = webMerged
+    const alphaVars = new Set([...base.keys(), ...ownMap.keys()])
+    if (!alphaVars.size) continue
+    const report = (index, value, label) => {
+      if (isCodeComment(lineTextAt(raw, index))) return
+      if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, index))) return
+      const selector = cssSelectorAt(raw, index)
+      if (selector && isCssAlphaBackgroundSkippedSelector(selector)) return
+      if (isFullScreenOverlayAt(raw, index)) return
+      const line = raw.slice(0, index).split('\n').length
+      violations.push(`${rel}:${line} [${label}] ${value.replace(/\s+/g, ' ').trim().slice(0, 110)}`)
+    }
+    const hasAlphaRef = (value) => {
+      const refs = [...value.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)].map((m) => m[1])
+      return refs.some((v) => alphaVars.has(v))
+    }
+    let m
+    const unquotedRe = /(?:^|[;{}\s])background(?:-color|-image)?\s*:\s*([^;{}"'\n]+)/g
+    while ((m = unquotedRe.exec(raw))) {
+      const value = m[1]
+      if (!value.includes('var(') || !hasAlphaRef(value)) continue
+      report(m.index + m[0].indexOf('background'), value, '透明变量当背景')
+    }
+    const quotedRe = /\bbackground(?:Color|Image)?\s*[:=]\s*(['"`])([^'"`\n]*)\1/g
+    while ((m = quotedRe.exec(raw))) {
+      const value = m[2]
+      if (!value.includes('var(') || !hasAlphaRef(value)) continue
+      report(m.index, value, '透明变量当背景')
+    }
+    const twRe = /\bbg-\[[^\]]+\]/g
+    while ((m = twRe.exec(raw))) {
+      const token = m[0]
+      if (!hasAlphaRef(token)) continue
+      const line = lineTextAt(raw, m.index)
+      const before = line.slice(0, m.index - (raw.lastIndexOf('\n', m.index) + 1))
+      if (tailwindInteractiveVariantBefore(before)) continue
+      if (OVERLAY_LINE.test(line)) continue
+      report(m.index, token, '透明变量当背景')
+    }
+  }
+  return violations
+}
+
+/**
+ * TS/JS/RS/PY 内嵌 CSS 模板与 JS 内联 style 的半透明背景字面量(2027-01-01 round33 补口):
+ * 原 scanCssAlphaBackgrounds 只扫 .css 与 .html <style>,抓不到模板串里的
+ * background: rgba(...)/color-mix(... transparent) 与 backgroundColor: 'rgba(...)'。
+ */
+export function scanEmbeddedAlphaBackgrounds(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (isTestFile(rel) || rel.includes('/app-tests/') || !EMBEDDED_BG_EXT_RE.test(rel)) continue
+    if (AI_ARTIFACT_DEDICATED_RE.test(rel)) continue
+    const seen = new Set()
+    const report = (index, value, label) => {
+      if (seen.has(index)) return
+      if (isCodeComment(lineTextAt(raw, index))) return
+      if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, index))) return
+      const selector = cssSelectorAt(raw, index)
+      if (selector && isCssAlphaBackgroundSkippedSelector(selector)) return
+      if (isFullScreenOverlayAt(raw, index)) return
+      seen.add(index)
+      const line = raw.slice(0, index).split('\n').length
+      violations.push(`${rel}:${line} [${label}] ${value.replace(/\s+/g, ' ').trim().slice(0, 110)}`)
+    }
+    let m
+    const unquotedRe = /(?:^|[;{}\s])background(?:-color|-image)?\s*:\s*([^;{}"'\n]+)/g
+    while ((m = unquotedRe.exec(raw))) {
+      const value = m[1]
+      if (!hasCssAlphaBackgroundValue(value)) continue
+      report(m.index + m[0].indexOf('background'), value, '内嵌半透明底')
+    }
+    const quotedRe = /\bbackground(?:Color|Image)?\s*[:=]\s*(['"`])([^'"`\n]*)\1/g
+    while ((m = quotedRe.exec(raw))) {
+      const value = m[2]
+      if (!hasCssAlphaBackgroundValue(value)) continue
+      report(m.index, value, '内嵌半透明底')
+    }
+  }
+  return violations
+}
+
+/**
+ * Tailwind 任意值背景里的半透明色(2027-01-01 round33 补口):
+ * bg-[...transparent...] / bg-[rgba(...)] / bg-[#hex8] 等,不限渐变;
+ * 交互态变体、全屏遮罩、带批注装饰豁免。
+ */
+export function scanArbitraryAlphaUtilityBackgrounds(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (isTestFile(rel) || rel.includes('/app-tests/') || !ARBITRARY_BG_EXT_RE.test(rel)) continue
+    if (!raw.includes('bg-[')) continue
+    const lineRe = /[^\n]+/g
+    let lm
+    while ((lm = lineRe.exec(raw))) {
+      const line = lm[0]
+      if (!line.includes('bg-[') || isCodeComment(line)) continue
+      const tokenRe = /\bbg-\[[^\]\n]+\]/g
+      let tm
+      while ((tm = tokenRe.exec(line))) {
+        const token = tm[0]
+        const value = token.slice(4, -1).replace(/_/g, ' ')
+        if (!hasCssAlphaBackgroundValue(value)) continue
+        const before = line.slice(0, tm.index)
+        if (tailwindInteractiveVariantBefore(before)) continue
+        if (OVERLAY_LINE.test(line)) continue
+        if (/(?:fixed|absolute)\b[^"'\n]*\binset-none\b/.test(line)) continue
+        const abs = lm.index + tm.index
+        if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, abs))) continue
+        const lineNo = raw.slice(0, abs).split('\n').length
+        violations.push(`${rel}:${lineNo} [任意值半透明底] ${token}`)
+      }
+    }
+  }
+  return violations
+}
+
+/**
+ * Canvas 2D 半透明涂色(2027-01-01 round33 补口):
+ * fillStyle = 'rgba(...)' / addColorStop(..., 'rgba(...)') 会在海报/遮罩/图标上重新引入透底;
+ * 文字选区/裁切遮罩/搜索高亮等功能叠层需显式“豁免类别”批注。
+ */
+export function scanCanvasAlphaFills(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (isTestFile(rel) || rel.includes('/app-tests/') || !CANVAS_FILL_EXT_RE.test(rel)) continue
+    if (!/fillStyle|addColorStop/.test(raw)) continue
+    const re = /\b(?:fillStyle\s*=\s*|addColorStop\s*\([^,]+,\s*)(['"`])([^'"`\n]*)\1/g
+    let m
+    while ((m = re.exec(raw))) {
+      const value = m[2]
+      if (!hasCssAlphaBackgroundValue(value)) continue
+      if (isCodeComment(lineTextAt(raw, m.index))) continue
+      if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, m.index))) continue
+      const line = raw.slice(0, m.index).split('\n').length
+      violations.push(`${rel}:${line} [Canvas 半透明涂色] ${value.replace(/\s+/g, ' ').trim().slice(0, 110)}`)
+    }
+  }
+  return violations
+}
+
+
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
   const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
@@ -1473,7 +1728,11 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanLargeFilterBlur(repoRoot, entries),
     scanAlphaBlurGlow(repoRoot, entries),
     scanSemanticAlphaGradientStops(repoRoot, entries),
-    scanRnHueTints(repoRoot)
+    scanRnHueTints(repoRoot),
+    scanAlphaVarBackgrounds(repoRoot, entries),
+    scanEmbeddedAlphaBackgrounds(repoRoot, entries),
+    scanArbitraryAlphaUtilityBackgrounds(repoRoot, entries),
+    scanCanvasAlphaFills(repoRoot, entries)
   )
 }
 

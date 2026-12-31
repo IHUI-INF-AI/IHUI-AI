@@ -85,8 +85,8 @@ function renderCharts() {
     data: {
       labels,
       datasets: [
-        { label: "Revenue ($k)", data: rows.map((r) => r.Revenue), backgroundColor: "rgba(10,132,255,0.75)", borderColor: "#0a84ff", borderWidth: 2, tension: 0.3 },
-        { label: "Margin (%)", data: rows.map((r) => r.Margin), backgroundColor: "rgba(48,209,88,0.7)", borderColor: "#30d158", borderWidth: 2, tension: 0.3 }
+        { label: "Revenue ($k)", data: rows.map((r) => r.Revenue), backgroundColor: "#47a3ff", borderColor: "#0a84ff", borderWidth: 2, tension: 0.3 },
+        { label: "Margin (%)", data: rows.map((r) => r.Margin), backgroundColor: "#6edf8a", borderColor: "#30d158", borderWidth: 2, tension: 0.3 }
       ]
     },
     options: { responsive: true, maintainAspectRatio: false }
