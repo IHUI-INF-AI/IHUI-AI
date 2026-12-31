@@ -318,5 +318,45 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       charts.some((chart) => chart.data.chartType === 'bar' && chart.data.title === '新图表'),
     ).toBe(true)
   })
+
+  it('编辑文本并调整字号与颜色后保存到写回结果', async () => {
+    const originalBytes = base64ToUint8Array(TWO_SLIDE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
+    const titleInput = screen.getAllByPlaceholderText('文本 1')[0]!
+    fireEvent.change(titleInput, { target: { value: '新标题' } })
+    fireEvent.click(screen.getAllByText('字号+')[0]!)
+    fireEvent.click(screen.getAllByText('默认字色')[0]!)
+    expect(screen.getByText('字号 34')).toBeTruthy()
+    expect(screen.getByText('红字')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const encoded = writeCall?.[1]
+    expect(typeof encoded).toBe('string')
+    const savedBytes = base64ToUint8Array(String(encoded))
+    const savedBuffer = savedBytes.buffer.slice(
+      savedBytes.byteOffset,
+      savedBytes.byteOffset + savedBytes.byteLength,
+    ) as ArrayBuffer
+    const savedSeed = await extractPptxEditorSeed(savedBuffer)
+    expect(savedSeed.reason).toBeUndefined()
+    expect(savedSeed.slides[0]?.blocks[0]?.text).toBe('新标题')
+    expect(savedSeed.slides[0]?.blocks[0]?.richRuns?.[0]?.explicit.fontSizePt).toBe(34)
+    expect(savedSeed.slides[0]?.blocks[0]?.richRuns?.[0]?.explicit.color).toBe('FF0000')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
