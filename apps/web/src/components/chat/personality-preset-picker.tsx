@@ -17,7 +17,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import {
   PERSONALITY_PRESET_IDS,
   type PersonalityPresetId,

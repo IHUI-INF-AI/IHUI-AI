@@ -6,7 +6,6 @@
 
 import { MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryEntryType } from '@ihui/types'
-import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 

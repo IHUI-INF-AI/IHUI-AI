@@ -7,7 +7,6 @@
 
 import { MEMORY_SCOPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryScope } from '@ihui/types'
-import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 
 export type ScopeFilter = MemoryScope | 'all'

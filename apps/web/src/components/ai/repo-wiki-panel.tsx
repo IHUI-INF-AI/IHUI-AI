@@ -14,7 +14,6 @@ import { AlertTriangle, BookOpen, Braces, Copy, Sparkles } from 'lucide-react'
 
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
 import {
   extractWikiDraft,

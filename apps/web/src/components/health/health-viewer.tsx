@@ -23,7 +23,6 @@ import {
   type FasciaCategory,
   type StructureBrief,
 } from '@ihui/shared/health'
-import { cn } from '@/lib/utils'
 import type { AnatomyViewDir, ViewCommand } from './anatomy-scene'
 
 const AnatomyScene = dynamic(() => import('./anatomy-scene'), {

@@ -4,7 +4,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
-import { cn } from '@/lib/utils'
 import type { TerminalSplitDirection } from '@/stores/terminal'
 import { Sparkles, Columns2, Rows2, X, Moon, Sun } from 'lucide-react'
 import { Button } from '@ihui/ui-react'

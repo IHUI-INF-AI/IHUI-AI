@@ -19,7 +19,6 @@ import {
   updateAnnotationComment,
 } from '@/lib/annotations'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 interface ReplyAnnotationLayerProps {
