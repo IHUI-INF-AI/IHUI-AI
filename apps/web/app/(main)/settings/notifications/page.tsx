@@ -502,7 +502,6 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, quietHoursStart: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                     <label className="space-y-1 text-label text-muted-foreground">
@@ -514,7 +513,6 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, quietHoursEnd: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                   </div>
@@ -538,7 +536,6 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, maxPerHour: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                     <label className="space-y-1 text-label text-muted-foreground">
@@ -551,7 +548,6 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, maxPerDay: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                   </div>

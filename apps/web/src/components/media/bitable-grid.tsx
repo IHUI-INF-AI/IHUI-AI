@@ -4569,7 +4569,7 @@ export function BitableGrid({
                             onChange={(event) =>
                               updateDashboardWidget(widget.id, { text: event.target.value })
                             }
-                            className="font-[weight:inherit] w-full resize-y rounded-md border border-border bg-background px-2 py-1 text-label"
+                            className="resize-y text-label"
                           />
                         ) : null}
                         <div className="flex flex-wrap gap-1.5">
