@@ -76,9 +76,9 @@ const ORDERS_PAGE_SIZE = 10
 
 // 订单状态徽章配色:paid 绿 / pending 黄 / cancelled 灰
 const STATUS_STYLE: Record<string, string> = {
-  paid: 'bg-emerald-500/10 text-emerald-600',
-  pending: 'bg-amber-500/10 text-amber-600',
-  cancelled: 'bg-slate-400/10 text-slate-500',
+  paid: 'bg-success-tint text-emerald-600',
+  pending: 'bg-warning-tint text-amber-600',
+  cancelled: 'bg-muted-soft text-slate-500',
 }
 
 function formatPrice(price: string | null | undefined, isFree?: boolean): string {

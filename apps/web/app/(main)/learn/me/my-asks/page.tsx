@@ -43,8 +43,8 @@ interface AsksData {
 const PAGE_SIZE = 20
 
 const STATUS_STYLE: Record<number, string> = {
-  0: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  0: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  1: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   2: 'bg-muted text-muted-foreground',
 }
 

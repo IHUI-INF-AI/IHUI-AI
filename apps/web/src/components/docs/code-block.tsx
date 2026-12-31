@@ -69,7 +69,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
 
   return (
     <div className="my-4 overflow-hidden rounded-lg">
-      <div className="flex items-center justify-between gap-2 bg-muted/50 px-3 py-1.5">
+      <div className="flex items-center justify-between gap-2 bg-muted-soft px-3 py-1.5">
         <span
           data-testid="code-block-language"
           className="font-mono text-label text-muted-foreground"

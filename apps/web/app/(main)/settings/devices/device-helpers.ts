@@ -21,10 +21,10 @@ type TaskStatus = 'queued' | 'claimed' | 'running' | 'completed' | 'failed' | 'e
 /** 任务状态 → 徽标配色(queued/expired 灰、claimed 蓝、running 琥珀、completed 绿、failed 红) */
 export const TASK_STATUS_CLASS: Record<TaskStatus, string> = {
   queued: 'bg-muted text-muted-foreground',
-  claimed: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  running: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  completed: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  failed: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  claimed: 'bg-blue-100 text-blue-700 dark:bg-info-tint dark:text-blue-300',
+  running: 'bg-amber-100 text-amber-700 dark:bg-warning-tint dark:text-amber-300',
+  completed: 'bg-green-100 text-green-700 dark:bg-success-tint dark:text-green-300',
+  failed: 'bg-red-100 text-red-700 dark:bg-danger-tint dark:text-red-300',
   expired: 'bg-muted text-muted-foreground',
 }
 

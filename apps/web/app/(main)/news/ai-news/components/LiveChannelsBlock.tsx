@@ -108,7 +108,7 @@ export function LiveChannelsBlock({ channels }: Props) {
                     <Avatar
                       name={c.lecturerName}
                       size="xs"
-                      className="bg-primary/10 text-primary"
+                      className="bg-muted-soft text-primary"
                     />
                     <span className="flex items-center gap-1 text-label text-muted-foreground">
                       <User className="h-3 w-3" />

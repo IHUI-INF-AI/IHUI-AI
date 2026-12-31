@@ -388,7 +388,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   return (
     <Tooltip content={detail}>
       <StatusPill
-        className="max-w-full flex-wrap gap-x-1.5 gap-y-0.5 bg-primary/5 text-muted-foreground/90"
+        className="max-w-full flex-wrap gap-x-1.5 gap-y-0.5 bg-muted-soft text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >

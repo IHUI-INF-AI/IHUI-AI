@@ -182,7 +182,7 @@ export function UpdatePrompt() {
           </div>
           {notes ? (
             <p
-              className="line-clamp-3 bg-muted/50 text-caption leading-4 text-muted-foreground"
+              className="line-clamp-3 bg-muted-soft text-caption leading-4 text-muted-foreground"
               style={notesStyle}
             >
               {notes}
@@ -240,7 +240,7 @@ export function UpdatePrompt() {
         <div className={cardClass} style={cardStyle}>
           <div className="flex items-center gap-3">
             <span
-              className="flex shrink-0 items-center justify-center bg-warning/10 text-warning-text"
+              className="flex shrink-0 items-center justify-center bg-warning-tint text-warning-text"
               style={iconStyle}
               aria-hidden
             >
@@ -307,7 +307,7 @@ export function UpdatePrompt() {
         </div>
         {notes ? (
           <p
-            className="line-clamp-3 bg-muted/50 text-caption leading-4 text-muted-foreground"
+            className="line-clamp-3 bg-muted-soft text-caption leading-4 text-muted-foreground"
             style={notesStyle}
           >
             {notes}

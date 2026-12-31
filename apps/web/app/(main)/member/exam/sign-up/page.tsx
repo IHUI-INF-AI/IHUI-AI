@@ -49,8 +49,8 @@ const EXAM_STATUS_KEYS: Record<'pending' | 'attended' | 'canceled', string> = {
 }
 
 const STATUS_CLS: Record<string, string> = {
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  attended: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  pending: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  attended: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   canceled: 'bg-muted text-muted-foreground',
 }
 

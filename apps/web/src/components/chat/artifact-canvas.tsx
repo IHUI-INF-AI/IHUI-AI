@@ -166,7 +166,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
 
   return (
     <div className="overflow-hidden rounded-lg bg-card" data-artifact-path={artifactAnchor}>
-      <div className="flex items-center justify-between gap-2 bg-muted/30 px-2 py-1">
+      <div className="flex items-center justify-between gap-2 bg-muted-soft px-2 py-1">
         <div className="flex items-center gap-1">
           {/* D76 挂载:轮次徽章(点击跳回产生它的消息)+ 分型徽章(判据唯一真相源) */}
           {turn !== null && turnMessageId && (
@@ -239,7 +239,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
         )
       ) : (
         <div>
-          <div className="flex items-center justify-end gap-2 bg-muted/30 px-2 py-1">
+          <div className="flex items-center justify-end gap-2 bg-muted-soft px-2 py-1">
             <Button
               type="button"
               onClick={applyEdit}
@@ -255,7 +255,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
             spellCheck={false}
             className={cn(
               MAX_CODE_HEIGHT,
-              'w-full resize-none bg-muted/40 p-2 font-mono text-size-caption leading-4 outline-none',
+              'w-full resize-none bg-muted-soft p-2 font-mono text-size-caption leading-4 outline-none',
             )}
           />
         </div>

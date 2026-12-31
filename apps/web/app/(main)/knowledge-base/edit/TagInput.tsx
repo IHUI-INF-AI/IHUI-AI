@@ -42,7 +42,7 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
           {tags.map((tag) => (
             <StatusPill
               key={tag}
-              className="bg-primary/10 text-primary"
+              className="bg-muted-soft text-primary"
             >
               {tag}
               <Button

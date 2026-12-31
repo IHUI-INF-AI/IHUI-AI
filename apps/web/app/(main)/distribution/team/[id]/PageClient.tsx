@@ -166,7 +166,7 @@ export default function DistributionTeamDetailPage() {
               src={member.avatar ?? undefined}
               name={displayName}
               size="xl"
-              className="bg-primary/10 font-bold text-primary"
+              className="bg-muted-soft font-bold text-primary"
             />
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-heading font-bold tracking-tight">{displayName}</h1>

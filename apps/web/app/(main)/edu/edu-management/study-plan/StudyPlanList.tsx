@@ -139,7 +139,7 @@ export function StudyPlanList({
                   </TapTarget>
                   {/* Child plans rendered as sub-items */}
                   {children.length > 0 && (
-                    <div className="bg-muted/20">
+                    <div className="bg-muted-soft">
                       {children.map((child) => (
                         <TapTarget
                           key={child.id}

@@ -55,7 +55,7 @@ export function HunkHeader({
     <div
       className={cn(
         'flex items-center gap-2 px-2 py-1 text-size-badge',
-        accepted ? 'bg-zinc-900 text-zinc-400' : 'bg-zinc-900/60 text-zinc-600',
+        accepted ? 'bg-zinc-900 text-zinc-400' : 'bg-muted-foreground text-zinc-600',
         staged && 'opacity-60',
       )}
       data-testid={`diff-hunk-header-${hunk.id}`}
@@ -145,7 +145,7 @@ export function HunkToolbar({
     'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50'
   return (
     <div
-      className="flex flex-wrap items-center gap-2 bg-muted/30 px-3 py-2"
+      className="flex flex-wrap items-center gap-2 bg-muted-soft px-3 py-2"
       data-testid="diff-hunk-toolbar"
     >
       <Button size="auto"

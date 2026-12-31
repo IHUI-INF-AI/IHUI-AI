@@ -690,7 +690,7 @@ export default function RelayUsagePage() {
                   <Tooltip key={d.date} content={`${d.date} · ${num.format(d.calls)}`}>
                     <div className="flex min-w-[6px] flex-1 flex-col items-center justify-end">
                       <div
-                        className="w-full bg-primary/70"
+                        className="w-full bg-primary"
                         style={{
                           height: `${Math.max(2, (d.calls / maxDailyCalls) * 56)}px`,
                         }}

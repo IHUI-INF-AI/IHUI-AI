@@ -46,8 +46,8 @@ const STATUS_LABEL_KEY: Record<
   revoked: 'statusRevoked',
 }
 const STATUS_STYLE: Record<AuthRecord['status'], string> = {
-  success: 'bg-emerald-500/10 text-emerald-600',
-  denied: 'bg-red-500/10 text-red-600',
+  success: 'bg-success-tint text-emerald-600',
+  denied: 'bg-danger-tint text-red-600',
   revoked: 'bg-muted text-muted-foreground',
 }
 

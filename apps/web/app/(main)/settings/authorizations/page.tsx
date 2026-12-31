@@ -230,7 +230,7 @@ export default function AuthorizationsPage() {
                         </TableCell>
                         <TableCell>
                           {isCurrent ? (
-                            <StatusPill className="gap-1.5 bg-primary/10 text-primary">
+                            <StatusPill className="gap-1.5 bg-muted-soft text-primary">
                               <ShieldCheck className="h-3 w-3" />
                               {t('sessionCurrent')}
                             </StatusPill>

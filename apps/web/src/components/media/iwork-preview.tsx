@@ -170,7 +170,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
           <Button
             type="button"
             size="sm"
-            variant={mode === 'preview' ? undefined : 'bare'}
+            variant={mode === 'preview' ? 'default' : 'ghost'}
             onClick={() => setMode('preview')}
           >
             文档预览
@@ -178,7 +178,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
           <Button
             type="button"
             size="sm"
-            variant={mode === 'archive' ? undefined : 'bare'}
+            variant={mode === 'archive' ? 'default' : 'ghost'}
             onClick={() => setMode('archive')}
           >
             归档目录

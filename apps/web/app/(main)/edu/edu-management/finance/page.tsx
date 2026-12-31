@@ -526,7 +526,7 @@ export default function FinancePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="bg-muted/40">
+                      <tr className="bg-muted-soft">
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                           {t('classLabel')}
                         </th>

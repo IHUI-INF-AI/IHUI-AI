@@ -69,7 +69,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
         gap={4}
         className="w-80 max-w-[calc(100cqw-1rem)] overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
       >
-        <div className="flex items-center justify-between bg-muted/40 px-2.5 py-1.5">
+        <div className="flex items-center justify-between bg-muted-soft px-2.5 py-1.5">
           <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('terminalTabBar.recordingListWithCount', { count: recordings.length })}
           </span>

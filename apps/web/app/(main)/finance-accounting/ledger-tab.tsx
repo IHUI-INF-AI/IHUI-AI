@@ -351,7 +351,7 @@ export function LedgerTab({
               rowKey={(a) => a.code}
               loading={accountsQ.isLoading}
               emptyState={<Empty text={t('noAccounts')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               maxHeight={256}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -416,7 +416,7 @@ export function LedgerTab({
               data={openRows}
               rowKey={(_, i) => i}
               emptyState={<Empty text={t('noAccounts')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
             <div className="mt-2 flex items-center gap-1">
               <Button

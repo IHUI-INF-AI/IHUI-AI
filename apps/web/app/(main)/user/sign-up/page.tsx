@@ -30,9 +30,9 @@ interface SignUpListResponse {
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
-  published: 'bg-green-500/10 text-green-600',
-  rejected: 'bg-destructive/10 text-destructive',
-  completed: 'bg-blue-500/10 text-blue-600',
+  published: 'bg-success-tint text-green-600',
+  rejected: 'bg-destructive-soft text-destructive',
+  completed: 'bg-info-tint text-blue-600',
 }
 
 async function fetchSignUps(userId: string): Promise<SignUpItem[]> {

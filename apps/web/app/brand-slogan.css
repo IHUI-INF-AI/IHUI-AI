@@ -6,8 +6,8 @@
 
 /* 平台口号字标 — 2026-12-02 统一字体版
  * 主句「智汇AI」与副句「不止于办公」都使用项目统一字体 var(--font-sans)：
- * 首页落在 .font-scope-marketing 内即 HarmonyOS Sans SC Home，AI 面板沿用全局
- * HarmonyOS Sans SC；同源字形，不再加载任何独立字体包。
+ * 首页与 AI 面板一致，统一为 HarmonyOS Sans SC UI / HarmonyOS Sans SC（含全量 slices）。
+ * 同源字形，不再加载任何独立字体包。
  * 版式只做层级：主句 700、紧字距、大字号；副句 500、宽字距、低对比；
  * 唯一强调色只给 AI。首页与 AI 面板共用这一处实现。
  * 2026-12-21 李总反馈「AI 比汉字小」：同字号下汉字墨迹约 0.94em、拉丁大写仅约 0.74em。

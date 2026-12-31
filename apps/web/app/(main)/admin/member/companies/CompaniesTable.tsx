@@ -55,7 +55,7 @@ export function CompaniesTable({
               cn(
                 '',
                 enabled
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                   : 'bg-muted text-muted-foreground',
               ),
             )}

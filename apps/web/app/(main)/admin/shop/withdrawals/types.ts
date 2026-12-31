@@ -79,12 +79,12 @@ export const STATUS_LABEL: Record<WithdrawalItem['status'], string> = {
   failed: 'withdrawals.status.failed',
 }
 export const STATUS_STYLE: Record<WithdrawalItem['status'], string> = {
-  pending: 'bg-amber-500/10 text-amber-600',
-  approved: 'bg-emerald-500/10 text-emerald-600',
-  processing: 'bg-sky-500/10 text-sky-600',
+  pending: 'bg-warning-tint text-amber-600',
+  approved: 'bg-success-tint text-emerald-600',
+  processing: 'bg-info-tint text-sky-600',
   rejected: 'bg-muted text-muted-foreground',
-  completed: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-red-500/10 text-red-600',
+  completed: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-red-600',
 }
 export const FLOW_STATUS: Record<number, string> = {
   0: 'withdrawals.flowStatus.processing',
@@ -92,9 +92,9 @@ export const FLOW_STATUS: Record<number, string> = {
   2: 'withdrawals.flowStatus.failed',
 }
 export const FLOW_STATUS_STYLE: Record<number, string> = {
-  0: 'bg-amber-500/10 text-amber-600',
-  1: 'bg-emerald-500/10 text-emerald-600',
-  2: 'bg-red-500/10 text-red-600',
+  0: 'bg-warning-tint text-amber-600',
+  1: 'bg-success-tint text-emerald-600',
+  2: 'bg-danger-tint text-red-600',
 }
 
 export const EMPTY_DETAIL = {

@@ -68,17 +68,17 @@ export const PRIORITY_OPTIONS: Array<{
   {
     value: 'normal',
     labelKey: 'priority.normal',
-    color: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+    color: 'bg-info-tint text-blue-700 dark:text-blue-400',
   },
   {
     value: 'high',
     labelKey: 'priority.high',
-    color: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+    color: 'bg-warning-tint text-orange-700 dark:text-orange-400',
   },
   {
     value: 'urgent',
     labelKey: 'priority.urgent',
-    color: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    color: 'bg-danger-tint text-red-700 dark:text-red-400',
   },
 ]
 

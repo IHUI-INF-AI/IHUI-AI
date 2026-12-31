@@ -119,7 +119,7 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
           {/* 顶部装饰线 */}
           <div
             aria-hidden
-            className="absolute left-2 right-2 top-2 h-1 bg-foreground/70 dark:bg-foreground/60"
+            className="absolute left-2 right-2 top-2 h-1 bg-foreground dark:bg-foreground"
           />
 
           <div className={cn('relative h-full w-full', innerPad, 'flex flex-col')}>

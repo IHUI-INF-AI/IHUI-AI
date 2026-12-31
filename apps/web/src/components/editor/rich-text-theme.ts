@@ -12,7 +12,7 @@
 export type RichTextEditorVariant = 'form' | 'document' | 'embedded'
 
 /** 工具栏/模式栏共用一条背景、内距与间距。 */
-export const RICH_TEXT_TOOLBAR_CLASS = 'flex flex-wrap items-center gap-1.5 bg-muted/30 p-1.5'
+export const RICH_TEXT_TOOLBAR_CLASS = 'flex flex-wrap items-center gap-1.5 bg-muted-soft p-1.5'
 
 /** 外壳：form 表单字段 / document 文档编辑 / embedded 嵌在输入壳内。 */
 export const RICH_TEXT_FRAME_CLASS: Record<RichTextEditorVariant, string> = {

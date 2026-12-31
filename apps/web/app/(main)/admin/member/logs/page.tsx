@@ -83,8 +83,8 @@ export default function AdminMemberLogsPage() {
           className={cn(
             '',
             l.status === 'success'
-              ? 'bg-emerald-500/10 text-emerald-600'
-              : 'bg-red-500/10 text-red-600',
+              ? 'bg-success-tint text-emerald-600'
+              : 'bg-danger-tint text-red-600',
           )}
         >
           <span

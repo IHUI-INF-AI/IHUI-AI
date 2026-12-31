@@ -44,9 +44,9 @@ export { parseSpecStatus } from '@ihui/shared/utils/spec-status'
 
 export const STATUS_BADGE: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
-  pending_review: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  approved: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  rejected: 'bg-red-500/10 text-red-700 dark:text-red-400',
+  pending_review: 'bg-warning-tint text-amber-700 dark:text-amber-400',
+  approved: 'bg-success-tint text-green-700 dark:text-green-400',
+  rejected: 'bg-danger-tint text-red-700 dark:text-red-400',
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -57,17 +57,17 @@ export const STATUS_LABEL: Record<string, string> = {
 }
 
 export const PRIORITY_BADGE: Record<string, string> = {
-  P0: 'bg-red-500/10 text-red-700 dark:text-red-400',
-  P1: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-  P2: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  P0: 'bg-danger-tint text-red-700 dark:text-red-400',
+  P1: 'bg-warning-tint text-orange-700 dark:text-orange-400',
+  P2: 'bg-info-tint text-blue-700 dark:text-blue-400',
   P3: 'bg-muted text-muted-foreground',
 }
 
 // 2026-07-23 超越创新:风险评分 + 流水线阶段 + 分支状态 徽章
 export const RISK_BADGE: Record<string, string> = {
-  low: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  medium: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-  high: 'bg-red-500/10 text-red-700 dark:text-red-400',
+  low: 'bg-success-tint text-green-700 dark:text-green-400',
+  medium: 'bg-warning-tint text-orange-700 dark:text-orange-400',
+  high: 'bg-danger-tint text-red-700 dark:text-red-400',
 }
 
 export const RISK_LABEL: Record<string, string> = {
@@ -78,17 +78,17 @@ export const RISK_LABEL: Record<string, string> = {
 
 export const STAGE_STATUS_BADGE: Record<string, string> = {
   pending: 'bg-muted text-muted-foreground',
-  running: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  success: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  failed: 'bg-red-500/10 text-red-700 dark:text-red-400',
-  skipped: 'bg-muted/60 text-muted-foreground',
+  running: 'bg-info-tint text-blue-700 dark:text-blue-400',
+  success: 'bg-success-tint text-green-700 dark:text-green-400',
+  failed: 'bg-danger-tint text-red-700 dark:text-red-400',
+  skipped: 'bg-muted-soft text-muted-foreground',
 }
 
 // 流水线阶段状态/阶段名 label 走 i18n(组件内 useMemo 构建,见 SpecPanel 内 stageStatusLabel/stageLabel)
 
 export const BRANCH_STATUS_BADGE: Record<string, string> = {
-  active: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  merged: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  active: 'bg-success-tint text-green-700 dark:text-green-400',
+  merged: 'bg-info-tint text-blue-700 dark:text-blue-400',
   abandoned: 'bg-muted text-muted-foreground',
 }
 

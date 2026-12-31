@@ -252,7 +252,7 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       data-pane-conversation={node.conversationId ?? ''}
     >
       {/* 窗格头:拆分 / 最大化还原 / 关闭(用背景对比分隔,不画分割线) */}
-      <div className="flex items-center gap-0.5 bg-muted/40 px-1 py-0.5" data-pane-header="">
+      <div className="flex items-center gap-0.5 bg-muted-soft px-1 py-0.5" data-pane-header="">
         {!maximized && (
           <>
             <TapTarget
@@ -338,8 +338,8 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
       <div
         className={
           'relative min-h-0 flex-1 overflow-hidden' +
-          (isEmpty ? ' flex items-center justify-center bg-muted/25' : '') +
-          (isEmpty && dragOver ? ' bg-muted/60' : '')
+          (isEmpty ? ' flex items-center justify-center bg-muted-soft' : '') +
+          (isEmpty && dragOver ? ' bg-muted-soft' : '')
         }
         data-pane-empty={isEmpty ? '' : undefined}
         data-drag-over={dragOver ? '' : undefined}
@@ -374,8 +374,8 @@ function PaneLeafView(props: ViewProps & { node: PaneLeaf }) {
 /** Fork 失败三态语义色(Record 键 = 判定层 ForkFailureTone ⇒ 新增 tone 未补即编译红) */
 const FORK_TONE_CLASS: Record<ForkFailureTone, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  warning: 'bg-warning/15 text-warning-text',
-  danger: 'bg-destructive/15 text-destructive',
+  warning: 'bg-warning-tint text-warning-text',
+  danger: 'bg-destructive-soft text-destructive',
 }
 
 /** Fork 失败三态自证:判定层 case 集与词包键集恒等(新增 reason 漏配文案 → 编译/测试双拦截) */

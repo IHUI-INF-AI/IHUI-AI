@@ -153,7 +153,7 @@ export function StatementBulkCard({
           selectedKeys={selected}
           onSelectionChange={(keys) => setSelected(keys.map(String))}
           maxHeight={256}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       )}
 

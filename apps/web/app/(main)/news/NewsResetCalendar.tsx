@@ -130,7 +130,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                         })
                       : cell.date
                   }
-                  className={cn("flex flex-col text-body-sm tabular-nums", cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45', clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent', cell.isToday ? 'ring-2 ring-line-focus' : '', selected ? 'bg-foreground text-background hover:bg-foreground' : '')}
+                  className={cn("flex flex-col text-body-sm tabular-nums", cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45', clickable ? 'bg-muted-soft hover:bg-muted' : 'bg-transparent', cell.isToday ? 'ring-2 ring-line-focus' : '', selected ? 'bg-foreground text-background hover:bg-foreground' : '')}
                 >
                   <span>{cell.day}</span>
                   {items.length > 0 ? (

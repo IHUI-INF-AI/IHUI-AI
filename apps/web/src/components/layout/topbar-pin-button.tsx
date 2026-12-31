@@ -89,7 +89,7 @@ export function TopBarPinButton() {
             // 亮档 #E0E0E0 ≈ foreground 8% 压 #f5f5f5，暗档 #3D3D3D ≈ foreground 8% 压 #242424。
             // 已置顶（锁存态）再深一档，hover 再深一档，保证"on"看得出、且比 hover 更沉。
             pinned
-              ? 'bg-foreground/12 text-foreground hover:bg-foreground/16 focus-visible:bg-foreground/16'
+              ? 'bg-muted text-foreground hover:bg-foreground/16 focus-visible:bg-foreground/16'
               : 'hover:bg-foreground/8 focus-visible:bg-foreground/8',
             pending && 'opacity-60',
           )}

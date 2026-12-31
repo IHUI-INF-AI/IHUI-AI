@@ -37,8 +37,8 @@ const EMPTY: OssConfigForm = {
   description: '',
 }
 const BADGE: Record<OssConfigStatus, string> = {
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  shared: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  shared: 'bg-info-tint text-blue-600 dark:text-blue-400',
   recycled: 'bg-muted text-muted-foreground',
 }
 const LABEL_KEY: Record<OssConfigStatus, 'statusActive' | 'statusShared' | 'statusRecycled'> = {

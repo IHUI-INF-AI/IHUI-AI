@@ -187,10 +187,10 @@ function actionLabelKey(action: RuleAction): string {
 }
 
 function actionBadgeTone(action: string): string {
-  if (action === 'allow') return 'bg-emerald-500/10 text-emerald-600'
-  if (action === 'mock') return 'bg-sky-500/10 text-sky-600'
-  if (action === 'redirect') return 'bg-amber-500/10 text-amber-600'
-  return 'bg-danger/10 text-danger'
+  if (action === 'allow') return 'bg-success-tint text-emerald-600'
+  if (action === 'mock') return 'bg-info-tint text-sky-600'
+  if (action === 'redirect') return 'bg-warning-tint text-amber-600'
+  return 'bg-danger-tint text-danger'
 }
 
 function defaultStatusFor(action: RuleAction): string {

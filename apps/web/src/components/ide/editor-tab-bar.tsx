@@ -150,7 +150,7 @@ export function EditorTabBar() {
   const menuTab = menu ? openTabs.find((item) => item.id === menu.tabId) : null
   const isMenuPinned = menuTab ? pinnedIds.has(menuTab.id) : false
   return (
-    <div className="relative flex h-8 shrink-0 items-stretch overflow-x-auto bg-muted/20">
+    <div className="relative flex h-8 shrink-0 items-stretch overflow-x-auto bg-muted-soft">
       {sortedTabs.map((tab) => {
         const Icon = getFileIcon(tab.filename)
         const isActive = activeTabId === tab.id
@@ -186,7 +186,7 @@ export function EditorTabBar() {
               overId === tab.id &&
                 dragId &&
                 dragId !== tab.id &&
-                'bg-muted/60 ring-1 ring-inset ring-line-container-strong',
+                'bg-muted-soft ring-1 ring-inset ring-line-container-strong',
               dragId === tab.id && 'opacity-50',
             )}
           >

@@ -45,7 +45,7 @@ export function CapabilityCard({
       )}
     >
       <div className="flex items-start gap-3">
-        <span className={cn(ICON_BRICK, 'bg-muted/60 text-foreground')}>
+        <span className={cn(ICON_BRICK, 'bg-muted-soft text-foreground')}>
           <Icon className={ICON_GLYPH} />
         </span>
         <div className="min-w-0 flex-1">

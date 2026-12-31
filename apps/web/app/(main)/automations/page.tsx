@@ -68,9 +68,9 @@ const WEEKDAY_LABEL_KEYS = {
  */
 const TERMINAL_BADGE_CLASS: Record<AutomationTerminalTone, string> = {
   neutral: 'border-transparent bg-muted text-muted-foreground hover:bg-muted',
-  danger: 'border-transparent bg-destructive/10 text-destructive hover:bg-destructive/10',
-  warning: 'border-transparent bg-amber-500/15 text-amber-600 hover:bg-amber-500/15',
-  success: 'border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15',
+  danger: 'border-transparent bg-destructive-soft text-destructive hover:bg-destructive/10',
+  warning: 'border-transparent bg-warning-tint text-amber-600 hover:bg-amber-500/15',
+  success: 'border-transparent bg-success-tint text-emerald-600 hover:bg-emerald-500/15',
 }
 
 /**
@@ -270,7 +270,7 @@ export default function AutomationsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-body font-medium">{a.name}</span>
                         {a.status === 'active' ? (
-                          <Badge className="border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15">
+                          <Badge className="border-transparent bg-success-tint text-emerald-600 hover:bg-emerald-500/15">
                             {t('status.active')}
                           </Badge>
                         ) : (

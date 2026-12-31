@@ -264,7 +264,7 @@ export function TemplateDialog({
                 <div className="grid grid-cols-[60px_repeat(7,1fr)] gap-0">
                   <div className="p-1.5 text-label font-medium text-muted-foreground" />
                   {WEEKDAY_KEYS.map((key) => (
-                    <div key={key} className="bg-muted/40 p-1.5 text-center text-label font-medium">
+                    <div key={key} className="bg-muted-soft p-1.5 text-center text-label font-medium">
                       {t(key)}
                     </div>
                   ))}
@@ -273,7 +273,7 @@ export function TemplateDialog({
                 {/* Meal type rows */}
                 {MEAL_TYPES.map((mt) => (
                   <div key={mt.value} className="grid grid-cols-[60px_repeat(7,1fr)] gap-0">
-                    <div className="flex items-center gap-1 bg-muted/40 p-1.5 text-label font-medium text-muted-foreground">
+                    <div className="flex items-center gap-1 bg-muted-soft p-1.5 text-label font-medium text-muted-foreground">
                       {t(mt.labelKey)}
                     </div>
                     {Array.from({ length: 7 }, (_, i) => {

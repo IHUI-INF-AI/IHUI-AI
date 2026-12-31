@@ -15,8 +15,8 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<number, string> = {
-  1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  0: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
+  1: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  0: 'bg-muted-soft text-slate-600 dark:text-slate-400',
 }
 
 export default function AdminSigninRulePage() {

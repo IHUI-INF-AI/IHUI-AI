@@ -332,7 +332,7 @@ export function FilingReturnReview({
           rowKey={(r) => r.id}
           loading={returnsQ.isLoading}
           emptyState={t('filingEmpty')}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       )}
     </Card>

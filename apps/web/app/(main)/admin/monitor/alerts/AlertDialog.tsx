@@ -45,7 +45,7 @@ export function AlertRules({ rules }: Props) {
                 className={cn(
                   '',
                   r.isActive
-                    ? 'bg-success/10 text-success-deep-text'
+                    ? 'bg-success-tint text-success-deep-text'
                     : 'bg-muted text-muted-foreground',
                 )}
               >

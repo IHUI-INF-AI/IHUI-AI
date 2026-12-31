@@ -297,7 +297,7 @@ export function VideoPlayerCore({
       ) : null}
 
       <View
-        className="absolute left-0 right-0 top-0 flex-row items-center bg-black/40"
+        className="absolute left-0 right-0 top-0 flex-row items-center bg-black"
         style={{ padding: VP_OVERLAY_PADDING_PX }}
       >
         <Text className="flex-1 text-white" style={{ fontSize: VP_LABEL_FONT_PX }} numberOfLines={1}>
@@ -318,7 +318,7 @@ export function VideoPlayerCore({
       </View>
 
       <View
-        className="absolute bottom-0 left-0 right-0 bg-black/50"
+        className="absolute bottom-0 left-0 right-0 bg-black"
         style={{ padding: VP_OVERLAY_PADDING_PX }}
       >
         <View className="flex-row items-center" style={{ gap: VP_CONTROL_GAP_PX }}>

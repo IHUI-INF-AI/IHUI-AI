@@ -158,7 +158,7 @@ export function DelimitedFilePreview({
       data-preview-view={mode}
       data-artifact-preview-kind={format}
     >
-      <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
+      <div className="flex items-center justify-between gap-2 bg-muted-soft px-2 py-1">
         <span className="flex min-w-0 shrink items-center gap-2">
           <span className="shrink-0 rounded-md bg-muted px-1 text-size-badge font-semibold uppercase tabular-nums">
             {format}

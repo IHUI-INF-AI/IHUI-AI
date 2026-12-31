@@ -562,7 +562,7 @@ export function DocsTab({
               data={invoices}
               rowKey={(r) => r.id}
               emptyState={<Empty text={t('noInvoices')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               maxHeight={288}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -630,7 +630,7 @@ export function DocsTab({
               columns={bankColumns}
               data={bankAccounts}
               rowKey={(a) => a.id}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               className="mb-2"
             />
             {bankAccounts.length === 0 ? (
@@ -702,7 +702,7 @@ export function DocsTab({
               data={statements}
               rowKey={(s) => s.id}
               emptyState={<Empty text={t('noStatements')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               maxHeight={288}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">

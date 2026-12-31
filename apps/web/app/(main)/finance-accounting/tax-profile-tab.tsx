@@ -314,7 +314,7 @@ export function TaxProfileTab({
               data={profiles}
               rowKey={(p) => p.id}
               emptyState={<Empty text={t('noTaxProfiles')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               maxHeight={256}
             />
 

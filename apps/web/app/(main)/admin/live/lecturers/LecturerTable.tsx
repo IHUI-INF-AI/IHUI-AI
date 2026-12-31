@@ -62,7 +62,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
                 cn(
                   '',
                   enabled
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                     : 'bg-muted text-muted-foreground',
                 ),
               )}

@@ -25,8 +25,8 @@ export const BIZ_TYPE: Record<number, string> = {
 
 /** Maps status number to { label: i18n key, cls: css class } */
 export const STATUS_LABEL: Record<number, { label: string; cls: string }> = {
-  0: { label: 'operationLogs.status.success', cls: 'bg-emerald-500/10 text-emerald-600' },
-  1: { label: 'operationLogs.status.failed', cls: 'bg-red-500/10 text-red-600' },
+  0: { label: 'operationLogs.status.success', cls: 'bg-success-tint text-emerald-600' },
+  1: { label: 'operationLogs.status.failed', cls: 'bg-danger-tint text-red-600' },
 }
 
 export { apiOrThrow as api }

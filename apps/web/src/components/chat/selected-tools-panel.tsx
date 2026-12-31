@@ -78,9 +78,9 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
           cn(
             '[&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
             isReal
-              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
               : isModel
-                ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                ? 'bg-info-tint text-blue-700 dark:text-blue-300'
                 : 'bg-muted text-muted-foreground',
           ),
         )}

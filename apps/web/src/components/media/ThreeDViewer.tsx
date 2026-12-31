@@ -135,7 +135,7 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
   }, [model])
 
   return (
-    <div className={cn('relative h-full w-full bg-muted/30', className)}>
+    <div className={cn('relative h-full w-full bg-muted-soft', className)}>
       {failed ? (
         <div className="flex min-h-[320px] h-full w-full items-center justify-center p-4">
           <PreviewErrorCard failure="corrupt" ext={format} href={url} className="max-w-md" />

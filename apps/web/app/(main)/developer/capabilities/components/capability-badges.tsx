@@ -24,10 +24,10 @@ export const BADGE_BASE =
 
 /** 四态 dataClass 配色:compute=天蓝 scoped-read=紫 scoped-write=琥珀 platform=玫红 */
 export const DATA_CLASS_CLASS: Record<CapabilityDataClass, string> = {
-  compute: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  'scoped-read': 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  'scoped-write': 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  platform: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  compute: 'bg-info-tint text-sky-700 dark:text-sky-300',
+  'scoped-read': 'bg-muted-soft text-violet-700 dark:text-violet-300',
+  'scoped-write': 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  platform: 'bg-danger-tint text-rose-700 dark:text-rose-300',
 }
 
 export const DATA_CLASS_LABEL_KEY: Record<CapabilityDataClass, string> = {
@@ -53,9 +53,9 @@ const RISK_LABEL_KEY: Record<CapabilityRisk, string> = {
 
 const RISK_CLASS: Record<CapabilityRisk, string> = {
   low: 'bg-muted text-muted-foreground',
-  medium: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  high: 'bg-orange-500/10 text-orange-700 dark:text-orange-300',
-  critical: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  medium: 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  high: 'bg-warning-tint text-orange-700 dark:text-orange-300',
+  critical: 'bg-danger-tint text-rose-700 dark:text-rose-300',
 }
 
 /**
@@ -119,8 +119,8 @@ type FlagTone = 'muted' | 'warn' | 'danger'
 
 const FLAG_ON_CLASS: Record<FlagTone, string> = {
   muted: 'bg-muted text-muted-foreground',
-  warn: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  danger: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  warn: 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  danger: 'bg-danger-tint text-rose-700 dark:text-rose-300',
 }
 
 /** 布尔属性徽章:off 恒为中性灰,on 按 tone 上色(用来说明「计费 / 需幂等键 / 受限」)。 */

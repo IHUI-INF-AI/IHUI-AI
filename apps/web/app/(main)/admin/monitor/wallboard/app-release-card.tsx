@@ -71,10 +71,10 @@ function fmtTime(v?: string | null): string {
 }
 
 function statusTone(status: ReleaseStatus): string {
-  if (status === 'online') return 'bg-success/10 text-success-text'
-  if (status === 'reviewing') return 'bg-info/10 text-info-text'
-  if (status === 'rejected' || status === 'blocked') return 'bg-destructive/10 text-danger-text'
-  if (status === 'unknown') return 'bg-warning/10 text-warning-text'
+  if (status === 'online') return 'bg-success-tint text-success-text'
+  if (status === 'reviewing') return 'bg-info-tint text-info-text'
+  if (status === 'rejected' || status === 'blocked') return 'bg-destructive-soft text-danger-text'
+  if (status === 'unknown') return 'bg-warning-tint text-warning-text'
   return 'bg-muted text-muted-foreground'
 }
 
@@ -157,10 +157,10 @@ export function AppReleaseCard() {
             className={cn(
               'border border-line-container text-size-badge',
               readFailed
-                ? 'bg-destructive/10 text-danger-text'
+                ? 'bg-destructive-soft text-danger-text'
                 : stale
-                  ? 'bg-warning/10 text-warning-text'
-                  : 'bg-success/10 text-success-text',
+                  ? 'bg-warning-tint text-warning-text'
+                  : 'bg-success-tint text-success-text',
             )}
           >
             {readFailed ? t('unreadable') : stale ? t('stale') : t('live')}

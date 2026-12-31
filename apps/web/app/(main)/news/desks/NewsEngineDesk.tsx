@@ -38,7 +38,7 @@ export function NewsEngineDesk() {
     >
       <NewsDeskTop
         icon={<Radar className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"
+        iconClassName="bg-success-tint text-emerald-600 dark:text-emerald-300"
         title={t('newsEngine.title')}
         subtitle={t('newsEngine.subtitle')}
         onRefresh={refresh}

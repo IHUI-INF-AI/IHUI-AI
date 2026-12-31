@@ -120,7 +120,7 @@ export function CardFavoritesPanel() {
                       src={card.avatar ?? undefined}
                       name={card.name}
                       size="lg"
-                      className="shrink-0 bg-primary/10 text-primary"
+                      className="shrink-0 bg-muted-soft text-primary"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <Link href={`/business-card/share/${card.id}`}>

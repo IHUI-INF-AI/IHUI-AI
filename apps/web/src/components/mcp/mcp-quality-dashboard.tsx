@@ -50,7 +50,7 @@ export function McpQualityDashboard() {
       <div className="table-shell bg-card">
         <table className="w-full text-label">
           <thead>
-            <tr className="bg-muted/50 text-left text-muted-foreground">
+            <tr className="bg-muted-soft text-left text-muted-foreground">
               <th className="px-3 py-2 font-medium">{t('dashboardServer')}</th>
               <th className="px-3 py-2 font-medium">{t('dashboardScoring')}</th>
               <th className="px-3 py-2 font-medium">{t('dashboardCalls')}</th>

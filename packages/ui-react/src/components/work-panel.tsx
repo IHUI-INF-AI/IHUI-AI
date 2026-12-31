@@ -549,7 +549,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               aria-pressed={isPicking}
               className={
                 isPicking
-                  ? 'bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 hover:text-amber-600'
+                  ? 'bg-warning-tint text-amber-600 hover:bg-amber-500/25 hover:text-amber-600'
                   : undefined
               }
             >

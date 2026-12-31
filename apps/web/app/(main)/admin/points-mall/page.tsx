@@ -17,9 +17,9 @@ import type { PointsProduct, PointsProductStatus } from './types'
 import { MallOrdersPanel } from './OrdersPanel'
 
 const BADGE: Record<PointsProductStatus, string> = {
-  on: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  off: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
-  soldout: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  on: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  off: 'bg-muted-soft text-slate-600 dark:text-slate-400',
+  soldout: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 const STATUS_LABEL_KEY: Record<PointsProductStatus, string> = {
   on: 'statusOn',

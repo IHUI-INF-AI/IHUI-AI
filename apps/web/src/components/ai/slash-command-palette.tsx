@@ -291,7 +291,7 @@ export function SlashCommandPalette({
       {/* 顶部搜索框(2026-07-29 二次深化:参数补全模式前置返回按钮 + 标题)
        *  - 普通模式:Search 图标 + 搜索框 + clear
        *  - 参数补全模式:返回按钮 + 标题 + 搜索框 + clear(键盘导航仍可用) */}
-      <div className="relative flex items-center gap-2 bg-muted/30 px-3 py-2">
+      <div className="relative flex items-center gap-2 bg-muted-soft px-3 py-2">
         {argMode && (
           <Button
             size="icon"
@@ -476,7 +476,7 @@ export function SlashCommandPalette({
       </div>
       {/* 底部快捷键提示(2026-07-29 立,带 kbd 样式)
        * 参数补全模式下提示 ESC 返回;普通模式提示 ESC 关闭 */}
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted-soft px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
           <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             ↑↓

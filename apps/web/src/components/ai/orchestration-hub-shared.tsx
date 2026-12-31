@@ -105,18 +105,18 @@ export interface Trace {
 // 2026-11-28:字色补亮色 -600 档(面板容器 bg-background/80 随主题变亮,原深色主题 -400 字色
 // 在浅色模式下 critical 警告等近不可读),dark: 保留 -400
 const PILLAR_STYLE: Record<string, string> = {
-  rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
-  hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
-  spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10',
-  context: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10',
-  subagent: 'text-orange-600 dark:text-orange-400 bg-orange-500/10',
-  terminal: 'text-pink-600 dark:text-pink-400 bg-pink-500/10',
-  budget: 'text-red-600 dark:text-red-400 bg-red-500/10',
+  rules: 'text-blue-600 dark:text-blue-400 bg-info-tint',
+  hook: 'text-emerald-600 dark:text-emerald-400 bg-success-tint',
+  spec: 'text-violet-600 dark:text-violet-400 bg-muted-soft',
+  context: 'text-cyan-600 dark:text-cyan-400 bg-info-tint',
+  subagent: 'text-orange-600 dark:text-orange-400 bg-warning-tint',
+  terminal: 'text-pink-600 dark:text-pink-400 bg-muted-soft',
+  budget: 'text-red-600 dark:text-red-400 bg-danger-tint',
 }
 
 export const PILLAR_ORDER = ['rules', 'hook', 'spec', 'context', 'subagent', 'terminal', 'budget']
 
-const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-line-divider'
+const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-muted-soft border-line-divider'
 
 export function pillarStyle(pillar?: string): string {
   if (!pillar) return PILLAR_FALLBACK

@@ -183,7 +183,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
         {/* 旧手机号(只读) + 旧验证码 */}
         <div className="space-y-2">
           <Label htmlFor="oldPhoneDisplay">{t('oldPhone')}</Label>
-          <Input id="oldPhoneDisplay" value={oldPhone} readOnly disabled className="bg-muted/50" />
+          <Input id="oldPhoneDisplay" value={oldPhone} readOnly disabled className="bg-muted-soft" />
           <div className="flex items-end gap-2">
             <div className="flex-1 min-w-0 space-y-1.5">
               <Label htmlFor="oldCodeInput">{t('oldCode')}</Label>

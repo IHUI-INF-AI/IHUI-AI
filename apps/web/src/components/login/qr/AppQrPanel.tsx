@@ -245,7 +245,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted, onSuccess }: AppQrPa
   if (status === 'error') {
     return (
       <div
-        className={`ui-card ${QR_PANEL_STATE_BOX} gap-2 bg-destructive/5`}
+        className={`ui-card ${QR_PANEL_STATE_BOX} gap-2 bg-destructive-soft`}
       >
         <XCircle className="h-8 w-8 text-destructive" />
         <p className="text-body text-destructive">{t('appQrFailed')}</p>

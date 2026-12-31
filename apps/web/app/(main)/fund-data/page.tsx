@@ -147,7 +147,7 @@ export default function FundDataPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="bg-muted/40 text-left text-label text-muted-foreground">
+                  <tr className="bg-muted-soft text-left text-label text-muted-foreground">
                     <th className="pb-2 pr-4 font-medium">{t('fundCode')}</th>
                     <th className="pb-2 pr-4 font-medium">{t('fundName')}</th>
                     <th className="pb-2 pr-4 font-medium">{t('fundType')}</th>
@@ -162,7 +162,7 @@ export default function FundDataPage() {
                       <td className="py-2.5 pr-4">{fund.name}</td>
                       <td className="py-2.5 pr-4">
                         {fund.type && (
-                          <StatusPill className="bg-primary/10 text-primary">
+                          <StatusPill className="bg-muted-soft text-primary">
                             {fund.type}
                           </StatusPill>
                         )}
@@ -174,7 +174,7 @@ export default function FundDataPage() {
                             cn(
                               '',
                               fund.status === 1
-                                ? 'bg-emerald-500/10 text-emerald-600'
+                                ? 'bg-success-tint text-emerald-600'
                                 : 'bg-muted text-muted-foreground',
                             ),
                           )}
@@ -231,7 +231,7 @@ export default function FundDataPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead>
-                  <tr className="bg-muted/40 text-left text-label text-muted-foreground">
+                  <tr className="bg-muted-soft text-left text-label text-muted-foreground">
                     <th className="pb-2 pr-4 font-medium">{t('date')}</th>
                     <th className="pb-2 text-right font-medium">{t('netValue')}</th>
                   </tr>

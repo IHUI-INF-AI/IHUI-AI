@@ -114,7 +114,7 @@ export default function LiveDetailPage() {
     }
     if (!Number.isNaN(startMs) && now < startMs) {
       return (
-        <StatusPill className="ui-chip bg-primary/10 px-2.5 text-primary">
+        <StatusPill className="ui-chip bg-muted-soft px-2.5 text-primary">
           {t('upcoming')}
         </StatusPill>
       )

@@ -29,11 +29,11 @@ export function recommendationLabel(r: string, t: (key: string) => string): stri
 export function recommendationClass(r: string): string {
   switch (r) {
     case 'block':
-      return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+      return 'bg-red-100 text-red-700 dark:bg-danger-tint dark:text-red-300'
     case 'monitor':
-      return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300'
+      return 'bg-yellow-100 text-yellow-700 dark:bg-warning-tint dark:text-yellow-300'
     case 'allow':
-      return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+      return 'bg-green-100 text-green-700 dark:bg-success-tint dark:text-green-300'
     default:
       return 'bg-muted text-muted-foreground'
   }

@@ -4,8 +4,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 构建 fast.aizhs.top 公开页首屏 CSS 合并包：
-// 公开页已用 IHUI Public Sans 路由字体覆盖全局字体变量，原 Next 引入的纯 HarmonyOS Sans SC 切片 @font-face 文件
-// （9aa1…css，约 11.7KB br）在公开页不会被任何元素命中，合并时剔除；其余关键 CSS 合并为单个渲染阻塞请求。
+// 默认保留 Next 构建产物中的全部 HarmonyOS Sans SC UI / HarmonyOS Sans SC 字体面（含 28 个 slices），
+// 合并为单个渲染阻塞请求；仅显式设置 IHUI_LOCAL_EDGE_PUBLIC_FONTS=1 才启用旧 IHUI Public Sans 子集方案。
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
@@ -166,7 +166,7 @@ async function request(client, path, headers) {
 // 合并包剔除了 HarmonyOS 字体面，必须同时并入这份样式；否则 data-ihui-public-font 无规则可命中，
 // 全页会回退系统字体（Windows 为 Microsoft YaHei）。
 function loadPublicFontStyle() {
-  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS === '0') return ''
+  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS !== '1') return ''
   const manifestPath = join(PUBLIC_FONT_DIR, 'manifest.json')
   let manifest
   try {

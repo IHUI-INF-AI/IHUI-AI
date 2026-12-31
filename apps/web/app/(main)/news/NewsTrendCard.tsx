@@ -115,9 +115,9 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
           className={cn(
             'ml-auto       text-caption  tabular-nums',
             change !== null && change > 0
-              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
               : change !== null && change < 0
-                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300'
+                ? 'bg-danger-tint text-rose-600 dark:text-rose-300'
                 : 'bg-muted text-muted-foreground',
           )}
         >

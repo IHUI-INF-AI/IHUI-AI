@@ -1264,7 +1264,7 @@ export default function ModelConfigDialog({
                     </View>
                   ) : (
                     <View
-                      className="flex items-center justify-center bg-primary/10"
+                      className="flex items-center justify-center bg-muted-soft"
                       style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 已上传态)= `<Check>` */}

@@ -72,13 +72,13 @@ export function MetricsCard({ slug }: MetricsCardProps) {
           <span className="min-w-0 truncate">{t('cardTitle')}</span>
           {!available ? (
             <Tooltip content={t('degraded')}>
-              <StatusPill toneClassName="shrink-0 bg-amber-500/10 text-size-badge text-amber-700 dark:text-amber-400">
+              <StatusPill toneClassName="shrink-0 bg-warning-tint text-size-badge text-amber-700 dark:text-amber-400">
                 <Info className="h-3 w-3 shrink-0" />
                 {t('degraded')}
               </StatusPill>
             </Tooltip>
           ) : (
-            <StatusPill toneClassName="shrink-0 bg-emerald-500/10 text-size-badge text-emerald-700 dark:text-emerald-400">
+            <StatusPill toneClassName="shrink-0 bg-success-tint text-size-badge text-emerald-700 dark:text-emerald-400">
               <Activity className="h-3 w-3 shrink-0" />
               {t('live')}
             </StatusPill>

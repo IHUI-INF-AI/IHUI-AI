@@ -87,7 +87,7 @@ export function MoveToGroupDialog({
               className={cn(
                 'border',
                 selected === null && !newInput.trim()
-                  ? 'border-line-selected bg-primary/5 text-foreground'
+                  ? 'border-line-selected bg-muted-soft text-foreground'
                   : 'border-line-container hover:bg-muted',
               )}
             >

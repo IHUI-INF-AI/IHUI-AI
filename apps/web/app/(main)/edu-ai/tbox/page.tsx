@@ -77,15 +77,15 @@ interface RegisterForm {
 
 const EMPTY_FORM: RegisterForm = { deviceNo: '', deviceName: '', deviceType: '' }
 const STATUS_STYLES: Record<string, string> = {
-  online: 'bg-emerald-500/10 text-emerald-600',
-  offline: 'bg-gray-500/10 text-gray-600',
-  sleep: 'bg-amber-500/10 text-amber-600',
+  online: 'bg-success-tint text-emerald-600',
+  offline: 'bg-muted-soft text-gray-600',
+  sleep: 'bg-warning-tint text-amber-600',
 }
 const CMD_STATUS_STYLES: Record<string, string> = {
-  pending: 'bg-amber-500/10 text-amber-600',
-  sent: 'bg-sky-500/10 text-sky-600',
-  ack: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-rose-500/10 text-rose-600',
+  pending: 'bg-warning-tint text-amber-600',
+  sent: 'bg-info-tint text-sky-600',
+  ack: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-rose-600',
 }
 const COMMANDS = [
   { cmd: 'reboot', Icon: Power },

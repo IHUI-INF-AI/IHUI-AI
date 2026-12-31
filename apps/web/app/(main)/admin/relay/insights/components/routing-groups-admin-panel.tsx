@@ -132,7 +132,7 @@ export function RoutingGroupsAdminPanel() {
                       className={
                         g.enabled === false
                           ? 'shrink-0  bg-muted   text-muted-foreground'
-                          : 'shrink-0  bg-emerald-500/10   text-emerald-600 dark:text-emerald-400'
+                          : 'shrink-0  bg-success-tint   text-emerald-600 dark:text-emerald-400'
                       }
                     >
                       {g.enabled === false ? t('disabled') : t('enabled')}

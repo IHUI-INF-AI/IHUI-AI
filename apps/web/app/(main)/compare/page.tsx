@@ -315,7 +315,7 @@ export default function CompareIndexPage() {
           <div className="mt-6 table-shell bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
               <thead>
-                <tr className="bg-muted/30">
+                <tr className="bg-muted-soft">
                   <th className="px-3 py-3 text-left section-title-sm">特性</th>
                   {TABLE_COLS.map((col, i) => (
                     <th
@@ -329,7 +329,7 @@ export default function CompareIndexPage() {
               </thead>
               <tbody>
                 {TABLE_ROWS.map((row, idx) => (
-                  <tr key={row[0]} className={idx % 2 === 0 ? 'bg-background' : 'bg-muted/10'}>
+                  <tr key={row[0]} className={idx % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                     <td className="px-3 py-3 text-body font-medium">{row[0]}</td>
                     {TABLE_COLS.map((_, ci) => {
                       const text = row[ci * 2 + 1]
@@ -337,7 +337,7 @@ export default function CompareIndexPage() {
                       return (
                         <td
                           key={ci}
-                          className={`px-3 py-3 text-center text-body ${ci === 0 ? 'bg-primary/5 font-medium' : ''}`}
+                          className={`px-3 py-3 text-center text-body ${ci === 0 ? 'bg-muted-soft font-medium' : ''}`}
                         >
                           <span className="inline-flex items-center gap-1.5">
                             {ok === true && (

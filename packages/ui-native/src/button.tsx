@@ -49,13 +49,13 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       secondary: 'border border-line-container bg-card text-foreground',
       tertiary: 'bg-muted text-foreground',
       'destructive-outline': 'border border-line-danger bg-transparent text-destructive',
-      'destructive-soft': 'border border-line-danger bg-destructive/10 text-destructive',
+      'destructive-soft': 'border border-line-danger bg-destructive-soft text-destructive',
       'brand-outline': 'border border-line-selected bg-card text-foreground',
       success: 'bg-success text-success-foreground',
-      'success-soft': 'bg-success/10 text-success',
+      'success-soft': 'bg-success-tint text-success',
       // 警告/二次确认态统一档:替代各屏用 className 手拼 bg-warning / bg-warning/10
       warning: 'bg-warning text-warning-foreground',
-      'warning-soft': 'bg-warning/10 text-warning-text',
+      'warning-soft': 'bg-warning-tint text-warning-text',
       'success-outline': 'bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',

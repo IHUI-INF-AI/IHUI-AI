@@ -47,9 +47,9 @@ const STRATEGY_LABEL_KEY: Record<ComboStrategy, string> = {
 }
 
 const STRATEGY_BADGE: Record<ComboStrategy, string> = {
-  priority: 'border-transparent bg-violet-500/15 text-violet-600 dark:text-violet-500',
-  cheapest: 'border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-500',
-  fusion: 'border-transparent bg-pink-500/15 text-pink-600 dark:text-pink-500',
+  priority: 'border-transparent bg-muted-soft text-violet-600 dark:text-violet-500',
+  cheapest: 'border-transparent bg-warning-tint text-amber-600 dark:text-amber-500',
+  fusion: 'border-transparent bg-muted-soft text-pink-600 dark:text-pink-500',
 }
 
 export function CombosTab() {

@@ -15,12 +15,12 @@ interface SymbolSearchResultProps {
 }
 
 const KIND_BADGE: Record<SymbolResult['kind'], string> = {
-  function: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
-  class: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  interface: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  type: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  function: 'bg-indigo-100 text-indigo-700 dark:bg-muted-soft dark:text-indigo-300',
+  class: 'bg-emerald-100 text-emerald-700 dark:bg-success-tint dark:text-emerald-300',
+  interface: 'bg-blue-100 text-blue-700 dark:bg-info-tint dark:text-blue-300',
+  type: 'bg-amber-100 text-amber-700 dark:bg-warning-tint dark:text-amber-300',
   variable: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  constant: 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300',
+  constant: 'bg-pink-100 text-pink-700 dark:bg-muted-soft dark:text-pink-300',
 }
 
 const KIND_LABEL: Record<SymbolResult['kind'], string> = {

@@ -222,7 +222,7 @@ export const SIDEBAR_ARROW_NUDGE_RIGHT =
  *  - 配套按钮类 INPUT_ATTACHMENT_BAR_BTN_BASE(h-7,28px)严格统一
  */
 export const INPUT_ATTACHMENT_BAR_CLASS =
-  'flex items-center gap-1 rounded-t-xl bg-muted/50 px-2 py-1'
+  'flex items-center gap-1 rounded-t-xl bg-muted-soft px-2 py-1'
 
 /** 消息输入框附加状态栏 — 按钮基础类 (h-7 = 28px,2026-08-07 立)
  *  - 高度规整 h-7(28px),与 chip / 状态徽章档一致,小于底部 ai-input-toolbar 的 h-8(32px)

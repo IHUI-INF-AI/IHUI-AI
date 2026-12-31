@@ -43,10 +43,10 @@ const STATUS_ICON = {
 } as const
 
 const STATUS_CLS = {
-  stable: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  beta: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  deprecated: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  sunset: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  stable: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  beta: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  deprecated: 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  sunset: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 } as const
 
 export default function VersionsPage() {

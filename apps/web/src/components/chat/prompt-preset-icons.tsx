@@ -62,7 +62,7 @@ export function PromptPresetIcon({
   return (
     <span
       aria-hidden="true"
-      className={cn(TILE_CLASS, 'bg-muted/50 text-muted-foreground', className)}
+      className={cn(TILE_CLASS, 'bg-muted-soft text-muted-foreground', className)}
       style={tileStyle}
     >
       {icon?.kind === 'monogram' ? (

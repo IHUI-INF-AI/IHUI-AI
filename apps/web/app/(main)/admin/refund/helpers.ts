@@ -7,21 +7,21 @@ import type { RefundStatus } from './types'
 export const PAGE_SIZE = 10
 
 export const REFUND_STATUS_CFG: Record<RefundStatus, { cls: string; dot: string }> = {
-  pending: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500', dot: 'bg-amber-500' },
+  pending: { cls: 'bg-warning-tint text-amber-600 dark:text-amber-500', dot: 'bg-amber-500' },
   approved: {
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
     dot: 'bg-emerald-500',
   },
-  rejected: { cls: 'bg-red-500/10 text-red-600 dark:text-red-500', dot: 'bg-red-500' },
+  rejected: { cls: 'bg-danger-tint text-red-600 dark:text-red-500', dot: 'bg-red-500' },
   processing: {
-    cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-500',
+    cls: 'bg-muted-soft text-purple-600 dark:text-purple-500',
     dot: 'bg-purple-500',
   },
   completed: {
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
     dot: 'bg-emerald-500',
   },
-  failed: { cls: 'bg-red-500/10 text-red-600 dark:text-red-500', dot: 'bg-red-500' },
+  failed: { cls: 'bg-danger-tint text-red-600 dark:text-red-500', dot: 'bg-red-500' },
 }
 
 export const STATUS_TABS: { value: string; labelKey: 'all' | RefundStatus }[] = [

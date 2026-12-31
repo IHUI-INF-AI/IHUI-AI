@@ -76,7 +76,7 @@ const ReasoningSectionView = React.memo(function ReasoningSectionView({
         {section.body}
         {showCursor && isLast && (
           <span
-            className="ml-0.5 inline-block w-0.5 animate-cursor-blink bg-primary/60 align-middle motion-reduce:animate-none"
+            className="ml-0.5 inline-block w-0.5 animate-cursor-blink bg-primary align-middle motion-reduce:animate-none"
             style={{ height: '10px' }}
             aria-hidden
           />

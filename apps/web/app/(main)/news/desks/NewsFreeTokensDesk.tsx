@@ -28,7 +28,7 @@ export function NewsFreeTokensDesk() {
     >
       <NewsDeskTop
         icon={<Gift className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-violet-500/12 text-violet-500"
+        iconClassName="bg-muted-soft text-violet-500"
         title={t('newsDeskNav.freeTokens')}
         subtitle={tf('radarSub')}
       />

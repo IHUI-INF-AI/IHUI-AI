@@ -158,7 +158,7 @@ data: [DONE]`}
         <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
-              <tr className="bg-muted/60 text-left text-label font-semibold">
+              <tr className="bg-muted-soft text-left text-label font-semibold">
                 <th scope="col" className="p-3">
                   方法
                 </th>
@@ -179,7 +179,7 @@ data: [DONE]`}
                 ['POST', '/v1/agents/:id/publish', '发布到市场'],
                 ['DELETE', '/v1/agents/:id', '删除'],
               ].map(([method, path, desc], i) => (
-                <tr key={`${method}-${path}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
+                <tr key={`${method}-${path}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted-soft'}>
                   <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                     {method}
                   </td>
@@ -210,7 +210,7 @@ data: [DONE]`}
           <div className="mt-4 table-shell">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
-                <tr className="bg-muted/60 text-left text-label font-semibold">
+                <tr className="bg-muted-soft text-left text-label font-semibold">
                   <th scope="col" className="p-3">
                     HTTP
                   </th>
@@ -232,7 +232,7 @@ data: [DONE]`}
                   ['429', '1005', '速率超限'],
                   ['500', '5000', '服务器错误'],
                 ].map(([http, code, desc], i) => (
-                  <tr key={`${http}-${code}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
+                  <tr key={`${http}-${code}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted-soft'}>
                     <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                       {http}
                     </td>

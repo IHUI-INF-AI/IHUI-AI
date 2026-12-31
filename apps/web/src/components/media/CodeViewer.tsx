@@ -44,7 +44,7 @@ export function CodeViewer({
       {showCopyButton && (
         <Button size="icon-xs" aria-label={t('copyCode')}
           onClick={handleCopy}
-          className="absolute right-2 top-2 z-10 bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 group-focus-within:opacity-100"
+          className="absolute right-2 top-2 z-10 bg-black text-white opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 group-focus-within:opacity-100"
          variant="icon-muted">
           {copied ? <Check /> : <Copy />}
         </Button>

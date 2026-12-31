@@ -35,7 +35,7 @@ const STATUS_VARIANT: Record<
 
 /** 账号行状态点颜色（与状态徽章同一套语义）。 */
 export const WECHAT_STATUS_DOT_CLASS: Record<WechatAccountStatus, string> = {
-  disconnected: 'bg-muted-foreground/50',
+  disconnected: 'bg-muted-foreground',
   connecting: 'bg-sky-500',
   awaiting_scan: 'bg-amber-500',
   online: 'bg-emerald-500',

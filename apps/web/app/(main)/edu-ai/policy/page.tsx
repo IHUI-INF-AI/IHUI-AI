@@ -37,9 +37,9 @@ const LEVEL_VALUES = ['national', 'ministerial', 'local'] as const
 type LevelValue = (typeof LEVEL_VALUES)[number]
 
 const levelClassMap: Record<LevelValue, string> = {
-  national: 'bg-primary/10 text-primary',
-  ministerial: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  local: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  national: 'bg-muted-soft text-primary',
+  ministerial: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  local: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
 }
 
 export default function EduAiPolicyPage() {

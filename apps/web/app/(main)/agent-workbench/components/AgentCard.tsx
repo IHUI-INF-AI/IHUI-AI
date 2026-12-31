@@ -59,14 +59,14 @@ const STATUS_BADGE: Record<AgentStatus, { labelKey: string; className: string }>
   running: {
     labelKey: 'filterRunning',
     // 2026-11-28:运行中=amber(非终态,不用成功绿);emerald 留给终态成功,与全站约定对齐
-    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+    className: 'bg-warning-tint text-amber-600 dark:text-amber-500',
   },
   paused: {
     labelKey: 'filterPaused',
-    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+    className: 'bg-warning-tint text-amber-600 dark:text-amber-500',
   },
   stopped: { labelKey: 'filterStopped', className: 'bg-muted text-muted-foreground' },
-  error: { labelKey: 'filterError', className: 'bg-destructive/10 text-destructive' },
+  error: { labelKey: 'filterError', className: 'bg-destructive-soft text-destructive' },
 }
 
 const dateFmt = createDateFormatter('zh-CN', 'monthDayTime')

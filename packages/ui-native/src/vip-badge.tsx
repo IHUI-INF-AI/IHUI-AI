@@ -59,7 +59,7 @@ export function VipBadge({
 }: VipBadgeBaseProps) {
   return (
     <View
-      className={`flex-row items-center bg-warning/10 ${RADIUS_CLASS[VIP_BADGE_RADIUS_TIER]} ${SIZING_CLASS[size]}`}
+      className={`flex-row items-center bg-warning-tint ${RADIUS_CLASS[VIP_BADGE_RADIUS_TIER]} ${SIZING_CLASS[size]}`}
     >
       <Text className={`font-medium text-warning-text ${TEXT_CLASS[VIP_BADGE_TEXT_TIER]}`}>
         {label}

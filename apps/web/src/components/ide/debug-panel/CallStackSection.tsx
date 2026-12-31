@@ -31,7 +31,7 @@ export function CallStackSection() {
             onClick={() => setCurrentFrameId(f.id)}
             className={cn(
               'flex w-full items-center gap-1 px-3 py-0.5 text-left text-label hover:bg-muted/30',
-              currentFrameId === f.id && 'bg-muted/40',
+              currentFrameId === f.id && 'bg-muted-soft',
             )}
           >
             <span className="truncate text-blue-600 dark:text-blue-400">{f.name}</span>

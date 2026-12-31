@@ -33,22 +33,22 @@ interface RefundItem {
 const STATUS_CONFIG: Record<RefundStatus, { icon: typeof Clock; cls: string; labelKey: string }> = {
   pending: {
     icon: Clock,
-    cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+    cls: 'bg-warning-tint text-amber-600 dark:text-amber-500',
     labelKey: 'listStatusPending',
   },
   approved: {
     icon: CheckCircle,
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
     labelKey: 'listStatusApproved',
   },
   rejected: {
     icon: XCircle,
-    cls: 'bg-red-500/10 text-red-600 dark:text-red-500',
+    cls: 'bg-danger-tint text-red-600 dark:text-red-500',
     labelKey: 'listStatusRejected',
   },
   completed: {
     icon: Wallet,
-    cls: 'bg-primary/10 text-primary',
+    cls: 'bg-muted-soft text-primary',
     labelKey: 'listStatusCompleted',
   },
 }

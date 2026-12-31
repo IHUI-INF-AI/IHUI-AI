@@ -62,9 +62,9 @@ const AiAssistButton = dynamic(
 const PAGE_SIZE = 10
 
 const HEALTH_BADGE: Record<RelayKeyPoolHealthStatus, { label: string; cls: string }> = {
-  healthy: { label: '健康', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
-  degraded: { label: '降级', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  down: { label: '异常', cls: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  healthy: { label: '健康', cls: 'bg-success-tint text-emerald-600 dark:text-emerald-400' },
+  degraded: { label: '降级', cls: 'bg-warning-tint text-amber-600 dark:text-amber-400' },
+  down: { label: '异常', cls: 'bg-danger-tint text-red-600 dark:text-red-400' },
   unknown: { label: '未知', cls: 'bg-muted text-muted-foreground' },
 }
 

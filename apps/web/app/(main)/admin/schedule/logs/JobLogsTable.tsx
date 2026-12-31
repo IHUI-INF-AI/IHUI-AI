@@ -21,9 +21,9 @@ interface Props {
 }
 
 const BADGE: Record<string, string> = {
-  success: 'bg-emerald-500/10 text-emerald-600',
-  fail: 'bg-red-500/10 text-red-600',
-  running: 'bg-blue-500/10 text-blue-600',
+  success: 'bg-success-tint text-emerald-600',
+  fail: 'bg-danger-tint text-red-600',
+  running: 'bg-info-tint text-blue-600',
 }
 
 export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {

@@ -73,7 +73,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
           aria-label={label}
           aria-expanded={open}
           data-testid={testId}
-          className={cn(open && 'text-primary bg-muted/60')}
+          className={cn(open && 'text-primary bg-muted-soft')}
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden />
         </Button>

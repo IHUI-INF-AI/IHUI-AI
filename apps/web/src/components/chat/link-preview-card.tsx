@@ -109,10 +109,10 @@ export function LinkPreviewCard({
     preview.status === 'ok'
       ? 'bg-muted-soft text-foreground/70'
       : preview.status === 'loading'
-        ? 'border-line-container bg-muted/50 text-muted-foreground'
+        ? 'border-line-container bg-muted-soft text-muted-foreground'
         : preview.status === 'undetermined'
-          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-          : 'bg-destructive/10 text-destructive'
+          ? 'bg-warning-tint text-amber-600 dark:text-amber-400'
+          : 'bg-destructive-soft text-destructive'
 
   let body: React.ReactNode
   if (preview.status === 'loading') {

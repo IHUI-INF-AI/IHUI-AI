@@ -58,3 +58,15 @@ test('公开字体样式缺少变量覆盖时拒绝构建，纯旧字体 CSS 判
   )
   assert.equal(isLegacyFontOnlyCss(SAMPLE_CSS), false)
 })
+
+test('默认关闭公开字体子集时完整保留 font-slices.css 的全部字体面（防止切掉全量中文兜底）', () => {
+  const slicesPath = join(HERE, '..', '..', '..', '..', 'apps', 'web', 'app', 'font-slices.css')
+  const slicesCss = readFileSync(slicesPath, 'utf8')
+  const raw = buildCssBundleBody([slicesCss], '').toString('utf8')
+  const faceCount = (slicesCss.match(/@font-face/g) || []).length
+  assert.ok(faceCount >= 28, `font-slices.css face count ${faceCount}`)
+  assert.equal((raw.match(/@font-face/g) || []).length, faceCount)
+  assert.match(raw, /HarmonyOS_SansSC_Regular-00\.woff2/)
+  assert.match(raw, /HarmonyOS_SansSC_Bold-08\.woff2/)
+  assert.doesNotMatch(raw, /IHUI_PUBLIC_FONT_FACE_V1/)
+})

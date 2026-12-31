@@ -50,13 +50,13 @@ const PLATFORM_OPTION_LABEL_KEY: Record<(typeof CHECKIN_PLATFORMS)[number], stri
 }
 
 const PLATFORM_BADGES: Record<string, { label: string; tone: string }> = {
-  qoder: { label: 'Qoder', tone: 'bg-purple-500/10 text-purple-600' },
-  workbuddy: { label: 'WorkBuddy', tone: 'bg-emerald-500/10 text-emerald-600' },
-  minimax: { label: 'MiniMax', tone: 'bg-teal-500/10 text-teal-600' },
-  doubao: { label: 'Doubao', tone: 'bg-sky-500/10 text-sky-600' },
-  loomy: { label: 'Loomy', tone: 'bg-indigo-500/10 text-indigo-600' },
-  raccoon: { label: '小浣熊', tone: 'bg-amber-500/10 text-amber-600' },
-  trae: { label: 'TRAE', tone: 'bg-orange-500/10 text-orange-600' },
+  qoder: { label: 'Qoder', tone: 'bg-muted-soft text-purple-600' },
+  workbuddy: { label: 'WorkBuddy', tone: 'bg-success-tint text-emerald-600' },
+  minimax: { label: 'MiniMax', tone: 'bg-muted-soft text-teal-600' },
+  doubao: { label: 'Doubao', tone: 'bg-info-tint text-sky-600' },
+  loomy: { label: 'Loomy', tone: 'bg-muted-soft text-indigo-600' },
+  raccoon: { label: '小浣熊', tone: 'bg-warning-tint text-amber-600' },
+  trae: { label: 'TRAE', tone: 'bg-warning-tint text-orange-600' },
 }
 
 interface CreditInfo {

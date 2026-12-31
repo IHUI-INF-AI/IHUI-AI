@@ -241,8 +241,8 @@ const PlanStepItem = React.memo(function PlanStepItem({
         onBlur={hoverHandlers.onBlur}
         className={cn(
           'flex cursor-pointer items-start gap-1.5 px-2 py-0.5 text-size-caption leading-relaxed transition-colors',
-          step.status === 'in_progress' && 'bg-primary/10',
-          isHighlighted && 'bg-primary/5 ring-1 ring-line-focus',
+          step.status === 'in_progress' && 'bg-muted-soft',
+          isHighlighted && 'bg-muted-soft ring-1 ring-line-focus',
         )}
         aria-label={stepLabel}
         data-testid={`plan-step-${step.id}`}

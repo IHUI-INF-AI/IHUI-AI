@@ -187,10 +187,10 @@ const RSC_PREFETCH_CACHE_MAX_ENTRIES = 64
 const RSC_PREFETCH_CACHE_MAX_BODY = 1024 * 1024
 const rscPrefetchCache = new Map()
 
-// 2026-12-17 第六轮：公开页字体子集。线上 CSS 现有 core/rest + slices 两套声明，
-// 页面字体栈首选 'HarmonyOS Sans SC UI'，会下载 core/rest（每字重约 364KB）；本方案在边缘
-// 给字体 CSS 末尾追加同 family、同描述符的公开页精确子集声明（后声明覆盖），并把 HTML 里 3 个
-// core 预加载替换为公开子集预加载，让全部公开页首屏字体固定为 3 个约 125KB 的 woff2、长期缓存。
+// 2026-12-17 第六轮：公开页字体子集（2027-01-01 起默认关闭）。
+// 禁用原因：IHUI Public Sans 路线子集覆盖率不足，路由子集外字符大量回落到系统微软雅黑，
+// 导致同页字体混杂、全站不统一。现在默认使用设计令牌指定的 HarmonyOS Sans SC UI /
+// HarmonyOS Sans SC（core/rest + 全量 slices），仅显式设置 IHUI_LOCAL_EDGE_PUBLIC_FONTS=1 才启用旧方案。
 const PUBLIC_FONT_DIR = process.env.IHUI_LOCAL_EDGE_PUBLIC_FONT_DIR || join(HERE, 'public-edge', 'fonts')
 const PUBLIC_FONT_PREFIX = '/__edge/fonts/'
 const PUBLIC_FONT_RE = /^\/__edge\/fonts\/[A-Za-z0-9._-]+\.woff2$/
@@ -198,8 +198,12 @@ const PUBLIC_FONT_WEIGHTS = ['400', '500', '700']
 const publicFontCache = new Map()
 let publicFontManifest = null
 
+function publicFontSubsetEnabled() {
+  return process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS === '1'
+}
+
 function loadPublicFontManifest() {
-  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS === '0') return null
+  if (!publicFontSubsetEnabled()) return null
   try {
     const manifest = JSON.parse(readFileSync(join(PUBLIC_FONT_DIR, 'manifest.json'), 'utf8'))
     if (!manifest || manifest.version !== 1 || typeof manifest.style !== 'string' || !manifest.faces || !Array.isArray(manifest.routes)) return null
@@ -2631,13 +2635,13 @@ function loadCssBundleManifest(manifestName = 'manifest.json') {
 
 function rewriteCssBundleHtml(raw, routePath) {
   const cssManifest = activeCssBundleManifest()
-  if (!cssManifest || !publicFontManifest) return raw
+  // CSS 单请求合并与字体方案解耦：公开字体子集默认关闭后，仍要继续把多条 CSS 合并成一条。
+  if (!cssManifest) return raw
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   const resolved = resolveBundleRouteKey(route)
   const meta = cssManifest.routes[route] || (resolved ? cssManifest.routes[resolved] : null)
   if (!meta || !meta.bundle || !Array.isArray(meta.links) || !meta.links.length) return raw
   const html = raw.toString('utf8')
-  if (!/\bdata-ihui-public-font\b/i.test(html)) return raw
   const found = []
   for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
     const tag = m[0]

@@ -47,7 +47,7 @@ function SimpleTable({
       data={rows.slice(0, 60)}
       rowKey={(r, i) => String(r.id ?? i)}
       emptyState={emptyText}
-      rowClassName="even:bg-muted/30"
+      rowClassName="even:bg-muted-soft"
     />
   )
 }

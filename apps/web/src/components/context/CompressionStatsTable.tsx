@@ -30,9 +30,9 @@ function fmtTime(ts: string, locale: string): string {
 
 function ratioBadgeClass(ratio: number): string {
   if (ratio >= 0.6)
-    return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-  if (ratio >= 0.4) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-  return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+    return 'bg-emerald-100 text-emerald-700 dark:bg-success-tint dark:text-emerald-300'
+  if (ratio >= 0.4) return 'bg-amber-100 text-amber-700 dark:bg-warning-tint dark:text-amber-300'
+  return 'bg-rose-100 text-rose-700 dark:bg-danger-tint dark:text-rose-300'
 }
 
 function qualityClass(score: number): string {

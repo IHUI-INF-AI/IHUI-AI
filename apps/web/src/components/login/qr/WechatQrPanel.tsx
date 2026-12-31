@@ -139,7 +139,7 @@ export function WechatQrPanel({ refreshKey }: WechatQrPanelProps) {
 export function UnconfiguredState({ platform }: { platform: string }) {
   const t = useTranslations('auth')
   return (
-    <div className={`${QR_PANEL_STATE_BOX} gap-2 bg-muted/30`}>
+    <div className={`${QR_PANEL_STATE_BOX} gap-2 bg-muted-soft`}>
       <p className="text-body text-muted-foreground">{t('qrNotConfigured', { platform })}</p>
     </div>
   )
@@ -148,7 +148,7 @@ export function UnconfiguredState({ platform }: { platform: string }) {
 export function ErrorState({ message }: { message: string }) {
   const t = useTranslations('auth')
   return (
-    <div className={`${QR_PANEL_STATE_BOX} gap-2 bg-destructive/5`}>
+    <div className={`${QR_PANEL_STATE_BOX} gap-2 bg-destructive-soft`}>
       <p className="text-body text-destructive">{t('qrSdkLoadFailed')}</p>
       <p className="text-label text-muted-foreground">{message}</p>
     </div>

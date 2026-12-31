@@ -225,7 +225,7 @@ export function BatchScoreEntry({
       <div className="overflow-x-auto rounded-md border border-line-container">
         <table className="w-full text-body">
           <thead>
-            <tr className="bg-muted/50">
+            <tr className="bg-muted-soft">
               <th className="px-3 py-2 text-left font-medium">{t('student')}</th>
               {subjects.map((s) => (
                 <th key={s} className="px-3 py-2 text-left font-medium">

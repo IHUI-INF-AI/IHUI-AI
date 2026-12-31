@@ -150,7 +150,7 @@ export default function KBDetailPage() {
             {article.tags.map((tag: string) => (
               <StatusPill
                 key={tag}
-                className="bg-primary/10 text-primary"
+                className="bg-muted-soft text-primary"
               >
                 {tag}
               </StatusPill>

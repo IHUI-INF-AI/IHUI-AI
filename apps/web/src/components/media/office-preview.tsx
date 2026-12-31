@@ -289,10 +289,10 @@ function DocxBody({
       // 该动态批注钉已有自己的 HoverPreviewCard(同 TOOLTIP_SURFACE/MOTION 源),告知全局自动提示层不要重复弹文字气泡
       marker.setAttribute('data-unified-tooltip', 'true')
       marker.textContent = '●'
-      // 动态 DOM 按钮同样走共享 Button 基座(buttonVariants),视觉标记与 XLSX 批注钉共用同一常量;
+      // 动态 DOM 按钮同样走共享 Button 基座(buttonVariants),档位(ghost/xs)与视觉常量均与 XLSX 批注钉一致;
       // 这里仅保留第三方 docx-preview DOM 内定位所需的几何内联样式。
       marker.className = cn(
-        buttonVariants({ variant: 'bare', size: 'auto' }),
+        buttonVariants({ variant: 'ghost', size: 'xs' }),
         ANNOTATION_PIN_VISUAL_CLASS,
         pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
       )

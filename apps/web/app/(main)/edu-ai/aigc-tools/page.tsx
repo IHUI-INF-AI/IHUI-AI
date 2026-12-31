@@ -77,13 +77,13 @@ const CATEGORIES: Array<{ value: string; labelKey: string }> = [
 ]
 
 const CATEGORY_STYLE: Record<string, string> = {
-  text: 'bg-sky-500/10 text-sky-600',
-  image: 'bg-violet-500/10 text-violet-600 dark:text-violet-500',
-  video: 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
-  audio: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  code: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  '3d': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-500',
-  agent: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-500',
+  text: 'bg-info-tint text-sky-600',
+  image: 'bg-muted-soft text-violet-600 dark:text-violet-500',
+  video: 'bg-danger-tint text-rose-600 dark:text-rose-500',
+  audio: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  code: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  '3d': 'bg-muted-soft text-indigo-600 dark:text-indigo-500',
+  agent: 'bg-muted-soft text-fuchsia-600 dark:text-fuchsia-500',
 }
 
 const CATEGORY_KEY: Record<string, string> = {
@@ -282,12 +282,12 @@ export default function EduAiAigcToolsPage() {
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {isFreeTool(tool) && (
-                      <StatusPill className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-500">
+                      <StatusPill className="bg-success-tint text-emerald-600 dark:text-emerald-500">
                         {t('free')}
                       </StatusPill>
                     )}
                     {tool.apiAvailable && (
-                      <StatusPill className="bg-sky-500/10 text-sky-600">
+                      <StatusPill className="bg-info-tint text-sky-600">
                         {t('api')}
                       </StatusPill>
                     )}

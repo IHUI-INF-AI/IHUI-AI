@@ -98,7 +98,7 @@ function SortableUserRow({
     <tr
       ref={setNodeRef}
       style={style}
-      className={cn('transition-colors hover:bg-muted/30', isDragging && 'bg-accent/50')}
+      className={cn('transition-colors hover:bg-muted/30', isDragging && 'bg-secondary')}
       {...attributes}
     >
       <td className="w-8 px-1 py-2.5">
@@ -146,9 +146,9 @@ function SortableUserRow({
             cn(
               '',
               isBanned
-                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-500'
+                ? 'bg-danger-tint text-rose-600 dark:text-rose-500'
                 : isActive
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                   : 'bg-muted text-muted-foreground',
             ),
           )}

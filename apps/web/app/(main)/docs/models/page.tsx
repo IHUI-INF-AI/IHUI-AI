@@ -29,12 +29,12 @@ const SITE_URL = 'https://www.aizhs.top'
  * 不自创新档、不写字面色值。
  */
 const STATUS_TONE_CLASS = {
-  healthy: 'bg-success/10 text-success-deep-text',
-  degraded: 'bg-warning/10 text-warning-amber-text',
-  down: 'bg-danger/10 text-danger-text',
+  healthy: 'bg-success-tint text-success-deep-text',
+  degraded: 'bg-warning-tint text-warning-amber-text',
+  down: 'bg-danger-tint text-danger-text',
   unconfigured: 'bg-muted text-muted-foreground',
-  local: 'bg-info/10 text-info-text',
-  free: 'bg-success/10 text-success-deep-text',
+  local: 'bg-info-tint text-info-text',
+  free: 'bg-success-tint text-success-deep-text',
 } as const
 
 type ProviderStatusTone = keyof typeof STATUS_TONE_CLASS
@@ -144,7 +144,7 @@ export default function ModelsDocsPage() {
             <div className="mt-3 overflow-x-auto">
               <table className="font-[weight:inherit] w-full text-body">
                 <thead>
-                  <tr className="bg-muted/60 text-left text-label font-semibold">
+                  <tr className="bg-muted-soft text-left text-label font-semibold">
                     <th scope="col" className="p-3">
                       厂商
                     </th>
@@ -172,7 +172,7 @@ export default function ModelsDocsPage() {
                     ['xAI', 'Grok 4、Grok 3、Grok Code Fast', '实时 / 代码'],
                     ['Mistral', 'Mistral Large 2、Codestral、Pixtral', '欧洲 / 开源'],
                   ].map(([vendor, models, scene], i) => (
-                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                       <td className="p-3 font-medium whitespace-nowrap">{vendor}</td>
                       <td className="p-3 text-muted-foreground">{models}</td>
                       <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">
@@ -193,7 +193,7 @@ export default function ModelsDocsPage() {
             <div className="mt-3 overflow-x-auto">
               <table className="font-[weight:inherit] w-full text-body">
                 <thead>
-                  <tr className="bg-muted/60 text-left text-label font-semibold">
+                  <tr className="bg-muted-soft text-left text-label font-semibold">
                     <th scope="col" className="p-3">
                       厂商
                     </th>
@@ -220,7 +220,7 @@ export default function ModelsDocsPage() {
                     ['MiniMax', 'abab6.5、abab6.5s', '中文 / 语音'],
                     ['阶跃星辰', 'Step-2、Step-1V', '多模态'],
                   ].map(([vendor, models, scene], i) => (
-                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                       <td className="p-3 font-medium whitespace-nowrap">{vendor}</td>
                       <td className="p-3 text-muted-foreground">{models}</td>
                       <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">
@@ -241,7 +241,7 @@ export default function ModelsDocsPage() {
             <div className="mt-3 overflow-x-auto">
               <table className="font-[weight:inherit] w-full text-body">
                 <thead>
-                  <tr className="bg-muted/60 text-left text-label font-semibold">
+                  <tr className="bg-muted-soft text-left text-label font-semibold">
                     <th scope="col" className="p-3">
                       运行时
                     </th>
@@ -260,7 +260,7 @@ export default function ModelsDocsPage() {
                     ['LM Studio', 'GGUF 量化模型', '桌面应用'],
                     ['OpenAI 兼容', '任何 OpenAI API 兼容端点', '自定义接入'],
                   ].map(([vendor, models, scene], i) => (
-                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                    <tr key={vendor} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                       <td className="p-3 font-medium whitespace-nowrap">{vendor}</td>
                       <td className="p-3 text-muted-foreground">{models}</td>
                       <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">
@@ -286,7 +286,7 @@ export default function ModelsDocsPage() {
           <div className="overflow-x-auto">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
-                <tr className="bg-muted/60 text-left text-label font-semibold">
+                <tr className="bg-muted-soft text-left text-label font-semibold">
                   <th scope="col" className="p-3">
                     状态值
                   </th>
@@ -300,7 +300,7 @@ export default function ModelsDocsPage() {
               </thead>
               <tbody>
                 {PROVIDER_HEALTH_ROWS.map(({ status, tone, label, desc }, i) => (
-                  <tr key={status} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                  <tr key={status} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                     <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                       {status}
                     </td>
@@ -419,7 +419,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
           <div className="overflow-x-auto">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
-                <tr className="bg-muted/60 text-left text-label font-semibold">
+                <tr className="bg-muted-soft text-left text-label font-semibold">
                   <th scope="col" className="p-3">
                     策略
                   </th>
@@ -437,7 +437,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
                   ['Caveman', '压缩成"穴居人语"', '去掉所有非关键词,仅保留主谓宾'],
                   ['RTK + Caveman', '混合策略', '先 RTK 再 Caveman,压缩率最高'],
                 ].map(([name, full, desc], i) => (
-                  <tr key={name} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                  <tr key={name} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                     <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                       {name}
                     </td>

@@ -75,10 +75,10 @@ const TASK_STATE_ICON: Record<BackgroundTaskState, React.ReactNode> = {
 /** 语义色档 → 徽章样式(与改造前 running/completed/failed/cancelled 四态逐字等价,零视觉回退) */
 const TONE_BADGE_CLASS: Record<ElementPackTone, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-amber-500/10 text-amber-600',
-  success: 'bg-emerald-500/10 text-emerald-600',
-  warning: 'bg-amber-500/10 text-amber-600',
-  danger: 'bg-red-500/10 text-red-600',
+  info: 'bg-warning-tint text-amber-600',
+  success: 'bg-success-tint text-emerald-600',
+  warning: 'bg-warning-tint text-amber-600',
+  danger: 'bg-danger-tint text-red-600',
 }
 
 /** 语义色档 → 补充说明文字色(hint 行;仅 stopping/stopFailed/timeout 三态有 hint) */
@@ -189,12 +189,12 @@ export function BackgroundAgentsPanel({
 
   return (
     <div className="flex flex-col overflow-hidden rounded-lg bg-card">
-      <div className="flex items-center justify-between bg-muted/30 px-3 py-2">
+      <div className="flex items-center justify-between bg-muted-soft px-3 py-2">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-muted-foreground" />
           <span className="text-body font-medium">{t('title')}</span>
           {stats.running > 0 && (
-            <StatusPill className="bg-amber-500/10 text-amber-600">
+            <StatusPill className="bg-warning-tint text-amber-600">
               {/* 2026-11-21 定档:运行中圆点只动 scale,颜色恒定(不用 opacity 呼吸) */}
               <span className="h-1.5 w-1.5 animate-status-breathe rounded-full bg-amber-500" />
               {t('runningCount', { count: stats.running })}
