@@ -159,10 +159,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .status-chip { border-color: var(--status-border); background: var(--status-bg); color: var(--status-color); }
 .status-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 16%, transparent); }
 
-body { --status-color: var(--color-info); --status-bg: color-mix(in srgb, var(--color-info) 12%, transparent); --status-border: color-mix(in srgb, var(--color-info) 34%, transparent); }
-body.tone-warn { --status-color: var(--color-warning); --status-bg: color-mix(in srgb, var(--color-warning) 12%, transparent); --status-border: color-mix(in srgb, var(--color-warning) 34%, transparent); }
-body.tone-ok { --status-color: var(--color-success); --status-bg: color-mix(in srgb, var(--color-success) 12%, transparent); --status-border: color-mix(in srgb, var(--color-success) 34%, transparent); }
-body.tone-info { --status-color: var(--color-info); --status-bg: color-mix(in srgb, var(--color-info) 12%, transparent); --status-border: color-mix(in srgb, var(--color-info) 34%, transparent); }
+body { --status-color: var(--color-info); --status-bg: #e2f4fc; --status-border: #addff7; }
+body.tone-warn { --status-color: var(--color-warning); --status-bg: #fef3e2; --status-border: #fcdeac; }
+body.tone-ok { --status-color: var(--color-success); --status-bg: #e4f8ec; --status-border: #b4ebc8; }
+body.tone-info { --status-color: var(--color-info); --status-bg: #e2f4fc; --status-border: #addff7; }
 `
 
 function shellWithStatus(sourceFile, { wide = false } = {}) {

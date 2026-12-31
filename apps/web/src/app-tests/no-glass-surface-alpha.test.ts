@@ -616,5 +616,38 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('离线状态页模板与水墨皮肤导航选中底的半透明混色同样锁成实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round19-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/desktop/scripts'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          "html[data-skin='ink'] nav a.bg-cta { background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent); }",
+          "html[data-skin='ink'] nav a.bg-cta:hover { background: color-mix(in srgb, var(--ink-vermilion) 10%, transparent); }",
+          '.ok { background: #f0e5da; }',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/scripts/build-offline-page.mjs'),
+        [
+          'const css = `body { --status-color: var(--color-info); --status-bg: color-mix(in srgb, var(--color-info) 12%, transparent); --status-border: color-mix(in srgb, var(--color-info) 34%, transparent); }`',
+          'const ok = `body.tone-ok { --status-bg: #e4f8ec; --status-border: #b4ebc8; }`',
+        ].join('\n'),
+      )
+      const surface = scanSurfaceAlpha(fixture)
+      expect(surface.filter((item: string) => item.includes('CSS 结构面半透明底'))).toEqual([
+        "apps/web/app/fixture.css:1 [CSS 结构面半透明底] html[data-skin='ink'] nav a.bg-cta { background:color-mix(in srgb, var(--ink-vermilion) 7%, transparent) }",
+      ])
+      expect(surface.filter((item: string) => item.includes('离线模板半透明底'))).toEqual([
+        'apps/desktop/scripts/build-offline-page.mjs:1 [离线模板半透明底] --status-bg: color-mix(in srgb, var(--color-info) 12%, transparent)',
+        'apps/desktop/scripts/build-offline-page.mjs:1 [离线模板半透明底] --status-border: color-mix(in srgb, var(--color-info) 34%, transparent)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

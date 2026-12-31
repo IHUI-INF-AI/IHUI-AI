@@ -724,8 +724,10 @@ export function scanCssStructuralBackdrops(repoRoot, entries) {
       const isOneclickPage = rel.startsWith('deploy/oneclick/')
       if (!selector || selector.startsWith('@') || (!CSS_STRUCTURAL_SELECTOR_RE.test(selector) && !isOneclickPage)) continue
       const lastCompound = selector.replace(/\s+/g, ' ').split(/[>,+~]|\s+(?![^[\]]*\])/).pop() || ''
+      const isInkNavSelected = /\bnav\s+a\.bg-cta\b/.test(selector)
       if (
-        /^(?:a|button|input|textarea|select)\b|:(?:hover|focus|focus-visible|active|disabled)|::?(?:before|after)\b|\.(?:active|is-active)\b|aria-selected|data-state/.test(
+        (!isInkNavSelected && /^(?:a|button|input|textarea|select)\b/.test(lastCompound)) ||
+        /:(?:hover|focus|focus-visible|active|disabled)|::?(?:before|after)\b|\.(?:active|is-active)\b|aria-selected|data-state/.test(
           lastCompound,
         )
       ) {
@@ -768,6 +770,26 @@ const SHELL_FLAT_BG_RE = /background(?:-color)?\s*:\s*rgba\(([^)]*)\)/g
  * 但 rgba 白底叠在深色面板上仍会透出下层内容或被背景色带偏。
  * 只豁免显式“豁免类别”批注叠层;渐变背景不在此函数范围。
  */
+const OFFLINE_TEMPLATE_RE = /^apps\/desktop\/scripts\/(?:build-offline-page|sync-offline-shell)\.mjs$/
+const OFFLINE_STATUS_BACKDROP_RE = /--status-(?:bg|border)\s*:\s*color-mix\([^;]*?transparent\)/g
+
+/** 桌面端离线兜底页模板的状态底/描边同样不得用 color-mix(..., transparent) 透底。 */
+export function scanOfflineTemplateStatusBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot, (rel) => OFFLINE_TEMPLATE_RE.test(rel))
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!OFFLINE_TEMPLATE_RE.test(rel)) continue
+    OFFLINE_STATUS_BACKDROP_RE.lastIndex = 0
+    let match
+    while ((match = OFFLINE_STATUS_BACKDROP_RE.exec(raw))) {
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [离线模板半透明底] ${match[0].trim()}`)
+    }
+  }
+  return violations
+}
+
 export function scanDesktopShellFlatBackdrops(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
@@ -901,6 +923,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanStickyTranslucentBackdrops(repoRoot, entries),
     scanSemanticStructuralBackdrops(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
+    scanOfflineTemplateStatusBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),
     scanPublicHtmlFlatBackdrops(repoRoot, entries),
     scanRemoteTranslucentBackdrops(repoRoot, entries),

@@ -3966,10 +3966,10 @@ html.dark .ink-scenery__map {
  * 背景是水墨、控件还是现代 SaaS,是上一版最大的割裂。这里只改三件"器物",
  * 全部限定 data-skin='ink',其它主题零影响。 */
 
-/* 侧栏选中:整块黑底 → 书签式(2px 朱砂竖条 + 7% 朱底 + 墨字) */
+/* 侧栏选中:整块黑底 → 书签式(2px 朱砂竖条 + 7% 朱砂按宣纸底混成的实色 + 墨字) */
 html[data-skin='ink'] nav a.bg-cta {
   position: relative;
-  background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent);
+  background: #f0e5da;
   color: var(--ink-ink);
   border-radius: var(--radius-xs);
   font-weight: var(--font-weight-semibold);
@@ -3987,7 +3987,7 @@ html[data-skin='ink'] nav a.bg-cta::before {
 }
 
 html.dark[data-skin='ink'] nav a.bg-cta {
-  background: color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
+  background: #292020;
   color: var(--ink-ink);
 }
 
