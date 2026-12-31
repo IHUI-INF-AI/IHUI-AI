@@ -495,11 +495,6 @@ export function HomePage3Magazine() {
         ? 'grid-cols-1 min-[640px]:grid-cols-3'
         : 'grid-cols-1 min-[640px]:grid-cols-2'
 
-  const tabClass = (key: TabKey) =>
-    activeTab === key
-      ? 'rounded-md bg-card px-4 py-1.5 text-sm font-semibold text-foreground shadow-elevation-sm'
-      : 'rounded-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
-
   // 2026-07-20 改(自适应 v4,根因):根容器改 flex flex-1 flex-col,让它在 page4
   // wrapper (flex-1 min-h-0) 内撑开 = 视口 - footer 自然高度。
   // - 中间 Card / grid 区域继承 flex-1,占满 magazine 容器剩余空间;

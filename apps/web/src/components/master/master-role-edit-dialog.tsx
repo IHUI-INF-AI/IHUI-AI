@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 
-import { Button, Loading, Textarea, Input } from '@ihui/ui-react'
+import { Loading, Textarea, Input } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterInlineNotice } from './master-inline-notice'

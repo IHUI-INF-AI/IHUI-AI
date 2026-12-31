@@ -174,9 +174,6 @@ export function SearchPanel() {
     if (e.key === 'Enter') runSearch()
   }
 
-  const toggleBtn = (active: boolean) =>
-    cn(active ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50')
-
   return (
     <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted-soft">
       <div className="flex items-center gap-1 px-2 py-1.5">

@@ -11,7 +11,7 @@
 import { useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
-import { Button, Loading } from '@ihui/ui-react'
+import { Loading } from '@ihui/ui-react'
 
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
