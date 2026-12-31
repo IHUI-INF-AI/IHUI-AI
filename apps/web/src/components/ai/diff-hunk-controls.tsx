@@ -141,8 +141,6 @@ export function HunkToolbar({
 }: HunkToolbarProps) {
   const t = useTranslations('ai.pane')
   const canApply = acceptedCount > 0 && acceptedCount < total && !disabled && !applying
-  const linkCls =
-    'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50'
   return (
     <div
       className="flex flex-wrap items-center gap-2 bg-muted-soft px-3 py-2"

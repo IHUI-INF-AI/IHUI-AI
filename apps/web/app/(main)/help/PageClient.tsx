@@ -16,7 +16,6 @@ import { HelpCircle, BookOpen, Mail } from 'lucide-react'
 import { listHelpArticles, listHelpCategories } from '@ihui/api-client'
 import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { cn } from '@/lib/utils'
 import { excerptFromContent } from '@/lib/content'
 import { TruncatedText, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -58,12 +57,6 @@ export default function HelpPage() {
     const excerpt = a.summary ?? excerptFromContent(a.content)
     return a.title.toLowerCase().includes(kw) || excerpt.toLowerCase().includes(kw)
   })
-
-  const catCls = (on: boolean) =>
-    cn(
-      'flex w-full items-center gap-2 rounded-lg border border-line-container px-3 py-2 text-sm transition-colors',
-      on ? 'border-line-selected bg-muted-soft text-primary' : 'bg-card hover:bg-accent',
-    )
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">

@@ -24,7 +24,6 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   MENU_ITEM_CHEVRON_CLASS,
-  MENU_ITEM_CLASS,
   MENU_ITEM_ICON_CLASS,
   MENU_ITEM_SECTION_CLASS,
 } from '@/lib/menu-item'

@@ -8,7 +8,6 @@ import * as React from 'react'
 import { Check, Copy, ImageDown, Play, FilePlus2, TextCursorInput, TextWrap, X } from 'lucide-react'
 import { Maximize2 } from '@/components/icons/lucide-safe'
 import {
-  STREAM_HEADER_ACTION_CLASS,
   STREAM_HEADER_ROW_CLASS,
 } from '@/components/chat/stream/stream-ui'
 import { useTranslations } from 'next-intl'
