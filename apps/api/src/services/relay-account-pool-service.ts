@@ -2724,10 +2724,22 @@ interface UserPoolModelCacheEntry {
   ok: boolean
   /** 上游原始模型 id(不带平台前缀;拼前缀在输出时统一做) */
   upstreamIds: string[]
+  /** 上游清单真正拉取到的时刻(缓存命中时不得伪装成当前时间) */
+  fetchedAt: number
+}
+
+/** 全平台共享的上游清单缓存项:供选择器 fast 档复用真实探测结论 */
+interface ProviderCatalogCacheEntry {
+  expiresAt: number
+  ok: boolean
+  ids: string[]
+  fetchedAt: number
 }
 
 /** 清单缓存 10 分钟:模型目录变化慢,而选择器每次开面板都会问 */
 const POOL_MODEL_CACHE_TTL_MS = 10 * 60 * 1000
+/** 共享上游清单缓存 30 分钟:覆盖两轮 15 分钟模型同步周期,失败时宁可隐藏也不冒充健康 */
+const POOL_PROVIDER_CATALOG_CACHE_TTL_MS = 30 * 60 * 1000
 /** 缓存键帽:键含 userId,不封顶就是一条按用户增长的内存泄漏 */
 const POOL_MODEL_CACHE_MAX = 500
 /** 单平台上游清单超时:拉清单不该把选择器拖到十几秒 */
@@ -2739,6 +2751,30 @@ const POOL_MODEL_UPSTREAM_TIMEOUT_MS = 8_000
  */
 const POOL_MODEL_QODER_TIMEOUT_MS = 60_000
 const poolModelCache = new Map<string, UserPoolModelCacheEntry>()
+const poolProviderCatalogCache = new Map<string, ProviderCatalogCacheEntry>()
+const providerCatalogRefreshInflight = new Map<string, Promise<void>>()
+
+/** 记录一次真实成功的上游清单结论(仅 ok=true 才覆盖,失败不污染上一份好结论) */
+function rememberProviderCatalogCache(
+  providerCode: string,
+  info: { ok: boolean; ids: string[] },
+): void {
+  if (!info.ok) return
+  const now = Date.now()
+  poolProviderCatalogCache.set(providerCode, {
+    expiresAt: now + POOL_PROVIDER_CATALOG_CACHE_TTL_MS,
+    ok: true,
+    ids: [...new Set(info.ids)],
+    fetchedAt: now,
+  })
+}
+
+/** 测试专用:清空号池目录缓存,避免用例间串结论 */
+export function resetPoolModelCatalogCachesForTest(): void {
+  poolModelCache.clear()
+  poolProviderCatalogCache.clear()
+  providerCatalogRefreshInflight.clear()
+}
 
 /** 上游模型 id → 选择器 id:`<平台>/<上游名>`(已带同前缀则不重复拼,qoder 的登记形态即如此) */
 function toPoolModelId(providerCode: string, upstreamId: string): string {
@@ -2878,7 +2914,62 @@ export async function fetchUpstreamModelIdsForProvider(
     .from(aiRelayAccountPool)
     .where(and(eq(aiRelayAccountPool.providerCode, providerCode), accountSchedulableCondition()))
   if (rows.length === 0) return { ok: false, ids: [] }
-  return fetchUpstreamModelIdsAcrossAccounts(providerCode, rows)
+  const info = await fetchUpstreamModelIdsAcrossAccounts(providerCode, rows)
+  if (info.ok) rememberProviderCatalogCache(providerCode, info)
+  return info
+}
+
+/** 单平台共享清单刷新单飞:避免启动预热与同步任务同时反复打同一上游 */
+function refreshProviderCatalogSingleFlight(providerCode: RelayProviderCode): Promise<void> {
+  const existing = providerCatalogRefreshInflight.get(providerCode)
+  if (existing) return existing
+  const task = fetchUpstreamModelIdsForProvider(providerCode)
+    .then((info) => {
+      if (info.ok) rememberProviderCatalogCache(providerCode, info)
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      providerCatalogRefreshInflight.delete(providerCode)
+    })
+  providerCatalogRefreshInflight.set(providerCode, task)
+  return task
+}
+
+/**
+ * 启动预热:对全部「有可调度号」的中继平台拉一轮上游清单写入共享缓存。
+ * 选择器 fast 档只读已验证缓存(缺失即 fail-closed 隐藏,不再把未验证预置行冒充健康),
+ * 因此进程启动或蓝绿切换后必须先跑这一轮,否则首屏会暂时看不到号池行。
+ * 永不抛,失败时由 15 分钟模型同步任务继续回填。
+ */
+export async function warmRelayPoolProviderCatalogCache(): Promise<void> {
+  let rows: Array<{ providerCode: string | null }> = []
+  try {
+    const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
+    rows = await dbRead
+      .select({ providerCode: aiRelayAccountPool.providerCode })
+      .from(aiRelayAccountPool)
+      .where(and(eq(aiRelayAccountPool.isEnabled, true), accountSchedulableCondition()))
+  } catch (err) {
+    logger.warn(`[relay-account-pool] 预热号池上游目录失败(读账号表): ${errorMessage(err)}`)
+    return
+  }
+  const providers = [
+    ...new Set(
+      rows
+        .map((row) => row.providerCode)
+        .filter(
+          (code): code is RelayProviderCode =>
+            typeof code === 'string' && isRelayProviderCode(code),
+        ),
+    ),
+  ]
+  await Promise.all(
+    providers.map(async (code) => {
+      const cached = poolProviderCatalogCache.get(code)
+      if (cached && cached.expiresAt > Date.now()) return
+      await refreshProviderCatalogSingleFlight(code)
+    }),
+  )
 }
 
 /** 上游模型富条目(带能力元数据;2026-12-07 立,补「类型层丢能力」根因) */
@@ -2978,7 +3069,13 @@ export async function fetchUpstreamModelsDetailedForProvider(
     })
     try {
       const raced = await Promise.race([task().catch(() => null), timeout])
-      if (raced && raced.ok) return raced
+      if (raced && raced.ok) {
+        rememberProviderCatalogCache(providerCode, {
+          ok: true,
+          ids: raced.models.map((m) => m.id),
+        })
+        return raced
+      }
     } catch {
       // 单枚失败继续下一枚
     }
@@ -3144,10 +3241,15 @@ export async function listUserPoolModels(
     presetByProvider.set(row.providerCode, list)
   }
 
-  const upstreamByProvider = new Map<string, { ok: boolean; ids: string[] }>()
-  // fast 档(2026-12-13):只读预置目录,不并发拉 12 个上游;聊天模型目录 3.5/6s 预算下
-  // 冷探测必超时,整份号池行会被切掉,随后发送端 409。fast 只服务“先让选择器看见”,
-  // 发送时仍由 isPoolChatModel 的完整目录复核;预置行本身就是平台登记的真实模型。
+  const upstreamByProvider = new Map<
+    string,
+    { ok: boolean; ids: string[]; fetchedAt: number; cacheWrite?: boolean }
+  >()
+  // fast 档(2026-12-13,2027-01-01 根治):只读已经真实探测过的缓存 ——
+  // 先读本人的 10 分钟缓存,再读全平台共享的 30 分钟上游清单缓存;没有任何已验证证据时
+  // fail-closed 不出行,绝不伪造 ok=true/空清单冒充「已验证」,也不把空结论写回缓存
+  // (旧实现会把 {ok:true, ids:[]} 写进 10 分钟缓存,导致随后发送端慢路径复核把整家号池
+  // 模型全判「交集未命中」而返回 0 行)。慢路径/启动预热/15 分钟模型同步负责回填缓存。
   const fast = opts.fast === true
   if (!fast) {
     await Promise.all(
@@ -3155,37 +3257,61 @@ export async function listUserPoolModels(
         const cacheKey = `${userId}:${cacheMode}:${code}`
         const cached = poolModelCache.get(cacheKey)
         if (!opts.refresh && cached && cached.expiresAt > Date.now()) {
-          upstreamByProvider.set(code, { ok: cached.ok, ids: cached.upstreamIds })
+          upstreamByProvider.set(code, {
+            ok: cached.ok,
+            ids: cached.upstreamIds,
+            fetchedAt: cached.fetchedAt ?? Date.now(),
+          })
           return
         }
+        const fetchedAt = Date.now()
         const info = isRelayProviderCode(code)
           ? await fetchUpstreamModelIdsAcrossAccounts(code, hit.rows)
           : { ok: false, ids: [] as string[] }
-        upstreamByProvider.set(code, info)
+        if (info.ok && isRelayProviderCode(code)) rememberProviderCatalogCache(code, info)
+        upstreamByProvider.set(code, { ...info, fetchedAt, cacheWrite: true })
       }),
     )
+  } else {
+    for (const code of byProvider.keys()) {
+      if (!isRelayProviderCode(code)) continue
+      const own = poolModelCache.get(`${userId}:${cacheMode}:${code}`)
+      if (!opts.refresh && own && own.expiresAt > Date.now()) {
+        upstreamByProvider.set(code, {
+          ok: own.ok,
+          ids: own.upstreamIds,
+          fetchedAt: own.fetchedAt ?? Date.now(),
+        })
+        continue
+      }
+      const shared = poolProviderCatalogCache.get(code)
+      if (shared && shared.expiresAt > Date.now()) {
+        upstreamByProvider.set(code, {
+          ok: shared.ok,
+          ids: shared.ids,
+          fetchedAt: shared.fetchedAt,
+        })
+      }
+    }
   }
 
   // 连通过滤(2026-11-11 立,用户要求后端统一过滤号池腿):
-  // a. 交集 —— ok=true 的平台,预置行不在上游清单(归一比对)即隐藏;ok=false 照出;
+  // a. 交集 —— ok=true 的平台,预置行不在上游清单(归一比对)即隐藏;ok=false 整块隐藏;
   // b. 健康 —— 号池模型级 down(被动 404 信号)的预置与上游条目都隐藏。
   const items: UserPoolModelItem[] = []
   let hiddenByIntersection = 0
   let hiddenByDown = 0
   let hiddenByUnverified = 0
   let hiddenByMergedAlias = 0
-  // 本轮核对时刻(同一轮所有平台共用一个时间戳:它们都是这一次请求内现拉的清单)
-  const verifiedAtMs = Date.now()
   for (const [code, hit] of byProvider) {
-    const info = upstreamByProvider.get(code) ?? { ok: fast, ids: [] }
-    // 2026-11-18 立(用户定档「所有模型必须实时验证」):本轮拿不到上游清单的平台整块不出。
-    // 「取不到 ≠ 没模型」这句话仍然成立,但它只能解释"为什么没显示",不能拿来当"照旧显示"的
-    // 理由 —— 没有本轮证据的行一律不摆出来,选择器里因此不再有「未验证」这一档(fail-closed)。
-    // fast 例外:只给目录选择器先看见预置行,发送端仍走完整复核(见函数头注释)。
-    if (!info.ok && !fast) {
+    const info = upstreamByProvider.get(code)
+    // 2026-11-18 立(用户定档「所有模型必须实时验证」):没有已验证上游清单证据的平台整块不出。
+    // fast 档同样遵守这条:没有缓存证据就隐藏,绝不把未验证预置行冒充健康。
+    if (!info || !info.ok) {
       hiddenByUnverified += presetByProvider.get(code)?.length ?? 0
       continue
     }
+    const verifiedAt = info.fetchedAt
     // 能走到这里 ⇒ 本轮确实拿到了该平台的上游清单,交集判据必然可用(不再有 null 面)
     const upstreamSet = new Set(info.ids.map((u) => normalizePoolUpstreamModelId(code, u)))
     const seen = new Set<string>()
@@ -3200,7 +3326,7 @@ export async function listUserPoolModels(
         hiddenByMergedAlias += 1
         continue
       }
-      const hidden = fast ? null : poolModelHiddenReason(code, preset.id, upstreamSet)
+      const hidden = poolModelHiddenReason(code, preset.id, upstreamSet)
       if (hidden === 'intersection') {
         hiddenByIntersection += 1
         continue
@@ -3217,7 +3343,7 @@ export async function listUserPoolModels(
         bareModel: splitPoolModelId(code, preset.id).bareModel,
         source: 'preset',
         verified: true,
-        verifiedAt: verifiedAtMs,
+        verifiedAt,
         pointsMultiplier: (() => {
           const base = resolvePointsMultiplierWithOverride(
             preset.id,
@@ -3273,7 +3399,7 @@ export async function listUserPoolModels(
         bareModel: splitPoolModelId(code, upstreamId).bareModel,
         source: 'upstream',
         verified: true,
-        verifiedAt: verifiedAtMs,
+        verifiedAt,
         pointsMultiplier: (() => {
           const base = resolvePointsMultiplierWithOverride(
             id,
@@ -3298,17 +3424,20 @@ export async function listUserPoolModels(
       })
     }
     // 回写缓存:只存上游那一半(预置每次现读,登记变更立即生效);ok 随清单一起缓存,
-    // 命中时沿用(本轮没探上游,结论仍是上一轮的)。键必须与读取处同形(三段含 ops/me)。
+    // 命中时沿用。仅真实拉取过上游的慢路径才写 —— fast 档只读缓存,绝不写回伪造结论。
     const cacheKey = `${userId}:${cacheMode}:${code}`
-    if (poolModelCache.size >= POOL_MODEL_CACHE_MAX && !poolModelCache.has(cacheKey)) {
-      const oldestKey = poolModelCache.keys().next().value
-      if (oldestKey !== undefined) poolModelCache.delete(oldestKey)
+    if (info.cacheWrite) {
+      if (poolModelCache.size >= POOL_MODEL_CACHE_MAX && !poolModelCache.has(cacheKey)) {
+        const oldestKey = poolModelCache.keys().next().value
+        if (oldestKey !== undefined) poolModelCache.delete(oldestKey)
+      }
+      poolModelCache.set(cacheKey, {
+        expiresAt: Date.now() + POOL_MODEL_CACHE_TTL_MS,
+        ok: info.ok,
+        upstreamIds: info.ids,
+        fetchedAt: info.fetchedAt,
+      })
     }
-    poolModelCache.set(cacheKey, {
-      expiresAt: Date.now() + POOL_MODEL_CACHE_TTL_MS,
-      ok: info.ok,
-      upstreamIds: info.ids,
-    })
   }
   // 2026-11-20 立:代次口径与平台目录对齐。
   // 此前本腿只有「上游交集 + down」两维,平台上还挂着的 kimi-k2.5 / glm-4.7 会原样出现在

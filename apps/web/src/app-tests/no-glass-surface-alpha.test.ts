@@ -915,5 +915,35 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('编译产物工具类定义不误报且真实 CSS/HTML 光晕必须清零(round28)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round28-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/GeneratedLike.css'),
+        '.bg-cta\\/25{background-color:#00000040}.blur-sm{filter:blur(8px)}.blur-md{filter:blur(12px)}\n',
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/GeneratedLike.html'),
+        '<style>.bg-cta\\/25{background-color:#00000040}.blur-md{filter:blur(12px)}</style>\n<div class="blur-md text-sm">ok</div>\n',
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/RealGlow.css'),
+        '.glow{background:rgba(0,0,0,.25);filter:blur(8px)}.ok{background:var(--card);filter:blur(8px)}\n',
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/Glow.html'),
+        '<style>.x{background:rgba(0,0,0,.2);filter:blur(6px)}</style>\n<div class="bg-cta/25 blur-md"></div>\n<div class="blur-md"></div>\n',
+      )
+      expect(scanAlphaBlurGlow(fixture).sort()).toEqual([
+        'apps/web/src/Glow.html:1 [小范围模糊光晕] blur(6px)',
+        'apps/web/src/Glow.html:2 [小范围模糊光晕] blur-md',
+        'apps/web/src/RealGlow.css:1 [小范围模糊光晕] blur(8px)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

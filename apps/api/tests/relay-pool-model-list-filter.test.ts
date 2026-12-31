@@ -80,6 +80,8 @@ vi.mock('undici', () => ({
 import {
   listUserPoolModels,
   poolModelHiddenReason,
+  resetPoolModelCatalogCachesForTest,
+  warmRelayPoolProviderCatalogCache,
 } from '../src/services/relay-account-pool-service.js'
 import {
   canonicalPoolPublicModelId,
@@ -167,6 +169,7 @@ beforeEach(() => {
   detailedCalls = 0
   probedIds.length = 0
   resetPoolModelHealthForTest()
+  resetPoolModelCatalogCachesForTest()
 })
 
 describe('listUserPoolModels 连通过滤', () => {
@@ -272,6 +275,52 @@ describe('listUserPoolModels 连通过滤', () => {
     const second = await listUserPoolModels('u-cache')
     expect(detailedCalls).toBe(1)
     expect(second.map((m) => m.id)).toEqual(['Doubao-A'])
+  })
+
+  it('fast 没有已验证缓存:fail-closed 不冒充健康,也不污染随后慢路径缓存', async () => {
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+    // 冷缓存:fast 不出任何未验证行,也不触上游
+    const cold = await listUserPoolModels('u-fast-cold', { fast: true })
+    expect(cold).toEqual([])
+    expect(detailedCalls).toBe(0)
+    // 旧实现会把 {ok:true, ids:[]} 写进 10 分钟缓存,导致这里慢路径返回 0 行
+    const slow = await listUserPoolModels('u-fast-cold')
+    expect(detailedCalls).toBe(1)
+    expect(slow.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(slow[0]!.verified).toBe(true)
+    expect(typeof slow[0]!.verifiedAt).toBe('number')
+    // 慢路径回填后 fast 可命中真实缓存,verifiedAt 沿用真实探测时刻而不是此刻
+    const warm = await listUserPoolModels('u-fast-cold', { fast: true })
+    expect(warm.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(warm[0]!.verifiedAt).toBe(slow[0]!.verifiedAt)
+  })
+
+  it('启动预热共享缓存可供 fast 档复用,down 模型照旧被隐藏', async () => {
+    accountRows = [poolAccount('acct-warm')]
+    presetRows = [
+      { providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' },
+      { providerCode: 'trae', modelId: 'Dead-Down', displayName: '已死模型' },
+    ]
+    detailedResult = {
+      ok: true,
+      models: [
+        { id: 'Doubao-A', name: 'Doubao-A' },
+        { id: 'Dead-Down', name: 'Dead-Down' },
+      ],
+    }
+    recordModelNotFound('trae', 'Dead-Down')
+    recordModelNotFound('trae', 'Dead-Down')
+    await warmRelayPoolProviderCatalogCache()
+    expect(detailedCalls).toBe(1)
+    const rows = await listUserPoolModels('u-shared-a', { fast: true })
+    expect(rows.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(rows[0]!.verifiedAt).toBeTypeOf('number')
+    // 另一个用户同样复用全平台共享清单缓存,不再重复打上游
+    const rows2 = await listUserPoolModels('u-shared-b', { fast: true })
+    expect(rows2.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(rows2[0]!.verifiedAt).toBe(rows[0]!.verifiedAt)
+    expect(detailedCalls).toBe(1)
   })
 })
 

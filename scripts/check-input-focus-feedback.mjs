@@ -14,7 +14,7 @@
  * 立因:输入框的聚焦描边是三端同一动作的同一反馈,而本仓今天的判定面是**零**——
  * 上一轮量出来的是临时探针(从未进提交链),今天没有任何门能证明"描边输入框接了聚焦态"。
  * 三端各自的唯一实现已经落地:
- *   - 小程序:`apps/miniapp-taro/src/hooks/use-field-focus.ts` + `components/FocusField.tsx`
+ *   - 小程序:`apps/miniapp-taro/src/hooks/use-field-focus.ts` + `platform/focus-field.tsx`
  *     (`focusStyle: focused ? { borderColor: 'var(--color-primary)' } : undefined`)
  *   - RN/共享:`packages/app/src/components/TextField.tsx`(经 `@ihui/rn-app` 导出,`colorScheme` 必填)
  *   - web:`focus:border-*` / `focus-visible:border-*` 工具类(墨档反转由门 83 R8 管)

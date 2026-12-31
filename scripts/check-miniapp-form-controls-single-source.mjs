@@ -7,8 +7,8 @@
  *
  * 立因:
  *   apps/miniapp-taro 的输入框/multiline 输入与选择器早已分别收口到
- *   components/FocusField.tsx(FocusInput/FocusTextarea → @ihui/ui-native 共享 Input)
- *   与 components/FocusField.tsx(Taro Picker 唯一包装)。但此前没有任何门禁禁止业务代码
+ *   platform/focus-field.tsx(FocusInput/FocusTextarea → @ihui/ui-native 共享 Input)
+ *   与 platform/focus-field.tsx(Taro Picker 唯一包装)。但此前没有任何门禁禁止业务代码
  *   绕开这两个唯一出口直接 import @tarojs/components 的 Input/Textarea/Picker,也没有
  *   保护 FocusField/FocusField 选择器适配本身的契约;一旦并发提交回退,输入框的聚焦态、
  *   事件适配与选择器形态就会重新漂移。
@@ -18,10 +18,10 @@
  *   M2 直接从 @tarojs/components 运行时导入 Input/Textarea
  *   M3 输入控件 JSX 绕过 FocusField 唯一出口(含未导入直接写 <Input>/<Textarea>,
  *      或从非 FocusField 来源引入 FocusInput/FocusTextarea)
- *   M4 绕过 FocusField 直接导入 @ihui/ui-native 的 Input(仅 FocusField.tsx 适配器允许)
+ *   M4 绕过 FocusField 直接导入 @ihui/ui-native 的 Input(仅 platform/focus-field.tsx 适配器允许)
  *   M5 直接从 @tarojs/components 运行时导入 Picker(仅 FormPicker.tsx 适配器允许)
  *   M6 选择器 JSX 绕过 FocusField 唯一出口(页面直接写 <Picker> 或从非 FormPicker 来源引入)
- *   M7 FocusField.tsx 未落到 @ihui/ui-native 共享 Input(FocusInput/FocusTextarea 需都渲染它)
+ *   M7 platform/focus-field.tsx 未落到 @ihui/ui-native 共享 Input(FocusInput/FocusTextarea 需都渲染它)
  *   M8 FormPicker.tsx 未包装 Taro Picker(必须导入 Picker 并渲染它)
  *   M9 直接从 @tarojs/components 运行时导入 Switch/Checkbox/Radio/Group/Slider/PickerView 等表单控件
  *      (仅 rn-compat/primitives.tsx 这一最低层跨端原语桥允许做 Taro Switch 适配)
@@ -55,7 +55,7 @@ import { repoRoot } from './lib/repo-root.mjs'
 
 const BASELINE_PATH = 'scripts/data/miniapp-form-controls-baseline.json'
 const ROOT_DIR = 'apps/miniapp-taro/src'
-export const FOCUS_FIELD_FILE = 'apps/miniapp-taro/src/components/FocusField.tsx'
+export const FOCUS_FIELD_FILE = 'apps/miniapp-taro/src/platform/focus-field.tsx'
 export const FORM_PICKER_FILE = FOCUS_FIELD_FILE
 /** 小程序平台原语桥:RN TextInput 契约落到 Taro Input/Textarea 的唯一最低层适配文件。 */
 export const RN_COMPAT_PRIMITIVES_FILE = 'apps/miniapp-taro/src/rn-compat/primitives.tsx'
@@ -94,7 +94,7 @@ export const RULES = [
   {
     id: 'M7',
     label: 'FocusField 适配器未落到 @ihui/ui-native 共享 Input',
-    fix: 'FocusField.tsx 必须从 @ihui/ui-native 导入 Input,且 FocusInput/FocusTextarea 都渲染共享 Input',
+    fix: 'platform/focus-field.tsx 必须从 @ihui/ui-native 导入 Input,且 FocusInput/FocusTextarea 都渲染共享 Input',
   },
   {
     id: 'M8',

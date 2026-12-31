@@ -747,7 +747,7 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
       'export function FocusTextarea(props: any) { return <SharedInput {...props} multiline /> }\n'
     const base = commitFiles(
       repo,
-      { 'apps/miniapp-taro/src/components/FocusField.tsx': focusOk },
+      { 'apps/miniapp-taro/src/platform/focus-field.tsx': focusOk },
       'base miniapp focus field',
     )
     const bad = commitFiles(
@@ -817,7 +817,7 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
 
     const deleted = commitFiles(
       repo,
-      { 'apps/miniapp-taro/src/components/FocusField.tsx': null },
+      { 'apps/miniapp-taro/src/platform/focus-field.tsx': null },
       'delete focus field',
     )
     const r3 = await checkPush({
