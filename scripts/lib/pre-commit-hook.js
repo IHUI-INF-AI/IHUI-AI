@@ -2732,6 +2732,26 @@ if (
   process.exit(1)
 }
 
+// 📐 控件长宽比守门(2026-12-31 李总定规,blocking,无应急跳过变量)
+// 背景:页签/分段/宫格按钮只限定高度档仍会出现 123×32 这类矮胖按钮;统一要求
+//      「上下窄、左右宽」、宽度不设上限,按钮/页签最小高宽比 1:2.5(宽÷高≤2.5),
+//      整行通栏 CTA 与输入框例外。判据与回归测试共用 scripts/check-control-aspect.mjs。
+// 索引面判(与本次提交内容一致,存量违规只拦新增/扩大);全量由 guardian 365 与
+// web-prebuild / push-gate-check 接收端承担。工具/文档提交 0 候选直接绿。
+if (
+  !run(
+    '📐 控件长宽比守门(按钮/页签最小高宽比 1:2.5, 2026-12-31 李总定规)...',
+    'node scripts/check-control-aspect.mjs --staged',
+  )
+) {
+  console.error('❌ 控件长宽比守门失败,提交已阻止')
+  console.error('   修复:按钮/页签改用 size 档位或加高 min-h-*,多列网格减列/加宽容器;')
+  console.error('         整行通栏 CTA/输入框例外;规范 docs/UI_GUIDELINES.md §16')
+  console.error('   自检:node scripts/check-control-aspect.mjs --self-test')
+  console.error('   本门无跳过变量,修完再提交')
+  process.exit(1)
+}
+
 // 🔲 面板族网格列数守门(2026-12-15 立,blocking)
 // 背景:模型中心族常驻右侧工作区面板(实测 ≈320–480px),但网格列数长期按视口断点写。
 //      视口 1280 被断点判成「很宽」⇒ 440px 面板里排 3~4 列 ⇒ 每列 130px,

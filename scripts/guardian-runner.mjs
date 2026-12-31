@@ -7558,33 +7558,34 @@ const checks = [
     ].join('\n'),
   },
   // 362 小程序端表单控件单源(2026-12-30 李总定案「彻底根治」):
-    //   小程序输入控件只能经 FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
-    //   选择器只能经 FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享组件;
-    //   禁止直接运行时导入 @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio 等表单控件,
-    //   也禁止业务代码绕开唯一出口直接导入共享 Input。零基线全 0,三通道同判据硬拦。
-    {
-      id: '362',
-      label: '📱 小程序端表单控件单源(Input/Textarea 必走 FocusField,Picker 必走 FormPicker,开关/单选/复选必走 @ihui/ui-native)',
-      script: 'check-miniapp-form-controls-single-source.mjs',
-      args: [],
-      mode: 'blocking',
-      stagedTriggers: [
-        'apps/miniapp-taro/src/',
-        'packages/ui-native/src/',
-        'scripts/check-miniapp-form-controls-single-source.mjs',
-      ],
-      skipEnv: 'HUSKY_SKIP_MINIAPP_FORM_CONTROLS',
-      onFailHint: [
-        '',
-        '  💡 红 = 小程序端又绕开了 FocusField / FormPicker / @ihui/ui-native 共享控件唯一出口。',
-        '     输入框统一用 @/components/FocusField 的 FocusInput/FocusTextarea(内部走 @ihui/ui-native 共享 Input);',
-        '     选择器统一用 @/components/FormPicker;开关/单选/复选统一从 @ihui/ui-native 引入 Switch/Radio/Checkbox。',
-        '     禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView。',
-        '     单独复验:node scripts/check-miniapp-form-controls-single-source.mjs --worktree',
-        '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_MINIAPP_FORM_CONTROLS=1 git commit ...',
-        '',
-      ].join('\n'),
-    },
+  //   小程序输入控件只能经 FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
+  //   选择器只能经 FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享组件;
+  //   禁止直接运行时导入 @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio 等表单控件,
+  //   也禁止业务代码绕开唯一出口直接导入共享 Input。零基线全 0,三通道同判据硬拦。
+  {
+    id: '362',
+    label:
+      '📱 小程序端表单控件单源(Input/Textarea 必走 FocusField,Picker 必走 FormPicker,开关/单选/复选必走 @ihui/ui-native)',
+    script: 'check-miniapp-form-controls-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/miniapp-taro/src/',
+      'packages/ui-native/src/',
+      'scripts/check-miniapp-form-controls-single-source.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_MINIAPP_FORM_CONTROLS',
+    onFailHint: [
+      '',
+      '  💡 红 = 小程序端又绕开了 FocusField / FormPicker / @ihui/ui-native 共享控件唯一出口。',
+      '     输入框统一用 @/components/FocusField 的 FocusInput/FocusTextarea(内部走 @ihui/ui-native 共享 Input);',
+      '     选择器统一用 @/components/FormPicker;开关/单选/复选统一从 @ihui/ui-native 引入 Switch/Radio/Checkbox。',
+      '     禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView。',
+      '     单独复验:node scripts/check-miniapp-form-controls-single-source.mjs --worktree',
+      '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_MINIAPP_FORM_CONTROLS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
   // 363 服务端/静态 HTML 控件单源(2026-12-30 李总定案「彻底根治」):
   //   分享页/制品外壳/导出页/报告/静态预览/oneclick/下载页等不走 React 的静态 HTML,
   //   原生 button/input/textarea/select 必须走 packages/shared/src/design/static-html-controls.ts 唯一基座;
@@ -7774,6 +7775,36 @@ const checks = [
       '     判据与豁免边界见 docs/UI_GUIDELINES.md §4.7。',
       '     单独复验:node scripts/check-text-glyph-clip.mjs --worktree',
       '     本门无跳过变量:修完再提交,不要试图绕过。',
+      '',
+    ].join('\n'),
+  },
+  // 365:控件最小高宽比守门(2026-12-31 李总定规「上下窄、左右宽、最小1:2.5」)。
+  // 按钮/页签/宫格控件宽÷高 > 2.5:1 新增或扩大即红;整行通栏 CTA/输入框例外。
+  // 全链硬拦:pre-commit --staged / guardian 全量 / push 门 365p / push-gate-check 接收端 /
+  // web-prebuild / land-file 与 object-space-land 入库硬门;无跳过变量。
+  // 默认面 = HEAD^..HEAD 最新提交区间(只拦新增/扩大,不误伤历史存量)。
+  {
+    id: '365',
+    label: '📐 控件最小高宽比守门(按钮/页签宽÷高不得超 2.5:1)',
+    script: 'check-control-aspect.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/',
+      'packages/ui-react/src/',
+      'packages/app/src/',
+      'packages/ui-native/src/',
+      'apps/mobile-rn/src/',
+      'apps/miniapp-taro/src/',
+      'scripts/check-control-aspect.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = 新增/扩大的按钮或页签宽÷高超过 2.5:1(矮胖),或远控页签不在 grid-cols-4 等宽网格。',
+      '     规则:上下窄、左右宽,宽度不设上限;整行通栏 CTA/输入框例外(UI_GUIDELINES.md §16)。',
+      '     修法:改用 size 档位(sm 32px 等)或加高 min-h-*,多列网格减列/加宽容器。',
+      '     单独复验:node scripts/check-control-aspect.mjs --worktree',
+      '     本门无跳过变量:修完再提交。',
       '',
     ].join('\n'),
   },
@@ -9642,6 +9673,33 @@ const pushGateChecks = [
       '  💡 红 = HEAD 面存在「截断链路叠加 leading-none」,中文字形顶部会被裁平。',
       '     修法见 docs/UI_GUIDELINES.md §4.7:删掉截断链路上的 leading-none。',
       '     单独复验:node scripts/check-text-glyph-clip.mjs',
+      '     本门无跳过变量。',
+      '',
+    ].join('\n'),
+  },
+  // --- 365p (2026-12-31 新增,控件最小高宽比守门,push 门,blocking) ---
+  // 与主门 365 共用同一脚本与同一判据,无跳过变量;
+  // pre-push 复核最近提交区间,防 --no-verify 提交把矮胖按钮带进远端。
+  {
+    id: '365p',
+    label: '📐 控件最小高宽比守门(push 复核)',
+    script: 'check-control-aspect.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/',
+      'packages/ui-react/src/',
+      'packages/app/src/',
+      'packages/ui-native/src/',
+      'apps/mobile-rn/src/',
+      'apps/miniapp-taro/src/',
+      'scripts/check-control-aspect.mjs',
+    ],
+    onFailHint: [
+      '',
+      '  💡 红 = 待推送提交引入/扩大了宽÷高>2.5:1 的按钮/页签(矮胖),或远控页签不在 grid-cols-4 等宽网格。',
+      '     修法见 docs/UI_GUIDELINES.md §16:改用 size 档位或加高 min-h-*,多列网格减列/加宽容器。',
+      '     单独复验:node scripts/check-control-aspect.mjs',
       '     本门无跳过变量。',
       '',
     ].join('\n'),

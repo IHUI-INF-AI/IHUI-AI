@@ -15,8 +15,22 @@
 //   4) remote-tab-grid:带 data-remote-tab 的页签必须位于 grid-cols-4 的等宽网格(铺满列宽)。
 //
 // 例外(文档 §16):整行通栏 CTA(单列 grid-cols-1 或 w-full)与输入框不参与比例判定。
-// 退出码:0 通过 / 1 判红 / 2 未判定;本模块只提供区间函数,由 ui-redline-range.mjs 统一调度。
+// 用法:node scripts/check-control-aspect.mjs              (判定面=HEAD^..HEAD 最新提交,guardian 档)
+//       node scripts/check-control-aspect.mjs --staged  (判定面=索引 blob,pre-commit 用)
+//       node scripts/check-control-aspect.mjs --worktree (判定面=工作区磁盘,仅人工)
+//       node scripts/check-control-aspect.mjs --root <dir|--root=<dir>>
+//       node scripts/check-control-aspect.mjs --rev <rev> --base <rev> [--only a;b] (入库/推送区间)
+//       node scripts/check-control-aspect.mjs --self-test (独立夹具正反成对)
+// 退出码:0 通过 / 1 判红 / 2 未判定。
 import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { catBatch, gitBinary, readWorktreeFile } from './lib/face-reader.mjs'
+
+const SCRIPT_PATH = fileURLToPath(import.meta.url)
+const SCRIPT_REPO_ROOT = resolve(dirname(SCRIPT_PATH), '..')
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const MAX_RATIO = 2.5
@@ -657,7 +671,7 @@ export function collectControlAspectViolations(rawSrc, file, { fallbackWidth = n
 }
 
 function git(root, args, env, { allowFail = false } = {}) {
-  const r = spawnSync('git', args, {
+  const r = spawnSync(gitBinary(), args, {
     cwd: root,
     env,
     encoding: 'utf8',
@@ -677,6 +691,79 @@ function git(root, args, env, { allowFail = false } = {}) {
   return r.stdout
 }
 
+const REMOTE_PANEL_FILE = 'apps/web/app/(main)/remote/components/remote-floating-panel.tsx'
+const REMOTE_TAB_FILE_RE =
+  /^apps\/web\/app\/\(main\)\/remote\/components\/remote-mobile-.*-tab\.tsx$/
+const TSX_RE = /\.(tsx|jsx)$/
+
+function parseOnly(only) {
+  if (Array.isArray(only)) {
+    return [...new Set(only.map((p) => String(p).replace(/\\/g, '/')).filter(Boolean))]
+  }
+  if (typeof only === 'string' && only.trim()) {
+    return [
+      ...new Set(
+        only
+          .split(/[;\n]/)
+          .map((p) => p.trim().replace(/\\/g, '/'))
+          .filter(Boolean),
+      ),
+    ]
+  }
+  return null
+}
+
+function isRemoteTabFile(f) {
+  return REMOTE_TAB_FILE_RE.test(f)
+}
+
+function diffViolationsForFile(file, baseText, targetText, options) {
+  const keyOf = (v) => `${v.file}::${v.rule}::${v.detail}`
+  const baseCounts = new Map()
+  for (const v of baseText ? collectControlAspectViolations(baseText, file, options) : []) {
+    baseCounts.set(keyOf(v), (baseCounts.get(keyOf(v)) ?? 0) + 1)
+  }
+  const out = []
+  const seen = new Map()
+  for (const v of collectControlAspectViolations(targetText, file, options)) {
+    const k = keyOf(v)
+    const idx = (seen.get(k) ?? 0) + 1
+    seen.set(k, idx)
+    if (idx > (baseCounts.get(k) ?? 0)) out.push(v)
+  }
+  return out
+}
+
+function remoteTabFallback(scoped, getTarget) {
+  if (!scoped.some(isRemoteTabFile)) return null
+  const panelSrc = getTarget(REMOTE_PANEL_FILE)
+  if (typeof panelSrc !== 'string' || !panelSrc.trim()) return null
+  const scroll = scanElements(panelSrc).find((el) =>
+    /data-testid\s*=\s*["']remote-mobile-panel-scroll["']/.test(el.tagText),
+  )
+  return scroll ? gridContentWidth(scroll) : null
+}
+
+function auditScoped({ scoped, getBase, getTarget }) {
+  const fallback = remoteTabFallback(scoped, getTarget)
+  const violations = []
+  for (const file of scoped) {
+    const targetText = getTarget(file)
+    if (typeof targetText !== 'string') continue
+    const baseText = getBase(file)
+    const options = { fallbackWidth: isRemoteTabFile(file) ? fallback : null }
+    violations.push(
+      ...diffViolationsForFile(
+        file,
+        typeof baseText === 'string' ? baseText : '',
+        targetText,
+        options,
+      ),
+    )
+  }
+  return violations
+}
+
 /** 区间审计:只拦本次新增/扩大的长宽比违规。 */
 export function checkControlAspectRange({
   root,
@@ -688,16 +775,9 @@ export function checkControlAspectRange({
   const violations = []
   if (!base || !target) return { ok: false, violations, scanned: 0, error: '缺少 base/target 修订' }
   try {
-    const onlyList = Array.isArray(only)
-      ? only.map((p) => String(p).replace(/\\/g, '/')).filter(Boolean)
-      : typeof only === 'string' && only.trim()
-        ? only
-            .split(/[;\n]/)
-            .map((p) => p.trim().replace(/\\/g, '/'))
-            .filter(Boolean)
-        : null
+    const onlyList = parseOnly(only)
     let candidates
-    if (onlyList) candidates = [...new Set(onlyList)]
+    if (onlyList) candidates = onlyList
     else {
       const raw = git(
         root,
@@ -709,51 +789,392 @@ export function checkControlAspectRange({
         .map((s) => s.trim().replace(/\\/g, '/'))
         .filter(Boolean)
     }
-    const scoped = [...new Set(candidates)].filter((f) => /\.(tsx|jsx)$/.test(f))
+    const scoped = [...new Set(candidates)].filter((f) => TSX_RE.test(f))
     if (scoped.length === 0) return { ok: true, violations, scanned: 0, error: null }
-
-    // 远控面板的子页签文件不含面板宽度声明:从 remote-floating-panel.tsx 现算滚动内容宽度,
-    // 避免把 272px 面板 - 左右 px-2.5 = 252px 抄死成第二份真相源。
-    let remoteTabFallback = null
-    const panelFile = 'apps/web/app/(main)/remote/components/remote-floating-panel.tsx'
-    const isRemoteTabFile = (f) =>
-      /^apps\/web\/app\/\(main\)\/remote\/components\/remote-mobile-.*-tab\.tsx$/.test(f)
-    if (scoped.some(isRemoteTabFile)) {
-      const panelSrc = git(root, ['show', `${target}:${panelFile}`], env, { allowFail: true })
-      if (typeof panelSrc === 'string' && panelSrc.trim()) {
-        const panelEls = scanElements(panelSrc)
-        const scroll = panelEls.find((el) =>
-          /data-testid\s*=\s*["']remote-mobile-panel-scroll["']/.test(el.tagText),
-        )
-        if (scroll) remoteTabFallback = gridContentWidth(scroll)
-      }
-    }
-
-    for (const file of scoped) {
-      const targetText = git(root, ['show', `${target}:${file}`], env, { allowFail: true })
-      if (typeof targetText !== 'string') continue
-      const baseText =
-        base === EMPTY_TREE
-          ? ''
-          : (git(root, ['show', `${base}:${file}`], env, { allowFail: true }) ?? '')
-      const keyOf = (v) => `${v.file}::${v.rule}::${v.detail}`
-      const options = { fallbackWidth: isRemoteTabFile(file) ? remoteTabFallback : null }
-      const baseCounts = new Map()
-      for (const v of baseText ? collectControlAspectViolations(baseText, file, options) : []) {
-        baseCounts.set(keyOf(v), (baseCounts.get(keyOf(v)) ?? 0) + 1)
-      }
-      const seen = new Map()
-      for (const v of collectControlAspectViolations(targetText, file, options)) {
-        const k = keyOf(v)
-        const idx = (seen.get(k) ?? 0) + 1
-        seen.set(k, idx)
-        if (idx > (baseCounts.get(k) ?? 0)) violations.push(v)
-      }
-    }
+    const targetSpecs = scoped.map((f) => `${target}:${f}`)
+    const baseSpecs = base === EMPTY_TREE ? [] : scoped.map((f) => `${base}:${f}`)
+    const blobs = catBatch(root, [...targetSpecs, ...baseSpecs], { timeout: 120000 })
+    const getTarget = (f) => blobs.get(`${target}:${f}`) ?? null
+    const getBase = (f) => (base === EMPTY_TREE ? '' : (blobs.get(`${base}:${f}`) ?? ''))
+    violations.push(...auditScoped({ scoped, getBase, getTarget }))
     return { ok: violations.length === 0, violations, scanned: scoped.length, error: null }
   } catch (e) {
     return { ok: false, violations, scanned: 0, error: e instanceof Error ? e.message : String(e) }
   }
+}
+
+/** 索引面审计(--staged):只比较本次暂存内容相对 HEAD 的新增/扩大违规。 */
+export function checkControlAspectStaged({ root, only = null, env = process.env } = {}) {
+  const violations = []
+  try {
+    if (!root) return { ok: false, violations, scanned: 0, error: '缺少 --root' }
+    const onlyList = parseOnly(only)
+    let candidates
+    if (onlyList) candidates = onlyList
+    else {
+      const raw = git(
+        root,
+        ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--no-renames', '--'],
+        env,
+      )
+      candidates = String(raw || '')
+        .split(/\r?\n/)
+        .map((s) => s.trim().replace(/\\/g, '/'))
+        .filter(Boolean)
+    }
+    const scoped = [...new Set(candidates)].filter((f) => TSX_RE.test(f))
+    if (scoped.length === 0) return { ok: true, violations, scanned: 0, error: null }
+    const head = git(root, ['rev-parse', '--verify', '--quiet', 'HEAD'], env, { allowFail: true })
+    const hasHead = typeof head === 'string' && head.trim().length > 0
+    const targetSpecs = scoped.map((f) => `:${f}`)
+    const headSpecs = hasHead ? scoped.map((f) => `HEAD:${f}`) : []
+    const blobs = catBatch(root, [...targetSpecs, ...headSpecs], { timeout: 120000 })
+    const getTarget = (f) => blobs.get(`:${f}`) ?? null
+    const getBase = (f) => (hasHead ? (blobs.get(`HEAD:${f}`) ?? '') : '')
+    violations.push(...auditScoped({ scoped, getBase, getTarget }))
+    return { ok: violations.length === 0, violations, scanned: scoped.length, error: null }
+  } catch (e) {
+    return { ok: false, violations, scanned: 0, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+/** 工作区面审计(--worktree):仅人工逃生舱,比对磁盘当前内容与 HEAD。 */
+export function checkControlAspectWorktree({ root, only = null, env = process.env } = {}) {
+  const violations = []
+  try {
+    if (!root) return { ok: false, violations, scanned: 0, error: '缺少 --root' }
+    const rootAbs = resolve(root)
+    const head = git(root, ['rev-parse', '--verify', '--quiet', 'HEAD'], env, { allowFail: true })
+    const hasHead = typeof head === 'string' && head.trim().length > 0
+    const onlyList = parseOnly(only)
+    let candidates
+    if (onlyList) candidates = onlyList
+    else {
+      const diffRaw = hasHead
+        ? (git(
+            root,
+            ['diff', '--name-only', '--diff-filter=ACMR', '--no-renames', 'HEAD', '--'],
+            env,
+            { allowFail: true },
+          ) ?? '')
+        : (git(root, ['ls-files', '--cached'], env, { allowFail: true }) ?? '')
+      const untrackedRaw =
+        git(root, ['ls-files', '--others', '--exclude-standard'], env, { allowFail: true }) ?? ''
+      candidates = `${diffRaw}\n${untrackedRaw}`
+        .split(/\r?\n/)
+        .map((s) => s.trim().replace(/\\/g, '/'))
+        .filter(Boolean)
+    }
+    const scoped = [...new Set(candidates)].filter((f) => TSX_RE.test(f))
+    if (scoped.length === 0) return { ok: true, violations, scanned: 0, error: null }
+    const getTarget = (f) => {
+      try {
+        return readWorktreeFile(rootAbs, f)
+      } catch {
+        return null
+      }
+    }
+    const headSpecs = hasHead ? scoped.map((f) => `HEAD:${f}`) : []
+    const headBlobs = headSpecs.length ? catBatch(root, headSpecs, { timeout: 120000 }) : new Map()
+    const getBase = (f) => (hasHead ? (headBlobs.get(`HEAD:${f}`) ?? '') : '')
+    violations.push(...auditScoped({ scoped, getBase, getTarget }))
+    return { ok: violations.length === 0, violations, scanned: scoped.length, error: null }
+  } catch (e) {
+    return { ok: false, violations, scanned: 0, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+const CLI_VALUE_FLAGS = new Set(['--root', '--rev', '--target', '--base', '--only'])
+const CLI_BOOL_FLAGS = new Set(['--staged', '--worktree', '--self-test', '--help'])
+const SELF_TEST_SCRIPT_PATH = SCRIPT_PATH
+
+function parseCliArgv(argv) {
+  const opts = {}
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a.startsWith('--') && a.includes('=')) {
+      const idx = a.indexOf('=')
+      const k = a.slice(0, idx)
+      const v = a.slice(idx + 1)
+      if (!CLI_VALUE_FLAGS.has(k)) return { error: `未知参数:${a}` }
+      if (!v) return { error: `${k} 缺少值` }
+      opts[k.slice(2)] = v
+      continue
+    }
+    if (CLI_BOOL_FLAGS.has(a)) {
+      opts[a.slice(2)] = true
+      continue
+    }
+    if (CLI_VALUE_FLAGS.has(a)) {
+      const v = argv[++i]
+      if (v === undefined || v.startsWith('--')) return { error: `${a} 缺少值` }
+      opts[a.slice(2)] = v
+      continue
+    }
+    return { error: `未知参数:${a}` }
+  }
+  return { opts }
+}
+
+function defaultRepoRoot() {
+  for (const d of [SCRIPT_REPO_ROOT, process.cwd()]) {
+    if (existsSync(join(d, '.git'))) return d
+  }
+  return SCRIPT_REPO_ROOT
+}
+
+function printViolations(result) {
+  console.error(`❌ 控件长宽比红线：发现 ${result.violations.length} 个新增/扩大的违规`)
+  const sorted = [...result.violations].sort(
+    (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule),
+  )
+  for (const v of sorted) {
+    console.error(`   ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+  }
+  console.error(
+    '   规则:按钮/页签最小高宽比 1:2.5（上下窄、左右宽，宽度不设上限；整行通栏 CTA/输入框例外）。',
+  )
+  console.error(
+    '   修法:改用 size 档位或加高 min-h-*，多列网格减列/加宽容器；规范 docs/UI_GUIDELINES.md §16。',
+  )
+  console.error('   本门无跳过变量，修完再提交。')
+}
+
+function cliMain(argv = process.argv.slice(2)) {
+  if (argv.includes('--self-test')) return runSelfTest()
+  const parsed = parseCliArgv(argv)
+  if (parsed.error) {
+    console.error(`❌ ${parsed.error}`)
+    return 2
+  }
+  const opts = parsed.opts
+  if (opts.help) {
+    console.log(
+      '用法:node scripts/check-control-aspect.mjs [--staged | --worktree | --rev <rev> --base <rev> [--only a;b] | --root <dir> | --self-test]',
+    )
+    return 0
+  }
+  if (opts.staged && opts.worktree) {
+    console.error('❌ --staged 与 --worktree 互斥，不能同时使用')
+    return 2
+  }
+  const hasRange = opts.rev !== undefined || opts.target !== undefined || opts.base !== undefined
+  if (hasRange && (opts.staged || opts.worktree)) {
+    console.error('❌ 区间模式(--rev/--target/--base)不得与 --staged/--worktree 并用')
+    return 2
+  }
+  if (hasRange && (!(opts.rev || opts.target) || !opts.base)) {
+    console.error('❌ 区间模式必须同时提供 --rev/--target 与 --base')
+    return 2
+  }
+  let root
+  try {
+    root = opts.root !== undefined ? resolve(opts.root) : defaultRepoRoot()
+    if (!existsSync(root) || !statSync(root).isDirectory()) {
+      console.error(`❌ --root 指向的目录不存在或不是目录:${root}`)
+      return 2
+    }
+  } catch (e) {
+    console.error(`❌ --root 解析失败:${e instanceof Error ? e.message : String(e)}`)
+    return 2
+  }
+  const inside = git(root, ['rev-parse', '--is-inside-work-tree'], process.env, { allowFail: true })
+  if (typeof inside !== 'string' || inside.trim() !== 'true') {
+    console.error(`❌ 控件长宽比守门未判定:${root} 不是 git 工作区`)
+    return 2
+  }
+  let result
+  let modeLabel
+  if (opts.staged) {
+    result = checkControlAspectStaged({ root, only: opts.only ?? null })
+    modeLabel = '暂存区'
+  } else if (opts.worktree) {
+    result = checkControlAspectWorktree({ root, only: opts.only ?? null })
+    modeLabel = '工作区'
+  } else {
+    let base = opts.base
+    let target = opts.rev ?? opts.target
+    if (!hasRange) {
+      const head = git(root, ['rev-parse', '--verify', '--quiet', 'HEAD'], process.env, {
+        allowFail: true,
+      })
+      if (typeof head !== 'string' || !head.trim()) {
+        console.error('❌ 控件长宽比守门未判定:当前仓库没有 HEAD 提交')
+        return 2
+      }
+      target = head.trim()
+      const parent = git(root, ['rev-parse', '--verify', '--quiet', 'HEAD^'], process.env, {
+        allowFail: true,
+      })
+      base = typeof parent === 'string' && parent.trim() ? parent.trim() : EMPTY_TREE
+      modeLabel = 'HEAD 最新提交区间'
+    } else {
+      modeLabel = '修订区间'
+    }
+    result = checkControlAspectRange({ root, base, target, only: opts.only ?? null })
+  }
+  if (result.error) {
+    console.error(`❌ 控件长宽比守门未判定(${modeLabel}):${result.error}`)
+    return 2
+  }
+  if (!result.ok) {
+    printViolations(result)
+    return 1
+  }
+  console.log(`✅ 控件长宽比守门通过(${modeLabel},0 新增违规,扫描 ${result.scanned} 个文件)`)
+  return 0
+}
+
+function runSelfTest() {
+  const cases = []
+  const ck = (name, ok, detail = '') => cases.push({ name, ok: Boolean(ok), detail })
+  const mock = (src) => collectControlAspectViolations(src, 'fixture.tsx')
+  const src3ok = `export function X(){return <div className="w-[240px]"><div className="grid grid-cols-3 gap-1.5"><Button size="sm">操作</Button><Button size="sm">画面</Button><Button size="sm">工具</Button></div></div>}`
+  const src2bad = `export function X(){return <div className="w-[240px]"><div className="grid grid-cols-2 gap-1.5"><Button size="sm">操作</Button><Button size="sm">画面</Button></div></div>}`
+  const srcEdge = `export function X(){return <div className="w-[252px]"><div className="grid grid-cols-3 gap-1.5"><Button size="sm">操作</Button><Button size="sm">画面</Button><Button size="sm">工具</Button></div></div>}`
+  ck('三列 80×32(2.5:1 边界)通过', mock(srcEdge).length === 0, JSON.stringify(mock(srcEdge)))
+  ck('三列 76×32(2.38:1)通过', mock(src3ok).length === 0, JSON.stringify(mock(src3ok)))
+  ck(
+    '两列 117×32 命中 grid-ratio',
+    mock(src2bad).some((v) => v.rule === 'grid-ratio'),
+    JSON.stringify(mock(src2bad)),
+  )
+  ck(
+    '固定宽超过 2.5 命中 fixed-box-ratio',
+    mock(`<Button size="sm" className="w-32 h-8">x</Button>`).some(
+      (v) => v.rule === 'fixed-box-ratio',
+    ),
+  )
+  ck(
+    '固定宽 80×32(2.5:1)通过',
+    mock(`<Button size="sm" className="w-20 h-8">x</Button>`).length === 0,
+  )
+  ck(
+    '多列网格高度不可解析命中 grid-ratio-unknown-height',
+    mock(
+      `<div className="w-[240px]"><div className="grid grid-cols-2 gap-1.5"><Button size="auto">a</Button><Button size="auto">b</Button></div></div>`,
+    ).some((v) => v.rule === 'grid-ratio-unknown-height'),
+  )
+  ck(
+    '无宽度多列网格中的 RowTile 命中 row-tile-multicol',
+    mock(
+      `<div className="grid grid-cols-2 gap-1.5"><RowTile>a</RowTile><RowTile>b</RowTile></div>`,
+    ).some((v) => v.rule === 'row-tile-multicol'),
+  )
+  ck(
+    '远控页签不在 grid-cols-4 命中 remote-tab-grid',
+    mock(
+      `<div className="grid grid-cols-3 gap-1"><Button data-remote-tab>操作</Button></div>`,
+    ).some((v) => v.rule === 'remote-tab-grid'),
+  )
+  ck(
+    '远控页签在 grid-cols-4 通过',
+    mock(`<div className="grid grid-cols-4 gap-1"><Button data-remote-tab>操作</Button></div>`)
+      .length === 0,
+  )
+  ck(
+    '单列通栏 CTA 例外通过',
+    mock(
+      `<div className="w-[320px]"><div className="grid grid-cols-1"><Button size="sm" className="w-full">退出</Button></div></div>`,
+    ).length === 0,
+  )
+  ck(
+    '注释里的违规示例不判红',
+    mock(`// <Button className="w-32 h-8">x</Button>\nexport const Ok = () => null`).length === 0,
+  )
+
+  const tmp = mkdtempSync(join(tmpdir(), 'control-aspect-self-test-'))
+  const cleanEnv = { ...process.env }
+  delete cleanEnv.GIT_DIR
+  delete cleanEnv.GIT_WORK_TREE
+  delete cleanEnv.GIT_INDEX_FILE
+  const run = (cmd, args, cwd) =>
+    spawnSync(cmd, args, { cwd, encoding: 'utf8', windowsHide: true, env: cleanEnv })
+  const gitOk = (repo, args, what) => {
+    const r = run(gitBinary(), args, repo)
+    if (r.status !== 0) throw new Error(`${what} 失败: ${String(r.stderr || r.stdout).trim()}`)
+    return String(r.stdout || '')
+  }
+  const writeRel = (repo, rel, text) => {
+    const abs = join(repo, rel)
+    mkdirSync(dirname(abs), { recursive: true })
+    writeFileSync(abs, text, 'utf8')
+  }
+  const cli = (args) =>
+    spawnSync(process.execPath, [SELF_TEST_SCRIPT_PATH, '--root', repo, ...args], {
+      cwd: join(tmp),
+      encoding: 'utf8',
+      windowsHide: true,
+      env: cleanEnv,
+    })
+  let repo
+  try {
+    repo = join(tmp, 'repo')
+    mkdirSync(repo)
+    gitOk(repo, ['init', '-q'], 'git init')
+    gitOk(repo, ['config', 'user.email', 'self-test@example.invalid'], 'git config email')
+    gitOk(repo, ['config', 'user.name', 'self-test'], 'git config name')
+    writeRel(repo, 'apps/web/src/demo.tsx', src3ok)
+    gitOk(repo, ['add', '-A'], 'git add init')
+    gitOk(repo, ['commit', '-q', '-m', 'init clean'], 'git commit init')
+
+    let r = cli([])
+    ck('CLI 默认 HEAD 面干净夹具 → exit 0', r.status === 0, String(r.stderr || r.stdout))
+    writeRel(repo, 'apps/web/src/demo.tsx', src2bad)
+    r = cli([])
+    ck('CLI 默认面不被未提交工作区改动污染 → exit 0', r.status === 0, String(r.stderr || r.stdout))
+    r = cli(['--worktree'])
+    ck('CLI --worktree 有违规夹具 → exit 1', r.status === 1, String(r.stderr || r.stdout))
+    gitOk(repo, ['add', 'apps/web/src/demo.tsx'], 'git add bad')
+    r = cli(['--staged'])
+    ck('CLI --staged 新增违规夹具 → exit 1', r.status === 1, String(r.stderr || r.stdout))
+    r = cli(['--staged', '--worktree'])
+    ck('CLI --staged 与 --worktree 同给 → exit 2', r.status === 2, String(r.stderr || r.stdout))
+    r = cli(['--rev', 'HEAD'])
+    ck('CLI --rev 缺 --base → exit 2', r.status === 2, String(r.stderr || r.stdout))
+    r = cli(['--bogus'])
+    ck('CLI 未知参数 → exit 2', r.status === 2, String(r.stderr || r.stdout))
+    const missingRoot = spawnSync(
+      process.execPath,
+      [SELF_TEST_SCRIPT_PATH, '--root', join(tmp, 'does-not-exist')],
+      { cwd: tmp, encoding: 'utf8', windowsHide: true, env: cleanEnv },
+    )
+    ck('CLI --root 目录不存在 → exit 2', missingRoot.status === 2, String(missingRoot.stderr))
+
+    gitOk(repo, ['commit', '-q', '-m', 'bad commit'], 'git commit bad')
+    r = cli([])
+    ck('CLI 默认面 HEAD 最新提交有新增违规 → exit 1', r.status === 1, String(r.stderr || r.stdout))
+    // 存量违规所在文件只改无关行:区间差值不得误伤
+    writeRel(repo, 'apps/web/src/demo.tsx', `${src2bad}\n// untouched stock line change\n`)
+    gitOk(repo, ['add', 'apps/web/src/demo.tsx'], 'git add stock modify')
+    r = cli(['--staged'])
+    ck(
+      'CLI --staged 存量违规文件只挪行不误伤 → exit 0',
+      r.status === 0,
+      String(r.stderr || r.stdout),
+    )
+    writeRel(repo, 'apps/web/src/newbad.tsx', src2bad)
+    gitOk(repo, ['add', 'apps/web/src/newbad.tsx'], 'git add new bad')
+    r = cli(['--staged'])
+    ck('CLI --staged 新增违规文件 → exit 1', r.status === 1, String(r.stderr || r.stdout))
+  } catch (e) {
+    ck('夹具运行异常', false, e instanceof Error ? e.message : String(e))
+  } finally {
+    try {
+      rmSync(tmp, { recursive: true, force: true })
+    } catch {
+      /* 临时目录清理失败不影响判定 */
+    }
+  }
+
+  const failed = cases.filter((c) => !c.ok)
+  for (const c of failed) console.error(`❌ ${c.name}${c.detail ? ` :: ${c.detail}` : ''}`)
+  console.log(
+    failed.length
+      ? `❌ check-control-aspect self-test FAILED ${failed.length}/${cases.length}`
+      : `✅ check-control-aspect self-test 全部通过(${cases.length} 例，正反成对，夹具未触真仓)`,
+  )
+  return failed.length ? 1 : 0
 }
 
 export const __test__ = {
@@ -761,5 +1182,19 @@ export const __test__ = {
   scanElements,
   explicitWidth,
   gridContentWidth,
+  checkControlAspectRange,
+  checkControlAspectStaged,
+  checkControlAspectWorktree,
+  diffViolationsForFile,
   MAX_RATIO,
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) {
+  try {
+    process.exitCode = cliMain()
+  } catch (e) {
+    console.error(`❌ 控件长宽比守门异常:${e instanceof Error ? e.stack || e.message : String(e)}`)
+    process.exitCode = 2
+  }
 }

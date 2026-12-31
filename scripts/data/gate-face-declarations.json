@@ -205,6 +205,10 @@
       "face": "worktree",
       "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
+    "scripts/check-control-aspect.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged 判索引面(--cached 对 HEAD),默认判 HEAD^..HEAD 最新提交区间,仅 --worktree 读工作区;判据与 CLI 单一来源 scripts/check-control-aspect.mjs,2026-12-31 建门时登记"
+    },
     "scripts/check-control-height-tokens.mjs": {
       "face": "head",
       "reason": "控件高度门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"

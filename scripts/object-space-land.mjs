@@ -224,10 +224,7 @@ import { rerunAffectedGates } from './lib/land-gate-rerun.mjs'
 import { armHardDeadline } from './lib/land-hard-deadline.mjs'
 // L33560 最后一格(2026-11-01):落地前的冲突标记判据**只有一份实现**,住在 lib 里
 // (union-converge 的落地闸用的是同一个出口)。本器只提供"将要落地的内容"这一取材面。
-import {
-  gateLandingMarkers,
-  LANDING_MARKER_SKIP_ENV,
-} from './lib/conflict-marker-landing-gate.mjs'
+import { gateLandingMarkers, LANDING_MARKER_SKIP_ENV } from './lib/conflict-marker-landing-gate.mjs'
 // RP-72 落地前置档(2026-11-11 接):「声明集成对」判据只有一份实现,住在 lib 里
 // (guardian-runner 提交链自检档用的是同一个出口),本器不复制第二份逻辑。
 import { rootGuardDeclarationPairing } from './lib/root-guard-declaration-pairing.mjs'
@@ -576,10 +573,22 @@ function defaultAcquireOnce({ dir }) {
   }
   try {
     mk()
-    return { acquired: true, kind: 'acquired', why: '', holder: { pid: process.pid, ts: Date.now() }, release }
+    return {
+      acquired: true,
+      kind: 'acquired',
+      why: '',
+      holder: { pid: process.pid, ts: Date.now() },
+      release,
+    }
   } catch (e) {
     if (!e || e.code !== 'EEXIST') {
-      return { acquired: false, kind: 'error', why: `抢锁失败:${e && (e.code || e.message)}`, holder: null, release: null }
+      return {
+        acquired: false,
+        kind: 'error',
+        why: `抢锁失败:${e && (e.code || e.message)}`,
+        holder: null,
+        release: null,
+      }
     }
     const holder = lockHolderOf(dir)
     if (holder && holder.pid === process.pid) {
@@ -608,7 +617,13 @@ function defaultAcquireOnce({ dir }) {
     }
     try {
       mk()
-      return { acquired: true, kind: 'acquired', why: '接替陈旧锁', holder: { pid: process.pid, ts: Date.now() }, release }
+      return {
+        acquired: true,
+        kind: 'acquired',
+        why: '接替陈旧锁',
+        holder: { pid: process.pid, ts: Date.now() },
+        release,
+      }
     } catch (secondErr) {
       return {
         acquired: false,
@@ -709,7 +724,9 @@ export function noteLandLockStall({
     mkdirSync(dirname(ledgerPath), { recursive: true })
     appendFileSync(ledgerPath, `${JSON.stringify(row)}\n`, 'utf8')
   }
-  log(`[landing-lock] state=${verdict.state} ${verdict.why ?? ''} ⇒ 只喊人,不代裁;账面=${ledgerPath || '(未给)'}`)
+  log(
+    `[landing-lock] state=${verdict.state} ${verdict.why ?? ''} ⇒ 只喊人,不代裁;账面=${ledgerPath || '(未给)'}`,
+  )
   return { ...verdict, announced: true, row }
 }
 
@@ -741,7 +758,8 @@ export function acquireLandLock(opts = {}) {
     return SHAPE_BAD(`父目录建不出来(${e && (e.code || e.message)})⇒ 未判定`)
   }
   const waitBudget = Number.isFinite(Number(waitMs)) ? Math.max(0, Number(waitMs)) : 0
-  const poll = Number.isFinite(Number(pollMs)) && Number(pollMs) > 0 ? Number(pollMs) : LAND_LOCK_POLL_MS
+  const poll =
+    Number.isFinite(Number(pollMs)) && Number(pollMs) > 0 ? Number(pollMs) : LAND_LOCK_POLL_MS
   let attempts = 0
   let waitedMs = 0
   let last = null
@@ -752,10 +770,18 @@ export function acquireLandLock(opts = {}) {
       last = acquireOnce({ dir })
       raw = last
     } catch (e) {
-      return { ...SHAPE_BAD(`抢锁原语抛错(${e && (e.code || e.message)})⇒ 形状不成立`), attempts, waitedMs }
+      return {
+        ...SHAPE_BAD(`抢锁原语抛错(${e && (e.code || e.message)})⇒ 形状不成立`),
+        attempts,
+        waitedMs,
+      }
     }
     if (!raw || typeof raw !== 'object' || typeof raw.acquired !== 'boolean') {
-      return { ...SHAPE_BAD(`抢锁返回值形状不成立(${JSON.stringify(raw)})⇒ 未判定`), attempts, waitedMs }
+      return {
+        ...SHAPE_BAD(`抢锁返回值形状不成立(${JSON.stringify(raw)})⇒ 未判定`),
+        attempts,
+        waitedMs,
+      }
     }
     if (raw.acquired === true) {
       return {
@@ -838,7 +864,12 @@ const FULL_SHA_RE = /^[0-9a-f]{40}$/
  * 反过来,`headContainsMade` 为 false(本轮 sha 不在 HEAD 历史里 ⇒ 被别席顶掉/根本没推进)
  * 或 null(祖先判定问不到)⇒ 一律非零并逐字点名两个 sha。
  */
-export function judgeLandedProof({ createdSha, headAfter, parentSha = null, headContainsMade = null }) {
+export function judgeLandedProof({
+  createdSha,
+  headAfter,
+  parentSha = null,
+  headContainsMade = null,
+}) {
   const made = String(createdSha ?? '').trim()
   if (!FULL_SHA_RE.test(made))
     return {
@@ -865,7 +896,14 @@ export function judgeLandedProof({ createdSha, headAfter, parentSha = null, head
       why: `HEAD 回读不是一枚 40 位 sha(实得 "${got.slice(0, 12)}")⇒ 未判定,不记绿`,
     }
   if (got === made)
-    return { ok: true, code: RC.LANDED, line: `LANDED ${made}`, headNow: got, forward: false, why: null }
+    return {
+      ok: true,
+      code: RC.LANDED,
+      line: `LANDED ${made}`,
+      headNow: got,
+      forward: false,
+      why: null,
+    }
   if (headContainsMade === null || headContainsMade === undefined)
     return {
       ok: false,
@@ -932,7 +970,9 @@ export function judgeNothingToLand({
     return `写入 ${p}:本轮 blob ${oid} == 基线 ${baseRef}:${p} 的 blob ${baseOid}(逐字节相同)`
   })
   for (const p of removePaths)
-    evidence.push(`摘除 ${p}:${baseRef} 的树里本就不在位 ⇒ 无需再摘(不是"已经摘过"的凭据,只是本轮无事)`)
+    evidence.push(
+      `摘除 ${p}:${baseRef} 的树里本就不在位 ⇒ 无需再摘(不是"已经摘过"的凭据,只是本轮无事)`,
+    )
   return {
     noop: true,
     evidence,
@@ -1299,10 +1339,7 @@ export function detectStaleLanding({
           declared: entries.map((en) => en.element),
         })
         const exempt =
-          line.status === 'judged' &&
-          !wholeHit &&
-          (delta.vanished ?? 0) === 0 &&
-          cmp.match === true
+          line.status === 'judged' && !wholeHit && (delta.vanished ?? 0) === 0 && cmp.match === true
         restoreEval.set(p, {
           consumed: exempt,
           entries,
@@ -1496,7 +1533,6 @@ function mkEntry(path, commit, delta, line, fallback) {
   }
 }
 
-
 /**
  * 声明式还原通道的**形态校验**(纯函数,不碰 git/磁盘;`--self-test` 与镜像可直接喂假面)。
  * 入参 = JSON.parse 之后的清单对象;出参 = {entries, errors}。errors 非空 ⇒ 调用方按
@@ -1530,7 +1566,8 @@ export function validateRestoreManifest(parsed, { paths, removePaths = [] } = {}
     }
     const p = typeof e.path === 'string' ? e.path : ''
     const l = typeof e.line === 'string' ? e.line : null
-    const el = e.element && typeof e.element === 'object' && !Array.isArray(e.element) ? e.element : null
+    const el =
+      e.element && typeof e.element === 'object' && !Array.isArray(e.element) ? e.element : null
     const sha = typeof e.restoredFrom === 'string' ? e.restoredFrom : ''
     const why = typeof e.why === 'string' ? e.why.trim() : ''
     if (!p) {
@@ -2278,9 +2315,11 @@ export function jsonRetirementAudit({ baseText, newText, kind, path }) {
   // 正规落地通道恒报"假登记/多登记"而误拒,被迫改走 safe-commit。
   const baseRetiredByCanon = new Map()
   for (const it of baseItems)
-    if (isRetiredRecord(it.value)) baseRetiredByCanon.set(it.canon, (baseRetiredByCanon.get(it.canon) ?? 0) + 1)
+    if (isRetiredRecord(it.value))
+      baseRetiredByCanon.set(it.canon, (baseRetiredByCanon.get(it.canon) ?? 0) + 1)
   const nextRetiredByCanon = new Map()
-  for (const it of retiredItems) nextRetiredByCanon.set(it.canon, (nextRetiredByCanon.get(it.canon) ?? 0) + 1)
+  for (const it of retiredItems)
+    nextRetiredByCanon.set(it.canon, (nextRetiredByCanon.get(it.canon) ?? 0) + 1)
   let preExistingRetired = 0
   // ① 先按身份做多重集匹配(同身份优先配同原文),剩余才是"被摘条目"。
   const used = new Set()
@@ -2340,18 +2379,28 @@ export function jsonRetirementAudit({ baseText, newText, kind, path }) {
       }
       if (pick === undefined) {
         // 同主体(同 `shared`)在落地内容里仍有活行,却配不成改写 ⇒ verdict/evidence 变了,或已有键被动过。
-        const s = d.value && typeof d.value === 'object' && typeof d.value.shared === 'string' ? d.value.shared : null
+        const s =
+          d.value && typeof d.value === 'object' && typeof d.value.shared === 'string'
+            ? d.value.shared
+            : null
         d.__sameSubject =
           s !== null &&
-          activeNext.some((it, i) => !used.has(i) && it.value && typeof it.value === 'object' && it.value.shared === s)
+          activeNext.some(
+            (it, i) =>
+              !used.has(i) && it.value && typeof it.value === 'object' && it.value.shared === s,
+          )
         still.push(d)
         continue
       }
       used.add(pick)
       rewritten++
       if (rewriteSample.length < SAMPLE_LINES) {
-        const added = Object.keys(activeNext[pick].value).filter((k) => !Object.prototype.hasOwnProperty.call(d.value, k))
-        rewriteSample.push(`${String(d.value.shared).slice(0, 70)} ⇒ 补键[${added.join(',') || '—'}]`)
+        const added = Object.keys(activeNext[pick].value).filter(
+          (k) => !Object.prototype.hasOwnProperty.call(d.value, k),
+        )
+        rewriteSample.push(
+          `${String(d.value.shared).slice(0, 70)} ⇒ 补键[${added.join(',') || '—'}]`,
+        )
       }
     }
     dropped.length = 0
@@ -2372,12 +2421,23 @@ export function jsonRetirementAudit({ baseText, newText, kind, path }) {
     }
     const v = it.value
     const where = `退休行 ${(v.retiredFrom ?? '').slice(0, 80) || '(无 retiredFrom)'}`
-    if (typeof v.retiredAt !== 'string' || !RETIRED_AT_RE.test(v.retiredAt) || Number.isNaN(Date.parse(v.retiredAt)))
+    if (
+      typeof v.retiredAt !== 'string' ||
+      !RETIRED_AT_RE.test(v.retiredAt) ||
+      Number.isNaN(Date.parse(v.retiredAt))
+    )
       problems.push(`${where}:retiredAt 不是 ISO-8601 时刻(${String(v.retiredAt).slice(0, 40)})`)
-    if (typeof v.retiredReason !== 'string' || [...v.retiredReason.trim()].length < RETIRE_REASON_MIN_CHARS)
-      problems.push(`${where}:retiredReason 至少 ${RETIRE_REASON_MIN_CHARS} 字(实得 ${typeof v.retiredReason === 'string' ? [...v.retiredReason.trim()].length : '非字符串'})`)
-    if (typeof v.retiredBy !== 'string' || !v.retiredBy.trim()) problems.push(`${where}:retiredBy 为空`)
-    if (typeof v.retiredFrom !== 'string') problems.push(`${where}:retiredFrom 缺失(必须是上一版原文的规范 JSON)`)
+    if (
+      typeof v.retiredReason !== 'string' ||
+      [...v.retiredReason.trim()].length < RETIRE_REASON_MIN_CHARS
+    )
+      problems.push(
+        `${where}:retiredReason 至少 ${RETIRE_REASON_MIN_CHARS} 字(实得 ${typeof v.retiredReason === 'string' ? [...v.retiredReason.trim()].length : '非字符串'})`,
+      )
+    if (typeof v.retiredBy !== 'string' || !v.retiredBy.trim())
+      problems.push(`${where}:retiredBy 为空`)
+    if (typeof v.retiredFrom !== 'string')
+      problems.push(`${where}:retiredFrom 缺失(必须是上一版原文的规范 JSON)`)
     let fromCanon = null
     if (typeof v.retiredFrom === 'string') {
       try {
@@ -2393,9 +2453,13 @@ export function jsonRetirementAudit({ baseText, newText, kind, path }) {
     if (typeof v.retiredFromSha !== 'string' || !RETIRED_FROM_SHA_RE.test(v.retiredFromSha))
       problems.push(`${where}:retiredFromSha 必须是 64 位小写十六进制`)
     else {
-      const want = createHash('sha256').update(fromCanon ?? strippedCanon, 'utf8').digest('hex')
+      const want = createHash('sha256')
+        .update(fromCanon ?? strippedCanon, 'utf8')
+        .digest('hex')
       if (v.retiredFromSha !== want)
-        problems.push(`${where}:retiredFromSha 与上一版原文不一致(声明 ${v.retiredFromSha.slice(0, 12)}… 实算 ${want.slice(0, 12)}…)`)
+        problems.push(
+          `${where}:retiredFromSha 与上一版原文不一致(声明 ${v.retiredFromSha.slice(0, 12)}… 实算 ${want.slice(0, 12)}…)`,
+        )
     }
     const id = retireIdentityOf(stripped)
     const hit = dropped.find((d) => !d.__covered && d.id === id && d.canon === strippedCanon)
@@ -2508,12 +2572,14 @@ export function jsonKeyPathAudit({ baseText, newText, kind, ancestors = [], path
   const rawNext = jsonKeyPathFingerprint(newText, kind)
   if (!rawNext.ok) return { applicable: false, reason: `落地内容${rawNext.reason} ⇒ 走原行级判据` }
   const retirement = jsonRetirementAudit({ baseText, newText, kind, path })
-  const base = retirement.applicable && retirement.ok && retirement.covered > 0
-    ? jsonKeyPathFingerprint(retirement.filteredBaseText, kind)
-    : rawBase
-  const next = retirement.applicable && retirement.ok && retirement.covered > 0
-    ? jsonKeyPathFingerprint(retirement.filteredNextText, kind)
-    : rawNext
+  const base =
+    retirement.applicable && retirement.ok && retirement.covered > 0
+      ? jsonKeyPathFingerprint(retirement.filteredBaseText, kind)
+      : rawBase
+  const next =
+    retirement.applicable && retirement.ok && retirement.covered > 0
+      ? jsonKeyPathFingerprint(retirement.filteredNextText, kind)
+      : rawNext
   if (!base.ok || !next.ok)
     return { applicable: false, reason: '退休过滤后的内容不可解析 ⇒ 走原行级判据' }
   const delta = jsonKeyPathDelta(base, next)
@@ -3322,7 +3388,9 @@ export function verifyMadeCommitFace({ root, commit, paths, removePaths = [] }) 
     return { ok: false, rc: 2, fail, okLines }
   }
   if (face.absent.length > 0) {
-    fail.push(`❌ 提交面回读缺路径(消息声称的改动没真进树;git 逐路径答"不在 ${commit.slice(0, 9)} 的树里"):`)
+    fail.push(
+      `❌ 提交面回读缺路径(消息声称的改动没真进树;git 逐路径答"不在 ${commit.slice(0, 9)} 的树里"):`,
+    )
     for (const p of face.absent) fail.push(`  ${p}`)
     fail.push('   落盘前自检判红 ⇒ 本枚不推进任何 ref(旧次序正是在这里先推了 ref 再报红)。')
     return { ok: false, rc: 1, fail, okLines }
@@ -3334,7 +3402,9 @@ export function verifyMadeCommitFace({ root, commit, paths, removePaths = [] }) 
         `❌ 删除档反向自证未判定(${delFace.undetermined.length} 路径):git 对"在不在树里"给不出结论 ⇒ 既不报"已删"也不报"未删":`,
       )
       for (const u of delFace.undetermined) fail.push(`   ${u.path} (${u.why})`)
-      fail.push(`   落盘前自检未判定 ⇒ 本枚 ${commit.slice(0, 9)} 不推进任何 ref;禁止按"已删除"重跑本次落地`)
+      fail.push(
+        `   落盘前自检未判定 ⇒ 本枚 ${commit.slice(0, 9)} 不推进任何 ref;禁止按"已删除"重跑本次落地`,
+      )
       return { ok: false, rc: 2, fail, okLines }
     }
     if (delFace.present.length > 0) {
@@ -3579,7 +3649,11 @@ function runMarketingVisualLanguageGate({ root, tree, base, paths }) {
       e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
     const out = String((e.stdout ?? '') + (e.stderr ?? ''))
     if (rc === 1)
-      return { pass: false, why: '官网营销页视觉语言涉事判据判红(新增加自创彩色渐变/极光/渐变文字/硬编码颜色),拒绝落盘', out }
+      return {
+        pass: false,
+        why: '官网营销页视觉语言涉事判据判红(新增加自创彩色渐变/极光/渐变文字/硬编码颜色),拒绝落盘',
+        out,
+      }
     return {
       pass: false,
       undetermined: true,
@@ -3752,6 +3826,47 @@ function runButtonHeightGate({ root, tree, base, paths }) {
   }
 }
 
+/**
+ * 控件长宽比红线涉事判据(2026-12-31 李总定规:按钮/页签最小高宽比 1:2.5,
+ * 门体 `--rev <tree> --base <head> --only <清单> --root <root>`):旁路入库通道
+ * 同样硬拦;不设跳过变量。
+ */
+function runControlAspectGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-control-aspect.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_CONTROL_ASPECT_TIMEOUT_MS || 180000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: '控件长宽比红线涉事判据判红(新增/扩大按钮/页签宽高比超过 2.5:1),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `控件长宽比红线涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3769,8 +3884,10 @@ async function main() {
   // ── 单实例闸(2026-11-19):全仓共用一把锁,且必须排在一切取材之前 ──
   const landLock = acquireLandLock({ dir: landLockDirOf(root) })
   if (!landLock.acquired) {
-    console.error(`❌ 单实例闸未取得(${landLock.kind}):${landLock.why || "(未给出原因)"}`)
-    console.error(`   ${landLock.timedOut ? '已等满上限' : '该形态等下去也不会自己变好'} ⇒ 未判定,本轮不落地(exit 2)`)
+    console.error(`❌ 单实例闸未取得(${landLock.kind}):${landLock.why || '(未给出原因)'}`)
+    console.error(
+      `   ${landLock.timedOut ? '已等满上限' : '该形态等下去也不会自己变好'} ⇒ 未判定,本轮不落地(exit 2)`,
+    )
     process.exit(2)
   }
   process.on('exit', () => {
@@ -3812,6 +3929,7 @@ async function main() {
   let textGlyphClipGate = null
   let noDividerGate = null
   let buttonHeightGate = null
+  let controlAspectGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4006,9 +4124,7 @@ async function main() {
    * 入库的票"读起来像"被守卫拦下了"。本档把它单列 exit 3 并逐条举证(oid 等值 + 在位性),
    * 与真落地的 0 严格分开。判据本体是纯函数 judgeNothingToLand,镜像注入假面即可(§22c)。
    */
-  const removeInBase = removePaths.filter(
-    (p) => headBlobOf(baseRef, p, { root }) !== ABSENT,
-  )
+  const removeInBase = removePaths.filter((p) => headBlobOf(baseRef, p, { root }) !== ABSENT)
   const noop = judgeNothingToLand({
     paths,
     removePaths,
@@ -4291,9 +4407,14 @@ async function main() {
     // 删除必须记账(2026-12-26 回潮根治):LAND_REMOVE_PATHS 摘掉的路径在同一枚提交里
     // 自动写入防回潮台账,台账与删除同生共死;不再依赖调用方事后补记录。
     ledgerAutoPath = null
-    if (removePaths.length > 0 && !removePaths.includes(INTENTIONAL_FILE_DELETION_FILE) && !paths.includes(INTENTIONAL_FILE_DELETION_FILE)) {
+    if (
+      removePaths.length > 0 &&
+      !removePaths.includes(INTENTIONAL_FILE_DELETION_FILE) &&
+      !paths.includes(INTENTIONAL_FILE_DELETION_FILE)
+    ) {
       const ledgerOid = headBlobOf(head, INTENTIONAL_FILE_DELETION_FILE, { root })
-      const ledgerText = ledgerOid === ABSENT ? '' : git(['cat-file', 'blob', ledgerOid], { root, raw: true })
+      const ledgerText =
+        ledgerOid === ABSENT ? '' : git(['cat-file', 'blob', ledgerOid], { root, raw: true })
       const appended = appendDeletionNoticeRows(ledgerText, removePaths, {
         reason: '对象空间落地(LAND_REMOVE_PATHS)删除:自动登记防回潮通知书',
       })
@@ -4396,6 +4517,16 @@ async function main() {
           buttonHeightGate = r
           if (!r.pass) return r.why
         }
+        {
+          const r = runControlAspectGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          controlAspectGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4488,6 +4619,18 @@ async function main() {
         )
         process.exit(buttonHeightGate.undetermined ? 2 : 1)
       }
+      if (controlAspectGate && !controlAspectGate.pass) {
+        console.error(`❌ ${controlAspectGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(controlAspectGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:按钮/页签最小高宽比 1:2.5(宽÷高≤2.5,上下窄左右宽),改用 size 档位或加高 min-h-*、' +
+            '多列网格减列/加宽容器;整行通栏 CTA/输入框例外(规范 docs/UI_GUIDELINES.md §16)。本门不设跳过变量。',
+        )
+        process.exit(controlAspectGate.undetermined ? 2 : 1)
+      }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {
         console.error(
@@ -4538,11 +4681,7 @@ async function main() {
     const pre = verifyMadeCommitFace({ root, commit, paths, removePaths })
     if (!pre.ok) {
       for (const l of pre.fail) console.error(l)
-      backupIfAbandoned(
-        commit,
-        `object-space-land 落地前自检不通过(rc=${pre.rc},ref 未动)`,
-        root,
-      )
+      backupIfAbandoned(commit, `object-space-land 落地前自检不通过(rc=${pre.rc},ref 未动)`, root)
       process.exit(pre.rc)
     }
     lastFace = pre
@@ -4598,7 +4737,7 @@ async function main() {
   // ① / ①b 的结论已在 CAS **之前**由 verifyMadeCommitFace 判完(先验后落,2026-11-09);
   // 此处只把已通过的结论打出来,不再带任何 exit 分支 —— 走到这里 ref 已推进,再判红就又是
   // "落了但不承认"那一型。
-  for (const l of (lastFace?.okLines ?? [])) console.log(l)
+  for (const l of lastFace?.okLines ?? []) console.log(l)
   // 混提核查(D171 起统一走 lib/git-paths 的 -z 出口:diff-tree NUL 分帧取真路径,
   // 与当年 G-801 的"-c core.quotePath=false"同效但不依赖文本行分帧;与 safe-commit
   // Step 5 共用一份实现)。它只留作"是否混提"的辅助提醒,**不参与存在性结论** ——
@@ -4636,9 +4775,7 @@ async function main() {
     watermarkSkipped: skipWatermark,
   })
   if (!attest.ok)
-    console.log(
-      `⚠️ 跳门留痕未写入(落地已成功 HEAD=${landed},不改退出码):${attest.why}`,
-    )
+    console.log(`⚠️ 跳门留痕未写入(落地已成功 HEAD=${landed},不改退出码):${attest.why}`)
   else console.log(`✅ 跳门留痕 1 行已写入 ${attest.path}(kind=bypass-landing,gatesRun=false)`)
 
   /**
@@ -4679,7 +4816,9 @@ async function main() {
   //    过的一律不动并点名(§12)。失败/让路逐条打印并**影响退出码**,不静默:
   //      failed / lockAbandoned / alignFailed ⇒ 1(落地已在 HEAD,但回写没做完)
   //      undetermined / skipped(归属他人)⇒ 2(未判定/让路,不冒充完成)
-  const alignPaths = ledgerAutoPath ? paths.concat(removePaths, ledgerAutoPath) : paths.concat(removePaths)
+  const alignPaths = ledgerAutoPath
+    ? paths.concat(removePaths, ledgerAutoPath)
+    : paths.concat(removePaths)
   const landingAlign = alignLandingPaths({
     root,
     paths: alignPaths,
@@ -4697,8 +4836,10 @@ async function main() {
     )
   }
   for (const f of landingAlign.failed) console.error(`❌ 落地回写失败:${f.path} —— ${f.reason}`)
-  for (const s of landingAlign.skipped) console.log(`⚠️ 落地回写未动(归属他人):${s.path} —— ${s.reason}`)
-  for (const u of landingAlign.undetermined) console.log(`⚠️ 落地回写未判定:${u.path} —— ${u.reason}`)
+  for (const s of landingAlign.skipped)
+    console.log(`⚠️ 落地回写未动(归属他人):${s.path} —— ${s.reason}`)
+  for (const u of landingAlign.undetermined)
+    console.log(`⚠️ 落地回写未判定:${u.path} —— ${u.reason}`)
   if (landingAlign.lockAbandoned) {
     console.error('❌ .git/index.lock 锁龄超上限:不代删别人的锁,请人工确认持有者后单跑索引对齐')
     process.exit(1)
@@ -4749,7 +4890,9 @@ async function main() {
   // 两者不等时才问祖先性(等值那一支不需要任何派生):true = 本轮 sha 已进 HEAD 历史
   // (CAS 之后本器自己补跑的台账自愈可能再建一枚前向恢复提交 ⇒ 这是合法前向,不是没落地)。
   const headContainsMade =
-    headAfter === landed || !FULL_SHA_RE.test(headAfter) ? null : isAncestor(landed, headAfter, { root })
+    headAfter === landed || !FULL_SHA_RE.test(headAfter)
+      ? null
+      : isAncestor(landed, headAfter, { root })
   const proof = judgeLandedProof({ createdSha: landed, headAfter, parentSha, headContainsMade })
   if (!proof.ok) {
     console.error(`❌ 落地自证不通过(未记绿,亦不 rollback:既成事实交人工裁决):${proof.why}`)
@@ -5053,8 +5196,7 @@ async function runSelfTest() {
     if (r.rc !== 0) return `嵌套路径摘除必须放行,实得 rc=${r.rc}:${r.out.slice(0, 300)}`
     if (stTreeHas(dir, 'sub/stay.txt')) return 'sub/stay.txt 仍在树里'
     if (!stTreeHas(dir, 'keep.txt')) return '无关文件 keep.txt 被连带摘掉'
-    if (existsSync(join(dir, 'sub', 'stay.txt')))
-      return 'sub/stay.txt 盘上旧副本未被清理'
+    if (existsSync(join(dir, 'sub', 'stay.txt'))) return 'sub/stay.txt 盘上旧副本未被清理'
     return null
   })
 
@@ -5240,7 +5382,8 @@ async function runSelfTest() {
     const r = stRun(dir, { paths: 'keep.txt', msg: 'selftest nothing-to-land' })
     if (r.rc !== RC.NOTHING_TO_LAND)
       return `整片无差异必须走"无需落地"档 rc=3,实得 rc=${r.rc}:${r.out.slice(0, 300)}`
-    if (!/NOTHING-TO-LAND/.test(r.out)) return '必须点名 NOTHING-TO-LAND,实得:' + r.out.slice(0, 300)
+    if (!/NOTHING-TO-LAND/.test(r.out))
+      return '必须点名 NOTHING-TO-LAND,实得:' + r.out.slice(0, 300)
     if (!/逐字节相同/.test(r.out)) return '必须逐条举证 blob 等值,实得:' + r.out.slice(0, 300)
     if (stGit(dir, ['rev-parse', 'HEAD']).trim() !== head) return '无需落地档不得推进 HEAD'
     return null
