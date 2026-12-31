@@ -11,12 +11,12 @@
     "rtcNote": "本机注册表没有 RealTimeIsUniversal ⇒ Windows 约定硬件时钟存'当前时区的本地时间'。2026-09-30 改时区当场由内核改写 RTC(事件日志:RTC 时间 2026-09-30T01:17:29 / 当前时间偏移 -480),所以重启后时钟不会错 8 小时。若将来把 RTC 改成存 UTC,必须同时设 RealTimeIsUniversal 并改本字段。"
   },
   "changedAt": {
-    "utc": "2026-12-16T05:57:27Z",
-    "local": "2026-12-16T13:57:27+08:00",
+    "utc": "2026-12-31T16:00:00Z",
+    "local": "2027-01-01T00:00:00+08:00",
     "from": "China Standard Time",
     "to": "China Standard Time",
-    "by": "系统组件 Windows\\System32\\wbem\\WmiPrvSE.exe",
-    "reason": "2026-12-26 复核:主机时区实读三通道一致(注册表/tzutil=China Standard Time,node=Asia/Shanghai,+480),与期望无漂移;System 日志 2026-12-16T05:57:27Z 的时区事件由 WmiPrvSE.exe 触发、事件载荷 newT/oldT 均为零值,判定为系统组件刷新/重复应用同一时区,未发生实际改区。按『改了必须能被指认』把声明 changedAt 补记到该事件,避免持续误报。前一次真实改区(2026-09-30 01:17:29+08:00,UTC→China Standard Time)保留在 incidentTrail。"
+    "by": "系统内核 System (PID 4)",
+    "reason": "2027-01-01 03:00 复核:主机时区实读三通道一致(注册表/tzutil=China Standard Time,node=Asia/Shanghai,+480),与期望无漂移;System 日志 2026-12-31T16:00:00Z(北京时间 2027-01-01 00:00:00 跨年整点)的时区事件由 System(PID 4)触发、时间增量 0 ms、当前时区偏差 -480 未变,判定为跨年整点系统刷新/重复应用同一时区,未发生实际改区。按『改了必须能被指认』把声明 changedAt 补记到该事件,避免持续误报。前一次真实改区(2026-09-30 01:17:29+08:00,UTC→China Standard Time)保留在 incidentTrail。"
   },
   "incidentTrail": [
     {
@@ -41,6 +41,12 @@
       "utc": "2026-12-16T05:57:27Z",
       "what": "系统时区刷新事件(载荷旧/新偏移为零值,实读区名仍为 China Standard Time,未改区);2026-12-26 复核后把 changedAt 补记到此事件",
       "byProcess": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe",
+      "source": "System 日志 / Microsoft-Windows-Kernel-General / Event ID 1 / 'System time adjusted to the new time zone'"
+    },
+    {
+      "utc": "2026-12-31T16:00:00Z",
+      "what": "跨年整点系统时区刷新事件(时间增量 0 ms、当前时区偏差 -480 未变,实读区名仍为 China Standard Time,未改区);2027-01-01 复核后把 changedAt 补记到此事件",
+      "byProcess": "System (PID 4)",
       "source": "System 日志 / Microsoft-Windows-Kernel-General / Event ID 1 / 'System time adjusted to the new time zone'"
     }
   ],

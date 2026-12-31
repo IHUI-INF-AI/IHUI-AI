@@ -51,11 +51,11 @@ export function CoursesSection() {
         {phaseList.map(({ phase, id, icon: Icon }, i) => {
           const active = activePhase === id
           return (
-            <Button size="auto"
+            <Button size="default"
               variant={active ? 'secondary' : 'ghost'}
               key={id}
               onClick={() => setActivePhase(id)}
-              className="flex gap-2 px-3 py-2 text-body"
+              className="flex gap-2 text-body"
             >
               <span className="text-label font-bold text-muted-foreground">
                 {String(i + 1).padStart(2, '0')}

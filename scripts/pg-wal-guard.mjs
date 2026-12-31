@@ -242,6 +242,40 @@ function readSlotState() {
   return { active, walStatus }
 }
 
+function sleepSync(ms) {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(1, ms))
+  } catch {
+    // SharedArrayBuffer 不可用时退化为忙等
+    const until = Date.now() + ms
+    while (Date.now() < until) {
+      /* spin */
+    }
+  }
+}
+
+/**
+ * 复制槽健康轮询(2027-01-01 立)。
+ * 立因:ensureWalReceiver() 刚拉起的 pg_receivewal 需要一段时间才连上 PG 并把
+ * 复制槽置为 active=t;旧实现拉起后立即 readSlotState() ⇒ 读到 active=f
+ * 直接判「复制槽不健康」exit 1,备份环的「WAL 归档单次同步」随之整轮失败并寄出
+ * 「数据库备份失败」告警(实测 2027-01-01 02:03/02:44 两轮:备份本身 1.6GB 成功,
+ * 只因这个竞态被记成失败)。这里在超时内轮询,槽真激活才返回;超时仍不健康才抛错。
+ */
+export function pollHealthySlot(readSlot, { timeoutMs = 15000, intervalMs = 500, sleepMs = sleepSync, now = () => Date.now() } = {}) {
+  const until = now() + timeoutMs
+  let lastErr = null
+  for (;;) {
+    try {
+      return readSlot()
+    } catch (e) {
+      lastErr = e
+    }
+    if (now() >= until) throw lastErr
+    sleepMs(intervalMs)
+  }
+}
+
 function writeState(patch) {
   const p = paths()
   const target = p.stateFile
@@ -478,7 +512,7 @@ async function runLoop() {
     let slot = null
     try {
       ensureWalReceiver()
-      slot = readSlotState()
+      slot = pollHealthySlot(readSlotState)
       const r = syncWalOnce()
       if (r.uploaded > 0) appendLog(`本轮同步 WAL ${r.uploaded} 份，已到位 ${r.skipped} 份，本地完成段 ${r.total} 份`)
       lastSuccessAt = new Date().toISOString()
@@ -521,7 +555,7 @@ function runOnce() {
   const prevState = readState()
   try {
     const st = ensureWalReceiver()
-    const slot = readSlotState()
+    const slot = pollHealthySlot(readSlotState)
     const r = syncWalOnce()
     const nowIso = new Date().toISOString()
     writeState({ lastSuccessAt: nowIso, active: slot.active, walStatus: slot.walStatus })

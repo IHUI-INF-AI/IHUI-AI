@@ -17,6 +17,7 @@ import {
   expectedEncryptedLength,
   isCompletedWalName,
   isGuardStateFresh,
+  pollHealthySlot,
 } from '../pg-wal-guard.mjs'
 
 test('加密格式：IHUIBAK1 头 + 长度公式 + 往返可解、每次密文不同', () => {
@@ -51,6 +52,33 @@ test('守护健康状态判据：必须活跃复制槽、无错误且最近 15 �
   assert.equal(isGuardStateFresh({ ...fresh, active: 'f' }, now), false, '复制槽不活跃不算健康')
   assert.equal(isGuardStateFresh({ ...fresh, walStatus: 'lost' }, now), false, '复制槽丢失不算健康')
   assert.equal(isGuardStateFresh(null, now), false)
+})
+
+test('复制槽健康轮询：接收进程刚拉起尚未激活时等它转 active，超时才抛错', () => {
+  let calls = 0
+  const seq = [new Error('复制槽 ihui_wal_slot 不健康（active=f, wal_status=reserved）'), new Error('复制槽 ihui_wal_slot 不健康（active=f, wal_status=reserved）'), { active: 't', walStatus: 'reserved' }]
+  const got = pollHealthySlot(
+    () => {
+      const v = seq[calls++]
+      if (v instanceof Error) throw v
+      return v
+    },
+    { timeoutMs: 1000, intervalMs: 1, sleepMs: () => {} },
+  )
+  assert.deepEqual(got, { active: 't', walStatus: 'reserved' })
+  assert.equal(calls, 3, '应重试到槽激活为止')
+  let t = 0
+  assert.throws(
+    () =>
+      pollHealthySlot(
+        () => {
+          throw new Error('复制槽 ihui_wal_slot 不健康（active=f, wal_status=reserved）')
+        },
+        { timeoutMs: 100, intervalMs: 10, sleepMs: (ms) => { t += ms }, now: () => t },
+      ),
+    /不健康/,
+    '超时仍不健康必须抛错，不得吞掉',
+  )
 })
 
 test('Node 加密的 WAL 密文可被 PowerShell 生产解密算法原样解开(跨运行时互通)', { skip: process.platform !== 'win32' }, () => {
