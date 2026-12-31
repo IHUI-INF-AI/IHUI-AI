@@ -18400,3 +18400,6 @@
 {"path":"rescue/prod-foreign-20261206-tree/scripts/push-dual.mjs","reason":"历史外来改动快照目录清理：重复旧脚本从 rescue 快照中移除，已由主线正式脚本取代，删除以精简仓内容量"}
 {"path":"rescue/prod-foreign-20261206-tree/scripts/autonomy-cycle.mjs","reason":"ea449b7619 清理归档与 README 中旧代码托管平台残留记录时删了它，补登防复活台账"}
 {"path":"rescue/prod-foreign-20261206-tree/scripts/push-dual.mjs","reason":"ea449b7619 清理归档与 README 中旧代码托管平台残留记录时删了它，补登防复活台账"}
+{"path":"apps/miniapp-taro/src/components/AuthReadyGate.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/OpenTypeButton.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/RnShellPage.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
