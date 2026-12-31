@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.46.7",
+  "version": "1.46.8",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.46.7：冷启动外链稳定极速优化——恢复单控制器稳定路径，冷启动首外链的预暖补位池推迟到 30 秒，主界面第二套 WebView2 的挂载等待目标页加载完成再延后挂载（12 秒兜底），目标页未就绪时绝不并发建控制器抢首屏；保留高速入口直连与整窗首屏直出。",
+  "notes": "智汇AI 桌面端 1.46.8：新增微信同款全局快捷键截屏——默认 Alt+A 一键冻结屏幕、拖动框选，支持矩形、椭圆、箭头、画笔、马赛克、文字六种标注，回车或双击复制到剪贴板，也可另存为 PNG，快捷键可在设置里修改；同时包含 1.46.7 冷启动外链稳定极速优化。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.7-windows-x86_64.zip",
-    "size": 192559567,
-    "sha256": "45e86d731f748decdc65d620001de9c5195731e6bbe3f7222853e4aae78e9c18",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEo2TGNCT2h4SVZVeEhrQURqL3JReTg2RVZSTXNuSnF6U2wxQjBGWGk3cTB2NnBJekZVbmV1NlVIQUR3M2tCWVBMVDF4MUs4dU45QlRkcnpsOUcyeUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzEyMjIxCWZpbGU6aWh1aS0xLjQ2Ljctd2luZG93cy14ODZfNjQuemlwClR6OFV4a3VmU05CbFp2aER0YnpnTEN1YkRCVnFrVm55MklYaHZhNmVWZWRPWG9vVW9ENkNXd3EyUUNQc2hSc28ycm1jN3hpUXVsQVNZN0libWZGMkJnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.8-windows-x86_64.zip",
+    "size": 192631318,
+    "sha256": "253b36f8c93b3fd96ff3ab7665adc53715388378c2193312c9adac941974f2c7",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcENlUVoxSlpXMjR5ZEJiTCtFZUtDUlBjMHZnNEsvSTJPUmVrK2hzRVBYNnBaWGdtdEk1Ykw0NlNqMWFNcitLTDREK28zampuNWwxeHZsQWhDNFg4Q3drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzE5NDg2CWZpbGU6aWh1aS0xLjQ2Ljgtd2luZG93cy14ODZfNjQuemlwClVpTVVRU1ZjQXBlWEhUdGw2Q1JPNlhBNDV2R2xLTmV4NmtqR2FkWTJENGd5WHNQc1dJcDdESVhVbWFmeTJYcng0K1BqUWozRGJlbFVxRFZOKzBpYUJRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
