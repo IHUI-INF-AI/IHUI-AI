@@ -4,13 +4,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Diamond, Dot, Square } from 'lucide-react-native'
+import { OfficePreviewZoomBar } from '../components/OfficePreviewZoomBar'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -1065,6 +1066,7 @@ export function OfficeFilePreviewScreen() {
   const [pptxRemovedSlides, setPptxRemovedSlides] = useState<number[]>([])
   const [pptxAddedBlankSlides, setPptxAddedBlankSlides] = useState(0)
   const [tableIndex, setTableIndex] = useState(0)
+  const [docxPreviewZoom, setDocxPreviewZoom] = useState(1)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
@@ -6150,6 +6152,7 @@ export function OfficeFilePreviewScreen() {
           </View>
         </ScrollView>
       ) : docxSeed ? (
+        <View style={{ flex: 1 }}>
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
@@ -6157,6 +6160,8 @@ export function OfficeFilePreviewScreen() {
             paddingHorizontal: rnSpacingFor.pagePadX,
             paddingBottom: rnSpacingFor.pageBottom,
             gap: rnSpacing.sm,
+            transform: [{ scale: docxPreviewZoom }],
+            width: `${100 / docxPreviewZoom}%`,
           }}
         >
           <View className="flex-row items-center justify-between">
@@ -6801,6 +6806,8 @@ export function OfficeFilePreviewScreen() {
             </View>
           ))}
         </ScrollView>
+          <OfficePreviewZoomBar zoom={docxPreviewZoom} onZoomChange={setDocxPreviewZoom} />
+        </View>
       ) : xlsxSeed ? (
         <ScrollView
           className="flex-1"
@@ -8043,7 +8050,7 @@ export function OfficeFilePreviewScreen() {
                           <AppImage
                             key={`pending-img-${slide.slideIndex}-${opIndex}`}
                             source={{ uri: op.dataUrl }}
-                            style={{ width: 64, height: 48, borderRadius: rnRadiusFor.control }}
+                            style={{ width: 64, height: 48, borderRadius: 6 }}
                           />
                         ) : null,
                       )}
@@ -8152,6 +8159,17 @@ export function OfficeFilePreviewScreen() {
                                 : slideLayoutInfo?.backgroundGradient?.length
                                   ? { backgroundColor: `#${slideLayoutInfo.backgroundGradient[0]}` }
                                   : {}),
+                              ...(slideLayoutInfo?.themeEffectStyles?.some(
+                                (effect) => effect === '外阴影' || effect === '发光',
+                              )
+                                ? {
+                                    shadowColor: '#000000',
+                                    shadowOpacity: 0.3,
+                                    shadowRadius: 8,
+                                    shadowOffset: { width: 0, height: 4 },
+                                    elevation: 4,
+                                  }
+                                : {}),
                               ...(slideLayoutInfo?.themeEffectStyles?.includes('柔化边缘')
                                 ? { opacity: 0.9 }
                                 : {}),
@@ -8175,7 +8193,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-box-${placeholderIndex}-${placeholder.name}`}
-                                className="absolute rounded-md border border-border bg-background p-0.5"
+                                className="absolute rounded-sm border border-border bg-background p-0.5"
                                 style={{
                                   left: `${Math.max(0, ((placeholder.x ?? 0) / layoutCanvasWidth) * 100)}%`,
                                   top: `${Math.max(0, ((placeholder.y ?? 0) / layoutCanvasHeight) * 100)}%`,
@@ -8645,7 +8663,7 @@ export function OfficeFilePreviewScreen() {
                                   return previewUri ? (
                                     <AppImage
                                       source={{ uri: previewUri }}
-                                      style={{ width: 120, height: 90, borderRadius: rnRadiusFor.control }}
+                                      style={{ width: 120, height: 90, borderRadius: 6 }}
                                     />
                                   ) : null
                                 })()}
