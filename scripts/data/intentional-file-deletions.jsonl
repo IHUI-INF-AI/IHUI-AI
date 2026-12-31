@@ -18408,3 +18408,5 @@
 {"path":"apps/miniapp-taro/src/components/LineIcon/index.tsx","reason":"唯一渲染实现(CSS mask 线性图标 + isIconName)已收进小程序唯一控件适配壳 FocusField 的 LineIcon 导出，原目录仅保留图标数据与无实现的 .ts 转出入口，删除独立 .tsx 组件文件"}
 {"path":"apps/miniapp-taro/src/components/FocusField.tsx","reason":"小程序表单/按钮/搜索/图标唯一适配壳实现移到平台适配层 src/platform/focus-field.tsx，components 目录只保留无实现的 .ts 兼容转出口，原独立组件文件删除"}
 {"path":"apps/miniapp-taro/src/components/ThemeRoot.tsx","reason":"小程序根容器/网络横幅实现移入平台壳层 src/platform/theme-root.tsx，components 目录只保留无实现的 .ts 兼容转出口，原独立组件文件删除"}
+{"path":"scripts/orphan-reaper.ps1","reason":"孤儿清道夫独立脚本的能力已被部署环 BG-SWEEP 的父进程已死白名单孤儿清扫段完整覆盖(同一份 BgStepSweepRegex 白名单,由部署守护每轮执行);任务计划器起 pwsh 会卡死的独立计划任务已撤除,删除残留脚本避免第二套并行机制"}
+{"path":"scripts/install-orphan-reaper.ps1","reason":"配套安装脚本随 orphan-reaper.ps1 一并删除:注册计划任务的路子在本机任务计划器下起 pwsh 会偶发卡死,孤儿清扫已并入部署环 BG-SWEEP,不再安装计划任务"}
