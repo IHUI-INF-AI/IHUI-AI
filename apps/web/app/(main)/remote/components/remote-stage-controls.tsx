@@ -120,15 +120,11 @@ export function RemoteStageControls({
               {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
                 <Tooltip key={mode} content={tr(labelKey)}>
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant={touchMode === mode ? 'default' : 'immersive'}
                     type="button"
                     onClick={() => setTouchMode(mode)}
-                    className={
-                      'rounded-md px-2.5 py-1 transition-colors ' +
-                      (touchMode === mode
-                        ? 'bg-cta text-cta-foreground'
-                        : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
-                    }
+                    className="transition-colors"
                   >
                     {tr(labelKey)}
                   </Button>
@@ -179,31 +175,23 @@ export function RemoteStageControls({
             {!isPhoneUi && zoom > 1 && (
               <Tooltip content={tr('panHint')}>
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant={panMode ? 'default' : 'immersive'}
                   type="button"
                   aria-pressed={panMode}
                   onClick={() => setPanMode((v) => !v)}
-                  className={
-                    'rounded-md border px-2.5 py-1 transition-colors ' +
-                    (panMode
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.14]')
-                  }
+                  className="transition-colors"
                 >
                   {tr('pan')}
                 </Button>
               </Tooltip>
             )}
             <Button
-              variant="bare"
+              size="xs"
+              variant={keyboardOpen ? 'default' : 'immersive'}
               type="button"
               onClick={() => setKeyboardOpen((v) => !v)}
-              className={
-                'rounded-md border px-2.5 py-1 transition-colors ' +
-                (keyboardOpen
-                  ? 'border-transparent bg-cta text-cta-foreground'
-                  : 'border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.14]')
-              }
+              className="transition-colors"
             >
               {tr('keyboard')}
             </Button>

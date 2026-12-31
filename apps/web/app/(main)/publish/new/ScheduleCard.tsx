@@ -39,28 +39,20 @@ export function ScheduleCard({
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <Label>{t('new.schedule')}</Label>
         <div className="flex gap-2">
-          <Button size="auto"
-            variant="bare"
+          <Button size="default"
+            variant={scheduleMode === 'now' ? 'secondary' : 'ghost'}
             type="button"
             onClick={() => onScheduleModeChange('now')}
-            className={cn('flex-1 gap-1.5 border border-line-container px-3 py-2 text-body',
-              scheduleMode === 'now'
-                ? 'border-line-selected bg-primary/5 text-foreground'
-                : 'border-line-container text-muted-foreground hover:bg-accent',
-            )}
+            className="flex-1 gap-1.5 text-body"
           >
             <Zap className="h-4 w-4" />
             {t('new.submitNow')}
           </Button>
-          <Button size="auto"
-            variant="bare"
+          <Button size="default"
+            variant={scheduleMode === 'schedule' ? 'secondary' : 'ghost'}
             type="button"
             onClick={() => onScheduleModeChange('schedule')}
-            className={cn('flex-1 gap-1.5 border border-line-container px-3 py-2 text-body',
-              scheduleMode === 'schedule'
-                ? 'border-line-selected bg-primary/5 text-foreground'
-                : 'border-line-container text-muted-foreground hover:bg-accent',
-            )}
+            className="flex-1 gap-1.5 text-body"
           >
             <Clock className="h-4 w-4" />
             {t('new.submitSchedule')}

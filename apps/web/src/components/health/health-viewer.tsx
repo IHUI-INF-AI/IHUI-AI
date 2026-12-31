@@ -230,18 +230,14 @@ export function HealthViewer({
             <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {shownLines.map((f) => (
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant={activeFasciaId === f.id ? 'default' : 'secondary'}
                   key={f.id}
                   type="button"
                   aria-pressed={activeFasciaId === f.id}
                   onClick={() => onSelect({ kind: 'fascia', id: f.id })}
                   data-tooltip={f.enName}
-                  className={cn(
-                    'font-[weight:inherit] px-2 py-0.5 text-label',
-                    activeFasciaId === f.id
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-sky-500/10 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300',
-                  )}
+                  className="font-[weight:inherit] text-label"
                 >
                   {f.zhName}
                 </Button>

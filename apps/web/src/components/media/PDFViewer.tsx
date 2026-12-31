@@ -447,13 +447,9 @@ export function PDFViewer({
           ) : null}
           <Tooltip content={textSelectable ? t('textSelectionOff') : t('textSelectionOn')}>
             <Button
-              variant="bare"
+              variant={textSelectable ? 'secondary' : 'ghost'}
               size="icon-xs"
               onClick={() => setTextSelectable((v) => !v)}
-              className={cn(
-                'hover:bg-accent',
-                textSelectable ? 'bg-primary/10 text-primary' : 'text-muted-foreground',
-              )}
             >
               <Type className="h-4 w-4" />
             </Button>

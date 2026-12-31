@@ -127,19 +127,13 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           {/* v13: 帮助按钮(打开/关闭快捷键面板) */}
           <Tooltip content={t('helpToggle')}>
             <Button
-              variant="bare"
+              variant={showHelp ? 'secondary' : 'ghost'}
               size="icon-xs"
               type="button"
               onClick={() => setShowHelp((v) => !v)}
               aria-label={t('helpToggle')}
               aria-expanded={showHelp}
               aria-controls="pane-help-panel"
-              className={cn(
-                '',
-                showHelp
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
               data-testid="pane-help-toggle"
             >
               <HelpCircle />
@@ -153,17 +147,11 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
             }
           >
             <Button
-              variant="bare"
+              variant={pinned ? 'secondary' : 'ghost'}
               size="icon-xs"
               type="button"
               onClick={togglePin}
               aria-label={pinned ? t('unpin') : t('pin')}
-              className={cn(
-                '',
-                pinned
-                  ? 'bg-primary/10 text-primary hover:bg-primary/20'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
               data-testid="pane-pin"
             >
               {pinned ? <Pin /> : <PinOff />}

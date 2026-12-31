@@ -273,7 +273,7 @@ export function SubAgentActivityFeed({
       className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 p-0.5"
     >
       <Button
-        variant="bare"
+        variant={view === 'canvas' ? 'secondary' : 'ghost'}
         size="icon-xs"
         type="button"
         role="radio"
@@ -281,17 +281,11 @@ export function SubAgentActivityFeed({
         aria-label={t('viewCanvas')}
         data-testid="subagent-view-canvas"
         onClick={() => setView('canvas')}
-        className={cn(
-          '',
-          view === 'canvas'
-            ? 'bg-accent text-accent-foreground'
-            : 'text-muted-foreground/60 hover:text-foreground',
-        )}
       >
         <LayoutGrid className="h-3.5 w-3.5" />
       </Button>
       <Button
-        variant="bare"
+        variant={view === 'feed' ? 'secondary' : 'ghost'}
         size="icon-xs"
         type="button"
         role="radio"
@@ -299,12 +293,6 @@ export function SubAgentActivityFeed({
         aria-label={t('viewFeed')}
         data-testid="subagent-view-feed"
         onClick={() => setView('feed')}
-        className={cn(
-          '',
-          view === 'feed'
-            ? 'bg-accent text-accent-foreground'
-            : 'text-muted-foreground/60 hover:text-foreground',
-        )}
       >
         <List className="h-3.5 w-3.5" />
       </Button>

@@ -67,30 +67,16 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
       <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg p-1">
         <Button
           size="icon-xs"
-          variant="bare"
+          variant={view === 'table' ? 'secondary' : 'ghost'}
           onClick={() => setView('table')}
-          className={cn(
-            '',
-            '',
-            view === 'table'
-              ? 'bg-accent text-foreground'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
           aria-label="Table view"
         >
           <Table className="h-4 w-4" />
         </Button>
         <Button
           size="icon-xs"
-          variant="bare"
+          variant={view === 'card' ? 'secondary' : 'ghost'}
           onClick={() => setView('card')}
-          className={cn(
-            '',
-            '',
-            view === 'card'
-              ? 'bg-accent text-foreground'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
           aria-label="Card view"
         >
           <LayoutGrid className="h-4 w-4" />

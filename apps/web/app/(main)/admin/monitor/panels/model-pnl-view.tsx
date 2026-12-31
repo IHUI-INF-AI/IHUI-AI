@@ -1666,32 +1666,22 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             aria-label={t('viewScopeAria')}
           >
             <Button
-              variant="bare"
-              size="auto"
+              variant={viewScope === 'external' ? 'secondary' : 'ghost'}
+              size="xs"
               type="button"
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
-              className={cn(
-                'px-1.5 py-0.5 text-size-badge',
-                viewScope === 'external'
-                  ? 'bg-info/10 font-medium text-info-text'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
+              className="text-size-badge"
             >
               {t('viewScopeExternal')}
             </Button>
             <Button
-              variant="bare"
-              size="auto"
+              variant={viewScope === 'all' ? 'secondary' : 'ghost'}
+              size="xs"
               type="button"
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
-              className={cn(
-                'px-1.5 py-0.5 text-size-badge',
-                viewScope === 'all'
-                  ? 'bg-info/10 font-medium text-info-text'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
+              className="text-size-badge"
             >
               {t('viewScopeAll')}
             </Button>
@@ -2103,28 +2093,18 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <div className="px-3 pb-2 pt-2">
                   <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-size-badge">
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant={trendMode === 'window' ? 'secondary' : 'ghost'}
                       type="button"
                       onClick={() => setTrendMode('window')}
-                      className={cn(
-                        'border px-1.5 py-0.5',
-                        trendMode === 'window'
-                          ? 'bg-info/10 text-info-text'
-                          : 'border-line-container text-muted-foreground hover:bg-muted',
-                      )}
                     >
                       {t('tabWindow')}
                     </Button>
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant={trendMode === 'realtime' ? 'secondary' : 'ghost'}
                       type="button"
                       onClick={() => setTrendMode('realtime')}
-                      className={cn(
-                        'border px-1.5 py-0.5',
-                        trendMode === 'realtime'
-                          ? 'bg-info/10 text-info-text'
-                          : 'border-line-container text-muted-foreground hover:bg-muted',
-                      )}
                     >
                       {t('tabRealtime')}
                     </Button>

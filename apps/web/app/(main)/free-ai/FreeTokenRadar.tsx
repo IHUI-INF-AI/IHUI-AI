@@ -406,16 +406,12 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
       {/* 筛选 */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {FILTER_KEYS.map((f) => (
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant={filter === f.value ? 'secondary' : 'ghost'}
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn('border border-line-container px-2.5 py-1 text-label',
-              filter === f.value
-                ? 'bg-violet-500/10 text-violet-200'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className="text-label"
           >
             {t(f.labelKey)}
           </Button>

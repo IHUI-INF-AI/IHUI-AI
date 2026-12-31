@@ -62,15 +62,10 @@ export function TerminalPaneToolbar({
         {isActive && (
           <Tooltip content={t('terminalPanel.aiSuggestTitle')}>
             <Button
-              variant="bare"
+              variant={aiSuggestOpen ? 'secondary' : 'ghost'}
               size="icon-xs"
               type="button"
-              className={cn(
-                'flex',
-                aiSuggestOpen
-                  ? 'bg-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+              className="flex"
               onClick={onOpenSuggest}
               aria-label={t('terminalPanel.aiSuggestTitle')}
             >

@@ -457,19 +457,14 @@ function DataTable<TData>({
                 </span>
               ) : (
                 <Button
-                  variant="bare"
+                  variant={p === currentPageIndex ? 'default' : 'outline'}
                   size="icon"
                   type="button"
                   key={p}
                   onClick={() => handlePageChange(p)}
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
-                  className={cn(
-                    'min-w-8 border border-line-container px-2 text-xs',
-                    p === currentPageIndex
-                      ? 'border-line-selected bg-cta text-cta-foreground'
-                      : 'border-line-container text-muted-foreground hover:bg-accent hover:text-foreground',
-                  )}
+                  className="min-w-8 text-xs"
                 >
                   {p + 1}
                 </Button>

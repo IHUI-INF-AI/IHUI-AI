@@ -905,17 +905,12 @@ function MarketPluginCard({
         {/* 底部行动条:添加对话 + 真实操作按钮(调用 / 进入 / 访问) */}
         <div className="flex items-center gap-2">
           <Button
-            variant="bare"
+            variant={isAddedToChat ? 'secondary' : 'ghost'}
             size="sm"
             type="button"
             aria-pressed={isAddedToChat}
             onClick={onAddToChat}
-            className={cn(
-              'flex-1 gap-1 border px-2.5 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset)]',
-              isAddedToChat
-                ? 'bg-cta/10 text-primary'
-                : 'border-line-divider bg-background text-foreground hover:bg-accent',
-            )}
+            className="flex-1 gap-1 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
           >
             {isAddedToChat ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             <span>{isAddedToChat ? addedToChatLabel : addToChatLabel}</span>

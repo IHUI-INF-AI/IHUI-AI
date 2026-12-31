@@ -83,34 +83,24 @@ export function AgentSwarmMonitor({
           {/* 视图切换按钮组(列表 / 拓扑,2026-07-22 立) */}
           <div className="flex items-center rounded-md border border-line-container">
             <Button
-              variant="bare"
-              size="icon-xs"
+              variant={viewMode === 'list' ? 'default' : 'secondary'}
+              size="xs"
               type="button"
               onClick={() => setViewMode('list')}
               aria-label={tAria('listViewAriaLabel')}
               aria-pressed={viewMode === 'list'}
-              className={cn(
-                'flex gap-1 text-label',
-                viewMode === 'list'
-                  ? 'bg-cta text-cta-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80',
-              )}
+              className="flex gap-1 text-label"
             >
               <List className="h-3 w-3" />
             </Button>
             <Button
-              variant="bare"
-              size="icon-xs"
+              variant={viewMode === 'topology' ? 'default' : 'secondary'}
+              size="xs"
               type="button"
               onClick={() => setViewMode('topology')}
               aria-label={tAria('topologyViewAriaLabel')}
               aria-pressed={viewMode === 'topology'}
-              className={cn(
-                'flex gap-1 text-label',
-                viewMode === 'topology'
-                  ? 'bg-cta text-cta-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80',
-              )}
+              className="flex gap-1 text-label"
             >
               <Network className="h-3 w-3" />
             </Button>
