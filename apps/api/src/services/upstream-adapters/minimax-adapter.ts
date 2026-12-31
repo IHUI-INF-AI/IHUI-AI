@@ -58,6 +58,18 @@ import type {
 import { translateOpenAiStreamFrame } from './openai-stream-frames.js'
 import { isCreditFailure } from './failure-classify.js'
 import { AUTH_BODY_TEXT } from './auth-body-markers.js'
+import {
+  MCODE_LLM_MESSAGES_PATH,
+  MCODE_MEMBERSHIP_PATH,
+  buildMcodeMessagesBody,
+  isMcodeOAuthToken,
+  mcodeGatewayBase,
+  mcodeHeaders,
+  parseMcodeMembership,
+  translateMcodeResponse,
+  translateMcodeStreamFrame,
+  type McodeCreditSummary,
+} from './minimax-mcode-bridge.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里;双域名常量都是公开文档口径,未本机实弹)
@@ -106,6 +118,67 @@ function regionBase(ctx: AdapterAccountContext): string {
   return resolveRegion(ctx) === 'global' ? BASE_GLOBAL : BASE_CN
 }
 
+/**
+ * mcode OAuth 票(mmoat_)走 agent 产品免费通道(agent.minimax.cn/.io),
+ * 开放平台 sk-api/sk-cp 仍走 api.minimaxi.com 原通道。
+ */
+function isMcodeCtx(ctx: AdapterAccountContext): boolean {
+  return isMcodeOAuthToken(str(ctx.credentials.token))
+}
+
+function mcodeBase(ctx: AdapterAccountContext): string {
+  return mcodeGatewayBase(resolveRegion(ctx))
+}
+
+async function fetchMcodeMembership(
+  ctx: AdapterAccountContext,
+  opts?: AdapterCallOptions,
+): Promise<{ ok: boolean; status: number; text: string; body: unknown; summary?: McodeCreditSummary }> {
+  const token = ctx.credentials.token
+  if (!token) return { ok: false, status: 0, text: '', body: null }
+  try {
+    const res = await resolveFetchImpl(opts ?? {})(`${mcodeBase(ctx)}${MCODE_MEMBERSHIP_PATH}`, {
+      method: 'POST',
+      headers: {
+        ...mcodeHeaders(token, resolveRegion(ctx), false),
+        'content-type': 'application/json',
+      },
+      body: '{}',
+    })
+    const text = await res.text().catch(() => '')
+    let body: unknown = null
+    try {
+      body = JSON.parse(text) as unknown
+    } catch {
+      body = null
+    }
+    const summary = res.ok ? parseMcodeMembership(body) ?? undefined : undefined
+    return { ok: res.ok, status: res.status, text, body, summary }
+  } catch (e) {
+    return { ok: false, status: 0, text: errorMessage(e), body: null }
+  }
+}
+
+async function listMcodeModels(
+  ctx: AdapterAccountContext,
+  opts?: ModelListCallOptions,
+): Promise<RelayModelListResult> {
+  const res = await fetchMcodeMembership(ctx, opts)
+  if (res.status === 0) return { ok: false, error: `MiniMax agent 积分接口请求失败: ${res.text}` }
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: `MiniMax agent 积分接口 HTTP ${res.status}${res.text ? `: ${res.text.slice(0, 160)}` : ''}`,
+    }
+  }
+  if (!res.summary) return { ok: false, error: 'MiniMax agent 积分响应缺少 op_credit_summary' }
+  return {
+    ok: true,
+    scope: 'upstream-account',
+    models: res.summary.models.map((m) => ({ id: m.id, name: m.name })),
+  }
+}
+
 // =============================================================================
 // 模型清单(2026-11-24)
 // =============================================================================
@@ -128,6 +201,7 @@ async function listModelsDetailed(
 ): Promise<RelayModelListResult> {
   const token = ctx.credentials.token
   if (!token) return { ok: false, error: 'MiniMax 账号缺少访问令牌' }
+  if (isMcodeCtx(ctx)) return listMcodeModels(ctx, opts)
   try {
     const res = await resolveFetchImpl(opts ?? {})(`${regionBase(ctx)}${MODELS_PATH}`, {
       method: 'GET',
@@ -198,6 +272,25 @@ function buildChatRequest(
 ): UpstreamHttpRequest {
   const token = ctx.credentials.token
   if (!token) throw new Error('MiniMax 账号缺少 accessToken(tokenEnc 未导入)')
+  if (isMcodeCtx(ctx)) {
+    const body = buildMcodeMessagesBody({
+      model: req.model,
+      messages: req.messages,
+      temperature: req.temperature,
+      maxTokens: req.maxTokens,
+      stream: req.stream,
+      tools: req.tools,
+      toolChoice: req.toolChoice,
+      stop: req.stop,
+      topP: req.topP,
+    })
+    return {
+      url: `${mcodeBase(ctx)}${MCODE_LLM_MESSAGES_PATH}`,
+      method: 'POST',
+      headers: mcodeHeaders(token, resolveRegion(ctx), req.stream),
+      rawBody: JSON.stringify(body),
+    }
+  }
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     authorization: `Bearer ${token}`,
@@ -252,17 +345,21 @@ function extractBaseRespError(obj: Record<string, unknown>): TranslatedChunk | n
 }
 
 function translateStreamChunk(
-  _ctx: AdapterAccountContext,
+  ctx: AdapterAccountContext,
   rawFrame: string,
-  _state: StreamState,
+  state: StreamState,
 ): TranslatedChunk | null {
+  if (isMcodeCtx(ctx)) {
+    return translateMcodeStreamFrame(rawFrame, state as Record<string, unknown>) as TranslatedChunk | null
+  }
   return translateOpenAiStreamFrame(rawFrame, extractBaseRespError)
 }
 
 function translateNonStream(
-  _ctx: AdapterAccountContext,
+  ctx: AdapterAccountContext,
   responseBody: unknown,
 ): Record<string, unknown> {
+  if (isMcodeCtx(ctx)) return translateMcodeResponse(responseBody)
   if (responseBody && typeof responseBody === 'object' && !Array.isArray(responseBody)) {
     const err = extractBaseRespError(responseBody as Record<string, unknown>)
     if (err) {
@@ -325,10 +422,39 @@ interface MiniMaxEnvelope {
   base_resp?: { status_code?: number; status_msg?: string }
 }
 
+async function getMcodeQuota(
+  ctx: AdapterAccountContext,
+  opts?: QuotaCallOptions,
+): Promise<RelayQuotaResult> {
+  const res = await fetchMcodeMembership(ctx, opts)
+  if (res.status === 0) return { ok: false, error: `MiniMax agent 积分点查失败: ${res.text}` }
+  if (!res.ok) {
+    const authFailed = res.status === 401 || res.status === 403
+    return {
+      ok: false,
+      ...(authFailed ? { authFailed: true } : {}),
+      error: `agent 积分接口 HTTP ${res.status}${res.text ? `: ${res.text.slice(0, 200)}` : ''}`,
+    }
+  }
+  if (!res.summary) {
+    return { ok: false, error: 'agent 积分接口 200 但响应缺少 op_credit_summary(未判定)' }
+  }
+  return {
+    ok: true,
+    quota: {
+      used: 0,
+      remaining: res.summary.total,
+      total: res.summary.total,
+      unit: `MiniMax 积分(免费 ${res.summary.free} / 付费 ${res.summary.purchased})`,
+    },
+  }
+}
+
 async function getQuota(
   ctx: AdapterAccountContext,
   opts?: QuotaCallOptions,
 ): Promise<RelayQuotaResult> {
+  if (isMcodeCtx(ctx)) return getMcodeQuota(ctx, opts)
   try {
     const url = `${regionBase(ctx)}${QUOTA_PATH}`
     const res = await resolveFetchImpl(opts ?? {})(url, {
@@ -410,6 +536,25 @@ async function checkHealth(
   ctx: AdapterAccountContext,
   opts?: AdapterCallOptions,
 ): Promise<{ ok: boolean; error?: string; indeterminate?: boolean; authFailed?: boolean }> {
+  if (isMcodeCtx(ctx)) {
+    const res = await fetchMcodeMembership(ctx, opts)
+    if (res.status === 0) {
+      return { ok: false, indeterminate: true, error: `MiniMax agent 积分接口请求失败: ${res.text}(未判定)` }
+    }
+    if (!res.ok) {
+      const authFailed = res.status === 401 || res.status === 403
+      return {
+        ok: false,
+        indeterminate: !authFailed,
+        authFailed,
+        error: `agent 积分接口 HTTP ${res.status}${res.text ? `: ${res.text.slice(0, 200)}` : ''}${authFailed ? '' : '(未判定)'}`,
+      }
+    }
+    if (!res.summary) {
+      return { ok: false, indeterminate: true, error: 'agent 积分接口 200 但缺少 op_credit_summary(未判定)' }
+    }
+    return { ok: true }
+  }
   try {
     // 轻量检查 = 复用余量端点(GET,不消耗对话配额;注意按量 key 会 401,社区口径)
     const url = `${regionBase(ctx)}${QUOTA_PATH}`
