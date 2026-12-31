@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl'
 import {
   FileDiff,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   ImagePlus,
   Redo2,
   RefreshCw,
@@ -688,6 +690,7 @@ export function DocEditPanel({
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
   const [matchCase, setMatchCase] = React.useState(false)
+  const [activeMatch, setActiveMatch] = React.useState(0)
   React.useEffect(() => {
     if (findOpen) findInputRef.current?.focus()
   }, [findOpen])
@@ -2196,6 +2199,22 @@ export function DocEditPanel({
       findText.trim() ? countDocxEditorMatches(html, findText, { matchCase }) : 0,
     [html, findText, matchCase],
   )
+
+  // 搜索词、大小写或正文变化后，当前命中序号回到第一处。
+  React.useEffect(() => {
+    setActiveMatch(0)
+  }, [findText, matchCase, html])
+
+  const visibleMatchIndex = matchCount > 0 ? Math.min(activeMatch, matchCount - 1) : 0
+
+  const goToMatch = (direction: 1 | -1) => {
+    if (matchCount === 0) return
+    const next = (visibleMatchIndex + direction + matchCount) % matchCount
+    setActiveMatch(next)
+    const matches = editorRef.current?.findMatches?.(findText, matchCase)
+    const target = matches?.[next]
+    if (target) editorRef.current?.selectRange?.(target.from, target.to)
+  }
 
   const stats = React.useMemo(() => countWords(html), [html])
 
@@ -4731,12 +4750,42 @@ export function DocEditPanel({
                   label={t('matchCase')}
                 />
                 {findText.trim() ? (
-                  <span
-                    data-testid="doc-edit-find-count"
-                    className="text-size-badge whitespace-nowrap text-muted-foreground"
-                  >
-                    {t('findMatchCount', { count: matchCount })}
-                  </span>
+                  <React.Fragment>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => goToMatch(-1)}
+                      disabled={matchCount === 0}
+                      aria-label={t('findPrev')}
+                      data-testid="doc-edit-find-prev"
+                    >
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => goToMatch(1)}
+                      disabled={matchCount === 0}
+                      aria-label={t('findNext')}
+                      data-testid="doc-edit-find-next"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </Button>
+                    <span
+                      data-testid="doc-edit-find-index"
+                      className="text-size-badge whitespace-nowrap text-muted-foreground"
+                    >
+                      {matchCount > 0
+                        ? t('findMatchIndex', { current: visibleMatchIndex + 1, total: matchCount })
+                        : t('findMatchCount', { count: 0 })}
+                    </span>
+                    <span
+                      data-testid="doc-edit-find-count"
+                      className="text-size-badge whitespace-nowrap text-muted-foreground"
+                    >
+                      {t('findMatchCount', { count: matchCount })}
+                    </span>
+                  </React.Fragment>
                 ) : null}
                 <Button size="sm" onClick={replaceAllInDocument} data-testid="doc-edit-replace-all">
                   {t('replaceAll')}
