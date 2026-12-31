@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.47.6",
+  "version": "1.47.7",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.47.6：截屏基础能力补齐。标注新增红橙黄绿蓝白 6 色与细中粗 3 档粗细/字号，文字标注跟随所选颜色和字号；鼠标悬停实时取色，按 C 直接复制色值；选区角标显示像素尺寸与当前屏幕缩放百分比；保存对话框绑定截屏覆盖层为父窗口，取消后键盘焦点自动回到覆盖层；多屏下键盘焦点跟随鼠标所在屏，已有选区时其他屏不会抢走焦点或 Enter/Esc。保留 1.47.4 的启动预热与暖窗口常驻，以及松手保留选区/工具栏、点 ✓ 或 Enter/双击完成、悬停整窗单击仅选中、Esc/右键取消。",
+  "notes": "智汇AI 桌面端 1.47.7：截屏响应速度根治。WGC（Windows 系统屏幕采集）改为按显示器常驻采集会话并持续保留最新一帧，按 Alt+A 时直接读回当前帧，不再每次重新创建采集项（实测按热键到覆盖层显示由约 1.2~2.4 秒降到约 0.1~0.15 秒，采集读回由 800~1900 毫秒降到 5~20 毫秒）；启动预热时在后台同步建好常驻采集会话，并关闭系统采集黄色边框；保留 1.47.6 全部标注颜色/粗细、鼠标取色、缩放角标、多屏焦点跟随与松手保留选区/工具栏/点 ✓ 或 Enter 完成等交互。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.6-windows-x86_64.zip",
-    "size": 192732958,
-    "sha256": "b3abdd770a6275908befc4f38bc25baa8b080eb77947a9007e9ce37dd78c46d4",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFBJbERweDU2Yk83cGtBcUZQWStrTktsdFNQMEhoYUJERW1VU3Vua0xzWXA4bkxyNitNU051aFJZcFdaRXpxQmlXMGNmTzNxOHRqNlk4N3k2Nk56SmdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzUyODEwCWZpbGU6aWh1aS0xLjQ3LjYtd2luZG93cy14ODZfNjQuemlwCmVocExiVnFGSW1wU0hoQU93dUp4SGJKYWlHRlhxWklkTVp3Z3d5OU15eDlsRktxcWJkVStmbERzczVnT2crVGR0QTE1elZLQTBWeXVESHZ0SWZaQkRBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.7-windows-x86_64.zip",
+    "size": 192738994,
+    "sha256": "1fd7729cddcb6891f55d809641b4dfd77b5a26f912a7bbee1130d73ac75c11c4",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEI1VWk1QmZTMUFFckR5MGVIdEozSU9KSGxhQU5MMFk3UnVNV25WcXAwd0VoV29rY3creW5aZmt5Mk15Z0oxLy9ERS9RY2FjOEE0T0JEeVRTYmY4bnd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzU2Nzk3CWZpbGU6aWh1aS0xLjQ3Ljctd2luZG93cy14ODZfNjQuemlwCit5bGdxOG9JY0ErS2sxQVhaWFJiMnNlSFBTNHc4cDJWS2oyTldYRXFPTHBLT2hpdWFlVTFQdFB3QTc3K3JSMTZZSnh5OE1WbitOdmIxa1RIS1NaSUNBPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

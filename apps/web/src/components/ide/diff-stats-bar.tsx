@@ -36,20 +36,20 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
   return (
     <div className="flex items-center gap-3 px-3 py-1.5 text-label">
       <div className="flex items-center gap-1">
-        <Button size="auto"
+        <Button padX="1.5" padY="0.5" size="auto"
           variant="ghost"
           onClick={() => setDiffViewMode('split')}
-          className={cn("flex gap-1 px-1.5 py-0.5", diffViewMode === 'split'
+          className={cn("flex gap-1", diffViewMode === 'split'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground')}
         >
           <Columns2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.split')}</span>
         </Button>
-        <Button size="auto"
+        <Button padX="1.5" padY="0.5" size="auto"
           variant="ghost"
           onClick={() => setDiffViewMode('unified')}
-          className={cn("flex gap-1 px-1.5 py-0.5", diffViewMode === 'unified'
+          className={cn("flex gap-1", diffViewMode === 'unified'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground')}
         >

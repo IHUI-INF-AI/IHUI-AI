@@ -18,7 +18,7 @@
  *   3. `git-sync-converge.mjs` 拿 `--branch main` 时直接报
  *      「目标分支定夺失败(--branch main 与 HEAD 所在分支 wip/... 不一致 —— 本器只推进 HEAD 所在支)」
  *      然后**零副作用退出**,连合并都不做;
- *   4. `push-dual.mjs`(2026-12-08 已修判据)只核对 main/origin/gitee 三方 —— 三方本来一致,
+ *   4. `push-dual.mjs`(2026-12-08 已修判据)只核对 main/origin/旧平台 三方 —— 三方本来一致,
  *      于是报 `same-sha` 通过。
  *
  * 四条全对不上 ⇒ 自治环每轮「整环成功」,却一个提交都没进 main、没上过线。

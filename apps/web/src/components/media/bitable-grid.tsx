@@ -1381,7 +1381,7 @@ export function BitableGrid({
             {options.map((option) => {
               const active = selected.includes(option)
               return (
-                <Button
+                <Button padX="2" padY="0.5"
                   size="auto"
                   variant={active ? 'default' : 'outline'}
                   key={option}
@@ -1393,7 +1393,7 @@ export function BitableGrid({
                       active ? selected.filter((item) => item !== option) : [...selected, option],
                     )
                   }
-                  className="px-2 py-0.5 text-label"
+                  className="text-label"
                 >
                   {option}
                 </Button>
@@ -1479,7 +1479,7 @@ export function BitableGrid({
               {targetRecords.map((item) => {
                 const active = ids.includes(item.id)
                 return (
-                  <Button
+                  <Button padX="2" padY="0.5"
                     size="auto"
                     variant={active ? 'default' : 'outline'}
                     key={item.id}
@@ -1489,7 +1489,7 @@ export function BitableGrid({
                     onClick={() =>
                       setValue(active ? ids.filter((id) => id !== item.id) : [...ids, item.id])
                     }
-                    className="px-2 py-0.5 text-label"
+                    className="text-label"
                   >
                     {target
                       ? bitableRecordTitle(target, item) || t('bitableUntitledRecord')

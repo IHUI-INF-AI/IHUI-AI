@@ -144,11 +144,11 @@ export function ApplicationsPanel() {
             {(Object.keys(TYPE_META) as ConfigType[]).map((typeKey) => {
               const Icon = TYPE_META[typeKey].icon
               return (
-                <Button size="auto"
+                <Button padX="1.5" padY="0.5" size="auto"
                   variant="ghost"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
-                  className={cn("flex gap-1 px-1.5 py-0.5 text-label", form.type === typeKey
+                  className={cn("flex gap-1 text-label", form.type === typeKey
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50')}
                 >

@@ -51,12 +51,6 @@ export function CompanyMainScreen(): React.JSX.Element {
   // 统一走 TabBar.styles 的唯一出口,按机型安全区 + 字身比例现算。
   const insets = useSafeAreaInsets()
 
-  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
-  // PageShell 的 contentBlurRef 把 PageFrame 正文包进取样宿主,底栏 TabBar 采这一块。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
-
   const handleTabChange = useCallback(
     (key: TabBarKey) => {
       navigateTabBar(navigation, key, 'company')
@@ -74,8 +68,6 @@ export function CompanyMainScreen(): React.JSX.Element {
         style={styles.page}
         title="我的公司"
         colorScheme={resolvedTheme}
-        contentBlurRef={blurRef}
-        onContentBlurReady={onBlurReady}
       >
         <ScrollView
           contentContainerStyle={[
@@ -137,8 +129,6 @@ export function CompanyMainScreen(): React.JSX.Element {
         activeTab="company"
         onChange={handleTabChange}
         docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
       />
     </View>
   )

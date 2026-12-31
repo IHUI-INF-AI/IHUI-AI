@@ -1166,5 +1166,45 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('原生玻璃模糊模块与旧底栏取样 API 必须被扫描器拦下(round34)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round34-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/modules/glass-blur/android/src/main/java/demo'), {
+        recursive: true,
+      })
+      writeFileSync(
+        path.join(
+          fixture,
+          'apps/mobile-rn/modules/glass-blur/android/src/main/java/demo/GlassBlurView.kt',
+        ),
+        ['package demo', 'class GlassBlurView {', '  const val TINT_COLOR = 0x1CFFFFFF', '}'].join('\n'),
+      )
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/modules/ios'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/modules/ios/Blur.swift'),
+        ['import UIKit', 'let effect = UIBlurEffect(style: .regular)'].join('\n'),
+      )
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/src/components'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/src/components/OldBlurLayer.tsx'),
+        [
+          "import { requireNativeViewManager } from 'expo-modules-core'",
+          "const layer = requireNativeViewManager('IHUIGlassBlur', 'GlassBlurView')",
+          'export const layerRef = layer',
+        ].join('\n'),
+      )
+      const violations = scanNoGlass(fixture)
+      expect(violations).toEqual(
+        expect.arrayContaining([
+          'apps/mobile-rn/modules/glass-blur/android/src/main/java/demo/GlassBlurView.kt:2 [原生背景模糊 API] class GlassBlurView {',
+          'apps/mobile-rn/modules/ios/Blur.swift:2 [原生背景模糊 API] let effect = UIBlurEffect(style: .regular)',
+          "apps/mobile-rn/src/components/OldBlurLayer.tsx:2 [原生背景模糊 API] const layer = requireNativeViewManager('IHUIGlassBlur', 'GlassBlurView')",
+        ]),
+      )
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

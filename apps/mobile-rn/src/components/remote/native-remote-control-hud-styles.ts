@@ -13,6 +13,8 @@ export const HUD_LINE = REMOTE_HUD_COLORS.line
 export const HUD_BG = REMOTE_HUD_COLORS.bg
 export const HUD_DANGER = REMOTE_HUD_COLORS.danger
 export const HUD_DANGER_CONFIRM = REMOTE_HUD_COLORS.dangerConfirm
+export const HUD_SUCCESS = REMOTE_HUD_COLORS.success
+export const HUD_WARNING = REMOTE_HUD_COLORS.warning
 
 export const styles = StyleSheet.create({
   loading: {

@@ -4,10 +4,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * check-mobile-download-leg-cn.mjs — Gitee 国内腿运行态门(2026-11-04 立)
+ * check-mobile-download-leg-cn.mjs — 旧平台国内腿运行态门(2026-11-04 立)
  *
  * 为什么要有这道门:客户端 apk-download-legs.ts 只在「国内腿真的能吐出字节、且
- * Content-Range 总长与站点主腿相等」时才选国内腿。Gitee 固定 tag 上的 APK 附件
+ * Content-Range 总长与站点主腿相等」时才选国内腿。旧平台固定 tag 上的 APK 附件
  * 一旦过期、被删、或是同名旧包,探针会静默淘汰国内腿,用户又回到
  * `www.aizhs.top` → Cloudflare LAX 的几十 KB/s。而原有
  * check-mobile-download-leg.mjs 只探站点主腿,资产为空时它照样全绿 ——
@@ -26,7 +26,7 @@
  *   node scripts/check-mobile-download-leg-cn.mjs               # 探两条腿
  *   node scripts/check-mobile-download-leg-cn.mjs --json         # 机器可读
  *
- * 发布侧:publish-mobile-apk-gitee.py 负责把官网签名 APK 传到固定 tag,
+ * 发布侧:旧平台发布脚本 负责把官网签名 APK 传到固定 tag,
  * 由 .github/workflows/mobile-download-leg.yml 的 workflow_dispatch 手动触发。
  */
 import { readFileSync } from 'node:fs'
@@ -60,7 +60,7 @@ function legacySiteLegUrlOf(cfg) {
 
 /**
  * 旧别名地址(Cloudflare 边缘 302 → 国内腿)也必须落回当前这枚包。
- * 2026-12-23 真实事故:Cloudflare 动态重定向规则 apk-cn-leg-to-gitee 还指着已删除的老 Gitee 仓,
+ * 2026-12-23 真实事故:Cloudflare 动态重定向规则还指着已删除的旧平台仓,
  * 旧链接 302 到 403;当时主腿与国内腿两条探针全绿,旧别名死了没人知道。故把旧别名纳入同一道运行态门。
  */
 function judgeLegacyAliasParity(legacyBytes, siteBytes, minBytes) {
@@ -258,7 +258,7 @@ async function main(argv = process.argv.slice(2)) {
   const { cnLegUrl, downloadUrl, minApkBytes } = cfg
   const legacyUrl = legacySiteLegUrlOf(cfg)
   if (!cnLegUrl) {
-    console.log('[cn-leg] retired: Gitee 国内腿已彻底弃用，无需探测（站点主腿由 check-mobile-download-leg.mjs 校验）')
+    console.log('[cn-leg] retired: 旧平台国内腿已彻底弃用，无需探测（站点主腿由 check-mobile-download-leg.mjs 校验）')
     return EXIT.ok
   }
   if (!downloadUrl || !minApkBytes || !legacyUrl) {

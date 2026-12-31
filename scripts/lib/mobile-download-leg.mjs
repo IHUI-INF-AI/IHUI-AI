@@ -68,7 +68,7 @@ export const PLAY_APP_SIGNING_CERT_SHA256 = normalizeCertDigest(CONFIG.playAppSi
 const PLAY_APP_SIGNING_CERT_SHA256_DISPLAY = String(CONFIG.playAppSigningCertSha256Display || '').trim()
 export const PLAY_CERT_MEASURED_AT = String(CONFIG.playCertMeasuredAt || '').trim() || null
 export const PLAY_CERT_SOURCE = String(CONFIG.playCertSource || 'unmeasured').trim()
-/** 是否是官方稳定下载主机:自有域名 aizhs.top(Gitee 已彻底弃用)。 */
+/** 是否是官方稳定下载主机:自有域名 aizhs.top(旧平台 已彻底弃用)。 */
 export function isOfficialDownloadUrl(url) {
   const host = String(url?.hostname || '').toLowerCase()
   return host.endsWith('aizhs.top')

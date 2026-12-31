@@ -261,11 +261,11 @@ export function SearchPanel() {
         {FILE_TYPE_FILTERS.map((f) => {
           const Icon = f.icon
           return (
-            <Button size="auto"
+            <Button padX="1.5" padY="0.5" size="auto"
               variant="ghost"
               key={f.id}
               onClick={() => setFileType(f.id)}
-              className={cn("flex gap-1 px-1.5 py-0.5 text-label", fileType === f.id
+              className={cn("flex gap-1 text-label", fileType === f.id
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:bg-muted/50')}
             >

@@ -1,0 +1,12 @@
+/**
+ * 办公文档只读预览配色唯一真相源。
+ *
+ * 纸张是文档自身的模拟纸面，固定白纸深墨，不随应用明暗主题切换；
+ * RN 办公预览组件只取本表，不再写 #111827 / #FFFFFF 字面量。
+ */
+export const OFFICE_PREVIEW_COLORS = {
+  ink: '#111827',
+  paper: '#FFFFFF',
+} as const
+
+export type OfficePreviewColors = typeof OFFICE_PREVIEW_COLORS

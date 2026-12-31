@@ -161,7 +161,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
-                <Button
+                <Button padX="1"
                   key={id}
                   variant="immersive"
                   size="sm"
@@ -170,7 +170,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex items-center justify-center gap-1 border-0 px-1 text-size-caption font-medium transition-colors duration-150 ' +
+                    'flex items-center justify-center gap-1 border-0 text-size-caption font-medium transition-colors duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-elevation-sm'
                       : 'bg-neutral-800 text-white/65 hover:bg-neutral-700 hover:text-white')

@@ -470,6 +470,8 @@ fn prewarm_overlay_windows(app: &tauri::AppHandle) {
     if !idle {
         return;
     }
+    // 同步在后台建好每块屏的常驻 WGC 采集会话:首次/后续截屏不再临时 CreateForMonitor(0.8~1.9 秒)。
+    crate::desktop_computer::prewarm_screenshot_capture_async();
     let monitors = crate::remote::capture::list_monitors();
     if monitors.is_empty() {
         return;

@@ -91,23 +91,23 @@ export function HunkBar({
         <span className="text-rose-600 dark:text-rose-400">−{hunk.removed}</span>
       </span>
       <span className="flex items-center gap-1">
-        <Button
+        <Button padX="2" padY="0.5"
           variant={accepted ? 'success' : 'outline'}
           size="auto"
           type="button"
           aria-pressed={accepted}
           onClick={onAccept}
-          className="whitespace-nowrap px-2 py-0.5"
+          className="whitespace-nowrap"
         >
           {acceptLabel}
         </Button>
-        <Button
+        <Button padX="2" padY="0.5"
           variant={!accepted ? 'destructive' : 'outline'}
           size="auto"
           type="button"
           aria-pressed={!accepted}
           onClick={onReject}
-          className="whitespace-nowrap px-2 py-0.5"
+          className="whitespace-nowrap"
         >
           {rejectLabel}
         </Button>

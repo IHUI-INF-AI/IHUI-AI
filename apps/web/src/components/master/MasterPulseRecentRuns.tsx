@@ -81,11 +81,11 @@ export function MasterPulseRecentRuns({
               <RefreshCw className="h-3 w-3" aria-hidden />
             </Button>
           )}
-          <Button
+          <Button padX="1" padY="0.5"
             variant="ghost"
             size="auto"
             onClick={() => (guest ? openLoginDialogOnce('/master') : onOpen?.('tasks'))}
-            className="gap-0.5 px-1 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            className="gap-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
           >
             {t('all')}
             <ChevronRight className="h-3 w-3" aria-hidden />

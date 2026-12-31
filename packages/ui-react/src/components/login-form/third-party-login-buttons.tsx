@@ -225,7 +225,7 @@ function ThirdPartyGrid({
                 : undefined)
 
           const button = (
-            <Button
+            <Button padX={columns > 3 ? '1' : undefined}
               type="button"
               variant="outline"
               // 多列窄格走 sm 档(h-8,32px);常规列保持 default 档(h-9)——
@@ -243,7 +243,7 @@ function ThirdPartyGrid({
                 'w-full',
                 // 多列窄格(2026-09-19 紧凑化):size=sm 已含 h-8+text-xs,此处仅补
                 // px-2 再压缩水平留白,"企业微信"等 4 字标签在窄列内不溢出
-                columns > 3 && 'px-1 gap-1 text-size-caption',
+                columns > 3 && 'gap-1 text-size-caption',
                 p.forceDisabled && 'grayscale opacity-50',
               )}
               data-testid={`third-party-${p.key}`}

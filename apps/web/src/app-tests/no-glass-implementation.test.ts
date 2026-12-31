@@ -25,7 +25,8 @@ const repoRoot = path.resolve(here, '..', '..', '..', '..')
  *   - 注释(说明历史改造或解释为何不做)
  *   - 测试文件(断言"不得出现"的防回潮用例本身要写这些词)
  *   - `filter: blur()` 入场动画与装饰光斑(元素自身模糊,不透出背后内容)
- *   - 移动端底栏透明区 2026-12-19 李总明确批准的 `GlassBlurView` 真背景模糊
+ *   - 原生模块目录 apps/mobile-rn/modules 的 .kt/.java/.swift/.m/.mm/.h 也在扫描域,
+ *     原生背景模糊 API(含自研 GlassBlurView / UIBlurEffect / Windows DWM 模糊)一律判红
  *   - `apps/desktop/scripts/**` 的去玻璃工具(它的工作就是识别并剥掉这些词)
  */
 describe('液态玻璃实现禁入', () => {

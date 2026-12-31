@@ -595,10 +595,10 @@ export function PasswordLoginForm({
         <p className="text-xs text-destructive">{t('auth.agreeRequired')}</p>
       )}
 
-      <Button
+      <Button padX="4"
         size="lg"
         type="submit"
-        className={cn('w-full px-4', buttonClassName)}
+        className={cn('w-full', buttonClassName)}
         disabled={submitting || (passwordLookupPending && !password)}
         data-testid="login-submit"
       >

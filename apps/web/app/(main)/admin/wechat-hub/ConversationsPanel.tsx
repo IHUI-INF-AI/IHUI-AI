@@ -220,12 +220,12 @@ export default function ConversationsPanel({
             </div>
 
             <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
-              <Button
+              <Button padY="2"
                 variant={conversationId === null ? 'secondary' : 'ghost'}
                 size="auto"
                 type="button"
                 onClick={() => setConversationId(null)}
-                className="flex w-full gap-2.5 py-2 text-left"
+                className="flex w-full gap-2.5 text-left"
               >
                 <span
                   className={cn(
@@ -260,13 +260,13 @@ export default function ConversationsPanel({
                 conversations.map((item) => {
                   const active = conversationId === item.id
                   return (
-                    <Button
+                    <Button padY="2"
                       variant={active ? 'secondary' : 'ghost'}
                       size="auto"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
-                      className="flex w-full gap-2.5 py-2 text-left"
+                      className="flex w-full gap-2.5 text-left"
                     >
                       <span
                         className={cn(

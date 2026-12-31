@@ -2035,13 +2035,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <InsightsPanel insights={data.insights} onSelect={handleInsightSelect} />
 
             <div className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
-              <Button
+              <Button padX="3"
                 size="auto"
                 variant="ghost"
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
-                className="flex w-full flex-wrap px-3 text-left"
+                className="flex w-full flex-wrap text-left"
               >
                 <ChevronDown
                   className={cn(

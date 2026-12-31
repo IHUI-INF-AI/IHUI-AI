@@ -55,7 +55,7 @@ export function ViewTab({
             const preset = QUALITY_PRESETS[key as Exclude<QualityKey, 'custom'>]
             const active = quality === key
             return (
-              <Button
+              <Button padX="2.5"
                 size="auto"
                 variant="tertiary"
                 key={key}
@@ -66,7 +66,7 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex min-h-14 flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
+                  'flex min-h-14 flex-col items-start justify-center gap-0.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
                   (active
                     ? 'bg-white text-black shadow-elevation-sm'
                     : 'bg-neutral-800 text-white/80 hover:bg-neutral-700 active:bg-neutral-600')

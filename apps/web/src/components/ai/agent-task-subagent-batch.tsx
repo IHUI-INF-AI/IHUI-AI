@@ -144,11 +144,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                     advice: t(meta.adviceKey),
                   })}
                 >
-                  <Button size="auto"
+                  <Button padX="1" padY="0.5" size="auto"
                     variant="tertiary"
                     key={kind}
                     type="button"
-                    className={cn("shrink-0 px-1 py-0.5 tabular-nums", meta.tone)}
+                    className={cn("shrink-0 tabular-nums", meta.tone)}
                     data-testid={`subagent-batch-failure-dist-${kind}`}
                     aria-label={ariaLabel}
                     onClick={() => onJumpFailedByKind(kind)}
@@ -179,11 +179,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               const label = t(sourceMeta.labelKey)
               return (
                 <Tooltip content={t('subagentUi.sourceBadgeTitle', { label, count })}>
-                  <Button size="auto"
+                  <Button padX="1" padY="0.5" size="auto"
                     variant="outline"
                     key={source}
                     type="button"
-                    className={cn("shrink-0 px-1 py-0.5 tabular-nums", sourceMeta.tone)}
+                    className={cn("shrink-0 tabular-nums", sourceMeta.tone)}
                     data-testid={`subagent-batch-failure-source-dist-${source}`}
                     aria-label={t('subagentUi.failedBadgeAria', { label, count })}
                     onClick={() => onJumpFailedBySource(source)}

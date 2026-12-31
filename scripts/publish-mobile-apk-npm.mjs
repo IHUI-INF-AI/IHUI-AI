@@ -12,7 +12,7 @@
  *   客户端 1.35.2+ 的 APK 下载第一优先级 = npmmirror 国内 CDN 多路 Range 拉 npm tarball
  *   (~90MB/s,接近千兆宽带);若发布时漏发 npm 包,新版本 latest 虽然能查到,但镜像腿探测失败
  *   会退回慢速单文件旧腿 ⇒ 用户又回到"更新很慢"。所以把它做成发布链的前置闸:
- *   `build-mobile-rn-release.ps1` 在发布站点腿之前调用本脚本,失败即阻断发布（Gitee 已彻底弃用）。
+ *   `build-mobile-rn-release.ps1` 在发布站点腿之前调用本脚本,失败即阻断发布（旧平台 已彻底弃用）。
  *
  * tarball 布局(与客户端 `apps/mobile-rn/src/lib/npm-mirror-download.ts` 强契约,改动必须两端同批):
  *   - 手写 gzip 存储块(level 0):gzip 头 10B + 每块 5B 头(BFINAL,LEN LE,NLEN LE)+ ≤65535B 原文;

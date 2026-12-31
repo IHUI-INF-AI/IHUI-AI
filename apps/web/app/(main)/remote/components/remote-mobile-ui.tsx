@@ -34,7 +34,7 @@ export function StackTile({
   ariaLabel?: string
 }) {
   return (
-    <Button
+    <Button padX="1"
       size="sm"
       variant="tertiary"
       type="button"
@@ -43,7 +43,7 @@ export function StackTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex flex-col gap-0.5 px-1 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex flex-col gap-0.5 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
           : 'bg-neutral-800 text-white/80 hover:bg-neutral-700 active:bg-neutral-600')
@@ -75,7 +75,7 @@ export function RowTile({
   showCheck?: boolean
 }) {
   return (
-    <Button
+    <Button padX="1.5" padY="0"
       variant="tertiary"
       size="auto"
       type="button"
@@ -84,7 +84,7 @@ export function RowTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-8 gap-1.5 px-1.5 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex min-h-8 gap-1.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black'
           : 'bg-neutral-800 text-white/85 hover:bg-neutral-700 active:bg-neutral-600')

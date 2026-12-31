@@ -142,7 +142,7 @@ export function RemoteHeaderBar({
         </Button>
       ) : (
         <Tooltip content={t('disconnect')}>
-          <Button
+          <Button padX={immersive ? 'responsive-2' : undefined}
             variant="immersive"
             type="button"
             onClick={onDisconnect}
@@ -150,9 +150,9 @@ export function RemoteHeaderBar({
             // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
             style={{ transition: 'none' }}
             className={
-              'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-neutral-800 ' +
+              'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong text-body hover:bg-black/5 dark:hover:bg-neutral-800 ' +
               (immersive
-                ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-neutral-800 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-neutral-800'
+                ? 'border-line-inverse dark:border-line-container-strong text-white hover:bg-neutral-800 max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800'
                 : 'text-foreground')
             }
           >
@@ -162,12 +162,12 @@ export function RemoteHeaderBar({
         </Tooltip>
       )}
       {immersive && (
-        <Button
+        <Button padX="responsive-2"
           variant="immersive"
           type="button"
           onClick={onToggleFullscreen}
           aria-label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
-          className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
+          className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
         >
           {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           <span className="max-md:hidden">
@@ -178,22 +178,22 @@ export function RemoteHeaderBar({
       {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
       {immersive && phase === 'streaming' && (
         <>
-          <Button
+          <Button padX="responsive-2"
             variant="immersive"
             type="button"
             onClick={() => onSendCombo('KeyD')}
             aria-label={t('showDesktop')}
-            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
           >
             <AppWindow className="h-4 w-4" />
             <span className="max-md:hidden">{t('desktop')}</span>
           </Button>
-          <Button
+          <Button padX="responsive-2"
             variant="immersive"
             type="button"
             onClick={() => onSendCombo('Tab')}
             aria-label={t('switchWindow')}
-            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-body max-md:text-white max-md:hover:bg-neutral-800"
           >
             <Layers className="h-4 w-4" />
             <span className="max-md:hidden">{t('window')}</span>
@@ -259,40 +259,40 @@ export function RemoteHeaderBar({
           className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}
         >
           <Tooltip content={t('quality')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('quality')}
               aria-label={t('quality')}
               aria-expanded={sessionMenu === 'quality'}
-              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-neutral-800"
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong text-body text-white hover:bg-neutral-800"
             >
               <SlidersHorizontal className="h-4 w-4" />
               <span className="hidden 2xl:inline">{t('quality')}</span>
             </Button>
           </Tooltip>
           <Tooltip content={t('fileTransfer')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('files')}
               aria-label={t('fileTransfer')}
               aria-expanded={sessionMenu === 'files'}
-              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-neutral-800"
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong text-body text-white hover:bg-neutral-800"
             >
               <FolderUp className="h-4 w-4" />
               <span className="hidden 2xl:inline">{t('files')}</span>
             </Button>
           </Tooltip>
           <Tooltip content={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleClipboard}
               aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
               aria-pressed={clipboardOn}
               className={
-                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' +
+                'items-center gap-1.5 rounded-md border border-line-container text-body hover:bg-neutral-800 ' +
                 (clipboardOn
                   ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white'
                   : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -303,14 +303,14 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={audioOn ? t('closeSound') : t('openSound')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleAudio}
               aria-label={audioOn ? t('closeSound') : t('openSound')}
               aria-pressed={audioOn}
               className={
-                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' +
+                'items-center gap-1.5 rounded-md border border-line-container text-body hover:bg-neutral-800 ' +
                 (audioOn
                   ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white'
                   : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -321,13 +321,13 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={t('more')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={() => onToggleSessionMenu('more')}
               aria-label={t('more')}
               aria-expanded={sessionMenu === 'more'}
-              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-neutral-800"
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong text-body text-white hover:bg-neutral-800"
             >
               <MoreHorizontal className="h-4 w-4" />
               <span className="hidden 2xl:inline">{t('more')}</span>

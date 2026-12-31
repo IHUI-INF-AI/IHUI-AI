@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
-import { COLOR_BLACK } from '@ihui/design-tokens'
+import { COLOR_BLACK, OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
 import type { DocxPreviewModel, DocxPreviewRun } from './office-preview-model'
 import type { DocxPageItem, DocxPageMetrics } from './office-preview-pagination'
 import {
@@ -97,7 +97,7 @@ function textStyleOf(run: DocxPreviewRun, scale: number) {
     fontSize,
     lineHeight: fontSize * 1.55,
     // color-literal-exempt: 文档正文默认墨色(随文档内容渲染，不随应用主题)
-    color: run.color ?? '#111827',
+    color: run.color ?? OFFICE_PREVIEW_COLORS.ink,
     ...(run.bold ? { fontWeight: '700' as const } : {}),
     ...(run.italic ? { fontStyle: 'italic' as const } : {}),
     ...(run.underline || run.strike
@@ -250,7 +250,7 @@ export function DocxPaperPage({
                           key={`c-${row}-${col}-${segmentIndex}`}
                           style={[
                             // color-literal-exempt: 表格单元格默认墨色(文档本色，不随应用主题)
-                            { color: '#111827' },
+                            { color: OFFICE_PREVIEW_COLORS.ink },
                             highlightStyle(segment.highlight),
                           ]}
                         >

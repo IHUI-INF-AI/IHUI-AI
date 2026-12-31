@@ -4969,7 +4969,6 @@
       "traceCompletionTokens": "보완",
       "changeRequests": {
         "providerGithub": "GitHub",
-        "providerGitee": "Gitee",
         "providerGitlab": "GitLab",
         "providerOther": "기타",
         "stateOpen": "오픈",

@@ -33,7 +33,6 @@ import {
   type AgentCategoryItem,
 } from '@ihui/api-client'
 import {
-  BarHaloBlurTarget,
   HeaderIconButton,
   PlazaScreen as SharedPlazaScreen,
   type CategoryItem,
@@ -272,11 +271,6 @@ export function PlazaScreen() {
   }
 
   // ── Drawer 回调 ──
-  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
-  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   const loadDrawerConversations = useCallback(async () => {
     const res = await listConversations({ page: 1, pageSize: 50 })
     if (res.success) {
@@ -370,7 +364,7 @@ export function PlazaScreen() {
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
+      <View style={[{ flex: 1, minHeight: 0 }, StyleSheet.absoluteFill]}>
         <SharedPlazaScreen
           t={t}
           items={list.items}
@@ -447,7 +441,7 @@ export function PlazaScreen() {
           onRetry={list.refresh}
           colorScheme={resolvedTheme}
         />
-      </BarHaloBlurTarget>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
         <NavBar
@@ -563,8 +557,6 @@ export function PlazaScreen() {
         activeTab="home"
         onChange={(key) => navigateTabBar(navigation, key)}
         docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
       />
     </View>
   )

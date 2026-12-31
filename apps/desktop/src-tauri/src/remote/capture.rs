@@ -349,6 +349,10 @@ impl ScreenCapture {
         session
             .StartCapture()
             .map_err(|e| format!("启动采集失败：{e}"))?;
+        // 常驻采集会一直持有会话:必须关掉系统截屏黄框,旧系统不支持则忽略。
+        if let Err(err) = session.SetIsBorderRequired(false) {
+            log::debug!("[capture] 关闭采集边框失败(系统不支持则忽略): {err}");
+        }
         let start_ms = t_start.elapsed().as_millis();
         log::info!(
             "[capture] 采集初始化明细: 设备 {dev_ms}ms, 采集项 {item_ms}ms, 帧池 {pool_ms}ms, 会话启动 {start_ms}ms, 合计 {}ms",

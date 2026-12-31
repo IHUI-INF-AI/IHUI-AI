@@ -81,12 +81,12 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
       <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground min-[768px]:inline">
         {matchTypeLabel(rule.matchType)}
       </span>
-      <Button size="auto"
+      <Button padX="1.5" padY="0.5" size="auto"
         variant={rule.enabled ? 'success' : 'tertiary'}
         type="button"
         onClick={() => onToggle(!rule.enabled)}
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
-        className="shrink-0 px-1.5 py-0.5 text-size-badge"
+        className="shrink-0 text-size-badge"
       >
         {rule.enabled ? t('enabled') : t('disabled')}
       </Button>

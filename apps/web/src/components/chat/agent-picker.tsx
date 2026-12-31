@@ -81,7 +81,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
       <Tooltip content={selectedLabel}>
         <span className="inline-flex min-w-0">
           <DropdownMenuTrigger asChild>
-            <Button
+            <Button padX={variant === 'row' ? undefined : '2'}
               variant={variant === 'row' ? 'ghost' : 'outline'}
               size="sm"
               type="button"
@@ -99,7 +99,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
                 variant === 'row'
                   ? COMPOSER_MENU_ROW_CLASS
                   : cn(
-                      'min-w-0 gap-1 border border-line-container bg-card px-2 text-body font-medium',
+                      'min-w-0 gap-1 border border-line-container bg-card text-body font-medium',
                       'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
                       // 选中专家时主色描边,让"当前不是默认助手"在底栏一眼可见
                       selectedAgentId && 'border-line-selected text-primary',

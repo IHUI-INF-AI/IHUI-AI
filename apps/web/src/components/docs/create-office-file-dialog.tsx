@@ -257,27 +257,27 @@ export function CreateOfficeFileDialog({
             <div className="grid gap-1.5" data-testid="create-office-template-picker">
               <span className="text-label font-medium">{t('templateLabel')}</span>
               <div className="grid grid-cols-2 gap-2">
-                <Button size="auto"
+                <Button padX="3" padY="2" size="auto"
                   type="button"
                   variant={templateId === 'blank' ? 'secondary' : 'outline'}
                   aria-pressed={templateId === 'blank'}
                   data-testid="create-office-template-blank"
                   onClick={() => selectTemplate('blank')}
-                  className="justify-start whitespace-normal px-3 py-2 text-left"
+                  className="justify-start whitespace-normal text-left"
                 >
                   <span className="block text-body font-medium">{t('templateBlank')}</span>
                 </Button>
                 {kindTemplates.map((item) => {
                   const active = templateId === item.id
                   return (
-                    <Button size="auto"
+                    <Button padX="3" padY="2" size="auto"
                       key={item.id}
                       type="button"
                       variant={active ? 'secondary' : 'outline'}
                       aria-pressed={active}
                       data-testid={`create-office-template-${item.id}`}
                       onClick={() => selectTemplate(item.id)}
-                      className="justify-start whitespace-normal px-3 py-2 text-left"
+                      className="justify-start whitespace-normal text-left"
                     >
                       <span className="min-w-0">
                         <span className="block text-body font-medium">{t(item.labelKey)}</span>

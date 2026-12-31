@@ -660,7 +660,7 @@ console.error(
 console.error(
   `  ${C.green}② 复核本地与 origin 逐 sha 相等:${C.reset} ${C.cyan}node scripts/check-remote-parity.mjs --branch ${currentBranch}${C.reset}`,
 )
-console.error(`  ${C.dim}禁止本地提交未推送到远端就宣称完成（Gitee 已弃用，仅校验 origin）。${C.reset}`)
+console.error(`  ${C.dim}禁止本地提交未推送到远端就宣称完成（旧平台 已弃用，仅校验 origin）。${C.reset}`)
 console.error(
   `  ${C.green}③ 紧急跳过(不推荐):${C.reset} ${C.cyan}HUSKY_SKIP_PUSH_SYNC=1 git commit ...${C.reset}`,
 )

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTheme } from '../../context/ThemeContext'
 import { Button, Input, Loading } from '@ihui/ui-native'
+import { SearchInput } from '@ihui/rn-app'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import {
   clampOfficePreviewZoom,
@@ -75,6 +77,7 @@ export function OfficeReadOnlyPreview({
   onRequestEdit,
 }: OfficeReadOnlyPreviewProps) {
   const insets = useSafeAreaInsets()
+  const { resolvedTheme } = useTheme()
   const [modelState, setModelState] = useState<PreviewModelState>({ status: 'loading' })
   const [pageIndex, setPageIndex] = useState(0)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
@@ -477,12 +480,14 @@ export function OfficeReadOnlyPreview({
 
   const renderFindBar = () => (
     <View className="flex-row items-center gap-1 px-3 py-1">
-      <Input
-        plain
-        className="flex-1 rounded-md border border-border px-2 py-1 text-xs text-foreground"
+      <SearchInput
+        inline
+        colorScheme={resolvedTheme}
         value={findQuery}
         placeholder="在文档中查找"
         onChangeText={setFindQuery}
+        voiceEnabled={false}
+        containerStyle={{ flex: 1 }}
       />
       <Text testID="office-preview-find-count" className="min-w-10 text-center text-xs tabular-nums text-muted-foreground">
         {findEnabled ? `${totalMatches > 0 ? safeFindIndex + 1 : 0}/${totalMatches}` : ''}

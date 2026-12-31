@@ -6,7 +6,7 @@
 /**
  * push-peer-sync — 双远端最终一致兜底工人。
  * 由 push-gate-hook.mjs 在主远端已接受、对端暂时不可达/冷却跳过时后台拉起；
- * 只做快进补推（绝不 force），网络恢复后把 GitHub/Gitee 追平到同一 newrev。
+ * 只做快进补推（绝不 force），网络恢复后把 GitHub 追平到同一 newrev。
  * 零弹窗：由 hook 以 detached+windowsHide+stdio ignore 拉起；每次最多补推 20 轮(~10 分钟)。
  */
 import { isPidAlive as pidAlive } from './lib/script-utils.mjs'

@@ -20,7 +20,14 @@ import {
   isRemoteClipboardTextAllowed,
   isRemoteClipboardTextTooLarge,
 } from '@ihui/shared/constants/remote-clipboard'
-import { HUD_BG, HUD_MUTED, HUD_TEXT, styles } from './native-remote-control-hud-styles'
+import {
+  HUD_BG,
+  HUD_MUTED,
+  HUD_SUCCESS,
+  HUD_TEXT,
+  HUD_WARNING,
+  styles,
+} from './native-remote-control-hud-styles'
 
 export type NativeTouchMode = 'direct' | 'trackpad' | 'vpointer'
 type PanelTab = 'ops' | 'view' | 'tools' | 'link'
@@ -326,8 +333,8 @@ export function NativeRemoteControlHud({
                       styles.dot,
                       {
                         backgroundColor: streaming
-                          ? tokens.success.DEFAULT
-                          : tokens.warning.DEFAULT,
+                          ? HUD_SUCCESS
+                          : HUD_WARNING,
                       },
                     ]}
                   />

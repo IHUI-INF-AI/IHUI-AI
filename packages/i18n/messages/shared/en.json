@@ -5083,7 +5083,6 @@
       "traceCompletionTokens": "Completion",
       "changeRequests": {
         "providerGithub": "GitHub",
-        "providerGitee": "Gitee",
         "providerGitlab": "GitLab",
         "providerOther": "Other",
         "stateOpen": "Open",

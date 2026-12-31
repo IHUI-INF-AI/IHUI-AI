@@ -321,7 +321,7 @@ describe('fetchReleasesPaged —— 短页即停 / 首页失败判死 / 中途�
             json: async () => (page === 1 ? nightly(100) : [desktopRelease]),
           }
         }
-        // latest.json 资产与 Gitee 对账一律取不到:版本号仍须答对(这两件严重度不同)
+        // latest.json 资产与 旧平台 对账一律取不到:版本号仍须答对(这两件严重度不同)
         return { ok: false, status: 500, json: async () => ({}) }
       }),
     )

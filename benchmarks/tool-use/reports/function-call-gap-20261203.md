@@ -154,7 +154,7 @@ BFCL 状态机还不完整：Twitter、部分文件系统动作是 no-op，读�
 
 第二批收口提交 `6f83bc468` 把输出契约从 21 枚扩到 39 枚，覆盖财务/人事/文档/表格 18 枚业务动作工具；动作型工具成功结果由 `api_ops_common.api_request` 统一补 `tool`，后端 `data` 不能覆盖。计划器补了只读白名单硬校验，`finance_ledger_ops` 这类写动作不再能经 `run_tool_plan` 绕过审批。`HEAD` 树内 `output_schema_tools=39`、`tool_examples=10` 现读成立。
 
-任务输入回流与能力注册已提交 `11db14cf4`：`ask_user_question` 登记到 `agents:read`，`capabilities.json` 的 `toolScopeMap` 从 99 条变 100 条；七文件复跑 **157 passed / 20.82 秒**，能力目录守门 64 scope/64 登记/100 映射通过，TS 能力目录两文件 34 passed。`HEAD`、`origin/main`、`gitee/main` 三处同为 `11db14cf42753b7189a96f5011dba6eafdf53c23`。
+任务输入回流与能力注册已提交 `11db14cf4`：`ask_user_question` 登记到 `agents:read`，`capabilities.json` 的 `toolScopeMap` 从 99 条变 100 条；七文件复跑 **157 passed / 20.82 秒**，能力目录守门 64 scope/64 登记/100 映射通过，TS 能力目录两文件 34 passed。`HEAD`、`origin/main` 两处同为 `11db14cf42753b7189a96f5011dba6eafdf53c23`。
 
 生产面已恢复：8802 API 与 8803 ai-service 都返回 `/health` 200。8803 已从 `11db14cf4` 干净导出到 `.ihui-agent/prod/ai-service-11db14cf4`，不再跑旧 `9bb0ad4d4`；注入旧根密钥后启动日志不再出现 `JWT 密文不可解`，但多条签到记录仍由“解密环第 1 把旧密钥”解开并告警，说明主密钥仍未重写这些行，后续应做一次重加密迁移。HTTP `/api/mcp` 真实验证：`initialize` 200（protocolVersion `2026-07-28`），`tools/list` 对 roleId=1 返回 90 枚可见工具、`ask_user_question` 在列，`tools/call` 返回 `resultType:"task"`，任务进入 `input_required`，`tasks/update` 接受答案后 `tasks/get` 读到 `completed` 与 `answer:"A"`。这次 JWT 由 8803 自身 `.env` 的 `JWT_SECRET` 现场签发，之前“本地验签通过、服务端 401”的差异按“签发进程与校验进程密钥不一致”处理，不再复现。
 

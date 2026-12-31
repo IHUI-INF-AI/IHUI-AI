@@ -18411,3 +18411,15 @@
 {"path":"scripts/orphan-reaper.ps1","reason":"孤儿清道夫独立脚本的能力已被部署环 BG-SWEEP 的父进程已死白名单孤儿清扫段完整覆盖(同一份 BgStepSweepRegex 白名单,由部署守护每轮执行);任务计划器起 pwsh 会卡死的独立计划任务已撤除,删除残留脚本避免第二套并行机制"}
 {"path":"scripts/install-orphan-reaper.ps1","reason":"配套安装脚本随 orphan-reaper.ps1 一并删除:注册计划任务的路子在本机任务计划器下起 pwsh 会偶发卡死,孤儿清扫已并入部署环 BG-SWEEP,不再安装计划任务"}
 {"path":"apps/mobile-rn/src/components/OfficePreviewZoomBar.tsx","reason":"临时缩放条组件已被 components/office-preview/OfficePreviewZoomBar 取代并移除全部引用，旧文件删除避免第二套缩放条回潮"}
+{"path":"packages/app/src/components/bar-halo-blur/BarHaloBlurLayer.android.tsx","reason":"round34 全产品去液态玻璃：删除底栏真背景模糊 JS 取样层，改用实色页面背景封底"}
+{"path":"packages/app/src/components/bar-halo-blur/BarHaloBlurLayer.tsx","reason":"round34 全产品去液态玻璃：删除底栏真背景模糊 JS 取样层，改用实色页面背景封底"}
+{"path":"packages/app/src/components/bar-halo-blur/BarHaloBlurTarget.tsx","reason":"round34 全产品去液态玻璃：删除底栏真背景模糊 JS 取样层，改用实色页面背景封底"}
+{"path":"packages/app/src/components/bar-halo-blur/index.ts","reason":"round34 全产品去液态玻璃：删除底栏真背景模糊 JS 取样层，改用实色页面背景封底"}
+{"path":"packages/app/src/components/bar-halo-blur/types.ts","reason":"round34 全产品去液态玻璃：删除底栏真背景模糊 JS 取样层，改用实色页面背景封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/android/build.gradle","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/android/src/main/AndroidManifest.xml","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/android/src/main/java/zh/ai/sq/glassblur/GlassBlurModule.kt","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/android/src/main/java/zh/ai/sq/glassblur/GlassBlurView.kt","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/expo-module.config.json","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/modules/glass-blur/package.json","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
+{"path":"apps/mobile-rn/tests/__mocks__/expo-blur.ts","reason":"round34 去液态玻璃：底栏模糊链已删除，移除 expo-blur 测试替身与 vitest 别名"}

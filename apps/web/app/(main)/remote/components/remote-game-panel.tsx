@@ -33,25 +33,25 @@ export function RemoteGamePanel({
           <Gamepad2 className="h-4 w-4" />
           {t('gamePanelTitle')}
         </span>
-        <Button
+        <Button padX="1"
           variant="immersive"
           size="auto"
           type="button"
           onClick={onClose}
           aria-label={t('gamePanelCloseAria')}
-          className="border-0 px-1 text-size-badge text-white/60 hover:bg-white/10 hover:text-white"
+          className="border-0 text-size-badge text-white/60 hover:bg-white/10 hover:text-white"
         >
           {t('gamePanelClose')}
         </Button>
       </div>
-      <Button
+      <Button padX="2" padY="1.5"
         variant="immersive"
         size="auto"
         type="button"
         onClick={onTogglePad}
         aria-pressed={padOn}
         className={
-          'flex w-full justify-between gap-0 border border-line-container px-2 py-1.5' +
+          'flex w-full justify-between gap-0 border border-line-container' +
           (padOn
             ? 'border-transparent bg-cta text-cta-foreground'
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
@@ -66,14 +66,14 @@ export function RemoteGamePanel({
         {padInfo || t('gamepadWakeHint')}
       </div>
       <div className="mt-1 text-size-badge leading-5 text-white/55">{t('gamepadLegend')}</div>
-      <Button
+      <Button padX="2" padY="1.5"
         variant="immersive"
         size="auto"
         type="button"
         onClick={onToggleGameKeys}
         aria-pressed={gameKeys}
         className={
-          'mt-2 flex w-full justify-between gap-0 border border-line-container px-2 py-1.5' +
+          'mt-2 flex w-full justify-between gap-0 border border-line-container' +
           (gameKeys
             ? 'border-transparent bg-cta text-cta-foreground'
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')

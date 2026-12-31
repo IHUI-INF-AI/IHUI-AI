@@ -21,7 +21,7 @@
  *   - `.dmg` **不是**可更新产物、没有配套 `.sig` → 永远不得充当 darwin 条目。
  *   - 空签名条目标对客户端是"下载后验签失败",比"没有更新"更糟 → 一律不输出。
  *   - 2026-10-12 修订:旧平台 镜像的 mac/linux updater 资产曾实测 404(只有 Windows
- *     exe),该缺口已由 .github/scripts/backfill-gitee-assets.py 全量补齐且直链
+ *     exe),该缺口已由 .github/scripts/backfill-旧平台-assets.py 全量补齐且直链
  *     复测 200(app.tar.gz / rpm 逐个验证)→ 四平台均允许 旧平台 直链(国内可达),
  *     GitHub 降为兜底源。
  */

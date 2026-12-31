@@ -614,13 +614,13 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             />
             <div className="flex h-7 items-center overflow-hidden rounded-md border border-line-container bg-muted-soft">
               {RANGES.map((r) => (
-                <Button
+                <Button padX="2"
                   variant="ghost"
                   size="auto"
                   key={r.seconds}
                   type="button"
                   onClick={() => setRangeSec(r.seconds)}
-                  className={cn("px-2 text-size-caption", rangeSec === r.seconds
+                  className={cn("text-size-caption", rangeSec === r.seconds
                       ? 'bg-info-tint text-info-text'
                       : 'text-muted-foreground hover:text-foreground')}
                 >
