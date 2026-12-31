@@ -4,7 +4,7 @@
 .a3d { --a3d-bg: #0c0a0e; --a3d-panel: #141117; --a3d-panel-2: #1b171f; --a3d-line: #2b2530; --a3d-ink: #f4ecef; --a3d-muted: #a99ca4; --a3d-faint: #75696f;
   --a3d-plain: #f7e6ea; --a3d-info: #ff8fb1; --a3d-warning: #ff3b6b; --a3d-core: #c9b8ff; --a3d-focus: #ffb3c8;
   --a3d-mono: ui-monospace, Menlo, Consolas, monospace;
-  --a3d-glass: rgba(20, 19, 28, .74); --a3d-glass-line: rgba(255, 255, 255, .09); --a3d-rail: 268px; --a3d-fly-w: 384px; --a3d-shift: calc(var(--a3d-rail) / 2);
+  --a3d-glass: #14131c; --a3d-glass-line: rgba(255, 255, 255, .09); --a3d-rail: 268px; --a3d-fly-w: 384px; --a3d-shift: calc(var(--a3d-rail) / 2);
   position: relative; display: block; height: 100%; min-height: 0; overflow: hidden; color: var(--a3d-ink); background: var(--a3d-bg);
   font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Segoe UI", sans-serif; color-scheme: dark; }
 .a3d:not([data-fly="closed"]) { --a3d-shift: calc((var(--a3d-fly-w) + 24px) / 2); }
@@ -25,7 +25,7 @@
 /* Floating glass controls on the scene */
 .a3d-float { position: absolute; z-index: 3; }
 .a3d-tl { top: 14px; left: 14px; }
-.a3d-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--a3d-glass-line); border-radius: 12px; background: var(--a3d-glass); backdrop-filter: blur(14px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); }
+.a3d-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--a3d-glass-line); border-radius: 12px; background: var(--a3d-glass); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); }
 .a3d-seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: #a1a1aa; font-size: 12.5px; font-weight: 500; cursor: pointer; }
 .a3d-seg button:hover:not(:disabled) { color: var(--a3d-ink); background: rgba(255, 255, 255, .07); }
 .a3d-seg button:disabled { opacity: .45; cursor: default; }
@@ -33,7 +33,7 @@
 .a3d-focus[hidden] { display: none; }
 .a3d-focus span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a3d-focus button { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .08); color: #111; font-size: 14px; line-height: 1; cursor: pointer; }
-.a3d-first { left: 14px; bottom: 62px; width: 300px; box-sizing: border-box; padding: 14px 14px 10px; border: 1px solid var(--a3d-glass-line); border-radius: 14px; background: rgba(20, 19, 28, .8); backdrop-filter: blur(14px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); transition: opacity .3s, transform .3s; }
+.a3d-first { left: 14px; bottom: 62px; width: 300px; box-sizing: border-box; padding: 14px 14px 10px; border: 1px solid var(--a3d-glass-line); border-radius: 14px; background: rgba(20, 19, 28, .8); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); transition: opacity .3s, transform .3s; }
 .a3d-first[hidden] { display: none; }
 .a3d:not([data-fly="closed"]) .a3d-first, .a3d.first-hidden .a3d-first { opacity: 0; transform: translateY(6px); pointer-events: none; visibility: hidden; }
 .a3d-first h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 13px; }
@@ -45,7 +45,7 @@
 .a3d-lead b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a3d-lead small { display: block; margin-top: 1px; color: #a1a1aa; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a3d-lead em { font-style: normal; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.a3d-legend { left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; max-width: calc(100% - var(--a3d-rail) - 60px); padding: 7px 12px; border: 1px solid var(--a3d-glass-line); border-radius: 10px; background: var(--a3d-glass); backdrop-filter: blur(14px); font-size: 11.5px; color: #a1a1aa; }
+.a3d-legend { left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; max-width: calc(100% - var(--a3d-rail) - 60px); padding: 7px 12px; border: 1px solid var(--a3d-glass-line); border-radius: 10px; background: var(--a3d-glass); font-size: 11.5px; color: #a1a1aa; }
 .a3d-legend span { white-space: nowrap; }
 .a3d-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 .a3d-legend .thread { width: 16px; height: 0; border-radius: 0; border-top: 1px solid var(--a3d-core); vertical-align: 3px; }
@@ -55,7 +55,7 @@
 .a3d-layer.lit { color: #fff; text-shadow: 0 0 12px rgba(201, 184, 255, .9); }
 /* The right rail: the layer directory; a selection slides its panel over it. */
 .a3d-side { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
-.a3d-dir { position: absolute; top: 14px; right: 14px; width: var(--a3d-rail); max-height: calc(100% - 92px); box-sizing: border-box; overflow: auto; padding: 12px 8px 8px; border: 1px solid var(--a3d-glass-line); border-radius: 14px; background: var(--a3d-glass); backdrop-filter: blur(14px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); pointer-events: auto; scrollbar-width: thin; transition: opacity .3s, transform .3s; }
+.a3d-dir { position: absolute; top: 14px; right: 14px; width: var(--a3d-rail); max-height: calc(100% - 92px); box-sizing: border-box; overflow: auto; padding: 12px 8px 8px; border: 1px solid var(--a3d-glass-line); border-radius: 14px; background: var(--a3d-glass); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); pointer-events: auto; scrollbar-width: thin; transition: opacity .3s, transform .3s; }
 .a3d:not([data-fly="closed"]) .a3d-dir { opacity: 0; transform: translateX(16px); pointer-events: none; visibility: hidden; }
 .a3d-rail-k { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 0 8px 6px; color: #a1a1aa; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; }
 .a3d-rail-k small { color: #71717a; font-weight: 400; letter-spacing: 0; }

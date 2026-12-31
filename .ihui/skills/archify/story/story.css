@@ -31,7 +31,7 @@ body.export{margin:0;padding:0;width:100vw;height:100vh;min-height:0;overflow:hi
 .note-field{white-space:normal;gap:.8cqw;align-items:baseline;line-height:1.5}
 .note-term{font-size:1.08cqw;flex-shrink:0;color:var(--note-ink)}
 .note-detail{font-size:1.06cqw;line-height:1.5;color:#6e839c}
-.callout.note{background:none;box-shadow:none;backdrop-filter:none;border:0;padding-left:0;padding-right:0;overflow:visible}
+.callout.note{background:none;box-shadow:none;border:0;padding-left:0;padding-right:0;overflow:visible}
 .story-entry{transform-box:fill-box;transform-origin:center}
 .viewport{bottom:8%}
 .stage[data-scene="establish"] .subtitle-wrap{bottom:1.8%}

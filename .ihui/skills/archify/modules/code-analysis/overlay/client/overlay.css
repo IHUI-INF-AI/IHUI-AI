@@ -612,7 +612,7 @@ html:not([data-bauify="on"]) #bauify-stage, html[data-bauify-views] #bauify-stag
 #bauify-stage > * { pointer-events: auto; }
 #bauify-stage button { font: inherit; color: inherit; cursor: pointer; }
 #bauify-stage .stage-tools { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; }
-#bauify-stage .stage-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--fly-line); border-radius: 11px; background: color-mix(in srgb, var(--fly-surface) 88%, transparent); backdrop-filter: blur(10px); box-shadow: 0 6px 16px -12px rgba(2, 6, 23, .45); }
+#bauify-stage .stage-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--fly-line); border-radius: 11px; background: var(--fly-surface); box-shadow: 0 6px 16px -12px rgba(2, 6, 23, .45); }
 #bauify-stage .stage-seg button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: none; color: var(--fly-muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 #bauify-stage .stage-seg button:hover { color: var(--fly-text); }
 #bauify-stage .stage-seg button[aria-pressed="true"] { background: var(--fly-text); color: var(--fly-surface); }
@@ -621,11 +621,11 @@ html:not([data-bauify="on"]) #bauify-stage, html[data-bauify-views] #bauify-stag
 #bauify-stage .dot.amber { background: var(--fly-amber); } #bauify-stage .dot.red { background: var(--fly-red); }
 #bauify-stage .stage-depth { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 4px 5px 4px 14px; border-radius: 99px; background: var(--fly-text); color: var(--fly-surface); font-size: 12.5px; box-shadow: 0 12px 26px -12px rgba(2, 6, 23, .6); white-space: nowrap; }
 #bauify-stage .stage-depth[hidden] { display: none; }
-#bauify-stage .stage-depth .stage-seg { background: color-mix(in srgb, var(--fly-surface) 12%, transparent); border-color: color-mix(in srgb, var(--fly-surface) 18%, transparent); box-shadow: none; backdrop-filter: none; }
+#bauify-stage .stage-depth .stage-seg { background: color-mix(in srgb, var(--fly-surface) 12%, transparent); border-color: color-mix(in srgb, var(--fly-surface) 18%, transparent); box-shadow: none; }
 #bauify-stage .stage-depth .stage-seg button { height: 24px; color: color-mix(in srgb, var(--fly-surface) 70%, transparent); }
 #bauify-stage .stage-depth .stage-seg button[aria-pressed="true"] { background: var(--fly-surface); color: var(--fly-text); }
 #bauify-stage .depth-clear { width: 24px; height: 24px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--fly-surface) 16%, transparent); color: inherit; font-size: 14px; line-height: 1; }
-#bauify-stage .stage-first { position: absolute; left: 14px; bottom: 14px; width: 300px; max-height: calc(100% - 80px); overflow: auto; padding: 13px 14px 10px; border: 1px solid var(--fly-line); border-radius: 14px; background: color-mix(in srgb, var(--fly-surface) 94%, transparent); backdrop-filter: blur(12px); box-shadow: 0 16px 36px -22px rgba(2, 6, 23, .55); transition: opacity .3s, transform .3s; }
+#bauify-stage .stage-first { position: absolute; left: 14px; bottom: 14px; width: 300px; max-height: calc(100% - 80px); overflow: auto; padding: 13px 14px 10px; border: 1px solid var(--fly-line); border-radius: 14px; background: var(--fly-surface); box-shadow: 0 16px 36px -22px rgba(2, 6, 23, .55); transition: opacity .3s, transform .3s; }
 html[data-bauify-fly="open"] #bauify-stage .stage-first { opacity: 0; transform: translateY(6px); pointer-events: none; }
 #bauify-stage .stage-first header { display: flex; justify-content: space-between; align-items: baseline; }
 #bauify-stage .stage-first h3 { margin: 0; font-size: 13px; font-weight: 650; }

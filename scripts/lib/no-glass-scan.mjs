@@ -826,6 +826,31 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   )
 }
 
+const BACKDROP_ONLY_ROOTS = ['.ihui/skills/archify']
+
+/** 研发技能模板只纳入去模糊硬规则,不纳入产品结构面半透明扫描(不属于产品界面)。 */
+function scanBackdropOnlyRoots(repoRoot) {
+  const violations = []
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (SKIP_DIRS.has(ent.name)) continue
+      const abs = path.join(dir, ent.name)
+      if (ent.isDirectory()) { walk(abs); continue }
+      if (!EXT.test(ent.name) || isTestFile(ent.name)) continue
+      const rel = path.relative(repoRoot, abs).split(path.sep).join('/')
+      const raw = fs.readFileSync(abs, 'utf8')
+      raw.split('\n').forEach((line, index) => {
+        for (const rule of RULES) {
+          if (rule.re.test(line)) violations.push(`${rel}:${index + 1} [${rule.name}] ${line.trim().slice(0, 140)}`)
+        }
+      })
+    }
+  }
+  for (const root of BACKDROP_ONLY_ROOTS) walk(path.join(repoRoot, root))
+  return violations
+}
+
 /** 扫描全部产品面,返回违规列表(空数组=通过)。 */
 export function scanNoGlass(repoRoot) {
   const entries = collectEntries(repoRoot)
@@ -840,5 +865,5 @@ export function scanNoGlass(repoRoot) {
       }
     })
   }
-  return violations.concat(scanSurfaceAlpha(repoRoot, entries))
+  return violations.concat(scanSurfaceAlpha(repoRoot, entries), scanBackdropOnlyRoots(repoRoot))
 }

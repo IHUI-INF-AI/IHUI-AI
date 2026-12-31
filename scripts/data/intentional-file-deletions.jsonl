@@ -18365,3 +18365,11 @@
 {"path":"apps/miniapp-taro/src/components/MessageDetail.tsx","reason":"小程序入口不可达的消息详情死组件，仅 barrel 导出无任何页面或组件消费；消息详情页已走共享屏"}
 {"path":"apps/miniapp-taro/src/components/MessageActions.tsx","reason":"小程序入口不可达的消息操作死组件，仅 barrel 导出且无页面消费；消息中心操作已由共享屏 MessageCenterScreen 承载"}
 {"path":"apps/miniapp-taro/src/components/NotificationSettings.tsx","reason":"小程序入口不可达的通知设置死组件，仅 barrel 导出无任何页面或组件消费；通知设置页已走共享屏"}
+{"path":"deploy/win/public-edge/css-bundles/css-108a5e275969.css","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-108a5e275969.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-4d1f16ac8346.css","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-4d1f16ac8346.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-68932ee9fb8a.css","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-68932ee9fb8a.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-c7a49b5b77f7.css","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"deploy/win/public-edge/css-bundles/css-c7a49b5b77f7.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
