@@ -10,6 +10,7 @@ import {
   createXlsxPivotSummary,
   createXlsxPivotTable,
   evaluateXlsxFormula,
+  evaluateXlsxFormulaMatrix,
   extractXlsxChartSeed,
   extractXlsxEditorSeed,
   extractXlsxPivotSeed,
@@ -1215,6 +1216,12 @@ describe('xlsx 公式重算引擎', () => {
       F2: -100,
       F3: 60,
       F4: 60,
+      G1: 1,
+      G2: 1,
+      G3: 2,
+      H1: true,
+      H2: false,
+      H3: true,
       '说明!A1': '跨表',
     }
     const ctx = {
@@ -1311,6 +1318,19 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('WORKDAY(DATE(2026,1,1),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,1,2)', ctx))
     expect(evaluateXlsxFormula('NETWORKDAYS(DATE(2026,1,1),DATE(2026,1,5))', ctx)).toBe(3)
     expect(evaluateXlsxFormula('NETWORKDAYS(DATE(2026,1,1),DATE(2026,1,5),DATE(2026,1,2))', ctx)).toBe(2)
+    expect(evaluateXlsxFormulaMatrix('SEQUENCE(2,2,1,2)', ctx)).toEqual({
+      values: [1, 3, 5, 7],
+      rows: 2,
+      cols: 2,
+    })
+    expect(evaluateXlsxFormulaMatrix('TRANSPOSE(SEQUENCE(2,2))', ctx)).toEqual({
+      values: [1, 3, 2, 4],
+      rows: 2,
+      cols: 2,
+    })
+    expect(evaluateXlsxFormulaMatrix('UNIQUE(G1:G3)', ctx).values).toEqual([1, 2])
+    expect(evaluateXlsxFormulaMatrix('SORT(G1:G3)', ctx).values).toEqual([1, 1, 2])
+    expect(evaluateXlsxFormulaMatrix('FILTER(G1:G3,H1:H3)', ctx).values).toEqual([1, 2])
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {
@@ -1338,6 +1358,18 @@ describe('xlsx 公式重算引擎', () => {
     expect(sheet.rows[3]![3]).toBe('58.33')
     expect(sheet.rows[4]![3]).toBe('说明-175')
     expect(sheet.rows[0]![5]).toBe('#CIRC!')
+    const spilledInput = await patchXlsxCells(withFormulas.bytes!, [
+      { sheet: '成绩', ref: 'G1', kind: 'formula', value: 'SEQUENCE(2,2,1,2)' },
+    ])
+    const spilled = await recalculateXlsxFormulas(spilledInput.bytes!)
+    expect(spilled.reason).toBeUndefined()
+    const spilledSheet = (await extractXlsxEditorSeed(spilled.bytes!)).sheets.find(
+      (item) => item.name === '成绩',
+    )!
+    expect(spilledSheet.rows[0]![6]).toBe('1')
+    expect(spilledSheet.rows[0]![7]).toBe('3')
+    expect(spilledSheet.rows[1]![6]).toBe('5')
+    expect(spilledSheet.rows[1]![7]).toBe('7')
     expect(shiftXlsxFormulaRefs('SUM(A1:B2)+$C$3', 2, 1)).toBe('SUM(B3:C4)+$C$3')
   })
 

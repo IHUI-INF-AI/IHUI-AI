@@ -2662,7 +2662,7 @@ function isRangeValue(value: XlsxEvalValue): value is XlsxRangeValue {
 }
 
 function isXlsxError(value: unknown): boolean {
-  return typeof value === 'string' && /^#(?:DIV\/0!|VALUE!|REF!|NAME\?|N\/A|NUM!|NULL!|CIRC!|ERROR!)/.test(value)
+  return typeof value === 'string' && /^#(?:DIV\/0!|VALUE!|REF!|NAME\?|N\/A|NUM!|NULL!|CIRC!|SPILL!|CALC!|ERROR!)/.test(value)
 }
 
 function normalizeSheetName(raw: string): string {
@@ -2818,6 +2818,26 @@ function matchCriteria(value: XlsxComputedValue, criteria: XlsxComputedValue): b
 
 /** 求值一个 XLSX 公式表达式（不含前导 =），支持单元格/区域/跨表引用、常用运算与内置函数。 */
 export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext): XlsxComputedValue {
+  const value = evaluateXlsxFormulaValue(formula, context)
+  return isRangeValue(value) ? '#VALUE!' : value
+}
+
+export function evaluateXlsxFormulaMatrix(
+  formula: string,
+  context: XlsxFormulaContext,
+): { values: XlsxComputedValue[]; rows: number; cols: number } {
+  const value = evaluateXlsxFormulaValue(formula, context)
+  if (isRangeValue(value)) {
+    return {
+      values: [...value.values],
+      rows: value.rows ?? value.values.length,
+      cols: value.cols ?? 1,
+    }
+  }
+  return { values: [value], rows: 1, cols: 1 }
+}
+
+function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext): XlsxEvalValue {
   const rawFormula = formula.replace(/^=/, '').trim()
   if (/\[[^\]]+\][^!]*!/.test(rawFormula)) return '#REF!'
   const tokens = tokenizeXlsxFormula(rawFormula)
@@ -2856,7 +2876,7 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
     return { __xlsxRange: true, values, rows: Math.abs(end.row - start.row) + 1, cols: Math.abs(end.col - start.col) + 1 }
   }
 
-  const callFunction = (name: string, args: readonly XlsxEvalValue[]): XlsxComputedValue => {
+  const callFunction = (name: string, args: readonly XlsxEvalValue[]): XlsxEvalValue => {
     const flat = flattenRangeValues(args)
     const nums = (): number[] | null => numericArgs(args)
     switch (name) {
@@ -3538,6 +3558,113 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         if (picked === undefined) return '#N/A'
         return name === 'TEXTBEFORE' ? text.slice(0, picked) : text.slice(picked + delimiter.length)
       }
+      case 'SEQUENCE': {
+        const rows = Math.trunc(xlsxToNumber(scalar(args, 0)) ?? 0)
+        const cols = args.length > 1 ? Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1) : 1
+        const start = args.length > 2 ? xlsxToNumber(scalar(args, 2)) ?? 1 : 1
+        const step = args.length > 3 ? xlsxToNumber(scalar(args, 3)) ?? 1 : 1
+        if (rows < 1 || cols < 1 || rows * cols > 50000) return '#VALUE!'
+        const values: XlsxComputedValue[] = []
+        for (let i = 0; i < rows * cols; i += 1) values.push(start + step * i)
+        return { __xlsxRange: true, values, rows, cols }
+      }
+      case 'TRANSPOSE': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const rows = range.rows ?? range.values.length
+        const cols = range.cols ?? 1
+        const values: XlsxComputedValue[] = []
+        for (let c = 0; c < cols; c += 1) {
+          for (let r = 0; r < rows; r += 1) values.push(range.values[r * cols + c] ?? null)
+        }
+        return { __xlsxRange: true, values, rows: cols, cols: rows }
+      }
+      case 'UNIQUE': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const rows = range.rows ?? range.values.length
+        const cols = range.cols ?? 1
+        const byCol = scalar(args, 1) === true
+        const exactlyOnce = scalar(args, 2) === true
+        const items: { key: string; values: XlsxComputedValue[] }[] = []
+        if (byCol) {
+          for (let c = 0; c < cols; c += 1) {
+            const column: XlsxComputedValue[] = []
+            for (let r = 0; r < rows; r += 1) column.push(range.values[r * cols + c] ?? null)
+            items.push({ key: JSON.stringify(column), values: column })
+          }
+        } else {
+          for (let r = 0; r < rows; r += 1) {
+            const row = range.values.slice(r * cols, r * cols + cols)
+            items.push({ key: JSON.stringify(row), values: row })
+          }
+        }
+        const counts = new Map<string, number>()
+        for (const item of items) counts.set(item.key, (counts.get(item.key) ?? 0) + 1)
+        const seen = new Set<string>()
+        const kept: XlsxComputedValue[][] = []
+        for (const item of items) {
+          if (seen.has(item.key)) continue
+          if (exactlyOnce && counts.get(item.key) !== 1) continue
+          seen.add(item.key)
+          kept.push(item.values)
+        }
+        if (kept.length === 0) return '#N/A'
+        if (byCol) {
+          const values: XlsxComputedValue[] = []
+          for (let r = 0; r < rows; r += 1) for (const item of kept) values.push(item[r] ?? null)
+          return { __xlsxRange: true, values, rows, cols: kept.length }
+        }
+        return { __xlsxRange: true, values: kept.flat(), rows: kept.length, cols }
+      }
+      case 'SORT': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const rows = range.rows ?? range.values.length
+        const cols = range.cols ?? 1
+        const index = Math.trunc(args.length > 1 ? xlsxToNumber(scalar(args, 1)) ?? 1 : 1)
+        const order = args.length > 2 && Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 1) === -1 ? -1 : 1
+        const byCol = args.length > 3 && scalar(args, 3) === true
+        if (byCol) {
+          if (index < 1 || index > rows) return '#VALUE!'
+          const orderIdx = Array.from({ length: cols }, (_, c) => c)
+          orderIdx.sort((a, b) => order * compareValues(range.values[(index - 1) * cols + a] ?? null, range.values[(index - 1) * cols + b] ?? null))
+          const values: XlsxComputedValue[] = []
+          for (let r = 0; r < rows; r += 1) for (const c of orderIdx) values.push(range.values[r * cols + c] ?? null)
+          return { __xlsxRange: true, values, rows, cols }
+        }
+        if (index < 1 || index > cols) return '#VALUE!'
+        const orderRows = Array.from({ length: rows }, (_, r) => r)
+        orderRows.sort((a, b) => order * compareValues(range.values[a * cols + (index - 1)] ?? null, range.values[b * cols + (index - 1)] ?? null))
+        const values: XlsxComputedValue[] = []
+        for (const r of orderRows) values.push(...range.values.slice(r * cols, r * cols + cols))
+        return { __xlsxRange: true, values, rows, cols }
+      }
+      case 'FILTER': {
+        const range = args[0]
+        const include = args[1]
+        if (!range || !isRangeValue(range) || !include || !isRangeValue(include)) return '#VALUE!'
+        const rows = range.rows ?? range.values.length
+        const cols = range.cols ?? 1
+        const truthy = (value: XlsxComputedValue): boolean =>
+          value === true || (typeof value === 'number' && value !== 0) || (typeof value === 'string' && value.toLowerCase() === 'true')
+        if (include.values.length === rows) {
+          const kept: XlsxComputedValue[] = []
+          for (let r = 0; r < rows; r += 1) {
+            if (truthy(include.values[r] ?? null)) kept.push(...range.values.slice(r * cols, r * cols + cols))
+          }
+          if (kept.length === 0) return args[2] !== undefined ? scalar(args, 2) : '#N/A'
+          return { __xlsxRange: true, values: kept, rows: kept.length / cols, cols }
+        }
+        if (include.values.length === cols) {
+          const keptCols = Array.from({ length: cols }, (_, c) => c).filter((c) => truthy(include.values[c] ?? null))
+          if (keptCols.length === 0) return args[2] !== undefined ? scalar(args, 2) : '#N/A'
+          const values: XlsxComputedValue[] = []
+          for (let r = 0; r < rows; r += 1) for (const c of keptCols) values.push(range.values[r * cols + c] ?? null)
+          return { __xlsxRange: true, values, rows, cols: keptCols.length }
+        }
+        return '#VALUE!'
+      }
       default: return '#NAME?'
     }
   }
@@ -3680,7 +3807,6 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
   try {
     const value = parseExpression()
     if (pos !== tokens.length) return '#VALUE!'
-    if (isRangeValue(value)) return '#VALUE!'
     if (typeof value === 'number' && !Number.isFinite(value)) return '#NUM!'
     return value
   } catch {
@@ -3802,6 +3928,49 @@ export interface XlsxFormulaRecalcResult extends XlsxPatchResult {
 }
 
 /** 无 DOM 公式重算：求值工作簿内公式并把结果写回缓存值（支持跨表引用、常用函数与循环检测）。 */
+function writeXlsxCellValue(xml: string, ref: string, result: XlsxComputedValue): string | null {
+  const pos = parseA1Ref(ref)
+  if (!pos) return null
+  let typeAttr = ''
+  let valueText = ''
+  if (typeof result === 'number' && Number.isFinite(result)) valueText = String(Number(result.toFixed(10)))
+  else if (typeof result === 'boolean') { typeAttr = ' t="b"'; valueText = result ? '1' : '0' }
+  else if (isXlsxError(result) && typeof result === 'string') { typeAttr = ' t="e"'; valueText = result }
+  else if (result !== null && result !== '') { typeAttr = ' t="str"'; valueText = escapeXmlText(xlsxToString(result)) }
+  if (valueText === '') return null
+  const cellXml = `<c r="${ref}"${typeAttr}><v>${valueText}</v></c>`
+  const existing = new RegExp(`<c\\b(?=[^>]*\\br="${ref}")[^>]*?(?:/>|>[\\s\\S]*?</c>)`).exec(xml)
+  if (existing) {
+    return xml.slice(0, existing.index) + cellXml + xml.slice(existing.index + existing[0].length)
+  }
+  const rowTag = new RegExp(`<row\\b[^>]*\\br="${pos.row}"[^>]*>`).exec(xml)
+  if (rowTag) {
+    const rowStart = rowTag.index
+    const contentStart = rowStart + rowTag[0].length
+    const rowEnd = xml.indexOf('</row>', contentStart)
+    if (rowEnd < 0) return null
+    const rowContent = xml.slice(contentStart, rowEnd)
+    let insertAt = rowEnd
+    for (const match of rowContent.matchAll(/<c\b[^>]*\br="([A-Z]+)\d+"/g)) {
+      if (colIndex(match[1]!) > pos.col) {
+        insertAt = contentStart + (match.index ?? 0)
+        break
+      }
+    }
+    return xml.slice(0, insertAt) + cellXml + xml.slice(insertAt)
+  }
+  const sheetDataEnd = xml.indexOf('</sheetData>')
+  if (sheetDataEnd < 0) return null
+  let insertAt = sheetDataEnd
+  for (const match of xml.matchAll(/<row\b[^>]*\br="(\d+)"/g)) {
+    if (Number(match[1]) > pos.row) {
+      insertAt = match.index ?? insertAt
+      break
+    }
+  }
+  return xml.slice(0, insertAt) + `<row r="${pos.row}">${cellXml}</row>` + xml.slice(insertAt)
+}
+
 export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFormulaRecalcResult> {
   let zip: JSZip
   try {
@@ -3819,6 +3988,14 @@ export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFor
     models.set(name, buildSheetModel(name, path, await entry.async('string'), sharedStrings))
   }
   const memo = new Map<string, XlsxComputedValue>()
+  const spillValueMap = new Map<string, XlsxComputedValue>()
+  const spillResults: {
+    sheet: string
+    originRef: string
+    rows: number
+    cols: number
+    values: XlsxComputedValue[]
+  }[] = []
   const visiting = new Set<string>()
   const errors: { sheet: string; ref: string; error: string }[] = []
   const evalCell = (sheet: string, ref: string): XlsxComputedValue => {
@@ -3828,14 +4005,48 @@ export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFor
     if (!normalized) return '#REF!'
     const key = `${sheet}!${normalized}`
     if (memo.has(key)) return memo.get(key)!
+    if (spillValueMap.has(key)) return spillValueMap.get(key)!
     const cell = model.cells.get(normalized)
     if (!cell || !cell.formula) return cell ? cell.value : null
     if (visiting.has(key)) return '#CIRC!'
     visiting.add(key)
-    const result = evaluateXlsxFormula(cell.formula, {
+    const rawValue = evaluateXlsxFormulaValue(cell.formula, {
       defaultSheet: sheet,
       getCell: (targetSheet, targetRef) => evalCell(targetSheet ?? sheet, targetRef),
     })
+    let result: XlsxComputedValue
+    if (isRangeValue(rawValue)) {
+      const origin = parseA1Ref(normalized)!
+      const rows = rawValue.rows ?? rawValue.values.length
+      const cols = rawValue.cols ?? 1
+      let collided = false
+      for (let r = 0; r < rows && !collided; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+          if (r === 0 && c === 0) continue
+          const targetRef = `${colLetters(origin.col + c)}${origin.row + r}`
+          const targetCell = model.cells.get(targetRef)
+          if (targetCell && (targetCell.formula || (targetCell.value !== null && targetCell.value !== ''))) {
+            collided = true
+            break
+          }
+        }
+      }
+      if (collided) {
+        result = '#SPILL!'
+      } else {
+        result = rawValue.values[0] ?? null
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            if (r === 0 && c === 0) continue
+            const targetRef = `${colLetters(origin.col + c)}${origin.row + r}`
+            spillValueMap.set(`${sheet}!${targetRef}`, rawValue.values[r * cols + c] ?? null)
+          }
+        }
+        spillResults.push({ sheet, originRef: normalized, rows, cols, values: [...rawValue.values] })
+      }
+    } else {
+      result = rawValue
+    }
     visiting.delete(key)
     memo.set(key, result)
     cell.value = result
@@ -3854,6 +4065,25 @@ export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFor
       if (nextXml && nextXml !== model.xml) {
         model.xml = nextXml
         updatedCells += 1
+      }
+    }
+  }
+  for (const spill of spillResults) {
+    const model = models.get(spill.sheet)
+    if (!model) continue
+    const origin = parseA1Ref(spill.originRef)
+    if (!origin) continue
+    for (let r = 0; r < spill.rows; r += 1) {
+      for (let c = 0; c < spill.cols; c += 1) {
+        if (r === 0 && c === 0) continue
+        const value = spill.values[r * spill.cols + c] ?? null
+        if (value === null || value === '') continue
+        const targetRef = `${colLetters(origin.col + c)}${origin.row + r}`
+        const nextXml = writeXlsxCellValue(model.xml, targetRef, value)
+        if (nextXml && nextXml !== model.xml) {
+          model.xml = nextXml
+          updatedCells += 1
+        }
       }
     }
   }
