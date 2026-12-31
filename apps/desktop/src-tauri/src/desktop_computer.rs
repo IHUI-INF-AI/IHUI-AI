@@ -5071,60 +5071,265 @@ fn encode_rgba_png(
     ))
 }
 
-/// 用户主动截屏(微信式快捷键截屏)的整屏冻结帧:复用同一条 WGC 采集 + 读回路径,返回 (宽, 高, RGBA)。
+/// 用户主动截屏(微信式快捷键截屏)的常驻采集池(2027-01-01)。
 ///
-/// 与连续看屏的 `capture_frame` 不同:截屏只取一帧,拿到有效画面立刻返回。
-/// WGC 在静止桌面不一定持续推帧,若像看屏那样“丢首帧等第二帧”会白等到超时;
-/// 只有首帧是全黑/全透明(偶发未就绪)时才继续等下一帧,最多再等 0.6 秒——
-/// 真的就是黑屏(副屏没内容/锁屏)时不该等满 1.8 秒超时拖慢整个截屏。
-pub(crate) fn capture_monitor_rgba(display_index: usize) -> Result<(u32, u32, Vec<u8>), String> {
-    let t_new = Instant::now();
-    // 复用进程内共享的 D3D11 设备(省掉每次冷建设备的 500~700ms;两屏并行读回由设备多线程保护兜底)。
-    let capture = ScreenCapture::new_shared(Some(display_index))?;
-    let new_ms = t_new.elapsed().as_millis();
-    // 冻结画面不带系统鼠标指针(与微信截屏一致);旧系统不支持该属性时忽略,不回退失败。
-    let _ = capture.set_cursor_capture(false);
-    let t_loop = Instant::now();
-    let deadline = Instant::now() + Duration::from_millis(600);
-    let mut scratch = ReadbackScratch::default();
+/// 每次截屏临时 `ScreenCapture::new_shared` → `CreateForMonitor` 实测要 0.8~1.9 秒;
+/// 这里给每块屏保留一条常驻 WGC 会话与最新一帧纹理,按热键只做读回,不再重建采集项。
+struct SnapshotWorker {
+    tx: std::sync::mpsc::Sender<SnapshotRequest>,
+}
+
+struct SnapshotRequest {
+    monitor_name: String,
+    width: u32,
+    height: u32,
+    reply: std::sync::mpsc::SyncSender<Result<(u32, u32, Vec<u8>), String>>,
+}
+
+static SNAPSHOT_WORKERS: OnceLock<Mutex<HashMap<usize, SnapshotWorker>>> = OnceLock::new();
+
+fn snapshot_worker_map() -> &'static Mutex<HashMap<usize, SnapshotWorker>> {
+    SNAPSHOT_WORKERS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+struct SnapshotWorkerState {
+    capture: Option<ScreenCapture>,
+    latest: Option<crate::remote::capture::CapturedFrame>,
+    scratch: ReadbackScratch,
+}
+
+impl SnapshotWorkerState {
+    /// 有就取、只保留最新一帧:常驻会话期间持续排空帧池,避免帧池塞满旧帧导致截到过时画面。
+    fn poll_frames(&mut self) {
+        let Some(capture) = self.capture.as_ref() else {
+            return;
+        };
+        while let Some(frame) = capture.try_next_frame() {
+            self.latest = Some(frame);
+        }
+    }
+}
+
+fn spawn_snapshot_worker(display_index: usize) -> Result<std::sync::mpsc::Sender<SnapshotRequest>, String> {
+    let (tx, rx) = std::sync::mpsc::channel::<SnapshotRequest>();
+    std::thread::Builder::new()
+        .name(format!("shot-snap-{display_index}"))
+        .spawn(move || snapshot_worker_loop(display_index, rx))
+        .map_err(|error| format!("启动截屏常驻采集线程失败: {error}"))?;
+    Ok(tx)
+}
+
+fn ensure_snapshot_worker(display_index: usize) -> Result<std::sync::mpsc::Sender<SnapshotRequest>, String> {
+    let mut guard = snapshot_worker_map()
+        .lock()
+        .map_err(|_| "截屏常驻采集池锁异常".to_string())?;
+    if let Some(worker) = guard.get(&display_index) {
+        return Ok(worker.tx.clone());
+    }
+    let tx = spawn_snapshot_worker(display_index)?;
+    guard.insert(display_index, SnapshotWorker { tx: tx.clone() });
+    Ok(tx)
+}
+
+/// 应用启动后在后台为每块屏建好常驻采集会话(只建一次,不阻塞主线程)。
+pub(crate) fn prewarm_screenshot_capture_async() {
+    let _ = std::thread::Builder::new()
+        .name("shot-snap-prewarm".to_string())
+        .spawn(|| {
+            let t = Instant::now();
+            let monitors = crate::remote::capture::list_monitors();
+            for monitor in &monitors {
+                if let Err(error) = ensure_snapshot_worker(monitor.index) {
+                    log::warn!(
+                        "[screenshot] 截屏常驻采集预热失败(屏 {}): {error}",
+                        monitor.index
+                    );
+                }
+            }
+            log::info!(
+                "[screenshot] 截屏常驻采集预热已派发: {} 块屏, 用时 {}ms",
+                monitors.len(),
+                t.elapsed().as_millis()
+            );
+        });
+}
+
+fn snapshot_worker_loop(
+    display_index: usize,
+    rx: std::sync::mpsc::Receiver<SnapshotRequest>,
+) {
+    let mut state = SnapshotWorkerState {
+        capture: None,
+        latest: None,
+        scratch: ReadbackScratch::default(),
+    };
+    let t_init = Instant::now();
+    match ScreenCapture::new_shared(Some(display_index)) {
+        Ok(capture) => {
+            // 冻结画面不带系统鼠标指针(与微信截屏一致);旧系统不支持该属性时忽略,不回退失败。
+            let _ = capture.set_cursor_capture(false);
+            log::info!(
+                "[screenshot] 常驻采集会话预热完成: 屏 {display_index}, 用时 {}ms",
+                t_init.elapsed().as_millis()
+            );
+            state.capture = Some(capture);
+        }
+        Err(error) => {
+            log::warn!(
+                "[screenshot] 常驻采集会话预热失败: 屏 {display_index}, 用时 {}ms, {error}",
+                t_init.elapsed().as_millis()
+            );
+        }
+    }
+    loop {
+        match rx.recv_timeout(Duration::from_millis(12)) {
+            Ok(request) => {
+                let SnapshotRequest {
+                    monitor_name,
+                    width,
+                    height,
+                    reply,
+                } = request;
+                let result = serve_snapshot_request(
+                    display_index,
+                    &mut state,
+                    &monitor_name,
+                    width,
+                    height,
+                );
+                let _ = reply.send(result);
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        state.poll_frames();
+    }
+}
+
+fn serve_snapshot_request(
+    display_index: usize,
+    state: &mut SnapshotWorkerState,
+    monitor_name: &str,
+    expected_width: u32,
+    expected_height: u32,
+) -> Result<(u32, u32, Vec<u8>), String> {
+    let t_start = Instant::now();
+    let stale = match state.capture.as_ref() {
+        Some(capture) => {
+            capture.monitor_name() != monitor_name
+                || capture.width() != expected_width
+                || capture.height() != expected_height
+        }
+        None => true,
+    };
+    let mut rebuilt_ms = 0u128;
+    if stale {
+        let t_rebuild = Instant::now();
+        state.capture = None;
+        state.latest = None;
+        state.scratch = ReadbackScratch::default();
+        let capture = ScreenCapture::new_shared(Some(display_index))?;
+        let _ = capture.set_cursor_capture(false);
+        state.capture = Some(capture);
+        rebuilt_ms = t_rebuild.elapsed().as_millis();
+    }
+    let deadline = t_start + Duration::from_millis(600);
     let mut fallback: Option<(u32, u32)> = None;
-    let mut rounds = 0u32;
-    let mut first_frame_ms = -1i128;
     let mut blank_rounds = 0u32;
     let mut readback_ms = 0u128;
     loop {
-        if let Some(frame) = capture.try_next_frame() {
-            rounds += 1;
-            if first_frame_ms < 0 {
-                first_frame_ms = t_loop.elapsed().as_millis() as i128;
-            }
+        state.poll_frames();
+        if let Some(frame) = state.latest.as_ref() {
+            let capture = state
+                .capture
+                .as_ref()
+                .ok_or_else(|| "截屏采集会话为空".to_string())?;
             let t_read = Instant::now();
-            let dims = read_texture_rgba(&capture, frame.texture(), &mut scratch)
+            let dims = read_texture_rgba(capture, frame.texture(), &mut state.scratch)
                 .map_err(|error| error.message)?;
             readback_ms += t_read.elapsed().as_millis();
-            drop(frame);
-            if !frame_is_blank(&scratch.rgba) {
+            if !frame_is_blank(&state.scratch.rgba) {
                 log::info!(
-                    "[screenshot] 采集明细: new {new_ms}ms, 首帧 {first_frame_ms}ms, 轮数 {rounds}, 空帧 {blank_rounds}, 读回 {readback_ms}ms, 总 {}ms",
-                    t_new.elapsed().as_millis()
+                    "[screenshot] 采集明细: 常驻会话{}, 读回 {readback_ms}ms, 空帧 {blank_rounds}, 总 {}ms",
+                    if rebuilt_ms > 0 {
+                        format!("重建 {rebuilt_ms}ms")
+                    } else {
+                        "复用".to_string()
+                    },
+                    t_start.elapsed().as_millis()
                 );
-                return Ok((dims.0, dims.1, std::mem::take(&mut scratch.rgba)));
+                return Ok((
+                    dims.0,
+                    dims.1,
+                    std::mem::take(&mut state.scratch.rgba),
+                ));
             }
             blank_rounds += 1;
             fallback = Some(dims);
+            // 丢弃空白帧,等下一张非空画面(真的黑屏则走兜底返回最后读到的空白帧)。
+            state.latest = None;
         }
         if Instant::now() >= deadline {
             break;
         }
-        std::thread::sleep(Duration::from_millis(16));
+        std::thread::sleep(Duration::from_millis(4));
     }
     log::info!(
-        "[screenshot] 采集明细(兜底): new {new_ms}ms, 首帧 {first_frame_ms}ms, 轮数 {rounds}, 空帧 {blank_rounds}, 读回 {readback_ms}ms, 总 {}ms",
-        t_new.elapsed().as_millis()
+        "[screenshot] 采集明细(兜底): 常驻会话{}, 读回 {readback_ms}ms, 空帧 {blank_rounds}, 总 {}ms",
+        if rebuilt_ms > 0 {
+            format!("重建 {rebuilt_ms}ms")
+        } else {
+            "复用".to_string()
+        },
+        t_start.elapsed().as_millis()
     );
     match fallback {
-        Some((width, height)) => Ok((width, height, std::mem::take(&mut scratch.rgba))),
-        None => Err("WGC 在 1.8 秒内没有采到可用画面".to_string()),
+        Some((width, height)) => Ok((width, height, std::mem::take(&mut state.scratch.rgba))),
+        None => Err("WGC 在 0.6 秒内没有采到可用画面".to_string()),
+    }
+}
+
+pub(crate) fn capture_monitor_rgba(display_index: usize) -> Result<(u32, u32, Vec<u8>), String> {
+    let monitors = crate::remote::capture::list_monitors();
+    let monitor = monitors.get(display_index).ok_or_else(|| {
+        format!(
+            "显示器序号 {display_index} 超出范围，当前只有 {} 台",
+            monitors.len()
+        )
+    })?;
+    let monitor_name = monitor.name.clone();
+    let width = monitor.width as u32;
+    let height = monitor.height as u32;
+    let mut tx = ensure_snapshot_worker(display_index)?;
+    let (reply_tx, reply_rx) = std::sync::mpsc::sync_channel(1);
+    let request = || SnapshotRequest {
+        monitor_name: monitor_name.clone(),
+        width,
+        height,
+        reply: reply_tx.clone(),
+    };
+    if tx.send(request()).is_err() {
+        if let Ok(mut guard) = snapshot_worker_map().lock() {
+            guard.remove(&display_index);
+        }
+        tx = ensure_snapshot_worker(display_index)?;
+        tx.send(request())
+            .map_err(|_| "截屏常驻采集线程不可用".to_string())?;
+    }
+    match reply_rx.recv_timeout(Duration::from_millis(5000)) {
+        Ok(result) => result,
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            if let Ok(mut guard) = snapshot_worker_map().lock() {
+                guard.remove(&display_index);
+            }
+            Err("截屏常驻采集线程响应超时".to_string())
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+            if let Ok(mut guard) = snapshot_worker_map().lock() {
+                guard.remove(&display_index);
+            }
+            Err("截屏常驻采集线程已断开".to_string())
+        }
     }
 }
 
