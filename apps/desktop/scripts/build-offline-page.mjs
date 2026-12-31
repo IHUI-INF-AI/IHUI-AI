@@ -56,15 +56,15 @@ const logoPng = dataUri(path.join(WEB, 'public', 'images', 'logo.png'), 'image/p
 const logoIcon = logoPng
 
 const font400 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-400.woff2'),
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2'),
   'font/woff2',
 )
 const font500 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-500.woff2'),
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2'),
   'font/woff2',
 )
 const font700 = dataUri(
-  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_home-subset-v1-700.woff2'),
+  path.join(WEB, 'public', 'fonts', 'HarmonyOS_SansSC_Bold.gb2312-l1.woff2'),
   'font/woff2',
 )
 
@@ -90,9 +90,9 @@ function stripExternalFonts(css) {
 }
 
 const fontFaces = `
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:400;font-display:swap;src:url('${font400}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:500;font-display:swap;src:url('${font500}') format('woff2')}
-@font-face{font-family:'HarmonyOS Sans SC';font-style:normal;font-weight:600 700;font-display:swap;src:url('${font700}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:400;font-display:swap;src:url('${font400}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:500;font-display:swap;src:url('${font500}') format('woff2')}
+@font-face{font-family:'HarmonyOS Sans SC UI';font-style:normal;font-weight:600 700;font-display:swap;src:url('${font700}') format('woff2')}
 `
 
 const CUSTOM_CSS = `
