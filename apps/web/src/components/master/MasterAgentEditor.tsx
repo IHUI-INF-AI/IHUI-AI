@@ -188,7 +188,7 @@ export function MasterAgentEditor({
         {tab === 'edit' && detail && !readOnly && (
           <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
             <Button size="default"
-              variant="outline"
+              variant="tertiary"
               type="button"
               onClick={onClose}
               disabled={saving}

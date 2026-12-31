@@ -76,7 +76,7 @@ function AgentEditorRollbackDialogBody({
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button size="sm"
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={() => setRollbackTarget(null)}
             className="text-size-label"

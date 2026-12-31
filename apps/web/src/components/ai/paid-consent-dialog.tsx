@@ -544,7 +544,7 @@ export function PaidConsentDialog() {
         <DialogFooter className="gap-2">
           <Button
             size="sm"
-            variant="outline"
+            variant="tertiary"
             type="button"
             disabled={saveMut.isPending}
             onClick={close}

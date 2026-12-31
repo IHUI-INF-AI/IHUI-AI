@@ -545,7 +545,7 @@ export function InlineDiffCard({
         {/* P3 #30:文件级评论入口(整体性意见,不绑定具体行)。已终止态下仍可评论(返工需求常在拒绝后提出) */}
         {!isApplying && (
           <Button size="sm"
-            variant="outline"
+            variant="tertiary"
             type="button"
             onClick={() =>
               setCommentTarget((prev) => (prev && prev.line === undefined ? null : {}))

@@ -381,7 +381,7 @@ export function ToolApprovalDialog() {
       footer={
         <>
           <Button
-            variant="outline"
+            variant="tertiary"
             size="default"
             type="button"
             onClick={() => void handleDecision('reject', scope, reason)}
