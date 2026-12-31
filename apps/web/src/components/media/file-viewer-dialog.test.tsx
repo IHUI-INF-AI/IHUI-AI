@@ -466,6 +466,7 @@ describe('FileViewerDialog', () => {
     expect(cls).toContain('ring-white/20')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!justify-center')
+    expect(cls).toContain('[&_[data-testid=docx-body]]:!pb-16')
     expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!overflow-visible')
     expect(cls).toContain('!bg-muted')
