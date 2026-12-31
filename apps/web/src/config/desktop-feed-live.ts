@@ -131,10 +131,7 @@ export function isVersionOlder(a: string, b: string): boolean {
   return cmpVer(a, b) < 0
 }
 
-/** asset 名里版本号的分隔形态两种都命中:`_0.1.58_` 与 `-0.1.58-` */ function nameMatchesVersion(
-  name: string,
-  version: string,
-): boolean {
+/** asset 名里版本号的分隔形态两种都命中:`_0.1.58_` 与 `-0.1.58-` */function nameMatchesVersion(name: string, version: string): boolean {
   return (
     name.includes(`_${version}_`) || name.includes(`-${version}-`) || name.endsWith(`_${version}`)
   )
@@ -198,7 +195,9 @@ const DOWNLOAD_PAGE_ORDER = [
 function sortAssets(assets: DesktopFeedAsset[]): DesktopFeedAsset[] {
   // 同架构已有 PKG(双击安装包)时隐藏旧 DMG,避免下载页又出现拖拽安装的旧入口。
   const pkgArchs = new Set(assets.filter((a) => a.format === 'macOS PKG').map((a) => a.arch))
-  const preferred = assets.filter((a) => !(a.format === 'macOS DMG' && pkgArchs.has(a.arch)))
+  const preferred = assets.filter(
+    (a) => !(a.format === 'macOS DMG' && pkgArchs.has(a.arch)),
+  )
   return [...preferred].sort((a, b) => {
     const ai = DOWNLOAD_PAGE_ORDER.indexOf(a.format)
     const bi = DOWNLOAD_PAGE_ORDER.indexOf(b.format)

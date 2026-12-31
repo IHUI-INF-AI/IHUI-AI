@@ -553,11 +553,7 @@ function resolveDesktopRemote(nowIso: string): Promise<LivePlatformInfo> {
       // 而站点/安卓/扩展都是 1.33.4 —— GitHub 上最新的 desktop-v* release 停在 11-26 的 0.1.96,
       // 1.33.4 的包只发到了本站。运行期真值的职责是报最新,不能让落后的上游腿把页面拽回旧号;
       // 上游旧于本站已发布快照 ⇒ 交回底稿快照,并把谁比谁旧写进 reason(排查不用猜)。
-      if (
-        DESKTOP_FEED.version &&
-        info.version &&
-        isVersionOlder(info.version, DESKTOP_FEED.version)
-      ) {
+      if (DESKTOP_FEED.version && info.version && isVersionOlder(info.version, DESKTOP_FEED.version)) {
         return desktopSnapshotFallback(
           nowIso,
           `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`,
@@ -611,7 +607,10 @@ async function resolveDesktop(nowIso: string): Promise<LivePlatformInfo> {
     return desktopSnapshotFallback(nowIso, 'desktop-live-warming')
   }
   await refreshDesktopLiveInBackground()
-  return desktopLiveCache?.info ?? desktopSnapshotFallback(nowIso, 'desktop-live-unavailable')
+  return (
+    desktopLiveCache?.info ??
+    desktopSnapshotFallback(nowIso, 'desktop-live-unavailable')
+  )
 }
 
 function unavailableEnd(
