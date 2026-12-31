@@ -9,7 +9,7 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 // 票④ 收编后仍**不同形**的档,按性质分两类(两类都不得读成"已对齐"):
 //  - 机制差异:录音弹窗一族(RECORD_*)只有 RN 存在 —— 小程序端的"克隆音色"走
 //    `Taro.chooseMessageFile` 选文件,没有录音界面;模型下拉 `Selecter` 变体也只有 RN 本组件内渲染
-//    (小程序走 `adapters/Selecter.taro` 独立组件)。把它们的数值收进本表只为单源 +
+//    (小程序走 `ModelConfigDialog` 内联 Selecter)。把它们的数值收进本表只为单源 +
 //    "另一端将来出现同族元素必须复用本表",不为制造同形。
 //  - 未决结构分叉:上传控件外盒(UPLOAD_TILE 37 vs UPLOAD_CARD_WIDTH 80)。小程序是"方形图块 +
 //    标签在块外",RN 是"虚线卡 + 标签在卡内且 numberOfLines=1"。规则 2 取小(37)会截断 RN 卡内
@@ -30,7 +30,7 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 //  MENU_ROW_PAD_Y 12(克隆音色行:RN `py-3` vs 小程序 `py-2`)。
 //  仍然**不收敛**的型(逐条取证见交付报告,不得为凑平给单端补数字):
 //  - 单侧元素:RN `selecter` 变体(`mt-0.5`=2 / `py-8`=32)与录音弹窗(`RECORD_*` 64/24)——
-//    小程序端同一文件里**不渲染**这些元素(模型列表走 `adapters/Selecter.taro` 独立组件;
+//    小程序端同一文件里**不渲染**这些元素(模型列表走 `ModelConfigDialog` 内联 Selecter;
 //    克隆音色走 `Taro.chooseMessageFile`),补档=造新能力,须用户批准;
 //  - 未决结构分叉:上传控件外盒(见上面 UPLOAD_TILE / UPLOAD_CARD_WIDTH 两条)。
 //  两端开关已统一改用共享 `@ihui/ui-native` `Switch`,模板/样式内不再存在第二套自绘开关轨道;
@@ -61,7 +61,7 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
  *
  * 仍属单侧能力(不靠改单端数字凑平):
  *   - RN `selecter` 变体与录音弹窗(RECORD_*)只有 RN 本组件渲染,
- *     小程序走 `Selecter.taro` 与 `Taro.chooseMessageFile`。
+ *     小程序走 `ModelConfigDialog` 内联 Selecter 与 `Taro.chooseMessageFile`。
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
@@ -337,4 +337,48 @@ export function modelConfigPanelStyle<U extends string | number>(
 }
 
 /** 上传虚线卡(RN 独有形态):只有宽度是档,高度由"标记盒 + 单行标签"撑出。 */
+
+/** 小程序内联 Selecter 的几何档（逻辑 px；圆角走 rnRadiusFor 角色档，不另存数字）。 */
+export const MODEL_CONFIG_SELECTER_SPEC = {
+  ratioIconBoxPx: 16,
+  ratioLandscapeWidthPx: 20,
+  ratioLandscapeHeightPx: 15,
+  ratioPortraitWidthPx: 13,
+  ratioPortraitHeightPx: 18,
+  padX: 10,
+  padY: 6,
+  chipPadX: 8,
+  chipHeight: 25,
+  gap: 10,
+  itemFontPx: 14,
+  subFontPx: 10,
+  subGapPx: 4,
+  subTopPx: 1,
+  ratioFontPx: 15,
+  videoItemHeightPx: 32,
+} as const
+
+export function modelConfigSelecterRatioIconSize(str: string): { width: number; height: number } {
+  const s = MODEL_CONFIG_SELECTER_SPEC
+  if (!str || str === '1:1') return { width: s.ratioIconBoxPx, height: s.ratioIconBoxPx }
+  const [a, b] = str.split(':').map(Number)
+  if (Number.isFinite(a) && Number.isFinite(b)) {
+    if (a < b) return { width: s.ratioPortraitWidthPx, height: s.ratioPortraitHeightPx }
+    if (a > b) return { width: s.ratioLandscapeWidthPx, height: s.ratioLandscapeHeightPx }
+  }
+  return { width: s.ratioIconBoxPx, height: s.ratioIconBoxPx }
+}
+
+export function modelConfigSelecterRadiusCard<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.card) }
+}
+
+export function modelConfigSelecterRadiusControl<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.control) }
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

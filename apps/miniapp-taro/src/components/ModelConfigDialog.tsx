@@ -2,13 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n'
+import { useTt, t, t as tStatic } from '@/i18n'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 
 import { useUiField } from '@/lib/ui-field-registry'
 
-import { View, Text } from '@tarojs/components'
+import { View, Text, ScrollView } from '@tarojs/components'
 import { FocusInput as Input, FocusTextarea as Textarea } from '@/components/FocusField'
 
 import Taro from '@tarojs/taro'
@@ -19,7 +19,13 @@ import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 
 import { isBoolean as isBool } from '@ihui/shared/utils/is-boolean'
 
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  TARO_RPX_PER_PX,
+  getRnTokens,
+  type RnThemeTokens,
+  type RnThemeMode,
+} from '@ihui/design-tokens'
 
 import {
   SAMPLING_DIALOG_COPY,
@@ -29,6 +35,10 @@ import {
 } from '@ihui/shared/ui/sampling-params-spec'
 
 import {
+  MODEL_CONFIG_SELECTER_SPEC,
+  modelConfigSelecterRadiusCard,
+  modelConfigSelecterRadiusControl,
+  modelConfigSelecterRatioIconSize,
   MODEL_CONFIG_BLOCK_GLYPH_PX,
   MODEL_CONFIG_CHIP_GAP_PX,
   MODEL_CONFIG_INLINE_GLYPH_PX,
@@ -51,7 +61,7 @@ import {
 
 import { toUnit } from '@/utils/rpx'
 
-import { Selecter } from './adapters/Selecter.taro'
+import { useAppTheme } from '@/lib/theme'
 
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon'
@@ -260,6 +270,434 @@ function SamplingNumberRow({
       </View>
       <Text className="mcd-param-hint text-caption text-muted-foreground">{field.hint}</Text>
     </View>
+  )
+}
+
+type SelecterType = 'scale' | 'video' | 'ratio' | 'voice' | ''
+
+interface SelecterOption {
+  name?: string
+  desc?: string
+  value?: string | number
+  [key: string]: unknown
+}
+
+interface SelecterProps {
+  type?: SelecterType
+  options: Array<string | SelecterOption | Record<string, unknown>>
+  defaultVal?: string
+  desc?: string
+  isVip?: number
+  onChange?: (val: unknown, index?: number) => void
+  /** 显式覆盖主题(缺省时跟随小程序全局主题 useAppTheme) */
+  colorScheme?: RnThemeMode
+}
+
+const isObject = (v: unknown): v is SelecterOption =>
+  v !== null && typeof v === 'object' && !Array.isArray(v)
+
+const firstKey = (obj: Record<string, unknown> | null | undefined): string => {
+  if (!obj) return ''
+  const keys = Object.keys(obj)
+  return keys.length > 0 ? (keys[0] ?? '') : ''
+}
+
+const sel = MODEL_CONFIG_SELECTER_SPEC
+
+// ===== 样式(view/text 分离) =====
+// 圆角与几何档统一走共享 spec 出口（rnRadiusFor 角色档 + 逻辑 px 档），组件内不再抄裸数字。
+
+const toRpx = (px: number): string => `${px * 2}rpx`
+
+const viewStyles = {
+  scroll: (): CSSProperties => ({
+    width: '100%',
+    whiteSpace: 'nowrap',
+  }),
+  inner: (): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+  }),
+  ratioRoot: (): CSSProperties => ({ width: '100%' }),
+  ratioSelected: (tk: RnThemeTokens): CSSProperties => ({
+    width: '100%',
+    paddingLeft: toRpx(sel.padX),
+    paddingRight: toRpx(sel.padX),
+    paddingTop: toRpx(sel.padY),
+    paddingBottom: toRpx(sel.padY),
+    marginTop: toRpx(sel.padX),
+    ...modelConfigSelecterRadiusCard(toRpx),
+    backgroundColor: tk.surface.muted,
+  }),
+  item: (
+    tk: RnThemeTokens,
+    active: boolean,
+    disabled: boolean,
+    extra?: CSSProperties,
+  ): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: toRpx(sel.chipPadX),
+    paddingRight: toRpx(sel.chipPadX),
+    height: toRpx(sel.chipHeight),
+    ...modelConfigSelecterRadiusControl(toRpx),
+    marginRight: toRpx(sel.gap),
+    flexShrink: 0,
+    border: `1px solid ${active ? tk.line.selected : tk.line.containerStrong}`,
+    backgroundColor: tk.gray[100],
+    opacity: disabled ? 0.5 : 1,
+    ...extra,
+  }),
+  ratioIcon: (tk: RnThemeTokens, active: boolean, w: number, h: number): CSSProperties => ({
+    marginRight: toRpx(sel.chipPadX),
+    border: `1px solid ${active ? tk.line.selected : tk.line.containerStrong}`,
+    width: toRpx(w),
+    height: toRpx(h),
+    ...modelConfigSelecterRadiusControl(toRpx),
+  }),
+  backBtn: (): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: toRpx(sel.chipPadX),
+    paddingRight: toRpx(sel.chipPadX),
+    height: toRpx(sel.chipHeight),
+    ...modelConfigSelecterRadiusControl(toRpx),
+    marginRight: toRpx(sel.gap),
+    flexShrink: 0,
+    border: '2rpx solid',
+  }),
+  sizeLabel: (): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    paddingLeft: toRpx(sel.chipPadX),
+    paddingRight: toRpx(sel.chipPadX),
+    height: toRpx(sel.chipHeight),
+    marginRight: toRpx(sel.gap),
+    flexShrink: 0,
+  }),
+}
+
+const textStyles = {
+  item: (tk: RnThemeTokens, active: boolean): CSSProperties => ({
+    fontSize: toRpx(sel.itemFontPx),
+    lineHeight: toRpx(sel.chipHeight),
+    color: active ? tk.brand.DEFAULT : tk.text.primary,
+  }),
+  videoItem: (tk: RnThemeTokens, active: boolean): CSSProperties => ({
+    fontSize: toRpx(sel.itemFontPx),
+    color: active ? tk.brand.DEFAULT : tk.text.primary,
+  }),
+  videoSub: (tk: RnThemeTokens): CSSProperties => ({
+    fontSize: toRpx(sel.subFontPx),
+    color: tk.text.secondary,
+    marginLeft: toRpx(sel.subGapPx),
+    marginTop: toRpx(sel.subTopPx),
+  }),
+  backText: (tk: RnThemeTokens): CSSProperties => ({
+    fontSize: toRpx(sel.itemFontPx),
+    lineHeight: toRpx(sel.chipHeight),
+    color: tk.text.secondary,
+  }),
+  sizeLabel: (): CSSProperties => ({
+    fontSize: toRpx(sel.itemFontPx),
+    lineHeight: toRpx(sel.chipHeight),
+    fontWeight: FONT_WEIGHTS.bold,
+  }),
+  ratioSelected: (tk: RnThemeTokens): CSSProperties => ({
+    fontSize: toRpx(sel.ratioFontPx),
+    fontWeight: FONT_WEIGHTS.bold,
+    color: tk.brand.DEFAULT,
+  }),
+}
+function Selecter({
+  type = '',
+  options,
+  defaultVal,
+  desc,
+  isVip = 0,
+  onChange,
+  colorScheme,
+}: SelecterProps) {
+  const tt = useTt()
+  const { resolved: appTheme } = useAppTheme()
+  const effectiveScheme: RnThemeMode = colorScheme ?? appTheme
+  const tk = getRnTokens(effectiveScheme)
+  const [value, setValue] = useState<number | string>('')
+  const [selectedSizeIndex, setSelectedSizeIndex] = useState<number | null>(null)
+  const [selectedSize, setSelectedSize] = useState<Record<string, unknown> | null>(null)
+  const [selectedRatio, setSelectedRatio] = useState<Record<string, unknown> | null>(null)
+
+  // 默认选中第一个(ratio 类型除外)
+  useEffect(() => {
+    if (type === 'ratio') return
+    if (options && options.length > 0 && value === '') {
+      setValue(0)
+      const first = options[0]
+      onChange?.(isObject(first) ? first.value : first, 0)
+    }
+  }, [options, type, onChange, value])
+
+  // defaultVal 变化时同步选中
+  useEffect(() => {
+    if (!defaultVal || type === 'ratio') return
+    for (let i = 0; i < options.length; i += 1) {
+      // eslint-disable-next-line eqeqeq
+      if (options[i] == defaultVal) {
+        setValue(i)
+        break
+      }
+    }
+  }, [defaultVal, options, type])
+
+  const select = useCallback(
+    (item: string | SelecterOption | Record<string, unknown>, index: number) => {
+      if (value === index) {
+        setValue('')
+        onChange?.('', 0)
+      } else {
+        setValue(index)
+        onChange?.(isObject(item) ? item.value : item, index)
+      }
+    },
+    [onChange, value],
+  )
+
+  const selectVideo = useCallback(
+    (val: string) => {
+      setValue(val)
+      onChange?.(val)
+    },
+    [onChange],
+  )
+
+  const selectSize = useCallback((item: Record<string, unknown>, index: number) => {
+    setSelectedSizeIndex(index)
+    setSelectedSize(item)
+    setValue('')
+    setSelectedRatio(null)
+  }, [])
+
+  const selectRatio = useCallback(
+    (item: Record<string, unknown>, index: number) => {
+      setValue(index)
+      setSelectedRatio(item)
+      const sizeKey = selectedSize ? firstKey(selectedSize) : ''
+      const ratioKey = firstKey(item)
+      const resolution = (item as Record<string, string>)[ratioKey]
+      onChange?.({ size: sizeKey, ratio: ratioKey, resolution, fullData: item }, index)
+    },
+    [onChange, selectedSize],
+  )
+
+  const getCurrentRatioOptions = (): Array<Record<string, unknown>> => {
+    if (!selectedSize) return []
+    const sizeKey = firstKey(selectedSize)
+    return (selectedSize as Record<string, Array<Record<string, unknown>>>)[sizeKey] || []
+  }
+
+  const resetRatioSelection = useCallback(() => {
+    setSelectedSizeIndex(null)
+    setSelectedSize(null)
+    setSelectedRatio(null)
+    setValue('')
+  }, [])
+
+  const isDisabled = (): boolean =>
+    !!(desc && desc.includes(t('adaptersSelectertaro.q1')) && isVip === 0)
+
+  // ===== type='scale' =====
+  if (type === 'scale') {
+    return (
+      <ScrollView scrollX style={viewStyles.scroll()}>
+        <View style={viewStyles.inner()}>
+          {options.map((item, index) => {
+            const str = String(item)
+            const iconSize = modelConfigSelecterRatioIconSize(str)
+            const active = value === index
+            const disabled = isDisabled()
+            return (
+              <View
+                key={index}
+                ariaRole="button"
+                ariaLabel={str}
+                style={viewStyles.item(tk, active, disabled)}
+                onClick={() => !disabled && select(item, index)}
+                hoverClass="opacity-60"
+              >
+                <View style={viewStyles.ratioIcon(tk, active, iconSize.width, iconSize.height)} />
+                <Text style={textStyles.item(tk, active)}>{str}</Text>
+              </View>
+            )
+          })}
+        </View>
+      </ScrollView>
+    )
+  }
+
+  // ===== type='video' =====
+  if (type === 'video') {
+    const items: Array<{ label: string; sub: string; val: string }> = [
+      { label: tt('adaptersSelectertaro.text1', '标清 480p'), sub: '(640×480)', val: '480P' },
+      { label: tt('adaptersSelectertaro.text2', '超清 720p'), sub: '(1280×720)', val: '720P' },
+      { label: tt('adaptersSelectertaro.text3', '高清 1080p'), sub: '(1920×1080)', val: '1080P' },
+    ]
+    return (
+      <ScrollView scrollX style={viewStyles.scroll()}>
+        <View style={viewStyles.inner()}>
+          {items.map((it) => {
+            const active = value === it.val
+            return (
+              <View
+                key={it.val}
+                ariaRole="button"
+                ariaLabel={`${it.label} ${it.sub}`}
+                style={viewStyles.item(tk, active, false, {
+                  height: toRpx(sel.videoItemHeightPx),
+                  paddingLeft: toRpx(sel.padX),
+                  paddingRight: toRpx(sel.padX),
+                })}
+                onClick={() => selectVideo(it.val)}
+                hoverClass="opacity-60"
+              >
+                <Text style={textStyles.videoItem(tk, active)}>{it.label}</Text>
+                <Text style={textStyles.videoSub(tk)}>{it.sub}</Text>
+              </View>
+            )
+          })}
+        </View>
+      </ScrollView>
+    )
+  }
+
+  // ===== type='voice' =====
+  if (type === 'voice') {
+    return (
+      <ScrollView scrollX style={viewStyles.scroll()}>
+        <View style={viewStyles.inner()}>
+          {options.map((item, index) => {
+            const name = isObject(item) ? item.name || '' : String(item)
+            const active = value === index
+            return (
+              <View
+                key={index}
+                ariaRole="button"
+                ariaLabel={name}
+                style={viewStyles.item(tk, active, false)}
+                onClick={() => select(item, index)}
+                hoverClass="opacity-60"
+              >
+                <Text style={textStyles.item(tk, active)}>{name}</Text>
+              </View>
+            )
+          })}
+        </View>
+      </ScrollView>
+    )
+  }
+
+  // ===== type='ratio' =====
+  if (type === 'ratio') {
+    return (
+      <View style={viewStyles.ratioRoot()}>
+        <ScrollView scrollX style={viewStyles.scroll()}>
+          {!selectedSize ? (
+            <View style={viewStyles.inner()}>
+              {options.map((item, index) => {
+                const obj = item as Record<string, unknown>
+                const label = firstKey(obj)
+                const active = selectedSizeIndex === index
+                return (
+                  <View
+                    key={index}
+                    ariaRole="button"
+                    ariaLabel={label}
+                    style={viewStyles.item(tk, active, false)}
+                    onClick={() => selectSize(obj, index)}
+                    hoverClass="opacity-60"
+                  >
+                    <Text style={textStyles.item(tk, active)}>{label}</Text>
+                  </View>
+                )
+              })}
+            </View>
+          ) : (
+            <View style={viewStyles.inner()}>
+              {/* back-label-exempt: 面板内"回到上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
+              <View
+                ariaRole="button"
+                ariaLabel={tt('adaptersSelectertaro.back4', '← 返回')}
+                style={{ ...viewStyles.backBtn(), borderColor: tk.line.containerStrong }}
+                onClick={resetRatioSelection}
+                hoverClass="opacity-60"
+              >
+                <Text style={textStyles.backText(tk)}>
+                  {tt('adaptersSelectertaro.back4', '← 返回')}
+                </Text>
+              </View>
+              <View style={viewStyles.sizeLabel()}>
+                <Text style={{ ...textStyles.sizeLabel(), color: tk.brand.DEFAULT }}>
+                  {firstKey(selectedSize)}
+                </Text>
+              </View>
+              {getCurrentRatioOptions().map((item, index) => {
+                const ratioKey = firstKey(item)
+                const resolution = (item as Record<string, string>)[ratioKey]
+                const active = value === index
+                return (
+                  <View
+                    key={index}
+                    ariaRole="button"
+                    ariaLabel={`${ratioKey} (${resolution})`}
+                    style={viewStyles.item(tk, active, false)}
+                    onClick={() => selectRatio(item, index)}
+                    hoverClass="opacity-60"
+                  >
+                    <Text style={textStyles.item(tk, active)}>
+                      {ratioKey} ({resolution})
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          )}
+        </ScrollView>
+        {selectedRatio ? (
+          <View style={viewStyles.ratioSelected(tk)}>
+            <Text style={textStyles.ratioSelected(tk)}>
+              {tStatic('uiText.selectedLabel')}
+              {firstKey(selectedSize)} - {firstKey(selectedRatio)} (
+              {(selectedRatio as Record<string, string>)[firstKey(selectedRatio)]})
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    )
+  }
+
+  // ===== 默认 =====
+  return (
+    <ScrollView scrollX style={viewStyles.scroll()}>
+      <View style={viewStyles.inner()}>
+        {options.map((item, index) => {
+          const label = isObject(item) ? item.desc || '' : String(item)
+          const active = value === index
+          return (
+            <View
+              key={index}
+              ariaRole="button"
+              ariaLabel={label}
+              style={viewStyles.item(tk, active, false)}
+              onClick={() => select(item, index)}
+              hoverClass="opacity-60"
+            >
+              <Text style={textStyles.item(tk, active)}>{label}</Text>
+            </View>
+          )
+        })}
+      </View>
+    </ScrollView>
   )
 }
 

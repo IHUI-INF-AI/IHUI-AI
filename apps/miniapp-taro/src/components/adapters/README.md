@@ -15,13 +15,9 @@
 `onClick` → `onTap`,`overflowX:auto` → `ScrollView` 等),本目录为 Taro 端**薄适配层**,
 复用 `packages/app` 的 props 契约、状态机、主题 token 注入逻辑,仅替换 web 元素。
 
-## 2. 当前已迁移(1 个,已在 page 接线)
+## 2. 当前适配层(0 个独立适配器)
 
-| 共享组件                | Taro 适配文件       | 行数 | 替换要点                                                                             |
-| ----------------------- | ------------------- | ---- | ------------------------------------------------------------------------------------ |
-| `packages/app/Selecter` | `Selecter.taro.tsx` | ~280 | `div + overflowX:auto` → `ScrollView scrollX`;`onClick` → `onTap`;5 种 type 行为保留 |
-
-接线点:`components/ModelConfigDialog`(Selecter)。入口不可达的 `ColorfulLoader.taro.tsx` 与空 barrel `index.ts` 已删除,不再保留死适配器。
+原唯一适配器 `Selecter.taro.tsx` 已整体并入唯一消费组件 `components/ModelConfigDialog` 为局部组件,不再保留独立适配器文件。入口不可达的 `ColorfulLoader.taro.tsx` 与空 barrel `index.ts` 已删除,不再保留死适配器。
 
 ### 三批清理台账(2026-09-22,合计移除 4662 行零引用死代码)
 
@@ -88,7 +84,7 @@ pnpm --filter @ihui/miniapp-taro typecheck      # TS 严格类型 0 错误
 pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explicit-any)
 ```
 
-> 当前适配层保留 **1 个**适配器(Selecter),**已在 page 接线**(`components/ModelConfigDialog`)。
+> 当前适配层保留 **0 个**独立适配器(原 Selecter 已并入 `components/ModelConfigDialog` 内部实现)。
 > 2026-09-22 三批清理零引用死代码合计 **4662 行**:一批 9 个屏级适配器 3078 行、
 > 二批 PayButton/TabBar/Toolbar + 端内孤儿 PayButton 共 953 行、
 > 三批 Carousel/NavBar/UserInfoCard 共 631 行(**同名但 props 契约不重叠,接线即掉功能**)。

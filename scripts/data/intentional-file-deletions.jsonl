@@ -18388,3 +18388,5 @@
 {"path":"apps/miniapp-taro/src/components/NetworkBanner.tsx","reason":"仅 ThemeRoot 单点挂载的小程序连通性浮层；实现并入唯一承载文件 ThemeRoot.tsx（命名导出 NetworkBanner 及形态函数），测试同步改核 ThemeRoot，删除独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/VideoDetailTabs.tsx","reason":"仅学习视频详情页消费的目录/简介/评论正文组件；实现整体并入唯一消费页 pages/study/video-detail/index.tsx 为局部组件，组件桶移除端内专用导出后删除独立文件"}
 {"path":"scripts/orphan-reaper-hidden.vbs","reason":"孤儿清道夫安装脚本改为 SYSTEM 直接跑 pwsh 后不再需要 wscript/VBS 隐藏壳(实测其导致 pwsh 启动卡死)"}
+{"path":"apps/miniapp-taro/src/components/adapters/Selecter.taro.tsx","reason":"只被 ModelConfigDialog 单点消费的 Taro 选择器适配器；5 种 type 与二级选择状态机整体并入唯一消费组件为局部 Selecter，几何与圆角档下沉共享 model-config-dialog-spec，删除独立适配器文件，适配层清零"}
+{"path":"scripts/tests/resolve-desktop-gitee-bytes.test.mjs","reason":"上游已将带 Gitee 字样的测试文件改为中性名称并删除旧路径；本次推送中继基线较旧，补齐防复活台账记录，防止整工作区快照把旧路径带回"}
