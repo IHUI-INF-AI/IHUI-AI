@@ -9,8 +9,10 @@ import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.annotations.ReactProp
 
 /**
- * 实时预览原生视图管理器（2026-12-21）。
- * JS 侧组件见 apps/mobile-rn/src/components/remote/RemotePreview.tsx。
+ * 远控画面原生视图管理器（2026-12-21 预览；2026-12-31 扩展为全屏原生远控）。
+ * JS 侧：
+ *  - 预览小窗 apps/mobile-rn/src/components/remote/RemotePreview.tsx
+ *  - 全屏远控 apps/mobile-rn/src/components/remote/NativeRemoteControlView.tsx
  */
 @ReactModule(name = RemotePreviewViewManager.NAME)
 class RemotePreviewViewManager : SimpleViewManager<RemotePreviewView>() {
@@ -29,8 +31,46 @@ class RemotePreviewViewManager : SimpleViewManager<RemotePreviewView>() {
     view.setActive(active)
   }
 
+  @ReactProp(name = "interactive", defaultBoolean = false)
+  fun setInteractive(view: RemotePreviewView, interactive: Boolean) {
+    view.setInteractive(interactive)
+  }
+
+  @ReactProp(name = "streamWidth", defaultInt = 640)
+  fun setStreamWidth(view: RemotePreviewView, width: Int) {
+    view.setStreamWidth(width)
+  }
+
+  @ReactProp(name = "streamBitrateMbps", defaultFloat = 2.5f)
+  fun setStreamBitrateMbps(view: RemotePreviewView, bitrateMbps: Float) {
+    view.setStreamBitrateMbps(bitrateMbps.toDouble())
+  }
+
+  @ReactProp(name = "streamFps", defaultInt = 60)
+  fun setStreamFps(view: RemotePreviewView, fps: Int) {
+    view.setStreamFps(fps)
+  }
+
+  @ReactProp(name = "streamMonitor", defaultInt = 0)
+  fun setStreamMonitor(view: RemotePreviewView, monitor: Int) {
+    view.setStreamMonitor(monitor)
+  }
+
+  @ReactProp(name = "touchMode")
+  fun setTouchMode(view: RemotePreviewView, mode: String?) {
+    view.setTouchModeProp(mode)
+  }
+
+  @ReactProp(name = "command")
+  fun setCommand(view: RemotePreviewView, command: String?) {
+    view.handleCommand(command)
+  }
+
   override fun getExportedCustomDirectEventTypeConstants(): MutableMap<String, Any> =
-    mutableMapOf("topPreviewStats" to mutableMapOf("registrationName" to "onPreviewStats"))
+    mutableMapOf(
+      "topPreviewStats" to mutableMapOf("registrationName" to "onPreviewStats"),
+      "topControlEvent" to mutableMapOf("registrationName" to "onControlEvent"),
+    )
 
   companion object {
     const val NAME = "IHUIRemotePreview"

@@ -78,7 +78,9 @@ function withOrientationSource(config) {
 function withOrientationMainApplication(config) {
   return withMainApplication(config, (mod) => {
     let contents = mod.modResults.contents
-    const pkg = mod.modConfig?.android?.package || 'zh.ai.sq'
+    // 同 withRemoteHost：回调里 mod.modConfig 为空，必须读插件收到的最终配置，
+    // 否则 dev 包名（zh.ai.sq.dev）下 import 仍指向 zh.ai.sq 导致编译失败。
+    const pkg = config.android?.package || mod.modConfig?.android?.package || 'zh.ai.sq'
     const importLine = `import ${pkg}.orientation.OrientationPackage;`
 
     if (!contents.includes(importLine)) {

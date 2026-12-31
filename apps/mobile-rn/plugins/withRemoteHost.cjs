@@ -193,7 +193,7 @@ function withRemoteHostGradle(config) {
 function withRemoteHostMainApplication(config) {
   return withMainApplication(config, (mod) => {
     let contents = mod.modResults.contents
-    const pkg = mod.modConfig?.android?.package || 'zh.ai.sq'
+    const pkg = config.android?.package || mod.modConfig?.android?.package || 'zh.ai.sq'
     const importLine = `import ${pkg}.remotehost.RemoteHostPackage;`
 
     if (!contents.includes(importLine)) {

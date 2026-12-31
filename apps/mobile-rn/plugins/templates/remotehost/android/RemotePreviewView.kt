@@ -14,9 +14,11 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
 import android.widget.FrameLayout
+import org.json.JSONArray
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.WritableMap
@@ -98,6 +100,51 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Volatile private var connectionGen = 0
   private var ws: WebSocket? = null
 
+  // —— 全屏原生远控扩展（2026-12-31）：与预览同一解码/WS 管线，只多开交互与画质参数 ——
+  // interactive=true 时接管触摸事件、发 input 事件、按画质参数发送 start；false 保持原预览行为。
+  @Volatile private var interactive = false
+  @Volatile private var streamWidth = PREVIEW_WIDTH
+  @Volatile private var streamBitrateMbps = PREVIEW_BITRATE_MBPS
+  @Volatile private var streamFps = TARGET_FPS
+  @Volatile private var streamMonitor = 0
+  @Volatile private var touchMode = "direct"
+  @Volatile private var lastLatencyMs = -1
+
+  // 视频在容器里的实际绘制矩形：等比居中（contain），用于触摸归一化到被控端 0..1 坐标
+  private var videoLeft = 0f
+  private var videoTop = 0f
+  private var videoRight = 0f
+  private var videoBottom = 0f
+
+  // 触摸手势（对齐 web use-remote-gestures 的 direct/trackpad/vpointer 三模式核心行为）
+  private var touchStartX = 0f
+  private var touchStartY = 0f
+  private var touchLastY = 0f
+  private var touchDownAt = 0L
+  private var touchMoved = false
+  private var touchHolding = false
+  private var touchMaxPointers = 1
+  private var pointerNormX = 0.5f
+  private var pointerNormY = 0.5f
+  private var scrollAccum = 0f
+  private var twoStartAt = 0L
+  private var twoStartCenterY = 0f
+  private var twoLastCenterY = 0f
+  private var twoMoved = false
+  private var twoScrollAccum = 0f
+  private var lastTouchUpAt = 0L
+  private val holdRunnable = Runnable {
+    if (interactive && !touchMoved && touchMaxPointers == 1) {
+      touchHolding = true
+      sendInput(JSONObject().put("type", "mouse_move").put("x", pointerNormX.toDouble()).put("y", pointerNormY.toDouble()))
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "left").put("down", true))
+    }
+  }
+
+  private val touchSlopPx: Float by lazy { 6f * resources.displayMetrics.density }
+  private val scrollStepPx: Float by lazy { 26f * resources.displayMetrics.density }
+  private val twoFingerSlopPx: Float by lazy { 10f * resources.displayMetrics.density }
+
   // 卡流看门狗（2026-12-22）：被控端停发/代理丢帧时 WS 不会报错，旧画面会一直冻在最后一帧，
   // 角标还停在旧 FPS 看起来像在线。超过 2.5 秒没收到任何新帧就上报 error，让 JS 重新取票重连。
   @Volatile private var lastFrameReceivedAt = 0L
@@ -125,6 +172,51 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
+  // 交互远控每 2 秒 ping 一次由服务端回 pong，换算成面板显示的往返延迟
+  private val pingTick = object : Runnable {
+    override fun run() {
+      val gen = connectionGen
+      val sock = ws
+      if (!active || !interactive || sock == null || gen != connectionGen) return
+      val now = SystemClock.elapsedRealtime()
+      try {
+        sock.send("{\"type\":\"ping\",\"t\":$now}")
+      } catch (_: Throwable) {
+        return
+      }
+      main.postDelayed(this, 2_000)
+    }
+  }
+
+  // 交互远控独立卡流看门狗：解码线程若卡在 MediaCodec 里，也不能让旧画面一直冻住不重连。
+  private val stallTick = object : Runnable {
+    override fun run() {
+      val gen = connectionGen
+      if (!active || !interactive || ws == null || gen != connectionGen) return
+      val now = SystemClock.elapsedRealtime()
+      val last = lastFrameReceivedAt
+      val ref = if (last > 0L) last else readyAtMs
+      if (!stallReported && ref > 0L) {
+        val limit = if (last > 0L) STALL_TIMEOUT_MS else READY_TIMEOUT_MS
+        if (now - ref > limit) {
+          stallReported = true
+          Log.w(TAG, "preview stalled: no frames for ${now - ref}ms")
+          emitFromAny("error", 0)
+        }
+      }
+      main.postDelayed(this, 1_000)
+    }
+  }
+
+  // 画质/帧率/显示器一组参数通常同帧变化：合并 160ms 再向被控端补一条 rebuild start
+  private val restartTick = Runnable {
+    val sock = ws
+    if (interactive && active && sock != null) {
+      emitFromAny("waiting", 0)
+      sendStart(sock, true)
+    }
+  }
+
   init {
     setBackgroundColor(0xFF0B0D12.toInt())
     texture.surfaceTextureListener = this
@@ -144,7 +236,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   fun setActive(value: Boolean) {
     if (active == value) return
     active = value
-    // 总览页预览激活时保持屏幕常亮：否则 10 分钟系统息屏会直接掐断预览 WebSocket/解码。
+    // 预览/全屏远控激活时保持屏幕常亮：否则 10 分钟系统息屏会直接掐断 WebSocket/解码。
     keepScreenOn = value
     if (active) {
       if (wsUrl.isNotEmpty()) {
@@ -153,6 +245,91 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       }
     } else {
       disconnect()
+    }
+  }
+
+  fun setInteractive(value: Boolean) {
+    if (interactive == value) return
+    interactive = value
+    isClickable = value
+    isFocusable = value
+    main.post { requestLayout() }
+    if (value) scheduleRestart()
+  }
+
+  fun setStreamWidth(value: Int) {
+    val next = value.coerceAtLeast(0)
+    if (streamWidth == next) return
+    streamWidth = next
+    scheduleRestart()
+  }
+
+  fun setStreamBitrateMbps(value: Double) {
+    val next = if (value > 0) value else PREVIEW_BITRATE_MBPS
+    if (streamBitrateMbps == next) return
+    streamBitrateMbps = next
+    scheduleRestart()
+  }
+
+  fun setStreamFps(value: Int) {
+    val next = value.coerceIn(15, 60)
+    if (streamFps == next) return
+    streamFps = next
+    scheduleRestart()
+  }
+
+  fun setStreamMonitor(value: Int) {
+    val next = value.coerceAtLeast(0)
+    if (streamMonitor == next) return
+    streamMonitor = next
+    scheduleRestart()
+  }
+
+  fun setTouchModeProp(mode: String?) {
+    val next = when (mode) {
+      "trackpad", "vpointer" -> mode
+      else -> "direct"
+    }
+    touchMode = next
+  }
+
+  private fun scheduleRestart() {
+    if (!interactive) return
+    main.removeCallbacks(restartTick)
+    main.postDelayed(restartTick, 160)
+  }
+
+  /** JS 侧发送批量命令：数组每项 {type:'input'|'send'|'restart'|'disconnect', ...}。 */
+  fun handleCommand(raw: String?) {
+    val text = raw?.trim().orEmpty()
+    if (text.isEmpty()) return
+    try {
+      if (text.startsWith("[")) {
+        val arr = JSONArray(text)
+        for (i in 0 until arr.length()) {
+          val item = arr.optJSONObject(i) ?: continue
+          handleCommandObject(item)
+        }
+      } else {
+        handleCommandObject(JSONObject(text))
+      }
+    } catch (e: Throwable) {
+      Log.w(TAG, "invalid control command: ${e.message}")
+    }
+  }
+
+  private fun handleCommandObject(msg: JSONObject) {
+    when (msg.optString("type")) {
+      "input" -> msg.optJSONObject("event")?.let { sendInput(it) }
+      "send" -> msg.optJSONObject("message")?.let { sendRaw(it) }
+      "restart" -> ws?.let { sendStart(it, true) }
+      "disconnect" -> disconnect()
+      "batch" -> {
+        val ops = msg.optJSONArray("ops") ?: return
+        for (i in 0 until ops.length()) {
+          ops.optJSONObject(i)?.let { handleCommandObject(it) }
+        }
+      }
     }
   }
 
@@ -165,8 +342,211 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   override fun onDetachedFromWindow() {
     active = false
     keepScreenOn = false
+    main.removeCallbacks(pingTick)
+    main.removeCallbacks(stallTick)
+    main.removeCallbacks(holdRunnable)
+    main.removeCallbacks(restartTick)
     disconnect()
     super.onDetachedFromWindow()
+  }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+    super.onLayout(changed, left, top, right, bottom)
+    applyVideoLayout()
+  }
+
+  /** 全屏远控按 contain 等比居中，避免 16:9 电脑画面被竖屏宽度的手机拉扁/拉宽。 */
+  private fun applyVideoLayout() {
+    val w = width
+    val h = height
+    if (w <= 0 || h <= 0) return
+    if (interactive && cfgW > 0 && cfgH > 0) {
+      val scale = minOf(w.toFloat() / cfgW, h.toFloat() / cfgH)
+      val vw = (cfgW * scale).toInt().coerceIn(1, w)
+      val vh = (cfgH * scale).toInt().coerceIn(1, h)
+      val l = (w - vw) / 2
+      val t = (h - vh) / 2
+      texture.layout(l, t, l + vw, t + vh)
+      videoLeft = l.toFloat()
+      videoTop = t.toFloat()
+      videoRight = (l + vw).toFloat()
+      videoBottom = (t + vh).toFloat()
+    } else {
+      texture.layout(0, 0, w, h)
+      videoLeft = 0f
+      videoTop = 0f
+      videoRight = w.toFloat()
+      videoBottom = h.toFloat()
+    }
+  }
+
+  override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = interactive
+
+  override fun onTouchEvent(event: MotionEvent): Boolean {
+    if (!interactive) return super.onTouchEvent(event)
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> onTouchDown(event)
+      MotionEvent.ACTION_POINTER_DOWN -> onTouchPointerDown(event)
+      MotionEvent.ACTION_MOVE -> onTouchMove(event)
+      MotionEvent.ACTION_POINTER_UP -> {
+        if (event.pointerCount <= 2) touchMoved = true
+      }
+      MotionEvent.ACTION_UP -> onTouchUp(event)
+      MotionEvent.ACTION_CANCEL -> {
+        main.removeCallbacks(holdRunnable)
+        if (touchHolding) {
+          touchHolding = false
+          sendInput(JSONObject().put("type", "mouse_button").put("button", "left").put("down", false))
+        }
+        resetTouch()
+      }
+    }
+    return true
+  }
+
+  private fun resetTouch() {
+    touchMoved = false
+    touchMaxPointers = 1
+    scrollAccum = 0f
+    twoStartAt = 0L
+    twoMoved = false
+    twoScrollAccum = 0f
+  }
+
+  private fun normPoint(x: Float, y: Float): Pair<Float, Float> {
+    val w = videoRight - videoLeft
+    val h = videoBottom - videoTop
+    if (w <= 0f || h <= 0f) return 0.5f to 0.5f
+    val nx = ((x - videoLeft) / w).coerceIn(0f, 1f)
+    val ny = ((y - videoTop) / h).coerceIn(0f, 1f)
+    return nx to ny
+  }
+
+  private fun sendPointerMove() {
+    sendInput(
+      JSONObject()
+        .put("type", "mouse_move")
+        .put("x", pointerNormX.toDouble())
+        .put("y", pointerNormY.toDouble()),
+    )
+  }
+
+  private fun sendWheel(delta: Int) {
+    sendInput(JSONObject().put("type", "mouse_wheel").put("delta", delta))
+  }
+
+  private fun onTouchDown(event: MotionEvent) {
+    val now = SystemClock.elapsedRealtime()
+    touchStartX = event.x
+    touchStartY = event.y
+    touchLastY = event.y
+    touchDownAt = now
+    touchMoved = false
+    touchHolding = false
+    touchMaxPointers = 1
+    scrollAccum = 0f
+    twoStartAt = 0L
+    twoMoved = false
+    twoScrollAccum = 0f
+    val p = normPoint(event.x, event.y)
+    if (touchMode == "direct") {
+      pointerNormX = p.first
+      pointerNormY = p.second
+    }
+    main.removeCallbacks(holdRunnable)
+    if (touchMode == "direct") main.postDelayed(holdRunnable, 480)
+  }
+
+  private fun onTouchPointerDown(event: MotionEvent) {
+    main.removeCallbacks(holdRunnable)
+    touchMoved = true
+    touchMaxPointers = maxOf(touchMaxPointers, event.pointerCount)
+    if (event.pointerCount == 2) {
+      twoStartAt = SystemClock.elapsedRealtime()
+      twoStartCenterY = (event.getY(0) + event.getY(1)) / 2f
+      twoLastCenterY = twoStartCenterY
+      twoScrollAccum = 0f
+      twoMoved = false
+    } else if (event.pointerCount >= 3) {
+      // 三指轻点 = 软键盘（由原生事件通知 RN 层切换输入坞）
+      twoStartAt = 0L
+      twoMoved = true
+    }
+  }
+
+  private fun onTouchMove(event: MotionEvent) {
+    if (event.pointerCount >= 2) {
+      if (event.pointerCount == 2 && twoStartAt > 0L) {
+        val cy = (event.getY(0) + event.getY(1)) / 2f
+        if (Math.abs(cy - twoStartCenterY) > twoFingerSlopPx) twoMoved = true
+        twoScrollAccum += cy - twoLastCenterY
+        twoLastCenterY = cy
+        if (Math.abs(twoScrollAccum) >= scrollStepPx) {
+          sendWheel(if (twoScrollAccum < 0) 1 else -1)
+          twoScrollAccum = 0f
+          twoMoved = true
+        }
+      }
+      return
+    }
+    if (event.pointerCount != 1) return
+    val dx = event.x - touchStartX
+    val dy = event.y - touchStartY
+    if (!touchMoved && Math.hypot(dx.toDouble(), dy.toDouble()) > touchSlopPx) {
+      touchMoved = true
+      main.removeCallbacks(holdRunnable)
+    }
+    if (touchMode == "direct") {
+      if (touchHolding) {
+        val p = normPoint(event.x, event.y)
+        pointerNormX = p.first
+        pointerNormY = p.second
+        sendPointerMove()
+      } else if (touchMoved) {
+        scrollAccum += event.y - touchLastY
+        if (Math.abs(scrollAccum) >= scrollStepPx) {
+          sendWheel(if (scrollAccum < 0) 1 else -1)
+          scrollAccum = 0f
+        }
+      }
+    } else {
+      // 触控板/虚拟鼠标：手指位移折算成被控端光标的绝对位置，跨手势保留光标位置
+      val w = (videoRight - videoLeft).coerceAtLeast(1f)
+      val h = (videoBottom - videoTop).coerceAtLeast(1f)
+      pointerNormX = (pointerNormX + dx / w).coerceIn(0f, 1f)
+      pointerNormY = (pointerNormY + dy / h).coerceIn(0f, 1f)
+      touchStartX = event.x
+      touchStartY = event.y
+      if (touchMoved) sendPointerMove()
+    }
+    touchLastY = event.y
+  }
+
+  private fun onTouchUp(event: MotionEvent) {
+    main.removeCallbacks(holdRunnable)
+    val now = SystemClock.elapsedRealtime()
+    val dur = now - touchDownAt
+    if (now - lastTouchUpAt < 150) return
+    lastTouchUpAt = now
+    if (touchHolding) {
+      touchHolding = false
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "left").put("down", false))
+    } else if (touchMaxPointers == 2 && twoStartAt > 0L && now - twoStartAt < 280 && !twoMoved) {
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "right").put("down", true))
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "right").put("down", false))
+    } else if (touchMaxPointers == 1 && !touchMoved && dur < 480) {
+      if (touchMode == "direct") {
+        // 单指轻点：先绝对定位光标再按下/抬起，保证点击落点与手指一致
+        sendPointerMove()
+      } else {
+        sendPointerMove()
+      }
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "left").put("down", true))
+      sendInput(JSONObject().put("type", "mouse_button").put("button", "left").put("down", false))
+    } else if (touchMaxPointers >= 3 && dur < 450) {
+      emitControlEvent("toggle_keyboard")
+    }
+    resetTouch()
   }
 
   // —— TextureView 生命周期 ——
@@ -216,16 +596,47 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     override fun getEventData(): WritableMap = payload
   }
 
+  private class ControlEvent(
+    surfaceId: Int,
+    viewTag: Int,
+    private val payload: WritableMap,
+  ) : Event<ControlEvent>(surfaceId, viewTag) {
+    override fun getEventName(): String = "topControlEvent"
+
+    override fun getEventData(): WritableMap = payload
+  }
+
+  private var lastEmittedLatency = -2
+
+  private fun emitControlEvent(type: String) {
+    main.post {
+      try {
+        val map = Arguments.createMap()
+        map.putString("type", type)
+        val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactCtx, id)
+        if (dispatcher != null) {
+          val surfaceId = UIManagerHelper.getSurfaceId(this)
+          dispatcher.dispatchEvent(ControlEvent(surfaceId, id, map))
+        }
+      } catch (_: Throwable) {
+        // 视图已销毁
+      }
+    }
+  }
+
   private fun emit(state: String, fps: Int) {
-    if (state == lastState && fps == lastFps) return
+    val latency = lastLatencyMs
+    if (state == lastState && fps == lastFps && latency == lastEmittedLatency) return
     lastState = state
     lastFps = fps
+    lastEmittedLatency = latency
     try {
       val map = Arguments.createMap()
       map.putString("state", state)
       map.putInt("fps", fps)
       map.putInt("width", cfgW)
       map.putInt("height", cfgH)
+      map.putInt("latencyMs", latency)
       val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactCtx, id) ?: return
       val surfaceId = UIManagerHelper.getSurfaceId(this)
       dispatcher.dispatchEvent(PreviewStatsEvent(surfaceId, id, map))
@@ -271,6 +682,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           emitFromAny("waiting", 0)
           main.removeCallbacks(keepaliveTick)
           main.postDelayed(keepaliveTick, 10_000)
+          main.removeCallbacks(pingTick)
+          main.removeCallbacks(stallTick)
+          if (interactive) {
+            main.postDelayed(pingTick, 2_000)
+            main.postDelayed(stallTick, 1_000)
+          }
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -295,6 +712,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
           if (myGen != connectionGen) return
           main.removeCallbacks(keepaliveTick)
+          main.removeCallbacks(pingTick)
+          main.removeCallbacks(stallTick)
           ws = null
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
@@ -303,6 +722,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           if (myGen != connectionGen) return
           Log.w(TAG, "preview websocket failed: ${t.message}")
           main.removeCallbacks(keepaliveTick)
+          main.removeCallbacks(pingTick)
+          main.removeCallbacks(stallTick)
           ws = null
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
@@ -314,8 +735,17 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private fun disconnect() {
     connectionGen += 1
     main.removeCallbacks(keepaliveTick)
+    main.removeCallbacks(pingTick)
+    main.removeCallbacks(stallTick)
+    main.removeCallbacks(restartTick)
+    main.removeCallbacks(holdRunnable)
     val old = ws
     ws = null
+    try {
+      if (interactive && old != null) old.send("{\"type\":\"stop\"}")
+    } catch (_: Throwable) {
+      // 已断开
+    }
     try {
       old?.close(1000, "preview stop")
     } catch (_: Throwable) {
@@ -342,19 +772,45 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     emitFromAny("idle", 0)
   }
 
-  private fun sendStart(webSocket: WebSocket) {
+  private fun sendStart(webSocket: WebSocket, rebuild: Boolean = false) {
     try {
       val json = JSONObject()
         .put("type", "start")
         .put("codec", "h264")
-        .put("fps", TARGET_FPS)
-        .put("bitrateMbps", PREVIEW_BITRATE_MBPS)
-        .put("width", PREVIEW_WIDTH)
-        .put("monitor", 0)
+        .put("fps", streamFps)
+        .put("bitrateMbps", streamBitrateMbps)
+        .put("width", streamWidth)
+        .put("monitor", streamMonitor)
         .put("transport", "avcc")
+      if (interactive) {
+        // 桌面被控端自己有真实光标，控制端不叠虚拟箭头；中继不声明直连高码率
+        json.put("clientCursor", false)
+        json.put("cursorMode", "system")
+        json.put("direct", false)
+        json.put("keyframeReq", true)
+      }
+      if (rebuild) json.put("rebuild", true)
       webSocket.send(json.toString())
     } catch (e: Throwable) {
       Log.w(TAG, "send start failed: ${e.message}")
+    }
+  }
+
+  private fun sendRaw(message: JSONObject) {
+    val sock = ws ?: return
+    try {
+      sock.send(message.toString())
+    } catch (_: Throwable) {
+      // 连接已断
+    }
+  }
+
+  private fun sendInput(event: JSONObject) {
+    val sock = ws ?: return
+    try {
+      sock.send(JSONObject().put("type", "input").put("event", event).toString())
+    } catch (_: Throwable) {
+      // 连接已断
     }
   }
 
@@ -384,11 +840,22 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           cueOverflowLocked()
           lock.notifyAll()
         }
+        if (interactive) main.post {
+          requestLayout()
+          applyVideoLayout()
+        }
       }
       "paired", "viewer_joined", "host_online" -> {
         ws?.let { sendStart(it) }
       }
       "host_offline" -> emitFromAny("waiting", 0)
+      "pong" -> {
+        val sentAt = msg.optLong("t", 0L)
+        if (sentAt > 0L) {
+          lastLatencyMs = (SystemClock.elapsedRealtime() - sentAt).toInt().coerceIn(0, 9999)
+          main.post { emit(lastState.ifEmpty { "streaming" }, lastFps.coerceAtLeast(0)) }
+        }
+      }
     }
   }
 
