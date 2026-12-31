@@ -27,20 +27,17 @@ vi.mock('./universal-file-preview', () => ({
     name,
     officeChrome,
     officeView,
-    docxFluid,
     className,
   }: {
     name: string
     officeChrome?: string
     officeView?: string
-    docxFluid?: boolean
     className?: string
   }) => (
     <div
       data-testid="universal-preview"
       data-office-chrome={officeChrome ?? ''}
       data-office-view={officeView ?? ''}
-      data-docx-fluid={docxFluid ? 'true' : 'false'}
       data-preview-class={className ?? ''}
     >
       {name}
@@ -436,7 +433,7 @@ describe('FileViewerDialog', () => {
     await waitFor(() => expect(preview.getAttribute('data-office-view')).toBe('preview'))
   })
 
-  it('工作区 DOCX 预览全幅贴边：不再按 A4 居中留白，白纸铺满且容器去掉 16px 外边距', async () => {
+  it('工作区 DOCX 按文档设置的纸张尺寸呈现：保留 A4 宽高与页边距，白纸居中放在深色画布上', async () => {
     vi.mocked(fetchRaw).mockResolvedValue(
       new Blob(['docx'], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -445,19 +442,20 @@ describe('FileViewerDialog', () => {
     render(
       <FileViewerDialog
         variant="workspace"
-        target={{ name: '季度报告.docx', src: '/api/files/docx-fluid' }}
+        target={{ name: '季度报告.docx', src: '/api/files/docx-a4' }}
         onClose={() => {}}
       />,
     )
 
     const preview = await screen.findByTestId('universal-preview')
-    expect(preview.getAttribute('data-docx-fluid')).toBe('true')
-    expect(preview.getAttribute('data-preview-class')).toContain('w-full')
-    expect(preview.getAttribute('data-preview-class')).not.toContain('max-w-4xl')
-    expect(preview.getAttribute('data-preview-class')).toContain('[&_section]:!w-full')
-    expect(preview.getAttribute('data-preview-class')).toContain('[&_section]:!min-h-0')
-    expect(preview.getAttribute('data-preview-class')).toContain('!min-h-[calc(100dvh_-_102px)]')
-    expect(preview.getAttribute('data-preview-class')).toContain('!p-0')
+    const cls = preview.getAttribute('data-preview-class') ?? ''
+    expect(cls).toContain('[&_section.docx]:!mx-auto')
+    expect(cls).toContain('[&_section.docx]:!bg-white')
+    expect(cls).toContain('[&_[data-docx-fit-host]]:mx-auto')
+    expect(cls).toContain('!bg-transparent')
+    expect(cls).not.toContain('[&_section]:!w-full')
+    expect(cls).not.toContain('[&_section]:!min-h-0')
+    expect(cls).not.toContain('100dvh')
     expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
   })
 

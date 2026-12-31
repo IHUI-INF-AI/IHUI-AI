@@ -66,8 +66,6 @@ interface DocxBodyProps {
   readonly onAnnotationSelect?: (id: string) => void
   /** 渲染完成后的段落文本;AI 全文预审与 paragraph pin 共用这一份坐标。 */
   readonly onParagraphsChange?: (paragraphs: readonly string[]) => void
-  /** true = 铺满容器宽度的自适应纸张(工作区查看器场景，页面宽度/内边距由宿主 CSS 接管，不再按 A4 等比缩放)。 */
-  readonly fluid?: boolean
 }
 
 function isDocxPage(element: Element): element is HTMLElement {
@@ -94,7 +92,7 @@ function docxPagesOf(container: HTMLElement): HTMLElement[] {
 }
 
 /** 让 Word 预览各页按容器宽度等比适配，多页文档逐页占位，窄容器下也不横向溢出。 */
-export function fitDocxPreviewToWidth(container: HTMLDivElement, fluid = false): void {
+export function fitDocxPreviewToWidth(container: HTMLDivElement): void {
   const pages = docxPagesOf(container)
   if (pages.length === 0) return
   for (const page of pages) {
@@ -108,17 +106,6 @@ export function fitDocxPreviewToWidth(container: HTMLDivElement, fluid = false):
     page.style.removeProperty('zoom')
     page.style.transform = 'none'
     page.style.transformOrigin = 'top left'
-  }
-  if (fluid) {
-    // 工作区铺满模式:纸张宽度 100% 由 CSS 接管，不再缩放/留 24px 边。
-    for (const page of pages) {
-      const host = page.parentElement
-      if (!host) continue
-      host.style.width = ''
-      host.style.height = ''
-      host.style.overflow = ''
-    }
-    return
   }
   const availableWidth = container.clientWidth - 24
   const maxWidth = Math.max(...pages.map((page) => page.scrollWidth))
@@ -150,7 +137,6 @@ function DocxBody({
   focusedAnnotationId = null,
   onAnnotationSelect,
   onParagraphsChange,
-  fluid = false,
 }: DocxBodyProps) {
   const t = useTranslations('chat')
   const tRef = React.useRef(t)
@@ -198,10 +184,10 @@ function DocxBody({
       .then(({ renderAsync }) =>
         renderAsync(data, container, undefined, { inWrapper: false }).then(() => {
           if (cancelled) return
-          fitDocxPreviewToWidth(container, fluid)
+          fitDocxPreviewToWidth(container)
           if (typeof ResizeObserver !== 'undefined') {
             observer?.disconnect()
-            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container, fluid))
+            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container))
             observer.observe(container)
           }
           setRendered((value) => value + 1)
@@ -218,7 +204,7 @@ function DocxBody({
       cancelled = true
       observer?.disconnect()
     }
-  }, [data, onParagraphsChange, fluid])
+  }, [data, onParagraphsChange])
 
   // D91 选区采集:mouseup 时取 window 选区,锚定所在段落(1 起)与文本摘要。
   // 监听器挂在容器上(addEventListener)而不是 JSX 的 onMouseUp:这一处不是"可点交互",
@@ -732,8 +718,6 @@ interface OfficePreviewProps {
   readonly onViewChange?: (mode: PreviewViewMode) => void
   /** chrome='none' 时 AI 全文审阅入口的挂载点(文件查看器标题栏动作区)；不传则不渲染该入口。 */
   readonly chromeHost?: HTMLElement | null
-  /** true = DOCX 纸张铺满容器宽度(工作区查看器全幅贴边展示，不再按 A4 等比居中)。 */
-  readonly docxFluid?: boolean
 }
 
 /** 源码文本的解析进度形态:idle = 还没开始(只有切到源码档才解析)。
@@ -764,7 +748,6 @@ export function OfficePreview({
   view: controlledView,
   onViewChange,
   chromeHost,
-  docxFluid = false,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
   const tv = useTranslations('documentViewer')
@@ -1075,7 +1058,6 @@ export function OfficePreview({
               focusedAnnotationId={focusedAnnotationId}
               onAnnotationSelect={onAnnotationSelect}
               onParagraphsChange={setDocxParagraphs}
-              fluid={docxFluid}
             />
           )}
           {status === 'ready' && data && isSheetKind && (

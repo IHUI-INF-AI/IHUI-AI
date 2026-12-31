@@ -84,8 +84,6 @@ interface UniversalFilePreviewProps {
   readonly officeView?: 'preview' | 'source'
   readonly onOfficeViewChange?: (mode: 'preview' | 'source') => void
   readonly officeChromeHost?: HTMLElement | null
-  /** DOCX 纸张铺满容器宽度(工作区查看器全幅贴边展示) */
-  readonly docxFluid?: boolean
 }
 
 export function UniversalFilePreview({
@@ -106,7 +104,6 @@ export function UniversalFilePreview({
   officeView,
   onOfficeViewChange,
   officeChromeHost,
-  docxFluid,
 }: UniversalFilePreviewProps) {
   // FileViewerDialog / 文档集市把带鉴权的原始地址先取成 blob:,地址本身没有后缀;
   // 此时必须以调用方给的展示文件名作为第二判据,否则所有 blob 预览都会误判 download。
@@ -188,7 +185,6 @@ export function UniversalFilePreview({
           officeView={officeView}
           onOfficeViewChange={onOfficeViewChange}
           officeChromeHost={officeChromeHost}
-          docxFluid={docxFluid}
         />
       )
     case 'delimited':

@@ -930,7 +930,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     className={
                       isWorkspace
                         ? isDocxFile
-                          ? 'w-full rounded-none [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-0 [&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)] [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section]:!min-h-0 [&_section]:!w-full [&_section]:!px-8 [&_section]:!py-8'
+                          ? 'w-full [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_[data-docx-fit-host]]:mx-auto [&_section.docx]:!mx-auto [&_section.docx]:!bg-white [&_section.docx]:!shadow-elevation-md'
                           : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
                         : expanded
                           ? 'max-h-[72vh]'
@@ -948,7 +948,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     }
                     onOfficeViewChange={handleOfficeViewChange}
                     officeChromeHost={officeChromeHost}
-                    docxFluid={isWorkspace && isDocxFile}
                   />
                 ) : null}
               </div>
