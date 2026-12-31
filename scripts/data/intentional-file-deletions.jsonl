@@ -18382,3 +18382,4 @@
 {"path":"apps/miniapp-taro/src/components/Catalog.tsx","reason":"仅视频详情页目录 tab 使用的端侧正文组件；与同页简介/评论正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}
 {"path":"apps/miniapp-taro/src/components/Comment.tsx","reason":"仅视频详情页评论 tab 使用的端侧正文组件；与同页目录/简介正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}
 {"path":"apps/miniapp-taro/src/components/Introduction.tsx","reason":"仅视频详情页简介 tab 使用的端侧正文组件；与同页目录/评论正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/MaterialPopup.tsx","reason":"仅聊天壳 chat-shell-extras 单点使用的素材弹层组件；实现并入唯一消费壳文件并保留同名局部组件，桶导出移除后删除独立文件"}
