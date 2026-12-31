@@ -1287,6 +1287,18 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('DAYS(DATE(2026,2,1),DATE(2026,1,1))', ctx)).toBe(31)
     expect(evaluateXlsxFormula('EDATE(DATE(2026,1,15),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,2,15)', ctx))
     expect(evaluateXlsxFormula('EOMONTH(DATE(2026,1,15),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,2,28)', ctx))
+    expect(evaluateXlsxFormula('XMATCH(20,A1:A3)', ctx)).toBe(2)
+    expect(evaluateXlsxFormula('XMATCH(25,A1:A3,-1)', ctx)).toBe(2)
+    expect(evaluateXlsxFormula('RANK(30,A1:A3)', ctx)).toBe(1)
+    expect(evaluateXlsxFormula('RANK(10,A1:A3,1)', ctx)).toBe(1)
+    expect(evaluateXlsxFormula('PERCENTILE.INC(A1:A3,0.5)', ctx)).toBe(20)
+    expect(evaluateXlsxFormula('QUARTILE.INC(A1:A3,1)', ctx)).toBe(15)
+    expect(evaluateXlsxFormula('GEOMEAN(A1:A3)', ctx)).toBeCloseTo(18.171, 2)
+    expect(evaluateXlsxFormula('HARMEAN(A1:A3)', ctx)).toBeCloseTo(16.3636, 3)
+    expect(evaluateXlsxFormula('AVEDEV(A1:A3)', ctx)).toBeCloseTo(6.6667, 3)
+    expect(evaluateXlsxFormula('DEVSQ(A1:A3)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('TEXTBEFORE("a-b-c","-",2)', ctx)).toBe('a-b')
+    expect(evaluateXlsxFormula('TEXTAFTER("a-b-c","-",2)', ctx)).toBe('c')
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {

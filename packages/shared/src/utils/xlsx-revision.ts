@@ -3358,6 +3358,107 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         if (n === null || !Number.isInteger(n) || n < 0) return '#NUM!'
         return n.toString(8)
       }
+      case 'XMATCH': {
+        const lookup = scalar(args, 0)
+        const range = args[1]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const mode = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0)
+        const searchMode = Math.trunc(xlsxToNumber(scalar(args, 3)) ?? 1)
+        const indices = range.values.map((_, i) => i)
+        if (searchMode === -1) indices.reverse()
+        if (mode === 0) {
+          const index = indices.find((i) => compareValues(range.values[i] ?? null, lookup) === 0)
+          return index === undefined ? '#N/A' : index + 1
+        }
+        if (mode === -1 || mode === 1) {
+          let best: number | undefined
+          for (const i of indices) {
+            const cmp = compareValues(range.values[i] ?? null, lookup)
+            if (mode === -1 ? cmp < 0 : cmp > 0) {
+              if (best === undefined || (mode === -1 ? compareValues(range.values[i] ?? null, range.values[best] ?? null) > 0 : compareValues(range.values[i] ?? null, range.values[best] ?? null) < 0)) {
+                best = i
+              }
+            }
+          }
+          return best === undefined ? '#N/A' : best + 1
+        }
+        return '#VALUE!'
+      }
+      case 'RANK':
+      case 'RANK.EQ': {
+        const target = xlsxToNumber(scalar(args, 0))
+        const range = args[1]
+        if (target === null || !range || !isRangeValue(range)) return '#VALUE!'
+        const order = xlsxToNumber(scalar(args, 2)) ?? 0
+        const numbers = range.values
+          .map((value) => xlsxToNumber(value))
+          .filter((value): value is number => value !== null)
+        if (!numbers.some((value) => value === target)) return '#N/A'
+        const ahead = numbers.filter((value) => (order === 0 ? value > target : value < target)).length
+        return ahead + 1
+      }
+      case 'PERCENTILE':
+      case 'PERCENTILE.INC':
+      case 'QUARTILE':
+      case 'QUARTILE.INC': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const raw = xlsxToNumber(scalar(args, 1))
+        if (raw === null) return '#VALUE!'
+        const k = name.startsWith('QUARTILE') ? raw / 4 : raw
+        if (k < 0 || k > 1) return '#NUM!'
+        const numbers = range.values
+          .map((value) => xlsxToNumber(value))
+          .filter((value): value is number => value !== null)
+          .sort((a, b) => a - b)
+        if (numbers.length === 0) return '#NUM!'
+        const position = (numbers.length - 1) * k
+        const lower = Math.floor(position)
+        const upper = Math.ceil(position)
+        const fraction = position - lower
+        return numbers[lower]! + (numbers[upper]! - numbers[lower]!) * fraction
+      }
+      case 'GEOMEAN':
+      case 'HARMEAN': {
+        const list = nums()
+        if (!list || list.length === 0) return '#NUM!'
+        if (list.some((value) => value <= 0)) return '#NUM!'
+        if (name === 'GEOMEAN') {
+          return Math.exp(list.reduce((sum, value) => sum + Math.log(value), 0) / list.length)
+        }
+        return list.length / list.reduce((sum, value) => sum + 1 / value, 0)
+      }
+      case 'AVEDEV': {
+        const list = nums()
+        if (!list || list.length === 0) return '#NUM!'
+        const mean = list.reduce((sum, value) => sum + value, 0) / list.length
+        return list.reduce((sum, value) => sum + Math.abs(value - mean), 0) / list.length
+      }
+      case 'DEVSQ': {
+        const list = nums()
+        if (!list || list.length === 0) return 0
+        const mean = list.reduce((sum, value) => sum + value, 0) / list.length
+        return list.reduce((sum, value) => sum + (value - mean) ** 2, 0)
+      }
+      case 'TEXTBEFORE':
+      case 'TEXTAFTER': {
+        const text = xlsxToString(scalar(args, 0))
+        const delimiter = xlsxToString(scalar(args, 1))
+        if (delimiter === '') return name === 'TEXTBEFORE' ? '' : text
+        const instance = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 1)
+        if (instance === 0) return '#VALUE!'
+        const positions: number[] = []
+        let cursor = 0
+        while (cursor <= text.length) {
+          const found = text.indexOf(delimiter, cursor)
+          if (found < 0) break
+          positions.push(found)
+          cursor = found + delimiter.length
+        }
+        const picked = instance > 0 ? positions[instance - 1] : positions[positions.length + instance]
+        if (picked === undefined) return '#N/A'
+        return name === 'TEXTBEFORE' ? text.slice(0, picked) : text.slice(picked + delimiter.length)
+      }
       default: return '#NAME?'
     }
   }
