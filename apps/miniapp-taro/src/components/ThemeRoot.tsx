@@ -2,12 +2,19 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'
-import { createContext, useContext, type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
-import NetworkBanner from '@/components/NetworkBanner'
-import { themeWindowBg, useThemeRoot } from '@/lib/theme'
+import { createContext, useContext, useEffect, useState, type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
+import { getRnTokens, rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { FLOAT_BOX_FONT_SIZE_PX, FLOAT_BOX_ICON_SIZE_PX, FLOAT_BOX_TEXT_LINE_HEIGHT_PX } from '@ihui/shared/ui/float-box-spec'
+import { chipSurface, type BarTheme } from '@/constants/bar-surface'
+import LineIcon from '@/components/LineIcon'
+import { useI18n } from '@/i18n'
+import { themeWindowBg, useAppTheme, useThemeRoot } from '@/lib/theme'
+import { getNetworkStatus, subscribeNetworkStatus } from '@/lib/network-status'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
+import { toUnit as unit } from '@/utils/rpx'
+import type { ConnectivityBannerKind } from '@ihui/shared/utils/connectivity'
 
 interface ThemeRootProps extends PropsWithChildren<unknown> {
   className?: string
@@ -28,6 +35,113 @@ interface ThemeRootProps extends PropsWithChildren<unknown> {
  * 430×932 视口下 y=9 完全重叠 ⇒ 同一句“暂时连不上服务器”叠成双影。
  * 外层挂、内层不挂,是本组件唯一判据;跨页面栈的驻留页由 `banner={false}` 显式关闭。
  */
+const SLIDE_MS = 250
+
+/** 三档语义前景(图标色):玻璃底是统一一档,差异只在图标与文案。 */
+export function networkBannerTone(resolved: BarTheme, banner: ConnectivityBannerKind): string {
+  const tk = getRnTokens(resolved)
+  if (banner === 'offline') return tk.danger.DEFAULT
+  if (banner === 'slow') return tk.warning.amberText
+  return tk.text.secondary
+}
+
+const KIND_ICON = {
+  offline: 'wifi-off',
+  slow: 'wifi',
+  unconfirmed: 'circle-help',
+} as const
+
+const NETWORK_BANNER_HOST_STYLE: CSSProperties = {
+  position: 'fixed',
+  top: unit(8),
+  left: 0,
+  right: 0,
+  zIndex: 9999,
+  display: 'flex',
+  flexDirection: 'row',
+  justifyContent: 'center',
+  paddingLeft: unit(16),
+  paddingRight: unit(16),
+  pointerEvents: 'none',
+}
+
+export function networkBannerPillStyle(resolved: BarTheme, entered: boolean): CSSProperties {
+  const tk = getRnTokens(resolved)
+  return {
+    // 玻璃面(顶栏/底栏同一枚):底 + 描边 + 圆角 + 模糊 + 投影,此处只叠几何与进场
+    ...chipSurface(resolved),
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: unit(8),
+    maxWidth: '80%',
+    paddingTop: unit(10),
+    paddingBottom: unit(10),
+    paddingLeft: unit(16),
+    paddingRight: unit(16),
+    borderRadius: unit(rnRadius.xl),
+    color: tk.text.primary,
+    transform: entered ? 'translateY(0)' : 'translateY(-110%)',
+    opacity: entered ? 1 : 0,
+    transition: `transform ${SLIDE_MS}ms ease, opacity ${SLIDE_MS}ms ease`,
+    pointerEvents: 'none',
+  }
+}
+
+const TEXT_STYLE: CSSProperties = {
+  // 字号走 rpx() 换算,不用 taroType 的 '28rpx' 字面量:inline style 里的 rpx 在 H5 不生效
+  // (utils/rpx 头注的既发事故),weapp 原生端仍按 rpx 输出,两端视觉同档。
+  fontSize: unit(FLOAT_BOX_FONT_SIZE_PX),
+  lineHeight: unit(FLOAT_BOX_TEXT_LINE_HEIGHT_PX),
+}
+
+export function NetworkBanner() {
+  const { t } = useI18n()
+  const { resolved } = useAppTheme()
+  const [state, setState] = useState(getNetworkStatus())
+  const [entered, setEntered] = useState(false)
+
+  useEffect(() => subscribeNetworkStatus(() => setState(getNetworkStatus())), [])
+
+  const visible = state.banner !== 'none'
+
+  // 每次从无到有都重播入场(与 RN 的滑入一致);退场直接卸载,不拦内容
+  useEffect(() => {
+    if (!visible) {
+      setEntered(false)
+      return undefined
+    }
+    const id = setTimeout(() => setEntered(true), 16)
+    return () => clearTimeout(id)
+  }, [visible])
+
+  if (!visible) return null
+
+  const messageKey =
+    state.banner === 'unconfirmed'
+      ? state.reason === 'probe-target-unreachable'
+        ? 'network.serverUnreachable'
+        : 'network.probeUnavailable'
+      : state.banner === 'offline'
+        ? 'network.offline'
+        : 'network.slow'
+
+  return (
+    <View style={NETWORK_BANNER_HOST_STYLE} data-kind={state.banner}>
+      <View style={networkBannerPillStyle(resolved, entered)}>
+        <LineIcon
+          name={KIND_ICON[state.banner]}
+          size={FLOAT_BOX_ICON_SIZE_PX * TARO_RPX_PER_PX}
+          color={networkBannerTone(resolved, state.banner)}
+        />
+        <Text style={{ ...TEXT_STYLE, color: getRnTokens(resolved).text.primary }}>
+          {t(messageKey)}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 const ThemeRootNestedContext = createContext(false)
 
 /**

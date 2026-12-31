@@ -35,6 +35,17 @@ vi.mock('@/i18n', () => ({
 // 主题钩子走假值:本用例只判亮档(暗档由 getRnTokens 同一份表派生,不在这里重复造数据)
 vi.mock('@/lib/theme', () => ({
   useAppTheme: () => ({ resolved: 'light' }),
+  useThemeRoot: () => ({ resolved: 'light', themeClass: '' }),
+  themeWindowBg: () => '#fff',
+}))
+
+vi.mock('@/lib/skin', () => ({
+  skinWindowBg: () => '#fff',
+  useSkinClass: () => '',
+}))
+
+vi.mock('@ihui/ui-native/color-scheme', () => ({
+  AppColorSchemeProvider: ({ children }: { children?: unknown }) => children ?? null,
 }))
 
 vi.mock('@/components/LineIcon', () => ({
@@ -54,10 +65,11 @@ vi.mock('@/lib/network-status', () => ({
 
 import { chipSurface } from '../src/constants/bar-surface'
 
-import NetworkBanner, {
+import {
+  NetworkBanner,
   networkBannerPillStyle,
   networkBannerTone,
-} from '../src/components/NetworkBanner'
+} from '../src/components/ThemeRoot'
 
 const SURFACE_BG = String(chipSurface('light').backgroundColor)
 
