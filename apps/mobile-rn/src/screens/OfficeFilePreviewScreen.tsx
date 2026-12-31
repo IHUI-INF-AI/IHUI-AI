@@ -7900,6 +7900,18 @@ export function OfficeFilePreviewScreen() {
                                 : {}),
                             }}
                           >
+                            {slideLayoutInfo?.backgroundImageDataUrl ? (
+                              <AppImage
+                                source={{ uri: slideLayoutInfo.backgroundImageDataUrl }}
+                                style={{
+                                  position: 'absolute',
+                                  left: 0,
+                                  top: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                }}
+                              />
+                            ) : null}
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-box-${placeholderIndex}-${placeholder.name}`}

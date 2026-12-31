@@ -5050,6 +5050,8 @@ export interface PptxLayoutInfo {
   readonly masterPath?: string
   /** 版式或母版纯色背景（6 位十六进制 RGB）。 */
   readonly background?: string
+  /** 版式或母版背景图片 data URL（≤1.5MB 常见位图）。 */
+  readonly backgroundImageDataUrl?: string
   /** 母版主题标题字体。 */
   readonly themeMajorFont?: string
   /** 母版主题正文字体。 */
@@ -5113,8 +5115,42 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         minorFont?: string
         colors?: Record<string, string>
         masterBackground?: string
+        masterBackgroundImagePath?: string
       }
     >()
+    const backgroundImageRelIdOf = (xml: string): string | undefined => {
+      const bg = /<[A-Za-z0-9_:]*bg\b[^>]*>[\s\S]*?<\/[A-Za-z0-9_:]*bg>/.exec(xml)?.[0]
+      if (!bg) return undefined
+      const blip = /<[A-Za-z0-9_:]*blip\b[^>]*>/.exec(bg)?.[0]
+      return blip ? /\br:embed="([^"]+)"/.exec(blip)?.[1] : undefined
+    }
+    const backgroundImageCache = new Map<string, string | undefined>()
+    const backgroundImageMime: Record<string, string> = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      webp: 'image/webp',
+      bmp: 'image/bmp',
+    }
+    const readBackgroundImageDataUrl = async (mediaPath: string | undefined): Promise<string | undefined> => {
+      if (!mediaPath) return undefined
+      if (backgroundImageCache.has(mediaPath)) return backgroundImageCache.get(mediaPath)
+      const ext = mediaPath.includes('.') ? (mediaPath.split('.').pop() ?? '').toLowerCase() : ''
+      const mime = backgroundImageMime[ext]
+      let dataUrl: string | undefined
+      if (mime) {
+        const file = zip.file(mediaPath)
+        if (file) {
+          const buffer = await file.async('arraybuffer')
+          if (buffer.byteLength <= 1.5 * 1024 * 1024) {
+            dataUrl = `data:${mime};base64,${arrayBufferToBase64(buffer)}`
+          }
+        }
+      }
+      backgroundImageCache.set(mediaPath, dataUrl)
+      return dataUrl
+    }
     const normalizeRgb = (raw: string | undefined): string | undefined => {
       const value = (raw ?? '').trim().replace(/^#/, '').toUpperCase()
       return /^[0-9A-F]{6}$/.test(value) ? value : undefined
@@ -5198,9 +5234,19 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
           if (Object.keys(colors).length > 0) themeInfo.colors = colors
         }
         themeInfo.masterBackground = solidBackgroundOf(masterXml, themeInfo.colors)
+        const masterBgRid = backgroundImageRelIdOf(masterXml)
+        if (masterBgRid && masterPath) {
+          const masterTargets = await readSlideRelTargets(zip, masterPath)
+          themeInfo.masterBackgroundImagePath = masterTargets.get(masterBgRid)
+        }
         themeByMaster.set(masterPath, themeInfo)
       }
       const layoutBackground = solidBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackground
+      const layoutBgRid = backgroundImageRelIdOf(xml)
+      const layoutBgPath = layoutBgRid
+        ? (await readSlideRelTargets(zip, layoutPath)).get(layoutBgRid)
+        : themeInfo?.masterBackgroundImagePath
+      const backgroundImageDataUrl = await readBackgroundImageDataUrl(layoutBgPath)
       layouts.push({
         layoutPath,
         name: name || `版式 ${index + 1}`,
@@ -5208,6 +5254,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         placeholders,
         ...(masterPath ? { masterPath } : {}),
         ...(layoutBackground ? { background: layoutBackground } : {}),
+        ...(backgroundImageDataUrl ? { backgroundImageDataUrl } : {}),
         ...(themeInfo?.majorFont ? { themeMajorFont: themeInfo.majorFont } : {}),
         ...(themeInfo?.minorFont ? { themeMinorFont: themeInfo.minorFont } : {}),
         ...(themeInfo?.colors ? { themeColors: themeInfo.colors } : {}),

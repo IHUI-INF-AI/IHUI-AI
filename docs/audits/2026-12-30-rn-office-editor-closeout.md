@@ -89,6 +89,10 @@
 - **XLSX 透视表自定义样式面板**：`createXlsxPivotTable` 新增 `styleOptions`（表头/行列条纹/末列加粗开关写入 `pivotTableStyleInfo`）；RN 新增「行条纹 / 列条纹 / 末列加粗」开关控件。
 - 复跑：`xlsx-revision.test.ts` **50/50 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
 
+### 第十五轮补齐
+- **PPTX 母版背景图片**：`extractPptxLayoutSeed` 解析版式或回退母版的 `<p:bg>` 背景图片关系（≤1.5MB 常见位图）并输出 `backgroundImageDataUrl`；RN 版式预览画布叠加背景图再渲染占位符。
+- 复跑：`pptx-text-model.test.ts` **42/42 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。
