@@ -138,7 +138,7 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
               filtered.map((topic) => (
                 <Button
                   key={topic.path}
-                  variant="{topic.path === activeTopic?.path ? 'secondary' : 'ghost'}"
+                  variant={topic.path === activeTopic?.path ? 'secondary' : 'ghost'}
                   size="auto"
                   type="button"
                   onClick={() => setSelectedPath(topic.path)}

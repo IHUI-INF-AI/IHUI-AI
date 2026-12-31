@@ -130,7 +130,7 @@ export function FullAccessConfirmDialog({
             {t('firstTimeConfirmCancel')}
           </Button>
           <Button size="auto"
-            variant="{acknowledged ? 'secondary' : 'ghost'}"
+            variant={acknowledged ? 'secondary' : 'ghost'}
             type="button"
             onClick={handleConfirm}
             disabled={!acknowledged}

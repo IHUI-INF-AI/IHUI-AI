@@ -314,7 +314,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               />
               <div className="max-h-64 space-y-1 overflow-y-auto">
                 <Button
-                  variant="{!pickedModel ? 'secondary' : 'ghost'}"
+                  variant={!pickedModel ? 'secondary' : 'ghost'}
                   size="auto"
                   type="button"
                   role="option"
@@ -354,7 +354,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                       const active = pickedModel === choice.value
                       return (
                         <Button
-                          variant="{active ? 'secondary' : 'ghost'}"
+                          variant={active ? 'secondary' : 'ghost'}
                           size="auto"
                           key={choice.value}
                           type="button"

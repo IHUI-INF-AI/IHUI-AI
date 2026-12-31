@@ -833,7 +833,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           )
                           return (
                             <Button
-                              variant="{existing?.enabled ? 'secondary' : 'outline'}"
+                              variant="bare"
                               size="auto"
                               key={channel}
                               type="button"
@@ -869,7 +869,12 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                   { refresh: false },
                                 )
                               }
-                              className="px-3 py-1.5 text-label"
+                              className={cn(
+                                'border border-line-container px-3 py-1.5 text-label font-medium',
+                                existing?.enabled
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'border-line-container bg-white text-slate-500',
+                              )}
                             >
                               {channel === 'site'
                                 ? '站内'

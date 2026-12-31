@@ -44,7 +44,7 @@ export function GenerationTypeSelector({ value, onChange }: GenerationTypeSelect
         const Icon = opt.icon
         return (
           <Button size="auto"
-            variant="{active ? 'secondary' : 'outline'}"
+            variant={active ? 'secondary' : 'outline'}
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}

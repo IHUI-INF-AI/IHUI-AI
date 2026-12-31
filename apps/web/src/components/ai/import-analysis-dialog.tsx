@@ -247,7 +247,7 @@ export function ImportAnalysisDialog({
                     <div className="grid grid-cols-1 gap-1 min-[480px]:grid-cols-2">
                       {inCategory.map((s) => (
                         <Button size="auto"
-                          variant="{selectedId === s.id ? 'secondary' : 'outline'}"
+                          variant={selectedId === s.id ? 'secondary' : 'outline'}
                           key={s.id}
                           type="button"
                           data-testid="import-analysis-browse-item"

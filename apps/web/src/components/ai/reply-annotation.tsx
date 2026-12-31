@@ -286,7 +286,7 @@ export function ReplyAnnotationLayer({
                 >
                   <div className="flex items-start gap-1.5">
                     <Button size="auto"
-                      variant="{isInvalid ? 'secondary' : 'ghost'}"
+                      variant={isInvalid ? 'secondary' : 'ghost'}
                       type="button"
                       onClick={() => focusAnnotation(ann)}
                       aria-label={annotationLabel(ann, i + 1, t)}

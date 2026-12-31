@@ -27,7 +27,7 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
     <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
       {TABS.map((tab) => (
         <Button size="auto"
-          variant="{active === tab.value ? 'outline' : 'ghost'}"
+          variant={active === tab.value ? 'outline' : 'ghost'}
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}

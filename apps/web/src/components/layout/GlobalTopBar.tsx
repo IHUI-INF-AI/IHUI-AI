@@ -892,7 +892,7 @@ export function GlobalTopBar() {
                     const isActive = idx === activeIndex
                     return (
                       <Button
-                        variant="{isActive ? 'secondary' : 'ghost'}"
+                        variant={isActive ? 'secondary' : 'ghost'}
                         size="auto"
                         key={item.key}
                         type="button"

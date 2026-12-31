@@ -232,7 +232,7 @@ export function CreateOfficeFileDialog({
                 <Button size="auto"
                   key={option.kind}
                   type="button"
-                  variant="{active ? 'secondary' : 'outline'}"
+                  variant={active ? 'secondary' : 'outline'}
                   aria-pressed={active}
                   data-testid={`create-office-kind-${option.kind}`}
                   onClick={() => {
@@ -259,7 +259,7 @@ export function CreateOfficeFileDialog({
               <div className="grid grid-cols-2 gap-2">
                 <Button size="auto"
                   type="button"
-                  variant="{templateId === 'blank' ? 'secondary' : 'outline'}"
+                  variant={templateId === 'blank' ? 'secondary' : 'outline'}
                   aria-pressed={templateId === 'blank'}
                   data-testid="create-office-template-blank"
                   onClick={() => selectTemplate('blank')}
@@ -273,7 +273,7 @@ export function CreateOfficeFileDialog({
                     <Button size="auto"
                       key={item.id}
                       type="button"
-                      variant="{active ? 'secondary' : 'outline'}"
+                      variant={active ? 'secondary' : 'outline'}
                       aria-pressed={active}
                       data-testid={`create-office-template-${item.id}`}
                       onClick={() => selectTemplate(item.id)}

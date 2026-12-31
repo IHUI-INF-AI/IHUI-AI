@@ -378,7 +378,7 @@ export function SharedAiWorldPage() {
           return (
             <Button
               size="auto"
-              variant="{active ? 'secondary' : 'ghost'}"
+              variant={active ? 'secondary' : 'ghost'}
               key={key}
               type="button"
               onClick={() => handleSwitchTab(key)}

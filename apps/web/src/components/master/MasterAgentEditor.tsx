@@ -133,7 +133,7 @@ export function MasterAgentEditor({
         <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
             <Button size="auto"
-              variant="{tab === key ? 'secondary' : 'ghost'}"
+              variant={tab === key ? 'secondary' : 'ghost'}
               key={key}
               type="button"
               onClick={() => setTab(key)}

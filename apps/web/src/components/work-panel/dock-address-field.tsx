@@ -373,7 +373,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         >
           {suggestItems.map((item, index) => (
             <Button
-              variant="{activeIndex === index ? 'secondary' : 'ghost'}"
+              variant={activeIndex === index ? 'secondary' : 'ghost'}
               size="auto"
               key={`${item.kind}:${item.url}`}
               id={optionId(index)}
@@ -409,7 +409,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
             <div role="presentation" className="mt-1 pt-1">
               <div role="presentation" className="flex items-center gap-1">
                 <Button
-                  variant="{activeIndex === suggestItems.length ? 'secondary' : 'ghost'}"
+                  variant={activeIndex === suggestItems.length ? 'secondary' : 'ghost'}
                   size="auto"
                   id={optionId(suggestItems.length)}
                   type="button"

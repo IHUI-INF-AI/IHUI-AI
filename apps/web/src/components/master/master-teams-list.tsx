@@ -153,7 +153,7 @@ export function MasterTeamsList({
               <li key={row.team.id}>
                 <Button size="auto"
                   type="button"
-                  variant="{active ? 'secondary' : 'ghost'}"
+                  variant={active ? 'secondary' : 'ghost'}
                   disabled={!active}
                   onClick={() => void openTeam(row)}
                   className="flex w-full items-center justify-start gap-2 px-2 py-2 text-left"

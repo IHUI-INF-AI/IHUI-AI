@@ -42,7 +42,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             aria-label={t('approvalsAria')}
           >
             <Button size="auto"
-              variant="{ctx.approvalTab === 'pending' ? 'secondary' : 'ghost'}"
+              variant={ctx.approvalTab === 'pending' ? 'secondary' : 'ghost'}
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'pending'}

@@ -193,7 +193,7 @@ export function MasterCockpitHeader({
           const active = pane === item.key
           return (
             <Button size="auto"
-              variant="{active ? 'secondary' : 'ghost'}"
+              variant={active ? 'secondary' : 'ghost'}
               key={item.key}
               type="button"
               onClick={() => onPaneChange(item.key)}

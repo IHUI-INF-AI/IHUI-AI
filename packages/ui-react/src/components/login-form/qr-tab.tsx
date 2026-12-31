@@ -126,7 +126,7 @@ export function QrTab({
               <Button
                 key={tab.key}
                 type="button"
-                variant="{active ? 'secondary' : 'ghost'}"
+                variant={active ? 'secondary' : 'ghost'}
                 size="auto"
                 role="tab"
                 aria-selected={active}

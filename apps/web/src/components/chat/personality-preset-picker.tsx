@@ -119,7 +119,7 @@ export function PersonalityPresetPicker({
         const selected = active === id
         return (
           <Button
-            variant="{selected ? 'secondary' : 'outline'}"
+            variant={selected ? 'secondary' : 'outline'}
             size="auto"
             key={id}
             type="button"
