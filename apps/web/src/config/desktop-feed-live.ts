@@ -405,17 +405,6 @@ export async function fetchReleasesPaged(
   return { releases, pages, maxPages, partial, scanned: releases.length }
 }
 
-/** 资产名 → GitHub 权威字节数(供 Gitee 字节对账;取不到 size 的资产不入表) */
-function assetSizeMap(assets: readonly UpstreamReleaseAsset[]): Map<string, number> {
-  const map = new Map<string, number>()
-  for (const a of assets) {
-    const name = String(a.name || '')
-    const size = Number(a.size || 0)
-    if (name && size > 0) map.set(name, size)
-  }
-  return map
-}
-
 /**
  * 运行期解析最新桌面版本。
  *
