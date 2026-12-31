@@ -39,7 +39,7 @@ type IdleCallbackWindow = Window & {
  *     与 /company-float 同属 (float) 纯内容页；套上全站侧栏/顶栏/TagsView 会撑破悬浮窗版式。
  * 守门 scripts/check-ai-entry-coverage.mjs 直接解析本块，不得在别处再抄一份白名单。
  */
-const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float', '/master-float'] as const
+const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float', '/master-float', '/remote', '/sso/mobile-auth'] as const
 
 /**
  * 轻壳路由(2026-12-11 立,机主反馈「界面这么复杂啊 用户都看懵了」)

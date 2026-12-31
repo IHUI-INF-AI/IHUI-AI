@@ -39,4 +39,24 @@ export function canStepBackInAdminHistory(history: readonly string[], baseUrl: s
   if (!current || !previous) return false
   return isAdminConsoleUrl(current, baseUrl) && isAdminConsoleUrl(previous, baseUrl)
 }
+
+/**
+ * 当前地址是否已到达固定入口的目标页（同源 + 同 pathname，忽略查询串/锚点/末尾斜杠）。
+ * 手机远控先经 /sso/mobile-auth 一跳到 /remote，加载遮罩只能在真正到达目标页后才收起。
+ */
+export function isSameTargetPageUrl(current: string, target: string): boolean {
+  if (!current || !target) return false
+  const strip = (value: string) => value.split('#')[0].split('?')[0]
+  try {
+    const currentUrl = new URL(strip(current))
+    const targetUrl = new URL(strip(target))
+    const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/'
+    return (
+      currentUrl.origin === targetUrl.origin &&
+      normalizePath(currentUrl.pathname) === normalizePath(targetUrl.pathname)
+    )
+  } catch {
+    return strip(current) === strip(target)
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

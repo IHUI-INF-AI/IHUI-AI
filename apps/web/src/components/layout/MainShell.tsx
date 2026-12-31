@@ -86,6 +86,20 @@ export function MainShell({ children }: { children: React.ReactNode }) {
 
   useFlushWorkspaceScrollMemory()
 
+  // 远程控制是手机远控电脑的独占画面：不套工作区卡片/外边距，避免连接过程在 WebView 里
+  // 露出侧栏、顶栏或带圆角的 Web 工作区壳层（2026-12-31 李总反馈连接时出现杂乱 Web 界面）。
+  // 仍保留全屏可滚动容器，桌面宽屏进入设备列表时不会被 body 的 overflow:hidden 截断。
+  if (pathname === '/remote') {
+    return (
+      <div
+        data-remote-standalone=""
+        className="flex h-dvh w-full flex-col overflow-y-auto bg-background"
+      >
+        {children}
+      </div>
+    )
+  }
+
   return (
     // WorkspacePortalScope(2026-12-28 根治):挂在本作用域下的 Dialog/Sheet/Drawer/SearchInput
     // 默认 portal 进卡片 [data-workspace-card],不再挂 document.body 按整窗定位/盖住 AI 面板与标签栏;

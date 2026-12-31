@@ -22,7 +22,7 @@ import {
   isTrustedWebviewUrl,
   parseWebviewBridgeEvent,
 } from '@ihui/shared'
-import { canStepBackInAdminHistory } from '../lib/webview-history'
+import { canStepBackInAdminHistory, isSameTargetPageUrl } from '../lib/webview-history'
 import { lockRemoteLandscape, restorePortraitOrientation } from '../lib/remote-orientation'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -142,35 +142,44 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * 普通 push 进来看详情页的 WebView 不注入这一段(它们没有原生 TabBar,需要 Web 自己的导航)。
  */
 const FIXED_URL_HIDE_WEB_TABBAR = (theme: 'light' | 'dark') => `(function () {
-  try {
-    var style = document.createElement('style');
-    style.setAttribute('data-ihui-embed', '1');
-    style.textContent = '#sidebar-nav-desktop,#sidebar-nav-mobile,aside,[data-tagsview],[data-testid="mobile-tab-bar"]{display:none!important;}' +
-      '[data-workspace-card]{position:fixed!important;inset:0!important;z-index:9000!important;' +
-      'border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important;}';
-    document.head.appendChild(style);
-  } catch (e) {}
-  /**
-   * 主题透传(2026-12-13 三版,取证订正)。
-   * 只写一次 localStorage + 一次 class 对齐 —— **不做 MutationObserver 续钉**:
-   * 二版用 observer 盯 html.class 与 Web 端 next-themes 抢状态,两边互相改写,
-   * WebView 渲染进程直接 ANR(模拟器实测「Chrome 没有响应」)。
-   * 首屏因此跟随 App 档;若 Web 端登录态同步把档位回写,以 Web 自己为准(不再抢)。
-   */
-  try {
-    var want = '${theme}';
-    var d = document.documentElement;
+  function apply() {
     try {
-      localStorage.setItem('theme', want);
-      if (want === 'dark') {
-        d.classList.add('dark');
-        d.style.colorScheme = 'dark';
-      } else {
-        d.classList.remove('dark');
-        d.style.colorScheme = 'light';
+      var style = document.getElementById('ihui-embed-style');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'ihui-embed-style';
+        style.setAttribute('data-ihui-embed', '1');
+        style.textContent = '#sidebar-nav-desktop,#sidebar-nav-mobile,aside,[data-tagsview],[data-testid="mobile-tab-bar"]{display:none!important;}' +
+          '[data-workspace-card]{position:fixed!important;inset:0!important;z-index:9000!important;' +
+          'border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important;}';
       }
+      var host = document.head || document.documentElement;
+      if (host && style.parentNode !== host) host.appendChild(style);
     } catch (e) {}
-  } catch (e) {}
+    /**
+     * 主题透传(2026-12-13 三版,取证订正)。
+     * 只写一次 localStorage + 一次 class 对齐 —— **不做 MutationObserver 续钉**:
+     * 二版用 observer 盯 html.class 与 Web 端 next-themes 抢状态,两边互相改写,
+     * WebView 渲染进程直接 ANR(模拟器实测「Chrome 没有响应」)。
+     * 首屏因此跟随 App 档;若 Web 端登录态同步把档位回写,以 Web 自己为准(不再抢)。
+     */
+    try {
+      var want = '${theme}';
+      var d = document.documentElement;
+      try {
+        localStorage.setItem('theme', want);
+        if (want === 'dark') {
+          d.classList.add('dark');
+          d.style.colorScheme = 'dark';
+        } else {
+          d.classList.remove('dark');
+          d.style.colorScheme = 'light';
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
+  if (document.documentElement) apply();
+  else document.addEventListener('DOMContentLoaded', apply);
 })();`
 
 /**
@@ -194,12 +203,15 @@ export function WebViewScreen({
   const title = fixedTitle
   const immersive = fixedImmersive ?? false
   const token = useAuthStore((s) => s.token)
-  const [sourceUri, setSourceUri] = useState(url)
+  // immersive(远控) 在 SSO 换码完成前不挂载 WebView：否则先加载未授权目标页或中途页，
+  // 会在手机远控连接过程中露出整站 Web 壳层（2026-12-31 李总反馈）。
+  const [sourceUri, setSourceUri] = useState<string | null>(immersive ? null : url)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [reloadNonce, setReloadNonce] = useState(0)
   const webViewRef = useRef<WebViewHandle | null>(null)
   const navHistoryRef = useRef<string[]>([url])
+  const currentUrlRef = useRef('')
   const hasLoadedRef = useRef(false)
   const immersiveFocusedRef = useRef(false)
   const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -242,24 +254,27 @@ export function WebViewScreen({
   useEffect(() => {
     let cancelled = false
     navHistoryRef.current = [url]
+    currentUrlRef.current = ''
     hasLoadedRef.current = false
     setLoading(true)
+    if (immersive) setSourceUri(null)
     void buildSourceUri().then((next) => {
       if (!cancelled) setSourceUri(next)
     })
     return () => {
       cancelled = true
     }
-  }, [buildSourceUri, url])
+  }, [buildSourceUri, immersive, url])
 
   const retry = useCallback(() => {
     setFailed(false)
     setLoading(true)
+    if (immersive) setSourceUri(null)
     void buildSourceUri().then((next) => {
       setSourceUri(next)
       setReloadNonce((n) => n + 1)
     })
-  }, [buildSourceUri])
+  }, [buildSourceUri, immersive])
 
   const handleBack = useCallback(() => {
     if (canStepBackInAdminHistory(navHistoryRef.current, WEB_BASE_URL)) {
@@ -352,6 +367,7 @@ export function WebViewScreen({
   const onNavigationStateChange = useCallback((nav: WebViewNavigation) => {
     const next = nav.url
     if (next) {
+      currentUrlRef.current = next
       const history = navHistoryRef.current
       if (history[history.length - 1] !== next) history.push(next)
     }
@@ -370,16 +386,19 @@ export function WebViewScreen({
     if (nav.loading) {
       if (!hasLoadedRef.current) setLoading(true)
       setFailed(false)
-    } else {
+    } else if (!immersive || isSameTargetPageUrl(next || currentUrlRef.current, url)) {
+      // 远控屏的中途 SSO 页 loading=false 也不能收遮罩；只有目标页加载完成（或 onLoadEnd）才收。
       setLoading(false)
     }
-  }, [])
+  }, [immersive, url])
 
   const onLoadProgress = useCallback((event: { nativeEvent: { progress: number } }) => {
+    // 远控屏必须等目标 /remote 加载完成才收原生加载遮罩，不能在中途页进度过半时提前露出 WebView。
+    if (immersive) return
     // SSO 重定向链可能不触发 onLoadEnd，进度过半即收遮罩
     if (event.nativeEvent.progress < 0.5) return
     setLoading(false)
-  }, [])
+  }, [immersive])
 
   const onLoadStart = useCallback(() => {
     if (!hasLoadedRef.current) {
@@ -387,14 +406,21 @@ export function WebViewScreen({
     }
   }, [])
 
-  const onLoadEnd = useCallback(() => {
-    hasLoadedRef.current = true
-    setLoading(false)
-    webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
-    webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
-    // 只有固定 URL 一级入口才有原生 TabBar 叠在下面,压掉 H5 自带手机底栏避免双排(见常量注释)
-    if (fixedUrl) webViewRef.current?.injectJavaScript(FIXED_URL_HIDE_WEB_TABBAR(resolvedTheme))
-  }, [fixedUrl, resolvedTheme])
+  const onLoadEnd = useCallback(
+    (event?: { nativeEvent?: { url?: string } }) => {
+      const endUrl = event?.nativeEvent?.url || currentUrlRef.current
+      if (endUrl) currentUrlRef.current = endUrl
+      // SSO 中途页/跳转页加载完成不代表远控目标页就绪：保持遮罩，也不提前注入页面修补。
+      if (immersive && !isSameTargetPageUrl(endUrl, url)) return
+      hasLoadedRef.current = true
+      setLoading(false)
+      webViewRef.current?.injectJavaScript(buildWebviewBridgeRuntimeScript())
+      webViewRef.current?.injectJavaScript(ADMIN_WEBVIEW_MOBILE_FIX)
+      // 只有固定 URL 一级入口才有原生 TabBar 叠在下面,压掉 H5 自带手机底栏避免双排(见常量注释)
+      if (fixedUrl) webViewRef.current?.injectJavaScript(FIXED_URL_HIDE_WEB_TABBAR(resolvedTheme))
+    },
+    [fixedUrl, immersive, resolvedTheme, url],
+  )
 
   const onError = useCallback(() => {
     setLoading(false)
@@ -453,6 +479,11 @@ export function WebViewScreen({
       }
     })()
 
+  // 文档创建前就压掉 Web 壳层（固定入口）并透传主题，避免 SSO 中途页/远控页首帧闪现整站侧栏。
+  const preContentScript = [viewportFixScript, FIXED_URL_HIDE_WEB_TABBAR(resolvedTheme)]
+    .filter((script): script is string => Boolean(script))
+    .join('\n')
+
   return (
     <PageShell
       style={{ flex: 1, backgroundColor: tokens.surface.bg }}
@@ -469,34 +500,36 @@ export function WebViewScreen({
           不再在画面左上角常驻悬浮返回键遮画面；系统返回手势/返回键仍由 BackHandler 接管。 */}
 
       <View className="flex-1">
-        <WebView
-          key={`${sourceUri}#${reloadNonce}`}
-          ref={webViewRef}
-          source={{ uri: sourceUri }}
-          style={{ flex: 1, backgroundColor: tokens.surface.bg }}
-          // 2026-12-10 真机定谳：Android 的 WebView 默认走 SurfaceView(hardware)，
-          // 层级在窗口最上层，会把叠在它下方的原生 TabBar 整块盖掉 —— 公司 Tab
-          // 因此看不到底栏、也切不了 Tab。当时把固定 URL 的一级入口改成 software。
-          //
-          // 2026-12-11 真机复核：TabBar 自 2026-12-09 起已改为 `position: relative`
-          // 占位（docked 档在文档流里，不再浮在 WebView 之上），software 降层失去理由；
-          // 而它在 HyperOS + Chrome WebView 151 上会让公司页整屏渲染空白（真机截图
-          // v13-17-company.png：WebView 节点在、内部无任何文本；同一 URL 用手机 Chrome
-          // 打开完全正常，服务端 200/162KB）。统一回 hardware。
-          androidLayerType="hardware"
-          onNavigationStateChange={onNavigationStateChange}
-          onLoadStart={onLoadStart}
-          onLoadProgress={onLoadProgress}
-          onLoadEnd={onLoadEnd}
-          onMessage={onBridgeMessage}
-          onError={onError}
-          onHttpError={onError}
-          javaScriptEnabled
-          domStorageEnabled
-          startInLoadingState={false}
-          setSupportMultipleWindows={false}
-          injectedJavaScriptBeforeContentLoaded={viewportFixScript}
-        />
+        {sourceUri ? (
+          <WebView
+            key={`${sourceUri}#${reloadNonce}`}
+            ref={webViewRef}
+            source={{ uri: sourceUri }}
+            style={{ flex: 1, backgroundColor: tokens.surface.bg }}
+            // 2026-12-10 真机定谳：Android 的 WebView 默认走 SurfaceView(hardware)，
+            // 层级在窗口最上层，会把叠在它下方的原生 TabBar 整块盖掉 —— 公司 Tab
+            // 因此看不到底栏、也切不了 Tab。当时把固定 URL 的一级入口改成 software。
+            //
+            // 2026-12-11 真机复核：TabBar 自 2026-12-09 起已改为 `position: relative`
+            // 占位（docked 档在文档流里，不再浮在 WebView 之上），software 降层失去理由；
+            // 而它在 HyperOS + Chrome WebView 151 上会让公司页整屏渲染空白（真机截图
+            // v13-17-company.png：WebView 节点在、内部无任何文本；同一 URL 用手机 Chrome
+            // 打开完全正常，服务端 200/162KB）。统一回 hardware。
+            androidLayerType="hardware"
+            onNavigationStateChange={onNavigationStateChange}
+            onLoadStart={onLoadStart}
+            onLoadProgress={onLoadProgress}
+            onLoadEnd={onLoadEnd}
+            onMessage={onBridgeMessage}
+            onError={onError}
+            onHttpError={onError}
+            javaScriptEnabled
+            domStorageEnabled
+            startInLoadingState={false}
+            setSupportMultipleWindows={false}
+            injectedJavaScriptBeforeContentLoaded={preContentScript}
+          />
+        ) : null}
         {loading ? (
           <View
             className="absolute inset-0 items-center justify-center"

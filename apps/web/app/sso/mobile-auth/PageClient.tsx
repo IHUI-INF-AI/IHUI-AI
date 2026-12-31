@@ -90,7 +90,7 @@ export default function SsoMobileAuthPage() {
   }, [code, redirectUrl, clientId, t])
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 py-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-4">
       {state === 'processing' ? (
         <>
           <Loading iconOnly size="md" className="h-8 w-8 text-primary" />

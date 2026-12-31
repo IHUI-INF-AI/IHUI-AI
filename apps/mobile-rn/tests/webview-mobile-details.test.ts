@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { canStepBackInAdminHistory } from '../src/lib/webview-history'
+import { canStepBackInAdminHistory, isSameTargetPageUrl } from '../src/lib/webview-history'
 
 /**
  * WebView 手机承载细节锁(2026-11-23 立)。
@@ -115,7 +115,7 @@ describe('WebView 手机承载细节', () => {
     expect(src).toContain('webViewRef.current?.goBack()')
     expect(src).toContain('navigation.canGoBack()')
     expect(src).toContain("navigation.navigate('Main', undefined as never)")
-    expect(src).toContain('onPress={handleBack}')
+    expect(src).toContain('onBack={handleBack}')
   })
 
   it('安卓返回不能放回系统把整个 App 退到桌面', () => {
@@ -159,6 +159,31 @@ describe('WebView 手机承载细节', () => {
   it('管理页水合后才出现 76 张卡片:注入脚本在窗口内随 DOM 变化重跑', () => {
     expect(src).toContain('MutationObserver')
     expect(src).toContain('observer.disconnect()')
+  })
+
+  it('远控屏在 SSO 换码前不挂载 WebView,只在到达目标页后才收加载遮罩', () => {
+    expect(src).toContain('useState<string | null>(immersive ? null : url)')
+    expect(src).toContain('if (immersive) setSourceUri(null)')
+    expect(src).toContain('{sourceUri ? (')
+    expect(src).toContain('onLoadEnd={onLoadEnd}')
+    expect(src).toContain('if (immersive && !isSameTargetPageUrl(endUrl, url)) return')
+    expect(src).toContain('if (immersive) return')
+    expect(src).toContain("else if (!immersive || isSameTargetPageUrl(next || currentUrlRef.current, url))")
+    expect(src).not.toContain('injectedJavaScriptBeforeContentLoaded={viewportFixScript}')
+  })
+
+  it('远控目标页判定忽略查询串与末尾斜杠,不同页/异源不放行', () => {
+    expect(isSameTargetPageUrl('https://aizhs.top/remote?pair=abc', 'https://aizhs.top/remote/')).toBe(true)
+    expect(isSameTargetPageUrl('https://aizhs.top/sso/mobile-auth?sso_code=x&redirect=/remote', 'https://aizhs.top/remote')).toBe(false)
+    expect(isSameTargetPageUrl('https://evil.example/remote', 'https://aizhs.top/remote')).toBe(false)
+    expect(isSameTargetPageUrl('', 'https://aizhs.top/remote')).toBe(false)
+  })
+
+  it('首帧前就注入壳层隐藏脚本,重复注入不叠加 style', () => {
+    expect(src).toContain('injectedJavaScriptBeforeContentLoaded={preContentScript}')
+    expect(src).toContain('const preContentScript = [viewportFixScript, FIXED_URL_HIDE_WEB_TABBAR(resolvedTheme)]')
+    expect(src).toContain("document.getElementById('ihui-embed-style')")
+    expect(src).toContain("style.setAttribute('data-ihui-embed', '1')")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
