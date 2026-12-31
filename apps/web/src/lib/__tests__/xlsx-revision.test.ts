@@ -1280,6 +1280,13 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('DEC2HEX(255)', ctx)).toBe('FF')
     expect(evaluateXlsxFormula('OCT2DEC("17")', ctx)).toBe(15)
     expect(evaluateXlsxFormula('DEC2OCT(15)', ctx)).toBe('17')
+    expect(evaluateXlsxFormula('STDEV.P(A1:A3)', ctx)).toBeCloseTo(Math.sqrt(200 / 3), 6)
+    expect(evaluateXlsxFormula('VARP(A1:A3)', ctx)).toBe(200 / 3)
+    expect(evaluateXlsxFormula('WEEKDAY(DATE(2026,1,1),2)', ctx)).toBe(4)
+    expect(evaluateXlsxFormula('WEEKDAY(DATE(2026,1,4),1)', ctx)).toBe(1)
+    expect(evaluateXlsxFormula('DAYS(DATE(2026,2,1),DATE(2026,1,1))', ctx)).toBe(31)
+    expect(evaluateXlsxFormula('EDATE(DATE(2026,1,15),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,2,15)', ctx))
+    expect(evaluateXlsxFormula('EOMONTH(DATE(2026,1,15),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,2,28)', ctx))
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {

@@ -3102,14 +3102,16 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
       }
       case 'STDEV':
       case 'STDEV.S':
+      case 'STDEV.P':
       case 'VAR':
       case 'VAR.S':
+      case 'VARP':
       case 'STDEVP':
       case 'VAR.P': {
         const list = nums()
         if (!list || list.length === 0) return '#DIV/0!'
         const mean = list.reduce((sum, n) => sum + n, 0) / list.length
-        const pop = name === 'STDEVP' || name === 'VAR.P'
+        const pop = name === 'STDEVP' || name === 'VAR.P' || name === 'STDEV.P' || name === 'VARP'
         const divisor = pop ? list.length : list.length - 1
         if (divisor <= 0) return '#DIV/0!'
         const variance = list.reduce((sum, n) => sum + (n - mean) ** 2, 0) / divisor
@@ -3149,6 +3151,38 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         const date = new Date(Math.round((serial - 25569) * 86400000))
         if (Number.isNaN(date.getTime())) return '#VALUE!'
         return name === 'YEAR' ? date.getUTCFullYear() : name === 'MONTH' ? date.getUTCMonth() + 1 : date.getUTCDate()
+      }
+      case 'WEEKDAY': {
+        const serial = xlsxToNumber(scalar(args, 0))
+        if (serial === null) return '#VALUE!'
+        const type = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1)
+        const date = new Date(Math.round((serial - 25569) * 86400000))
+        if (Number.isNaN(date.getTime())) return '#VALUE!'
+        const dow = date.getUTCDay()
+        if (type === 2) return ((dow + 6) % 7) + 1
+        if (type === 3) return (dow + 6) % 7
+        return dow + 1
+      }
+      case 'DAYS': {
+        const end = xlsxToNumber(scalar(args, 0))
+        const start = xlsxToNumber(scalar(args, 1))
+        return end === null || start === null ? '#VALUE!' : Math.trunc(end) - Math.trunc(start)
+      }
+      case 'EDATE':
+      case 'EOMONTH': {
+        const serial = xlsxToNumber(scalar(args, 0))
+        const months = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 0)
+        if (serial === null) return '#VALUE!'
+        const date = new Date(Math.round((serial - 25569) * 86400000))
+        if (Number.isNaN(date.getTime())) return '#VALUE!'
+        const year = date.getUTCFullYear()
+        const month = date.getUTCMonth()
+        const day = date.getUTCDate()
+        const targetFirst = new Date(Date.UTC(year, month + months, 1))
+        const lastDay = new Date(Date.UTC(targetFirst.getUTCFullYear(), targetFirst.getUTCMonth() + 1, 0)).getUTCDate()
+        const targetDay = name === 'EOMONTH' ? lastDay : Math.min(day, lastDay)
+        const target = new Date(Date.UTC(targetFirst.getUTCFullYear(), targetFirst.getUTCMonth(), targetDay))
+        return Math.trunc(target.getTime() / 86400000) + 25569
       }
       case 'MEDIAN': {
         const list = nums()
