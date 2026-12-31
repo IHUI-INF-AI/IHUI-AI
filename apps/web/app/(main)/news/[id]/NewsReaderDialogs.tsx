@@ -53,7 +53,7 @@ export function ReaderOutlineDialog({
           </DialogDescription>
         </DialogHeader>
         {items.length === 0 ? (
-          <p className="rounded-xl bg-muted/50 px-4 py-8 text-center text-body-sm text-muted-foreground">
+          <p className="rounded-xl bg-muted-soft px-4 py-8 text-center text-body-sm text-muted-foreground">
             这篇文章暂时没有可跳转的章节。
           </p>
         ) : (
@@ -192,7 +192,7 @@ export function ReaderSettingsDialog({
             ]}
             onChange={(width) => onChange({ ...prefs, width })}
           />
-          <div className="rounded-xl bg-muted/50 p-4">
+          <div className="rounded-xl bg-muted-soft p-4">
             <p className="mb-2 text-badge font-medium text-muted-foreground">实时预览</p>
             <p style={previewStyle} className="mx-auto text-foreground">
               人工智能正在从工具走向协作伙伴。精读模式会记住你的字号、行距与版心偏好，

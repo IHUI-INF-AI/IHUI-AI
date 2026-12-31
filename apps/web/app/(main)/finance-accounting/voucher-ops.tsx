@@ -309,7 +309,7 @@ export function VoucherOpsTab({
               onSelectionChange={(keys) => setSelected(keys.map(String))}
             />
             {editing && (
-              <div className="font-[weight:inherit] mt-3 flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-2 text-label">
+              <div className="font-[weight:inherit] mt-3 flex flex-wrap items-end gap-2 rounded-md bg-muted-soft p-2 text-label">
                 <Input
                   className={`${field} h-auto w-auto`}
                   placeholder={t('vSummary')}

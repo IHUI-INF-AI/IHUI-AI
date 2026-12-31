@@ -235,7 +235,7 @@ export default function FavoritesPageClient() {
 
       {activeSection === 'general' ? (
         <>
-          <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
+          <div className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
             {TABS.map((tabItem) => (
               <Button
                 size="sm"

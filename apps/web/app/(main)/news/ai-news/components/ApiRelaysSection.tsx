@@ -361,7 +361,7 @@ export function ApiRelaysSection() {
 
           <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
             {filtered.length === 0 ? (
-              <div className="col-span-full rounded-lg bg-muted/20 p-3 text-center text-label text-muted-foreground">
+              <div className="col-span-full rounded-lg bg-muted-soft p-3 text-center text-label text-muted-foreground">
                 {t('emptyResult')}
               </div>
             ) : null}
@@ -436,7 +436,7 @@ export function ApiRelaysSection() {
             <User className="h-3.5 w-3.5 text-muted-foreground" />
             <h3 className="text-label font-semibold">{t('personalType')}</h3>
           </div>
-          <div className="rounded-lg bg-muted/20 p-3">
+          <div className="rounded-lg bg-muted-soft p-3">
             <div className="space-y-2">
               <div className="flex items-start gap-1.5">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />

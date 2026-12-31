@@ -71,7 +71,7 @@ export default function LecturersPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-lg bg-destructive-soft p-3 text-body text-destructive">
           {toUserFriendlyMessage(error)}
         </div>
       ) : filtered.length === 0 ? (

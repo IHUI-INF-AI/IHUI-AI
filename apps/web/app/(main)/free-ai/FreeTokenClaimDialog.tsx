@@ -164,7 +164,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         </header>
 
         {(capability || offer.agentClaim?.capability) && (
-          <p className="mt-2 rounded-md bg-violet-500/5 px-2.5 py-2 text-size-badge leading-relaxed text-violet-200">
+          <p className="mt-2 rounded-md bg-muted-soft px-2.5 py-2 text-size-badge leading-relaxed text-violet-200">
             {capability || offer.agentClaim?.capability}
           </p>
         )}
@@ -190,7 +190,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
         {/* 状态 */}
         <div className="mt-3" data-testid="free-token-claim-status">
           {serverError && (
-            <div className="flex items-start gap-2 rounded-md bg-rose-500/10 px-2.5 py-2 text-size-badge leading-relaxed text-rose-200">
+            <div className="flex items-start gap-2 rounded-md bg-danger-tint px-2.5 py-2 text-size-badge leading-relaxed text-rose-200">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{serverError}</span>
             </div>
@@ -211,7 +211,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'needs_login' && (
-            <div className="rounded-md bg-amber-500/10 p-2.5">
+            <div className="rounded-md bg-warning-tint p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-200">
                 <LogIn className="h-3.5 w-3.5" />
                 {t('claimAgentNeedsLogin')}
@@ -223,7 +223,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'needs_human' && (
-            <div className="rounded-md bg-amber-500/10 p-2.5">
+            <div className="rounded-md bg-warning-tint p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-200">
                 <ShieldQuestion className="h-3.5 w-3.5" />
                 {t('claimAgentNeedsHuman')}
@@ -235,7 +235,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'succeeded' && (
-            <div className="rounded-md bg-emerald-500/10 p-2.5">
+            <div className="rounded-md bg-success-tint p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-emerald-200">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t('claimAgentSuccess')}
@@ -249,7 +249,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           )}
 
           {!serverError && status === 'failed' && (
-            <div className="rounded-md bg-rose-500/10 p-2.5">
+            <div className="rounded-md bg-danger-tint p-2.5">
               <div className="flex items-center gap-1.5 text-label font-medium text-rose-200">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 {t('claimAgentFailed')}

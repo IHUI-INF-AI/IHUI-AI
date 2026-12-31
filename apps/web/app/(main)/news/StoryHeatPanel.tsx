@@ -82,7 +82,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
 
       {series.length > 0 ? (
         <div>
-          <div className="flex h-28 items-end gap-[2px] rounded-xl bg-muted/40 px-2.5 pb-2 pt-3">
+          <div className="flex h-28 items-end gap-[2px] rounded-xl bg-muted-soft px-2.5 pb-2 pt-3">
             {series.map((point, index) => {
               const heat =
                 typeof point.heat === 'number' && Number.isFinite(point.heat) ? point.heat : null
@@ -100,8 +100,8 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                       isLatest
                         ? 'bg-orange-500'
                         : heat === null
-                          ? 'bg-muted-foreground/15'
-                          : 'bg-orange-500/55 hover:bg-orange-500',
+                          ? 'bg-neutral-300 dark:bg-neutral-700'
+                          : 'bg-warning hover:bg-orange-500',
                     )}
                     style={{ height: `${heightPct}%` }}
                   />
@@ -138,7 +138,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
 
       {whyHot && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <div className="flex items-center gap-1 text-caption text-muted-foreground">
               <Users className="h-3 w-3" aria-hidden />
               48 小时参与
@@ -147,7 +147,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
               {reasonText(whyHot.participants48h, '家')}
             </div>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <div className="flex items-center gap-1 text-caption text-muted-foreground">
               <Sparkles className="h-3 w-3" aria-hidden />6 小时新增参与
             </div>
@@ -155,7 +155,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
               {reasonText(whyHot.newParticipants6h, '家')}
             </div>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <div className="flex items-center gap-1 text-caption text-muted-foreground">
               <Radio className="h-3 w-3" aria-hidden />
               24 小时报道
@@ -164,7 +164,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
               {reasonText(whyHot.recentReports24h, '篇')}
             </div>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <div className="flex items-center gap-1 text-caption text-muted-foreground">
               <Clock3 className="h-3 w-3" aria-hidden />
               统计窗口

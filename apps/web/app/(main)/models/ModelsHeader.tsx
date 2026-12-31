@@ -103,7 +103,7 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
           return (
             <div
               key={s.key}
-              className="flex items-center gap-2.5 rounded-lg bg-muted/40 px-3 py-2.5 transition-colors hover:bg-muted/70"
+              className="flex items-center gap-2.5 rounded-lg bg-muted-soft px-3 py-2.5 transition-colors hover:bg-muted/70"
             >
               <div
                 className={cn(
@@ -278,7 +278,7 @@ function ProviderStatusDialog({
             {data.providers.map((p) => (
               <div
                 key={p.provider}
-                className="flex items-center justify-between rounded bg-muted/30 px-2 py-1.5"
+                className="flex items-center justify-between rounded bg-muted-soft px-2 py-1.5"
               >
                 <ProviderStatusBadge
                   status={p.status}

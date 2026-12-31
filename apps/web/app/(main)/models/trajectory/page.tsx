@@ -114,7 +114,7 @@ function TraceCard({
           onClick={onToggle}
           className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
             <Activity className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ function TraceDetailCard({
         <Card key={step.step}>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-body">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-size-badge font-medium text-primary">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-muted-soft text-size-badge font-medium text-primary">
                 {step.step}
               </span>
               <span>
@@ -194,7 +194,7 @@ function TraceDetailCard({
               <span className="mb-1 block text-label font-medium text-muted-foreground">
                 {t('trajectory.reasoning')}
               </span>
-              <div className="rounded-md bg-muted/50 p-3 font-mono text-label leading-relaxed">
+              <div className="rounded-md bg-muted-soft p-3 font-mono text-label leading-relaxed">
                 {step.reasoning}
               </div>
             </div>
@@ -209,7 +209,7 @@ function TraceDetailCard({
                   {step.tool_calls.map((tc, idx) => (
                     <div
                       key={idx}
-                      className="rounded-md bg-muted/30 p-2 font-mono text-label leading-relaxed"
+                      className="rounded-md bg-muted-soft p-2 font-mono text-label leading-relaxed"
                     >
                       {tc}
                     </div>
@@ -223,7 +223,7 @@ function TraceDetailCard({
               <span className="mb-1 block text-label font-medium text-muted-foreground">
                 {t('trajectory.result')}
               </span>
-              <div className="rounded-md bg-muted/50 p-3 font-mono text-label leading-relaxed">
+              <div className="rounded-md bg-muted-soft p-3 font-mono text-label leading-relaxed">
                 {step.result}
               </div>
             </div>

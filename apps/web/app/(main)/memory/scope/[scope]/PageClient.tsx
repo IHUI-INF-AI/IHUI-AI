@@ -101,7 +101,7 @@ export default function MemoryScopePage() {
           </Button>
           <h1 className="text-heading font-bold">无效的作用域</h1>
         </div>
-        <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        <div className="flex items-center gap-2 rounded-md bg-destructive-soft p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           作用域 &ldquo;{rawScope}&rdquo; 不存在,有效值:global / project / session / user
         </div>
@@ -145,7 +145,7 @@ export default function MemoryScopePage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        <div className="flex items-center gap-2 rounded-md bg-destructive-soft p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>

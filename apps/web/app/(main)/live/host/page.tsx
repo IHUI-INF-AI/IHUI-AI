@@ -112,7 +112,7 @@ export default function LiveHostPage() {
           <CardContent className="min-[640px]:p-3 space-y-2 p-3">
             <h3 className="text-body font-medium">{t('streamInfo')}</h3>
             {created.pushUrl ? (
-              <div className="flex items-center justify-between gap-2 rounded-md bg-secondary/50 px-3 py-2 text-body">
+              <div className="flex items-center justify-between gap-2 rounded-md bg-secondary px-3 py-2 text-body">
                 <span className="truncate font-mono text-label">{created.pushUrl}</span>
                 <Button
                   aria-label="复制推流地址"
@@ -124,7 +124,7 @@ export default function LiveHostPage() {
                 </Button>
               </div>
             ) : null}
-            <div className="flex items-center justify-between gap-2 rounded-md bg-secondary/50 px-3 py-2 text-body">
+            <div className="flex items-center justify-between gap-2 rounded-md bg-secondary px-3 py-2 text-body">
               <span className="truncate font-mono text-label">
                 {t('streamKey')}: {created.streamKey}
               </span>

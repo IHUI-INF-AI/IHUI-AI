@@ -133,7 +133,7 @@ function FollowingContent() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
         {(['following', 'followers'] as const).map((value) => (
           <TapTarget
             key={value}

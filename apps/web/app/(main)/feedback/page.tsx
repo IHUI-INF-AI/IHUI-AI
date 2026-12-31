@@ -140,7 +140,7 @@ export default function FeedbackPage() {
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-lg bg-cta/10 px-3 py-2 text-body min-w-0"
+          className="flex items-center gap-2 rounded-lg bg-muted-soft px-3 py-2 text-body min-w-0"
         >
           <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="shrink-0 font-medium text-foreground">{t('success')}</span>
@@ -150,7 +150,7 @@ export default function FeedbackPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {(['list', 'new'] as const).map((v) => (
           <TapTarget
             key={v}

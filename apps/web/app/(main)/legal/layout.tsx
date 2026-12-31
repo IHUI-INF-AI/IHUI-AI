@@ -50,7 +50,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
                 href={item.href}
                 className={`flex items-center gap-2 rounded-md px-3 py-2 text-body transition-colors ${
                   isActive
-                    ? 'bg-primary/10 font-medium text-primary'
+                    ? 'bg-muted-soft font-medium text-primary'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >

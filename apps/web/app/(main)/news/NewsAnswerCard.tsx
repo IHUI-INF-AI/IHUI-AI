@@ -126,7 +126,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
                   <Link
                     href={bullet.url}
                     onClick={() => onOpen?.(bullet.id)}
-                    className="group flex items-start gap-3 rounded-lg bg-muted/50 p-3 transition-colors hover:bg-muted"
+                    className="group flex items-start gap-3 rounded-lg bg-muted-soft p-3 transition-colors hover:bg-muted"
                   >
                     <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-card text-caption font-semibold tabular-nums text-muted-foreground">
                       {index + 1}
@@ -157,7 +157,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
               ))}
             </ol>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-3 text-body-sm text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-lg bg-muted-soft p-3 text-body-sm text-muted-foreground">
               <Search className="h-4 w-4 shrink-0" aria-hidden />
               换个更短的公司名、模型名或事件关键词试试，例如「OpenAI」「Gemini」「智能体」。
             </div>

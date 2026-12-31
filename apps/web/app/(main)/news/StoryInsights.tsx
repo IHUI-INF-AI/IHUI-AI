@@ -51,9 +51,9 @@ export function StoryInsights({
             {developments.slice(0, 10).map((dev, index) => (
               <li
                 key={dev.factId || `${dev.title}-${index}`}
-                className="flex gap-3 rounded-xl bg-muted/40 p-3"
+                className="flex gap-3 rounded-xl bg-muted-soft p-3"
               >
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-orange-500/12 text-badge font-semibold text-orange-700 dark:text-orange-300">
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-badge font-semibold text-orange-700 dark:text-orange-300">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -92,7 +92,7 @@ export function StoryInsights({
             {officialReports.slice(0, 8).map((report, index) => (
               <li
                 key={report.id || `${report.title}-${index}`}
-                className="rounded-xl bg-muted/40 p-3"
+                className="rounded-xl bg-muted-soft p-3"
               >
                 <div className="text-body-sm font-medium leading-snug">{report.title}</div>
                 {report.summary && (
@@ -105,7 +105,7 @@ export function StoryInsights({
                     {report.sourceName || '官方发布'}
                   </span>
                   {report.firstParty && (
-                    <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-md bg-success-tint px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
                       第一方
                     </span>
                   )}
@@ -131,7 +131,7 @@ export function StoryInsights({
                 <Link
                   key={topic.slug}
                   href={`/news?topic=${encodeURIComponent(topic.slug)}`}
-                  className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/15"
+                  className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary/15"
                 >
                   {topic.name}
                   <ChevronRight className="h-3 w-3" aria-hidden />

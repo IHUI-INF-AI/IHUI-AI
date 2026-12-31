@@ -176,7 +176,7 @@ export default function ReviewPage() {
       {finished ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-500/10">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-success-tint">
               <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             </div>
             <h2 className="section-title">{t('finishedTitle')}</h2>
@@ -199,7 +199,7 @@ export default function ReviewPage() {
 
             <div className="space-y-2">
               <div className="text-label text-muted-foreground">{t('questionLabel')}</div>
-              <div className="rounded-lg bg-muted/50 p-3 text-body leading-relaxed">
+              <div className="rounded-lg bg-muted-soft p-3 text-body leading-relaxed">
                 {current.question}
               </div>
             </div>
@@ -234,21 +234,21 @@ export default function ReviewPage() {
               <div className="space-y-3">
                 <div className="space-y-2">
                   <div className="text-label text-muted-foreground">{t('answerLabel')}</div>
-                  <div className="rounded-lg bg-emerald-500/5 p-3 text-body leading-relaxed">
+                  <div className="rounded-lg bg-success-tint p-3 text-body leading-relaxed">
                     {current.answer}
                   </div>
                 </div>
                 {current.explanation && (
                   <div className="space-y-2">
                     <div className="text-label text-muted-foreground">{t('explanationLabel')}</div>
-                    <div className="rounded-lg bg-muted/50 p-3 text-body leading-relaxed">
+                    <div className="rounded-lg bg-muted-soft p-3 text-body leading-relaxed">
                       {current.explanation}
                     </div>
                   </div>
                 )}
                 {result && (
                   <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2 text-center text-label">
-                    <div className="rounded-md bg-muted/50 p-2">
+                    <div className="rounded-md bg-muted-soft p-2">
                       <div className="text-muted-foreground">{t('nextReview')}</div>
                       <div className="mt-1 font-medium">
                         {createDateFormatter('zh-CN', 'monthDay').format(
@@ -256,11 +256,11 @@ export default function ReviewPage() {
                         )}
                       </div>
                     </div>
-                    <div className="rounded-md bg-muted/50 p-2">
+                    <div className="rounded-md bg-muted-soft p-2">
                       <div className="text-muted-foreground">{t('intervalDays')}</div>
                       <div className="mt-1 font-medium">{result.interval}</div>
                     </div>
-                    <div className="rounded-md bg-muted/50 p-2">
+                    <div className="rounded-md bg-muted-soft p-2">
                       <div className="text-muted-foreground">{t('easeFactor')}</div>
                       <div className="mt-1 font-medium">{result.easeFactor.toFixed(2)}</div>
                     </div>

@@ -139,7 +139,7 @@ export default function FigmaImportPage() {
       </section>
 
       {error && (
-        <p className="rounded-md bg-red-500/10 px-3 py-2 text-body text-red-600 dark:text-red-400">
+        <p className="rounded-md bg-danger-tint px-3 py-2 text-body text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
@@ -168,14 +168,14 @@ export default function FigmaImportPage() {
           </div>
 
           {result.degraded && (
-            <p className="flex items-center gap-1.5 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+            <p className="flex items-center gap-1.5 rounded-md bg-warning-tint px-3 py-2 text-label text-amber-700 dark:text-amber-400">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               {t('degradedNotice')}
             </p>
           )}
 
           {result.warnings && result.warnings.length > 0 && (
-            <ul className="space-y-1 rounded-md bg-muted/40 px-3 py-2 text-size-caption text-muted-foreground">
+            <ul className="space-y-1 rounded-md bg-muted-soft px-3 py-2 text-size-caption text-muted-foreground">
               {result.warnings.map((w, i) => (
                 <li key={i}>· {w}</li>
               ))}
@@ -192,7 +192,7 @@ export default function FigmaImportPage() {
             </p>
           )}
 
-          <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-label leading-relaxed">
+          <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-label leading-relaxed">
             {result.code}
           </pre>
         </section>

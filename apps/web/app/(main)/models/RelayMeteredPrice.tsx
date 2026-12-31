@@ -151,7 +151,7 @@ export function RelayMeteredSummary({ model }: { model: Model }) {
     ? formatOfficialSpecializedMultiplier(officialSpecialized)
     : null
   return (
-    <div className="rounded-md bg-muted/50 px-2 py-1.5 text-label">
+    <div className="rounded-md bg-muted-soft px-2 py-1.5 text-label">
       <PanelRow label={t('relay.billingMode')} value={modeLabel(mode, model.relayVideoUnit, t)} />
       <div className="mt-1.5">
         <PanelRow
@@ -270,7 +270,7 @@ export function RelayMeteredPanel({ model }: { model: Model }) {
     : null
 
   return (
-    <div className="space-y-1 rounded-xl bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-xl bg-info-tint px-2 py-1.5 text-label">
       <PanelRow label={t('relay.billingMode')} value={modeLabel(mode, model.relayVideoUnit, t)} />
       <PanelRow
         label={mode === 'dynamic_cost' ? t('relay.minCharge') : t('relay.unitPrice')}

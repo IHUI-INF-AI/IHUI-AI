@@ -31,7 +31,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
   if (isLoading) {
     return (
       <div
-        className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-caption text-muted-foreground lg:mx-5"
+        className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-muted-soft px-3 py-2.5 text-caption text-muted-foreground lg:mx-5"
         role="status"
       >
         <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -42,7 +42,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
 
   if (error || !data) {
     return (
-      <div className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-caption text-muted-foreground lg:mx-5">
+      <div className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-xl bg-muted-soft px-3 py-2.5 text-caption text-muted-foreground lg:mx-5">
         <span>{error || common('loadFailed')}</span>
         <Button
           variant="link"
@@ -61,7 +61,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
   const coverage = data.coverage.filter((row) => row.id !== excludeArticleId).slice(0, 5)
 
   return (
-    <div className="mx-4 mb-4 space-y-3 rounded-xl bg-muted/45 p-3 lg:mx-5">
+    <div className="mx-4 mb-4 space-y-3 rounded-xl bg-muted-soft p-3 lg:mx-5">
       {developments.length > 0 && (
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-caption font-semibold text-foreground/80">
@@ -73,7 +73,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
               <li key={row.factId} className="flex items-start gap-2 text-caption leading-relaxed">
                 <span
                   aria-hidden
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-primary/70"
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-primary"
                 />
                 <span className="min-w-0 flex-1 text-foreground/80">
                   {row.representative?.id ? (
@@ -103,7 +103,7 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
               <li key={row.id} className="flex items-start gap-2 text-caption leading-relaxed">
                 <span
                   aria-hidden
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-muted-foreground/40"
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-xs bg-neutral-400 dark:bg-neutral-500"
                 />
                 <Link href={`/news/${row.id}`} className="min-w-0 flex-1 hover:text-primary">
                   <span className="font-medium text-foreground/70">

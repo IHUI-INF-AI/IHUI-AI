@@ -99,7 +99,7 @@ export function ArchitectureSection() {
                   {infoAdvanced.map((item) => (
                     <span
                       key={item}
-                      className="rounded-md bg-primary/10 px-2 py-1 text-label text-primary"
+                      className="rounded-md bg-muted-soft px-2 py-1 text-label text-primary"
                     >
                       {item}
                     </span>
@@ -124,7 +124,7 @@ export function ArchitectureSection() {
                 return (
                   <div key={label} className="flex flex-1 items-center gap-1">
                     <div className="flex flex-col items-center gap-1 text-center">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                         <Icon className="h-4 w-4" />
                       </div>
                       <span className="text-label font-medium">{label}</span>

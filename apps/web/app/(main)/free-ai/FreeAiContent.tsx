@@ -53,7 +53,7 @@ export function FreeAiContent() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10" data-testid="free-ai-page">
       {/* Hero */}
       <div className="mb-8 text-center">
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-md bg-cta/10 px-3 py-1 text-label font-medium text-primary">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-3 py-1 text-label font-medium text-primary">
           <Rocket className="h-3.5 w-3.5" />
           {t('heroBadge')}
         </div>
@@ -114,7 +114,7 @@ export function FreeAiContent() {
       </div>
 
       {/* 免责/安全说明 */}
-      <div className="mt-8 flex items-start gap-2 rounded-lg bg-muted/30 p-3 text-label leading-relaxed text-muted-foreground">
+      <div className="mt-8 flex items-start gap-2 rounded-lg bg-muted-soft p-3 text-label leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
         <p>{t('securityNote')}</p>
       </div>

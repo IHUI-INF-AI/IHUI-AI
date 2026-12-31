@@ -229,7 +229,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                 </div>
               )}
               {story.topic && (
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-muted/50 px-3 py-2 text-caption">
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-muted-soft px-3 py-2 text-caption">
                   <span className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400">
                     <Flame className="h-3.5 w-3.5" aria-hidden />
                     热度 {topicHeat !== null ? formatNewsHeat(topicHeat) : '-'}
@@ -239,9 +239,9 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                       className={cn(
                         'rounded-md px-1.5 py-0.5 font-medium',
                         topicTrend.tone === 'up'
-                          ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+                          ? 'bg-muted-soft text-orange-700 dark:text-orange-300'
                           : topicTrend.tone === 'down'
-                            ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                            ? 'bg-info-tint text-sky-700 dark:text-sky-300'
                             : 'bg-muted text-muted-foreground',
                       )}
                     >
@@ -322,7 +322,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                   {sortedReports.map((report) => {
                     const href = pickExternalNewsUrl(report.originalUrl, report.aihotUrl)
                     return (
-                      <li key={report.id} className="relative rounded-xl bg-muted/40 p-3.5">
+                      <li key={report.id} className="relative rounded-xl bg-muted-soft p-3.5">
                         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                           <span
                             className={cn(
@@ -407,7 +407,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                       <div className="mt-1 flex items-center gap-2 text-caption text-muted-foreground">
                         {row.sourceName && <span>{row.sourceName}</span>}
                         {typeof row.aiScore === 'number' && (
-                          <span className="rounded bg-amber-500/12 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="rounded bg-warning-tint px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
                             AI {Math.round(row.aiScore)}
                           </span>
                         )}

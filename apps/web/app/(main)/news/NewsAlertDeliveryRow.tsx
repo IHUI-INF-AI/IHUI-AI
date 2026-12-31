@@ -25,7 +25,7 @@ export function NewsAlertDeliveryRow({ delivery }: { delivery: NewsAlertDelivery
   const t = useTranslations('newsAlert')
   const locale = useLocale()
   return (
-    <div className="space-y-1 rounded-xl bg-muted/60 p-3">
+    <div className="space-y-1 rounded-xl bg-muted-soft p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span

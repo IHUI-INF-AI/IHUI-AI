@@ -257,7 +257,7 @@ export function NewsReaderAnnotations({
           </DialogHeader>
 
           {annotations.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/40 px-4 py-8 text-center text-body-sm text-muted-foreground">
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted-soft px-4 py-8 text-center text-body-sm text-muted-foreground">
               <p>
                 还没有批注。关闭本窗口后，在正文中划选一段文字，选择颜色并点击“高亮”或“写想法”。
               </p>

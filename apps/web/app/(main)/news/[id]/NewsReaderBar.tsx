@@ -310,7 +310,7 @@ export function NewsReaderBar({
         {(copyState === 'error' || downloadState === 'error') && (
           <p
             role="alert"
-            className="mt-2 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-caption text-destructive"
+            className="mt-2 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-caption text-destructive"
           >
             {copyState === 'error'
               ? '剪贴板不可用，请重试或改用导出 Markdown。'
@@ -319,7 +319,7 @@ export function NewsReaderBar({
         )}
 
         {speechActive && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5 text-caption text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption text-muted-foreground">
             <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span role="status" className="min-w-0">
               {speech.state === 'paused' ? '朗读已暂停' : '正在朗读'} · 第{' '}
@@ -355,7 +355,7 @@ export function NewsReaderBar({
         )}
 
         {find.findOpen && (
-          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-muted/50 p-2">
+          <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-muted-soft p-2">
             <SearchInput
               ref={find.inputRef}
               value={find.query}

@@ -51,7 +51,7 @@ export function AddressesList({
                 <span className="text-body font-medium">{a.name}</span>
                 <span className="text-label text-muted-foreground">{a.phone}</span>
                 {a.isDefault && (
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-label font-medium text-primary">
+                  <span className="rounded bg-muted-soft px-1.5 py-0.5 text-label font-medium text-primary">
                     {t('defaultBadge')}
                   </span>
                 )}

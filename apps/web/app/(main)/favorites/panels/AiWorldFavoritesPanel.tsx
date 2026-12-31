@@ -94,7 +94,7 @@ export function AiWorldFavoritesPanel() {
               <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
                 <Card className="h-full transition-colors hover:bg-accent/40">
                   <CardContent className="flex gap-3 p-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted/40">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted-soft">
                       <Image
                         src={cover}
                         alt={item.title}

@@ -141,8 +141,8 @@ export default function ExamResultPage() {
             className={cn(
               'mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl',
               result.isPassed
-                ? 'bg-emerald-500/10 text-emerald-600'
-                : 'bg-destructive/10 text-destructive',
+                ? 'bg-success-tint text-emerald-600'
+                : 'bg-destructive-soft text-destructive',
             )}
           >
             {result.isPassed ? <Check className="h-7 w-7" /> : <X className="h-7 w-7" />}
@@ -162,7 +162,7 @@ export default function ExamResultPage() {
         <CardContent className="space-y-4 pt-0">
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
             {statItems.map((item) => (
-              <div key={item.label} className="rounded-xl bg-muted/50 p-3 text-center">
+              <div key={item.label} className="rounded-xl bg-muted-soft p-3 text-center">
                 <p className={cn('text-title font-semibold', item.className)}>{item.value}</p>
                 <p className="text-label text-muted-foreground">{item.label}</p>
               </div>
@@ -180,7 +180,7 @@ export default function ExamResultPage() {
       <div className="space-y-3">
         <h2 className="text-title font-semibold">{t('result.detailsTitle')}</h2>
         {details.length === 0 ? (
-          <div className="rounded-xl bg-muted/40 p-6 text-center text-body text-muted-foreground">
+          <div className="rounded-xl bg-muted-soft p-6 text-center text-body text-muted-foreground">
             {t('result.detailsEmpty')}
           </div>
         ) : (
@@ -227,7 +227,7 @@ export default function ExamResultPage() {
                 </div>
 
                 {d.analysis ? (
-                  <div className="rounded-xl bg-muted/50 p-3 text-body leading-relaxed">
+                  <div className="rounded-xl bg-muted-soft p-3 text-body leading-relaxed">
                     <span className="font-medium">{t('result.analysis')}</span>
                     {d.analysis}
                   </div>

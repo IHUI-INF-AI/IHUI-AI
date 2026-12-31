@@ -82,7 +82,7 @@ export function NewsSidebar({ pinned, onItemOpen, className }: Props) {
             onClick={() => onItemOpen?.(item.id)}
             className="group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent"
           >
-            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70" />
+            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             <span className="line-clamp-1 min-w-0 flex-1 text-body-sm font-medium text-foreground group-hover:text-primary">
               {item.title}
             </span>

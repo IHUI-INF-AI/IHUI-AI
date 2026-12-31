@@ -128,7 +128,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
       <div className="relative flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden>
-            <span className="absolute h-2 w-2 rounded-full bg-cyan-400/60 motion-safe:animate-ping" />
+            <span className="absolute h-2 w-2 rounded-full bg-info motion-safe:animate-ping" />
             {/* 豁免类别：能力矩阵状态点青色效果光(非层级投影) */}
             <span className="relative h-1 w-1 rounded-full bg-cyan-200 shadow-[0_0_8px_2px_rgba(34,211,238,0.8)]" />
           </span>
@@ -203,7 +203,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                       {formatScore(score)}
                     </span>
                   </div>
-                  <div className="relative mt-1.5 h-1.5 rounded-md bg-white/10">
+                  <div className="relative mt-1.5 h-1.5 rounded-md bg-neutral-800">
                     <div
                       className="absolute inset-y-0 left-0 overflow-hidden rounded-md"
                       style={{
@@ -244,7 +244,7 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
                   const color = item.color ?? '#38bdf8'
                   return (
                     <div key={item.id} className="flex items-center gap-2">
-                      <div className="relative h-1 flex-1 rounded-md bg-white/10">
+                      <div className="relative h-1 flex-1 rounded-md bg-neutral-800">
                         <div
                           className="absolute inset-y-0 left-0 overflow-hidden rounded-md"
                           style={{

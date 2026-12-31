@@ -54,7 +54,7 @@ function ModelUsageBadge({ category }: { category?: ModelUsageCategory }) {
   const cat = normalizeCategory(category)
   if (cat === 'chat') return null
   return (
-    <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:text-sky-300">
+    <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-size-badge font-medium text-sky-700 dark:text-sky-300">
       {t(MODEL_CATEGORY_META[cat].labelKey)}
     </span>
   )
@@ -194,7 +194,7 @@ function ModelCardGrid({
       {isMeteredRelay(model) ? (
         <RelayMeteredSummary model={model} />
       ) : model.relayPublic ? null : (
-        <div className="rounded-md bg-muted/50 px-2 py-1.5 text-label">
+        <div className="rounded-md bg-muted-soft px-2 py-1.5 text-label">
           <div className="flex items-center justify-between [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               <Zap className="h-3 w-3" />
@@ -252,7 +252,7 @@ function ModelCardGrid({
           {model.features.slice(0, model.relayPublic ? 3 : 4).map((f) => (
             <span
               key={f}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {f}
             </span>
@@ -439,7 +439,7 @@ function ModelCardList({
           {model.features.slice(0, 2).map((f) => (
             <span
               key={f}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {f}
             </span>
@@ -612,7 +612,7 @@ function ConfiguredBadge({
 export function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
   const t = useTranslations('models')
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted-soft py-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <TriangleAlert className="h-5 w-5" />
       </div>
@@ -638,7 +638,7 @@ export function TierHiddenEmptyState({
 }) {
   const t = useTranslations('models')
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted-soft py-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <History className="h-5 w-5" />
       </div>
@@ -661,7 +661,7 @@ export function TierHiddenEmptyState({
 export function EmptyState({ onReset }: { onReset: () => void }) {
   const t = useTranslations('models')
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted-soft py-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
         <Search className="h-5 w-5" />
       </div>
@@ -775,7 +775,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const hasSpecializedRate = !hasOfficialRate && specializedMultiplier !== null
 
   return (
-    <div className="space-y-1 rounded-md bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md bg-info-tint px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">
@@ -928,7 +928,7 @@ export function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] })
   const minuteLabel = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
-    <div className="rounded-md bg-sky-500/5 px-3 py-2">
+    <div className="rounded-md bg-info-tint px-3 py-2">
       <p className="flex items-center gap-1.5 text-label font-medium text-sky-700 dark:text-sky-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>

@@ -214,7 +214,7 @@ export default function MemberExamRecordPage() {
           ) : detail ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4 gap-3">
-                <div className="rounded-md bg-muted/40 px-3 py-2">
+                <div className="rounded-md bg-muted-soft px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.score')}</div>
                   <div className="mt-0.5 section-title">
                     {detail.score}
@@ -224,15 +224,15 @@ export default function MemberExamRecordPage() {
                     </span>
                   </div>
                 </div>
-                <div className="rounded-md bg-muted/40 px-3 py-2">
+                <div className="rounded-md bg-muted-soft px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.correct')}</div>
                   <div className="mt-0.5 section-title text-emerald-600">{detail.correctCount}</div>
                 </div>
-                <div className="rounded-md bg-muted/40 px-3 py-2">
+                <div className="rounded-md bg-muted-soft px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.wrong')}</div>
                   <div className="mt-0.5 section-title text-red-600">{detail.wrongCount}</div>
                 </div>
-                <div className="rounded-md bg-muted/40 px-3 py-2">
+                <div className="rounded-md bg-muted-soft px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.unanswered')}</div>
                   <div className="mt-0.5 section-title">{detail.unansweredCount}</div>
                 </div>

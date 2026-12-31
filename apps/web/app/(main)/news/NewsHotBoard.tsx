@@ -97,7 +97,7 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
               : ''}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-orange-500/10 px-2 py-1 text-caption font-medium text-orange-700 dark:text-orange-300">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1 text-caption font-medium text-orange-700 dark:text-orange-300">
           <TrendingUp className="h-3.5 w-3.5" aria-hidden />
           {ht('newsHot.totalEvents', { count: topics.length })}
         </span>

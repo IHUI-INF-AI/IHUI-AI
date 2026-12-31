@@ -96,7 +96,7 @@ function HotMeta({ topic }: { topic: NewsHotTopic }) {
 
   return (
     <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
-      <span className="rounded bg-orange-500/10 px-1 text-badge font-medium text-orange-600 dark:text-orange-400">
+      <span className="rounded bg-muted-soft px-1 text-badge font-medium text-orange-600 dark:text-orange-400">
         {hotT(TIER_LABEL_KEYS[tier] ?? 'heatTierNew')}
       </span>
       <span className="inline-flex items-center gap-0.5 font-semibold tabular-nums text-orange-600 dark:text-orange-400">
@@ -180,7 +180,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
           <div className="h-5 w-32 rounded-md bg-muted" />
           <div className="mt-3 space-y-2">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-9 animate-pulse rounded-lg bg-muted/70" />
+              <div key={i} className="h-9 animate-pulse rounded-lg bg-muted-soft" />
             ))}
           </div>
         </div>
@@ -223,7 +223,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
       <article className="rounded-2xl bg-card p-3.5 shadow-elevation-sm sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h2 className="inline-flex items-center gap-1.5 section-title-sm text-foreground">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-500/12 text-orange-500">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-muted-soft text-orange-500">
               <Flame className="h-3.5 w-3.5" aria-hidden />
             </span>
             {t('hotBoard')}

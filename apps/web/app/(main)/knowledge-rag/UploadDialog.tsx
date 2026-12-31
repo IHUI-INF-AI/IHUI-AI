@@ -127,7 +127,7 @@ export function UploadDialog({
           <DialogDescription>{t('subtitle')}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex gap-1 rounded-md bg-muted/40 p-1">
+        <div className="flex gap-1 rounded-md bg-muted-soft p-1">
           <Button size="sm"
             variant={mode === 'file' ? 'secondary' : 'ghost'}
             type="button"

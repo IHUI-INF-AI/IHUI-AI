@@ -93,7 +93,7 @@ export function NewsPosterDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl bg-muted/40 p-3">
+        <div className="rounded-xl bg-muted-soft p-3">
           <canvas
             ref={canvasRef}
             width={1080}

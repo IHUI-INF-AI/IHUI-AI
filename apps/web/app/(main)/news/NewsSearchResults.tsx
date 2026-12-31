@@ -128,7 +128,7 @@ export function NewsSearchResults({
                       {item.title}
                     </span>
                     {item.isSelected ? (
-                      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-caption font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-md bg-success-tint px-1.5 py-0.5 text-caption font-medium text-emerald-700 dark:text-emerald-300">
                         {t('selected')}
                       </span>
                     ) : null}

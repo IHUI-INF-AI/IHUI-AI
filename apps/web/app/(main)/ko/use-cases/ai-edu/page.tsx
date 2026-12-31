@@ -231,7 +231,7 @@ export default function AiEduPage() {
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
               <div key={c.title} className="rounded-lg bg-card p-3 shadow-elevation-sm">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft section-title-sm text-primary">
                   {i + 1}
                 </div>
                 <h3 className="mt-4 section-title">{c.title}</h3>

@@ -287,7 +287,7 @@ export default function NewsDetailPage() {
                     {article.summary || plainTextOf(contentHtml)}
                   </p>
                 ) : (
-                  <div className="space-y-3 rounded-xl bg-muted/50 p-4 text-body-sm text-muted-foreground">
+                  <div className="space-y-3 rounded-xl bg-muted-soft p-4 text-body-sm text-muted-foreground">
                     <p>当前资讯暂无正文摘要，可点击上方「查看原文」阅读原始内容。</p>
                     <AiAssistButton ctx={{ channel: 'list', errorCode: 'news.reader.no_summary' }} />
                   </div>

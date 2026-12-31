@@ -673,7 +673,7 @@ export default function DocumentsPage() {
                               className={
                                 'block w-full truncate rounded px-2 py-1 text-left text-label transition-colors ' +
                                 (activeHeadingId === item.id
-                                  ? 'bg-primary/10 font-medium text-primary'
+                                  ? 'bg-muted-soft font-medium text-primary'
                                   : 'text-muted-foreground hover:bg-muted hover:text-foreground')
                               }
                             >
@@ -731,7 +731,7 @@ export default function DocumentsPage() {
                               className={
                                 'block w-full truncate rounded px-2 py-1 text-left text-label transition-colors ' +
                                 (activeHeadingId === item.id
-                                  ? 'bg-primary/10 font-medium text-primary'
+                                  ? 'bg-muted-soft font-medium text-primary'
                                   : 'text-muted-foreground hover:bg-muted hover:text-foreground')
                               }
                             >

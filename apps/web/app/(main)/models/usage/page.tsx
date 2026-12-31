@@ -132,7 +132,7 @@ function TrendChart({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div
-                          className="w-full max-w-[20px] cursor-pointer rounded-t-md bg-primary/60 transition-colors hover:bg-primary/80"
+                          className="w-full max-w-[20px] cursor-pointer rounded-t-md bg-primary transition-colors hover:bg-primary/80"
                           style={{ height: `${Math.max(pct, 1)}%` }}
                         />
                       </TooltipTrigger>
@@ -167,7 +167,7 @@ function TrendChart({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div
-                          className="w-full max-w-[20px] cursor-pointer rounded-t-md bg-emerald-400/60 transition-colors hover:bg-emerald-400/80 dark:bg-emerald-500/50 dark:hover:bg-emerald-500/70"
+                          className="w-full max-w-[20px] cursor-pointer rounded-t-md bg-success transition-colors hover:bg-emerald-400/80 dark:bg-success dark:hover:bg-emerald-500/70"
                           style={{ height: `${Math.max(pct, 1)}%` }}
                         />
                       </TooltipTrigger>
@@ -196,7 +196,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
   return (
     <PageShell className="space-y-4">
       <div className="flex justify-end">
-        <div className="flex items-center gap-1 rounded-lg bg-muted/30 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-muted-soft p-1">
           {RANGE_KEYS.map((key) => (
             <span
               key={key}
@@ -370,7 +370,7 @@ export default function UsagePage() {
     <PageShell className="space-y-4">
       {/* 时间范围选择 */}
       <div className="flex justify-end">
-        <div className="flex items-center gap-1 rounded-lg bg-muted/30 p-1">
+        <div className="flex items-center gap-1 rounded-lg bg-muted-soft p-1">
           {RANGE_KEYS.map((key) => {
             const isActive = activeRangeKey === key
             return (
@@ -399,7 +399,7 @@ export default function UsagePage() {
           return (
             <Card key={s.label}>
               <CardContent className="min-[640px]:p-3 p-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="mt-3 page-title">{s.value}</div>

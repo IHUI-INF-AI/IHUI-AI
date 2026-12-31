@@ -29,7 +29,7 @@ function PostBlock({ post }: { post: NewsResetPost }) {
   const showOriginal =
     post.originalText && post.originalText.trim() && post.originalText.trim() !== text.trim()
   return (
-    <div className="rounded-xl bg-muted/60 px-3 py-2.5">
+    <div className="rounded-xl bg-muted-soft px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
         {post.author ? <span className="font-medium text-foreground">@{post.author}</span> : null}
         {post.stage ? (

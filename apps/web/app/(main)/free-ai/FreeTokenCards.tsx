@@ -115,7 +115,7 @@ export function FreeTokenCards() {
     <section className="mt-8" data-testid="free-token-cards">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <div className="mb-1 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2.5 py-1 text-size-badge font-medium text-violet-300">
+          <div className="mb-1 inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-2.5 py-1 text-size-badge font-medium text-violet-300">
             <Layers className="h-3.5 w-3.5" />
             {t('cardsTitle')}
           </div>

@@ -398,7 +398,7 @@ export function ModelsMarketplace({
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
+          <div className="flex items-center gap-0.5 rounded-md bg-muted-soft p-0.5">
             <Button
               size="icon"
               aria-label={t('view.grid')}
@@ -535,7 +535,7 @@ export function ModelsMarketplace({
           视口 1280 时按 min-[1024px] 会排 3 列、每列压到 130px,「官方价/实付价/输出价」被挤成竖排单字;
           改 auto-fit + minmax 后,全屏 3 列、窄面板 1 列,同一份类名都成立。 */}
       {loading && list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted-soft py-12 text-center">
           <div
             className="h-5 w-5 animate-spin rounded-full border-2 border-line-container border-t-line-selected"
             aria-hidden

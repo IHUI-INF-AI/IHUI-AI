@@ -54,7 +54,7 @@ export function NewsAlertRuleCard({
     rule.channels.map((channel) => channelLabels[channel] ?? channel).join(' + ') || t('noChannel')
 
   return (
-    <div className="space-y-2.5 rounded-lg bg-muted/60 p-3.5">
+    <div className="space-y-2.5 rounded-lg bg-muted-soft p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -63,7 +63,7 @@ export function NewsAlertRuleCard({
               className={cn(
                 'rounded-lg px-1.5 py-0.5 text-caption font-medium',
                 rule.enabled
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
                   : 'bg-muted text-muted-foreground',
               )}
             >

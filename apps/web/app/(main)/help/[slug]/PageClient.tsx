@@ -110,7 +110,7 @@ export default function HelpArticlePage() {
           <ChevronLeft className="h-4 w-4" />
           {t('backToList')}
         </Button>
-        <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-lg bg-destructive-soft p-3 text-body text-destructive">
           {toFriendlyOr(articleQ.error, t('notFound'))}
         </div>
       </PageShell>

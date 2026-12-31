@@ -55,7 +55,7 @@ function ChronicleEventItem({ event }: { event: NewsTopicChronicleEvent }) {
   const t = useTranslations('newsDialog.chronicle')
   const day = newsChronicleDayKey(event.publishedAt)
   return (
-    <li className="relative rounded-xl bg-muted/40 p-3">
+    <li className="relative rounded-xl bg-muted-soft p-3">
       <span className="absolute -left-[21px] top-4 h-2 w-2 rounded-full bg-sky-500" aria-hidden />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-badge text-muted-foreground">
         <span className="font-semibold tabular-nums text-foreground">{day}</span>
@@ -65,12 +65,12 @@ function ChronicleEventItem({ event }: { event: NewsTopicChronicleEvent }) {
           </span>
         ) : null}
         {event.isSelected ? (
-          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="rounded bg-success-tint px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
             {t('featured')}
           </span>
         ) : null}
         {event.important ? (
-          <span className="rounded bg-sky-500/10 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-300">
+          <span className="rounded bg-info-tint px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-300">
             {t('important')}
           </span>
         ) : null}
@@ -169,13 +169,13 @@ export function TopicChronicleDialog({
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <p className="text-badge text-muted-foreground">{t('statsArticles')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.totalArticles}
             </p>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <p className="text-badge text-muted-foreground">{t('statsEvents')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.totalEvents}
@@ -184,13 +184,13 @@ export function TopicChronicleDialog({
               </span>
             </p>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <p className="text-badge text-muted-foreground">{t('statsActiveDays')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.activeDays}
             </p>
           </div>
-          <div className="rounded-xl bg-muted/50 px-3 py-2">
+          <div className="rounded-xl bg-muted-soft px-3 py-2">
             <p className="text-badge text-muted-foreground">{t('statsAvgScore')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.averageScore ?? '—'}
@@ -272,7 +272,7 @@ export function TopicChronicleDialog({
         {copyState === 'error' ? (
           <p
             role="alert"
-            className="rounded-lg bg-destructive/10 px-3 py-2 text-caption text-destructive"
+            className="rounded-lg bg-destructive-soft px-3 py-2 text-caption text-destructive"
           >
             {t('copyError')}
           </p>
@@ -296,14 +296,14 @@ export function TopicChronicleDialog({
             ))}
           </div>
         ) : error && data.events.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 px-4 py-10 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl bg-muted-soft px-4 py-10 text-center">
             <p className="text-body-sm text-muted-foreground">{error}</p>
             <Button type="button" variant="secondary" size="sm" onClick={refresh}>
               {t('reload')}
             </Button>
           </div>
         ) : events.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/50 px-4 py-10 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-xl bg-muted-soft px-4 py-10 text-center">
             <CalendarClock className="h-6 w-6 text-muted-foreground" aria-hidden />
             <p className="text-body-sm font-medium text-foreground">
               {t('emptyTitle', { count: days })}

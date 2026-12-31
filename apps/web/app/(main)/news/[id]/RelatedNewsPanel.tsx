@@ -59,7 +59,7 @@ export function RelatedNewsPanel({ articleId, categoryId }: Props) {
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-1.5 text-badge text-muted-foreground">
                   {row.aiScore !== null && row.aiScore !== undefined && (
-                    <span className="rounded bg-emerald-500/12 px-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded bg-success-tint px-1 font-semibold text-emerald-700 dark:text-emerald-300">
                       AI {Math.round(row.aiScore)}
                     </span>
                   )}

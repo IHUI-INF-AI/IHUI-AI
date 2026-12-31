@@ -613,7 +613,7 @@ export default function ForgePage() {
                           <summary className="font-[weight:inherit] cursor-pointer text-label text-sky-600">
                             {t('output')}
                           </summary>
-                          <pre className="font-[weight:inherit] mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 text-label">
+                          <pre className="font-[weight:inherit] mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-muted-soft p-2 text-label">
                             {stage.output}
                           </pre>
                         </details>

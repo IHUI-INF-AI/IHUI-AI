@@ -243,7 +243,7 @@ export function NewsList({
                         >
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
                             {item.isPinned && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-1.5 py-0.5 font-medium text-primary">
                                 <Pin className="h-3 w-3" />
                                 {t('pinned')}
                               </span>
@@ -255,7 +255,7 @@ export function NewsList({
                               </span>
                             )}
                             {item.isSelected && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/10 px-1.5 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-1.5 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
                                 <Sparkles className="h-3 w-3" />
                                 {tf('badgeSelected')}
                               </span>
@@ -295,7 +295,7 @@ export function NewsList({
                                 </p>
                               )}
                               {item.recommendReason && (
-                                <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/55 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
+                                <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted-soft px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
                                   <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                                   <span className="line-clamp-2">
                                     <span className="font-medium text-foreground">
@@ -343,7 +343,7 @@ export function NewsList({
                             {item.storyPublicId && (
                               <Link
                                 href={`/news/story/${item.storyPublicId}`}
-                                className="inline-flex items-center gap-1 rounded-md bg-orange-500/10 px-2 py-1 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
+                                className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-2 py-1 font-medium text-orange-700 transition-colors hover:bg-orange-500/15 dark:text-orange-300"
                               >
                                 <Flame className="h-3 w-3" />
                                 {storyLinkLabel(item, storyLabels)}

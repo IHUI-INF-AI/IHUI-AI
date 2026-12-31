@@ -125,8 +125,8 @@ export function NewsAlertCenterModal({
             className={cn(
               'rounded-lg px-3 py-2 text-caption',
               status.tone === 'error'
-                ? 'bg-destructive/10 text-destructive'
-                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                ? 'bg-destructive-soft text-destructive'
+                : 'bg-success-tint text-emerald-700 dark:text-emerald-300',
             )}
           >
             {status.text}
@@ -152,7 +152,7 @@ export function NewsAlertCenterModal({
             ) : null}
           </div>
           {overview.rules.length === 0 && !loading ? (
-            <div className="rounded-xl bg-muted/60 p-4 text-body-sm text-muted-foreground">
+            <div className="rounded-xl bg-muted-soft p-4 text-body-sm text-muted-foreground">
               {t('emptyRules')}
             </div>
           ) : (
@@ -183,7 +183,7 @@ export function NewsAlertCenterModal({
             </span>
           </div>
           {overview.deliveries.length === 0 ? (
-            <div className="rounded-xl bg-muted/60 p-4 text-body-sm text-muted-foreground">
+            <div className="rounded-xl bg-muted-soft p-4 text-body-sm text-muted-foreground">
               {t('emptyDeliveries')}
             </div>
           ) : (

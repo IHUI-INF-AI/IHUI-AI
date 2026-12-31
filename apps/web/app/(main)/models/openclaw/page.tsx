@@ -108,7 +108,7 @@ export default async function OpenClawPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <pre className="overflow-x-auto rounded-lg bg-muted/60 p-3 text-label leading-relaxed">
+          <pre className="overflow-x-auto rounded-lg bg-muted-soft p-3 text-label leading-relaxed">
             <code className="font-mono text-foreground">
               <span className="text-muted-foreground"># 安装 OpenClaw CLI</span>
               {'\n'}

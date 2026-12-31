@@ -73,7 +73,7 @@ export function CoursesSection() {
           <Card key={id}>
             <CardContent className="min-[640px]:p-3 space-y-4 p-3">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
@@ -86,14 +86,14 @@ export function CoursesSection() {
                 {phase.courses.map((course) => (
                   <div
                     key={course.name}
-                    className="flex items-center gap-2 rounded-md bg-muted/30 px-3 py-2"
+                    className="flex items-center gap-2 rounded-md bg-muted-soft px-3 py-2"
                   >
                     <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                       {course.duration}
                     </span>
                     <span className="flex-1 text-body">{course.name}</span>
                     {course.isNew && (
-                      <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-label font-medium text-destructive">
+                      <span className="rounded-md bg-destructive-soft px-1.5 py-0.5 text-label font-medium text-destructive">
                         NEW
                       </span>
                     )}

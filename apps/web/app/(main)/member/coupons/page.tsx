@@ -89,7 +89,7 @@ export default function MemberCouponsPage() {
         <AuthGatePrompt message={t('loginRequired')} />
       ) : (
         <>
-          <div className="flex flex-nowrap gap-1 rounded-lg bg-muted/30 p-1">
+          <div className="flex flex-nowrap gap-1 rounded-lg bg-muted-soft p-1">
             {TAB_VALUES.map((v) => (
               <TapTarget
                 key={v}
@@ -131,7 +131,7 @@ export default function MemberCouponsPage() {
                   key={c.id}
                   className={cn('flex items-center gap-3 rounded-lg p-3', STATUS_CLS[c.status])}
                 >
-                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md bg-muted-soft text-primary">
                     <span className="text-lg font-bold">
                       {c.amount > 0 ? currencyFmt.format(c.amount) : t('discount')}
                     </span>

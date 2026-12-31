@@ -44,7 +44,7 @@ function Highlight({ text, kw }: { text: string; kw: string }) {
     <>
       {parts.map((part, i) =>
         part.toLowerCase() === kw.toLowerCase() ? (
-          <mark key={i} className="rounded bg-yellow-200/70 px-0.5 dark:bg-yellow-500/30">
+          <mark key={i} className="rounded bg-warning px-0.5 dark:bg-warning-tint">
             {part}
           </mark>
         ) : (

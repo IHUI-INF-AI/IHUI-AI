@@ -392,7 +392,7 @@ export default function MediaTasksPage() {
           </div>
 
           {error && (
-            <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
               {error}
             </div>
           )}
@@ -448,7 +448,7 @@ export default function MediaTasksPage() {
                   {t('loading')}
                 </div>
               ) : listQuery.error ? (
-                <div className="m-4 rounded-md bg-destructive/10 p-3 text-body text-destructive">
+                <div className="m-4 rounded-md bg-destructive-soft p-3 text-body text-destructive">
                   {toUserFriendlyMessage(listQuery.error)}
                 </div>
               ) : tasks.length === 0 ? (
@@ -531,7 +531,7 @@ export default function MediaTasksPage() {
                           </p>
                         )}
                         {task.task_id && (
-                          <code className="block truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
+                          <code className="block truncate rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
                             {t('taskId')}: {task.task_id}
                           </code>
                         )}

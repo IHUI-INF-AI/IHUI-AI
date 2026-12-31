@@ -267,7 +267,7 @@ export default function MyPayrollPage() {
                       </div>
 
                       {/* 摘要:实发 + 应发 + 个税 */}
-                      <div className="font-[weight:inherit] flex flex-wrap gap-4 rounded-md bg-muted/50 px-3 py-2 text-body">
+                      <div className="font-[weight:inherit] flex flex-wrap gap-4 rounded-md bg-muted-soft px-3 py-2 text-body">
                         <span>
                           {th('colGrossPay')}: <strong>{r.grossPay}</strong>
                         </span>
@@ -292,7 +292,7 @@ export default function MyPayrollPage() {
                       </Button>
 
                       {expanded && r.breakdown?.steps && (
-                        <div className="space-y-1 rounded-md bg-muted/30 px-3 py-2">
+                        <div className="space-y-1 rounded-md bg-muted-soft px-3 py-2">
                           <div className="text-label font-medium text-muted-foreground">
                             {th('breakdownTitle')}
                           </div>

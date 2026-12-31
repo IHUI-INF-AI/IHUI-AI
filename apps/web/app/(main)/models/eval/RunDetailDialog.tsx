@@ -106,7 +106,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
         ) : detail ? (
           <div className="space-y-4">
             {/* summary */}
-            <div className="rounded-lg bg-muted/30 p-3">
+            <div className="rounded-lg bg-muted-soft p-3">
               <h4 className="mb-2 text-label font-medium text-muted-foreground">
                 {t('eval.runs.detail.summary')}
               </h4>

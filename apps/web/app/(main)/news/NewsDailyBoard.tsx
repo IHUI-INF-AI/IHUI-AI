@@ -28,7 +28,7 @@ const REPORT_KIND_KEYS: Record<NewsReportKind, string> = {
 function ReportItemRow({ item, viewOriginal }: { item: NewsReportItem; viewOriginal: string }) {
   const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
   return (
-    <li className="rounded-xl bg-muted/40 p-3">
+    <li className="rounded-xl bg-muted-soft p-3">
       <div className="min-w-0">
         <h4 className="text-body-sm font-semibold leading-snug text-foreground">
           {href ? (

@@ -188,7 +188,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
               </span>
               <ParticipantStack participants={topic.participants} total={topic.participantCount} />
               {coverage > 0 && (
-                <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="rounded bg-success-tint px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
                   {ht('newsHot.coveredCount', { count: coverage })}
                 </span>
               )}
@@ -225,7 +225,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
             </p>
           )}
           {topic.latestTitle && (
-            <p className="mt-2 line-clamp-1 rounded-lg bg-muted/50 px-2.5 py-1.5 text-caption text-foreground/80">
+            <p className="mt-2 line-clamp-1 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption text-foreground/80">
               <span className="font-semibold text-foreground/70">
                 {ht('newsHot.latestProgress')}
               </span>
@@ -258,7 +258,7 @@ export function NewsHotCard({ topic, variant = 'featured' }: Props) {
               {ht('newsHot.sourceCountLong', { count: topic.sourceCount })}
             </span>
             {coverage > 0 && (
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="rounded bg-success-tint px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
                 {topic.coverageSources
                   ? ht('newsHot.coveredCountLong', {
                       count: coverage,

@@ -106,7 +106,7 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
               </span>
             )}
             {entry.coverageCount > 0 && (
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="rounded bg-success-tint px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
                 {t('newsStories.coveredCount', { count: entry.coverageCount })}
                 {typeof entry.maxAiScore === 'number'
                   ? ` · AI ${Math.round(entry.maxAiScore)}`

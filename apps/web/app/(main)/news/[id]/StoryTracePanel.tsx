@@ -57,7 +57,7 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
       {story.coverage.length > 0 && (
         <ul className="mt-4 space-y-2">
           {story.coverage.map((item) => (
-            <li key={item.id} className="flex items-start gap-3 rounded-xl bg-muted/40 px-3 py-2.5">
+            <li key={item.id} className="flex items-start gap-3 rounded-xl bg-muted-soft px-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/news/${item.id}`}

@@ -396,7 +396,7 @@ function GroupCard({
         </div>
 
         {membersOpen && (
-          <div className="rounded-lg bg-muted/50 p-3">
+          <div className="rounded-lg bg-muted-soft p-3">
             <MemberPanel group={group} />
           </div>
         )}

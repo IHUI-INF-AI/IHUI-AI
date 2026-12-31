@@ -62,7 +62,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
             否则 flex 会把标题/副标题压成逐字竖排(2026-12 真机截图问题) */}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
               <Newspaper className="h-3.5 w-3.5" />
             </div>
             <h2 className="min-w-0 shrink-0 truncate whitespace-nowrap section-title-sm">
@@ -89,7 +89,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
   if (isLoading && news.length === 0) {
     return (
       <Card className="flex items-center gap-2 p-3 text-label text-muted-foreground">
-        <div className="h-3 w-3 animate-pulse rounded-full bg-muted-foreground/40" />
+        <div className="h-3 w-3 animate-pulse rounded-full bg-neutral-400 dark:bg-neutral-500" />
         <span>{t('aiNews.loading')}</span>
       </Card>
     )
@@ -100,7 +100,7 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
       {/* 同兜底态:可换行标题栏 + 副标题窄屏隐藏,避免 390px 下标题竖排 */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
             <Newspaper className="h-3.5 w-3.5" />
           </div>
           <h2 className="min-w-0 shrink-0 truncate whitespace-nowrap section-title-sm">

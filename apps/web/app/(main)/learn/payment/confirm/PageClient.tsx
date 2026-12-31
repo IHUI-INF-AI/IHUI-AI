@@ -194,10 +194,10 @@ function PaymentConfirmContent() {
             className={cn(
               'mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl',
               isPaid
-                ? 'bg-emerald-500/10 text-emerald-600'
+                ? 'bg-success-tint text-emerald-600'
                 : isPending
-                  ? 'bg-primary/10 text-primary'
-                  : 'bg-destructive/10 text-destructive',
+                  ? 'bg-muted-soft text-primary'
+                  : 'bg-destructive-soft text-destructive',
             )}
           >
             {isPaid ? (

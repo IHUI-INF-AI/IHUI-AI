@@ -93,7 +93,7 @@ export default function MyCertificatesPage() {
               <Card key={cert.id} className="transition-colors hover:bg-accent">
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted-soft">
                       <Award className="h-5 w-5 text-primary" />
                     </div>
                     <StatusPill

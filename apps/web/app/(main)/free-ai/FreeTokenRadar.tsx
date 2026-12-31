@@ -330,7 +330,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
       <header className="flex flex-wrap items-center justify-between gap-3">
         {!embedded && (
           <div>
-            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2.5 py-1 text-size-badge font-medium text-violet-600 dark:text-violet-300">
+            <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-2.5 py-1 text-size-badge font-medium text-violet-600 dark:text-violet-300">
               <Sparkles className="h-3.5 w-3.5" />
               {t('radarBadge')}
             </div>
@@ -483,7 +483,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
 
       {/* 错误 / 未登录 */}
       {error && (
-        <div className="mt-3 rounded-lg bg-amber-500/5 p-3 text-label text-amber-200">
+        <div className="mt-3 rounded-lg bg-warning-tint p-3 text-label text-amber-200">
           {needLogin ? (
             <span className="inline-flex items-center gap-1.5">
               <LogIn className="h-3.5 w-3.5" />

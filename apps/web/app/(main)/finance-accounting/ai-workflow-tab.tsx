@@ -2235,7 +2235,7 @@ export function AiWorkflowTab({
             )}
 
             {preview && (
-              <div className="flex justify-center rounded-md bg-muted/20 p-2">
+              <div className="flex justify-center rounded-md bg-muted-soft p-2">
                 <Image
                   src={preview}
                   alt="票据预览"
@@ -2261,7 +2261,7 @@ export function AiWorkflowTab({
                     置信度 {draft.confidence}%
                   </span>
                   {!draft.looksLikeInvoice && (
-                    <span className="rounded bg-warning/10 px-1.5 py-0.5 text-size-caption text-warning">
+                    <span className="rounded bg-warning-tint px-1.5 py-0.5 text-size-caption text-warning">
                       可能不是发票
                     </span>
                   )}

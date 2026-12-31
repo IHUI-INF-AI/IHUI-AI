@@ -48,14 +48,14 @@ export function ExamIntro({ paper, isPending, isError, error, onStart }: Props) 
 
       <Card>
         <CardContent className="grid gap-3 p-4 min-[640px]:grid-cols-3 min-[640px]:p-5">
-          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-muted-soft p-3">
             <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <div>
               <p className="text-label text-muted-foreground">{t('questionCountLabel')}</p>
               <p className="text-title font-semibold">{paper.questions.length}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-muted-soft p-3">
             <Trophy className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <div>
               <p className="text-label text-muted-foreground">
@@ -64,7 +64,7 @@ export function ExamIntro({ paper, isPending, isError, error, onStart }: Props) 
               <p className="text-title font-semibold">{paper.totalScore}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-muted-soft p-3">
             <Clock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
             <div>
               <p className="text-label text-muted-foreground">

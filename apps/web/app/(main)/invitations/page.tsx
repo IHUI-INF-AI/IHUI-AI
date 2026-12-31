@@ -143,7 +143,7 @@ export default function InvitationsPage() {
         </Button>
       </header>
 
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted-soft px-3 py-2 text-label text-muted-foreground">
         <span>{t('otherWays')}</span>
         <Link
           href="/vip/referral"
@@ -190,7 +190,7 @@ export default function InvitationsPage() {
                 <Card key={c.id} className="transition-colors hover:bg-accent">
                   <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <code className="rounded bg-muted/50 px-2 py-0.5 font-mono text-body">
+                      <code className="rounded bg-muted-soft px-2 py-0.5 font-mono text-body">
                         {c.code}
                       </code>
                       <StatusPill className={cn('', cn('shrink-0', STATUS_STYLE[c.status]))}>
@@ -206,7 +206,7 @@ export default function InvitationsPage() {
                       {t('expiresAt')}: {formatWithDateFormatter(c.expiresAt, dateFmt)}
                     </div>
                     <p
-                      className="truncate rounded bg-muted/30 px-2 py-1 text-label text-muted-foreground"
+                      className="truncate rounded bg-muted-soft px-2 py-1 text-label text-muted-foreground"
                       data-tooltip={inviteUrl}
                     >
                       {inviteUrl}

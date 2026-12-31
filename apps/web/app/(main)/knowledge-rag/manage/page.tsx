@@ -164,7 +164,7 @@ export default function KnowledgeRagManagePage() {
         <AuthGatePrompt message={t('loginRequired')} />
       ) : (
         <>
-          <div className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
+          <div className="flex items-center justify-between rounded-md bg-muted-soft px-3 py-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-body">
               <Checkbox
                 checked={allSelected}

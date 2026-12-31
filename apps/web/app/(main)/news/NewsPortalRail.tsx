@@ -33,7 +33,7 @@ export function NewsPortalRail() {
           <Link
             key={href}
             href={href}
-            className="group flex min-w-0 flex-col gap-1 rounded-xl bg-muted/45 p-2.5 transition-colors hover:bg-accent"
+            className="group flex min-w-0 flex-col gap-1 rounded-xl bg-muted-soft p-2.5 transition-colors hover:bg-accent"
           >
             <span className="flex items-center justify-between gap-1">
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-card text-foreground shadow-elevation-sm">

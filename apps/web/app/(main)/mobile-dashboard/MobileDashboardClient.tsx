@@ -92,7 +92,7 @@ export function MobileDashboardClient() {
         </div>
       ) : isError || !data ? (
         <div className="space-y-4">
-          <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+          <div className="rounded-lg bg-danger-tint px-4 py-3 text-body text-rose-600 dark:text-rose-500">
             加载失败：无法获取移动端统计数据
           </div>
           <div>
@@ -196,7 +196,7 @@ export function MobileDashboardClient() {
                       {data.deviceDistribution.map((d) => (
                         <div key={d.name} className="flex items-center gap-1.5">
                           <span
-                            className={`h-2.5 w-2.5 rounded-md ${DEVICE_COLORS[d.name] ?? 'bg-muted-foreground/40'}`}
+                            className={`h-2.5 w-2.5 rounded-md ${DEVICE_COLORS[d.name] ?? 'bg-neutral-400 dark:bg-neutral-500'}`}
                           />
                           {d.name === 'others' ? t('devices.others') : d.name}
                         </div>

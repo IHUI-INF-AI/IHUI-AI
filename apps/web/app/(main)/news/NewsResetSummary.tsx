@@ -89,7 +89,7 @@ function PendingList({ upcoming }: { upcoming: NewsResetEvent[] }) {
   const locale = useLocale()
   if (upcoming.length === 0) return null
   return (
-    <div className="rounded-2xl bg-orange-500/10 px-4 py-3">
+    <div className="rounded-2xl bg-muted-soft px-4 py-3">
       <div className="flex items-center gap-1.5 text-caption font-medium text-orange-700 dark:text-orange-300">
         <Clock3 className="h-3.5 w-3.5" aria-hidden />
         {t('resetMonitor.pendingTitle')}

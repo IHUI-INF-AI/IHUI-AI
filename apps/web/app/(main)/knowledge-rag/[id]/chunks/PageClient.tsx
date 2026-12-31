@@ -151,7 +151,7 @@ export default function KnowledgeRagChunksPage() {
                   </div>
                   <pre
                     className={cn(
-                      'whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body leading-relaxed',
+                      'whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-body leading-relaxed',
                       !isExpanded && 'max-h-40 overflow-hidden',
                     )}
                   >
