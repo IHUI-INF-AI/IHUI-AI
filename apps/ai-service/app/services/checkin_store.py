@@ -201,6 +201,33 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_checkin_accounts_identity
 _ensure_failed = False
 
 
+async def _ensure_checkin_columns(conn: asyncpg.Connection) -> None:
+    """只给真正缺列的老表补 ALTER,已有列不再碰 AccessExclusive 锁。
+
+    pg_dump 备份期间每张表都持 ACCESS SHARE 锁,``ADD COLUMN IF NOT EXISTS``
+    即使列已存在也会请求 AccessExclusive 并排在备份后面超时,导致签到调度器
+    启动永远卡在 ensure_tables(后台每 60s 重试仍撞同一把锁)。先查
+    information_schema,缺哪列才 ALTER,既幂等又不阻塞正常启动。
+    """
+    rows = await conn.fetch(
+        """
+        SELECT column_name
+          FROM information_schema.columns
+         WHERE table_schema = current_schema()
+           AND table_name = 'checkin_accounts'
+        """
+    )
+    existing = {r["column_name"] for r in rows}
+    alters = (
+        ("account_group", _ALTER_ACCOUNTS_GROUP_SQL),
+        ("platform", _ALTER_ACCOUNTS_PLATFORM_SQL),
+        ("identity_key", _ALTER_ACCOUNTS_IDENTITY_SQL),
+    )
+    for column, sql in alters:
+        if column not in existing:
+            await conn.execute(sql)
+
+
 async def ensure_tables_conn(conn: asyncpg.Connection) -> None:
     """在给定连接上幂等建表(四张表 + account_group 幂等加列 + 查询索引)。
 
@@ -217,9 +244,7 @@ async def ensure_tables_conn(conn: asyncpg.Connection) -> None:
     await conn.execute(_CREATE_RECORDS_SQL)
     await conn.execute(_CREATE_ERROR_COUNTS_SQL)
     await conn.execute(_CREATE_CREDITS_DAILY_SQL)
-    await conn.execute(_ALTER_ACCOUNTS_GROUP_SQL)
-    await conn.execute(_ALTER_ACCOUNTS_PLATFORM_SQL)
-    await conn.execute(_ALTER_ACCOUNTS_IDENTITY_SQL)
+    await _ensure_checkin_columns(conn)
     await conn.execute(_CREATE_IDENTITY_INDEX_SQL)
     await conn.execute(_CREATE_INDEXES_SQL)
     _ensure_failed = False

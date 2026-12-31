@@ -143,7 +143,9 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                 """
                 update checkin_accounts
                    set jwt_enc=$2::bytea,
-                       device_map = device_map || $3::jsonb,
+                       device_map = (device_map || $3::jsonb)
+                                    - 'reauth_needed' - 'reauth_rt'
+                                    - 'reauth_at' - 'reauth_source',
                        updated_at=now()
                  where id=$1::int
                 returning device_map
