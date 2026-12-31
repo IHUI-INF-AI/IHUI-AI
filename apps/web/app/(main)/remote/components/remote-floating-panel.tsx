@@ -156,7 +156,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             </Button>
           </div>
 
-          <div className="mx-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-white/[0.06] p-1">
+          <div className="mx-3 grid shrink-0 grid-cols-4 gap-0.5">
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
@@ -169,13 +169,20 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex items-center justify-center gap-1 rounded-md border-0 px-0 text-size-caption font-medium transition-[background-color,color] duration-150 ' +
-                    (active
-                      ? 'bg-white text-black shadow-elevation-sm'
-                      : 'text-white/65 hover:bg-white/[0.06] hover:text-white')
+                    'flex items-center justify-center gap-1 border-0 px-0 text-size-caption font-medium transition-colors duration-150 ' +
+                    (active ? 'text-white' : 'text-white/55 hover:text-white')
                   }
                 >
-                  <span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
+                  <span
+                    className={
+                      'flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors duration-150 [&>svg]:h-3.5 [&>svg]:w-3.5 ' +
+                      (active
+                        ? 'bg-white text-black shadow-elevation-sm'
+                        : 'bg-white/[0.07] text-white/60')
+                    }
+                  >
+                    {icon}
+                  </span>
                   <span>{t(labelKey)}</span>
                 </Button>
               )
