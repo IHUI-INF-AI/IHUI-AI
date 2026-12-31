@@ -328,18 +328,13 @@ export const TimelineTab = React.memo(function TimelineTab({
             const count = f.id === 'all' ? events.length : (typeCounts[f.id] ?? 0)
             return (
               <Button
-                size="auto"
-                variant="bare"
+                size="xs"
+                variant={active ? 'secondary' : 'ghost'}
                 key={f.id}
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilterType(f.id)}
-                className={cn(
-                  'shrink-0 gap-0.5 whitespace-nowrap border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums',
-                  active
-                    ? 'border-line-container bg-accent/30 text-foreground'
-                    : 'border-transparent text-muted-foreground/70 hover:border-line-divider hover:bg-accent/20 hover:text-foreground',
-                )}
+                className="shrink-0 gap-0.5 whitespace-nowrap text-size-badge tabular-nums"
                 data-testid={`timeline-filter-${f.id}`}
                 data-active={active ? 'true' : undefined}
               >

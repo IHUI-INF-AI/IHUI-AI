@@ -123,6 +123,28 @@ function clientAuthDeadOf(status: string | null | undefined): boolean {
   return s !== '' && !RENEWING_CLIENT_AUTH.has(s)
 }
 
+/**
+ * 是否由生产侧 `minimax_token_broker` 单写续期。
+ *
+ * 立因(2026-12-31 实测):生产 broker 已按真实约 30 分钟寿命提前换票,但本机
+ * mcode auth.json 停在旧票(expiresAtMs 是上游展示的 12 小时假寿命)且 mtime 更旧;
+ * 本机用户态守护每 10 分钟把旧票当「client-newer」镜回池,再经 pool-sync 覆盖生产,
+ * 把 broker 刚换出的新票与 refresh_token 冲掉。broker 落票时在号池行打
+ * `minimaxBrokerManaged` 标记,回灌腿见到该标记一律跳过,不再参与轮换竞争。
+ */
+function isBrokerManaged(extraMetadata: unknown): boolean {
+  let meta: unknown = extraMetadata
+  if (typeof meta === 'string') {
+    try {
+      meta = JSON.parse(meta)
+    } catch {
+      return false
+    }
+  }
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return false
+  return (meta as Record<string, unknown>).minimaxBrokerManaged === true
+}
+
 /** 池面单行切片(secrets 已解密;解不出 ⇒ null 并计入 undecryptable) */
 interface PoolRowSlice {
   id: string
@@ -136,6 +158,8 @@ interface PoolRowSlice {
   tempUnschedulable: boolean
   /** 归属:null=运营池,非 null=某用户个人池。chooseSyncTargetRow 定归属用(2026-11-01 加) */
   ownerUserId: string | null
+  /** 是否由生产侧 minimax_token_broker 单写续期(客户端槽位旧票不得覆盖) */
+  brokerManaged: boolean
 }
 
 /** 健康态恢复补丁(只上行不下行) */
@@ -154,7 +178,7 @@ interface RowOutcome {
    * (如 `client-auth-expired` / `client-auth-logged-out`),summary.json 消费侧
    * 按前缀分流统计,不丢这条诊断信息。前缀闭合在本文件内,不外溢。
    */
-  decision: SyncReason | 'auto-import' | `client-auth-${string}`
+  decision: SyncReason | 'auto-import' | 'broker-managed' | `client-auth-${string}`
   applied: boolean
   error?: string
 }
@@ -379,6 +403,7 @@ async function loadPoolRows(): Promise<{ rows: PoolRowSlice[]; undecryptable: nu
       refreshFailureCount: aiRelayAccountPool.refreshFailureCount,
       tempUnschedulable: aiRelayAccountPool.tempUnschedulable,
       ownerUserId: aiRelayAccountPool.ownerUserId,
+      extraMetadata: aiRelayAccountPool.extraMetadata,
     })
     .from(aiRelayAccountPool)
     .where(eq(aiRelayAccountPool.providerCode, 'minimax'))
@@ -403,7 +428,7 @@ async function loadPoolRows(): Promise<{ rows: PoolRowSlice[]; undecryptable: nu
     } catch {
       tokenPlain = null // 坏密文 ⇒ 当作"票不同",让客户端票覆盖它
     }
-    return { ...r, tokenPlain, secrets }
+    return { ...r, tokenPlain, secrets, brokerManaged: isBrokerManaged(r.extraMetadata) }
   })
   return { rows, undecryptable }
 }
@@ -572,6 +597,12 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<MinimaxSyn
         continue
       }
       const row = decision.row
+      if (row.brokerManaged) {
+        // 生产 broker 单写该行:本机旧 auth 槽位不参与续期/覆盖,也不拨客户端心跳。
+        summary.skipped++
+        summary.rows.push({ uid: row.uid, decision: 'broker-managed', applied: false })
+        continue
+      }
       heartbeatRowIds.push(row.id)
 
       const final = decideSync({
@@ -707,5 +738,6 @@ export const __test__ = {
   revivePatchOf,
   buildSecretsPatch,
   clientAuthDeadOf,
+  isBrokerManaged,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

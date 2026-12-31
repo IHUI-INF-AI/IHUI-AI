@@ -156,16 +156,11 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         return (
           <Button
             size="xs"
-            variant="bare"
+            variant={isActive ? 'secondary' : 'ghost'}
             key={tab.mode}
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
-            className={cn(
-              'flex gap-1 font-medium',
-              isActive
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            )}
+            className="flex gap-1"
           >
             <Icon className="h-3 w-3" />
             <span>{t(tab.label)}</span>

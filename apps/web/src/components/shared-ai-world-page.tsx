@@ -135,15 +135,12 @@ function Chip({
 }) {
   return (
     <Button
-      variant="bare"
+      size="xs"
+      variant={active ? 'secondary' : 'ghost'}
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label transition ${
-        active
-          ? 'bg-accent text-accent-foreground'
-          : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
-      }`}
+      className="inline-flex items-center gap-1 text-label transition"
     >
       {children}
     </Button>

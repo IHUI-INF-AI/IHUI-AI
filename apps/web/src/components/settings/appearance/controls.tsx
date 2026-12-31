@@ -56,20 +56,15 @@ export function OptionGrid<T extends string>({
         const active = option.value === value
         return (
           <Button
-            variant="bare"
-            size="auto"
+            variant={active ? 'secondary' : 'ghost'}
+            size="default"
             key={option.value}
             type="button"
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
             data-testid={testIdPrefix ? `${testIdPrefix}-${option.value}` : undefined}
-            className={cn(
-              'flex flex-col gap-0.5 border border-line-container px-2 py-2.5 text-body',
-              active
-                ? 'border-line-selected bg-primary/5 text-primary'
-                : 'hover:bg-accent hover:text-accent-foreground',
-            )}
+            className="flex flex-col gap-0.5 text-body"
           >
             <span className="whitespace-nowrap font-medium">{option.label}</span>
             {option.desc ? (

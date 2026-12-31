@@ -783,7 +783,7 @@ export default function ModelConfigDialog({
     <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
       <View className="absolute inset-none bg-[var(--color-black-40)]" />
       <View
-        className="relative bg-card ui-panel mx-lg w-full max-w-md max-h-[85vh] overflow-y-auto"
+        className="relative bg-card ui-panel mx-lg w-full max-h-[85vh] overflow-y-auto"
         style={modelConfigPanelStyle(toUnit)}
         onClick={(e) => e.stopPropagation()}
       >
@@ -875,7 +875,7 @@ export default function ModelConfigDialog({
               onClick={() => setShowAudioMenu(false)}
             >
               <View
-                className="audio-menu mx-2xl w-full max-w-xs"
+                className="audio-menu mx-2xl w-full"
                 style={modelConfigMenuCardStyle(MODEL_CONFIG_MENU_PAD_PX, toUnit)}
                 onClick={(e) => e.stopPropagation()}
               >

@@ -10,7 +10,6 @@ import { View, Text, Image } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
   cn,
-  rnRadiusFor,
   TARO_RPX_PER_PX,
   taroSpacing,
   taroType,
@@ -31,6 +30,8 @@ import {
   MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
   MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
+  modelListCardRadiusStyle,
+  modelListRowRadiusStyle,
 } from '@ihui/shared/ui/model-list-spec'
 // 行尾「免费 / 付费」徽章的唯一判据(子路径导入,不挂 barrel)。
 // 本端此前**没有判据** —— 徽章恒真渲染"免费",对付费模型也在说免费,那是假陈述;
@@ -269,7 +270,7 @@ export default function ModelList({
         className="flex flex-col"
         style={{
           background: 'transparent',
-          borderRadius: rnRadiusFor.card,
+          ...modelListCardRadiusStyle(toUnit),
           // 顶部留白与 RN popupBody 同取共享 spec 档(与上方骨架屏容器同值);
           // 底部留白取共享源 —— RN `listBody.paddingBottom` 此前是端内独有一档,
           // 规则 3「一端有档另一端无 ⇒ 取较大者并让缺失端补同档」→ 本端补 24。
@@ -286,6 +287,7 @@ export default function ModelList({
               animateEntrance && 'ai-slide-up',
               agentActive && 'ai-chu-row-active',
             )}
+            style={modelListRowRadiusStyle(toUnit)}
             onClick={onAgentSelect}
             hoverClass="opacity-60"
           >
@@ -373,7 +375,7 @@ export default function ModelList({
                 animateEntrance && 'ai-slide-up',
                 selected && 'ai-chu-row-active',
               )}
-              style={{ animationDelay: `${index * 0.08}s` }}
+              style={{ ...modelListRowRadiusStyle(toUnit), animationDelay: `${index * 0.08}s` }}
               onClick={() => handleSelect(model)}
               hoverClass="opacity-60"
             >
@@ -385,7 +387,7 @@ export default function ModelList({
                   style={{
                     width: rpx(40),
                     height: rpx(40),
-                    borderRadius: rnRadiusFor.card,
+                    ...modelListCardRadiusStyle(toUnit),
                     background: 'var(--color-muted)',
                   }}
                 >
@@ -512,7 +514,7 @@ export default function ModelList({
                     style={{
                       width: rpx(32),
                       height: rpx(32),
-                      borderRadius: rnRadiusFor.card,
+                      ...modelListCardRadiusStyle(toUnit),
                       // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                       background: 'var(--color-cta)',
                     }}
@@ -533,7 +535,7 @@ export default function ModelList({
         {split.archivedCount > 0 ? (
           <View
             className="ai-chu-row"
-            style={{ background: 'var(--color-muted)', marginTop: rpx(10) }}
+            style={{ ...modelListRowRadiusStyle(toUnit), background: 'var(--color-muted)', marginTop: rpx(10) }}
             onClick={() => setHistoryExpanded((v) => !v)}
             hoverClass="opacity-60"
           >
@@ -584,6 +586,7 @@ export default function ModelList({
                         animateEntrance && 'ai-slide-up',
                         selected && 'ai-chu-row-active',
                       )}
+                      style={modelListRowRadiusStyle(toUnit)}
                       onClick={() => handleSelect(model)}
                       hoverClass="opacity-60"
                     >
@@ -593,7 +596,7 @@ export default function ModelList({
                           style={{
                             width: rpx(40),
                             height: rpx(40),
-                            borderRadius: rnRadiusFor.card,
+                            ...modelListCardRadiusStyle(toUnit),
                             background: 'var(--color-muted)',
                           }}
                         >
@@ -633,7 +636,7 @@ export default function ModelList({
                             style={{
                               width: rpx(32),
                               height: rpx(32),
-                              borderRadius: rnRadiusFor.card,
+                              ...modelListCardRadiusStyle(toUnit),
                               // 票⑤续:§4 品牌实底成对档,与 RN styles.check 同形(见 Agent 行同注释)
                               background: 'var(--color-cta)',
                             }}
@@ -700,13 +703,14 @@ export default function ModelList({
         return (
           <View
             key={model.id}
-            className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+            className={`flex items-center py-[20rpx] px-md mb-sm transition-colors ${
               selected ? 'bg-muted' : 'bg-card'
             }`}
+            style={modelListRowRadiusStyle(toUnit)}
             onClick={() => handleSelect(model)}
             hoverClass="opacity-60"
           >
-            <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
+            <View className="flex items-center justify-center w-4xl h-4xl mr-md bg-muted" style={modelListCardRadiusStyle(toUnit)}>
               <Text className="text-body font-medium text-muted-foreground">
                 {publicNameOf(model).charAt(0)}
               </Text>
@@ -739,7 +743,8 @@ export default function ModelList({
       {/* ===== 历史模型折叠区(默认收起) ===== */}
       {split.archivedCount > 0 ? (
         <View
-          className="flex items-center justify-between px-md py-[20rpx] mb-sm rounded-md bg-muted"
+          className="flex items-center justify-between px-md py-[20rpx] mb-sm bg-muted"
+          style={modelListRowRadiusStyle(toUnit)}
           onClick={() => setHistoryExpanded((v) => !v)}
           hoverClass="opacity-60"
         >
@@ -771,13 +776,14 @@ export default function ModelList({
                 return (
                   <View
                     key={model.id}
-                    className={`flex items-center py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+                    className={`flex items-center py-[20rpx] px-md mb-sm transition-colors ${
                       selected ? 'bg-muted' : 'bg-card'
                     }`}
+                    style={modelListRowRadiusStyle(toUnit)}
                     onClick={() => handleSelect(model)}
                     hoverClass="opacity-60"
                   >
-                    <View className="flex items-center justify-center w-4xl h-4xl mr-md rounded-lg bg-muted">
+                    <View className="flex items-center justify-center w-4xl h-4xl mr-md bg-muted" style={modelListCardRadiusStyle(toUnit)}>
                       <Image
                         src={modelVendorAsset(vendorOf(model), dark)}
                         mode="aspectFit"

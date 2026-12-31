@@ -132,15 +132,12 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                 const checked = selected.has(model.id)
                 return (
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant={checked ? 'secondary' : 'ghost'}
                     key={model.id}
                     type="button"
                     onClick={() => toggle(model.id)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-label transition-colors ${
-                      checked
-                        ? 'border-line-selected bg-primary/10 text-primary'
-                        : 'border-line-container bg-background hover:bg-accent'
-                    }`}
+                    className="inline-flex items-center gap-1 text-label transition-colors"
                   >
                     {checked ? (
                       <Check className="h-3 w-3" />

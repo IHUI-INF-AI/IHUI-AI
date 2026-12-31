@@ -140,18 +140,14 @@ export function VoiceSubtitleBar({
           className="flex items-center gap-1"
         >
           {SUMMARY_VIEWS.map((v) => (
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant={v === view ? 'secondary' : 'ghost'}
               key={v}
               type="button"
               data-view={v}
               aria-pressed={v === view}
               onClick={() => onViewChange?.(toggleSummaryView(view))}
-              className={cn('gap-1 px-1.5 py-0.5',
-                v === view
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
+              className="gap-1"
             >
               {v === 'discussionSummary' ? (
                 <NotebookText className="h-3 w-3" aria-hidden="true" />

@@ -225,16 +225,12 @@ export function TableFilterChip({
 }) {
   return (
     <Button
-      variant="bare"
+      size="xs"
+      variant={active ? 'secondary' : 'ghost'}
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={cn(
-        'gap-1 border px-2 py-0.5 text-size-badge',
-        active
-          ? 'border-line-selected bg-primary/10 text-foreground'
-          : 'border-line-container text-muted-foreground hover:bg-muted hover:text-foreground',
-      )}
+      className="gap-1 text-size-badge"
     >
       {label}
       <span className="tabular-nums">{count}</span>

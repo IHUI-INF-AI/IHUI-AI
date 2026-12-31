@@ -125,19 +125,15 @@ export function RepoWikiPanel() {
           const Icon = CATEGORY_ICON[cat]
           const count = cards.filter((c) => c.category === cat).length
           return (
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant={active === cat ? 'secondary' : 'ghost'}
               key={cat}
               type="button"
               role="tab"
               aria-selected={active === cat}
               data-testid={`wiki-tab-${cat}`}
               onClick={() => setActive(cat)}
-              className={cn('flex gap-1 px-2 py-1 text-label',
-                active === cat
-                  ? 'bg-accent font-medium text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
-              )}
+              className="flex gap-1 text-label"
             >
               <Icon className="h-3 w-3" />
               {t(cat)}

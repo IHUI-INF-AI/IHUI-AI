@@ -346,16 +346,12 @@ export default function MediaTasksPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               <BarChart3 className="h-3.5 w-3.5 text-muted-foreground/70" />
               {Object.entries(stats.by_kind).map(([kind, v]) => (
-                <Button size="auto"
-                  variant="bare"
+                <Button size="xs"
+                  variant={kindFilter === kind ? 'secondary' : 'ghost'}
                   key={kind}
                   type="button"
                   onClick={() => switchFilter(setKindFilter)(kind)}
-                  className={cn('gap-1 border border-line-container px-2 py-0.5 text-size-caption',
-                    kindFilter === kind
-                      ? 'border-line-selected bg-primary/10 text-primary'
-                      : 'border-line-divider text-muted-foreground hover:bg-muted/40',
-                  )}
+                  className="gap-1 text-size-caption"
                 >
                   <span className={cn('font-medium', KIND_CLASS[kind])}>{kind}</span>
                   <span className="tabular-nums">{v.total}</span>

@@ -53,7 +53,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { Button, badgeTextStyle, badgeBox, Checkbox, Tappable } from '@ihui/ui-native'
@@ -67,6 +66,8 @@ import {
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_POPUP_PAD_TOP_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
+  modelListCardRadiusStyle,
+  modelListRowRadiusStyle,
 } from '@ihui/shared/ui/model-list-spec'
 
 /** 排名第一徽章金色(design-tokens 无同值金色,复刻 rankone 用;文字用品牌对比白) */
@@ -801,7 +802,7 @@ const styles = StyleSheet.create({
     minWidth: rnSpacing.xl,
     paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
     paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -820,7 +821,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     // 行是可点控件，圆角与小程序同槽 Button 的 rounded-md 同取 control 档(6)：
     // 选中态整行铺 muted 底时四角不再方角，两端列表行同形。
-    borderRadius: rnRadiusFor.control,
+    ...modelListRowRadiusStyle((px) => px),
     // 行容器不铺底(L1 契约):它落在列表/弹层里,底色由父卡透出。
     // 2026-12-14:原刷 surface.bg,在弹层卡里每行都是一条与页底同色的灰洞。
     backgroundColor: 'transparent',
@@ -839,7 +840,7 @@ const styles = StyleSheet.create({
     // 圆角与小程序同一枚 logo 块同档:小程序默认列表位是 `w-10 h-10 rounded-lg bg-muted`
     // (40 见方 +  muted 底 + 首字母),此前本端写 xl 属跨端不同档,现收 card 档(用户定档:
     // 卡片一律 lg=8;40 见方的字块不是 panel,panel 档归弹窗/面板容器)。
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -920,7 +921,7 @@ const styles = StyleSheet.create({
   // 选择器行（对齐 Web ModelSelector 行：24 图标 + 18 名称 + 当前徽章 + 纯文本倍率 + 详情折叠）
   pickerRowWrap: {
     marginHorizontal: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: 'transparent',
   },
   pickerRowSelected: {
@@ -1033,7 +1034,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.card,
+    ...modelListCardRadiusStyle((px) => px),
     backgroundColor: tokens.surface.card,
     gap: rnSpacing['xs-loose'],
   },

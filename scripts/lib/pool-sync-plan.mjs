@@ -297,8 +297,18 @@ export function planPoolSync({
     const providerCode = (l ?? p).providerCode
     const uid = (l ?? p).uid
 
+    const brokerManaged = (x) => {
+      if (!x || x.providerCode !== 'minimax') return false
+      const payload = x.payload && typeof x.payload === 'object' ? x.payload : x
+      const sync = payload.__sync && typeof payload.__sync === 'object' ? payload.__sync : {}
+      return sync.brokerManaged === true || payload.minimaxBrokerManaged === true
+    }
+
     if (l && !p) {
-      if (prodAuthoritative.has(providerCode)) {
+      // 生产侧 MiniMax 令牌代理（broker）托管的行只允许生产单写：本地镜像缺行时不得拿旧票复活推回生产。
+      if (brokerManaged(l)) {
+        blockedPush.push({ account: l, key, reason: 'broker-managed-missing-in-prod' })
+      } else if (prodAuthoritative.has(providerCode)) {
         blockedPush.push({ account: l, key, reason: 'prod-authoritative-missing-in-prod' })
       } else {
         toPush.push({ account: l, key, reason: 'missing-in-prod' })
@@ -330,6 +340,17 @@ export function planPoolSync({
         localUpdatedAt: l.updatedAt,
         prodUpdatedAt: p.updatedAt,
       })
+      continue
+    }
+
+    // MiniMax 令牌由生产侧代理单写并每分钟轮换：只要任一侧带 broker 托管标记，
+    // 两侧有差异就一律以生产为准，绝不允许本地旧票覆盖生产新票（会消费掉轮换中的 refreshToken）。
+    if (brokerManaged(l) || brokerManaged(p)) {
+      if (credentialFingerprint(l) === credentialFingerprint(p) && l.enabled === p.enabled) {
+        unchanged.push({ key, providerCode, uid })
+      } else {
+        toPull.push({ account: p, key, reason: 'broker-managed-prod-authoritative' })
+      }
       continue
     }
 
