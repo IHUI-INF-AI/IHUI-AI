@@ -6373,7 +6373,7 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 - 🐞 修复:极速下载页兜底链接初始隐藏（补 a.fallback[hidden] 规则，避免首屏暴露普通下载） (2ed6ed7669)
 - ♻️ 重构:下载入口收敛为单一最快路径（apk.aizhs.top + 16 路并行），退役国内分片腿与多腿探针 (a1649224a9)
 - 🚀 新功能/改进:极速下载页（16 路并行 + 流式写盘），入口 apk.aizhs.top/fast，实测 44.9MB/s (04c38bd4e0)
-- 🐞 修复:Gitee 国内腿改指真实仓库 ihui-apk-leg（IHUI-AI 已 403/404），1.29.2 分片清单已上线 (3b1e3c0c8a)
+- 🐞 修复:移动端 1.29.2 分片清单上线（旧 Gitee 腿已弃用删除）(3b1e3c0c8a)
 - 🚀 新功能/改进:小浣熊号池云端滚动续期与 raccoon-token 写回 (b91297f7e5)
 - 🔧 工程/其他:补摘 3 条虚拟登记(AutomationCard/MetricCard 在 knip.jsonc mobile-rn 段、UserMembershipBenefits 在 knip-baseline)——前笔 21 件删除的收尾,依据 knip 原注释"若屏幕确认不做,组件应删除而非续挂" (09ceaee07a)
 - 🔧 工程/其他:删除 21 件零引用死代码(api-client 5 端点/shared 4 件/mobile-rn 9 件/web gen-app 1 件/api db 1 件)+摘 knip 登记 7 条+knip-baseline 2 条——全仓 import 图 70132 文件审计逐件 git grep 复验零 import,knip 2026-11-20 登记到期复核口径;GenericListScreen 因他人暂存 A 态未动 (783ddcbafe)
