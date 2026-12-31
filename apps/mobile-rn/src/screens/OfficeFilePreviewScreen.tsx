@@ -414,6 +414,29 @@ function computePptxTableMerges(
   return merges
 }
 
+function mapPptxTableCellAfterStructureOps(
+  row: number,
+  col: number,
+  ops: readonly PptxTableStructureOp[],
+): { row: number; col: number } | null {
+  let mappedRow = row
+  let mappedCol = col
+  for (const op of ops) {
+    if (op.kind === 'insertRow') {
+      if (mappedRow >= op.index) mappedRow += 1
+    } else if (op.kind === 'deleteRow') {
+      if (mappedRow === op.index) return null
+      if (mappedRow > op.index) mappedRow -= 1
+    } else if (op.kind === 'insertCol') {
+      if (mappedCol >= op.index) mappedCol += 1
+    } else if (op.kind === 'deleteCol') {
+      if (mappedCol === op.index) return null
+      if (mappedCol > op.index) mappedCol -= 1
+    }
+  }
+  return { row: mappedRow, col: mappedCol }
+}
+
 interface PptxSeedViews {
   readonly pptxSeed: PptxTextSeed | null
   readonly pptxStyleSeed: Map<string, PptxTextStyleInfo>
@@ -3451,10 +3474,16 @@ export function OfficeFilePreviewScreen() {
       const cellEdits: { sourceIndex: number; row: number; col: number; text: string }[] = []
       for (const edit of pptxCellEdits.values()) {
         if (edit.slideIndex !== slideIndex) continue
+        const mappedCell = mapPptxTableCellAfterStructureOps(
+          edit.row,
+          edit.col,
+          pptxTableStructureEdits.get(`${slideIndex}:${edit.sourceIndex}`) ?? [],
+        )
+        if (!mappedCell) continue
         cellEdits.push({
           sourceIndex: edit.sourceIndex,
-          row: edit.row,
-          col: edit.col,
+          row: mappedCell.row,
+          col: mappedCell.col,
           text: edit.text,
         })
       }
@@ -3472,6 +3501,12 @@ export function OfficeFilePreviewScreen() {
         const table = slide.tables.find((item) => item.sourceIndex === sourceIndex)
         const cell = table?.cells.find((item) => item.row === row && item.col === col)
         if (!table || !cell) continue
+        const mappedCell = mapPptxTableCellAfterStructureOps(
+          row,
+          col,
+          pptxTableStructureEdits.get(`${slideIndex}:${sourceIndex}`) ?? [],
+        )
+        if (!mappedCell) continue
         const baseStyle = cell.style as PptxRevisionTableCellStyle
         const nextStyle: PptxRevisionTableCellStyle = {
           ...baseStyle,
@@ -3480,7 +3515,12 @@ export function OfficeFilePreviewScreen() {
             : {}),
           ...(style.align !== undefined ? { align: style.align ?? 'left' } : {}),
         }
-        cellStyleEdits.push({ sourceIndex, row, col, style: nextStyle })
+        cellStyleEdits.push({
+          sourceIndex,
+          row: mappedCell.row,
+          col: mappedCell.col,
+          style: nextStyle,
+        })
       }
       const tableStructures: PptxSlideTableStructureEdit[] = []
       for (const [key, ops] of pptxTableStructureEdits) {
@@ -5105,6 +5145,7 @@ export function OfficeFilePreviewScreen() {
           })),
     )
     setPptxActiveImageKey(null)
+    setPptxActiveShapeKey(null)
     setPptxLayerEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<string, number>()
