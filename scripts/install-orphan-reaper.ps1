@@ -41,15 +41,17 @@ if ($Uninstall) {
 if (-not (Test-Path $CoreScript)) { Write-Error "缺少 $CoreScript"; exit 1 }
 if (-not (Test-Path $PwshExe)) { Write-Error "缺少 $PwshExe"; exit 1 }
 
-$action = New-ScheduledTaskAction -Execute $PwshExe -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $CoreScript + '" -Apply -Quiet')
+# 不加 -WindowStyle Hidden: session 0 无桌面, 该参数在任务计划器上下文里没用还有卡风险(实测)
+$action = New-ScheduledTaskAction -Execute $PwshExe -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + $CoreScript + '" -Apply -Quiet')
 # -Once + RepetitionInterval 且不给 RepetitionDuration = 无限期每 2 分钟重复
 $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddSeconds(10)) -RepetitionInterval (New-TimeSpan -Minutes 2)
+# 并行实例: 某一 tick 若卡死, 后续 tick 照常跑(由脚本内 2b 清理存活>5 分钟的旧实例), 不再 IgnoreNew 一卡全停
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 5) `
-    -MultipleInstances IgnoreNew
+    -MultipleInstances Parallel
 $principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 
 Register-ScheduledTask `
