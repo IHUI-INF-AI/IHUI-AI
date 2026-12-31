@@ -128,9 +128,9 @@ export function PerfTab() {
       title: t('perfCycleName'),
       render: (c) => (
         <Button
-          variant="bare"
-          size="auto"
-          className={btnGhost}
+          variant="ghost"
+          size="xs"
+          className="gap-1"
           onClick={() => setSelectedCycle(String(c.id))}
         >
           {String(c.name)}
@@ -151,9 +151,9 @@ export function PerfTab() {
         <>
           {c.status === 'draft' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}
             >
               <Play className="h-3 w-3" />
@@ -162,9 +162,9 @@ export function PerfTab() {
           ) : null}
           {c.status === 'reviewing' || c.status === 'open' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}
             >
               <Square className="h-3 w-3" />
@@ -214,9 +214,9 @@ export function PerfTab() {
           />
           {r.status === 'self_done' || r.status === 'refused' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               disabled={!finalScore || score.isPending}
               onClick={() => score.mutate(String(r.id))}
             >
@@ -233,7 +233,7 @@ export function PerfTab() {
       <Card
         title={t('perfCycleTitle')}
         actions={
-          <Button variant="bare" size="auto" className={btnGhost} onClick={() => cyclesQ.refetch()}>
+          <Button variant="ghost" size="xs" className="gap-1" onClick={() => cyclesQ.refetch()}>
             <RefreshCw className="h-3 w-3" />
             {t('refresh')}
           </Button>
@@ -341,9 +341,9 @@ export function PerfTab() {
             title={t('perfReviewsTitle')}
             actions={
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => reviewsQ.refetch()}
               >
                 <Users className="h-3 w-3" />

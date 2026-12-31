@@ -86,11 +86,11 @@ export default function HelpPage() {
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-[200px_1fr]">
         <nav className="space-y-1">
           <Button
-            variant="bare"
-            size="auto"
+            variant={active === 'all' ? 'outline' : 'ghost'}
+            size="sm"
             type="button"
             onClick={() => setActive('all')}
-            className={catCls(active === 'all')}
+            
           >
             <BookOpen className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">{t('allArticles')}</span>
@@ -100,12 +100,12 @@ export default function HelpPage() {
           </Button>
           {cats.map((c) => (
             <Button
-              variant="bare"
-              size="auto"
+              variant={active === c.slug ? 'outline' : 'ghost'}
+              size="sm"
               key={c.slug}
               type="button"
               onClick={() => setActive(c.slug)}
-              className={catCls(active === c.slug)}
+              
             >
               <HelpCircle className="h-4 w-4 shrink-0" />
               <TruncatedText value={c.name} className="min-w-0 flex-1 text-left" />

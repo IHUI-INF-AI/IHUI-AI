@@ -43,26 +43,26 @@ export default function AdminShopWithdrawalsPage() {
 
       <div className="flex w-fit gap-1 rounded-lg bg-muted/30 p-1">
         <Button
-          variant="bare"
-          size="auto"
+          variant={tab === 'detail' ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setTab('detail')}
-          className={tabCls(tab === 'detail')}
+          
         >
           {t('withdrawals.tabDetail')}
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant={tab === 'flow' ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setTab('flow')}
-          className={tabCls(tab === 'flow')}
+          
         >
           {t('withdrawals.tabFlow')}
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant={tab === 'conflict' ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setTab('conflict')}
-          className={tabCls(tab === 'conflict')}
+          
         >
           {t('withdrawals.tabConflict')}
         </Button>

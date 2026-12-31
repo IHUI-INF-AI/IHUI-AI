@@ -200,18 +200,18 @@ export function InterviewTab() {
                 onChange={(e) => setScoreInput((prev) => ({ ...prev, [r.id]: e.target.value }))}
               />
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => feedback.mutate({ id: r.id, result: 'pass' })}
               >
                 <Star className="h-3 w-3" />
                 {t('pass')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => feedback.mutate({ id: r.id, result: 'fail' })}
               >
                 {t('fail')}

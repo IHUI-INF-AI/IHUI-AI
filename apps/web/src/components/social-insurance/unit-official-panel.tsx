@@ -1117,9 +1117,9 @@ export function UnitOfficialPanel({
           </Button>
           {row.hasEvidence ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => void downloadOfficialEvidence(row, t as unknown as EvidenceTranslator)}
             >
               <Download className="mr-1 h-3.5 w-3.5" />

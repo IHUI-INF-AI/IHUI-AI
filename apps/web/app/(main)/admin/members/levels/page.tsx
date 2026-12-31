@@ -106,19 +106,19 @@ export default function VipLevelPage() {
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
         <Button
-          variant="bare"
-          size="auto"
+          variant={tab === 'level' ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setTab('level')}
-          className={tabCls(tab === 'level')}
+          
         >
           <Crown className="mr-1 inline h-4 w-4" />
           {t('tabLevel')}
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant={tab === 'user' ? 'outline' : 'ghost'}
+          size="sm"
           onClick={() => setTab('user')}
-          className={tabCls(tab === 'user')}
+          
         >
           <Users className="mr-1 inline h-4 w-4" />
           {t('tabUser')}

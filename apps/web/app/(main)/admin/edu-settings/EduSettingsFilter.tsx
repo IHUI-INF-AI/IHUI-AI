@@ -29,20 +29,20 @@ export function EduSettingsFilter({
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
       <Button
-        variant="bare"
-        size="auto"
+        variant={group === 'all' ? 'outline' : 'ghost'}
+        size="sm"
         onClick={() => setGroup('all')}
-        className={tabCls(group === 'all')}
+        
       >
         {t('allGroups')}
       </Button>
       {groups.map((g) => (
         <Button
-          variant="bare"
-          size="auto"
+          variant={group === g ? 'outline' : 'ghost'}
+          size="sm"
           key={g}
           onClick={() => setGroup(g)}
-          className={tabCls(group === g)}
+          
         >
           {g}
         </Button>
