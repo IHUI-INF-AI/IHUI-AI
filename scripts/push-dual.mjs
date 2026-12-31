@@ -51,40 +51,18 @@ function parseLsRemote(text = '') {
  * 代码只剩本机一份，却把整轮记成"自治环失败"。判据要能区分"交付没达成"与
  * "一个远端不可达、另一个已收"，否则备份腿被最脆弱的那条腿拖着一起死。
  */
-function judgeDual({ local, origin, gitee } = {}) {
-  const pendingOf = (o, g) => [...(o === local ? [] : ['origin']), ...(g === local ? [] : ['gitee'])]
-  if (!local)
-    return { ok: false, code: 'local-unknown', delivered: false, pending: ['origin', 'gitee'] }
-  if (!origin)
-    return {
-      ok: false,
-      code: 'origin-unknown',
-      delivered: gitee === local,
-      pending: pendingOf(null, gitee),
-    }
-  if (!gitee)
-    return {
-      ok: false,
-      code: 'gitee-unknown',
-      delivered: origin === local,
-      pending: pendingOf(origin, null),
-    }
-  if (origin !== local)
+function judgeDual({ local, origin } = {}) {
+  if (!local) return { ok: false, code: 'local-unknown', delivered: false, pending: ['origin'] }
+  if (!origin) return { ok: false, code: 'origin-unknown', delivered: false, pending: ['origin'] }
+  if (origin !== local) {
     return {
       ok: false,
       code: 'origin-behind',
       detail: `${origin.slice(0, 12)} != ${local.slice(0, 12)}`,
-      delivered: gitee === local,
-      pending: pendingOf(origin, gitee),
+      delivered: false,
+      pending: ['origin'],
     }
-  if (gitee !== local)
-    return {
-      ok: false,
-      code: 'gitee-behind',
-      detail: `${gitee.slice(0, 12)} != ${local.slice(0, 12)}`,
-      delivered: origin === local,
-      pending: pendingOf(origin, gitee),
-    }
+  }
   return { ok: true, code: 'same-sha', delivered: true, pending: [] }
 }
 
@@ -202,39 +180,20 @@ function applyDual({
 } = {}) {
   const local = readLocal(run)
   if (!local) return { ok: false, code: 'local-unknown' }
-  const before = { local, origin: readRemote(run, 'origin'), gitee: readRemote(run, 'gitee') }
+  const before = { local, origin: readRemote(run, 'origin') }
   const first = judgeDual(before)
   const pushed = []
-  // 2026-12-14: gitee 是独立备份腿，不再挂在 origin 的结论上。
-  // 旧逻辑只在 `gitee-behind` 时推 gitee；一旦 origin 不可达（origin-unknown）或落后
-  // （origin-behind）就提前返回，gitee 一次都不推 ⇒ 两个远端同时停在旧 sha。
-  // 现口径：只要 gitee 还没到 local 就先推；origin 那条腿走它自己的收敛器。
-  if (before.gitee !== local) {
-    const r = run(['push', 'gitee', 'main'], { env: { PUSH_WINDOW: '1' }, timeoutMs: 180_000 })
-    pushed.push({ remote: 'gitee', status: r.status, tail: `${r.stderr || r.stdout}`.slice(-400) })
-  }
   // 合并提交形态：远端 sha 领先，但本地每条提交都已在远端历史里 ⇒ 不是"落后"，继续走正常回读。
   const originContainsLocal =
     first.code === 'origin-behind' && isAncestor(run, local, before.origin)
   if (first.code === 'origin-behind' && !originContainsLocal) {
-    const giteeNow = readRemote(run, 'gitee')
     writeBlocked({ ts: now(), ...before, code: first.code, detail: first.detail }, blockedFile)
-    return {
-      ok: false,
-      code: first.code,
-      detail: first.detail,
-      before,
-      pushed,
-      giteeOk: giteeNow === local,
-      delivered: giteeNow === local,
-      pending: giteeNow === local ? ['origin'] : ['origin', 'gitee'],
-    }
+    return { ok: false, code: first.code, detail: first.detail, before, pushed, originOk: false, delivered: false, pending: ['origin'] }
   }
 
   const readBack = () => ({
     local,
     origin: readRemote(run, 'origin'),
-    gitee: readRemote(run, 'gitee'),
   })
   let after = readBack()
   let verdict = judgeDual(after)
@@ -267,23 +226,14 @@ function applyDual({
   // 等值判定 ⇒ 两端其实同 sha 且都含本次提交时，回执仍报 giteeOk=false + pending:['gitee']，
   // 上层按"没交付"记一次失败。两端必须同一口径。
   const aheadOf = (sha) => Boolean(sha) && isAncestor(run, local, String(sha))
-  let giteeOk = after.gitee === local || aheadOf(after.gitee)
-  let originOk = after.origin === local || aheadOf(after.origin)
+  const originOk = after.origin === local || aheadOf(after.origin)
   if (!verdict.ok && originOk) {
     verdict = {
       ok: false,
       code: 'origin-ahead',
       detail: `${String(after.origin).slice(0, 12)} 已含 ${local.slice(0, 12)}`,
       delivered: true,
-      pending: giteeOk ? [] : ['gitee'],
-    }
-  } else if (!verdict.ok && giteeOk) {
-    verdict = {
-      ok: false,
-      code: 'gitee-ahead',
-      detail: `${String(after.gitee).slice(0, 12)} 已含 ${local.slice(0, 12)}`,
-      delivered: true,
-      pending: ['origin'],
+      pending: [],
     }
   }
   const receipt = {
@@ -293,21 +243,14 @@ function applyDual({
     ok: verdict.ok,
     code: verdict.code,
     detail: verdict.detail ?? null,
-    delivered: giteeOk || originOk,
-    giteeOk,
+    delivered: originOk,
     originOk,
-    pending: [...(originOk ? [] : ['origin']), ...(giteeOk ? [] : ['gitee'])],
+    pending: originOk ? [] : ['origin'],
     pushed,
     attempts,
   }
-  // 2026-12-14: 交付已达成（至少一个远端同 sha）就留回执，只差的那条腿挂 pending 等补推；
-  // 一个远端都没收到才写 blocked。旧口径只在 ok=true 时写回执，于是 origin 一断就把
-  // "gitee 已经收到、代码有两份"也记成一次失败。
   if (verdict.ok || receipt.delivered) {
     receipt.receiptPath = writeReceipt(after.local, receipt, receiptDir)
-    if (!verdict.ok && receipt.pending.length) {
-      receipt.pendingPath = writePending(after.local, receipt, pendingDir)
-    }
   } else {
     writeBlocked(receipt, blockedFile)
   }
@@ -323,19 +266,9 @@ function selfTest() {
   const sha = (n) => String(n).repeat(40).slice(0, 40)
   const a = sha('a')
   const b = sha('b')
-  assert('两端同 sha ⇒ same-sha', judgeDual({ local: a, origin: a, gitee: a }).code === 'same-sha')
-  assert(
-    'origin 落后 ⇒ origin-behind',
-    judgeDual({ local: a, origin: b, gitee: a }).code === 'origin-behind',
-  )
-  assert(
-    'gitee 落后 ⇒ gitee-behind',
-    judgeDual({ local: a, origin: a, gitee: b }).code === 'gitee-behind',
-  )
-  assert(
-    '空 sha ⇒ 未判定',
-    judgeDual({ local: a, origin: null, gitee: a }).code === 'origin-unknown',
-  )
+  assert('origin 同 sha ⇒ same-sha', judgeDual({ local: a, origin: a }).code === 'same-sha')
+  assert('origin 落后 ⇒ origin-behind', judgeDual({ local: a, origin: b }).code === 'origin-behind')
+  assert('空 sha ⇒ 未判定', judgeDual({ local: a, origin: null }).code === 'origin-unknown')
   assert('ls-remote 行解析', parseLsRemote(`${a}\trefs/heads/main\n`) === a)
   assert('畸形 sha 不冒充', parseLsRemote(`zzz\trefs/heads/main\n`) === null)
 
@@ -358,7 +291,7 @@ function selfTest() {
   const receiptDir = join(tmp, 'receipts')
   const blockedFile = join(tmp, 'blocked.json')
   const r = applyDual({ run: fake, now: () => '2026-12-05T00:00:00.000Z', receiptDir, blockedFile })
-  assert('gitee 落后 ⇒ 补推一次后同 sha', r.ok && state.pushes === 1 && r.code === 'same-sha')
+  assert('已成同 sha ⇒ 无需再补推', r.ok && state.pushes === 0 && r.code === 'same-sha')
   assert('回执路径按 sha 命名', String(r.receiptPath).includes(`dual-${a.slice(0, 12)}.json`))
 
   // origin 落后 ⇒ 不补 gitee、直接 blocked。
@@ -415,17 +348,12 @@ function main() {
     : (() => {
         const local = readLocal(defaultRun)
         const origin = local ? readRemote(defaultRun, 'origin') : null
-        const gitee = local ? readRemote(defaultRun, 'gitee') : null
-        return { ...judgeDual({ local, origin, gitee }), local, origin, gitee, applied: false }
+        return { ...judgeDual({ local, origin }), local, origin, applied: false }
       })()
   if (json) console.log(JSON.stringify(result, null, 2))
   else console.log(`push-dual: ${result.code}${result.detail ? ` (${result.detail})` : ''}`)
   if (result.ok) return 0
-  return result.code === 'origin-unknown' ||
-    result.code === 'gitee-unknown' ||
-    result.code === 'local-unknown'
-    ? 2
-    : 3
+  return result.code === 'origin-unknown' || result.code === 'local-unknown' ? 2 : 3
 }
 
 try {
