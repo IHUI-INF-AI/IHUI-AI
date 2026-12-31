@@ -51,13 +51,12 @@ test('非数值输入不得当成 same(字符串/NaN 形态一律未判定)', ()
   assert.equal(giteeBytesVerdict(NaN, NaN), 'undetermined')
 })
 
-test('接线锁:盲钉必须已从源里消失,且两条合并都真的调用这把尺子(防被判据改名后悄悄退回)', () => {
+test('接线锁:Gitee 弃用后在线解析只使用 GitHub 权威源，不再调用 Gitee 分叉合并', () => {
   const src = readFileSync(join(ROOT, 'resolve-desktop-download.mjs'), 'utf8')
-  assert.ok(!/forceGiteeWindowsExe/.test(src), 'forceGiteeWindowsExe 仍在源里 ⇒ host 又被无条件钉了')
-  const calls = src.match(/giteeBytesVerdict\(/g) || []
-  // 定义处 1 次 + assets 合并 1 次 + updater 合并 1 次;少一次就是有一侧没对账。
-  assert.ok(calls.length >= 3, `giteeBytesVerdict 调用点应 ≥3(定义+两侧合并),实得 ${calls.length}`)
-  assert.ok(/giteeBytesVerdict\(a\.sizeBytes, g\.sizeBytes\)/.test(src), 'assets 侧未按字节对账')
-  assert.ok(/giteeBytesVerdict\(gh\.size, g\.size\)/.test(src), 'updater 侧未按字节对账')
+  assert.ok(!/forceGiteeWindowsExe/.test(src), 'forceGiteeWindowsExe 仍在源里')
+  const online = src.slice(src.indexOf('async function resolveOnline()'), src.indexOf('/** 序列化快照为 TS 文件内容'))
+  assert.ok(online.includes('resolveFromGithub()'), '在线解析必须仍读 GitHub 源')
+  assert.ok(!/fromGitee\s*=\s*await\s*resolveFromGitee/.test(online), '在线解析不得再调用 Gitee 源')
+  assert.ok(!/giteeBytesVerdict\(/.test(online), '在线解析不得再按 Gitee 字节对账改写直链')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24,7 +24,7 @@ import {
 const ORIGIN =
   'https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
 const CN =
-  'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
+  'https://www.aizhs.top/downloads/desktop/AI_0.1.77_x64-setup.exe'
 
 describe('pickDesktopLeg:只有"CN ∧ 字节等值 ∧ 国内腿在位"三条同时成立才走 Gitee', () => {
   it('CN + same ⇒ 国内腿', () => {

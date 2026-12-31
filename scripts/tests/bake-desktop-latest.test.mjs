@@ -184,22 +184,24 @@ test('CLI --check:一致 exit 0,字节不一致 exit 1(只读,不写盘)', () =>
     const fixture = join(dir, 'latest.json')
     const out = join(dir, 'desktop-latest.generated.ts')
     writeFileSync(fixture, JSON.stringify(latest, null, 2), 'utf8')
-    const baked = B.bakeDesktopLatest({ latest, githubSize: 100, giteeSize: 100, giteeUrl: GITEE }).data
+    const baked = B.bakeDesktopLatest({ latest, githubSize: 100 }).data
     writeFileSync(out, B.serializeGenerated(baked), 'utf8')
     const script = join(process.cwd(), 'scripts', 'bake-desktop-latest.mjs')
     const run = (...extra) =>
-      spawnSync(process.execPath, [script, '--latest-json', fixture, '--out', out, '--gitee-url', GITEE, ...extra], {
+      spawnSync(process.execPath, [script, '--latest-json', fixture, '--out', out, ...extra], {
         stdio: ['ignore', 'pipe', 'pipe'],
         encoding: 'utf8',
         windowsHide: true,
         timeout: 120000,
       })
-    const ok = run('--github-size', '100', '--gitee-size', '100', '--check')
+    const ok = run('--github-size', '100', '--check')
     assert.equal(ok.status, 0, String(ok.stderr).slice(0, 300))
     assert.ok(String(ok.stdout).includes('--check'))
-    const drift = run('--github-size', '100', '--gitee-size', '101', '--check')
+    const driftData = { ...baked, version: '0.1.78' }
+    writeFileSync(out, B.serializeGenerated(driftData), 'utf8')
+    const drift = run('--github-size', '100', '--check')
     assert.equal(drift.status, 1, String(drift.stderr).slice(0, 300))
-    assert.equal(readFileSync(out, 'utf8'), B.serializeGenerated(baked), '--check 不得写盘')
+    assert.equal(readFileSync(out, 'utf8'), B.serializeGenerated(driftData), '--check 不得写盘')
   } finally {
     rmScratch(dir)
   }

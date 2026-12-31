@@ -89,18 +89,19 @@ vi.mock('expo-file-system/legacy', () => ({
  */
 const parts = vi.hoisted(() => ({
   calls: 0,
+  fastCalls: 0,
   lastOptions: null as null | Record<string, unknown>,
+  fastLastOptions: null as null | Record<string, unknown>,
   impl: null as
+    null | ((options: unknown) => Promise<{ uri: string; bytes: number; connections: number }>),
+  fastImpl: null as
     null | ((options: unknown) => Promise<{ uri: string; bytes: number; connections: number }>),
 }))
 
 /** 选腿的 IO 面在 apk-download-legs.test.ts 单独钉;这里只接管出口,避免用例真发探针。 */
 vi.mock('../apk-download-legs', () => ({
-  APK_CN_LEG_URL:
-    'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/mobile-apk-latest/ihui-ai-latest.apk',
   APK_MIN_BYTES: 52_428_800,
-  APK_PARTS_MANIFEST_URL:
-    'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/mobile-apk-latest/ihui-ai-parts.json',
+  parseProbeTotal: () => 80_000_000,
   buildSelfHostedApkUrl: (version: unknown, build?: unknown) => {
     const v = String(version ?? '').trim()
     const b = String(build ?? '').trim()
@@ -150,6 +151,13 @@ vi.mock('../multipart-download', () => ({
     return parts.impl
       ? parts.impl(options)
       : Promise.reject(new Error('测试:清单不可用,回退单文件腿'))
+  },
+  downloadApkByFastRange: (options: unknown) => {
+    parts.fastCalls += 1
+    parts.fastLastOptions = options as Record<string, unknown>
+    return parts.fastImpl
+      ? parts.fastImpl(options)
+      : Promise.reject(new Error('测试:fast Range 分片不可用'))
   },
 }))
 
@@ -237,7 +245,9 @@ beforeEach(() => {
   ranged.impl = null
   npmMirror.impl = null
   parts.impl = null
+  parts.fastImpl = null
   parts.calls = 0
+  parts.fastCalls = 0
   parts.lastOptions = null
   legChoice.url = null
   setNativeLauncher(false)
@@ -424,6 +434,37 @@ describe('安装能力探测', () => {
   })
 })
 
+/** 模拟 fast 1 字节 Range 探测：返回 206 与固定 total，供分片末级回退用例使用。 */
+async function withFakeRangeProbe<T>(fn: () => Promise<T>): Promise<T> {
+  const g = globalThis as unknown as { XMLHttpRequest?: unknown }
+  const prev = g.XMLHttpRequest
+  class FakeXhr {
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    ontimeout: (() => void) | null = null
+    onabort: (() => void) | null = null
+    timeout = 0
+    responseType = ''
+    open(): void {}
+    setRequestHeader(): void {}
+    getResponseHeader(name: string): string | null {
+      const k = name.toLowerCase()
+      if (k === 'content-range') return 'bytes 0-0/80000000'
+      if (k === 'content-length') return '1'
+      return null
+    }
+    send(): void {
+      queueMicrotask(() => this.onload?.())
+    }
+  }
+  g.XMLHttpRequest = FakeXhr
+  try {
+    return await fn()
+  } finally {
+    g.XMLHttpRequest = prev
+  }
+}
+
 describe('下载 + 安装', () => {
   it('无原生模块 ⇒ 开浏览器,且**不下载**(不白下 90MB)', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
@@ -497,7 +538,7 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('自建直出源优先 ⇒ 先走快腿+Gitee 混合加速;分片不可用立即退回原生单流直写盘', async () => {
+  it('自建直出源优先 ⇒ npm 镜像失败后走 fast 原生单流直写盘，不再调用旧 Gitee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockResolvedValue({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
@@ -511,18 +552,14 @@ describe('下载 + 安装', () => {
     ranged.impl = async () => {
       throw new Error('自建源应走原生单流,不该走 JS Range')
     }
-    parts.impl = async () => {
-      throw new Error('自建源成功时不该再走 Gitee 分片')
-    }
     setNativeLauncher(true)
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    // 第一次进入分片入口是混合加速(带 fastPrefix),它失败后才落回快腿原生单流整包
-    expect(parts.calls).toBe(1)
-    expect((parts.lastOptions as { hybrid?: unknown } | null)?.hybrid).toBeTruthy()
+    expect(parts.calls).toBe(0)
+    expect(parts.fastCalls).toBe(0)
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(String(h.createDownloadResumable.mock.calls[0]?.[0])).toBe(
       `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
@@ -531,68 +568,32 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().connections).toBe(1)
   })
 
-  it('分片可用且快腿可达 ⇒ 混合加速:快腿原生 Range 前缀 + Gitee 分片同时跑,记录双源均速', async () => {
+  it('npm 镜像成功 ⇒ 直接安装，不再调用快源单流或旧 Gitee 分片', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
-    h.createDownloadResumable.mockImplementation(
-      (
-        _url: string,
-        target: string,
-        _opts: unknown,
-        onProgress: (p: { totalBytesWritten: number; totalBytesExpectedToWrite: number }) => void,
-      ) => ({
-        downloadAsync: async () => {
-          onProgress({
-            totalBytesWritten: 500_000,
-            totalBytesExpectedToWrite: 1_000_000,
-          })
-          return { uri: target, status: 206 }
-        },
-        pauseAsync: vi.fn().mockResolvedValue(undefined),
-      }),
-    )
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async (options) => {
-      const opts = options as {
-        uri: string
-        hybrid?: {
-          giteeParts: number
-          downloadFastPrefix: (
-            uri: string,
-            bytes: number,
-            onProgress: (written: number) => void,
-            cancellation: unknown,
-          ) => Promise<void>
-        }
-      }
-      expect(opts.hybrid?.giteeParts).toBeGreaterThan(0)
-      await opts.hybrid!.downloadFastPrefix(opts.uri, 1_000_000, () => {}, {
-        isCancelled: false,
-        onCancel: () => () => {},
-      })
-      return { uri: opts.uri, bytes: 5_000_000, connections: 17 }
-    }
+    npmMirror.impl = (async () => ({
+      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
+      bytes: 80_000_000,
+      connections: 8,
+      sources: ['cdn.npmmirror.com'],
+    })) as unknown as () => Promise<never>
     setNativeLauncher(true)
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
-    const call = h.createDownloadResumable.mock.calls[0]
-    expect(String(call?.[0])).toBe(
-      `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-${LATEST_VERSION}-103402000.apk`,
-    )
-    expect((call?.[2] as { headers?: Record<string, string> })?.headers?.Range).toBe(
-      'bytes=0-999999',
-    )
+    expect(h.createDownloadResumable).not.toHaveBeenCalled()
+    expect(parts.calls).toBe(0)
+    expect(parts.fastCalls).toBe(0)
     const snap = mod.apkSnapshot()
-    expect(snap.sourceHost).toBe('fast.aizhs.top + gitee.com')
-    expect(snap.finalBytesPerSecond).toBeGreaterThan(0)
+    expect(snap.downloadLeg).toBe('site')
+    expect(snap.sourceHost).toContain('cdn.npmmirror.com')
     expect(snap.progress).toBe(100)
   })
 
-  it('混合腿不可用后快腿瞬时断连(边缘重启/网络抖动)⇒ 同一条 fast 直链自动重试成功,不掉进 Gitee 慢腿', async () => {
+  it('fast 瞬时断连(边缘重启/网络抖动) ⇒ 同一条 fast 直链自动重试成功，不掉进旧 Gitee 慢腿', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValueOnce(new Error('连接被重置')).mockResolvedValueOnce({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
@@ -603,16 +604,14 @@ describe('下载 + 安装', () => {
     })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async () => {
-      throw new Error('混合腿不可用,退回快腿单流')
-    }
     setNativeLauncher(true)
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    expect(parts.calls).toBe(1)
+    expect(parts.calls).toBe(0)
+    expect(parts.fastCalls).toBe(0)
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(2)
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
   })
@@ -658,7 +657,7 @@ describe('下载 + 安装', () => {
     expect(snap.progress).toBe(100)
   })
 
-  it('混合腿与快腿都不可达 ⇒ 先在快腿重试 3 次,再回退 Gitee 分片腿兜底', async () => {
+  it('fast 原生单流 3 次重试仍失败 ⇒ 通用分片引擎按 Range 并发兜底并装成功', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     h.downloadAsync.mockRejectedValue(new Error('IPv6 不可达'))
     h.createDownloadResumable.mockReturnValue({
@@ -667,56 +666,55 @@ describe('下载 + 安装', () => {
     })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async (options) => {
-      // 第一次带 hybrid 是「快腿前缀 + Gitee 分片」混合尝试;失败后第二次才是纯 Gitee 分片兜底
-      if ((options as { hybrid?: unknown }).hybrid) throw new Error('混合腿不可用')
-      return {
-        uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-        bytes: 70_817_497,
-        connections: 16,
-      }
+    parts.fastImpl = async (options) => {
+      const opts = options as { uri: string; directUrl: string; version: string; totalBytes: number; concurrency: number }
+      expect(opts.directUrl).toContain('fast.aizhs.top:8443')
+      expect(opts.version).toBe(LATEST_VERSION)
+      expect(opts.totalBytes).toBe(80_000_000)
+      expect(opts.concurrency).toBe(8)
+      return { uri: opts.uri, bytes: 80_000_000, connections: 8 }
     }
     setNativeLauncher(true)
 
-    const mod = await freshModule()
-    await mod.checkApkUpdate()
-    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+    const result = await withFakeRangeProbe(async () => {
+      const mod = await freshModule()
+      await mod.checkApkUpdate()
+      const state = await mod.applyApkUpdate()
+      return { state, snap: mod.apkSnapshot() }
+    })
 
-    expect(parts.calls).toBe(2)
-    // 2026-12-23 根治:瞬时断连先在同一条 fast 直链重试,最多 3 次仍不通才降级 Gitee
+    expect(result.state).toBe('installing')
     expect(h.createDownloadResumable).toHaveBeenCalledTimes(3)
-    expect(mod.apkSnapshot().downloadLeg).toBe('cn')
+    expect(parts.calls).toBe(0)
+    expect(parts.fastCalls).toBe(1)
+    expect(result.snap.downloadLeg).toBe('site')
   })
 
-  it('分片腿可用 ⇒ 直接装,不探单文件腿、不下单流', async () => {
-    h.checkAppVersion.mockResolvedValue(updateResponse())
+  it('fast 重试与通用分片兜底都失败 ⇒ 如实报错，不再回退已弃用的 Gitee', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.downloadAsync.mockRejectedValue(new Error('IPv6 不可达'))
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+      pauseAsync: vi.fn().mockResolvedValue(undefined),
+    })
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async () => ({
-      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-      bytes: 83_310_445,
-      connections: 16,
-    })
-    ranged.impl = async () => {
-      throw new Error('分片腿成功后不该再走单文件 Range')
+    parts.fastImpl = async () => {
+      throw new Error('fast Range 分片也失败')
     }
     setNativeLauncher(true)
 
-    const mod = await freshModule()
-    await mod.checkApkUpdate()
-    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
-
-    expect(parts.calls).toBe(1)
-    expect(parts.lastOptions).toMatchObject({
-      expectedVersion: LATEST_VERSION,
-      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-      concurrency: 16,
+    const state = await withFakeRangeProbe(async () => {
+      const mod = await freshModule()
+      await mod.checkApkUpdate()
+      return mod.applyApkUpdate()
     })
-    expect(String(parts.lastOptions?.['manifestUrl'])).toContain('ihui-ai-parts.json')
-    // 分片腿在,就不该再回到单流:老腿一次都不许发。
-    expect(h.createDownloadResumable).not.toHaveBeenCalled()
-    expect(mod.apkSnapshot().downloadLeg).toBe('cn')
-    expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
+
+    expect(state).toBe('error')
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(3)
+    expect(parts.fastCalls).toBe(1)
+    expect(parts.calls).toBe(0)
+    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('gitee.com'))).toBe(true)
   })
 
   it('多分片腿不可用 ⇒ 回退单文件腿(不许直接把用户堵死)', async () => {
@@ -741,7 +739,7 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().installMode).toBe('in-app')
   })
 
-  it('分片清单不可用 ⇒ 单文件 Range 分片接管,不回到单流', async () => {
+  it('npm 镜像失败且非自建主腿 ⇒ 单文件 Range 分片接管，不回到单流', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
@@ -756,7 +754,8 @@ describe('下载 + 安装', () => {
     await mod.checkApkUpdate()
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
-    expect(parts.calls).toBe(1)
+    expect(parts.calls).toBe(0)
+    expect(parts.fastCalls).toBe(0)
     expect(h.createDownloadResumable).not.toHaveBeenCalled()
     expect(mod.apkSnapshot().downloadLeg).toBe('site')
     expect(h.getContentUriAsync).toHaveBeenCalledWith(`file:///cache/ihui-ai-${LATEST_VERSION}.apk`)
@@ -769,11 +768,9 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().progress).toBe(100)
   })
 
-  it('分片腿与主单文件腿都失败 ⇒ 最后一层兜底 Gitee 单文件也能装', async () => {
+  it('主腿单流也失败 ⇒ 不再回退已弃用的 Gitee，直接报错', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
-    h.downloadAsync.mockRejectedValueOnce(new Error('主腿超时')).mockResolvedValueOnce({
-      uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
-    })
+    h.downloadAsync.mockRejectedValue(new Error('主腿超时'))
     h.createDownloadResumable.mockReturnValue({
       downloadAsync: h.downloadAsync,
     })
@@ -783,15 +780,13 @@ describe('下载 + 安装', () => {
 
     const mod = await freshModule()
     await mod.checkApkUpdate()
-    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+    await expect(mod.applyApkUpdate()).resolves.toBe('error')
 
-    expect(h.createDownloadResumable).toHaveBeenCalledTimes(2)
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
     expect(h.createDownloadResumable.mock.calls[0]?.[0]).toBe(
       'https://example.test/ihui-ai-latest.apk',
     )
-    expect(String(h.createDownloadResumable.mock.calls[1]?.[0])).toContain('ihui-ai-latest.apk')
-    expect(String(h.createDownloadResumable.mock.calls[1]?.[0])).toContain('gitee.com')
-    expect(mod.apkSnapshot().downloadLeg).toBe('cn')
+    expect(h.createDownloadResumable.mock.calls.every((c) => !String(c?.[0]).includes('gitee.com'))).toBe(true)
   })
 
   it.each([
