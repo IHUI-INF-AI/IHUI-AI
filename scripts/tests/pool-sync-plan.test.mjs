@@ -17,10 +17,12 @@ import { fileURLToPath } from 'node:url'
 
 import {
   accountSyncKey,
+  credentialCoreFingerprint,
   credentialFingerprint,
   groupForImport,
   normalizeSyncAccount,
   planPoolSync,
+  poolTombstoneUidHash,
   upstreamAccountKey,
 } from '../lib/pool-sync-plan.mjs'
 import { RELAY_PROVIDER_CODES } from '../lib/pool-providers.mjs'
@@ -600,6 +602,153 @@ test('㉙ broker 托管 MiniMax 行:本地独有不得推生产', () => {
   const plan = planPoolSync({ local: [localOnly], prod: [], nowMs: NOW })
   assert.equal(plan.stats.toPush, 0)
   assert.equal(plan.blockedPush[0].reason, 'broker-managed-missing-in-prod')
+})
+
+test('㉚ 生产删除墓碑 + 本地旧镜像凭据核心指纹一致 ⇒ 清理本地旧镜像,绝不推回生产', () => {
+  const localOnly = exported({
+    uid: 'uid-dead-1',
+    providerCode: 'trae',
+    core: { token: 'tok-dead', refreshToken: 'rt-dead', tokenExpiresAt: '' },
+  })
+  const tombstone = {
+    providerCode: 'trae',
+    uidHash: poolTombstoneUidHash('uid-dead-1'),
+    credFingerprint: credentialCoreFingerprint(localOnly),
+    deletedAt: new Date(NOW).toISOString(),
+  }
+  const plan = planPoolSync({ local: [localOnly], prod: [], prodTombstones: [tombstone], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 0, '有墓碑的同一枚死票不得按 missing-in-prod 推回复活')
+  assert.equal(plan.stats.toDeleteLocal, 1)
+  assert.equal(plan.stats.blockedPush, 0)
+  assert.equal(plan.toDeleteLocal[0].reason, 'prod-tombstone')
+  assert.equal(plan.toDeleteLocal[0].account.providerCode, 'trae')
+  assert.equal(plan.toDeleteLocal[0].tombstone.credFingerprint, tombstone.credFingerprint)
+})
+
+test('㉛ 生产删除墓碑 + 本地已换新票(指纹不同)⇒ 绝不删本地,按补缺/权威规则正常处理', () => {
+  const oldDead = exported({
+    uid: 'uid-dead-2',
+    providerCode: 'trae',
+    core: { token: 'tok-dead', refreshToken: 'rt-dead', tokenExpiresAt: '' },
+  })
+  const localNew = exported({
+    uid: 'uid-dead-2',
+    providerCode: 'trae',
+    core: { token: 'tok-FRESH', refreshToken: 'rt-FRESH', tokenExpiresAt: '' },
+  })
+  const tombstone = {
+    providerCode: 'trae',
+    uidHash: poolTombstoneUidHash('uid-dead-2'),
+    credFingerprint: credentialCoreFingerprint(oldDead),
+    deletedAt: new Date(NOW).toISOString(),
+  }
+  const plan = planPoolSync({ local: [localNew], prod: [], prodTombstones: [tombstone], nowMs: NOW })
+  assert.equal(plan.stats.toDeleteLocal, 0, '本地新票与墓碑指纹不一致,不得删除')
+  assert.equal(plan.stats.toPush, 1)
+  assert.equal(plan.toPush[0].reason, 'missing-in-prod')
+  // WorkBuddy 生产权威平台同样不删本地新票,仍按 blockedPush 拦推
+  const wbNew = exported({
+    uid: 'uid-dead-2',
+    providerCode: 'workbuddy',
+    core: { token: 'tok-FRESH', refreshToken: 'rt-FRESH', tokenExpiresAt: '' },
+  })
+  const wbTomb = { ...tombstone, providerCode: 'workbuddy' }
+  const wbPlan = planPoolSync({
+    local: [wbNew],
+    prod: [],
+    prodTombstones: [wbTomb],
+    prodAuthoritativeProviders: ['workbuddy'],
+    nowMs: NOW,
+  })
+  assert.equal(wbPlan.stats.toDeleteLocal, 0)
+  assert.equal(wbPlan.stats.toPush, 0)
+  assert.equal(wbPlan.stats.blockedPush, 1)
+})
+
+test('㉜ 墓碑坏形态/平台不符/uid 摘要不符一律忽略,不产生误删', () => {
+  const localOnly = exported({
+    uid: 'uid-keep',
+    providerCode: 'qoder',
+    core: { token: 'tok-keep', refreshToken: 'rt-keep', tokenExpiresAt: '' },
+  })
+  const good = {
+    providerCode: 'qoder',
+    uidHash: poolTombstoneUidHash('uid-keep'),
+    credFingerprint: credentialCoreFingerprint(localOnly),
+    deletedAt: new Date(NOW).toISOString(),
+  }
+  const bad = [
+    { ...good, uidHash: 'not-a-hash' },
+    { ...good, credFingerprint: 'bad' },
+    { ...good, deletedAt: 'not-a-date' },
+    { ...good, providerCode: 'trae' },
+    { ...good, uidHash: poolTombstoneUidHash('other-uid') },
+    null,
+    'garbage',
+  ]
+  const plan = planPoolSync({ local: [localOnly], prod: [], prodTombstones: bad, nowMs: NOW })
+  assert.equal(plan.stats.toDeleteLocal, 0)
+  assert.equal(plan.stats.toPush, 1)
+  assert.equal(plan.toPush[0].reason, 'missing-in-prod')
+})
+
+test('㉝ WorkBuddy 生产权威平台 + 墓碑指纹一致 ⇒ 本地旧镜像清理(不再只是 blockedPush 长期滞留)', () => {
+  const localOld = exported({
+    uid: 'uid-wb-dead',
+    providerCode: 'workbuddy',
+    core: { token: 'tok-wb-dead', refreshToken: 'rt-wb-dead', tokenExpiresAt: '' },
+  })
+  const tombstone = {
+    providerCode: 'workbuddy',
+    uidHash: poolTombstoneUidHash('uid-wb-dead'),
+    credFingerprint: credentialCoreFingerprint(localOld),
+    deletedAt: new Date(NOW).toISOString(),
+  }
+  const plan = planPoolSync({
+    local: [localOld],
+    prod: [],
+    prodTombstones: [tombstone],
+    prodAuthoritativeProviders: ['workbuddy'],
+    nowMs: NOW,
+  })
+  assert.equal(plan.stats.toDeleteLocal, 1)
+  assert.equal(plan.stats.blockedPush, 0)
+  assert.equal(plan.stats.toPush, 0)
+})
+
+test('㉞ 本地删除墓碑对称:生产仍有同一枚死票 ⇒ 列入 toDeleteProd;生产已换新票则不删', () => {
+  const prodOld = exported({
+    uid: 'uid-local-tomb',
+    providerCode: 'qoder',
+    core: { token: 'tok-old', refreshToken: 'rt-old', tokenExpiresAt: '' },
+  })
+  const localTomb = {
+    providerCode: 'qoder',
+    uidHash: poolTombstoneUidHash('uid-local-tomb'),
+    credFingerprint: credentialCoreFingerprint(prodOld),
+    deletedAt: new Date(NOW).toISOString(),
+  }
+  const plan = planPoolSync({
+    local: [],
+    prod: [prodOld],
+    localTombstones: [localTomb],
+    nowMs: NOW,
+  })
+  assert.equal(plan.stats.toDeleteProd, 1)
+  assert.equal(plan.stats.toPull, 0)
+  const prodNew = exported({
+    uid: 'uid-local-tomb',
+    providerCode: 'qoder',
+    core: { token: 'tok-NEW', refreshToken: 'rt-NEW', tokenExpiresAt: '' },
+  })
+  const planNew = planPoolSync({
+    local: [],
+    prod: [prodNew],
+    localTombstones: [localTomb],
+    nowMs: NOW,
+  })
+  assert.equal(planNew.stats.toDeleteProd, 0)
+  assert.equal(planNew.stats.toPull, 1)
 })
 
 test('⑬ 防漂移:ESM 镜像的 provider 清单必须与 TS 唯一真相源逐项一致', () => {

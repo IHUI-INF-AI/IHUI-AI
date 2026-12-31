@@ -19,6 +19,8 @@ import test from 'node:test'
 
 import {
   __extractExport as extractExport,
+  __extractDeleteResult as extractDeleteResult,
+  __tombstonesOf as tombstonesOf,
   __flattenProviders as flattenProviders,
   __humanAge as humanAge,
   __judgeTaskSnapshot as judgeTaskSnapshot,
@@ -69,6 +71,23 @@ test('extractExport: 无边界标记时报 checkout 旧版,不抛赤裸 JSON 错
     () => extractExport('{"providers":{}}'),
     /未找到导出边界标记.*--export-all/,
   )
+})
+
+// ②c 删除 CLI 的 JSON 结果同样必须穿过 dotenv/[db] 噪声被完整解析(墓碑清理靠它判成败)
+test('extractDeleteResult: 跳过诊断行取边界标记之间的 JSON', () => {
+  const result = { ok: true, deleted: 1, alreadyAbsent: 0, skipped: 0, failed: 0, details: [] }
+  const raw = `[db] connected\n__POOL_DELETE_BEGIN__\n${JSON.stringify(result)}\n__POOL_DELETE_END__\n[db] closed\n`
+  assert.deepEqual(extractDeleteResult(raw), result)
+  assert.throws(() => extractDeleteResult('[db] connected\n{"ok":true}'), /未找到删除边界标记/)
+})
+
+// ②d 旧版导出器没有 tombstones 字段 ⇒ 空数组(向后兼容,不炸整轮同步)
+test('tombstonesOf: 缺字段/非数组回落空数组,有数组原样保留', () => {
+  assert.deepEqual(tombstonesOf({ providers: {} }), [])
+  assert.deepEqual(tombstonesOf(null), [])
+  assert.deepEqual(tombstonesOf({ tombstones: 'bad' }), [])
+  const list = [{ providerCode: 'trae', uidHash: 'a'.repeat(32), credFingerprint: 'b'.repeat(16), deletedAt: '2027-01-01T00:00:00.000Z' }]
+  assert.deepEqual(tombstonesOf({ tombstones: list }), list)
 })
 
 // ③ END 在 BEGIN 之前(或只有 END)必须报错,不能切出空串再 JSON.parse 崩

@@ -18,6 +18,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
   process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
+  process.env.CREDENTIALS_ENCRYPTION_KEY ??= 'unit-test-credentials-encryption-key-0123456789ab'
   process.env.NODE_ENV = 'test'
   process.env.IHUI_POOL_SYNC_DIRTY_FILE = `${process.env.TEMP ?? '/tmp'}/ihui-test-pool-sync-dirty`
 })
@@ -26,6 +27,7 @@ const state = vi.hoisted(() => ({
   selectRows: [] as Array<Record<string, unknown>>,
   updates: [] as Array<{ set: Record<string, unknown> }>,
   deletes: [] as Array<Record<string, unknown>>,
+  tombstoneInserts: [] as Array<Record<string, unknown>>,
   updateReturning: [] as Array<Record<string, unknown>>,
   deleteReturning: [] as Array<Record<string, unknown>>,
 }))
@@ -74,14 +76,27 @@ vi.mock('../src/db/index.js', () => {
     }
     return withSettlers(step, () => state.deleteReturning)
   }
+  const chainInsert = () => {
+    const step: Record<string, unknown> = {}
+    step.values = vi.fn((payload: Record<string, unknown>) => {
+      state.tombstoneInserts.push(payload)
+      return step
+    })
+    step.onConflictDoUpdate = vi.fn(() => step)
+    step.onConflictDoNothing = vi.fn(() => step)
+    step.returning = vi.fn(() => step)
+    return withSettlers(step, () => [])
+  }
+  const dbMock: Record<string, unknown> = {
+    select: chainSelect,
+    execute: vi.fn(async () => []),
+    update: chainUpdate,
+    insert: chainInsert,
+    delete: chainDelete,
+    transaction: vi.fn(async (fn: (tx: Record<string, unknown>) => Promise<unknown>) => fn(dbMock)),
+  }
   return {
-    db: {
-      select: chainSelect,
-      execute: vi.fn(async () => []),
-      update: chainUpdate,
-      insert: chainUpdate,
-      delete: chainDelete,
-    },
+    db: dbMock,
     dbRead: { select: chainSelect },
   }
 })
@@ -92,6 +107,8 @@ vi.mock('../src/services/relay-account-pool-checkin-sync.js', async (importOrigi
 })
 
 const S = await import('../src/services/relay-account-pool-scheduler.js')
+const { encryptField } = await import('../src/utils/crypto.js')
+const T = await import('../src/services/relay-account-pool-tombstones.js')
 const { PgDialect } = await import('drizzle-orm/pg-core')
 
 const NOW = new Date('2027-01-01T04:00:00.000Z')
@@ -105,6 +122,8 @@ function deadWorkbuddyRow(overrides: Record<string, unknown> = {}) {
     providerCode: 'workbuddy',
     uid: 'uid-wb-dead-1',
     name: '19269350269',
+    tokenEnc: encryptField('wb-dead-access-token'),
+    refreshTokenEnc: encryptField('wb-dead-refresh-token'),
     cookiesEnc: null,
     secretsEnc: null,
     isEnabled: true,
@@ -126,6 +145,7 @@ beforeEach(() => {
   state.selectRows = []
   state.updates = []
   state.deletes = []
+  state.tombstoneInserts = []
   state.updateReturning = []
   state.deleteReturning = []
   pushPoolStateMock.mockClear()
@@ -151,8 +171,23 @@ describe('终端死号判据 terminalDeadForAutoPurge', () => {
     expect(S.terminalDeadForAutoPurge(row, NOW)).toBe(false)
   })
 
-  it('③ 非 WorkBuddy、带 cookie、非 down、非当前代次判死 ⇒ 一律不判死(fail-closed)', () => {
-    expect(S.terminalDeadForAutoPurge(deadWorkbuddyRow({ providerCode: 'trae' }), NOW)).toBe(false)
+  it('③ 非 AI 平台码、MiniMax broker 托管、带 cookie、非 down、非当前代次判死 ⇒ 一律不判死(fail-closed)', () => {
+    // 2027-01-01 扩展:其它 RELAY_PROVIDERS 平台(如 trae)有完整终端证据同样纳入清理口径
+    expect(S.terminalDeadForAutoPurge(deadWorkbuddyRow({ providerCode: 'trae' }), NOW)).toBe(true)
+    // 不在 RELAY_PROVIDERS 的平台码(应用商店账号等)不纳入
+    expect(S.terminalDeadForAutoPurge(deadWorkbuddyRow({ providerCode: '360-store' }), NOW)).toBe(false)
+    // MiniMax broker 托管行生产单写,绝不自动判死删除
+    const brokerRow = deadWorkbuddyRow({
+      providerCode: 'minimax',
+      extraMetadata: {
+        minimaxBrokerManaged: true,
+        keepalive: {
+          rtDeadAt: iso(new Date(NOW.getTime() - 2 * HOUR)),
+          rtDeadCredVersion: 7,
+        },
+      },
+    })
+    expect(S.terminalDeadForAutoPurge(brokerRow, NOW)).toBe(false)
     expect(
       S.terminalDeadForAutoPurge(
         deadWorkbuddyRow({ cookiesEnc: 'enc:some-cookie' }),
@@ -267,12 +302,36 @@ describe('enforceTerminalDeadAccountCleanup 自动停用/删除/台账清理', (
     })
     state.selectRows = [row]
     state.deleteReturning = [
-      { id: row.id, providerCode: 'workbuddy', ownerUserId: null, uid: row.uid },
+      {
+        id: row.id,
+        providerCode: 'workbuddy',
+        ownerUserId: null,
+        uid: row.uid,
+        tokenEnc: row.tokenEnc,
+        refreshTokenEnc: row.refreshTokenEnc,
+        cookiesEnc: row.cookiesEnc,
+        secretsEnc: row.secretsEnc,
+      },
     ]
     const stats = await S.enforceTerminalDeadAccountCleanup(NOW)
     expect(stats).toEqual({ examined: 1, scheduled: 0, redisabled: 0, deleted: 1, cleared: 0 })
     expect(state.deletes).toHaveLength(1)
     expect(state.updates).toHaveLength(0)
+    // 删除同事务写墓碑:值里只有 uid 摘要 + 凭据核心指纹,绝不能出现 uid/token 明文
+    expect(state.tombstoneInserts).toHaveLength(1)
+    const tombValue = JSON.parse(String(state.tombstoneInserts[0]!.value))
+    expect(tombValue.providerCode).toBe('workbuddy')
+    expect(tombValue.uidHash).toBe(T.poolTombstoneUidHash(row.uid))
+    expect(tombValue.credFingerprint).toBe(
+      T.credentialCoreFingerprintFromCreds({
+        token: 'wb-dead-access-token',
+        refreshToken: 'wb-dead-refresh-token',
+        cookies: [],
+      }),
+    )
+    expect(String(state.tombstoneInserts[0]!.value)).not.toContain('wb-dead-access-token')
+    expect(String(state.tombstoneInserts[0]!.value)).not.toContain('wb-dead-refresh-token')
+    expect(String(state.tombstoneInserts[0]!.value)).not.toContain(row.uid)
     expect(pushPoolStateMock).toHaveBeenCalledTimes(1)
     expect(pushPoolStateMock.mock.calls[0]![0]).toBe('workbuddy')
     expect(pushPoolStateMock.mock.calls[0]![2]).toBe('pool_deleted')

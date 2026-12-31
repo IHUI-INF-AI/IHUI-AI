@@ -19,8 +19,10 @@
  *      bump credVersion,空写会污染签到侧 CAS 基准,见 relay-account-pool-service.ts);
  *   4. 两侧都有 + 指纹不同 → `updatedAt` 较新者胜;时间相等保留本地(方向优先级:
  *      本地是机主操作现场,平局时它的意图更可信);
- *   5. **删除不传播** —— 跨环境删号是破坏性动作,收益远小于误删风险;需要清理时走人工
- *      `--prune` 显式执行,本引擎永不自动删。
+ *   5. **自动清理删除走墓碑传播** —— 生产终端死号自动清理会在同一事务里写删除墓碑
+ *      (只含 uid 摘要 + 凭据核心指纹);另一侧仍有旧镜像且凭据核心指纹一致 ⇒ 列入
+ *      `toDeleteLocal`/`toDeleteProd` 由同步器删除该旧镜像。指纹不同(一侧已换新票)⇒
+ *      绝不删,按正常补缺/竞争收敛。人工手工删号仍不传播(无墓碑)。
  *   6. **删除不复活** —— 「仅生产有、本地没有」有两种可能:另一端新加的号,或本端刚删掉的号。
  *      没有墓碑就无法区分 ⇒ 只把 `updatedAt` 落在拉回窗口(默认 7 天)内的行当"新增"拉回;
  *      更老的缺失一律记为 `staleMissingLocal` 只报告、不复活(否则删号永远删不掉)。
@@ -173,6 +175,42 @@ export function credentialCoreFingerprint(account) {
   return fingerprintOf(account, false, false)
 }
 
+/** 墓碑 uid 摘要算法(与 apps/api/src/services/relay-account-pool-tombstones.ts 同算法) */
+export function poolTombstoneUidHash(uid) {
+  return createHash('sha256').update(String(uid ?? '')).digest('hex').slice(0, 32)
+}
+
+/** 校验一条墓碑形状;坏数据丢弃(不参与删除决策) */
+export function normalizePoolTombstone(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const providerCode = typeof raw.providerCode === 'string' ? raw.providerCode.trim() : ''
+  const uidHash = typeof raw.uidHash === 'string' ? raw.uidHash.trim() : ''
+  const credFingerprint = typeof raw.credFingerprint === 'string' ? raw.credFingerprint.trim() : ''
+  const deletedAt = typeof raw.deletedAt === 'string' ? raw.deletedAt.trim() : ''
+  if (!providerCode || !/^[0-9a-f]{32}$/i.test(uidHash)) return null
+  if (!/^[0-9a-f]{16}$/i.test(credFingerprint)) return null
+  if (!deletedAt || !Number.isFinite(Date.parse(deletedAt))) return null
+  return { providerCode, uidHash, credFingerprint, deletedAt }
+}
+
+function tombstoneIndex(list) {
+  const map = new Map()
+  for (const raw of Array.isArray(list) ? list : []) {
+    const t = normalizePoolTombstone(raw)
+    if (!t) continue
+    map.set(`${t.providerCode}|${t.uidHash}`, t)
+  }
+  return map
+}
+
+/** 墓碑是否正好指向这枚账号的同一份凭据(指纹一致才允许删除,换新票绝不删) */
+function tombstoneMatchesAccount(t, account) {
+  if (!t) return false
+  if (t.providerCode !== account.providerCode) return false
+  if (t.uidHash !== poolTombstoneUidHash(account.uid)) return false
+  return t.credFingerprint === credentialCoreFingerprint(account)
+}
+
 /** 取 core.refreshExpiresAt 的归一化值(老形状没有 core 时返回空串,保持既有行为)。 */
 function coreRefreshExpiryOf(account) {
   const raw = account && typeof account === 'object' && account.payload ? account.payload : account
@@ -241,13 +279,16 @@ function parseTime(text) {
  * @returns {{
  *   toPush: Array<{account: object, key: string, reason: string}>,
  *   toPull: Array<{account: object, key: string, reason: string}>,
+ *   toDeleteLocal: Array<{account: object, key: string, reason: string, tombstone: object}>,
+ *   toDeleteProd: Array<{account: object, key: string, reason: string, tombstone: object}>,
  *   unchanged: Array<{key: string, providerCode: string, uid: string}>,
  *   conflicts: Array<{key: string, providerCode: string, uid: string, winner: 'local'|'prod', deltaMs: number}>,
  *   ownershipDrift: Array<{key: string, providerCode: string, uid: string, localOwner: string|null,
  *     prodOwner: string|null, localUpdatedAt: string, prodUpdatedAt: string}>,
  *   staleMissingLocal: Array<{key: string, providerCode: string, uid: string, updatedAt: string}>,
  *   stats: {localTotal: number, prodTotal: number, toPush: number, toPull: number,
- *           unchanged: number, conflicts: number, ownershipDrift: number, staleMissingLocal: number},
+ *           toDeleteLocal: number, toDeleteProd: number, unchanged: number, conflicts: number,
+ *           ownershipDrift: number, staleMissingLocal: number, blockedPush: number},
  * }}
  */
 export function planPoolSync({
@@ -258,6 +299,8 @@ export function planPoolSync({
   nowMs = Date.now(),
   ownerMaps = null,
   prodAuthoritativeProviders = [],
+  localTombstones = [],
+  prodTombstones = [],
 } = {}) {
   const allow = Array.isArray(providers) && providers.length > 0 ? new Set(providers) : null
   const prodAuthoritative = new Set(
@@ -283,11 +326,15 @@ export function planPoolSync({
 
   const toPush = []
   const toPull = []
+  const toDeleteLocal = []
+  const toDeleteProd = []
   const blockedPush = []
   const unchanged = []
   const conflicts = []
   const ownershipDrift = []
   const staleMissingLocal = []
+  const prodTombIndex = tombstoneIndex(prodTombstones)
+  const localTombIndex = tombstoneIndex(localTombstones)
   const windowMs = Math.max(0, Number(pullWindowDays) || 0) * 86_400_000
   const keys = new Set([...mapLocal.keys(), ...mapProd.keys()])
 
@@ -305,6 +352,13 @@ export function planPoolSync({
     }
 
     if (l && !p) {
+      // 生产终端死号自动清理留下的删除墓碑:本地旧镜像与墓碑凭据核心指纹一致 ⇒ 清理本地;
+      // 指纹不一致(本地已换新票)⇒ 不走墓碑,按正常补缺/生产权威规则处理,绝不误删新票。
+      const pt = prodTombIndex.get(`${providerCode}|${poolTombstoneUidHash(l.uid)}`)
+      if (tombstoneMatchesAccount(pt, l)) {
+        toDeleteLocal.push({ account: l, key, reason: 'prod-tombstone', tombstone: pt })
+        continue
+      }
       // 生产侧 MiniMax 令牌代理（broker）托管的行只允许生产单写：本地镜像缺行时不得拿旧票复活推回生产。
       if (brokerManaged(l)) {
         blockedPush.push({ account: l, key, reason: 'broker-managed-missing-in-prod' })
@@ -316,6 +370,12 @@ export function planPoolSync({
       continue
     }
     if (!l && p) {
+      // 本地终端死号墓碑(对称支持):生产仍有同一枚死票 ⇒ 清理生产旧镜像;新票不删。
+      const lt = localTombIndex.get(`${providerCode}|${poolTombstoneUidHash(p.uid)}`)
+      if (tombstoneMatchesAccount(lt, p)) {
+        toDeleteProd.push({ account: p, key, reason: 'local-tombstone', tombstone: lt })
+        continue
+      }
       // 没有墓碑就无法区分「生产新增」与「本地已删」:只把窗口内的当新增拉回,
       // 更老的缺失一律记 stale(报告可见、不复活),否则删号会被另一端永久拉回来。
       const tp = parseTime(p.updatedAt)
@@ -420,6 +480,8 @@ export function planPoolSync({
   return {
     toPush,
     toPull,
+    toDeleteLocal,
+    toDeleteProd,
     blockedPush,
     unchanged,
     conflicts,
@@ -430,6 +492,8 @@ export function planPoolSync({
       prodTotal: mapProd.size,
       toPush: toPush.length,
       toPull: toPull.length,
+      toDeleteLocal: toDeleteLocal.length,
+      toDeleteProd: toDeleteProd.length,
       unchanged: unchanged.length,
       conflicts: conflicts.length,
       ownershipDrift: ownershipDrift.length,

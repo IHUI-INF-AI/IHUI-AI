@@ -56,6 +56,7 @@ import { RELAY_PROVIDER_CODES } from './lib/pool-providers.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
 const IMPORTER = path.join(API_DIR, 'scripts', 'relay-account-import.ts')
+const DELETER = path.join(API_DIR, 'scripts', 'relay-account-delete.ts')
 const OWNER_MAP = path.join(API_DIR, 'scripts', 'relay-pool-owner-map.ts')
 const PROD_TEMP = process.env.IHUI_PROD_TEMP || 'C:\\DevEnv\\Temp'
 const DEFAULT_DIRTY_FILE = path.join(os.homedir(), '.wb-switch', 'pool-sync-dirty')
@@ -66,6 +67,8 @@ const DEFAULT_LOG_FILE = path.join(ROOT, '.tmp', 'pool-sync.log')
 const TASK_NAME = 'IHUI-Pool-Sync'
 const BEGIN = '__POOL_EXPORT_BEGIN__'
 const END = '__POOL_EXPORT_END__'
+const DELETE_BEGIN = '__POOL_DELETE_BEGIN__'
+const DELETE_END = '__POOL_DELETE_END__'
 const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20']
 
 const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
@@ -87,7 +90,8 @@ const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
                                因为 cmd 在非交互会话里会被系统中断,实测 0xC000013A)
 
 规则:仅一侧有 → 补缺;两侧都有 → 凭证指纹相同则跳过、不同则 updatedAt 新者胜;
-      删除不传播(跨环境删号必须人工显式执行)。
+      生产自动清理留下的删除墓碑 → 本地仅清理凭据核心指纹一致的旧镜像(换新票不删);
+      人工手工删号不传播(跨环境删号必须人工显式执行)。
 退出码:0 无失败 / 1 有失败 / 2 参数或环境未判定。`
 
 function parseArgs(argv) {
@@ -192,6 +196,20 @@ function extractExport(stdout) {
   return JSON.parse(text.slice(b + BEGIN.length, e).trim())
 }
 
+/** 截取删除 CLI 的机器可读结果(同样带边界标记,隔离诊断行)。 */
+function extractDeleteResult(stdout) {
+  const text = String(stdout ?? '')
+  const b = text.indexOf(DELETE_BEGIN)
+  const e = text.indexOf(DELETE_END)
+  if (b < 0 || e <= b) throw new Error('未找到删除边界标记')
+  return JSON.parse(text.slice(b + DELETE_BEGIN.length, e).trim())
+}
+
+/** 导出快照里的删除墓碑(旧版导出器无此字段 ⇒ 空数组,向后兼容)。 */
+function tombstonesOf(payload) {
+  return payload && Array.isArray(payload.tombstones) ? payload.tombstones : []
+}
+
 /** 把 --export-all 的 providers 分桶摊平成数组,平台代码写进 __sync(不污染原生载荷)。 */
 function flattenProviders(payload) {
   const out = []
@@ -237,7 +255,7 @@ async function snapshotLocal(tsxCli, _options) {
   }
   const payload = extractExport(r.stdout)
   const accounts = flattenProviders(payload)
-  return { accounts, stats: snapshotStatsOf(payload, accounts) }
+  return { accounts, tombstones: tombstonesOf(payload), stats: snapshotStatsOf(payload, accounts) }
 }
 
 async function snapshotProd(options) {
@@ -256,7 +274,7 @@ async function snapshotProd(options) {
   }
   const payload = extractExport(r.stdout)
   const accounts = flattenProviders(payload)
-  return { accounts, stats: snapshotStatsOf(payload, accounts) }
+  return { accounts, tombstones: tombstonesOf(payload), stats: snapshotStatsOf(payload, accounts) }
 }
 
 /**
@@ -495,6 +513,60 @@ async function applyPush(batches, options) {
   return { code: r.code ?? 2, imported, updated, failed }
 }
 
+/** 本地清理:按生产删除墓碑删掉本地旧镜像行(仅凭据核心指纹一致才删,新票保留)。 */
+async function applyDeleteLocal(items, tsxCli, options) {
+  const empty = { code: 0, deleted: 0, alreadyAbsent: 0, skipped: 0, failed: 0 }
+  if (!items || items.length === 0) return empty
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-pool-del-'))
+  try {
+    const file = path.join(dir, 'delete.json')
+    const payload = {
+      items: items.map((it) => ({
+        providerCode: it.account.providerCode,
+        uid: it.account.uid,
+        credFingerprint: it.tombstone.credFingerprint,
+      })),
+    }
+    fs.writeFileSync(file, JSON.stringify(payload), 'utf8')
+    const r = await runProcess(process.execPath, [tsxCli, DELETER, '--file', file, '--json'], {
+      inherit: false,
+    })
+    let result
+    try {
+      result = extractDeleteResult(r.stdout ?? '')
+    } catch (e) {
+      if (!options.quiet) {
+        process.stderr.write(
+          `⚠️ 本地清理结果无法解析(退出码 ${r.code ?? '?'}): ${e instanceof Error ? e.message : String(e)}\n`,
+        )
+      }
+      return { ...empty, code: r.code && r.code !== 0 ? r.code : 2, failed: items.length }
+    }
+    const summary = {
+      code: r.code ?? 0,
+      deleted: Number(result.deleted ?? 0),
+      alreadyAbsent: Number(result.alreadyAbsent ?? 0),
+      skipped: Number(result.skipped ?? 0),
+      failed: Number(result.failed ?? 0),
+    }
+    if (!options.quiet) {
+      for (const d of Array.isArray(result.details) ? result.details : []) {
+        if (d.status !== 'deleted' && d.status !== 'already-absent') {
+          const provider = String(d.providerCode ?? '?')
+          const uid = String(d.uid ?? '')
+          const uidMask = uid.length > 8 ? `${uid.slice(0, 4)}…${uid.slice(-2)}` : '…'
+          process.stderr.write(
+            `⚠️ 本地清理${d.status === 'failed' ? '失败' : '跳过'} ${provider}/${uidMask}: ${d.reason ?? '-'}\n`,
+          )
+        }
+      }
+    }
+    return summary
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 function emitReport(plan, options, extra) {
   const summary = {
     ok: extra.ok,
@@ -508,6 +580,12 @@ function emitReport(plan, options, extra) {
     })),
     push: extra.push,
     pull: extra.pull,
+    deleteLocal: extra.deleteLocal ?? null,
+    toDeleteLocal: plan.toDeleteLocal.map((d) => ({
+      providerCode: d.account.providerCode,
+      uid: d.account.uid,
+      reason: d.reason,
+    })),
     ownershipDrift: plan.ownershipDrift.map((d) => ({
       providerCode: d.providerCode,
       uid: d.uid,
@@ -532,6 +610,7 @@ function emitReport(plan, options, extra) {
     options.quiet &&
     plan.stats.toPush === 0 &&
     plan.stats.toPull === 0 &&
+    (plan.stats.toDeleteLocal ?? 0) === 0 &&
     plan.stats.ownershipDrift === 0 &&
     extra.ok
   )
@@ -539,7 +618,8 @@ function emitReport(plan, options, extra) {
   const head = options.dryRun ? '预检(不落库)' : '同步'
   process.stdout.write(
     `${head}: 范围=${extra.scopeDesc ?? '-'} 本地=${plan.stats.localTotal} 生产=${plan.stats.prodTotal} ` +
-      `待推=${plan.stats.toPush} 待拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} 冲突=${plan.stats.conflicts} 归属漂移=${plan.stats.ownershipDrift}\n`,
+      `待推=${plan.stats.toPush} 待拉=${plan.stats.toPull} 待清理本地(墓碑)=${plan.stats.toDeleteLocal ?? 0} ` +
+      `一致=${plan.stats.unchanged} 冲突=${plan.stats.conflicts} 归属漂移=${plan.stats.ownershipDrift}\n`,
   )
   for (const d of plan.ownershipDrift.slice(0, 10)) {
     process.stdout.write(
@@ -560,9 +640,11 @@ function emitReport(plan, options, extra) {
     )
   }
   if (!options.dryRun) {
+    const dl = extra.deleteLocal ?? { deleted: 0, alreadyAbsent: 0, skipped: 0, failed: 0 }
     process.stdout.write(
       `  推送生产: 新增=${extra.push.imported} 更新=${extra.push.updated} 失败=${extra.push.failed}\n` +
-        `  拉回本地: 新增=${extra.pull.imported} 更新=${extra.pull.updated} 失败=${extra.pull.failed}\n`,
+        `  拉回本地: 新增=${extra.pull.imported} 更新=${extra.pull.updated} 失败=${extra.pull.failed}\n` +
+        `  清理本地(删除墓碑): 删除=${dl.deleted} 已不存在=${dl.alreadyAbsent} 跳过=${dl.skipped} 失败=${dl.failed}\n`,
     )
   }
 }
@@ -1015,6 +1097,8 @@ async function main(argv) {
     // WorkBuddy 的 refreshToken 是一次性轮换票,生产是唯一权威写者;本地只允许拉取镜像,
     // 严禁把本机旧票/坏票/停用态推回生产(2026-12-29 根治多端互刷 401)。
     prodAuthoritativeProviders: ['workbuddy'],
+    // 生产终端死号自动清理留下的删除墓碑 → 本地只清理同一枚死票的旧镜像(换新票不删)。
+    prodTombstones: prodSnap.tombstones,
   })
 
   for (const b of plan.blockedPush ?? []) {
@@ -1024,8 +1108,22 @@ async function main(argv) {
   }
 
   // 方向开关:只推 / 只拉
-  if (options.pushOnly) plan = { ...plan, toPull: [] }
-  if (options.pullOnly) plan = { ...plan, toPush: [] }
+  if (options.pushOnly) {
+    plan = {
+      ...plan,
+      toPull: [],
+      toDeleteLocal: [],
+      stats: { ...plan.stats, toPull: 0, toDeleteLocal: 0 },
+    }
+  }
+  if (options.pullOnly) {
+    plan = {
+      ...plan,
+      toPush: [],
+      toDeleteProd: [],
+      stats: { ...plan.stats, toPush: 0, toDeleteProd: 0 },
+    }
+  }
 
   // 落库 owner = ownerIdentity(email)经目标环境 email→id 反查翻译;翻译不出 ⇒ 点名跳过
   const pushBatches = options.dryRun
@@ -1049,17 +1147,25 @@ async function main(argv) {
 
   let push = { code: 0, imported: 0, updated: 0, failed: 0 }
   let pull = { code: 0, imported: 0, updated: 0, failed: 0 }
+  let deleteLocal = { code: 0, deleted: 0, alreadyAbsent: 0, skipped: 0, failed: 0 }
   if (!options.dryRun) {
-    // 先拉后推:把生产的新凭证先补到本地,再统一往外推,避免同一轮里推了旧值
+    // 先拉后推:把生产的新凭证先补到本地,再按墓碑清理旧镜像,最后统一往外推,避免同一轮里推了旧值
     pull = await applyPull(pullBatches, tsxCli, options)
+    deleteLocal = await applyDeleteLocal(plan.toDeleteLocal, tsxCli, options)
     if (!options.pullOnly) push = await applyPush(pushBatches, options)
   }
 
-  const ok = push.code === 0 && push.failed === 0 && pull.code === 0 && pull.failed === 0
+  const ok =
+    push.code === 0 &&
+    push.failed === 0 &&
+    pull.code === 0 &&
+    pull.failed === 0 &&
+    deleteLocal.code === 0 &&
+    deleteLocal.failed === 0
   const scopeDesc = options.allOwners
     ? '全库'
     : `个人池 ${[...scope.personal].map((o) => maskPoolOwner(o)).join(',')} + 运营池`
-  emitReport(plan, options, { ok, push, pull, scopeDesc })
+  emitReport(plan, options, { ok, push, pull, deleteLocal, scopeDesc })
   for (const [side, snap] of [
     ['本地', localSnap],
     ['生产', prodSnap],
@@ -1077,8 +1183,10 @@ async function main(argv) {
     `sync ${ok ? 'ok' : 'FAIL'} 本地=${plan.stats.localTotal} 生产=${plan.stats.prodTotal} ` +
       `本地库=${localStock}(导出=${localSnap.stats.exported} 跳过=${localSnap.stats.skipped}) ` +
       `生产库=${prodStock}(导出=${prodSnap.stats.exported} 跳过=${prodSnap.stats.skipped}) ` +
-      `推=${plan.stats.toPush} 拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} ` +
+      `推=${plan.stats.toPush} 拉=${plan.stats.toPull} 清理本地=${plan.stats.toDeleteLocal ?? 0} ` +
+      `一致=${plan.stats.unchanged} ` +
       `归属漂移=${plan.stats.ownershipDrift} 失败推=${push.failed} 失败拉=${pull.failed} ` +
+      `失败清理=${deleteLocal.failed} ` +
       `owner翻译跳过=${skippedPush.length + skippedPull.length}${options.dryRun ? ' (dry-run)' : ''}`,
   )
 
@@ -1110,6 +1218,8 @@ export {
   main as __syncMain,
   flattenProviders as __flattenProviders,
   extractExport as __extractExport,
+  extractDeleteResult as __extractDeleteResult,
+  tombstonesOf as __tombstonesOf,
   humanAge as __humanAge,
   judgeTaskSnapshot as __judgeTaskSnapshot,
   unwrapSilentAction as __unwrapSilentAction,

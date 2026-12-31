@@ -67,6 +67,7 @@ const { healthStatusOf } = await import('../src/services/relay-account-pool-sche
 const { fetchCodeartsAccountPhone } =
   await import('../src/services/upstream-adapters/codearts-adapter.js')
 const { pickProxyForAccount } = await import('../src/services/relay-proxy-pool.js')
+const { listPoolAccountTombstones } = await import('../src/services/relay-account-pool-tombstones.js')
 
 interface CliOptions {
   stdin: boolean
@@ -559,9 +560,13 @@ async function exportAllProviders(): Promise<number> {
       process.stderr.write(`   · ${r.providerCode}/${r.uid}: ${r.reason}\n`)
     }
   }
+  // 跨环境删除墓碑:查询失败必须整轮导出失败(fail-closed),不能静默返回空数组,
+  // 否则本地旧镜像会把生产已自动清理的死号按 missing-in-prod 再推回来。
+  const tombstones = await listPoolAccountTombstones()
   process.stdout.write(
     `__POOL_EXPORT_BEGIN__\n${JSON.stringify({
       providers,
+      tombstones,
       exportedAt: new Date().toISOString(),
       stats: {
         dbRows: totalRows,
