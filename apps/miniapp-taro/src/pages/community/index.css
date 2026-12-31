@@ -520,7 +520,7 @@
 }
 
 /* toodown 返回顶部按钮的 CSS 已整块摘除(2026-10-20 用户定「不许单独设定,统一使用一段代码样式」):
-   外观收进 @ihui/shared/ui/scroll-jump-spec + components/ScrollJumpButton,此处不得再留第二份盒档。 */
+   外观收进 @ihui/shared/ui/scroll-jump-spec + packages/app 共享 ScrollJumpButton,此处不得再留第二份盒档。 */
 
 /* ===== FloatBox 浮动组件 ===== */
 /* 对齐原项目 components/FloatBox.vue 样式 */

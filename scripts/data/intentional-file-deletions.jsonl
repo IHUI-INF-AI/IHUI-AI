@@ -18339,3 +18339,5 @@
 {"path":"apps/miniapp-taro/src/components/EmptyState.tsx","reason":"旧版小程序专用轻量空态并入 ScreenStates.taro 的 EmptyState（appearance=inline）并统一共享 props 契约，删除第二套重复实现","until":null}
 {"path":"apps/miniapp-taro/src/components/ErrorView.tsx","reason":"旧版小程序专用 ErrorView(标题+描述+重试)并入 ScreenStates.taro 的 ErrorState(新增 desc 可选槽，与 EmptyState 同文案槽)并统一共享 props 契约，删除第二套错误态实现","until":null}
 {"path":"scripts/gitee-credential-heal.mjs","reason":"Gitee 彻底弃用：凭据自愈器仅服务 Gitee 同步，主链路已全部移除 Gitee"}
+{"path":"apps/miniapp-taro/src/components/ScrollJumpButton.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
+{"path":"apps/miniapp-taro/src/components/VoiceInput.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
