@@ -298,6 +298,12 @@ test(
     assert.equal(ok.probe.ok, true, '成功臂必须标 ok:true')
     assert.equal(typeof ok.length, 'number')
 
+    // 0 个 WorkBuddy 进程时脚本必须明确输出 []:若这里退回空串,所有未开客户端的机器
+    // 都会被当成"未判定",让客户端优先刷新一直让位到 36h 上限。
+    const zero = listWorkbuddyMainProcesses(() => '[]')
+    assert.equal(zero.length, 0)
+    assert.equal(zero.probe.ok, true, '[] 是成功的 0 个,不是探测失败')
+
     const bad = [
       listWorkbuddyMainProcesses(() => {
         throw Object.assign(new Error('boom'), { code: 'ETIMEDOUT' })
@@ -352,6 +358,9 @@ test('⑩ CIM 探测面由 WB_EXE_BY_EDITION 派生:两版进程名都进 Filter
     assert.ok(seenScript.includes(exe), `Filter 必须含 ${exe}(派生自登记表,不是手写清单)`)
   }
   assert.ok(/OR/.test(seenScript), '多版本必须拼进同一条 Filter')
+  // 0 个进程也必须输出 []:空串会被判未判定,让客户端优先刷新一直让位到 36h 上限
+  assert.match(seenScript, /\$rows = @\(Get-CimInstance/, '必须用 @(...) 保留空数组')
+  assert.match(seenScript, /ConvertTo-Json -InputObject \$rows/, '必须用 -InputObject 输出数组 JSON')
   // 形状锁:探测面只许从 WB_EXE_BY_EDITION 取值拼,不许再出现手写的单进程名 Filter
   const src = fs.readFileSync(new URL('../lib/workbuddy-auth-extract.mjs', import.meta.url), 'utf8')
   assert.equal(

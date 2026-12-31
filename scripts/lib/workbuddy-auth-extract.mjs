@@ -138,10 +138,13 @@ export function listWorkbuddyMainProcesses(execFileImpl = execFileSync) {
   const nameFilter = [...Object.values(WB_EXE_BY_EDITION), ...WB_LEGACY_EXE_NAMES]
     .map((n) => `Name="${n}"`)
     .join(' OR ')
+  // 0 个匹配进程时 Get-CimInstance 管道没有输出对象,裸 ConvertTo-Json 会输出空串,
+  // 与"探测失败"混为一谈 ⇒ 用 @(...) 包成数组再 -InputObject,保证 0 个也明确输出 []。
   const script =
     '$ErrorActionPreference="Stop";' +
-    `Get-CimInstance Win32_Process -Filter '${nameFilter}' | ` +
-    'Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress'
+    `$rows = @(Get-CimInstance Win32_Process -Filter '${nameFilter}' | ` +
+    'Select-Object ProcessId,ParentProcessId,CommandLine); ' +
+    'ConvertTo-Json -InputObject $rows -Compress -Depth 4'
   let out = ''
   try {
     out = execFileImpl('pwsh', ['-NoProfile', '-Command', script], {
