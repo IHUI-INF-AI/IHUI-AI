@@ -52,7 +52,13 @@ import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
 import { FileSharePanel } from './file-share-panel'
 import { UniversalFilePreview } from './universal-file-preview'
-import { DocxZoomBar, DOCX_ZOOM_STEP, clampDocxZoom } from './docx-zoom-bar'
+import {
+  DocxZoomBar,
+  DOCX_ZOOM_STEP,
+  clampDocxZoom,
+  computeDocxPresetZoom,
+  type DocxZoomPreset,
+} from './docx-zoom-bar'
 import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
@@ -255,6 +261,32 @@ export function FileViewerDialog({
   /** 工作区 DOCX 纸张整体缩放倍数(1 = 适应宽度)，支持缩放条拖动、加减按钮与 Ctrl/⌘+滚轮。 */
   const [docxZoom, setDocxZoom] = React.useState(1)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  /** 工作区 DOCX 快捷缩放：整页=完整显示整张纸，适宽=适应预览列宽度，实际大小=按 A4 原始尺寸显示。 */
+  const applyDocxZoomPreset = React.useCallback((preset: DocxZoomPreset) => {
+    if (preset === 'width') {
+      setDocxZoom(1)
+      return
+    }
+    const node = contentRef.current
+    const page = node?.querySelector<HTMLElement>('section.docx')
+    const host = page?.parentElement
+    if (!node || !page || !host) return
+    const naturalWidth = page.scrollWidth
+    const naturalHeight = page.scrollHeight
+    const renderedWidth = Number.parseFloat(host.style.width)
+    if (!(naturalWidth > 0 && naturalHeight > 0 && renderedWidth > 0)) return
+    setDocxZoom((current) =>
+      computeDocxPresetZoom(preset, {
+        naturalWidth,
+        naturalHeight,
+        renderedWidth,
+        currentZoom: current,
+        availableWidth: Math.max(1, node.clientWidth - 24),
+        // 预留顶部 12px、底部 64px 缩放条避让与 16px 呼吸空间，整页完整落在可视区内。
+        availableHeight: Math.max(1, node.clientHeight - 12 - 64 - 16),
+      }),
+    )
+  }, [])
   // 工作区全屏阅读时按 Esc 先退出全屏，不直接关闭整个文件查看器；打印弹窗打开时让打印弹窗优先处理 Esc。
   React.useEffect(() => {
     if (!expanded) return
@@ -1158,6 +1190,9 @@ export function FileViewerDialog({
             <DocxZoomBar
               zoom={docxZoom}
               onZoomChange={setDocxZoom}
+              onFitPage={() => applyDocxZoomPreset('page')}
+              onFitWidth={() => applyDocxZoomPreset('width')}
+              onActualSize={() => applyDocxZoomPreset('actual')}
               className={
                 panel === 'ai' || panel === 'minutes' ? 'max-lg:hidden lg:right-[368px]' : undefined
               }

@@ -5,6 +5,7 @@
 import * as React from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computeDocxPresetZoom } from './docx-zoom-bar'
 
 vi.mock('next-intl', () => ({
   // 打印弹窗的表格分支会调 t.raw（next-intl 的真实 API），mock 也要带 raw 才能渲染表格打印设置。
@@ -572,6 +573,48 @@ describe('FileViewerDialog', () => {
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.1'))
     fireEvent.keyDown(window, { key: '-', ctrlKey: true })
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+  })
+
+  it('工作区 DOCX 缩放条支持整页、适应宽度与实际大小快捷预设', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.docx', src: '/api/files/docx-zoom-preset' }}
+        onClose={() => {}}
+      />,
+    )
+
+    const preview = await screen.findByTestId('universal-preview')
+    const page = document.querySelector('section.docx') as HTMLElement
+    const host = page.parentElement as HTMLElement
+    const content = document.querySelector('[data-file-viewer-content]') as HTMLElement
+    host.style.width = '794px'
+    Object.defineProperty(page, 'scrollWidth', { configurable: true, value: 794 })
+    Object.defineProperty(page, 'scrollHeight', { configurable: true, value: 1123 })
+    Object.defineProperty(content, 'clientWidth', { configurable: true, value: 818 })
+    Object.defineProperty(content, 'clientHeight', { configurable: true, value: 614 })
+
+    fireEvent.click(screen.getByTestId('docx-zoom-fit-page'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.46'))
+    fireEvent.click(screen.getByTestId('docx-zoom-fit-width'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+    fireEvent.click(screen.getByTestId('docx-zoom-actual-size'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+    expect(
+      computeDocxPresetZoom('actual', {
+        naturalWidth: 794,
+        naturalHeight: 1123,
+        renderedWidth: 397,
+        currentZoom: 1,
+        availableWidth: 800,
+        availableHeight: 500,
+      }),
+    ).toBe(2)
   })
 
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {

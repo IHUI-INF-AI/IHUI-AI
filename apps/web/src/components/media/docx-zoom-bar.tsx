@@ -16,9 +16,42 @@ export function clampDocxZoom(value: number): number {
   return Math.min(DOCX_ZOOM_MAX, Math.max(DOCX_ZOOM_MIN, Math.round(value * 100) / 100))
 }
 
+export type DocxZoomPreset = 'page' | 'width' | 'actual'
+
+export interface DocxZoomMetrics {
+  readonly naturalWidth: number
+  readonly naturalHeight: number
+  readonly renderedWidth: number
+  readonly currentZoom: number
+  readonly availableWidth: number
+  readonly availableHeight: number
+}
+
+/**
+ * 把「整页 / 适应宽度 / 实际大小」换算成相对适应宽度的缩放倍数。
+ * renderedWidth 是当前 zoom 下纸张占位宽度，可由它反推出容器适应宽度比例，避免重复测量。
+ */
+export function computeDocxPresetZoom(preset: DocxZoomPreset, metrics: DocxZoomMetrics): number {
+  const current = clampDocxZoom(metrics.currentZoom)
+  if (preset === 'width') return 1
+  const { naturalWidth, naturalHeight, renderedWidth, availableWidth, availableHeight } = metrics
+  if (!(naturalWidth > 0 && naturalHeight > 0 && renderedWidth > 0)) return current
+  const fitScale = renderedWidth / (naturalWidth * current)
+  if (!Number.isFinite(fitScale) || fitScale <= 0) return current
+  if (preset === 'actual') return clampDocxZoom(1 / fitScale)
+  const pageScale = Math.min(
+    Math.max(1, availableWidth) / naturalWidth,
+    Math.max(1, availableHeight) / naturalHeight,
+  )
+  return clampDocxZoom(pageScale / fitScale)
+}
+
 export interface DocxZoomBarProps {
   readonly zoom: number
   readonly onZoomChange: (value: number) => void
+  readonly onFitPage?: () => void
+  readonly onFitWidth?: () => void
+  readonly onActualSize?: () => void
   /** 追加定位类：右侧同时打开 AI 解读/会议纪要时，把缩放条收回预览列右下角。 */
   readonly className?: string
 }
@@ -27,7 +60,14 @@ export interface DocxZoomBarProps {
  * 工作区 DOCX 悬浮缩放条：拖动滑轨/滑块整体同比例放大缩小纸张，也支持加减按钮、方向键与点击百分比复位。
  * 滑轨是自绘 role=slider 指针控件(不走原生 input，遵守 Web 表单控件单源红线)。
  */
-export function DocxZoomBar({ zoom, onZoomChange, className }: DocxZoomBarProps) {
+export function DocxZoomBar({
+  zoom,
+  onZoomChange,
+  onFitPage,
+  onFitWidth,
+  onActualSize,
+  className,
+}: DocxZoomBarProps) {
   const t = useTranslations('a11y')
   const trackRef = React.useRef<HTMLDivElement | null>(null)
   const [dragging, setDragging] = React.useState(false)
@@ -161,6 +201,49 @@ export function DocxZoomBar({ zoom, onZoomChange, className }: DocxZoomBarProps)
           {percent}%
         </button>
       </Tooltip>
+      {onFitPage || onFitWidth || onActualSize ? (
+        <>
+          {onFitPage ? (
+            <Tooltip content={t('docxFitPageHint')}>
+              <button
+                type="button"
+                onClick={onFitPage}
+                aria-label={t('docxFitPageHint')}
+                data-testid="docx-zoom-fit-page"
+                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                {t('docxFitPageLabel')}
+              </button>
+            </Tooltip>
+          ) : null}
+          {onFitWidth ? (
+            <Tooltip content={t('docxFitWidthHint')}>
+              <button
+                type="button"
+                onClick={onFitWidth}
+                aria-label={t('docxFitWidthHint')}
+                data-testid="docx-zoom-fit-width"
+                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                {t('docxFitWidthLabel')}
+              </button>
+            </Tooltip>
+          ) : null}
+          {onActualSize ? (
+            <Tooltip content={t('docxActualSize')}>
+              <button
+                type="button"
+                onClick={onActualSize}
+                aria-label={t('docxActualSize')}
+                data-testid="docx-zoom-actual-size"
+                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                1:1
+              </button>
+            </Tooltip>
+          ) : null}
+        </>
+      ) : null}
     </div>
   )
 }
