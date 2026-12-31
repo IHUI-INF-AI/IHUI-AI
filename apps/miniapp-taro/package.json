@@ -1,6 +1,6 @@
 {
   "name": "@ihui/miniapp-taro",
-  "version": "1.46.1",
+  "version": "1.46.3",
   "license": "BUSL-1.1",
   "private": true,
   "sideEffects": [
@@ -9,7 +9,7 @@
     "**/*.less",
     "src/polyfills.ts"
   ],
-  "description": "IHUI-AI 灏忕▼搴忕 (Taro 4 + React + TypeScript + Tailwind)",
+  "description": "IHUI-AI 小程序端 (Taro 4 + React + TypeScript + Tailwind)",
   "scripts": {
     "dev": "node scripts/dev-weapp.mjs",
     "dev:weapp": "node scripts/dev-weapp.mjs",
@@ -87,6 +87,6 @@
     "vitest": "^3.2.7",
     "weapp-tailwindcss": "5.2.9"
   },
-  "author": "鏉庢槬宸?(Li Chunchuan) <IHUI AI (鏅烘眹AI)>",
+  "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "homepage": "https://aizhs.top"
 }

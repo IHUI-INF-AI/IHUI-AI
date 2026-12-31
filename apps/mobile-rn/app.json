@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "AI涓ㄦ櫤姹囩ぞ",
+    "name": "AI丨智汇社",
     "slug": "ihui-ai-mobile",
-    "version": "1.46.1",
+    "version": "1.46.3",
     "updates": {
       "url": "https://u.expo.dev/c840b892-d8fa-4341-8b51-fa70b4bf36a5",
       "enabled": false
@@ -50,22 +50,22 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "鍏佽璁块棶鐩稿唽浠ラ€夋嫨绱犳潗",
-          "cameraPermission": "鍏佽璁块棶鐩告満浠ユ媿鎽勭礌鏉?
+          "photosPermission": "允许访问相册以选择素材",
+          "cameraPermission": "允许访问相机以拍摄素材"
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "鍏佽 App 淇濆瓨浜岀淮鐮佸埌鎮ㄧ殑鐩稿唽",
-          "savePhotosPermission": "鍏佽 App 淇濆瓨浜岀淮鐮佸埌鎮ㄧ殑鐩稿唽",
+          "photosPermission": "允许 App 保存二维码到您的相册",
+          "savePhotosPermission": "允许 App 保存二维码到您的相册",
           "isAccessMediaLocationEnabled": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "鍏佽浣跨敤鐩告満鎵弿浜岀淮鐮侊紝浠ョ‘璁ょ數鑴戠鐧诲綍",
+          "cameraPermission": "允许使用相机扫描二维码，以确认电脑端登录",
           "recordAudioAndroid": false
         }
       ]

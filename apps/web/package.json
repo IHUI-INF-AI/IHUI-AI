@@ -1,6 +1,6 @@
 {
   "name": "@ihui/web",
-  "version": "1.46.1",
+  "version": "1.46.3",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -158,6 +158,6 @@
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "author": "鏉庢槬宸?(Li Chunchuan) <IHUI AI (鏅烘眹AI)>",
+  "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
   "homepage": "https://aizhs.top"
 }
