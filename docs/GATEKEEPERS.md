@@ -1427,7 +1427,7 @@ popover 里的按钮本来就该跟浮层同底色。而且它的实现是 `cn(i
 | `apps/web` 干净 tsc | **1 条**存量(2026-12-13 本批把 `liquid-glass` 死模块整体删除后,303 → 1;仅剩 `src/i18n/route-messages.ts` 的 1 处,该文件当时有并发会话未提交改动,未由本批触碰) |
 | `chipVariants` 外部消费 | 0(导出已摘,组件内仍用) |
 | Button 默认 `type` | `button`(asChild 时不传) |
-| 三面同源 | 本地 = origin = gitee |
+| 同源 | 本地 = origin/main |
 
 #### Button 档位表膨胀:18 个档只有 11 个有人用(2026-12-13)
 
