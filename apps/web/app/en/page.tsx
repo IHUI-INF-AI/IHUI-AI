@@ -171,7 +171,7 @@ export default function EnglishHomePage() {
             {FEATURES.map((feature) => (
               <Card key={feature.title} className="transition-colors hover:bg-accent/50">
                 <CardHeader>
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <feature.icon className="h-5 w-5" />
                   </div>
                   <CardTitle className="text-lg">{feature.title}</CardTitle>
@@ -221,7 +221,7 @@ export default function EnglishHomePage() {
             {PLATFORMS.map((platform) => (
               <Card key={platform.name} className="transition-colors hover:bg-accent/50">
                 <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-2 p-3 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <platform.icon className="h-5 w-5" />
                   </div>
                   <span className="text-body font-medium text-foreground">{platform.name}</span>
@@ -236,7 +236,7 @@ export default function EnglishHomePage() {
         <section className="mb-16 md:mb-24">
           <Card className="overflow-hidden">
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-6 p-3 text-center md:p-12">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted-soft text-primary">
                 <Code className="h-7 w-7" />
               </div>
               <div className="max-w-2xl">

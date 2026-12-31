@@ -307,7 +307,7 @@ export function GoalCard() {
           {goal.status === 'done' && (
             <div
               data-testid="goal-achieved-time"
-              className="flex items-center gap-1.5 rounded-md bg-cta/5 px-2 py-1 text-label text-primary"
+              className="flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1 text-label text-primary"
             >
               <CheckCircle2 className="h-3 w-3 shrink-0" />
               <span>
@@ -372,7 +372,7 @@ export function GoalCard() {
               <div
                 key={`${i}-${b}`}
                 data-testid={`goal-blocker-item-${i}`}
-                className="flex items-center gap-1.5 rounded-md bg-destructive/5 px-2 py-1 text-label"
+                className="flex items-center gap-1.5 rounded-md bg-destructive-soft px-2 py-1 text-label"
               >
                 <span className="min-w-0 flex-1 break-words text-destructive">{b}</span>
                 <Button

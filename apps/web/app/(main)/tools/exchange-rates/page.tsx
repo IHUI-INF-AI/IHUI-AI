@@ -349,7 +349,7 @@ export default function ExchangeRatesToolPage() {
         </nav>
 
         <header className="flex flex-wrap items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
             <Coins className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -496,7 +496,7 @@ export default function ExchangeRatesToolPage() {
                 </label>
               </div>
 
-              <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
+              <div className="rounded-lg bg-muted-soft p-4" aria-live="polite">
                 <div className="text-label text-muted-foreground">
                   {amountValid ? `${amountNumber} ${from} ≈` : t('invalidAmount')}
                 </div>
@@ -543,13 +543,13 @@ export default function ExchangeRatesToolPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-muted/40 p-3">
+                <div className="rounded-lg bg-muted-soft p-3">
                   <div className="text-label text-muted-foreground">{t('usdOne')}</div>
                   <div className="mt-1 text-title font-semibold tabular-nums">
                     ¥{formatRate(live?.cnyPer.USD, locale)}
                   </div>
                 </div>
-                <div className="rounded-lg bg-muted/40 p-3">
+                <div className="rounded-lg bg-muted-soft p-3">
                   <div className="text-label text-muted-foreground">{t('usdtOne')}</div>
                   <div className="mt-1 text-title font-semibold tabular-nums">
                     ¥{formatRate(live?.cnyPer.USDT, locale)}
@@ -580,7 +580,7 @@ export default function ExchangeRatesToolPage() {
                 <p>{t('supportedCurrencies', { count: currencies.length || '—' })}</p>
                 {autoRefresh ? <p>{t('autoRefreshOn')}</p> : null}
               </div>
-              <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
+              <p className="rounded-md bg-muted-soft p-3 text-label leading-relaxed text-muted-foreground">
                 {t('disclaimer')}
               </p>
             </CardContent>

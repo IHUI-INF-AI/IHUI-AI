@@ -946,8 +946,8 @@ describe('结构面不允许半透明玻璃底', () => {
     }
   })
 
-  it('圆角描边结构块半透明底必须清零(round29)', () => {
-    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round29-'))
+  it('圆角结构块半透明底必须清零(round29/30)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round30-'))
     try {
       mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
       writeFileSync(
@@ -960,20 +960,27 @@ describe('结构面不允许半透明玻璃底', () => {
           '      <span className="rounded-md border border-line-container bg-white/[0.04]">bad2</span>',
           '      <div className="rounded-md border bg-card">ok</div>',
           '      <div className="rounded-md border bg-muted/30 hover:bg-muted/50">bad3</div>',
-          '      <div className="rounded-md border hover:bg-muted/50">ok2</div>',
+          '      <div className="rounded-md hover:bg-muted/50">ok2</div>',
+          '      <span className="rounded-md bg-muted/40">bad4</span>',
+          '      <span className="rounded-full bg-success/10">bad5</span>',
           '      <div className="absolute inset-0 rounded-md border bg-muted/30" />',
           '      <section className="rounded-md border bg-muted/30">covered-by-semantic</section>',
+          '      <div className="rounded-md bg-success/10 group-hover:bg-success/20">bad6</div>',
+          '      <div className="rounded-md before:bg-muted/30">ok-pseudo</div>',
           '    </div>',
           '  )',
           '}',
         ].join('\n'),
       )
       expect(scanAlphaStructuralBlocks(fixture)).toEqual([
-        'apps/web/src/StructAlphaFixture.tsx:4 [圆角描边结构块半透明底] bg-muted/30',
-        'apps/web/src/StructAlphaFixture.tsx:5 [圆角描边结构块半透明底] bg-white/[0.04]',
-        'apps/web/src/StructAlphaFixture.tsx:7 [圆角描边结构块半透明底] bg-muted/30',
+        'apps/web/src/StructAlphaFixture.tsx:4 [圆角结构块半透明底] bg-muted/30',
+        'apps/web/src/StructAlphaFixture.tsx:5 [圆角结构块半透明底] bg-white/[0.04]',
+        'apps/web/src/StructAlphaFixture.tsx:7 [圆角结构块半透明底] bg-muted/30',
+        'apps/web/src/StructAlphaFixture.tsx:9 [圆角结构块半透明底] bg-muted/40',
+        'apps/web/src/StructAlphaFixture.tsx:10 [圆角结构块半透明底] bg-success/10',
+        'apps/web/src/StructAlphaFixture.tsx:13 [圆角结构块半透明底] bg-success/10',
       ])
-      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('圆角描边结构块半透明底'))).toHaveLength(3)
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('圆角结构块半透明底'))).toHaveLength(6)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

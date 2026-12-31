@@ -500,7 +500,7 @@ export function ContextUsageRing({
                         <span
                           className={cn(
                             'h-2 w-2 shrink-0 rounded-md',
-                            seg.observed ? meta.colorClass : 'bg-muted-foreground/40',
+                            seg.observed ? meta.colorClass : 'bg-neutral-400 dark:bg-neutral-500',
                           )}
                         />
                         <span className="min-w-0 truncate">{t(meta.labelKey)}</span>
@@ -530,7 +530,7 @@ export function ContextUsageRing({
 
                       {expandable && open && (
                         <div
-                          className="mt-0.5 mb-1 rounded-md bg-muted/40 px-2 py-1.5"
+                          className="mt-0.5 mb-1 rounded-md bg-muted-soft px-2 py-1.5"
                           data-testid={`context-usage-attribution-details-${seg.key}`}
                         >
                           <div className="flex flex-col gap-0.5">
@@ -574,7 +574,7 @@ export function ContextUsageRing({
 
               {/* 缓存命中:占用不变、重算量变 —— 两个数分开报,不得混为一谈 */}
               <div
-                className="mt-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-badge leading-relaxed"
+                className="mt-2 rounded-md bg-muted-soft px-2 py-1.5 text-size-badge leading-relaxed"
                 data-testid="context-usage-cache"
               >
                 {attribution.cache.observed ? (
@@ -616,7 +616,7 @@ export function ContextUsageRing({
             />
 
             {/* 压缩区 */}
-            <div className="mt-3 rounded-md bg-muted/30 p-2.5">
+            <div className="mt-3 rounded-md bg-muted-soft p-2.5">
               <div className="mb-2 flex items-center gap-1.5 text-label font-medium">
                 <Minimize2 className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>{t('compressTitle')}</span>
@@ -658,7 +658,7 @@ export function ContextUsageRing({
 
               {/* 压缩结果 */}
               {compressResult && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-emerald-500/10 p-1.5 text-size-caption text-emerald-700 dark:text-emerald-400">
+                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-success-tint p-1.5 text-size-caption text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0" />
                   <div className="min-w-0">
                     <div className="font-medium">{t('compressSuccess')}</div>
@@ -680,7 +680,7 @@ export function ContextUsageRing({
 
               {/* 压缩错误 */}
               {compressError && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-red-500/10 p-1.5 text-size-caption text-red-700 dark:text-red-400">
+                <div className="mt-2 flex items-start gap-1.5 rounded-md bg-danger-tint p-1.5 text-size-caption text-red-700 dark:text-red-400">
                   <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
                   <div className="min-w-0 break-words">{compressError}</div>
                 </div>

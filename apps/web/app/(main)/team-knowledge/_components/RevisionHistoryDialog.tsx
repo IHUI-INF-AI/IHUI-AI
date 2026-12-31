@@ -63,7 +63,7 @@ export function RevisionHistoryDialog({
             <div className="text-muted-foreground text-body">{t('emptyHistory')}</div>
           )}
           {rows.map((r) => (
-            <div key={r.id} className="bg-muted/40 rounded px-3 py-2 text-label">
+            <div key={r.id} className="bg-muted-soft rounded px-3 py-2 text-label">
               <div className="flex items-center gap-2">
                 <span className="bg-background rounded px-1.5 py-0.5 font-mono">
                   r{r.revisionNo}

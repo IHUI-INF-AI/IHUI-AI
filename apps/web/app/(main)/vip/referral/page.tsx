@@ -136,7 +136,7 @@ export default function ReferralPage() {
                 </Button>
               </div>
               <p
-                className="truncate rounded bg-muted/40 px-2 py-1 text-label text-muted-foreground"
+                className="truncate rounded bg-muted-soft px-2 py-1 text-label text-muted-foreground"
                 data-tooltip={referralUrl}
               >
                 {referralUrl}

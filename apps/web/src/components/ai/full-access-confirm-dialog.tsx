@@ -111,7 +111,7 @@ export function FullAccessConfirmDialog({
       size="md"
       title={
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-warning-tint">
             <ShieldX className="h-4 w-4 text-amber-500" aria-hidden="true" />
           </div>
           <span>{t('firstTimeConfirmTitle')}</span>
@@ -156,7 +156,7 @@ export function FullAccessConfirmDialog({
         </ul>
 
         {/* 复选框区:必须勾选"我了解"才能继续 */}
-        <div className="space-y-1.5 rounded-md bg-amber-500/5 p-2.5">
+        <div className="space-y-1.5 rounded-md bg-warning-tint p-2.5">
           <Checkbox
             checked={acknowledged}
             onChange={setAcknowledged}

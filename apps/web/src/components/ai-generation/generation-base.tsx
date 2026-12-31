@@ -112,7 +112,7 @@ export function GenerationFrame({
         {status === 'error' && error && (
           <div
             role="alert"
-            className="rounded-md bg-destructive/5 p-2 text-label text-destructive"
+            className="rounded-md bg-destructive-soft p-2 text-label text-destructive"
           >
             {error}
           </div>

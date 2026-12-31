@@ -229,7 +229,7 @@ export default function WebToolsPage() {
       </section>
 
       {error && (
-        <p className="rounded-md bg-red-500/10 px-3 py-2 text-body text-red-600 dark:text-red-400">
+        <p className="rounded-md bg-danger-tint px-3 py-2 text-body text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
@@ -270,7 +270,7 @@ export default function WebToolsPage() {
           </p>
 
           {result.content && (
-            <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-label leading-relaxed">
+            <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-label leading-relaxed">
               {result.content}
             </pre>
           )}

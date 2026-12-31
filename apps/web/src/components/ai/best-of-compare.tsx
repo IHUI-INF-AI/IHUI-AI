@@ -161,7 +161,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
         </p>
       )}
       {result.rationale && (
-        <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
+        <p className="rounded-md bg-muted-soft px-2.5 py-1.5 text-label text-muted-foreground">
           {t('rationale')}: {result.rationale}
         </p>
       )}
@@ -191,16 +191,16 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                     className={cn(
                       'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                       c.score !== null && c.score >= 80
-                        ? 'bg-emerald-500/15 text-emerald-600'
+                        ? 'bg-success-tint text-emerald-600'
                         : c.score !== null && c.score < 60
-                          ? 'bg-amber-500/15 text-amber-600'
+                          ? 'bg-warning-tint text-amber-600'
                           : 'bg-muted text-muted-foreground',
                     )}
                   >
                     {c.score !== null ? `${t('score')} ${c.score}` : t('noScore')}
                   </span>
                 ) : (
-                  <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-size-badge font-medium text-destructive">
+                  <span className="rounded-md bg-destructive-soft px-1.5 py-0.5 text-size-badge font-medium text-destructive">
                     {t('failed')}
                   </span>
                 )}
@@ -213,7 +213,7 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                 <p className="mt-1.5 line-clamp-3 text-label text-destructive">{c.error}</p>
               ) : diffMode && selected && !isSelected ? (
                 <pre
-                  className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed"
+                  className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft p-2 text-size-caption leading-relaxed"
                   data-testid={`best-of-diff-${c.candidate_id}`}
                 >
                   {diffLines(selected.content, c.content)

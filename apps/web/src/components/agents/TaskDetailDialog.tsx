@@ -290,7 +290,7 @@ export function TaskDetailDialog({
 
             {/* 描述 */}
             {task.description && (
-              <div className="rounded-md bg-muted/50 p-2.5 text-label leading-relaxed text-muted-foreground">
+              <div className="rounded-md bg-muted-soft p-2.5 text-label leading-relaxed text-muted-foreground">
                 {task.description}
               </div>
             )}

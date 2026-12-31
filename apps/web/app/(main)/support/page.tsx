@@ -20,7 +20,7 @@ export default function SupportPage() {
         <p className="page-subtitle">提交工单、查看进度与服务评价</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {(['list', 'new'] as const).map((v) => (
           <Button
             size="sm"

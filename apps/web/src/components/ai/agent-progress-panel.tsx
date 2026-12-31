@@ -121,7 +121,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
                   )}
                 </div>
                 {hasDetail && isOpen && (
-                  <p className="mt-1 whitespace-pre-wrap rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
+                  <p className="mt-1 whitespace-pre-wrap rounded-md bg-muted-soft px-2.5 py-1.5 text-label text-muted-foreground">
                     {step.detail}
                   </p>
                 )}

@@ -417,7 +417,7 @@ export function AgentTaskCenter({
       {!ready ? (
         <div
           data-testid="agent-task-auth-pending"
-          className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-muted/10 text-label text-muted-foreground"
+          className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl bg-muted-soft text-label text-muted-foreground"
         >
           <Loading iconOnly size="md" className="h-5 w-5" />
           {t('loading')}
@@ -429,7 +429,7 @@ export function AgentTaskCenter({
           <div className={cn('grid gap-5', !isPanel && '2xl:grid-cols-[minmax(0,1fr)_360px]')}>
             <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center rounded-lg bg-muted/30 p-1">
+                <div className="inline-flex items-center rounded-lg bg-muted-soft p-1">
                   <Button size="sm"
                     variant={!historyMode ? 'secondary' : 'ghost'}
                     type="button"
@@ -439,7 +439,7 @@ export function AgentTaskCenter({
                   >
                     {t('currentTab')}
                     {!historyMode ? (
-                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
+                      <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -453,7 +453,7 @@ export function AgentTaskCenter({
                   >
                     {t('historyTab')}
                     {historyMode ? (
-                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-badge font-semibold text-primary">
+                      <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-badge font-semibold text-primary">
                         {count}
                       </span>
                     ) : null}
@@ -480,7 +480,7 @@ export function AgentTaskCenter({
               </div>
 
               {loadError ? (
-                <div className="flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-label text-destructive">
+                <div className="flex items-start gap-2 rounded-xl bg-destructive-soft p-3 text-label text-destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{t('loadFailed')}</p>
@@ -585,7 +585,7 @@ export function AgentTaskCenter({
           </DialogHeader>
 
           {createError ? (
-            <div className="flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+            <div className="flex items-start gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{createError}</p>
             </div>
@@ -628,7 +628,7 @@ export function AgentTaskCenter({
               <WorkspaceCard compact />
             </div>
 
-            <div className="flex items-start gap-2 rounded-md bg-amber-500/10 p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-2 rounded-md bg-warning-tint p-2.5 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <p className="min-w-0 flex-1">{t('permissionNote')}</p>
             </div>

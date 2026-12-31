@@ -109,7 +109,7 @@ export function DiffCommentPanel({
           {fileComments.map((c) => (
             <li
               key={c.id}
-              className="group flex items-start gap-1.5 rounded-md bg-muted/40 px-1.5 py-1 text-size-badge text-muted-foreground"
+              className="group flex items-start gap-1.5 rounded-md bg-muted-soft px-1.5 py-1 text-size-badge text-muted-foreground"
               data-testid={`diff-comment-item-${c.id}`}
             >
               <span className="shrink-0 tabular-nums text-muted-foreground/70">

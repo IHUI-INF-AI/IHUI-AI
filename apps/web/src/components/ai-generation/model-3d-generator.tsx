@@ -48,7 +48,7 @@ export function Model3DGenerator({ onGenerate }: Model3DGeneratorProps) {
       result={
         result.status === 'success' && result.data ? (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 rounded-md bg-muted/30 p-2 text-label">
+            <div className="flex items-center gap-2 rounded-md bg-muted-soft p-2 text-label">
               <Box className="h-4 w-4 text-orange-500" />
               <span className="font-mono">{result.data}</span>
             </div>

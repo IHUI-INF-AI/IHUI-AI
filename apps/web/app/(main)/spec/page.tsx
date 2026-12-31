@@ -96,7 +96,7 @@ export default function SpecListPage() {
               加载中…
             </div>
           ) : error ? (
-            <div className="flex items-center gap-2 rounded-lg bg-destructive/5 p-3 text-body text-destructive">
+            <div className="flex items-center gap-2 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
               <AlertCircle className="h-4 w-4" />
               加载失败,请稍后重试
             </div>

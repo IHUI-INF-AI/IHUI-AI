@@ -234,7 +234,7 @@ export function AiTextResult({ answer }: { answer: string }) {
   return (
     <div className="space-y-1">
       <div className="text-body font-medium">{t('result')}</div>
-      <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body">{answer}</div>
+      <div className="whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-body">{answer}</div>
     </div>
   )
 }

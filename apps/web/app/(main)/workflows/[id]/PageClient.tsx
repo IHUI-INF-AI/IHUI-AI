@@ -490,7 +490,7 @@ export default function WorkflowDetailPage() {
       {/* 头部信息 */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-card p-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted-soft text-primary">
             <Workflow className="h-5 w-5" />
           </div>
           <div>
@@ -503,7 +503,7 @@ export default function WorkflowDetailPage() {
                 className={cn(
                   'ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-label font-medium',
                   wf.isActive
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                     : 'bg-muted text-muted-foreground',
                 )}
               >

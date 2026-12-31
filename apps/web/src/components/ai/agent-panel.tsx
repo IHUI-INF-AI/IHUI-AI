@@ -366,7 +366,7 @@ export function AgentPanel() {
                   className="flex w-full items-start gap-2 px-2.5 py-2 text-left hover:bg-accent/50"
                   data-testid={`Agent-agent-option-${agent.agentId}`}
                 >
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
                     <Bot className="h-3.5 w-3.5" />
                   </span>
                   <span className="min-w-0">
@@ -384,7 +384,7 @@ export function AgentPanel() {
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex items-start justify-between gap-2 rounded-md bg-muted/30 px-2.5 py-2">
+          <div className="flex items-start justify-between gap-2 rounded-md bg-muted-soft px-2.5 py-2">
             <div className="min-w-0">
               <p className="truncate text-label font-medium text-foreground">{selected.name}</p>
               <p className="truncate text-caption text-muted-foreground">
@@ -423,7 +423,7 @@ export function AgentPanel() {
                 ))}
               </div>
               {capabilities.prologue ? (
-                <blockquote className="line-clamp-3 rounded-md bg-muted/40 px-2 py-1.5 text-caption leading-4 text-muted-foreground">
+                <blockquote className="line-clamp-3 rounded-md bg-muted-soft px-2 py-1.5 text-caption leading-4 text-muted-foreground">
                   {capabilities.prologue}
                 </blockquote>
               ) : null}

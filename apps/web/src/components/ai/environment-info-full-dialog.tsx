@@ -145,7 +145,7 @@ function FullBody({
       {/* 工作区路径 */}
       <Section title={t('workspace')} icon={<FolderGit2 className="h-3.5 w-3.5" aria-hidden />}>
         <div
-          className="break-all rounded-md bg-muted/40 px-2 py-1.5 font-mono text-size-caption text-foreground/80"
+          className="break-all rounded-md bg-muted-soft px-2 py-1.5 font-mono text-size-caption text-foreground/80"
           data-testid="env-full-localpath"
         >
           {workspacePath}
@@ -159,7 +159,7 @@ function FullBody({
             {snapshot.remotes.map((r, i) => (
               <div
                 key={`${r.name}-${i}`}
-                className="flex items-center gap-2 rounded-md bg-muted/40 px-2 py-1.5"
+                className="flex items-center gap-2 rounded-md bg-muted-soft px-2 py-1.5"
                 data-testid="env-full-remote"
               >
                 <span className="shrink-0 font-medium text-foreground/80">{r.name}</span>
@@ -210,7 +210,7 @@ function FullBody({
         icon={<GitCommit className="h-3.5 w-3.5" aria-hidden />}
       >
         {snapshot.lastCommit ? (
-          <div className="rounded-md bg-muted/40 px-2 py-1.5" data-testid="env-full-lastcommit">
+          <div className="rounded-md bg-muted-soft px-2 py-1.5" data-testid="env-full-lastcommit">
             <div className="flex items-center gap-2">
               <span className="font-mono text-size-caption text-primary">
                 {snapshot.lastCommit.hash}
@@ -274,7 +274,7 @@ function FullBody({
             href={snapshot.pullRequest.url ?? '#'}
             target="_blank"
             rel="noreferrer"
-            className="rounded-md bg-muted/40 px-2 py-1.5 text-foreground/80 transition-colors hover:bg-accent"
+            className="rounded-md bg-muted-soft px-2 py-1.5 text-foreground/80 transition-colors hover:bg-accent"
             data-testid="env-full-pr"
           >
             PR #{snapshot.pullRequest.number}: {snapshot.pullRequest.title}
@@ -325,7 +325,7 @@ function InfoCard({
   testId?: string
 }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg bg-muted/40 px-2 py-1.5" data-testid={testId}>
+    <div className="flex flex-col gap-0.5 rounded-lg bg-muted-soft px-2 py-1.5" data-testid={testId}>
       <span className="text-size-badge text-muted-foreground/60">{label}</span>
       <span className={cn('truncate font-medium text-foreground/85', accent)}>{value}</span>
     </div>

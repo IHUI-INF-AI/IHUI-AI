@@ -42,7 +42,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
         <Sparkles className="h-4 w-4 text-primary" />
         {t('title')}
         {capabilities.botMode === 1 ? (
-          <span className="rounded bg-primary/10 px-2 py-0.5 text-label text-primary">
+          <span className="rounded bg-muted-soft px-2 py-0.5 text-label text-primary">
             {t('multiAgent')}
           </span>
         ) : null}

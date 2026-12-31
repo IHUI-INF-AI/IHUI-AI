@@ -58,9 +58,9 @@ export function TeamInvitationsList({ isLoading, invitations, onCancel, cancelPe
             className={cn(
               'rounded px-1.5 py-0.5 text-label',
               inv.status === 'pending'
-                ? 'bg-amber-500/10 text-amber-600'
+                ? 'bg-warning-tint text-amber-600'
                 : inv.status === 'accepted'
-                  ? 'bg-emerald-500/10 text-emerald-600'
+                  ? 'bg-success-tint text-emerald-600'
                   : 'bg-muted text-muted-foreground',
             )}
           >

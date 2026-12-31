@@ -211,7 +211,7 @@ export default function EnDocsPage() {
               return (
                 <Card key={card.title} className="flex flex-col">
                   <CardHeader>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                       <Icon className="h-5 w-5" />
                     </div>
                     <CardTitle className="mt-3 text-base">{card.title}</CardTitle>
@@ -249,7 +249,7 @@ export default function EnDocsPage() {
               return (
                 <Card key={cat.title} className="flex flex-col">
                   <CardHeader>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                       <Icon className="h-5 w-5" />
                     </div>
                     <CardTitle className="mt-3 text-base">{cat.title}</CardTitle>
@@ -335,7 +335,7 @@ cd my-ai-app && ihui dev`}</code>
               return (
                 <Card key={card.title} className="flex flex-col">
                   <CardHeader>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                       <Icon className="h-5 w-5" />
                     </div>
                     <CardTitle className="mt-3 text-base">{card.title}</CardTitle>

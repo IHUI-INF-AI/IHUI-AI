@@ -97,7 +97,7 @@ function AssemblyInjectionRow({ injection }: { injection: ContextAssemblyInjecti
         <span className="min-w-0 flex-1 truncate">{label}</span>
       </TapTarget>
       {open && injection.fullText ? (
-        <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 font-mono text-size-caption leading-relaxed text-muted-foreground">
+        <pre className="mx-1 mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft p-2 font-mono text-size-caption leading-relaxed text-muted-foreground">
           {injection.fullText}
         </pre>
       ) : null}
@@ -133,7 +133,7 @@ export function ContextAssemblyBar({
 
   return (
     <div
-      className={cn('mt-1 rounded-md bg-muted/30', className)}
+      className={cn('mt-1 rounded-md bg-muted-soft', className)}
       data-testid="context-assembly-bar"
     >
       <TapTarget

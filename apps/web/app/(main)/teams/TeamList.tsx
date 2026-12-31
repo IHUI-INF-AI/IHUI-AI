@@ -46,7 +46,7 @@ export function TeamList({ data, isLoading, error }: Props) {
           {data.map((team) => (
             <Card key={team.id} className="flex h-full flex-col transition-colors hover:bg-accent">
               <CardHeader>
-                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Users className="h-5 w-5" />
                 </div>
                 <CardTitle className="text-base">{team.name}</CardTitle>

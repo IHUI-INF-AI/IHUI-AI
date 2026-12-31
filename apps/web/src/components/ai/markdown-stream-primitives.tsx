@@ -52,6 +52,6 @@ export const UniversalFilePreview = dynamic(
   () => import('@/components/media/universal-file-preview').then((m) => m.UniversalFilePreview),
   {
     ssr: false,
-    loading: () => <div className="my-2 h-16 animate-pulse rounded-md bg-muted/30" aria-hidden />,
+    loading: () => <div className="my-2 h-16 animate-pulse rounded-md bg-muted-soft" aria-hidden />,
   },
 )

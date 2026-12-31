@@ -161,7 +161,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
         ) : (
           <div className="flex flex-col gap-2">
             {rows.map((row) => (
-              <div key={row.id} className="bg-muted/40 flex flex-col gap-1 rounded px-3 py-2">
+              <div key={row.id} className="bg-muted-soft flex flex-col gap-1 rounded px-3 py-2">
                 <div className="flex items-center gap-2">
                   <span className="bg-background rounded px-1.5 py-0.5 text-label">
                     {t(`kind.${row.kind}`)}

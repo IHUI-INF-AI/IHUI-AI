@@ -56,7 +56,7 @@ export function ContextReferencePanel({
 
   return (
     <div className="rounded-xl bg-card">
-      <div className="rounded-t-xl bg-muted/40 px-4 py-2.5">
+      <div className="rounded-t-xl bg-muted-soft px-4 py-2.5">
         <h3 className="section-title-sm">{t('contextUsage.referenceTitle')}</h3>
       </div>
       <ul className="space-y-1">
@@ -200,7 +200,7 @@ export function ContextReferencePanel({
                   )}
                 </div>
                 {hasThumbnail && isOpen && (
-                  <div className="mt-2 overflow-hidden rounded-md bg-muted/40 p-2">
+                  <div className="mt-2 overflow-hidden rounded-md bg-muted-soft p-2">
                     {ref.type === 'image' ? (
                       <div className="relative h-64 w-full">
                         <Image
@@ -223,7 +223,7 @@ export function ContextReferencePanel({
                   </div>
                 )}
                 {!hasThumbnail && ref.preview && isOpen && (
-                  <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-muted/40 px-2.5 py-1.5 text-label text-muted-foreground">
+                  <p className="mt-1.5 whitespace-pre-wrap rounded-md bg-muted-soft px-2.5 py-1.5 text-label text-muted-foreground">
                     {ref.preview}
                   </p>
                 )}

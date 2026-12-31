@@ -144,21 +144,21 @@ export function HistoryChart({ data }: { data: FxHistory }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-label min-[560px]:grid-cols-4">
-        <div className="rounded-md bg-muted/40 p-2">
+        <div className="rounded-md bg-muted-soft p-2">
           <div className="text-muted-foreground">{t('rangeLow')}</div>
           <div className="mt-0.5 font-medium tabular-nums">{formatRate(low, locale)}</div>
         </div>
-        <div className="rounded-md bg-muted/40 p-2">
+        <div className="rounded-md bg-muted-soft p-2">
           <div className="text-muted-foreground">{t('rangeHigh')}</div>
           <div className="mt-0.5 font-medium tabular-nums">{formatRate(high, locale)}</div>
         </div>
-        <div className="rounded-md bg-muted/40 p-2">
+        <div className="rounded-md bg-muted-soft p-2">
           <div className="text-muted-foreground">{t('tradingDays')}</div>
           <div className="mt-0.5 font-medium tabular-nums">
             {t('tradingDaysValue', { days: data.points.length })}
           </div>
         </div>
-        <div className="rounded-md bg-muted/40 p-2">
+        <div className="rounded-md bg-muted-soft p-2">
           <div className="text-muted-foreground">{t('vsPrevDay')}</div>
           <div
             className={`mt-0.5 font-medium tabular-nums ${

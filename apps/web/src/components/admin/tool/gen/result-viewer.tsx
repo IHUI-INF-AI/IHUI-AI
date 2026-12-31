@@ -77,7 +77,7 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
             <span>{tAdmin('download')}</span>
           </Button>
         </div>
-        <div className="overflow-hidden rounded-md bg-muted/50">
+        <div className="overflow-hidden rounded-md bg-muted-soft">
           <div className="bg-muted px-3 py-1 text-label text-muted-foreground">
             {active.path}
           </div>

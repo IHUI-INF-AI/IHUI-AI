@@ -58,7 +58,7 @@ export function MinimizedSummaryBar({
       <span className="font-medium text-primary">{Math.round(progress)}%</span>
       {/* 迷你进度条 */}
       <div
-        className="h-1 w-16 overflow-hidden rounded-md bg-muted/40"
+        className="h-1 w-16 overflow-hidden rounded-md bg-muted-soft"
         aria-hidden
         data-testid="pane-minimized-progress-track"
       >
@@ -187,7 +187,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
 
   return (
     <div
-      className="rounded-md bg-muted/30 px-2 py-1 text-size-caption"
+      className="rounded-md bg-muted-soft px-2 py-1 text-size-caption"
       data-testid="review-stats-bar"
     >
       <Button
@@ -252,10 +252,10 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
                     className={cn(
                       'shrink-0 rounded-md px-1 text-size-badge font-medium',
                       view.state === 'approved' &&
-                        'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-                      view.state === 'rejected' && 'bg-red-500/10 text-red-600 dark:text-red-400',
+                        'bg-success-tint text-emerald-600 dark:text-emerald-400',
+                      view.state === 'rejected' && 'bg-danger-tint text-red-600 dark:text-red-400',
                       view.state === 'needsUser' &&
-                        'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                        'bg-warning-tint text-amber-600 dark:text-amber-400',
                       view.state === 'unknown' && 'bg-muted text-muted-foreground/70',
                     )}
                     data-decision-state={view.state}

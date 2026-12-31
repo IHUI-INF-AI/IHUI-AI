@@ -55,7 +55,7 @@ export default function SpecGeneratePage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-4 rounded-md bg-muted/50 p-3">
+            <div className="flex flex-wrap gap-4 rounded-md bg-muted-soft p-3">
               <StatItem
                 icon={<FileSearch className="h-3.5 w-3.5" />}
                 label="分析文件"

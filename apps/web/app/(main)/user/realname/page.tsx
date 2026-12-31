@@ -56,7 +56,7 @@ export default function RealnamePage() {
       ) : status === 'approved' ? (
         <Card className="bg-emerald-50 dark:bg-emerald-950">
           <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success-tint">
               <ShieldCheck className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
             </div>
             <div className="space-y-1">
@@ -71,7 +71,7 @@ export default function RealnamePage() {
       ) : status === 'pending' ? (
         <Card className="bg-amber-50 dark:bg-amber-950">
           <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-warning-tint">
               <Clock className="h-6 w-6 text-amber-600 dark:text-amber-500" />
             </div>
             <div className="space-y-1">
@@ -85,7 +85,7 @@ export default function RealnamePage() {
           {status === 'rejected' && (
             <Card className="bg-red-50 dark:bg-red-950">
               <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-danger-tint">
                   <XCircle className="h-6 w-6 text-red-600 dark:text-red-500" />
                 </div>
                 <div className="space-y-1">

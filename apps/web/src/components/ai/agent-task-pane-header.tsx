@@ -90,7 +90,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           {elapsedLabel && (
             <Tooltip content={t('elapsedTitle', { time: elapsedLabel })}>
               <span
-                className="ml-0.5 inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 px-1 text-size-badge tabular-nums text-muted-foreground/70"
+                className="ml-0.5 inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft px-1 text-size-badge tabular-nums text-muted-foreground/70"
                 data-testid="pane-elapsed"
                 aria-label={t('elapsedTitle', { time: elapsedLabel })}
               >

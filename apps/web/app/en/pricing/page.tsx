@@ -225,7 +225,7 @@ export default function PricingLandingPage() {
             <span className="font-medium">Monthly</span>
             <span className="text-muted-foreground">|</span>
             <span className="font-medium">Annual</span>
-            <span className="rounded bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+            <span className="rounded bg-muted-soft px-2 py-0.5 text-label font-medium text-primary">
               Save 2 months
             </span>
           </div>

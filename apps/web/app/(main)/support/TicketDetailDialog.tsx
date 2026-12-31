@@ -129,7 +129,7 @@ export function TicketDetailDialog({
         <div className="space-y-4">
           {err && <div className="form-error">{err}</div>}
 
-          <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
+          <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
             <div className="mb-1 text-label font-medium text-muted-foreground">
               {t('descriptionLabel')}
             </div>
@@ -147,7 +147,7 @@ export function TicketDetailDialog({
                     key={c.id}
                     className={cn(
                       'rounded px-2 py-1.5 text-body',
-                      c.isAdmin ? 'bg-primary/5' : 'bg-muted/40',
+                      c.isAdmin ? 'bg-muted-soft' : 'bg-muted-soft',
                     )}
                   >
                     <div className="mb-0.5 flex items-center gap-2 text-label text-muted-foreground">

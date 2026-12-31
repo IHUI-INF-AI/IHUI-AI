@@ -247,7 +247,7 @@ export function KanbanBoard() {
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-2 py-1 text-label font-medium',
               connected
-                ? 'bg-green-500/15 text-green-600 dark:text-green-400'
+                ? 'bg-success-tint text-green-600 dark:text-green-400'
                 : 'bg-muted text-muted-foreground',
             )}
           >
@@ -411,7 +411,7 @@ export function KanbanBoard() {
           <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : isError ? (
-        <div className="flex items-start gap-3 rounded-lg bg-destructive/5 p-3">
+        <div className="flex items-start gap-3 rounded-lg bg-destructive-soft p-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium text-destructive">{tc('errorTitle')}</p>

@@ -475,7 +475,7 @@ export function UnifiedTaskDashboard() {
       {/* kanban 主源错误(其余源静默降级) */}
       {kanban.isError && (
         <div
-          className="rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive"
+          className="rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive"
           data-testid="unified-task-error"
         >
           {toUserFriendlyMessage(kanban.error)}
@@ -488,7 +488,7 @@ export function UnifiedTaskDashboard() {
           <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
+        <div className="rounded-md bg-muted-soft px-3 py-6 text-center text-label text-muted-foreground">
           {t('empty')}
         </div>
       ) : (
@@ -646,7 +646,7 @@ export function UnifiedTaskDashboard() {
 
       {/* 消息区:选中 kanban 任务 → 时间线 + @ 引用发消息 */}
       {selectedTaskId && (
-        <div className="rounded-md bg-muted/20 px-2.5 py-2" data-testid="unified-task-messages">
+        <div className="rounded-md bg-muted-soft px-2.5 py-2" data-testid="unified-task-messages">
           <div className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <MessageSquare className="h-3.5 w-3.5" />
             {t('messagesTitle')}
@@ -689,7 +689,7 @@ export function UnifiedTaskDashboard() {
               {mentions.map((m) => (
                 <span
                   key={m.taskId}
-                  className="inline-flex items-center gap-0.5 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-size-badge text-sky-600"
+                  className="inline-flex items-center gap-0.5 rounded-md bg-info-tint px-1.5 py-0.5 text-size-badge text-sky-600"
                 >
                   @{m.name ?? m.taskId.slice(0, 8)}
                   <Button
@@ -760,7 +760,7 @@ export function UnifiedTaskDashboard() {
                       type="button"
                       className={cn(
                         'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-label hover:bg-muted',
-                        picked && 'bg-sky-500/10',
+                        picked && 'bg-info-tint',
                       )}
                       onClick={() => toggleMention(task)}
                       data-testid={`unified-mention-option-${task.id}`}

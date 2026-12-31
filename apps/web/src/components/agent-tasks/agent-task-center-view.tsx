@@ -255,7 +255,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
   return (
     <div className={cn('rounded-xl bg-card p-3', compact && 'p-2.5')}>
       <div className="flex items-start gap-2.5">
-        <span className="rounded-md bg-amber-500/10 p-1.5 text-amber-600">
+        <span className="rounded-md bg-warning-tint p-1.5 text-amber-600">
           <Folder className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -314,7 +314,7 @@ export function GuideCard() {
   return (
     <div className="rounded-xl bg-card p-5">
       <div className="flex items-center gap-2">
-        <span className="rounded-lg bg-primary/10 p-2 text-primary">
+        <span className="rounded-lg bg-muted-soft p-2 text-primary">
           <Sparkles className="h-4 w-4" />
         </span>
         <div>
@@ -339,7 +339,7 @@ export function GuideCard() {
           </div>
         ))}
       </div>
-      <div className="mt-5 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
+      <div className="mt-5 flex items-start gap-2 rounded-lg bg-warning-tint p-3 text-caption leading-relaxed text-amber-800 dark:text-amber-200">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p>{t('guidePendingHint')}</p>
       </div>
@@ -380,7 +380,7 @@ function Timeline({ task }: { task: AgentTaskView }) {
   )
   if (steps.length === 0) {
     return (
-      <p className="rounded-lg bg-muted/30 px-3 py-4 text-label text-muted-foreground">
+      <p className="rounded-lg bg-muted-soft px-3 py-4 text-label text-muted-foreground">
         {t('noSteps')}
       </p>
     )
@@ -470,7 +470,7 @@ export function TaskDetail({
           <StatusBadge status={task.status} />
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3 text-caption">
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted-soft p-3 text-caption">
           <div className="min-w-0">
             <p className="text-muted-foreground">{t('detailWorkspace')}</p>
             <p className="mt-0.5 truncate font-medium">
@@ -496,7 +496,7 @@ export function TaskDetail({
         </div>
 
         {pending ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200">
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-warning-tint p-3 text-amber-800 dark:text-amber-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="min-w-0 flex-1 text-caption leading-relaxed">
               <p className="font-medium">{t('approvalBannerTitle')}</p>
@@ -513,7 +513,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'result' ? (
-          <div className="mt-4 rounded-lg bg-emerald-500/10 p-3">
+          <div className="mt-4 rounded-lg bg-success-tint p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {ta('result')}
@@ -523,7 +523,7 @@ export function TaskDetail({
         ) : null}
 
         {outcome.kind === 'error' ? (
-          <div className="mt-4 rounded-lg bg-destructive/10 p-3">
+          <div className="mt-4 rounded-lg bg-destructive-soft p-3">
             <p className="flex items-center gap-1.5 text-caption font-semibold text-destructive">
               <XCircle className="h-3.5 w-3.5" />
               {ta('error')}
@@ -536,7 +536,7 @@ export function TaskDetail({
 
         {task.status === 'running' ? (
           <div className="mt-4 space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-muted/30 p-3 text-label text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-lg bg-muted-soft p-3 text-label text-muted-foreground">
               <Loading iconOnly size="md" className="h-4 w-4 text-amber-500" />
               {outcome.kind === 'running' ? outcomeText(task, t) : t('summaryRunning')}
             </div>
@@ -650,7 +650,7 @@ export function EmptyState({ mode, onNew }: { mode: Mode; onNew: () => void }) {
   const t = useTranslations('agentTaskCenter')
   const isCurrent = mode === 'current'
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl bg-muted/15 px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl bg-muted-soft px-6 py-16 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-background text-muted-foreground shadow-elevation-sm">
         <ListChecks className="h-5 w-5" />
       </span>

@@ -151,7 +151,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
             {/* 2-2 工作区锁徽标:任务持锁(进入 in_progress 抢到工作区锁)时显示 */}
             {task.lockedBy && (
               <Tooltip content={`${t('locked')}: ${task.lockedBy}`}>
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-orange-500/15 px-1.5 py-0.5 text-size-badge font-medium leading-none text-orange-600 dark:text-orange-400">
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium leading-none text-orange-600 dark:text-orange-400">
                   <Lock className="h-2.5 w-2.5" aria-hidden />
                   {t('locked')}
                 </span>

@@ -244,7 +244,7 @@ export default function VipPage() {
 
       {/* 续费提醒:到期前七天内出现,折扣与天数全部来自后端同一套口径 */}
       {renewalDue && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-muted/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-muted-soft p-3 min-[640px]:flex-row">
           <div className="flex flex-wrap items-center gap-2 text-body">
             <Clock className="h-4 w-4 shrink-0 text-amber-500" />
             <span className="font-medium">
@@ -270,7 +270,7 @@ export default function VipPage() {
 
       {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
       {myVipSettled && !myVip && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-amber-50/40 p-3 min-[640px]:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-warning-tint p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
             {triallevel ? (
@@ -311,7 +311,7 @@ export default function VipPage() {
 
       {/* 免费 vs 会员额度对比:把"付费到底多得到什么"直接摆在用户眼前 */}
       {myVipSettled && !myVip && paidDailyPoints > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-muted/30 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-muted-soft p-3 text-body">
           <span className="text-muted-foreground">
             {t('quotaFreeLabel')}{' '}
             <span className="font-semibold text-foreground">
@@ -392,7 +392,7 @@ export default function VipPage() {
       ) : null}
 
       {showingFallback && fallbackDegraded && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50/40 p-3 text-body">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-tint p-3 text-body">
           <span className="text-muted-foreground">{tc('loadFailed')}</span>
           <Button variant="outline" size="sm" onClick={() => void loadLevels()}>
             {t('retry')}
@@ -550,7 +550,7 @@ export default function VipPage() {
         </div>
       )}
 
-      <div className="rounded-lg bg-muted/30 p-3 text-center text-label text-muted-foreground">
+      <div className="rounded-lg bg-muted-soft p-3 text-center text-label text-muted-foreground">
         {t('faqHint')}
       </div>
       <div className="text-center">

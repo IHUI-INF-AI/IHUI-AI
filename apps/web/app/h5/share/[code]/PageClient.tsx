@@ -201,7 +201,7 @@ export default function H5SharePage(): React.JSX.Element {
               <Card>
                 <CardContent className="space-y-4 p-4">
                   {answer.thinking ? (
-                    <div className="rounded-xl bg-muted/50 p-3">
+                    <div className="rounded-xl bg-muted-soft p-3">
                       <Button
                         variant="ghost"
                         size="auto"

@@ -105,7 +105,7 @@ export function AutoPlanPanel() {
       {result && (
         <div className="space-y-2 rounded-lg bg-card px-2.5 py-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium text-violet-700 dark:text-violet-400">
+            <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-violet-700 dark:text-violet-400">
               {result.orchestration}
             </span>
             <span className="text-size-caption text-muted-foreground">
@@ -287,7 +287,7 @@ export function CustomRolesPanel() {
   return (
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
       {/* 自动生成 */}
-      <div className="space-y-1.5 rounded-md bg-violet-500/5 px-2.5 py-2">
+      <div className="space-y-1.5 rounded-md bg-muted-soft px-2.5 py-2">
         <div className="text-size-caption font-medium text-violet-700 dark:text-violet-400">
           {t('autoGenTitle')}
         </div>
@@ -706,7 +706,7 @@ export function EvolutionPanel() {
           </Button>
 
           {analysis && (
-            <div className="space-y-2 rounded-md bg-amber-500/5 px-2.5 py-2">
+            <div className="space-y-2 rounded-md bg-warning-tint px-2.5 py-2">
               <div className="text-size-caption font-medium text-amber-700 dark:text-amber-400">
                 {analysis.needsEvolution
                   ? t('evolutionSuggestEvolve', { n: analysis.patches.length })

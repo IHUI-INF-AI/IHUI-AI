@@ -122,14 +122,14 @@ export function CryptoDonation(): React.JSX.Element {
               className={`flex flex-col p-3 ${w.recommended ? 'border-line-selected' : ''}`}
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-base font-semibold text-primary">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-base font-semibold text-primary">
                   {Icon ? <Icon className="h-4 w-4" /> : <span aria-hidden>{w.emoji}</span>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <h3 className="section-title-sm">{t(`${w.id}.name`)}</h3>
                     {w.recommended && (
-                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
+                      <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary">
                         {t('usdtTrc20.recommended').split(':')[0]}
                       </span>
                     )}

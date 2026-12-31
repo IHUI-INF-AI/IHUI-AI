@@ -67,7 +67,7 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Prop
           >
             <CardHeader className="space-y-2 p-3">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted-soft text-primary">
                   <Workflow className="h-5 w-5" />
                 </div>
                 <span

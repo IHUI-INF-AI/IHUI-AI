@@ -241,7 +241,7 @@ export function MemoryGraphPanel() {
 
       {/* 环形图(SVG) */}
       {nodes && nodes.length > 0 && (
-        <div className="overflow-hidden rounded-md bg-muted/20">
+        <div className="overflow-hidden rounded-md bg-muted-soft">
           <svg viewBox="0 0 300 300" className="h-auto w-full" data-testid="memory-graph-svg">
             {/* 边 */}
             {edges.map((e, i) => {

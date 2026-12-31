@@ -122,7 +122,7 @@ export function CheckpointHistoryPanel({
                       </span>
                     </div>
                     {hasDiff && isOpen && (
-                      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+                      <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                         <code>{cp.diff}</code>
                       </pre>
                     )}

@@ -145,7 +145,7 @@ export function AgentHooksPanel() {
                 // @allow-rounded-full 自制 Switch 开关轨道(16x28 胶囊,豁免 2 Switch 语义)
                 className={cn(
                   'h-4 w-7 shrink-0 rounded-md transition-colors',
-                  h.enabled ? 'bg-primary' : 'bg-muted-foreground/40',
+                  h.enabled ? 'bg-primary' : 'bg-neutral-400 dark:bg-neutral-500',
                 )}
               >
                 <span
@@ -210,7 +210,7 @@ export function AgentHooksPanel() {
               <div
                 key={e.id}
                 data-testid={`agent-hook-event-${e.id}`}
-                className="flex items-baseline gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-size-caption"
+                className="flex items-baseline gap-1.5 rounded-md bg-muted-soft px-2 py-1 text-size-caption"
               >
                 <span className="shrink-0 font-mono text-muted-foreground">
                   {formatDateTimeFields(

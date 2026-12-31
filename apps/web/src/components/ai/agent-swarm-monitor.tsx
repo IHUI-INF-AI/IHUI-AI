@@ -179,7 +179,7 @@ export function AgentSwarmMonitor({
                               {a.name}
                               {a.name === bottleneckName && a.status === 'running' && (
                                 <span
-                                  className="ml-1.5 rounded-md bg-amber-500/15 px-1 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400"
+                                  className="ml-1.5 rounded-md bg-warning-tint px-1 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400"
                                   data-testid="swarm-bottleneck-badge"
                                 >
                                   {t('bottleneck')}
@@ -239,7 +239,7 @@ export function AgentSwarmMonitor({
                     {optimizationSuggestions.map((s, i) => (
                       <div
                         key={`suggestion-${i}`}
-                        className="flex items-start gap-2 rounded-md bg-cta/5 p-2 text-label"
+                        className="flex items-start gap-2 rounded-md bg-muted-soft p-2 text-label"
                       >
                         <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
                         <span>{s}</span>
@@ -276,7 +276,7 @@ export function AgentSwarmMonitor({
                           </summary>
                           <div className="mt-1 space-y-1">
                             {r.tool_results.map((tr) => (
-                              <div key={tr.toolId} className="rounded bg-muted/30 p-1.5 text-label">
+                              <div key={tr.toolId} className="rounded bg-muted-soft p-1.5 text-label">
                                 <span className="font-mono">{tr.toolId}</span>
                                 {tr.result !== null && tr.result !== undefined && (
                                   <pre className="mt-1 overflow-auto text-muted-foreground">
@@ -319,7 +319,7 @@ function InfoItem({
   mono?: boolean
 }) {
   return (
-    <div className={cn('rounded-md bg-muted/20 px-2.5 py-1.5', fullWidth && 'col-span-2')}>
+    <div className={cn('rounded-md bg-muted-soft px-2.5 py-1.5', fullWidth && 'col-span-2')}>
       <div className="text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-0.5 break-words text-body font-medium', mono && 'font-mono')}>
         {value}
@@ -330,7 +330,7 @@ function InfoItem({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-muted/20 px-2.5 py-1.5">
+    <div className="rounded-md bg-muted-soft px-2.5 py-1.5">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-0.5 section-title-sm">{value}</div>
     </div>

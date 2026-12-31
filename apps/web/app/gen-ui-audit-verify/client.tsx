@@ -176,7 +176,7 @@ export function VerifyClient() {
           )}
 
           {busy && (
-            <div className="font-[weight:inherit] mt-6 rounded-lg bg-muted/40 px-4 py-6 text-body text-muted-foreground">
+            <div className="font-[weight:inherit] mt-6 rounded-lg bg-muted-soft px-4 py-6 text-body text-muted-foreground">
               正在读取文件并调用公开验签接口…
             </div>
           )}
@@ -250,7 +250,7 @@ export function VerifyClient() {
         <p className="font-[weight:inherit] mt-1 text-label leading-5 text-muted-foreground">
           不信任本站时，用同一份公钥在本地跑 CLI；不需要 API、数据库或 HMAC secret。
         </p>
-        <pre className="font-[weight:inherit] mt-3 overflow-x-auto rounded-lg bg-muted/60 p-4 text-label leading-6 text-foreground">
+        <pre className="font-[weight:inherit] mt-3 overflow-x-auto rounded-lg bg-muted-soft p-4 text-label leading-6 text-foreground">
           {`pnpm --filter @ihui/api verify:gen-ui-audit-export \\
   --package <导出包.json> \\
   --public-key <ed25519-public.pem>`}

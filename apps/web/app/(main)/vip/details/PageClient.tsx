@@ -391,7 +391,7 @@ function DetailsContent() {
   if (order && order.payInfo?.mock) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg bg-amber-500/10 p-4 text-body text-amber-700">
+        <div className="rounded-lg bg-warning-tint p-4 text-body text-amber-700">
           {t('payChannelUnavailable')}
           <br />
           {tp('orderNo')}: {order.orderNo}
@@ -408,7 +408,7 @@ function DetailsContent() {
   if (order && order.payInfo?.error) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg bg-destructive-soft p-4 text-body text-destructive">
           {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -534,7 +534,7 @@ function DetailsContent() {
               />
 
               {/* 应付金额：付款前一眼看清要付多少；选余额支付时同步给出现余额与是否够付 */}
-              <div className="mt-3 rounded-lg bg-muted/40 p-3">
+              <div className="mt-3 rounded-lg bg-muted-soft p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-body text-muted-foreground">{t('payableAmount')}</span>
                   <span className="text-heading font-bold text-foreground">

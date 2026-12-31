@@ -15,7 +15,7 @@ export function TeamInfoCard({ team }: { team: TeamDetail }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-4 space-y-0">
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted-soft text-primary">
           <Crown className="h-6 w-6" />
         </div>
         <div className="min-w-0 flex-1">

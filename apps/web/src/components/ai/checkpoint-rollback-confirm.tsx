@@ -123,7 +123,7 @@ export function CheckpointRollbackConfirm({
             /* D222:预览读不出来时必须明说"这次什么都没改",并给重试出口,
                而不是把原始错误串丢给用户 */
             <div
-              className="space-y-2 rounded-md bg-destructive/5 px-3 py-2"
+              className="space-y-2 rounded-md bg-destructive-soft px-3 py-2"
               role="alert"
               data-testid="rollback-confirm-unavailable"
             >
@@ -150,7 +150,7 @@ export function CheckpointRollbackConfirm({
                   {prepared.display.map((f) => {
                     const isOpen = expanded.has(f.path)
                     return (
-                      <div key={f.path} className="rounded-md bg-muted/30 p-2">
+                      <div key={f.path} className="rounded-md bg-muted-soft p-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="min-w-0 flex-1 truncate font-mono text-label">
                             {f.path}

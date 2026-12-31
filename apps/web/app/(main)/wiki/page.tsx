@@ -452,7 +452,7 @@ export default function WikiPage() {
                     type="button"
                     onClick={() => setActiveSpaceId(space.id)}
                     className={`font-[weight:inherit] w-full truncate rounded-md text-left text-body ${
-                      activeSpaceId === space.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                      activeSpaceId === space.id ? 'bg-muted-soft text-primary' : 'hover:bg-muted'
                     }`}
                   >
                     {space.name}

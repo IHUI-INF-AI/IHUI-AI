@@ -186,7 +186,7 @@ export function AtomicRollbackPanel() {
       </div>
 
       {snapshots.length === 0 ? (
-        <div className="rounded-md bg-muted/40 px-3 py-6 text-center text-label text-muted-foreground">
+        <div className="rounded-md bg-muted-soft px-3 py-6 text-center text-label text-muted-foreground">
           {t('empty')}
         </div>
       ) : (
@@ -225,7 +225,7 @@ export function AtomicRollbackPanel() {
       )}
 
       {plan && (
-        <div className="space-y-2 rounded-md bg-amber-500/5 p-3">
+        <div className="space-y-2 rounded-md bg-warning-tint p-3">
           <div className="text-body font-medium">{t('planTitle')}</div>
           <div className="flex flex-wrap gap-2 text-label">
             <Badge className="border-transparent bg-primary/10 text-primary hover:bg-primary/10">

@@ -122,7 +122,7 @@ export function SpaceMembersPanel({ space }: { space: KnowledgeSpaceDTO }) {
         ) : (
           <div className="flex flex-col gap-1">
             {members.map((m) => (
-              <div key={m.userId} className="bg-muted/40 flex items-center gap-2 rounded px-3 py-2">
+              <div key={m.userId} className="bg-muted-soft flex items-center gap-2 rounded px-3 py-2">
                 <span className="flex-1 truncate text-label font-mono">{m.userId}</span>
                 <span className="bg-background rounded px-2 py-0.5 text-label">
                   {t(`role.${m.role}`)}

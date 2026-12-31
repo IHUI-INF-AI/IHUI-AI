@@ -84,7 +84,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
       {/* 深化G:瓶颈提示 —— 运行中最久的子代理一眼可见,不重排列表只是加一行提示 */}
       {stats.bottleneck && stats.status === 'running' && (
         <div
-          className="mx-1.5 mt-0.5 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge text-amber-600/90"
+          className="mx-1.5 mt-0.5 flex items-center gap-1.5 rounded-md bg-warning-tint px-2 py-0.5 text-size-badge text-amber-600/90"
           data-testid="subagent-batch-bottleneck"
         >
           <span className="inline-flex shrink-0 items-center gap-1">
@@ -101,7 +101,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
       {/* 深化I:跨子代理聚合对比 —— 有 token 或有已完成 durationMs 时显示一行摘要 */}
       {(stats.totalTokens > 0 || stats.avgDurationMs !== null) && (
         <div
-          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted/40 px-2 py-0.5 text-size-badge text-muted-foreground/70"
+          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md bg-muted-soft px-2 py-0.5 text-size-badge text-muted-foreground/70"
           data-testid="subagent-batch-aggregate"
         >
           {stats.totalTokens > 0 && (
@@ -125,7 +125,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           已展开态点徽章仅滚动定位(避免重复点击无反馈)。 */}
       {Object.keys(stats.failureKindDist).length > 0 && (
         <div
-          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
+          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive-soft px-2 py-0.5 text-size-badge text-destructive/80"
           data-testid="subagent-batch-failure-dist"
         >
           <span className="shrink-0">{t('subagentUi.failureMode')}</span>
@@ -167,7 +167,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
           深化Y:可点击 —— 与深化W 对称,点徽章展开批次并滚动到首个该来源失败子代理。 */}
       {Object.keys(stats.failureSourceDist).length > 0 && (
         <div
-          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive/[0.06] px-2 py-0.5 text-size-badge text-destructive/80"
+          className="mx-1.5 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-destructive-soft px-2 py-0.5 text-size-badge text-destructive/80"
           data-testid="subagent-batch-failure-source-dist"
         >
           <span className="shrink-0">{t('subagentUi.failureSource')}</span>
@@ -209,7 +209,7 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               <>
                 <span className="shrink-0 font-mono">{f.handle}</span>
                 {f.kindKey && (
-                  <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 font-medium">
+                  <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 font-medium">
                     {t(f.kindKey)}
                   </span>
                 )}

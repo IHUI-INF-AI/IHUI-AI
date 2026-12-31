@@ -90,7 +90,7 @@ export function CollapsibleOutput({
       <CollapsibleContent>
         <div className="space-y-2 px-3 pb-3">
           {error && (
-            <pre className="overflow-x-auto rounded-md bg-red-500/10 p-2 font-mono text-label text-red-500">
+            <pre className="overflow-x-auto rounded-md bg-danger-tint p-2 font-mono text-label text-red-500">
               {error}
             </pre>
           )}

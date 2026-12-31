@@ -171,7 +171,7 @@ export default function EnglishAgentsPage() {
             {USE_CASES.map((useCase) => (
               <Card key={useCase.title} className="transition-colors hover:bg-accent/50">
                 <CardHeader>
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <useCase.icon className="h-5 w-5" />
                   </div>
                   <CardTitle className="text-lg">{useCase.title}</CardTitle>
@@ -208,7 +208,7 @@ export default function EnglishAgentsPage() {
           <Card className="overflow-hidden">
             <CardContent className="min-[640px]:p-3 p-3 md:p-12">
               <div className="mb-8 text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted-soft text-primary">
                   <Wrench className="h-6 w-6" />
                 </div>
                 <h2 className="page-title text-foreground md:text-3xl">
@@ -225,7 +225,7 @@ export default function EnglishAgentsPage() {
                     key={tool.name}
                     className="flex items-start gap-3 rounded-lg bg-card p-3 transition-colors hover:bg-accent/50"
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
                       <tool.icon className="h-4 w-4" />
                     </div>
                     <div>

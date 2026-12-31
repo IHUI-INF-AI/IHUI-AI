@@ -106,9 +106,9 @@ export default function WorkspacePermissionsPage() {
                       className={cn(
                         'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                         perm.mode === 'bypass-permissions'
-                          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                          ? 'bg-warning-tint text-amber-600 dark:text-amber-400'
                           : perm.mode === 'accept-edits'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                             : 'bg-muted text-muted-foreground',
                       )}
                     >

@@ -192,7 +192,7 @@ export function DispatchForm({
   if (successDispatchId) {
     return (
       <div className="space-y-3 py-4 text-label">
-        <div className="rounded-md bg-emerald-500/5 px-3 py-2.5">
+        <div className="rounded-md bg-success-tint px-3 py-2.5">
           <div className="font-medium text-emerald-700 dark:text-emerald-400">
             {t('dispatchSuccess')}
           </div>
@@ -264,7 +264,7 @@ export function DispatchForm({
         </Field>
       </div>
       {orchestrationDescKey && (
-        <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-size-caption text-muted-foreground">
+        <div className="rounded-md bg-muted-soft px-2.5 py-1.5 text-size-caption text-muted-foreground">
           {t(orchestrationDescKey)}
         </div>
       )}

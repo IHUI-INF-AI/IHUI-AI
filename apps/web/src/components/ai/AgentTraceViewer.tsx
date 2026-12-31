@@ -78,7 +78,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
     <div className="space-y-3">
       {/* 总体摘要 */}
       <div
-        className={cn('rounded-xl p-3', trace.success ? 'bg-emerald-500/5' : 'bg-destructive/5')}
+        className={cn('rounded-xl p-3', trace.success ? 'bg-success-tint' : 'bg-destructive-soft')}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                     className={cn(
                       'flex h-6 w-6 items-center justify-center rounded-md text-label font-medium',
                       hasErrorInIter
-                        ? 'bg-destructive/10 text-destructive'
+                        ? 'bg-destructive-soft text-destructive'
                         : 'bg-muted text-muted-foreground',
                     )}
                   >
@@ -172,7 +172,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                       </p>
                       <div
                         className={cn(
-                          'rounded-md bg-muted/40 p-3 text-body',
+                          'rounded-md bg-muted-soft p-3 text-body',
                           !showAllReasoning &&
                             it.reasoning.length > 300 &&
                             'max-h-24 overflow-hidden',
@@ -208,7 +208,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                               key={tc.id}
                               className={cn(
                                 'rounded-md px-3 py-2',
-                                result?.error ? 'bg-destructive/5' : 'bg-muted/20',
+                                result?.error ? 'bg-destructive-soft' : 'bg-muted-soft',
                               )}
                             >
                               <div className="flex items-center justify-between">

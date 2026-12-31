@@ -524,7 +524,7 @@ function ConflictPanel({
   ]
   return (
     <div
-      className="ui-card rounded-lg bg-muted/20 p-2"
+      className="ui-card rounded-lg bg-muted-soft p-2"
       data-testid="diff-3way-conflict"
       data-block={block.id}
     >
@@ -768,7 +768,7 @@ export function ThreeWayMergeView({
           <span>{t('diffViewer.unresolvedConflicts', { count: unresolvedCount })}</span>
         </div>
       ) : (
-        <div className="rounded-md bg-muted/20 p-2" data-testid="diff-3way-result">
+        <div className="rounded-md bg-muted-soft p-2" data-testid="diff-3way-result">
           <div className="mb-0.5 flex items-center gap-2">
             <span className="flex-1 text-size-badge text-muted-foreground">
               {t('diffViewer.mergedResult')}

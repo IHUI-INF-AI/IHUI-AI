@@ -131,7 +131,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
               {face.screen.map((row, i) => (
                 <div
                   key={i}
-                  className={cn('whitespace-pre', i === cursorRow && 'rounded-xs bg-accent/40')}
+                  className={cn('whitespace-pre', i === cursorRow && 'rounded-xs bg-secondary')}
                 >
                   {row || ' '}
                 </div>

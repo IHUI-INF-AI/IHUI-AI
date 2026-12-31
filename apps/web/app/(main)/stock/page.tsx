@@ -187,19 +187,19 @@ export default function StockAnalysePage() {
           ) : (
             <>
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-md bg-muted/50 p-3">
+                <div className="rounded-md bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">{t('permanent')}</p>
                   <p className="mt-0.5 section-title">
                     {balanceQuery.isLoading ? '—' : formatPrice(balancePermanent)}
                   </p>
                 </div>
-                <div className="rounded-md bg-muted/50 p-3">
+                <div className="rounded-md bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">{t('daily')}</p>
                   <p className="mt-0.5 section-title">
                     {balanceQuery.isLoading ? '—' : formatPrice(balanceDaily)}
                   </p>
                 </div>
-                <div className="rounded-md bg-muted/50 p-3">
+                <div className="rounded-md bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">{t('remaining')}</p>
                   <p className="mt-0.5 section-title text-emerald-600">
                     {balanceQuery.isLoading ? '—' : formatPrice(balanceRemaining)}

@@ -235,7 +235,7 @@ export function TaskRecapDialog({
 
             {phase === 'done' && summary && (
               <div
-                className="flex flex-col gap-1.5 rounded-md bg-muted/30 px-2.5 py-2"
+                className="flex flex-col gap-1.5 rounded-md bg-muted-soft px-2.5 py-2"
                 data-testid="recap-preview"
               >
                 <p className="text-size-caption leading-relaxed text-muted-foreground">
@@ -254,7 +254,7 @@ export function TaskRecapDialog({
 
             {phase === 'error' && (
               <p
-                className="rounded-md bg-destructive/10 px-2.5 py-2 text-size-caption leading-relaxed text-destructive"
+                className="rounded-md bg-destructive-soft px-2.5 py-2 text-size-caption leading-relaxed text-destructive"
                 data-testid="recap-generation-error"
                 role="alert"
               >

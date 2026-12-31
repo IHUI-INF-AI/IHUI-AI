@@ -157,8 +157,8 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         className={cn(
           'shrink-0 rounded-md px-1.5 py-0.5 text-size-badge font-medium tabular-nums',
           isSuccess
-            ? 'bg-green-500/15 text-green-600 dark:text-green-400'
-            : 'bg-red-500/15 text-red-600 dark:text-red-400',
+            ? 'bg-success-tint text-green-600 dark:text-green-400'
+            : 'bg-danger-tint text-red-600 dark:text-red-400',
         )}
         aria-label={`${t('codeRun.exit')} ${result.exitCode}`}
       >

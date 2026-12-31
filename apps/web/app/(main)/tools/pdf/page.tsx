@@ -48,7 +48,7 @@ export default function PdfToolsPage() {
         <span className="text-foreground">PDF 工具</span>
       </nav>
       <header className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
           <FileText className="h-5 w-5" />
         </div>
         <div>
@@ -63,7 +63,7 @@ export default function PdfToolsPage() {
           <Link key={href} href={href} className="group block">
             <Card className="transition-colors hover:bg-accent">
               <CardHeader className="flex-row items-center gap-3 space-y-0 p-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">

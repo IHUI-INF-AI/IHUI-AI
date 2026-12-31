@@ -329,7 +329,7 @@ export function InlineDiffCard({
             <CardTitle className="flex-1 break-all text-label font-medium">
               {diffInfo.file_path}
               {diffInfo.is_new_file && (
-                <span className="ml-1.5 rounded-md bg-blue-500/15 px-1 py-0.5 text-size-badge text-blue-600">
+                <span className="ml-1.5 rounded-md bg-info-tint px-1 py-0.5 text-size-badge text-blue-600">
                   {t('changes.newFile')}
                 </span>
               )}
@@ -338,7 +338,7 @@ export function InlineDiffCard({
           {/* P3 #30:本文件已有待发送意见数(让用户知道评论已暂存、将随下一条消息发给 AI) */}
           {fileCommentCount > 0 && (
             <span
-              className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-amber-600"
+              className="shrink-0 rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge tabular-nums text-amber-600"
               data-testid="diff-comment-badge"
             >
               {t('diffComment.countBadge', { count: fileCommentCount })}
@@ -368,17 +368,17 @@ export function InlineDiffCard({
               </TapTarget>
             </>
           )}
-          <span className="shrink-0 rounded-md bg-green-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-green-600">
+          <span className="shrink-0 rounded-md bg-success-tint px-1.5 py-0.5 text-size-badge tabular-nums text-green-600">
             +{stats.added}
           </span>
-          <span className="shrink-0 rounded-md bg-red-500/15 px-1.5 py-0.5 text-size-badge tabular-nums text-red-600">
+          <span className="shrink-0 rounded-md bg-danger-tint px-1.5 py-0.5 text-size-badge tabular-nums text-red-600">
             -{stats.removed}
           </span>
           {/* V3 #66:档位切换 —— 与 IDE 面板读写同一份状态,任一处切了另一处跟着变 */}
           <div
             role="group"
             aria-label={tIde('diffViewer.viewMode')}
-            className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5"
+            className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft p-0.5"
             data-testid="inline-diff-mode"
           >
             <Button size="auto"
@@ -482,7 +482,7 @@ export function InlineDiffCard({
 
       {/* P3 #30:评论输入面板(行级/文件级共用)。用带背景的独立容器,不加分割线(遵循无边框分隔规范) */}
       {commentTarget !== null && (
-        <div className="mx-3 mb-2 rounded-md bg-muted/30 p-2" data-testid="diff-comment-dock">
+        <div className="mx-3 mb-2 rounded-md bg-muted-soft p-2" data-testid="diff-comment-dock">
           <div className="mb-1.5 flex items-center gap-1.5">
             <MessageSquarePlus className="h-3 w-3 shrink-0 text-muted-foreground/70" />
             <span className="flex-1 text-size-badge text-muted-foreground">

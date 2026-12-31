@@ -144,7 +144,7 @@ export function DeliveryReviewPanel({ deliverables, loading = false }: DeliveryR
   return (
     <div className="space-y-2.5 text-body" data-testid="delivery-review-panel">
       {/* 1. 总结区:输出摘要全文 + 工具调用量 top5 徽章 */}
-      <div className="rounded-md bg-muted/50 p-2.5" data-testid="delivery-review-summary">
+      <div className="rounded-md bg-muted-soft p-2.5" data-testid="delivery-review-summary">
         <div className="mb-1 flex items-center gap-1 text-label font-medium text-muted-foreground/80">
           <Package className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>{t('summary')}</span>

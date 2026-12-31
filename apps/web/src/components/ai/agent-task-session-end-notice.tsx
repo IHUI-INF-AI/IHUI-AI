@@ -24,8 +24,8 @@ export function AgentTaskSessionEndNotice(props: AgentTaskSessionEndNoticeProps)
       className={cn(
         'mx-2 mt-1.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption',
         sessionEnd.success
-          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-          : 'bg-destructive/10 text-destructive',
+          ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+          : 'bg-destructive-soft text-destructive',
       )}
       data-testid="pane-runtime-session-end"
     >

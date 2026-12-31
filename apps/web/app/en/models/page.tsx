@@ -174,7 +174,7 @@ export default function ModelsLandingPage() {
             {features.map((f) => (
               <Card key={f.title} className="transition-colors hover:bg-accent/50">
                 <CardContent className="pt-6">
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <f.icon className="h-5 w-5" />
                   </div>
                   <h3 className="text-base font-semibold">{f.title}</h3>

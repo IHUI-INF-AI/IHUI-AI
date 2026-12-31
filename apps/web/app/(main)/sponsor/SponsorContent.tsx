@@ -61,7 +61,7 @@ export function SponsorContent(): React.JSX.Element {
             const Icon = marketingIcon(iconName)
             return (
               <div key={key} className="rounded-lg bg-card p-3 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="mt-4 section-title-sm">{t(`${key}Title`)}</h3>
@@ -123,7 +123,7 @@ export function SponsorContent(): React.JSX.Element {
           {['A', 'B', 'C', 'D'].map((initial) => (
             <div
               key={initial}
-              className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 section-title-sm text-primary"
+              className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted-soft section-title-sm text-primary"
             >
               {initial}
             </div>

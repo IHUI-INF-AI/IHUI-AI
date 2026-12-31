@@ -163,7 +163,7 @@ export function BusinessFormCard({
     <div
       role="group"
       aria-label={t('ariaLabel')}
-      className={cn('flex flex-col gap-2 rounded-lg bg-muted/30 p-3', className)}
+      className={cn('flex flex-col gap-2 rounded-lg bg-muted-soft p-3', className)}
       data-testid={testId}
       data-form-kind={kind}
       data-form-phase={phase}
@@ -223,7 +223,7 @@ export function BusinessFormCard({
           {visibleAttendees.map((addr) => (
             <span
               key={addr}
-              className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 text-[11px] text-muted-foreground"
               data-form-attendee={addr}
             >
               {addr}
