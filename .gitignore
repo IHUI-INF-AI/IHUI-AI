@@ -53,7 +53,7 @@ apps/web/public/downloads/update-files.json
 # 下载按钮 href 已指向 GitHub Release 官方资产(downloads.config.ts),本地文件仅供 dev 预览。
 apps/web/public/downloads/desktop/
 # 安装器位图(5 档 DPI × 30 个 BMP,约 324MB)与路径清单都是 scripts/desktop-installer-assets.mjs
-# 的生成物:tauri build 前由 beforeBuildCommand 自动产出,入库只会撑大 GitHub/Gitee 仓库。
+# 的生成物:tauri build 前由 beforeBuildCommand 自动产出,入库只会撑大远端仓库。
 apps/desktop/src-tauri/windows/installer-assets/
 apps/desktop/src-tauri/windows/ihui-assets-path.nsh
 apps/desktop/src-tauri/binaries/

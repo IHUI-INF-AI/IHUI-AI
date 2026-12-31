@@ -94,13 +94,8 @@ try {
 
   if (-not $SkipFetch) {
     [void](Invoke-Git @('fetch', 'origin', 'main'))
-    [void](Invoke-Git @('fetch', 'gitee', 'main'))
     $origin = Invoke-Git @('rev-parse', 'origin/main')
-    $gitee = Invoke-Git @('rev-parse', 'gitee/main')
-    if ($origin -ne $gitee) {
-      throw "双远端 main 不同源: origin=$origin gitee=$gitee"
-    }
-    Write-ReleaseLog "remote main same: $origin"
+    Write-ReleaseLog "remote origin/main: $origin"
   }
 
   $head = Invoke-Git @('rev-parse', 'HEAD')

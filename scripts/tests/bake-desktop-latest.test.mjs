@@ -33,7 +33,7 @@ const latest = {
     },
   },
 }
-const GITEE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
+const GITEE = 'https://gitee.com/example/IHUI-AI/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe'
 
 test('bakeDesktopLatest:保留 GitHub 权威直链与签名，旧 Gitee 参数也不会改写', () => {
   const r = B.bakeDesktopLatest({ latest, githubSize: 100, giteeSize: 100, giteeUrl: GITEE })

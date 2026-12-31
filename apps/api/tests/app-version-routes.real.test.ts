@@ -260,7 +260,7 @@ describe('app-version-routes — 路由层真实 DB 集成测试', () => {
       platform: 'android',
       buildNumber: 103402000,
       status: 'latest',
-      downloadUrl: 'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk',
+      downloadUrl: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk',
     })
     const res = await server.inject({
       method: 'GET',
@@ -279,7 +279,7 @@ describe('app-version-routes — 路由层真实 DB 集成测试', () => {
       platform: 'android',
       buildNumber: 103402000,
       status: 'latest',
-      downloadUrl: 'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk',
+      downloadUrl: 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk',
     })
     const res = await server.inject({
       method: 'GET',
@@ -292,7 +292,7 @@ describe('app-version-routes — 路由层真实 DB 集成测试', () => {
 
   it('GET /api/app-version/download/latest — 正常请求 302 到登记的国内单文件直链', async () => {
     const target =
-      'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+      'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk'
     await createVersion({
       version: '1.34.2',
       platform: 'android',

@@ -117,7 +117,7 @@
 **许可证事实**
 
 - 许可证：CC BY-NC-SA 4.0（Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International）。GitHub 占位仓库根目录 `LICENSE` 原文已核实为该协议文本。
-- 权威链接：https://github.com/hicccc77/WeFlow ；Gitee 镜像 https://gitee.com/huohuoj/weflow
+- 权威链接：https://github.com/hicccc77/WeFlow
 - 查证日期：2026-11-25
 - 仓库状态：GitHub 主仓库现仅剩 `LICENSE`、`README.md`、`next.png`，README 原文为「WeFlow 或许将以全新的面貌归来」，原代码树已不在主仓库；Gitee 镜像保留 41 次提交的历史代码副本，镜像最近提交相对时间约为 10 个月前（精确日期未能证实）。
 

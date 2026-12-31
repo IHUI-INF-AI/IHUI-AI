@@ -819,7 +819,7 @@ describe('下载 + 安装', () => {
 
   describe('下载腿接线:选腿结果必须真的流到下载器', () => {
     const CN =
-      'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+      'https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk'
 
     async function arrange() {
       h.checkAppVersion.mockResolvedValue(updateResponse())

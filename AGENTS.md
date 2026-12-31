@@ -45,7 +45,7 @@
 - 机器事实(盘符/gitdir/远端/代理/服务宿主/PowerShell 身份/TEMP)每次用时现测,本文不写死。
 - 计划:唯一 PROJECT_PLAN.md,完成即删行,认领即租约(日期+持有者)。
 - 测试:禁连生产库(PG 8810/Redis 8811),跑两次行数不变才算过。
-- 推送:双远端逐 sha 同源(本地 HEAD == origin/main == gitee/main)。
+- 推送:origin/main 单远端逐 sha 同源(Gitee 已彻底弃用并删除，不再配置为远端)。
 - 工具输出判读:`exec_command` 输出开头的 `[env-pin] 已按注册表纠正…` 3 行是沙箱钩子噪音,不是命令结果;看到它即视为命令已执行,禁止再跑同一条命令"确认"。
 > 作用域:本仓仓库根目录及其所有子目录。**根由当次实测取,本文不写盘符**(`git rev-parse --show-toplevel`,脚本按自身位置推导——§15)。<!-- 取证叙述已逐字迁 archive/AGENTS_trim-2026-12-12.md --> 凡「盘符 / gitdir 形态 / 远端 URL / 代理 / 服务承载体(nssm·计划任务·daemon) / PowerShell 解释器身份 / TEMP」七类机器事实,**每次使用前按当次实测取值**,不得把本文或另一台机的现状当本机事实写进判据。
 <!-- 区甲 2 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
@@ -411,7 +411,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 ## 23. 桌面零窗口铁律:部署只准投递 marker(强制,2026-11-27 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
 - 任何 agent/自动化会话不得直跑 `deploy\win\ihui-deploy.ps1`(会弹可见控制台);唯一入口 `node scripts/prod-deploy-now.mjs --no-wait`(Session 0 的 `IHUI-DEPLOYLOOP` 无窗执行);人工自己终端排障可直跑。
-- **双远端逐 sha 同源(强制,2026-11-27 机主令)**:任何“推送 / 收尾 / 完成”的硬判据只有 `local HEAD == origin/main == gitee/main`;唯一收尾出口 `node scripts/git-push-converge.mjs --branch main`,只读复核 `node scripts/check-remote-parity.mjs --branch main`;禁单腿 push,分叉先收敛,禁强推;完整口径 `docs/git-remote-parity.md`。项目愿景原文见归档。
+- **origin 单远端逐 sha 同源(强制，Gitee 已彻底弃用并删除)**:任何“推送 / 收尾 / 完成”的硬判据是 `local HEAD == origin/main`;唯一收尾出口 `node scripts/git-push-converge.mjs --branch main`,只读复核 `node scripts/check-remote-parity.mjs --branch main`;禁只推其它分支或未推送就宣称完成,分叉先收敛,禁强推;完整口径 `docs/git-remote-parity.md`。项目愿景原文见归档。
 > 2026-11-28 门 207 体积清偿：本区原 56 条逐门说明（17,372 字节）已整区逐字移入 `.ihui-agent/archive/AGENTS_guardian-index-2026-11-28.md`；下方只保留门名与脚本入口，判据/档位/豁免以 `scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md` 现值为准。
 - **两端同名组件 props 对账由门 288 判**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **小程序交互卫生由门 290 判**；判据与档位见 `docs/GATEKEEPERS.md`。

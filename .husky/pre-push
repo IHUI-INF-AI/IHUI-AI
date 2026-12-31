@@ -60,7 +60,7 @@ if [ "$IS_MAIN_PUSH" -eq 1 ] && [ "${IHUI_PUSH_QUEUE_RUN:-0}" != "1" ] && [ -f .
 fi
 
 # ─── 2026-12-20 双远端快速预检(先于写锁与推送门)─────────────────────────────
-# 立因:旧预检只认 github.com 远端,推 Gitee(本地中继)不 fetch 真远端;一旦另一条腿
+# 立因:旧预检只认一个远端时,直接推本地中继不 fetch 真远端;一旦远端另一条路径
 # 把真远端推进(或 killed 的推送留下中继裸仓陈旧 ref),本机仍会跑完 10~16 分钟推送门,
 # 最后才在接收端被 non-FF 拒绝,期间还因 oldrev 陈旧把整段历史当本次改动重审。
 # 现改为拿锁前先 fetch 双远端真实 main:本地待推 commit 不包含任一远端头 ⇒ 数秒内退出
@@ -153,7 +153,7 @@ if [ -f scripts/check-worktree-runtime.mjs ]; then
   "${IHUI_NODE}" scripts/check-worktree-runtime.mjs --reap-clean || exit 1
 fi
 
-# ─── 2026-12-20 本地中继裸仓镜像自愈(Gitee/GitHub 双端)────────────────────
+# ─── 2026-12-20 本地中继裸仓镜像自愈(origin/github)────────────────────
 # 立因:推送门接收端按 bare 仓里的 oldrev..newrev 计算改动面。若真远端已被另一条腿推进、
 # 或上一次推送进程在转发成功后被中断导致 bare ref 未更新,后续推送会拿陈旧 oldrev 把
 # 数百个历史文件当成本次改动,既让门禁审错面,又让接收端语法门跑数百秒。

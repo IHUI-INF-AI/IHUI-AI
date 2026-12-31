@@ -30,7 +30,7 @@ const REPO_ROOT = resolve(HERE, '..', '..')
 const read = (rel) => readFileSync(join(REPO_ROOT, rel), 'utf-8')
 
 const GH = 'https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.45'
-const GITEE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/desktop-v0.1.45'
+const GITEE = 'https://gitee.com/example/IHUI-AI/releases/download/desktop-v0.1.45'
 
 // 改造前(2026-09-24 00:47 快照 → 旧 route 输出)的 windows 键逐字节基准:
 // url = Gitee 直链 AI_0.1.44 exe,signature = 该 exe 的 .sig 内容(截短在此全量写死)。

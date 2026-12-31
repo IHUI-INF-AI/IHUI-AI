@@ -160,7 +160,7 @@ test('validateDesired:临时签名直链 / 非 apk 路径一律拦下,稳定件�
 
 test('validateDesired:Gitee 已弃用,官方与非官方 Gitee 直链都拦下', () => {
   const cnLeg =
-    'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+    'https://gitee.com/example-org/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
   const official = validateDesired({
     platform: 'android',
     ...DESIRED,
