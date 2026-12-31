@@ -257,6 +257,7 @@ export {
   hueTintOnlyFamilies,
   hueTint,
   hueTintStrong,
+  solidTintHex,
 } from './hue-tints.js'
 
 // 间距档位唯一真相源(全端共用):RN 取 rnSpacing(dp 数值),小程序取 taroSpacing(已折 rpx)。

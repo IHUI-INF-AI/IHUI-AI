@@ -90,6 +90,26 @@ const solidTint = ([r, g, b], alpha, base) => {
   return `#${hex2(mix(r, br))}${hex2(mix(g, bg))}${hex2(mix(b, bb))}`
 }
 
+/** 把任意 hex 前景色按 alpha 叠到实色底上,输出不透明 6 位 hex(去玻璃收口:动态色底不得再返回带 alpha 的字符串)。 */
+const parseHexRgb = (hex) => {
+  const raw = String(hex ?? '')
+    .trim()
+    .replace(/^#/, '')
+  const full =
+    raw.length === 3
+      ? raw
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : raw
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) throw new Error(`solidTintHex:非法 hex 颜色 ${hex}`)
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16))
+}
+
+export function solidTintHex(foregroundHex, alpha, baseHex) {
+  return solidTint(parseHexRgb(foregroundHex), alpha, parseHexRgb(baseHex))
+}
+
 /**
  * 展平后的消费入口,与 `rnGeometry` 同形:`rnHue.emerald.fg` / `rnHue.emerald.tint`。
  * 族名取自本表,不得在端内再写 `const *_TINT = '#…'`(geometry.js 头注同一条禁令)。

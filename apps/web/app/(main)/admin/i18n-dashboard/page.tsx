@@ -157,7 +157,7 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
                 <span
                   className="shrink-0 rounded px-1.5 py-0.5 text-label font-medium"
                   style={{
-                    background: `${LOCALE_COLORS[u.locale] ?? CHART_BLUE}20`,
+                    background: `color-mix(in srgb, ${LOCALE_COLORS[u.locale] ?? CHART_BLUE} 12.5%, var(--color-card))`,
                     color: LOCALE_COLORS[u.locale] ?? CHART_BLUE,
                   }}
                 >

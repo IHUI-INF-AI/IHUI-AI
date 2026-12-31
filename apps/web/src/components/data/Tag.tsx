@@ -36,7 +36,9 @@ export function Tag({
   className,
 }: TagProps) {
   const t = useTranslations('a11y')
-  const style = color ? { backgroundColor: `${color}1a`, color } : undefined
+  const style = color
+    ? { backgroundColor: `color-mix(in srgb, ${color} 10%, var(--color-card))`, color }
+    : undefined
   return (
     <span
       style={style}

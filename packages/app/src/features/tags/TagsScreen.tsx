@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { Hash, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
-import { ICON_SIZES, FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, solidTintHex, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -193,7 +193,7 @@ export function TagsScreen({
                       selected={false}
                       variant="soft"
                       bordered={false}
-                      palette={{ inactiveBg: withAlpha(color, 0.12), inactiveText: color }}
+                      palette={{ inactiveBg: solidTintHex(color, 0.12, tk.surface.card), inactiveText: color }}
                       accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
                       onPress={() => onTagPress(tag.slug)}
                       label={

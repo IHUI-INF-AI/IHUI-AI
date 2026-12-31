@@ -1644,7 +1644,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       borderRadius: rnRadius.md,
       borderWidth: STROKE_WIDTH.base,
       borderColor: withAlpha(tk.line.danger, 0.3),
-      backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
+      backgroundColor: solidTintHex(tk.danger.DEFAULT, 0.05, tk.surface.bg),
       marginBottom: rnSpacing.lg,
     },
     validationText: {

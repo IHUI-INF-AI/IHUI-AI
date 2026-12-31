@@ -740,5 +740,56 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('动态拼接 alpha 底与 withAlpha 结构底色必须预混实色,全屏遮罩与画布骨架占位不误报(round24)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round24-'))
+    try {
+      mkdirSync(path.join(fixture, 'packages/app/src'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/src/components/canvas'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'packages/app/src/A.tsx'),
+        [
+          'const styles = {',
+          '  card: { backgroundColor: `${tk.success.DEFAULT}1A` },',
+          '  badge: { backgroundColor: withAlpha(tk.vip.gold, 0.16) },',
+          '  ok: { borderColor: withAlpha(tk.line.danger, 0.3) },',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/Tag.tsx'),
+        [
+          'const style = { background: `${LOCALE_COLORS[locale] ?? CHART_BLUE}20`, color: C }',
+          'const fixed = { background: `color-mix(in srgb, ${C} 12.5%, var(--color-card))` }',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/src/Overlay.tsx'),
+        [
+          'const styles = {',
+          '  fullOverlay: {',
+          '    flex: 1,',
+          '    backgroundColor: withAlpha(tokens.gray.black, 0.4),',
+          '  },',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/src/components/canvas/CanvasNodePreview.tsx'),
+        'const x = { backgroundColor: `${toneHex}26` }\n',
+      )
+      const violations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('动态色底半透明'),
+      )
+      expect(violations).toEqual([
+        'apps/web/src/Tag.tsx:1 [动态色底半透明] background: `${LOCALE_COLORS[locale] ?? CHART_BLUE}20`',
+        'packages/app/src/A.tsx:3 [动态色底半透明] backgroundColor: withAlpha(tk.vip.gold, 0.16)',
+        'packages/app/src/A.tsx:2 [动态色底半透明] backgroundColor: `${tk.success.DEFAULT}1A`',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

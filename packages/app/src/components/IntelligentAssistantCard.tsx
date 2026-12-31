@@ -29,6 +29,7 @@ import {
   rnSpacing,
   rnType,
   STROKE_WIDTH,
+  solidTintHex,
   withAlpha,
 } from '@ihui/design-tokens'
 import {
@@ -333,7 +334,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      backgroundColor: withAlpha(tk.vip.gold, 0.16),
+      backgroundColor: solidTintHex(tk.vip.gold, 0.16, tk.surface.card),
       borderWidth: STROKE_WIDTH.base,
       borderColor: withAlpha(tk.vip.goldEnd, 0.42), // stroke-exempt: 暖金助手卡品牌装饰描边
     },
@@ -365,7 +366,7 @@ function makeStyles(tk: ReturnType<typeof getTokens>) {
       paddingRight: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: withAlpha(tk.vip.gold, 0.1),
+      backgroundColor: solidTintHex(tk.vip.gold, 0.1, tk.surface.card),
       borderWidth: STROKE_WIDTH.base,
       borderColor: withAlpha(tk.vip.goldEnd, 0.32), // stroke-exempt: 暖金助手卡品牌装饰描边
     },

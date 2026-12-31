@@ -41,6 +41,7 @@ import {
   hueTintOnlyFamilies,
   hueTint,
   hueTintStrong,
+  solidTintHex,
 } from '../../packages/design-tokens/src/hue-tints.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -69,6 +70,15 @@ test('① 形状:tint 两档必须是不透明 6 位实色 hex(明暗两档预�
   assert.equal(rnHueDark.emerald.tintStrong, '#233831')
   assert.notEqual(rnHue.emerald.tint, rnHueDark.emerald.tint, '明暗两档底档必须不同,不能把浅色档当深色档用')
   assert.equal(rnHueTintOnlyDark.red.tint, '#3A2929')
+})
+
+test('①b 通用实色预混 helper:solidTintHex 输出不透明 6 位 hex,与表内档同值', () => {
+  assert.equal(solidTintHex('#10B981', 0.1, '#FFFFFF'), rnHue.emerald.tint)
+  assert.equal(solidTintHex('#10B981', 0.1, '#262626'), rnHueDark.emerald.tint)
+  assert.equal(solidTintHex('#FFD700', 0.16, '#FFFFFF'), '#FFF9D6')
+  assert.throws(() => solidTintHex('rgba(0, 0, 0, 0.1)', 0.1, '#FFFFFF'), /非法 hex/)
+  assert.throws(() => solidTintHex('#FFFFFF', 0.1, '#12345'), /非法 hex/)
+  assert.equal(solidTintHex('#FFFFFF', 0.5, '#000'), '#808080')
 })
 
 test('② 表内不得登记已由 tokens.css 派生承载的色值(防新造第二真相)', () => {
@@ -199,6 +209,8 @@ test('⑥ 装车腿:dist 里必须真拿得到这张表,且值与源逐字相同
   assert.ok(distTintOnly, 'dist 里取不到 rnHueTintOnly ⇒ 分型后的导出没装上构建')
   assert.ok(distHueDark, 'dist 里取不到 rnHueDark 导出')
   assert.ok(distTintOnlyDark, 'dist 里取不到 rnHueTintOnlyDark 导出')
+  assert.equal(typeof dist.solidTintHex, 'function', 'dist 里取不到 solidTintHex 导出')
+  assert.equal(dist.solidTintHex('#FFFFFF', 0.1, '#000000'), '#1A1A1A')
   for (const f of TABLE_FAMILIES) {
     assert.deepEqual(distHue[f], rnHue[f], `dist 与源的 ${f} 族不同形 ⇒ 派生态落后`)
     assert.deepEqual(distHueDark[f], rnHueDark[f], `dist 与源的 ${f} 深色族不同形 ⇒ 派生态落后`)
@@ -226,3 +238,4 @@ test('⑤ 装车:包根出口真的导出 rnHue 与两个函数形态', () => {
   assert.throws(() => hueTint('notAFamily'), /不在表内|不在本表/)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

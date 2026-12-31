@@ -175,7 +175,7 @@ export default function I18nMissingPage() {
                             <span
                               className="shrink-0 rounded px-1.5 py-0.5 text-label font-medium"
                               style={{
-                                background: `${LOCALE_COLORS[k.locale] ?? CHART_BLUE}20`,
+                                background: `color-mix(in srgb, ${LOCALE_COLORS[k.locale] ?? CHART_BLUE} 12.5%, var(--color-card))`,
                                 color: LOCALE_COLORS[k.locale] ?? CHART_BLUE,
                               }}
                             >

@@ -937,6 +937,48 @@ export function scanRnHueTints(repoRoot) {
   return violations
 }
 
+/**
+ * 动态拼接/withAlpha 结构底色扫描(2027-01-01 round24 补口):
+ * 静态令牌扫描抓不到 `${color}1a` / `${tk.success.DEFAULT}1A` 这类模板串,
+ * 也抓不到直接写进 backgroundColor 的 withAlpha(...) 低透明度色;它们同样是会透底的结构面。
+ * 仅豁免全屏遮罩(样式块含 Overlay + flex:1)与画布骨架预览占位(规范允许的中性灰弱对比)。
+ */
+const DYNAMIC_ALPHA_BG_PATTERNS = [
+  /\bbackground(?:Color)?\s*:\s*withAlpha\([^)\n]*\)/g,
+  /\bbackground(?:Color)?\s*:\s*`[^`\n]*\$\{[^}\n]+\}\s*[0-9a-fA-F]{2}`/g,
+]
+const DYNAMIC_ALPHA_ALLOW_FILES = new Set(['apps/mobile-rn/src/components/canvas/CanvasNodePreview.tsx'])
+
+function isAllowedDynamicAlphaBackdrop(rel, raw, index) {
+  if (DYNAMIC_ALPHA_ALLOW_FILES.has(rel)) return true
+  const before = raw.slice(Math.max(0, index - 420), index)
+  const block = before.slice(-320)
+  if (/\b\w*Overlay\s*:\s*\{/.test(block) && /\bflex\s*:\s*1\b/.test(block)) return true
+  if (/glass-scan-allow\s*[:：]/.test(before)) return true
+  return false
+}
+
+export function scanDynamicAlphaBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const exts = /\.(ts|tsx|js|jsx|mjs|cjs)$/
+  const violations = []
+  for (const { rel, raw } of list) {
+    if (!exts.test(rel) || isTestFile(rel) || rel.includes('/app-tests/')) continue
+    if (!/background(?:Color)?\s*:/.test(raw)) continue
+    const stripped = stripComments(raw)
+    for (const pattern of DYNAMIC_ALPHA_BG_PATTERNS) {
+      pattern.lastIndex = 0
+      let match
+      while ((match = pattern.exec(stripped))) {
+        if (isAllowedDynamicAlphaBackdrop(rel, raw, match.index)) continue
+        const line = stripped.slice(0, match.index).split('\n').length
+        violations.push(`${rel}:${line} [动态色底半透明] ${match[0].trim()}`)
+      }
+    }
+  }
+  return violations
+}
+
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
   const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
@@ -974,6 +1016,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanPublicHtmlFlatBackdrops(repoRoot, entries),
     scanRemoteTranslucentBackdrops(repoRoot, entries),
     scanAiServiceFlatBackdrops(repoRoot),
+    scanDynamicAlphaBackdrops(repoRoot, entries),
     scanRnHueTints(repoRoot)
   )
 }
