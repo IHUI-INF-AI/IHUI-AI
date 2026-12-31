@@ -121,6 +121,7 @@ async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'd
       borderTopWidth: cs.borderTopWidth,
       borderTopLeftRadius: cs.borderTopLeftRadius,
       backgroundColor: cs.backgroundColor,
+      boxShadow: cs.boxShadow,
       arrowCount: arrowElements.length,
       debugHtml: content.outerHTML.slice(0, 400),
     }
@@ -140,11 +141,12 @@ async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'd
   // 守卫 2:气泡内不得渲染任何箭头(2026-12-31 全站去小尾巴)
   expect(data.arrowCount, `${tag}: tooltip 不应再渲染箭头(svg/Arrow/箭头标记)`).toBe(0)
 
-  // 守卫 3:仍保留白底 + 1px 描边 + 圆角(浮签形态不可退化成裸文字)
-  expect(data.borderTopWidth, `${tag}: tooltip 应保留 1px 描边`).not.toBe('0px')
+  // 守卫 3:仍保留白底 + 1px 内描边 + 圆角(浮签形态不可退化成裸文字;2026-12-31 起
+  // 描边由 border 改为 ring-1 ring-inset 以消除上下边缘抗锯齿差异,故查 box-shadow 内描边)
+  expect(data.boxShadow, `${tag}: tooltip 应保留 1px 内描边(ring-inset)`).toContain('inset')
+  expect(data.boxShadow, `${tag}: tooltip 应保留可见描边色`).not.toBe('none')
   expect(parseFloat(data.borderTopLeftRadius), `${tag}: tooltip 应保留圆角`).toBeGreaterThan(0)
   expect(data.backgroundColor, `${tag}: tooltip 应保留不透明底色`).not.toBe('rgba(0, 0, 0, 0)')
-  expect(data.borderColor, `${tag}: tooltip 应保留可见描边色`).not.toBe('rgba(0, 0, 0, 0)')
 
   // 收尾:确保无 hydration / 运行时报错
   expect(

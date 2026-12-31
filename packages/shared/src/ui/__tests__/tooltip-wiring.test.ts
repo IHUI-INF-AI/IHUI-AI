@@ -292,12 +292,12 @@ describe('② spec 导出面', () => {
     expect(tooltipSpec.TOOLTIP_GAP_PX).toBe(8)
   })
 
-  it('裁定取值:已同值的五档(规则1 回归锁)md / 12 / 6 / xs / md', () => {
+  it('裁定取值:已同值的五档(规则1 回归锁)md / 12 / 6 / xs / none', () => {
     expect(tooltipSpec.TOOLTIP_RADIUS_TIER).toBe('md')
     expect(tooltipSpec.TOOLTIP_PADDING_X_PX).toBe(12)
     expect(tooltipSpec.TOOLTIP_PADDING_Y_PX).toBe(6)
     expect(tooltipSpec.TOOLTIP_TEXT_TIER).toBe('xs')
-    expect(tooltipSpec.TOOLTIP_SHADOW_TIER).toBe('md')
+    expect(tooltipSpec.TOOLTIP_SHADOW_TIER).toBe('none')
   })
 
   it('动效档统一:200ms(fast 档) + 4px 位移,两端同源', () => {

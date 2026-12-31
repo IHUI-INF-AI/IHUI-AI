@@ -36,14 +36,14 @@ const RADIUS_CLASS: Record<typeof TOOLTIP_RADIUS_TIER, string> = { md: 'rounded-
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
 const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-xs-loose' }
 const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-label' }
-const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { md: 'shadow-elevation-md' }
+const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { none: 'shadow-none' }
 /**
  * 原生端 `shadow-elevation-*` 类里的 `var(--shadow-elevation-*)` 无法解析(NativeWind 的
  * parseBoxShadowValue 判 valid=false,类照旧在、样式为零) ⇒ 同一档再投影成 RN 四元组合并进 style,
  * 类名保留给能解析 CSS 变量的渲染面(web),两端都不会静默失样式。
  */
 const SHADOW_ELEVATION: Record<string, RnElevation> = {
-  'shadow-elevation-md': ELEVATION_STEPS.md,
+  'shadow-none': ELEVATION_STEPS.none,
 }
 
 export interface TooltipProps {

@@ -44,14 +44,16 @@ const RADIUS_CLASS: Record<typeof TOOLTIP_RADIUS_TIER, string> = { md: 'rounded-
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-1.5' }
 const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-xs' }
-const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { md: 'shadow-elevation-md' }
+const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { none: 'shadow-none' }
 
 /**
- * 提示气泡的统一表面骨架(描边/底色/文字色/圆角/投影)。
- * 图片卡等富内容需要自定义内边距时只复用这一串,保持与文字气泡的边界、圆角和投影完全同档。
+ * 提示气泡的统一表面骨架(内描边/底色/文字色/圆角/投影)。
+ * 2026-12-31 李总实拍反馈「上下圆角看着直径不同」后改版:去掉向下的外部投影(它只加重下沿、
+ * 让下圆角比上圆角糊),描边改为 1px 内描边 ring-1 ring-inset(不占布局高度,四边绘制一致),
+ * 行高显式取 leading-4(16px),让气泡高度落到整数 28px,Radix 居中定位后上下边缘对称。
  */
 const TOOLTIP_SURFACE_CHROME_CLASS = cn(
-  'border border-line-container-strong bg-popover text-popover-foreground',
+  'bg-popover text-popover-foreground ring-1 ring-inset ring-line-container-strong',
   RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
   SHADOW_CLASS[TOOLTIP_SHADOW_TIER],
 )
@@ -66,6 +68,7 @@ const TOOLTIP_SURFACE_CLASS = cn(
   PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
   PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
   TEXT_CLASS[TOOLTIP_TEXT_TIER],
+  'leading-4',
 )
 
 /**

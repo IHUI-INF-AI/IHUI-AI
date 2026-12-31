@@ -42,7 +42,7 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
  *    依赖 CSS 动画 + Radix 的 data-attr 通道;RN 进出场走 `Animated.timing`(JS 通道)。
  *    2026-12-19 起两端的**进出场时长、位移与缩放**已收敛到本表 `TOOLTIP_MOTION_*`,机制不同但观感同源。
  *  - 裁剪:两端**都不裁**。web 原先挂 overflow-hidden 是为裁剪外溢的 Arrow；2026-12-31 去箭头后
- *    两端统一保持不裁剪,内容靠 break-words 换行,描边/圆角/投影完整可见。
+ *    两端统一保持不裁剪,内容靠 break-words 换行,描边/圆角完整可见。
  *  - `border-line-container`(RN:96)vs 裸 `border`(web:24):nativewind 不继承 web tokens 的边框默认色。
  *  - 字色落点:web 落在 Content 根(`text-popover-foreground`,web:24);RN 落在内层 `Text`(RN:97)。
  *  - 类名字面量:两端都写 Tailwind 风格类,但**字面量必须留在两端壳里** —— spec 文件不在
@@ -102,12 +102,12 @@ export const TOOLTIP_PADDING_Y_PX = rnSpacing['xs-loose']
 export const TOOLTIP_TEXT_TIER = 'xs'
 
 /**
- * 投影档 'md'(规则1):两端同为 `shadow-md`(web:24 / RN:96)。已同值 ⇒ 回归锁。
- * 只给档名不给色值/偏移:投影是 token 消费,搬进 spec 会脱离 Tailwind / nativewind 扫描面。
- * 注意与容器类卡片的区别(见 card.tsx:29-31「静止无影、hover 才有影」定档):
- * tooltip 是**浮层**,不在那条"容器静止无影"的定档范围内,两端现值同为 shadow-md,照收。
+ * 投影档 'none'(2026-12-31 去箭头后定档):提示气泡改用 1px 内描边浮签,去掉投影。
+ * 原先两端同为 shadow-md,但向下 2px 偏移的投影只加重气泡下沿,上沿仍是细线 ⇒ 上下圆角
+ * 抗锯齿/明暗不一致,肉眼像“直径不同”;改无投影后四边粗细一致,浮签仍靠描边与底色可读。
+ * 只给档名,两端各自映射成本端承载类名(shadow-none / ELEVATION_STEPS.none)。
  */
-export const TOOLTIP_SHADOW_TIER = 'md'
+export const TOOLTIP_SHADOW_TIER = 'none'
 
 /**
  * 提示气泡进出场统一动效(2026-12-19 李总要求「有动画效果、项目统一」):
