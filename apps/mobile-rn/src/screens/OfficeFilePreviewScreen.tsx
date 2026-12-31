@@ -8097,6 +8097,23 @@ export function OfficeFilePreviewScreen() {
                                 : slideLayoutInfo?.backgroundGradient?.length
                                   ? { backgroundColor: `#${slideLayoutInfo.backgroundGradient[0]}` }
                                   : {}),
+                              ...(slideLayoutInfo?.themeEffectStyles?.some(
+                                (effect) => effect === '外阴影' || effect === '发光',
+                              )
+                                ? {
+                                    shadowColor: '#000000',
+                                    shadowOpacity: 0.3,
+                                    shadowRadius: 8,
+                                    shadowOffset: { width: 0, height: 4 },
+                                    elevation: 4,
+                                  }
+                                : {}),
+                              ...(slideLayoutInfo?.themeEffectStyles?.includes('柔化边缘')
+                                ? { opacity: 0.9 }
+                                : {}),
+                              ...(slideLayoutInfo?.themeEffectStyles?.includes('模糊')
+                                ? { opacity: 0.82 }
+                                : {}),
                             }}
                           >
                             {slideLayoutInfo?.backgroundImageDataUrl ? (
