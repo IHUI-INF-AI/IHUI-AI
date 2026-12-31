@@ -137,18 +137,17 @@ export function InstancesPanel() {
               placeholder={t('decideRemark')}
             />
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               disabled={decideMut.isPending}
               onClick={() => decideMut.mutate({ id: r.id, action: 'approved' })}
             >
               {t('approved')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-destructive hover:underline"
+              className="text-destructive"
               disabled={decideMut.isPending}
               onClick={() => {
                 if (!remark.trim()) {
@@ -174,9 +173,8 @@ export function InstancesPanel() {
           </span>
         ) : (
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-primary hover:underline"
             onClick={() => {
               setDecidingId(r.id)
               setRemark('')
@@ -201,7 +199,7 @@ export function InstancesPanel() {
         />
         <Button
           variant="outline"
-          className="border border-line-container hover:bg-muted disabled:opacity-50"
+          className="disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >
@@ -221,7 +219,7 @@ export function InstancesPanel() {
           />
         </label>
         <Button
-          className="bg-cta text-cta-foreground disabled:opacity-50"
+          className="disabled:opacity-50"
           disabled={submitMut.isPending}
           onClick={() => submitMut.mutate()}
         >

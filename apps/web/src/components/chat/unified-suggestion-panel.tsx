@@ -499,7 +499,7 @@ export function UnifiedPasteReferencePreview({
               onSend(draft.trim())
               onDismiss()
             }}
-            className="ml-auto bg-cta text-size-badge text-cta-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto text-size-badge disabled:cursor-not-allowed disabled:opacity-50"
           >
             {tc('referencePreview.send')}
           </Button>

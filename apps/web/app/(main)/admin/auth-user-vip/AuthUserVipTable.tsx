@@ -69,9 +69,8 @@ export function AuthUserVipTable({
         <div className="space-x-2">
           <HasPermi code={`${PERM}:edit`}>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               onClick={() => onEdit(item)}
             >
               {t('edit')}
@@ -79,9 +78,9 @@ export function AuthUserVipTable({
           </HasPermi>
           <HasPermi code={`${PERM}:remove`}>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-destructive hover:underline"
+              className="text-destructive"
               onClick={() => onDelete(item.id)}
             >
               {t('delete')}

@@ -188,10 +188,10 @@ export default function MomentLocalMedia({
                     </span>
                     {isVideo ? (
                       <Button
-                        variant="bare"
+                        variant="link"
                         size="auto"
                         type="button"
-                        className="mt-1 gap-1 self-start text-primary hover:underline disabled:opacity-50"
+                        className="mt-1 gap-1 self-start disabled:opacity-50"
                         onClick={() => void loadFile(file)}
                         disabled={loadingName === file.name}
                       >

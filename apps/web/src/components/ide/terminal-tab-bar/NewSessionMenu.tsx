@@ -267,7 +267,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 <Button
                   variant="outline"
                   type="button"
-                  className="flex border border-line-container bg-background text-size-badge text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex bg-background text-size-badge text-muted-foreground hover:bg-accent"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />

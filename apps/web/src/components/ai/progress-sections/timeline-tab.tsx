@@ -478,11 +478,11 @@ export const TimelineTab = React.memo(function TimelineTab({
             </div>
             {hasFilterActive && (
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={clearFilters}
-                className="text-size-badge text-primary hover:underline"
+                className="text-size-badge"
                 data-testid="timeline-clear-filters"
               >
                 {safeT(t, 'timelineClearFilters', 'Clear filters')}

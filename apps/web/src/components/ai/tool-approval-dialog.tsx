@@ -402,12 +402,7 @@ export function ToolApprovalDialog() {
             onClick={handleApproveClick}
             disabled={state.sending}
             data-testid="tool-approval-approve"
-            className={
-              // 同上:主按钮实底 + 前景已成对(bg-cta / text-cta-foreground,守门 83 R5 认这套),
-              // 半径取控件档,门的 panel 类别来自"模态文件"的容器推断而非元素本身。
-              // 高度走 Button 默认 size 档(h-9),不再用 className 覆盖。
-              'gap-1.5 bg-cta px-4 text-body text-cta-foreground hover:bg-cta/90 disabled:opacity-50'
-            }
+            className="gap-1.5 px-4 text-body disabled:opacity-50"
           >
             {state.sending ? (
               <Loading iconOnly size="md" className="h-4 w-4" />

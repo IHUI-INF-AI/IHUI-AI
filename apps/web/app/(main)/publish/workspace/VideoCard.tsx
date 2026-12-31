@@ -120,10 +120,10 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
           </div>
           <div className="flex items-center gap-3 pt-1">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
-              className="gap-1 text-label text-primary hover:underline"
+              className="gap-1 text-label"
               onClick={() => onLoadTranscript(video.itemId)}
               disabled={transcript?.loading}
             >
@@ -160,20 +160,20 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                 <span className="text-label font-medium">{t('transcriptTitle')}</span>
                 <div className="flex items-center gap-3">
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="gap-1 text-label text-primary hover:underline"
+                    className="gap-1 text-label"
                     onClick={() => void copy()}
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {t('copy')}
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="gap-1 text-label text-primary hover:underline disabled:opacity-50"
+                    className="gap-1 text-label disabled:opacity-50"
                     onClick={() => void saveToKnowledge()}
                     disabled={saving || saved}
                   >

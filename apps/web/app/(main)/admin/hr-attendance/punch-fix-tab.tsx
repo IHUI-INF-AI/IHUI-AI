@@ -179,9 +179,9 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 placeholder={t('punchRejectReason')}
               />
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="text-destructive hover:underline"
+                className="text-destructive"
                 disabled={decide.isPending}
                 onClick={() => {
                   if (!rejectRemark.trim()) {
@@ -218,18 +218,17 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         return (
           <span className="space-x-2">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               disabled={decide.isPending}
               onClick={() => decide.mutate({ id: r.id, approve: true })}
             >
               {t('approve')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-destructive hover:underline"
+              className="text-destructive"
               disabled={decide.isPending}
               onClick={() => {
                 setRejecting(r.id)
@@ -303,7 +302,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           />
         </label>
         <Button
-          className="font-[weight:inherit] bg-cta text-cta-foreground disabled:opacity-50"
+          className="font-[weight:inherit] disabled:opacity-50"
           disabled={submit.isPending}
           onClick={() => submit.mutate()}
         >

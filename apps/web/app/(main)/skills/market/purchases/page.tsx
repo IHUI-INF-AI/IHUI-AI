@@ -282,7 +282,7 @@ export default function MySkillPurchasesPage() {
               </Button>
               <Button
                 type="button"
-                className="bg-cta text-label text-cta-foreground disabled:opacity-60"
+                className="text-label disabled:opacity-60"
                 disabled={requestMutation.isPending || reason.trim().length < 5}
                 onClick={() =>
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })

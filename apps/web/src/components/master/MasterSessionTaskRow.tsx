@@ -110,7 +110,7 @@ export function MasterSessionTaskRow({
             type="button"
             disabled={busy !== null}
             onClick={() => onControl(run.id, 'pause')}
-            className="rounded border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
+            className="rounded text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
           >
             <Pause className="h-2.5 w-2.5" aria-hidden />
             {t('pause')}
@@ -140,7 +140,7 @@ export function MasterSessionTaskRow({
               setTalkOpen((open) => !open)
               setTalkText('')
             }}
-            className="border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
+            className="text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talk')}
           </Button>
@@ -175,7 +175,7 @@ export function MasterSessionTaskRow({
           type="button"
           onClick={() => onToggleLogs(run.id)}
           aria-expanded={logsOpen}
-          className="border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2"
+          className="text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2"
         >
           <FileText className="h-2.5 w-2.5" aria-hidden />
           {t('logs')}
@@ -219,7 +219,7 @@ export function MasterSessionTaskRow({
             variant="outline"
             type="submit"
             disabled={busy !== null || !talkText.trim()}
-            className="shrink-0 border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
+            className="shrink-0 text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talkSend')}
           </Button>

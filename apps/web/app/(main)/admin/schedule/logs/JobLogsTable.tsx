@@ -93,17 +93,16 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
       render: (item) => (
         <div className="space-x-2">
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-primary hover:underline"
             onClick={() => onDetail(item)}
           >
             {t('detail')}
           </Button>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-destructive hover:underline"
+            className="text-destructive"
             onClick={() => onDelete(item)}
           >
             {t('delete')}

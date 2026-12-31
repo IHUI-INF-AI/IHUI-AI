@@ -576,11 +576,11 @@ export function ConversationImportPanel() {
                 <div className="flex items-center justify-between">
                   <p className="text-body font-medium">{t('previewTitle')}</p>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
                     onClick={toggleAll}
-                    className="text-label text-primary hover:underline"
+                    className="text-label"
                   >
                     {selected.size === preview.conversations.length
                       ? t('deselectAll')

@@ -222,7 +222,7 @@ export function NotificationCenter({
                     )}
                     {item.rawType === 'automation' && item.sessionId && (
                       <Button
-                        variant="bare"
+                        variant="link"
                         size="auto"
                         type="button"
                         data-testid="notice-session-link"
@@ -232,7 +232,7 @@ export function NotificationCenter({
                           e.stopPropagation()
                           onSessionLinkClick?.(item.sessionId!)
                         }}
-                        className="mt-1 gap-0.5 text-label font-medium text-primary hover:underline"
+                        className="mt-1 gap-0.5 text-label font-medium"
                       >
                         {tm('viewSession')}
                         <ArrowUpRight className="h-3 w-3" />

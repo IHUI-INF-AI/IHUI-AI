@@ -58,9 +58,8 @@ export function PermissionItemTable<T extends PermissionItem>({
         <div className={actionClassName}>
           <HasPermi code={perm + ':edit'}>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               onClick={() => onEdit(item)}
             >
               {t('edit')}
@@ -68,9 +67,9 @@ export function PermissionItemTable<T extends PermissionItem>({
           </HasPermi>
           <HasPermi code={perm + ':remove'}>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-destructive hover:underline"
+              className="text-destructive"
               onClick={() => onDelete(String(item.id))}
             >
               {t('delete')}

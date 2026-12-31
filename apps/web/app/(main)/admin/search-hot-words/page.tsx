@@ -99,18 +99,17 @@ export default function AdminSearchHotWordsPage() {
       render: (item) => (
         <div className="space-x-2">
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-primary hover:underline"
             onClick={() => toggleMut.mutate(item)}
             disabled={toggleMut.isPending}
           >
             {item.status === 1 ? t('disable') : t('enable')}
           </Button>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-destructive hover:underline"
+            className="text-destructive"
             onClick={() => {
               void confirmDialog({
                 title: tc('delete'),
@@ -143,7 +142,7 @@ export default function AdminSearchHotWordsPage() {
         />
         <Button
           type="submit"
-          className="bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+          className="disabled:opacity-50"
           disabled={addMut.isPending || !newWord.trim()}
         >
           {addMut.isPending ? t('adding') : t('add')}

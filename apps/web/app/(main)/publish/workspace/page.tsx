@@ -102,7 +102,7 @@ export default function WorkspacePage() {
           <Button
             variant="outline"
             type="button"
-            className="border border-line-container text-label hover:bg-accent/50 disabled:opacity-50"
+            className="text-label hover:bg-accent/50 disabled:opacity-50"
             onClick={() => void handleExport()}
             disabled={ws.items.length === 0 || exporting}
           >
@@ -159,7 +159,7 @@ export default function WorkspacePage() {
             ws.loggedIn ? undefined : (
               <Button
                 type="button"
-                className="bg-cta text-label text-cta-foreground hover:opacity-90"
+                className="text-label hover:opacity-90"
                 onClick={() => void ws.startLogin()}
               >
                 {t('login')}
@@ -181,7 +181,7 @@ export default function WorkspacePage() {
             <Button
               variant="outline"
               type="button"
-              className="w-full border border-line-container text-label hover:bg-accent/50"
+              className="w-full text-label hover:bg-accent/50"
               onClick={() => void ws.loadMore()}
               disabled={ws.listLoading}
             >

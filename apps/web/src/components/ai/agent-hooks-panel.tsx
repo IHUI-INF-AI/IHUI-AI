@@ -108,7 +108,7 @@ export function AgentHooksPanel() {
             type="button"
             data-testid="agent-hooks-add"
             onClick={handleAdd}
-            className="flex flex-1 bg-cta text-label text-cta-foreground hover:bg-cta/90"
+            className="flex flex-1 text-label"
           >
             <Plus className="h-3 w-3" />
             {t('add')}
@@ -118,7 +118,7 @@ export function AgentHooksPanel() {
             type="button"
             data-testid="agent-hooks-test"
             onClick={handleTest}
-            className="border border-line-container text-label text-foreground hover:bg-accent/50"
+            className="text-label text-foreground hover:bg-accent/50"
           >
             {t('test')}
           </Button>

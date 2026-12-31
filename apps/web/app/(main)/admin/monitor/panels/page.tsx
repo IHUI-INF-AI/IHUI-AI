@@ -656,7 +656,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="border border-line-container text-size-caption text-foreground hover:text-info-text disabled:opacity-50"
+              className="text-size-caption text-foreground hover:text-info-text disabled:opacity-50"
             >
               {translate('refresh')}
             </Button>

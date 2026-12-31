@@ -259,11 +259,11 @@ export function NewsTopicsDesk() {
               {t('newsTopics.empty', { query: query.trim() })}
             </p>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
               onClick={() => setQuery('')}
-              className="text-caption font-medium text-primary hover:underline"
+              className="text-caption font-medium"
             >
               {t('newsTopics.clearSearch')}
             </Button>

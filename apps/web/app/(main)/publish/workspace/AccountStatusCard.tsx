@@ -87,7 +87,7 @@ export function AccountStatusCard({
           <Button
             variant="outline"
             type="button"
-            className="border border-line-container text-label hover:bg-accent/50"
+            className="text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -95,7 +95,7 @@ export function AccountStatusCard({
           </Button>
           <Button
             type="button"
-            className="bg-cta text-label text-cta-foreground hover:opacity-90"
+            className="text-label hover:opacity-90"
             onClick={onLogin}
             disabled={loginPhase === 'loading' || loginPhase === 'waiting'}
           >
@@ -138,10 +138,10 @@ export function AccountStatusCard({
           </span>
           {loginPhase === 'expired' && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
-              className="text-label text-primary hover:underline"
+              className="text-label"
               onClick={onLogin}
             >
               {t('retryQr')}

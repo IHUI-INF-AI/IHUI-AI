@@ -244,7 +244,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
-              className="bg-cta text-size-badge text-cta-foreground disabled:opacity-40"
+              className="text-size-badge disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
             </Button>

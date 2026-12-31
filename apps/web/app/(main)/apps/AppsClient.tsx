@@ -195,14 +195,13 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={copyPrompt}
-            className="font-[weight:inherit] border border-line-container hover:bg-muted"
+            className="font-[weight:inherit]"
           >
             {t('copyPrompt')}
           </Button>
           <Button
             type="button"
             onClick={() => setCreating((value) => !value)}
-            className="bg-cta text-cta-foreground hover:bg-cta/90"
           >
             {creating ? t('collapse') : t('newApp')}
           </Button>
@@ -274,7 +273,7 @@ export function AppsClient() {
               type="button"
               disabled={saving}
               onClick={() => void handleCreate()}
-              className="bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+              className="disabled:opacity-50"
             >
               {saving ? t('saving') : t('save')}
             </Button>
@@ -282,7 +281,7 @@ export function AppsClient() {
               variant="outline"
               type="button"
               onClick={resetForm}
-              className="font-[weight:inherit] border border-line-container hover:bg-muted"
+              className="font-[weight:inherit]"
             >
               {t('reset')}
             </Button>
@@ -303,7 +302,7 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={() => void refresh()}
-            className="mt-2 border border-line-container text-label hover:bg-muted"
+            className="mt-2 text-label"
           >
             {tc('retry')}
           </Button>

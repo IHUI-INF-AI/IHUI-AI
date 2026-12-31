@@ -164,7 +164,7 @@ export function EditorEmptyState() {
                 <Button
                   variant="outline"
                   onClick={handleOpenFolder}
-                  className="flex border border-line-container bg-background text-label text-foreground hover:bg-muted/40"
+                  className="flex bg-background text-label text-foreground hover:bg-muted/40"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   <span>{t('editorEmpty.browseFiles')}</span>

@@ -137,7 +137,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         variant="outline"
         type="button"
         onClick={p.handleDownload}
-        className="ml-auto flex border border-line-container bg-background text-label text-foreground hover:bg-muted/60"
+        className="ml-auto flex bg-background text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>{t('exportAction')}</span>
@@ -239,7 +239,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>{t('refresh')}</span>

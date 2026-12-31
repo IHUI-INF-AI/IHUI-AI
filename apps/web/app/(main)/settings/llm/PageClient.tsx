@@ -652,11 +652,11 @@ export default function UserLlmConfigsPage() {
             </div>
             {platform.items.length > 6 && (
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => setShowAllPlatform((v) => !v)}
-                className="gap-1 text-label font-medium text-primary hover:underline"
+                className="gap-1 text-label font-medium"
               >
                 {showAllPlatform
                   ? tV2('platformShowLess')
@@ -758,11 +758,11 @@ export default function UserLlmConfigsPage() {
                       </div>
                       {quickChannels.length > 8 && (
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
                           type="button"
                           onClick={() => setShowAllQuick((v) => !v)}
-                          className="mt-2 gap-1 text-label font-medium text-primary hover:underline"
+                          className="mt-2 gap-1 text-label font-medium"
                         >
                           {showAllQuick
                             ? tV2('quickShowLess')

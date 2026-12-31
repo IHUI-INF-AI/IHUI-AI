@@ -173,9 +173,8 @@ export function FilingReturnReview({
         <span className="flex items-center gap-2 whitespace-nowrap">
           {(r.status === 'draft' || r.status === 'rejected') && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               disabled={submitMut.isPending}
               onClick={() => submitMut.mutate(r.id)}
             >
@@ -192,9 +191,9 @@ export function FilingReturnReview({
                   placeholder={t('filingRejectReason')}
                 />
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-destructive hover:underline"
+                  className="text-destructive"
                   disabled={reviewMut.isPending}
                   onClick={() => {
                     if (!remark.trim()) {
@@ -221,18 +220,17 @@ export function FilingReturnReview({
             ) : (
               <>
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-primary hover:underline"
                   disabled={reviewMut.isPending}
                   onClick={() => reviewMut.mutate({ id: r.id, approve: true })}
                 >
                   {t('filingApprove')}
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-destructive hover:underline"
+                  className="text-destructive"
                   disabled={reviewMut.isPending}
                   onClick={() => {
                     setRejecting(r.id)
@@ -315,7 +313,7 @@ export function FilingReturnReview({
               />
             </label>
             <Button
-              className="font-[weight:inherit] bg-cta text-label text-cta-foreground disabled:opacity-50"
+              className="font-[weight:inherit] text-label disabled:opacity-50"
               disabled={generateMut.isPending}
               onClick={() => generateMut.mutate()}
             >

@@ -55,17 +55,16 @@ export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         <HasPermi code={PERM + ':manage'}>
           <div className="flex items-center gap-3">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary hover:underline"
               onClick={() => decide.mutate({ id: l.id, decision: 'approved' })}
             >
               {t('approve')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-destructive hover:underline"
+              className="text-destructive"
               onClick={() => decide.mutate({ id: l.id, decision: 'rejected' })}
             >
               {t('reject')}

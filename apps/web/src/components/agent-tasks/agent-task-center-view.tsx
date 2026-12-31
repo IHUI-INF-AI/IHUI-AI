@@ -278,11 +278,11 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
           )}
         </div>
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="shrink-0 gap-0.5 text-caption font-medium text-primary hover:underline"
+          className="shrink-0 gap-0.5 text-caption font-medium"
         >
           {workspace?.path ? t('changeWorkspace') : t('bindWorkspace')}
           <ExternalLink className="h-3 w-3" />

@@ -205,7 +205,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-generate"
           onClick={() => void handleGenerate()}
           disabled={generating}
-          className="flex border border-line-container text-label hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex text-label hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
@@ -229,7 +229,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-export"
           onClick={() => void handleExport()}
           disabled={cards.length === 0}
-          className="flex border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex text-label text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Copy className="h-3 w-3" />
           {t('export')}

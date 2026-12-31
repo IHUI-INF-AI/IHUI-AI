@@ -208,7 +208,7 @@ export default function ComputerUsePage() {
           <Button
             onClick={openPage}
             disabled={busy || !url.trim()}
-            className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+            className="transition hover:opacity-90 disabled:opacity-40"
           >
             {busy ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -236,7 +236,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="text-label transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -245,7 +245,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="text-label transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -253,7 +253,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="border border-line-container text-label transition hover:bg-accent disabled:opacity-40"
+              className="text-label transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -326,7 +326,7 @@ export default function ComputerUsePage() {
             <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}
-              className="ml-auto bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+              className="ml-auto transition hover:opacity-90 disabled:opacity-40"
             >
               <Keyboard className="h-4 w-4" /> {t('type')}
             </Button>

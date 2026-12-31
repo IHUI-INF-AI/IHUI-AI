@@ -43,17 +43,16 @@ export function AgreementTable({ list, isLoading, deletePending, onEdit, onDelet
       render: (item) => (
         <div className="flex items-center gap-3">
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-primary hover:underline"
             onClick={() => onEdit(item)}
           >
             {t('edit')}
           </Button>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-destructive hover:underline"
+            className="text-destructive"
             onClick={() => onDelete(item)}
             disabled={deletePending}
           >

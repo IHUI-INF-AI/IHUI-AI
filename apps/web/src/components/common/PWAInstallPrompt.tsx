@@ -76,7 +76,6 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
           size="xs"
           variant="default"
           onClick={handleInstall}
-          className="bg-cta text-cta-foreground hover:bg-cta/90"
         >
           {t('action')}
         </Button>

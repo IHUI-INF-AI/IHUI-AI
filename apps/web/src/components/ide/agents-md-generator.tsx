@@ -160,7 +160,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
               type="button"
               onClick={handleDiscard}
               disabled={busy !== null}
-              className="border border-line-container text-label text-muted-foreground hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-60"
+              className="text-label text-muted-foreground hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {t('agentsMd.discard')}
             </Button>

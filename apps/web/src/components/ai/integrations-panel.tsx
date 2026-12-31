@@ -220,7 +220,7 @@ export function IntegrationsPanel() {
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
-                className="flex border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="flex text-muted-foreground hover:bg-accent"
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
@@ -231,7 +231,7 @@ export function IntegrationsPanel() {
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
                 disabled={testing === 'github'}
-                className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('githubTest')}
               </Button>
@@ -255,7 +255,7 @@ export function IntegrationsPanel() {
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
               disabled={testing === 'slack'}
-              className="w-full border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('slackTest')}
             </Button>
@@ -272,7 +272,7 @@ export function IntegrationsPanel() {
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}
-              className="w-full border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="w-full text-muted-foreground hover:bg-accent"
             >
               {permission === 'granted' ? t('pushTest') : t('pushRequest')}
             </Button>

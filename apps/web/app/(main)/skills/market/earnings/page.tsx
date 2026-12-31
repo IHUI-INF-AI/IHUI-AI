@@ -129,7 +129,7 @@ export default function SkillEarningsPage() {
             <Button
               variant="outline"
               type="button"
-              className="border border-line-container text-label hover:bg-muted/40"
+              className="text-label hover:bg-muted/40"
               onClick={() => setSettlementMonth('')}
             >
               {t('settlementAllPeriods')}
@@ -316,11 +316,11 @@ export default function SkillEarningsPage() {
                     <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : availableQuery.error ? (
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
                       type="button"
                       onClick={() => void availableQuery.refetch()}
-                      className="text-label text-destructive underline-offset-2 hover:underline"
+                      className="text-label text-destructive"
                     >
                       重试
                     </Button>

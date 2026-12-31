@@ -849,7 +849,7 @@ function FormBlock({ block, runAction }: BlockProps) {
       <Button
         type="submit"
         disabled={pending}
-        className="bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+        className="disabled:opacity-60"
       >
         {block.submitLabel}
       </Button>

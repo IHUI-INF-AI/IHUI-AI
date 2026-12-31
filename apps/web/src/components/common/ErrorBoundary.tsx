@@ -58,7 +58,6 @@ function StaticErrorFallback({ onReset }: { onReset?: () => void }) {
       <Button
         type="button"
         onClick={onReset}
-        className="bg-cta text-cta-foreground"
       >
         重试
       </Button>
@@ -114,7 +113,6 @@ function AiAssistErrorFallback({ error, onReset }: { error?: Error; onReset?: ()
       <Button
         type="button"
         onClick={onReset}
-        className="bg-cta text-cta-foreground"
       >
         重试
       </Button>

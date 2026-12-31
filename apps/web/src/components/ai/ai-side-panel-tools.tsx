@@ -629,7 +629,7 @@ function AiSidePanelToolsInner({ embeddedTab }: { embeddedTab: ToolTabKey }) {
               type="button"
               data-testid="ai-tools-dispatch-subagent"
               onClick={() => setDispatchOpen(true)}
-              className="w-full bg-cta text-cta-foreground hover:bg-cta/90"
+              className="w-full"
             >
               {t('dispatchSubagent')}
             </Button>

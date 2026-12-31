@@ -320,11 +320,11 @@ export function RegisterAccountForm({
       <p className="text-center text-body text-muted-foreground">
         {t('hasAccount')}{' '}
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
           type="button"
           onClick={() => setMode('login')}
-          className="font-medium text-primary hover:underline"
+          className="font-medium"
         >
           {t('toLogin')}
         </Button>

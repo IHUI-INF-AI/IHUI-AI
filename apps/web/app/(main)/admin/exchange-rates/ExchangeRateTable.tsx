@@ -54,17 +54,16 @@ export function ExchangeRateTable({ list, isLoading, onEdit, onDelete, deletePen
       render: (item) => (
         <div className="space-x-2">
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-primary hover:underline"
             onClick={() => onEdit(item)}
           >
             {tc('edit')}
           </Button>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-destructive hover:underline"
+            className="text-destructive"
             onClick={() => onDelete(item)}
             disabled={deletePending}
           >

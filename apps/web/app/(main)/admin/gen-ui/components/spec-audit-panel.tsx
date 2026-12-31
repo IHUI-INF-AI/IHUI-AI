@@ -96,7 +96,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export"
-            className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="text-size-caption text-muted-foreground disabled:opacity-50"
             disabled={!audit}
             onClick={onExport}
           >
@@ -106,7 +106,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export-all"
-            className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
+            className="text-size-caption text-muted-foreground"
             onClick={onExportAll}
           >
             {t('exportAll')}

@@ -159,11 +159,11 @@ export default function KnowledgeRagChunksPage() {
                   </pre>
                   {tooLong && (
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
                       type="button"
                       onClick={() => toggle(c.id)}
-                      className="mt-2 gap-1 text-label text-primary hover:underline"
+                      className="mt-2 gap-1 text-label"
                     >
                       {isExpanded ? (
                         <>

@@ -573,10 +573,10 @@ export function SendPanel({ status }: { status: SmsStatus }) {
                     autoComplete="off"
                   />
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-label text-primary hover:underline"
+                    className="text-label"
                     onClick={() => setBcast({ ...bcast, confirm: requiredConfirm() })}
                   >
                     {t('send.fillConfirmWord')}

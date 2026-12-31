@@ -82,7 +82,7 @@ export function PermissionModeInfoModal({ mode, onClose }: PermissionModeInfoMod
           <Button
             type="button"
             onClick={onClose}
-            className="bg-cta text-label text-cta-foreground hover:bg-cta/90"
+            className="text-label"
             data-testid="permission-mode-info-close"
           >
             {t('infoModalClose')}

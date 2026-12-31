@@ -182,11 +182,11 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                       </div>
                       {it.reasoning.length > 300 && (
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
                           type="button"
                           onClick={() => setShowAllReasoning(!showAllReasoning)}
-                          className="mt-1 text-label text-primary hover:underline"
+                          className="mt-1 text-label"
                         >
                           {showAllReasoning ? t('traceCollapse') : t('traceExpandAll')}
                         </Button>

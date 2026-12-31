@@ -51,7 +51,7 @@ export function CostEstimateBar() {
             setPendingConfirm(null)
           }}
           data-testid="cost-confirm-send"
-          className="shrink-0 bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
+          className="shrink-0 text-size-caption"
         >
           {t('confirmSend')}
         </Button>

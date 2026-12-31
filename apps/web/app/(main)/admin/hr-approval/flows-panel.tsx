@@ -138,9 +138,8 @@ export function FlowsPanel() {
       title: t('colActions'),
       render: (f) => (
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
-          className="text-primary hover:underline"
           onClick={() => edit(f)}
         >
           {t('edit')}
@@ -233,7 +232,7 @@ export function FlowsPanel() {
             />
           </label>
           <Button
-            className="bg-cta text-cta-foreground disabled:opacity-50"
+            className="disabled:opacity-50"
             disabled={saveMut.isPending}
             onClick={() => saveMut.mutate()}
           >
@@ -242,7 +241,6 @@ export function FlowsPanel() {
           {form.id && (
             <Button
               variant="outline"
-              className="border border-line-container hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}

@@ -121,7 +121,7 @@ export function SpecHistoryPanel({
                     data-testid={`gen-ui-history-rollback-${entry.version}`}
                     onClick={() => onRequestRollback(entry)}
                     disabled={busy}
-                    className="ml-auto border border-line-container text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
+                    className="ml-auto text-size-caption text-primary hover:bg-primary/5 disabled:opacity-50"
                   >
                     {t('rollback')}
                   </Button>

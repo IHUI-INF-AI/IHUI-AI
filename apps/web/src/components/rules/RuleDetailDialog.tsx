@@ -247,7 +247,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_up')}
-                  className="flex border border-line-container text-size-badge hover:bg-accent"
+                  className="flex text-size-badge hover:bg-accent"
                 >
                   <ThumbsUp className="h-3 w-3" />
                   {t('useful')}
@@ -256,7 +256,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_down')}
-                  className="flex border border-line-container text-size-badge hover:bg-accent"
+                  className="flex text-size-badge hover:bg-accent"
                 >
                   <ThumbsDown className="h-3 w-3" />
                   {t('useless')}
@@ -294,7 +294,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                           variant="outline"
                           type="button"
                           onClick={() => handleDiff(history[idx - 1]!.timestamp, entry.timestamp)}
-                          className="border border-line-container text-size-badge text-muted-foreground hover:bg-accent"
+                          className="text-size-badge text-muted-foreground hover:bg-accent"
                         >
                           {t('compareToPrev')}
                         </Button>
@@ -304,7 +304,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                         type="button"
                         onClick={() => handleRollback(entry.timestamp)}
                         disabled={rollingBack !== null}
-                        className="border border-line-container text-size-badge text-muted-foreground hover:bg-accent"
+                        className="text-size-badge text-muted-foreground hover:bg-accent"
                       >
                         {rollingBack === entry.timestamp ? t('rollingBack') : t('rollback')}
                       </Button>
@@ -410,7 +410,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('helpful')}
-                    className="flex border border-line-container text-size-badge hover:bg-accent"
+                    className="flex text-size-badge hover:bg-accent"
                   >
                     <ThumbsUp className="h-3 w-3" />
                     {t('helpful')}
@@ -419,7 +419,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('unhelpful')}
-                    className="flex border border-line-container text-size-badge hover:bg-accent"
+                    className="flex text-size-badge hover:bg-accent"
                   >
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}

@@ -551,9 +551,8 @@ export function PayrollTab({ t }: { t: TFunc }) {
               const key = `${r.employeeNo ?? r.employeeName ?? i}`
               return (
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-primary hover:underline"
                   onClick={() => setExpandedId(expandedId === key ? null : key)}
                 >
                   {expandedId === key ? t('hideDetail') : t('showDetail')}

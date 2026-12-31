@@ -106,7 +106,7 @@ export function ApproverChain({
         />
         <Button
           variant="outline"
-          className="font-[weight:inherit] border border-line-container text-label hover:bg-muted"
+          className="font-[weight:inherit] text-label"
           onClick={() => {
             add(manual)
             setManual('')

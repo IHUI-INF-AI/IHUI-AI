@@ -355,7 +355,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="border border-line-container text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
+            className="text-label text-muted-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -469,7 +469,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             <Button
               type="submit"
               disabled={reportBusy || !reportUrl.trim()}
-              className="bg-cta text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="text-size-badge transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reportBusy ? (
                 <Loading iconOnly size="md" className="h-3 w-3" />
@@ -652,11 +652,11 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                   <div className="flex min-w-0 flex-col gap-1">
                     {offer.deepLink ? (
                       <Button
-                        variant="bare"
+                        variant="link"
                         size="auto"
                         type="button"
                         onClick={() => tryDeepLink(offer)}
-                        className="gap-1 text-size-badge font-medium text-primary hover:underline"
+                        className="gap-1 text-size-badge font-medium"
                       >
                         {t('radarOpenClient')}
                         <ExternalLink className="h-2.5 w-2.5" />

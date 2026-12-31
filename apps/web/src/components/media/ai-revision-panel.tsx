@@ -553,7 +553,7 @@ export function AiRevisionPanel({
               variant="outline"
               type="button"
               onClick={stop}
-              className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
+              className="text-size-caption text-muted-foreground"
             >
               {t('reviseStop')}
             </Button>
@@ -823,7 +823,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
-              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="text-size-caption disabled:opacity-40"
             >
               {t('reviseAcceptAll')}
             </Button>
@@ -832,7 +832,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
-              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="text-size-caption disabled:opacity-40"
             >
               {t('reviseRejectAll')}
             </Button>
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="text-size-caption disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}
@@ -934,7 +934,7 @@ export function AiRevisionPanel({
                 variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="ml-auto border border-line-container text-muted-foreground hover:bg-muted"
+                className="ml-auto text-muted-foreground"
               >
                 {t('reviseClose')}
               </Button>

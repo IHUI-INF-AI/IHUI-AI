@@ -395,7 +395,7 @@ export function AgentPanel() {
               variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 border border-line-container text-caption text-muted-foreground hover:text-foreground"
+              className="shrink-0 text-caption text-muted-foreground"
             >
               {t('switch')}
             </Button>

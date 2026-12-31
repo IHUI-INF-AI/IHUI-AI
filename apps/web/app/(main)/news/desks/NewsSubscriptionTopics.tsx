@@ -109,14 +109,14 @@ export function NewsSubscriptionTopics({
             {t('subscriptionTopics.empty', { query: query.trim() })}
           </p>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
             type="button"
             onClick={() => {
               onQueryChange('')
               onGroupFilterChange('all')
             }}
-            className="text-caption font-medium text-primary hover:underline"
+            className="text-caption font-medium"
           >
             {t('subscriptionTopics.clearSearch')}
           </Button>

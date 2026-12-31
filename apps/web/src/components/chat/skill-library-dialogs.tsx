@@ -593,7 +593,7 @@ export function AiSkillResultDialog({
               onSendToChat(result.content)
               onClose()
             }}
-            className="bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
+            className="text-size-caption"
           >
             {t('invokeSendToChat')}
           </Button>
@@ -601,7 +601,7 @@ export function AiSkillResultDialog({
         <Button
           type="button"
           onClick={() => onFillInput(result.content)}
-          className="bg-cta text-size-caption text-cta-foreground hover:bg-cta/90"
+          className="text-size-caption"
         >
           {t('invokeFillInput')}
         </Button>

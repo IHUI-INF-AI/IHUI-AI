@@ -41,11 +41,10 @@ export function PlatformSelectorCard({
           <Label>{t('new.selectPlatforms')}</Label>
           <div className="flex gap-2 text-label">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
               onClick={onSelectAll}
-              className="text-primary hover:underline"
             >
               {t('new.selectAll')}
             </Button>
