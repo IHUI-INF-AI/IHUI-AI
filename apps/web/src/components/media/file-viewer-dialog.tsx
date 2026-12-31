@@ -16,6 +16,7 @@ import {
   FileText,
   History,
   MessageSquare,
+  MoreHorizontal,
   Pencil,
   Printer,
   Sparkles,
@@ -34,6 +35,12 @@ import {
 } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { Input } from '@/components/form'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import {
   isMeetingMinutesSource,
@@ -297,6 +304,10 @@ export function FileViewerDialog({
   const docxStorageKey = target
     ? `ihui:file-viewer:docx-zoom:${target.fileId || target.name}`
     : ''
+  const docxScrollKey = target
+    ? `ihui:file-viewer:docx-scroll:${target.fileId || target.name}`
+    : ''
+  const docxScrollRestoredKeyRef = React.useRef('')
   const setDocxZoom = React.useCallback(
     (value: number | ((current: number) => number)) => {
       setDocxZoomState((current) => {
@@ -336,6 +347,19 @@ export function FileViewerDialog({
   const findRangesRef = React.useRef<Range[]>([])
   const findInputRef = React.useRef<HTMLInputElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const dialogContentRef = React.useRef<HTMLDivElement | null>(null)
+  const [compactHeader, setCompactHeader] = React.useState(false)
+  React.useEffect(() => {
+    const node = dialogContentRef.current
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const update = (width: number): void => setCompactHeader(width > 0 && width < 680)
+    update(node.getBoundingClientRect().width)
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) update(entry.contentRect.width)
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   /** 工作区与弹窗 DOCX 快捷缩放：整页=完整显示整张纸，适宽=适应预览列宽度，实际大小=按 A4 原始尺寸显示。 */
   const applyDocxZoomPreset = React.useCallback((preset: DocxZoomPreset) => {
     if (preset === 'width') {
@@ -713,6 +737,15 @@ export function FileViewerDialog({
         setDocxCurrentPage(1)
         return
       }
+      if (docxScrollKey && docxScrollRestoredKeyRef.current !== docxScrollKey) {
+        docxScrollRestoredKeyRef.current = docxScrollKey
+        try {
+          const saved = Number(window.localStorage.getItem(docxScrollKey))
+          if (Number.isFinite(saved) && saved > 0) node.scrollTop = saved
+        } catch {
+          /* 本地存储不可用时忽略 */
+        }
+      }
       const nodeRect = node.getBoundingClientRect()
       const probe = nodeRect.top + Math.min(120, node.clientHeight * 0.35)
       let current = 1
@@ -733,8 +766,15 @@ export function FileViewerDialog({
       if (raf) cancelAnimationFrame(raf)
       node.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
+      try {
+        if (docxScrollKey && node.scrollTop > 0) {
+          window.localStorage.setItem(docxScrollKey, String(node.scrollTop))
+        }
+      } catch {
+        /* 忽略存储异常 */
+      }
     }
-  }, [isDocxPaper, panel, loading, failed, url, docxZoom])
+  }, [isDocxPaper, panel, loading, failed, url, docxZoom, docxScrollKey])
   // 预览内查找：在渲染正文里收集匹配区间，当前项用浏览器选区高亮并滚动到可视区。
   React.useEffect(() => {
     if (!isDocxPaper || panel) {
@@ -963,6 +1003,7 @@ export function FileViewerDialog({
           }}
           data-file-viewer-dialog=""
           data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
+          ref={dialogContentRef}
           data-workspace-portaled={isWorkspace && !expanded && workspaceHost ? '1' : undefined}
           data-workspace-fullscreen={isWorkspace && expanded ? '1' : undefined}
           // 层级：工作区文件预览必须压过工作区页面里的 fixed 浮层（如首页分页圆点 PageIndicator 用
@@ -1142,11 +1183,119 @@ export function FileViewerDialog({
                   testId="file-viewer-print"
                 />
               ) : null}
-              {(canEditDocument || isPrintableExt(editableExt)) &&
+              {compactHeader ? (
+                <DropdownMenu>
+                  <Tooltip content={commonT('more')}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={commonT('more')}
+                        data-testid="file-viewer-more"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </Tooltip>
+                  <DropdownMenuContent align="end" className="min-w-44">
+                    {aiAvailable ? (
+                      <DropdownMenuItem
+                        disabled={!blob}
+                        onSelect={() => toggleSidePanel('ai')}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        {t('aiAnalyze')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {minutesAvailable ? (
+                      <DropdownMenuItem
+                        disabled={!blob}
+                        onSelect={() => toggleSidePanel('minutes')}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <FileText className="h-4 w-4" />
+                        {t('minutesEntry')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {aiAvailable ? (
+                      <DropdownMenuItem
+                        disabled={!blob}
+                        onSelect={() => toggleSidePanel('revision')}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        {t('aiRevise')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {aiAvailable ? (
+                      <DropdownMenuItem
+                        disabled={!blob}
+                        onSelect={continueInChat}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        {t('aiContinueChat')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {isOfficeRenderFile ? (
+                      <DropdownMenuItem
+                        disabled={!blob}
+                        onSelect={() => setOfficeSourceView((v) => !v)}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        {officeSourceView ? (
+                          <Eye className="h-4 w-4" />
+                        ) : (
+                          <Code className="h-4 w-4" />
+                        )}
+                        {officeSourceView ? chatT('previewViewPreview') : chatT('previewViewSource')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {target?.fileId ? (
+                      <DropdownMenuItem
+                        onSelect={() => toggleSidePanel('share')}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <ShareGlyph className="h-4 w-4" aria-hidden />
+                        {t('shareFile')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {target?.fileId ? (
+                      <DropdownMenuItem
+                        onSelect={() => toggleSidePanel('versions')}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <History className="h-4 w-4" />
+                        {t('versionHistory')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {annotations?.onOpen ? (
+                      <DropdownMenuItem
+                        onSelect={annotations.onOpen}
+                        className="flex cursor-pointer items-center gap-2 text-label"
+                      >
+                        <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                        {t('annotations')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem
+                      disabled={!url}
+                      onSelect={download}
+                      className="flex cursor-pointer items-center gap-2 text-label"
+                    >
+                      <Download className="h-4 w-4" />
+                      {t('download')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+              {!compactHeader &&
+              (canEditDocument || isPrintableExt(editableExt)) &&
               (aiAvailable || minutesAvailable) ? (
                 <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
               ) : null}
-              {aiAvailable ? (
+              {!compactHeader && aiAvailable ? (
                 <ViewerHeaderAction
                   icon={<Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
                   label={t('aiAnalyze')}
@@ -1157,7 +1306,7 @@ export function FileViewerDialog({
                   onClick={() => toggleSidePanel('ai')}
                 />
               ) : null}
-              {minutesAvailable ? (
+              {!compactHeader && minutesAvailable ? (
                 <ViewerHeaderAction
                   icon={<FileText className="h-4 w-4" />}
                   label={t('minutesEntry')}
@@ -1169,7 +1318,7 @@ export function FileViewerDialog({
                   testId="file-viewer-minutes"
                 />
               ) : null}
-              {aiAvailable ? (
+              {!compactHeader && aiAvailable ? (
                 <ViewerHeaderAction
                   icon={<MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
                   label={t('aiRevise')}
@@ -1180,7 +1329,7 @@ export function FileViewerDialog({
                   onClick={() => toggleSidePanel('revision')}
                 />
               ) : null}
-              {aiAvailable ? (
+              {!compactHeader && aiAvailable ? (
                 <ViewerHeaderAction
                   icon={<MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
                   label={t('aiContinueChat')}
@@ -1190,11 +1339,13 @@ export function FileViewerDialog({
                   onClick={continueInChat}
                 />
               ) : null}
-              <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
-              {isOfficeRenderFile ? (
+              {!compactHeader ? (
+                <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+              ) : null}
+              {!compactHeader && isOfficeRenderFile ? (
                 <span ref={setOfficeChromeHost} className="inline-flex shrink-0 items-center" />
               ) : null}
-              {isOfficeRenderFile ? (
+              {!compactHeader && isOfficeRenderFile ? (
                 <ViewerHeaderAction
                   icon={
                     officeSourceView ? <Eye className="h-4 w-4" /> : <Code className="h-4 w-4" />
@@ -1210,7 +1361,7 @@ export function FileViewerDialog({
                   testId="file-viewer-source-toggle"
                 />
               ) : null}
-              {target?.fileId ? (
+              {!compactHeader && target?.fileId ? (
                 <ViewerHeaderAction
                   icon={<ShareGlyph className="h-4 w-4" aria-hidden />}
                   label={t('shareFile')}
@@ -1219,7 +1370,7 @@ export function FileViewerDialog({
                   testId="file-viewer-share"
                 />
               ) : null}
-              {target?.fileId ? (
+              {!compactHeader && target?.fileId ? (
                 <ViewerHeaderAction
                   icon={<History className="h-4 w-4" />}
                   label={t('versionHistory')}
@@ -1227,19 +1378,21 @@ export function FileViewerDialog({
                   onClick={() => toggleSidePanel('versions')}
                 />
               ) : null}
-              {annotations?.onOpen ? (
+              {!compactHeader && annotations?.onOpen ? (
                 <ViewerHeaderAction
                   icon={<MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />}
                   label={t('annotations')}
                   onClick={annotations.onOpen}
                 />
               ) : null}
-              <ViewerHeaderAction
-                icon={<Download className="h-4 w-4" />}
-                label={t('download')}
-                disabled={!url}
-                onClick={download}
-              />
+              {!compactHeader ? (
+                <ViewerHeaderAction
+                  icon={<Download className="h-4 w-4" />}
+                  label={t('download')}
+                  disabled={!url}
+                  onClick={download}
+                />
+              ) : null}
               <ViewerHeaderAction
                 icon={
                   expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />
