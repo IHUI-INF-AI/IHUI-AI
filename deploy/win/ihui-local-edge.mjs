@@ -10124,7 +10124,7 @@ function warmAll() {
   return core
 }
 
-// 桌面安装包下载分流入口：上游每次都要读 live feed 解析落点（Gitee 已弃用，只保留镜像/GitHub 两腿）。
+// 桌面安装包下载分流入口：上游每次都要读 live feed 解析落点（旧平台 已弃用，只保留镜像/GitHub 两腿）。
 // 本机边缘按「路径+查询+国家头+主机」在内存里缓存 302，既保留上游按地域分流语义，也不把不同国家混用。
 const DESKTOP_LEG_REDIRECT_PATH = '/dl/desktop'
 const DESKTOP_LEG_REDIRECT_TTL_MS = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_MS || 300000) || 300000)
@@ -10674,7 +10674,7 @@ const edgeHeapPruneTimer = setInterval(() => pruneEdgeCachesForHeap(false), 5000
 edgeHeapPruneTimer.unref?.()
 
 // 2026-12-23 根治:边缘重启(edge-bundle-watch 自动部署/看门狗)不能把用户正在下载的 APK 掐断。
-// 以前收到停止信号直接退出,在飞连接立刻 RST,客户端只能重试或掉进 Gitee 慢腿;这里改成
+// 以前收到停止信号直接退出,在飞连接立刻 RST,客户端只能重试或掉进 旧平台 慢腿;这里改成
 // 停止接收新连接 → 等在飞响应写完(最长 IHUI_LOCAL_EDGE_DRAIN_MS,默认 30s)→ 再退出。
 const liveServers = []
 const liveSockets = new Set()

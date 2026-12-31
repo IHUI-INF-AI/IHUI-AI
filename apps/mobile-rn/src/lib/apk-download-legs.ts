@@ -10,16 +10,16 @@
  *   `www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` 的 302 落到带版本号副本,
  *   响应头 `Server: cloudflare` / `CF-RAY: …-LAX` / `cf-cache-status: EXPIRED` —— 国内腿
  *   在 DNS/CDN 上没生效,唯一活着的入口是 Cloudflare 洛杉矶。跟随 302 取 512KB,25s 只
- *   收到 262144B(≈10KB/s),手机侧 30s 直接 0 字节超时。同一台手机打 Gitee API 是
+ *   收到 262144B(≈10KB/s),手机侧 30s 直接 0 字节超时。同一台手机打 旧平台 API 是
  *   `200 / ttfb 0.32s / 180.76.199.13`。
  *
  * 仓库里「国内走国内网络」的设定本来就有:`apps/web/src/lib/desktop-download-leg.ts`
- * 按访客地域分腿(CN → Gitee),`desktop-feed-live.ts` 用 Content-Length 做 Gitee 字节对账。
+ * 按访客地域分腿(CN → 旧平台),`desktop-feed-live.ts` 用 Content-Length 做 旧平台 字节对账。
  * **缺的只是应用内 APK 更新没接这条腿** —— 它只拿服务端下发的单条 `downloadUrl`。
  *
  * 这里不复刻「按 IP 猜地域」:RN 客户端没有 `cf-ipcountry`,猜错会把国内用户静默推去
  * 更慢的腿(与桌面端那句「没信号 ⇒ 保持现状」同源纪律)。改为**实测竞速**:
- *   1. 对服务端主腿与 Gitee 国内腿并发发一条 256KB 的 `Range` 探针,**真把字节读回来**;
+ *   1. 对服务端主腿与 旧平台 国内腿并发发一条 256KB 的 `Range` 探针,**真把字节读回来**;
  *      HEAD 不够 —— 主腿的 HEAD 可以 1.5s 就回,真正的病是大文件吞吐,不是 TTFB。
  *   2. 8s 内没读回来 ⇒ 该腿淘汰(现网主腿正是这一型);
  *   3. 两条都量到 `Content-Range` 总长时**必须相等**才允许选国内腿 —— 桌面端
@@ -42,7 +42,7 @@ interface ApkLeg {
 
 /**
  * 下载腿统一走服务端主腿 + 自建 fast 直连；npm 国内镜像 CDN 作为首选的独立加速通道。
- * Gitee 已彻底弃用，不再提供国内固定 tag 或分片清单地址。
+ * 旧平台 已彻底弃用，不再提供国内固定 tag 或分片清单地址。
  */
 export const APK_SELF_HOSTED_ORIGIN = 'https://fast.aizhs.top:8443'
 const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
@@ -92,7 +92,7 @@ function parseSelfHostedHttpsUrl(raw: string): URL | null {
   }
 }
 
-/** 是否属于生产自建边缘的版本化 APK 直链(下载时据此走原生单流直写盘,不进 Gitee 慢腿)。 */
+/** 是否属于生产自建边缘的版本化 APK 直链(下载时据此走原生单流直写盘,不进 旧平台 慢腿)。 */
 export function isSelfHostedApkUrl(raw: string): boolean {
   const u = parseSelfHostedHttpsUrl(raw)
   return !!u && u.pathname.startsWith('/downloads/mobile/') && u.pathname.endsWith('.apk')
@@ -101,7 +101,7 @@ export function isSelfHostedApkUrl(raw: string): boolean {
 /**
  * 自建边缘的 APK 获取入口:版本化直链,或服务端跳板 `/api/app-version/download/latest`。
  * 后者不带 Range 时 302 到数据库登记地址(正常即 fast 固定指针),同样应走原生单流,
- * 避免旧客户端/缺构建号时被分片清单拖进 Gitee 慢腿。
+ * 避免旧客户端/缺构建号时被分片清单拖进 旧平台 慢腿。
  */
 export function isSelfHostedApkDownloadUrl(raw: string): boolean {
   const u = parseSelfHostedHttpsUrl(raw)
@@ -122,7 +122,7 @@ export function buildLegCandidates(primaryUrl: string): ApkLeg[] {
 
 /**
  * `bytes 0-262143/84915649` → 84915649。
- * 没有 Content-Range 时才允许退到 Content-Length —— Gitee Release 不认 Range(实测 200 整包,
+ * 没有 Content-Range 时才允许退到 Content-Length —— 旧平台 Release 不认 Range(实测 200 整包,
  * 没有 Content-Range),总量只能取它;此前的"绝不猜"针对的是未跟随 302 时的跳转体长度,
  * 而探针的 XHR 已跟随到最终资源,status=200 的 Content-Length 就是资源长度。
  * Content-Range 存在但读不懂 ⇒ 仍然返回 null,不拿分片长度冒充总量。
@@ -220,7 +220,7 @@ export type LegProbeTransport = (
  * 默认探针:RN XHR + arraybuffer,真读到 256KB 就撤单。
  * 两条腿的形态都要量:
  *   - 认 Range 的腿 ⇒ 206 + Content-Range,onload 后按整片结算;
- *   - 不认 Range 的腿(Gitee Release 实测如此)⇒ 200 整包,没有 Content-Range,
+ *   - 不认 Range 的腿(旧平台 Release 实测如此)⇒ 200 整包,没有 Content-Range,
  *     靠 onprogress 数真实到货字节,到 256KB 主动 abort,总量取最终资源的 Content-Length。
  * 不 abort 的话,85MB 会整包进 JS 堆 —— 探针不该比下载本身更重。
  */

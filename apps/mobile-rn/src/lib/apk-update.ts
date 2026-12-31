@@ -97,9 +97,9 @@ export interface ApkStore {
   finalBytesPerSecond: number
   /** 本次下载的真实耗时(毫秒),与 finalBytesPerSecond 同源 */
   finalElapsedMs: number
-  /** 本次真正提供字节的主机(自建直出 / gitee)。排查「快慢」先看这一格。 */
+  /** 本次真正提供字节的主机(自建直出 / 旧平台)。排查「快慢」先看这一格。 */
   sourceHost: string | null
-  /** 本次实际走的下载腿:site=服务端主腿 / cn=Gitee 国内腿。排查「几十 B/s」时看这一格。 */
+  /** 本次实际走的下载腿:site=服务端主腿 / cn=旧平台 国内腿。排查「几十 B/s」时看这一格。 */
   downloadLeg: ApkLegId | null
   /** 下载完成的本地文件(安装失败后重试时复用,不必再下 90MB) */
   fileUri: string | null
@@ -494,9 +494,9 @@ async function runCheck(): Promise<ApkUpdateState> {
 // =============================================================================
 
 /**
- * 多分片腿并发路数。2026-12-18 本机实测(Gitee 1.34.2 分片):
+ * 多分片腿并发路数。2026-12-18 本机实测(旧平台 1.34.2 分片):
  *   - 8 路 7.72 MB/s、16 路 16.09 MB/s(48/48 片零错误);
- *   - 32 路在并发冲刺时触发 Gitee 反爬挑战(返回 HTML 挑战页),分片对账失败后整条腿被放弃,
+ *   - 32 路在并发冲刺时触发 旧平台 反爬挑战(返回 HTML 挑战页),分片对账失败后整条腿被放弃,
  *     回退单文件直链只剩 ~2 MB/s —— 这就是用户看到的「最快 3MB/s」。
  * 16 路既跑满当前免费源的安全吞吐上限,又留出反爬安全余量;分片份数由发布侧决定(当前 48)。
  */
@@ -511,15 +511,15 @@ export const APK_PARTS_CONCURRENCY = 16
  *     掉到 1MB/s(GC/桥接抖动);多开连接也拉不上去;
  *   - 原生 DownloadResumable 由 OkHttp 直接写盘、每 100ms 回一次进度,不经过 JS 字节链路,
  *     实测能稳定吃满单连接带宽。
- * 也不再按 1.5s/3.5s 累计平均速率自动让路 Gitee:Gitee 16 路本身只有 ~10MB/s 且波动更大,
+ * 也不再按 1.5s/3.5s 累计平均速率自动让路 旧平台:旧平台 16 路本身只有 ~10MB/s 且波动更大,
  * 首片慢热就切过去等于把用户踢进慢腿。只有真正失败或超过 FAST_LEG_STALL_TIMEOUT_MS 仍无数据
- * 才回退 Gitee 分片。
+ * 才回退 旧平台 分片。
  */
 export const FAST_LEG_STALL_TIMEOUT_MS = 8000
 
 /**
  * 2026-12-23 根治:自建边缘瞬时中断(部署重启/边缘看门狗/网络抖动)时先重试快腿。
- * 以前失败一次就直接掉进 Gitee 16 路分片(实测仅 ~2-10MB/s 且可能被反爬挡回 HTML),
+ * 以前失败一次就直接掉进 旧平台 16 路分片(实测仅 ~2-10MB/s 且可能被反爬挡回 HTML),
  * 用户看到的就是「明明有快源却慢得像断网」。同一条 URL 最多连试 3 次,结果里没有慢字节。
  */
 export const FAST_LEG_MAX_ATTEMPTS = 3
@@ -577,7 +577,7 @@ function apkFileUri(version: string): string | null {
  * 用于自建内存直出快速腿(以及分片都不可用时的最终兜底)。
  * 先删旧文件:避免上次残包被 expo 断点续传逻辑拼成坏包,也不把旧字节算进速度。
  * 超过 stallTimeoutMs 没有任何新字节(例如 IPv4-only 设备打不到 IPv6 边缘)就暂停并抛错,
- * 让上层立刻换 Gitee 分片,不把用户按在 60 秒读超时上。
+ * 让上层立刻换 旧平台 分片,不把用户按在 60 秒读超时上。
  */
 async function downloadApkLegacy(
   url: string,
@@ -711,7 +711,7 @@ async function downloadApkSingle(
     return result.uri
   } catch (e) {
     if (e instanceof DownloadCancelledError) throw e
-    // 自建直出源明确支持 Range:失败(404/网络不通/分片长度不符)直接抛给上层换 Gitee 分片,
+    // 自建直出源明确支持 Range:失败(404/网络不通/分片长度不符)直接抛给上层换 旧平台 分片,
     // 不在这里落到会把 404 HTML 当 APK 保存的原生单流。
     if (opts.allowLegacyFallback === false) throw e
     // 分片腿的任何失败(不认 Range / 首片停滞 / 重试耗尽 / 长度不符 / 写盘失败)都退回单流:
@@ -801,7 +801,7 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
 
 /**
  * 下载 APK：npm 国内镜像 CDN 优先 → 自建 fast 直连原生单流重试 → 服务端主腿单流。
- * 已彻底移除 Gitee 依赖；npm CDN 与自建 fast 分属独立链路，任一可用即可完成更新。
+ * 已彻底移除 旧平台 依赖；npm CDN 与自建 fast 分属独立链路，任一可用即可完成更新。
  * 返回 `url` 是本次可用的单文件直链，给“下载成功但安装失败”那条浏览器降级用。
  */
 /** 用一条 1 字节 Range 请求读出自建 fast 直链的真实整包体积，供通用分片引擎做末级回退。 */
@@ -993,7 +993,7 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
 
   // B:能力缺失直接交给浏览器 —— 这里**不下载**,避免"下完装不上"的双重浪费。
   // 选腿(2026-11-04)只服务这条路径:服务端主腿现网落在 Cloudflare 洛杉矶,256KB 探针 30s
-  // 都可能 0 字节;Gitee 国内腿同机 ttfb 0.32s。并发探两条腿、谁真读回字节且体积对账一致就走谁。
+  // 都可能 0 字节;旧平台 国内腿同机 ttfb 0.32s。并发探两条腿、谁真读回字节且体积对账一致就走谁。
   // 应用内下载不再先探腿 —— 多分片腿自带版本/体积对账,先探只会白等最多 8s(见 downloadApk)。
   if (!canInstallInApp()) {
     const leg = await resolveApkDownloadUrl(downloadUrl)
@@ -1023,7 +1023,7 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     finalBytesPerSecond: 0,
     finalElapsedMs: 0,
     sourceHost: null,
-    // 自建直出源优先(原生单流直写盘);回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
+    // 自建直出源优先(原生单流直写盘);回退到 旧平台 分片腿时 downloadApk 会按真实路径更新。
     downloadLeg: isSelfHostedApkDownloadUrl(downloadUrl) ? 'site' : 'cn',
     lastError: null,
   })

@@ -4585,7 +4585,7 @@ function Invoke-Diagnose {
     if (Test-Path $Root) {
         Push-Location $Root
         try {
-            # 取源只认两处(2026-10-23 机主订正:GitCode/Gitee 镜像早已弃用,不得再当取源):
+            # 取源只认两处(2026-10-23 机主订正:GitCode/旧平台 镜像早已弃用,不得再当取源):
             # ① origin(GitHub,权威)② 本机工作区真 gitdir(离线可达)。
             # 诊断面同样必须"取完立刻定格":旧写法在多个源各 fetch 一次之后才读 FETCH_HEAD,
             # 那一刻它是**最后一个应答的源**而不是 origin —— 落后源会让 ahead 被报成 >0,
@@ -5759,7 +5759,7 @@ try {
 # 病灶史:origin(GitHub)不可达 → 旧代码落到**国内镜像** → 镜像 main 是另一条收敛线
 # (实测与 prod HEAD 真分叉:HEAD 侧 5 枚 / 镜像侧 53 枚,54 文件 +3311/−3903)→
 # `merge --ff-only` 每轮必失败 → 连续 12 轮 `BLOCKED-DIVERGED`,部署环彻底不干活。
-# **机主订正(2026-10-23):GitCode/Gitee 镜像早已弃用** —— 它们不是部署链的合法取源,
+# **机主订正(2026-10-23):GitCode/旧平台 镜像早已弃用** —— 它们不是部署链的合法取源,
 # 只是 `mirror-to-cn.yml` 那条"往外镜像"的历史尾巴;把弃用渠道留在回退链里,等于给部署环
 # 留一条会把 HEAD 拖进分叉的路。故**整条镜像回退已删除**,不再保留"最后手段"。
 # 现在只有两个源:① origin(GitHub,权威,通的时候以它为准);
@@ -5911,7 +5911,7 @@ if (-not $fetchSource) {
 }
 
 if (-not $fetchSource) {
-    # 镜像回退已于 2026-10-23 删除(机主:GiteCode/Gitee 早已弃用)。两源都取不到就停轮,
+    # 镜像回退已于 2026-10-23 删除(机主:GiteCode/旧平台 早已弃用)。两源都取不到就停轮,
     # 不用弃用渠道兜底 —— 那条路会把 HEAD 拖进分叉,比"这一轮不部署"危险得多。
     Fail "git fetch 全部来源失败(origin + 本机工作区 gitdir),fetch 未成功则无法判定是否落后,本轮不部署;请先确认 D:\IHUI-AI-git-repo 在位,或本机 Clash 代理(127.0.0.1:7897)在跑"
 }
