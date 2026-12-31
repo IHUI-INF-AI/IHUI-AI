@@ -5428,6 +5428,8 @@ export interface PptxAnimationInfo {
   readonly pathDx?: number
   /** 路径动画终点相对起点的纵向位移比例（0.25 表示页高 25%）。 */
   readonly pathDy?: number
+  /** 缓动方式。 */
+  readonly easing?: 'none' | 'easeIn' | 'easeOut' | 'easeInOut'
 }
 
 export interface PptxAnimationSeedSlide {
@@ -5453,6 +5455,8 @@ export interface PptxAnimationEditItem {
   readonly pathDx?: number
   /** 路径动画终点纵向比例（-2..2）。 */
   readonly pathDy?: number
+  /** 缓动方式。 */
+  readonly easing?: 'none' | 'easeIn' | 'easeOut' | 'easeInOut'
 }
 
 export interface PptxAnimationEdit {
@@ -5527,6 +5531,15 @@ function buildAnimationTimingXml(
       const delay = (item.trigger === 'afterPrevious' ? 0 : 200000) + extraDelayMs
       const repeatCount = Math.max(1, Math.min(10, Math.round(item.repeatCount ?? 1)))
       const repeatAttr = repeatCount > 1 ? ` repeatCount="${repeatCount * 1000}"` : ''
+      const easing = item.easing ?? 'none'
+      const easingAttr =
+        easing === 'easeIn'
+          ? ' accel="50000"'
+          : easing === 'easeOut'
+            ? ' decel="50000"'
+            : easing === 'easeInOut'
+              ? ' accel="50000" decel="50000"'
+              : ''
       const nextCond =
         item.trigger === 'onClick'
           ? '<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
@@ -5539,7 +5552,7 @@ function buildAnimationTimingXml(
           : preset.cls !== 'emph'
             ? `<p:set><p:cBhvr><p:cTn id="${behaviorId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>`
             : `<p:animRot by="21600000"><p:cBhvr><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`
-      return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}"${repeatAttr} fill="hold" nodeType="${nodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
+      return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}"${repeatAttr}${easingAttr} fill="hold" nodeType="${nodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
     })
     .join('')
   return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${children}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`
@@ -5596,6 +5609,12 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
         : null
     const pathDx = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[1]))) : undefined
     const pathDy = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[2]))) : undefined
+    const accelRaw = xmlAttrValue(current.tag, 'accel')
+    const decelRaw = xmlAttrValue(current.tag, 'decel')
+    const hasAccel = Boolean(accelRaw && Number(accelRaw) > 0)
+    const hasDecel = Boolean(decelRaw && Number(decelRaw) > 0)
+    const easing =
+      hasAccel && hasDecel ? 'easeInOut' : hasAccel ? 'easeIn' : hasDecel ? 'easeOut' : undefined
     animations.push({
       sourceIndex,
       effect,
@@ -5603,6 +5622,7 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
       durationMs,
       ...(delayMs > 0 ? { delayMs } : {}),
       ...(repeatCount > 1 ? { repeatCount } : {}),
+      ...(easing ? { easing } : {}),
       ...(effect === 'path' && pathDx !== undefined && Number.isFinite(pathDx)
         ? { pathDx }
         : effect === 'path'

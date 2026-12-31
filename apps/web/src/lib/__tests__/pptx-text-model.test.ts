@@ -1371,6 +1371,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
             durationMs: 1200,
             pathDx: 0.25,
             pathDy: 0.5,
+            easing: 'easeInOut',
           },
           {
             sourceIndex: 2,
@@ -1393,6 +1394,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(patchedXml).toContain('presetID="26"')
     expect(patchedXml).toContain('presetClass="path"')
     expect(patchedXml).toContain('path="M 0 0 L 0.25 0.5 E"')
+    expect(patchedXml).toContain('accel="50000" decel="50000"')
     expect((await extractPptxAnimationSeed(patched.bytes!)).slides[0]!.animations).toEqual([
       { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
       { sourceIndex: 0, effect: 'dissolve', trigger: 'afterPrevious', durationMs: 500 },
@@ -1404,6 +1406,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
         durationMs: 1200,
         pathDx: 0.25,
         pathDy: 0.5,
+        easing: 'easeInOut',
       },
       {
         sourceIndex: 2,
