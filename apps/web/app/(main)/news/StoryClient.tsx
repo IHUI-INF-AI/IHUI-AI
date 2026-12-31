@@ -289,7 +289,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                   return (
                     <Button
                       size="auto"
-                      variant="{active ? 'secondary' : 'ghost'}"
+                      variant={active ? 'secondary' : 'ghost'}
                       key={option.value}
                       type="button"
                       aria-pressed={active}

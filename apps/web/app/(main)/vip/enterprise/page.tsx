@@ -304,7 +304,7 @@ export default function VipEnterprisePage() {
             <div className="flex flex-wrap gap-2">
               {(Object.keys(INTENT_LABEL) as LeadIntent[]).map((key) => (
                 <Button size="auto"
-                  variant="{intent === key ? 'secondary' : 'outline'}"
+                  variant={intent === key ? 'secondary' : 'outline'}
                   key={key}
                   type="button"
                   aria-pressed={intent === key}

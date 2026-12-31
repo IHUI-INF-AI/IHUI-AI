@@ -53,7 +53,7 @@ export function CoursesSection() {
           const active = activePhase === id
           return (
             <Button size="auto"
-              variant="{active ? 'secondary' : 'ghost'}"
+              variant={active ? 'secondary' : 'ghost'}
               key={id}
               onClick={() => setActivePhase(id)}
               className="flex gap-2 px-3 py-2 text-body"

@@ -120,7 +120,7 @@ export function NewsAgentDesk() {
           const active = tab === item.id
           return (
             <Button
-              variant="{active ? 'secondary' : 'outline'}"
+              variant={active ? 'secondary' : 'outline'}
               size="auto"
               key={item.id}
               type="button"

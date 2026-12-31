@@ -97,7 +97,7 @@ export function NewsDailyBoard() {
           {(['daily', 'weekly', 'monthly'] as const).map((item) => (
             <Button
               size="auto"
-              variant="{kind === item ? 'secondary' : 'ghost'}"
+              variant={kind === item ? 'secondary' : 'ghost'}
               key={item}
               type="button"
               onClick={() => setKind(item)}

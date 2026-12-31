@@ -32,7 +32,7 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1 w-fit">
         <Button size="auto"
-          variant="{tab === 'circles' ? 'secondary' : 'ghost'}"
+          variant={tab === 'circles' ? 'secondary' : 'ghost'}
           onClick={() => setTab('circles')}
           className="flex gap-1.5 px-4 py-1.5 text-body"
         >
@@ -43,7 +43,7 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
           )}
         </Button>
         <Button size="auto"
-          variant="{tab === 'asks' ? 'secondary' : 'ghost'}"
+          variant={tab === 'asks' ? 'secondary' : 'ghost'}
           onClick={() => setTab('asks')}
           className="flex gap-1.5 px-4 py-1.5 text-body"
         >

@@ -116,7 +116,7 @@ export function NewsSubscriptionsDesk() {
                 return (
                   <Button
                     size="auto"
-                    variant="{active ? 'secondary' : 'ghost'}"
+                    variant={active ? 'secondary' : 'ghost'}
                     key={option.id}
                     type="button"
                     aria-pressed={active}

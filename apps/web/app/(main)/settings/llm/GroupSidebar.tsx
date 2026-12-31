@@ -173,7 +173,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       {/* All providers */}
       <Button
         size="auto"
-        variant="{activeGroup === '__all__' ? 'secondary' : 'ghost'}"
+        variant={activeGroup === '__all__' ? 'secondary' : 'ghost'}
         type="button"
         onClick={() => onChange('__all__')}
         className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"
@@ -190,7 +190,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
         0 && (
         <Button
           size="auto"
-          variant="{activeGroup === '__ungrouped__' ? 'secondary' : 'ghost'}"
+          variant={activeGroup === '__ungrouped__' ? 'secondary' : 'ghost'}
           type="button"
           onClick={() => onChange('__ungrouped__')}
           className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"

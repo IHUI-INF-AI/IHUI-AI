@@ -104,7 +104,7 @@ export default function KnowledgeBasePageClient() {
           <div className="space-y-1 rounded-lg border p-2">
             <Button
               size="auto"
-              variant="{categoryId === 'all' ? 'secondary' : 'ghost'}"
+              variant={categoryId === 'all' ? 'secondary' : 'ghost'}
               type="button"
               onClick={() => {
                 setCategoryId('all')
@@ -118,7 +118,7 @@ export default function KnowledgeBasePageClient() {
             {categories.map((c) => (
               <Button
                 size="auto"
-                variant="{categoryId === c.id ? 'secondary' : 'ghost'}"
+                variant={categoryId === c.id ? 'secondary' : 'ghost'}
                 key={c.id}
                 type="button"
                 onClick={() => {

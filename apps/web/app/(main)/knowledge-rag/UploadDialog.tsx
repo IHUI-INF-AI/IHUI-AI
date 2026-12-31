@@ -129,7 +129,7 @@ export function UploadDialog({
 
         <div className="flex gap-1 rounded-md bg-muted/40 p-1">
           <Button size="auto"
-            variant="{mode === 'file' ? 'secondary' : 'ghost'}"
+            variant={mode === 'file' ? 'secondary' : 'ghost'}
             type="button"
             onClick={() => setMode('file')}
             className="flex flex-1 gap-1.5 px-3 py-1.5 text-body"
@@ -138,7 +138,7 @@ export function UploadDialog({
             {t('modeFile')}
           </Button>
           <Button size="auto"
-            variant="{mode === 'text' ? 'secondary' : 'ghost'}"
+            variant={mode === 'text' ? 'secondary' : 'ghost'}
             type="button"
             onClick={() => setMode('text')}
             className="flex flex-1 gap-1.5 px-3 py-1.5 text-body"

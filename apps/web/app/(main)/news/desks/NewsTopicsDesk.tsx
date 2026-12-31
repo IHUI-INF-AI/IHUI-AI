@@ -113,7 +113,7 @@ export function NewsTopicsDesk() {
               const active = groupFilter === group.id
               return (
                 <Button
-                  variant="{active ? 'secondary' : 'ghost'}"
+                  variant={active ? 'secondary' : 'ghost'}
                   size="auto"
                   key={group.id}
                   type="button"

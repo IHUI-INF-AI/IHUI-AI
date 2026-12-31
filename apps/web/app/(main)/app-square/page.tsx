@@ -171,7 +171,7 @@ export default function AppSquarePage() {
             const Icon = item.icon
             return (
               <Button size="auto"
-                variant="{sort === item.key ? 'secondary' : 'ghost'}"
+                variant={sort === item.key ? 'secondary' : 'ghost'}
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}

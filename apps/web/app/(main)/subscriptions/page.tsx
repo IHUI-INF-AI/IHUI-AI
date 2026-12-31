@@ -133,7 +133,7 @@ export default function SubscriptionsPage() {
         {TABS.map((tabItem) => (
           <Button
             size="auto"
-            variant="{tab === tabItem.value ? 'secondary' : 'ghost'}"
+            variant={tab === tabItem.value ? 'secondary' : 'ghost'}
             key={tabItem.value}
             onClick={() => {
               setTab(tabItem.value)

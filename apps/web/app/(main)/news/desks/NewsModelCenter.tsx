@@ -96,7 +96,7 @@ export function NewsModelCenter({
               const active = view === tab.key
               return (
                 <Button
-                  variant="{active ? 'secondary' : 'ghost'}"
+                  variant={active ? 'secondary' : 'ghost'}
                   size="auto"
                   key={tab.key}
                   type="button"

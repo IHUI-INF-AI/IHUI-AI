@@ -198,7 +198,7 @@ function BuyConfirmContent() {
             <CardContent className="space-y-2">
               {(['wechat', 'alipay'] as PayMethod[]).map((m) => (
                 <Button size="auto"
-                  variant="{payMethod === m ? 'secondary' : 'outline'}"
+                  variant={payMethod === m ? 'secondary' : 'outline'}
                   key={m}
                   type="button"
                   onClick={() => setPayMethod(m)}

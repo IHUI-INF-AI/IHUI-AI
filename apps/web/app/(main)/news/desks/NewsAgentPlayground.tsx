@@ -132,7 +132,7 @@ export function NewsAgentPlayground() {
           return (
             <Button
               size="auto"
-              variant="{active ? 'secondary' : 'ghost'}"
+              variant={active ? 'secondary' : 'ghost'}
               key={item.id}
               type="button"
               aria-pressed={active}

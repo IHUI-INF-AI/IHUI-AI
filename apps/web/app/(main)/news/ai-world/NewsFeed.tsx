@@ -354,7 +354,7 @@ export function NewsFeed() {
               const active = scope === item.key
               return (
                 <Button
-                  variant="{active ? 'secondary' : 'ghost'}"
+                  variant={active ? 'secondary' : 'ghost'}
                   size="auto"
                   key={item.key}
                   type="button"
@@ -380,7 +380,7 @@ export function NewsFeed() {
           />
           <Button
             size="auto"
-            variant="{onlyUnread ? 'secondary' : 'ghost'}"
+            variant={onlyUnread ? 'secondary' : 'ghost'}
             type="button"
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}

@@ -282,7 +282,7 @@ export function NewsEngineIssueDialog({
                     <li key={`${issue.kind}:${issue.period}`}>
                       <Button
                         size="auto"
-                        variant="{selected ? 'secondary' : 'ghost'}"
+                        variant={selected ? 'secondary' : 'ghost'}
                         type="button"
                         onClick={() => setActive(issue)}
                         className="w-full px-3 text-left text-caption"

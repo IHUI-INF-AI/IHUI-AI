@@ -232,7 +232,7 @@ export default function EduAiMarkingPage() {
       <nav className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist">
         {MARKING_TABS.map(({ key, labelKey, Icon }) => (
           <Button
-            variant="{tab === key ? 'secondary' : 'ghost'}"
+            variant={tab === key ? 'secondary' : 'ghost'}
             size="auto"
             key={key}
             type="button"

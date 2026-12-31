@@ -105,7 +105,7 @@ export function NewsDailyDesk({
       <li key={entry.reportKey || entry.period}>
         <Button
           size="auto"
-          variant="{active ? 'secondary' : 'ghost'}"
+          variant={active ? 'secondary' : 'ghost'}
           type="button"
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
@@ -172,7 +172,7 @@ export function NewsDailyDesk({
               {KINDS.map((item) => (
                 <Button
                   size="auto"
-                  variant="{kind === item ? 'secondary' : 'ghost'}"
+                  variant={kind === item ? 'secondary' : 'ghost'}
                   key={item}
                   type="button"
                   aria-pressed={kind === item}

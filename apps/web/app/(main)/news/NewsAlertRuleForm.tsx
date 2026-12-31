@@ -227,7 +227,7 @@ export function NewsAlertRuleForm({
             const active = channels.includes(channel)
             return (
               <Button
-                variant="{active ? 'secondary' : 'outline'}"
+                variant={active ? 'secondary' : 'outline'}
                 size="auto"
                 key={channel}
                 type="button"

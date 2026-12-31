@@ -241,7 +241,7 @@ export default function FavoritesPageClient() {
                 size="auto"
                 key={tabItem}
                 type="button"
-                variant="{tab === tabItem ? 'secondary' : 'ghost'}"
+                variant={tab === tabItem ? 'secondary' : 'ghost'}
                 onClick={() => changeTab(tabItem)}
                 aria-pressed={tab === tabItem}
                 className="px-3 py-1.5 text-body"

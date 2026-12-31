@@ -51,7 +51,7 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
           const on = channel.id === active
           return (
             <Button
-              variant="{on ? 'secondary' : 'ghost'}"
+              variant={on ? 'secondary' : 'ghost'}
               size="auto"
               key={channel.id}
               type="button"

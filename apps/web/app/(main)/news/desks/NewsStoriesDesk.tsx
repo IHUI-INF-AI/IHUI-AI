@@ -115,7 +115,7 @@ export function NewsStoriesDesk() {
               return (
                 <Button
                   size="auto"
-                  variant="{active ? 'secondary' : 'ghost'}"
+                  variant={active ? 'secondary' : 'ghost'}
                   key={item.key}
                   type="button"
                   aria-pressed={active}

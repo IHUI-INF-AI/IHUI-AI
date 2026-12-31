@@ -25,7 +25,7 @@ export default function SupportPage() {
         {(['list', 'new'] as const).map((v) => (
           <Button
             size="auto"
-            variant="{tab === v ? 'secondary' : 'ghost'}"
+            variant={tab === v ? 'secondary' : 'ghost'}
             key={v}
             type="button"
             onClick={() => setTab(v)}

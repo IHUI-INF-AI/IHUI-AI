@@ -603,7 +603,7 @@ export default function ExchangeRatesToolPage() {
               <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
                 {quickRows.map((row) => (
                   <Button size="auto"
-                    variant="{row.code === to ? 'secondary' : 'ghost'}"
+                    variant={row.code === to ? 'secondary' : 'ghost'}
                     key={row.code}
                     type="button"
                     onClick={() => setTo(row.code)}

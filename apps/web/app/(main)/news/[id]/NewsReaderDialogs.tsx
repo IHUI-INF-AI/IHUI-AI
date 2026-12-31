@@ -114,7 +114,7 @@ function PreferenceRow<T extends string>({
           return (
             <Button
               size="auto"
-              variant="{selected ? 'secondary' : 'ghost'}"
+              variant={selected ? 'secondary' : 'ghost'}
               key={option.value}
               type="button"
               aria-pressed={selected}

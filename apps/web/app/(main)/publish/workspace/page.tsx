@@ -133,7 +133,7 @@ export default function WorkspacePage() {
       <div className="flex items-center gap-1 rounded-md bg-muted/30 p-1">
         {(['videos', 'favorites'] as const).map((kind) => (
           <Button size="auto"
-            variant="{ws.tab === kind ? 'secondary' : 'ghost'}"
+            variant={ws.tab === kind ? 'secondary' : 'ghost'}
             key={kind}
             type="button"
             onClick={() => ws.switchTab(kind)}

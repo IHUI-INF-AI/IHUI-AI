@@ -221,7 +221,7 @@ export default function ConversationsPanel({
 
             <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
               <Button
-                variant="{conversationId === null ? 'secondary' : 'ghost'}"
+                variant={conversationId === null ? 'secondary' : 'ghost'}
                 size="auto"
                 type="button"
                 onClick={() => setConversationId(null)}
@@ -261,7 +261,7 @@ export default function ConversationsPanel({
                   const active = conversationId === item.id
                   return (
                     <Button
-                      variant="{active ? 'secondary' : 'ghost'}"
+                      variant={active ? 'secondary' : 'ghost'}
                       size="auto"
                       key={item.id}
                       type="button"
@@ -301,7 +301,7 @@ export default function ConversationsPanel({
             <div className="flex items-center gap-2 p-3 min-[1000px]:hidden">
               <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1">
                 <Button
-                  variant="{conversationId === null ? 'secondary' : 'ghost'}"
+                  variant={conversationId === null ? 'secondary' : 'ghost'}
                   size="auto"
                   type="button"
                   onClick={() => setConversationId(null)}
@@ -314,7 +314,7 @@ export default function ConversationsPanel({
                   const active = conversationId === item.id
                   return (
                     <Button
-                      variant="{active ? 'secondary' : 'ghost'}"
+                      variant={active ? 'secondary' : 'ghost'}
                       size="auto"
                       key={item.id}
                       type="button"

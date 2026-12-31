@@ -54,7 +54,7 @@ export function NewsFeedToolbar({
           const active = view === item.id
           return (
             <Button
-              variant="{active ? 'secondary' : 'ghost'}"
+              variant={active ? 'secondary' : 'ghost'}
               size="auto"
               key={item.id}
               type="button"
