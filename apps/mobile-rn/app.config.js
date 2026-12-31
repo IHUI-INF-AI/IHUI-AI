@@ -403,13 +403,17 @@ module.exports = ({ config }) => {
       './plugins/withThirdPartySdkConsentGate.cjs',
       // 原生多路 Range APK 下载器(2026-12-23 立):数据不进 JS 桥,8~12 路独立连接把手机 Wi-Fi 吃满
       './plugins/withApkRangeDownloader.cjs',
-      // 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
-      // 字体文件:assets/fonts/AlimamaFangYuanTiVF-Thin.ttf
+      // 全局统一字体:HarmonyOS Sans SC(2027-01-01 与 Web/扩展/桌面/H5 同源统一;不再用阿里妈妈方圆体)
+      // 字体文件:assets/fonts/HarmonyOS_Sans_SC{, _Medium, _Bold}.ttf
       // build-time linking,font-family 名称取字体内部 PostScript name
       [
         'expo-font',
         {
-          fonts: ['./assets/fonts/AlimamaFangYuanTiVF-Thin.ttf'],
+          fonts: [
+            './assets/fonts/HarmonyOS_Sans_SC.ttf',
+            './assets/fonts/HarmonyOS_Sans_SC_Medium.ttf',
+            './assets/fonts/HarmonyOS_Sans_SC_Bold.ttf',
+          ],
         },
       ],
       // 端侧小模型(2026-11-28):llama.rn 已安装才挂 plugin;未安装时整段为空,

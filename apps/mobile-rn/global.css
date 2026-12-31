@@ -494,13 +494,12 @@
   --color-destructive-soft: #311d1d;
 }
 
-/* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
- * 字体文件:assets/fonts/AlimamaFangYuanTiVF-Thin.ttf
- * 加载方式:app.config.js expo-font config plugin(build-time linking)
- * Uniapp 源:@font-face { font-family: 'AlimamaFangYuanTi'; src: url('AlimamaFangYuanTiVF-Thin.ttf') }
- * 注:font-family 名称需与字体 PostScript name 一致,build 后生效。 */
+/* 全局统一字体:HarmonyOS Sans SC(2027-01-01 与 Web/扩展/桌面/H5 统一,不再用阿里妈妈方圆体)
+ * 字体文件:assets/fonts/HarmonyOS_Sans_SC.ttf(PostScript name: HarmonyOS_Sans_SC)
+ * 加载方式:app.config.js expo-font config plugin(build-time linking)+ App.tsx useFonts
+ * 注:全站统一字体名保持 HarmonyOS Sans SC,与 design-tokens 字体栈一致。 */
 * {
-  font-family: 'AlimamaFangYuanTi';
+  font-family: 'HarmonyOS Sans SC';
 }
 
 /* Web 预览隐藏滚动条(2026-10-15 立)

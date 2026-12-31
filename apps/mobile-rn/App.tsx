@@ -247,8 +247,9 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
 }
 
 /**
- * 全局默认字体:阿里妈妈方圆体(对齐 D 盘 uniapp Ai-WXMiniVue 的 App.vue 全局字体)。
- * PostScript name = AlimamaFangYuanTiVF-Thin(见 assets/fonts/AlimamaFangYuanTiVF-Thin.ttf)。
+ * 全局默认字体:HarmonyOS Sans SC(2027-01-01 统一,与 Web/扩展/桌面/H5 同一字体;
+ * 不再沿用历史 Uniapp 的阿里妈妈方圆体)。
+ * 字体源 = apps/web/public/fonts 的 HarmonyOS_SansSC_* 切片转成的 TTF(见 assets/fonts/HarmonyOS_Sans_SC*.ttf)。
  * 字体家族唯一源 = `RN_FONT_FAMILIES.sans`,不在这里另写一份字面量。
  * 通过 defaultProps.style 注入,所有未显式指定 fontFamily 的 Text/TextInput 默认走此字体;
  * 显式 style 中的 fontFamily 优先级更高,不受影响。
@@ -886,12 +887,16 @@ const MIN_LAUNCH_HOLD_MS = 2200
  * 同一个 <LaunchScreen />(品牌飘带 + 极光 + 扫光条),任何等待都有可见反馈,且三处形状一致。
  */
 export default function App() {
-  // 加载阿里妈妈方圆体(对齐 uniapp);未加载完返回 null 避免字体闪烁
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const fontAsset = require('./assets/fonts/AlimamaFangYuanTiVF-Thin.ttf')
-  // eslint-enable @typescript-eslint/no-require-imports
+  // 加载 HarmonyOS Sans SC 三个字重(Regular/Medium/Bold);未加载完返回 null 避免字体闪烁
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const fontRegular = require('./assets/fonts/HarmonyOS_Sans_SC.ttf')
+  const fontMedium = require('./assets/fonts/HarmonyOS_Sans_SC_Medium.ttf')
+  const fontBold = require('./assets/fonts/HarmonyOS_Sans_SC_Bold.ttf')
+  /* eslint-enable @typescript-eslint/no-require-imports */
   const [fontsLoaded, fontError] = useFonts({
-    'AlimamaFangYuanTiVF-Thin': fontAsset,
+    HarmonyOS_Sans_SC: fontRegular,
+    HarmonyOS_Sans_SC_Medium: fontMedium,
+    HarmonyOS_Sans_SC_Bold: fontBold,
   })
   // 启动屏地板:从**挂载**起至少展示 MIN_LAUNCH_HOLD_MS —— 冷启动 JS 初始化约 1s,
   // 若从字体门通过起算,品牌屏会被初始化吃掉,实拍只剩一闪而过。
