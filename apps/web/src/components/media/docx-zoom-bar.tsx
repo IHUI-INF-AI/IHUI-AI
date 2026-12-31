@@ -43,6 +43,7 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return
     event.preventDefault()
     try {
       event.currentTarget.setPointerCapture(event.pointerId)

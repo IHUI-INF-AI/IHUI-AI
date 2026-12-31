@@ -508,6 +508,9 @@ describe('FileViewerDialog', () => {
         toJSON: () => ({}),
       }),
     })
+    fireEvent.pointerDown(slider, { pointerId: 2, button: 2, clientX: 100 })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+    fireEvent.pointerUp(slider, { pointerId: 2, button: 2, clientX: 100 })
     fireEvent.pointerDown(slider, { pointerId: 1, clientX: 0 })
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.4'))
     fireEvent.pointerMove(slider, { pointerId: 1, clientX: 100 })

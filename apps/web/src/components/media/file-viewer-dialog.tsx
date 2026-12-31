@@ -435,10 +435,19 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
   /** 工作区 DOCX：按文档纸张尺寸（如 A4）呈现，支持整页同比例缩放。 */
   const isDocxFile = editableExt === 'docx'
-  // 工作区 DOCX 支持 Ctrl/⌘ + 滚轮同比例缩放纸张；普通滚轮仍走内容区纵向滚动。
+  // 工作区 DOCX 支持 Ctrl/⌘ + 滚轮同比例缩放纸张；普通滚轮仍走内容区纵向滚动。打印弹窗打开时不响应背景缩放。
   React.useEffect(() => {
     const node = contentRef.current
-    if (!node || !isWorkspace || !isDocxFile || officeSourceView || panel || loading || failed)
+    if (
+      !node ||
+      !isWorkspace ||
+      !isDocxFile ||
+      officeSourceView ||
+      panel ||
+      loading ||
+      failed ||
+      printOpen
+    )
       return
     const handleWheel = (event: WheelEvent): void => {
       if (!event.ctrlKey && !event.metaKey) return
@@ -471,7 +480,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       node.removeEventListener('wheel', handleWheel)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isWorkspace, isDocxFile, officeSourceView, panel, loading, failed, url])
+  }, [isWorkspace, isDocxFile, officeSourceView, panel, loading, failed, url, printOpen])
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
