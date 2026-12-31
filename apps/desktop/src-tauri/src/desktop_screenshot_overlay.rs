@@ -96,6 +96,9 @@ static STATE: Mutex<ScreenState> = Mutex::new(ScreenState {
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 /// 暖窗口几何(上次关闭或启动预热时记下):再次打开时直接复用这些隐藏窗口,不重新建 WebView2。
 static WARM: Mutex<Vec<ShotGeom>> = Mutex::new(Vec::new());
+/// 多屏时哪一块覆盖层的页面当前有选区:有选区的屏优先保留键盘焦点,
+/// 避免鼠标滑到另一块屏时把 Enter/Esc/Ctrl+C 抢到无选区的屏上。
+static SELECTION_OWNER: Mutex<Option<String>> = Mutex::new(None);
 /// 当前已注册的截屏快捷键(供设置页改键时注销旧键)。
 static SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 
@@ -742,6 +745,9 @@ pub fn close_session(app: &tauri::AppHandle) {
     if let Ok(mut guard) = WARM.lock() {
         *guard = warm;
     }
+    if let Ok(mut owner) = SELECTION_OWNER.lock() {
+        *owner = None;
+    }
 }
 
 /// 隐藏覆盖层窗口(不销毁):留作暖窗口,下次截屏直接复用。
@@ -984,6 +990,7 @@ pub async fn screenshot_overlay_done(
 #[tauri::command]
 pub async fn screenshot_overlay_save(
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     png_base64: String,
 ) -> Result<Value, String> {
     #[cfg(not(target_os = "windows"))]
@@ -1000,6 +1007,7 @@ pub async fn screenshot_overlay_save(
             use tauri_plugin_dialog::DialogExt;
             app.dialog()
                 .file()
+                .set_parent(&window)
                 .set_title("保存截图")
                 .add_filter("PNG 图片", &["png"])
                 .set_file_name(default_name)
@@ -1009,15 +1017,116 @@ pub async fn screenshot_overlay_save(
         }
         match rx.recv_timeout(std::time::Duration::from_secs(300)) {
             Ok(Some(path)) => {
-                std::fs::write(&path, &bytes).map_err(|err| format!("写入截图失败: {err}"))?;
+                if let Err(err) = std::fs::write(&path, &bytes) {
+                    restore_overlay_focus_soon(&app, &window);
+                    return Err(format!("写入截图失败: {err}"));
+                }
                 log::info!("[screenshot] 截图已保存: {path}");
                 close_session(&app);
                 Ok(json!({ "saved": true }))
             }
-            Ok(None) => Ok(json!({ "saved": false })),
+            Ok(None) => {
+                // 系统保存对话框关闭后焦点会落回顶层窗口而不是 WebView 内容,
+                // 延时把键盘焦点交还覆盖层页面,否则后续 Esc/Enter 快捷键会失灵。
+                restore_overlay_focus_soon(&app, &window);
+                Ok(json!({ "saved": false }))
+            }
             Err(_) => Err("等待保存位置超时".to_string()),
         }
     }
+}
+
+/// 保存对话框取消/失败后,把键盘焦点还给仍处于激活态的覆盖层网页。
+#[cfg(target_os = "windows")]
+fn restore_overlay_focus_soon(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    let app_handle = app.clone();
+    let label = window.label().to_string();
+    let _ = std::thread::Builder::new()
+        .name("ihui-screenshot-refocus".to_string())
+        .spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(90));
+            let app_for_main = app_handle.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                let active = STATE
+                    .lock()
+                    .map(|st| st.phase == Phase::Active)
+                    .unwrap_or(false);
+                if active {
+                    if let Some(current) = app_for_main.get_webview_window(&label) {
+                        show_overlay_window(&current, true);
+                    }
+                }
+            });
+        });
+}
+
+/// 页面选区状态变化时上报:当前哪块屏的选区占着键盘焦点。
+#[tauri::command]
+pub fn screenshot_overlay_selection_changed(window: tauri::WebviewWindow, active: bool) {
+    if let Ok(mut owner) = SELECTION_OWNER.lock() {
+        if active {
+            *owner = Some(window.label().to_string());
+        } else if owner.as_deref() == Some(window.label()) {
+            *owner = None;
+        }
+    }
+}
+
+/// 鼠标移到某块屏的覆盖层时申请键盘焦点(多屏下 C 取色/Enter/Esc 才能落到光标所在屏)。
+#[tauri::command]
+pub fn screenshot_overlay_focus(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+) -> Result<(), String> {
+    let label = window.label().to_string();
+    let owner_snapshot = SELECTION_OWNER.lock().ok().and_then(|guard| guard.clone());
+    if let Some(owner_label) = owner_snapshot.as_deref() {
+        if owner_label != label {
+            return Ok(());
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let Ok(hwnd) = window.hwnd() else {
+            return Ok(());
+        };
+        let current = foreground_window_raw();
+        if current == hwnd.0 as isize {
+            return Ok(());
+        }
+        log::info!(
+            "[screenshot] focus 请求 {label} current={current} self={}",
+            hwnd.0 as isize
+        );
+        // 只有当前前台是本应用的窗口(覆盖层或同进程窗口)时才切换焦点,不抢别的前台应用。
+        let fg_is_ours = app
+            .webview_windows()
+            .values()
+            .filter_map(|w| w.hwnd().ok())
+            .any(|h| h.0 as isize == current);
+        if !fg_is_ours {
+            use windows::Win32::UI::WindowsAndMessaging::{
+                GetForegroundWindow, GetWindowThreadProcessId,
+            };
+            let mut pid = 0u32;
+            unsafe {
+                GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
+            }
+            if pid != std::process::id() {
+                return Ok(());
+            }
+        }
+        show_overlay_window(&window, true);
+        log::info!(
+            "[screenshot] focus 结果 {label} fg={}",
+            foreground_window_raw()
+        );
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (&app, &window);
+    }
+    Ok(())
 }
 
 /// 取消截屏(Esc / 右键 / 取消按钮):关闭全部覆盖层,不写剪贴板。

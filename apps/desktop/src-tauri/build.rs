@@ -308,6 +308,8 @@ fn main() {
             "screenshot_overlay_done",
             "screenshot_overlay_save",
             "screenshot_overlay_cancel",
+            "screenshot_overlay_selection_changed",
+            "screenshot_overlay_focus",
             "screenshot_overlay_window_at",
         ]))
         // 2026-12-09 根治「应用程序的并行配置不正确」(SideBySide / RT_MANIFEST 畸形):

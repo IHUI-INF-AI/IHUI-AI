@@ -23,9 +23,12 @@
 
   var ACCENT = '#fa5151'
   var STROKE_WIDTH_CSS = 3
+  var STROKE_WIDTHS_CSS = [2, 3, 5]
   var FONT_SIZE_CSS = 16
+  var FONT_SIZES_CSS = [14, 16, 22]
   var MOSAIC_BLOCK_CSS = 12
   var MOSAIC_BRUSH_CSS = 14
+  var MOSAIC_BRUSHES_CSS = [10, 14, 22]
   var MIN_SEL_CSS = 4
   var HANDLE_SIZE_CSS = 8
   var HANDLE_HIT_CSS = 10
@@ -41,15 +44,26 @@
   var badgeEl = document.getElementById('badge')
   var toolbarEl = document.getElementById('toolbar')
   var textEditorEl = document.getElementById('textEditor')
+  var colorProbeEl = document.getElementById('colorProbe')
+  var colorProbeSwatchEl = document.getElementById('colorProbeSwatch')
+  var colorProbeHexEl = document.getElementById('colorProbeHex')
   var toastEl = document.getElementById('toast')
   var undoBtn = document.getElementById('undoBtn')
   var saveBtn = document.getElementById('saveBtn')
   var cancelBtn = document.getElementById('cancelBtn')
   var doneBtn = document.getElementById('doneBtn')
   var toolButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-tool]'))
+  var colorButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-color]'))
+  var widthButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-level]'))
 
   var probeCanvas = document.createElement('canvas')
-  var probeCtx = probeCanvas.getContext('2d')
+  probeCanvas.width = 1
+  probeCanvas.height = 1
+  var probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true })
+  var sampleCanvas = document.createElement('canvas')
+  sampleCanvas.width = 1
+  sampleCanvas.height = 1
+  var sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true })
 
   var S = {
     ready: false,
@@ -70,6 +84,9 @@
     shapes: [],
     draft: null,
     tool: 'rect',
+    color: ACCENT,
+    level: 1, // 0 细 / 1 中 / 2 粗:同时决定线条粗细、文字字号、马赛克笔刷大小
+    sample: null, // { px, py, hex }:鼠标处取色,未框选时显示
     action: null, // null | 'select' | 'resize' | 'draw'
     handle: null,
     anchor: null,
@@ -83,6 +100,8 @@
     editCanceled: false,
     lastShapeAt: 0,
     toastTimer: 0,
+    selectionReported: false, // 是否已向 Rust 上报「本屏有选区」,用于多屏键盘焦点归属
+    focusReqAt: 0,
     raf: 0,
   }
 
@@ -157,16 +176,43 @@
 
   /* ============================ 标注绘制 ============================ */
 
+  function levelIndex() {
+    return clamp(Math.round(Number(S.level) || 0), 0, STROKE_WIDTHS_CSS.length - 1)
+  }
+
+  function currentFontCss() {
+    return FONT_SIZES_CSS[levelIndex()] || FONT_SIZE_CSS
+  }
+
+  function currentStrokePx() {
+    return cssPx(STROKE_WIDTHS_CSS[levelIndex()] || STROKE_WIDTH_CSS)
+  }
+
+  function currentFontPx() {
+    return cssPx(currentFontCss())
+  }
+
+  function currentMosaicBrushPx() {
+    return cssPx(MOSAIC_BRUSHES_CSS[levelIndex()] || MOSAIC_BRUSH_CSS)
+  }
+
+  function updateTextEditorStyle() {
+    textEditorEl.style.color = S.color
+    textEditorEl.style.caretColor = S.color
+    textEditorEl.style.fontSize = currentFontCss() + 'px'
+  }
+
   function textFont(sizePx) {
     return '600 ' + sizePx + 'px "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif'
   }
 
   function drawShape(c, shape) {
     var s = pxScale()
+    var color = shape.color || ACCENT
     c.save()
-    c.strokeStyle = ACCENT
-    c.fillStyle = ACCENT
-    c.lineWidth = cssPx(STROKE_WIDTH_CSS)
+    c.strokeStyle = color
+    c.fillStyle = color
+    c.lineWidth = shape.stroke || cssPx(STROKE_WIDTH_CSS)
     c.lineCap = 'round'
     c.lineJoin = 'round'
     if (shape.type === 'rect') {
@@ -184,7 +230,7 @@
         return
       }
       var angle = Math.atan2(dy, dx)
-      var head = Math.min(len * 0.42, 18 * s)
+      var head = Math.min(len * 0.42, Math.max(18 * s, c.lineWidth * 5))
       var wing = 0.46
       var bx = shape.x2 - Math.cos(angle) * head * 0.82
       var by = shape.y2 - Math.sin(angle) * head * 0.82
@@ -223,10 +269,11 @@
       }
     } else if (shape.type === 'text') {
       var lines = String(shape.text || '').split(/\r?\n/)
-      c.font = textFont(shape.size)
+      var fontSize = shape.size || cssPx(FONT_SIZE_CSS)
+      c.font = textFont(fontSize)
       c.textBaseline = 'top'
       c.textAlign = 'left'
-      var lineHeight = shape.size * 1.3
+      var lineHeight = fontSize * 1.3
       for (var n = 0; n < lines.length; n++) {
         c.fillText(lines[n], shape.x, shape.y + n * lineHeight)
       }
@@ -401,17 +448,99 @@
     toolbarEl.style.top = Math.round(top) + 'px'
   }
 
+  function reportSelection(active) {
+    if (S.selectionReported === active) return
+    S.selectionReported = active
+    invoke('screenshot_overlay_selection_changed', { active: active }).catch(function () {})
+  }
+
+  function requestOverlayFocus() {
+    var now = Date.now()
+    if (now - S.focusReqAt < 120) return
+    S.focusReqAt = now
+    invoke('screenshot_overlay_focus').catch(function () {})
+  }
+
   function updateChrome() {
     var hasSel = !!S.sel
+    reportSelection(hasSel)
     var box = S.sel || S.hover
     hintEl.hidden = hasSel
     badgeEl.hidden = !box || S.busy
     toolbarEl.hidden = !hasSel || S.action === 'select' || S.dragging
     if (box) {
-      badgeEl.textContent = Math.round(box.w) + ' × ' + Math.round(box.h)
+      badgeEl.textContent = Math.round(box.w) + ' × ' + Math.round(box.h) + ' · ' + Math.round(pxScale() * 100) + '%'
       placeBadge(box)
     }
+    if (S.sel || S.busy || S.action === 'select' || S.dragging || S.editing) hideColorProbe()
     if (!toolbarEl.hidden) placeToolbar()
+  }
+
+  /* ============================ 鼠标处取色 ============================ */
+
+  function byteHex(value) {
+    var v = clamp(Math.round(value), 0, 255)
+    return (v < 16 ? '0' : '') + v.toString(16).toUpperCase()
+  }
+
+  function hideColorProbe() {
+    S.sample = null
+    if (!colorProbeEl.hidden) colorProbeEl.hidden = true
+  }
+
+  function readPixelHex(px, py) {
+    if (!S.base) return null
+    try {
+      sampleCtx.clearRect(0, 0, 1, 1)
+      sampleCtx.drawImage(S.base, px, py, 1, 1, 0, 0, 1, 1)
+      var d = sampleCtx.getImageData(0, 0, 1, 1).data
+      if (!d || d.length < 3) return null
+      return '#' + byteHex(d[0]) + byteHex(d[1]) + byteHex(d[2])
+    } catch (_) {
+      return null
+    }
+  }
+
+  function updateColorProbe(e, p) {
+    if (!S.ready || S.busy || S.sel || S.action || S.dragging || S.editing) {
+      hideColorProbe()
+      return
+    }
+    var px = clamp(Math.floor(p.x), 0, Math.max(0, S.W - 1))
+    var py = clamp(Math.floor(p.y), 0, Math.max(0, S.H - 1))
+    if (!S.sample || S.sample.px !== px || S.sample.py !== py) {
+      var hex = readPixelHex(px, py)
+      if (!hex) {
+        hideColorProbe()
+        return
+      }
+      S.sample = { px: px, py: py, hex: hex }
+    }
+    colorProbeHexEl.textContent = S.sample.hex
+    colorProbeSwatchEl.style.backgroundColor = S.sample.hex
+    colorProbeEl.hidden = false
+    var pw = colorProbeEl.offsetWidth || 132
+    var ph = colorProbeEl.offsetHeight || 24
+    var cx = e && typeof e.clientX === 'number' ? e.clientX : p.x / pxScale()
+    var cy = e && typeof e.clientY === 'number' ? e.clientY : p.y / pxScale()
+    var left = clamp(cx + 16, 8, Math.max(8, window.innerWidth - pw - 8))
+    var top = cy + 18
+    if (top + ph > window.innerHeight - 8) top = cy - ph - 18
+    top = clamp(top, 8, Math.max(8, window.innerHeight - ph - 8))
+    colorProbeEl.style.left = Math.round(left) + 'px'
+    colorProbeEl.style.top = Math.round(top) + 'px'
+  }
+
+  function copySampleColor() {
+    if (!S.sample || !S.sample.hex) return
+    var hex = S.sample.hex
+    invoke('clipboard_set', { content: hex, format: 'text' })
+      .then(function () {
+        showToast('已复制色值 ' + hex, false)
+      })
+      .catch(function (err) {
+        showToast('复制色值失败：' + errorText(err), true)
+      })
   }
 
   /* ============================ 悬停窗口自动识别 ============================ */
@@ -524,13 +653,46 @@
     }
   }
 
+  function updateStyleUI() {
+    for (var i = 0; i < colorButtons.length; i++) {
+      var colorBtn = colorButtons[i]
+      var on = String(colorBtn.getAttribute('data-color') || '').toLowerCase() === S.color.toLowerCase()
+      colorBtn.setAttribute('aria-pressed', on ? 'true' : 'false')
+    }
+    var activeLevel = String(levelIndex())
+    for (var j = 0; j < widthButtons.length; j++) {
+      widthButtons[j].setAttribute(
+        'aria-pressed',
+        widthButtons[j].getAttribute('data-level') === activeLevel ? 'true' : 'false',
+      )
+    }
+    updateTextEditorStyle()
+  }
+
+  function setColor(color) {
+    if (!color) return
+    if (S.editing) commitText()
+    S.color = color
+    updateStyleUI()
+  }
+
+  function setLevel(level) {
+    var next = clamp(Math.round(Number(level) || 0), 0, STROKE_WIDTHS_CSS.length - 1)
+    if (S.editing) commitText()
+    S.level = next
+    updateStyleUI()
+  }
+
   function setBusy(busy) {
     S.busy = busy
+    hideColorProbe()
     doneBtn.disabled = busy
     saveBtn.disabled = busy
     cancelBtn.disabled = busy
     undoBtn.disabled = busy
     for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = busy
+    for (var j = 0; j < colorButtons.length; j++) colorButtons[j].disabled = busy
+    for (var k = 0; k < widthButtons.length; k++) widthButtons[k].disabled = busy
   }
 
   /* ============================ 文字标注 ============================ */
@@ -539,7 +701,8 @@
     var ta = textEditorEl
     var text = ta.value || ''
     var lines = text.split('\n')
-    probeCtx.font = textFont(FONT_SIZE_CSS)
+    var fontCss = currentFontCss()
+    probeCtx.font = textFont(fontCss)
     var maxW = 28
     for (var i = 0; i < lines.length; i++) {
       var w = Math.ceil(probeCtx.measureText(lines[i]).width) + 10
@@ -548,7 +711,7 @@
     var maxAllowed = Math.max(28, window.innerWidth - 16)
     ta.style.width = Math.min(maxW, maxAllowed) + 'px'
     ta.style.height = 'auto'
-    var minH = Math.ceil(FONT_SIZE_CSS * 1.3)
+    var minH = Math.ceil(fontCss * 1.3)
     ta.style.height = Math.max(minH, ta.scrollHeight) + 'px'
   }
 
@@ -563,6 +726,7 @@
     textEditorEl.hidden = false
     textEditorEl.style.left = Math.round(x / s) + 'px'
     textEditorEl.style.top = Math.round(y / s) + 'px'
+    updateTextEditorStyle()
     autosizeEditor()
     textEditorEl.focus()
   }
@@ -581,7 +745,8 @@
         x: ed.x,
         y: ed.y,
         text: value,
-        size: cssPx(FONT_SIZE_CSS),
+        color: S.color,
+        size: currentFontPx(),
       })
       S.lastShapeAt = Date.now()
       scheduleRender()
@@ -601,6 +766,7 @@
   /* ============================ 指针交互 ============================ */
 
   function startSelect(p) {
+    hideColorProbe()
     S.action = 'select'
     S.anchor = p
     S.downPoint = p
@@ -650,6 +816,7 @@
 
   function startTool(p) {
     var tool = S.tool
+    hideColorProbe()
     if (tool === 'text') {
       openTextEditor(p)
       return
@@ -657,16 +824,17 @@
     if (tool === 'mosaic') ensureMosaic()
     S.action = 'draw'
     S.drawStart = p
+    var stroke = currentStrokePx()
     if (tool === 'rect') {
-      S.draft = { type: 'rect', x: p.x, y: p.y, w: 0, h: 0 }
+      S.draft = { type: 'rect', x: p.x, y: p.y, w: 0, h: 0, color: S.color, stroke: stroke }
     } else if (tool === 'ellipse') {
-      S.draft = { type: 'ellipse', x: p.x, y: p.y, w: 0, h: 0 }
+      S.draft = { type: 'ellipse', x: p.x, y: p.y, w: 0, h: 0, color: S.color, stroke: stroke }
     } else if (tool === 'arrow') {
-      S.draft = { type: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y }
+      S.draft = { type: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y, color: S.color, stroke: stroke }
     } else if (tool === 'pen') {
-      S.draft = { type: 'pen', points: [p] }
+      S.draft = { type: 'pen', points: [p], color: S.color, stroke: stroke }
     } else if (tool === 'mosaic') {
-      S.draft = { type: 'mosaic', points: [p], radius: cssPx(MOSAIC_BRUSH_CSS) }
+      S.draft = { type: 'mosaic', points: [p], radius: currentMosaicBrushPx() }
     } else {
       S.action = null
       return
@@ -758,6 +926,7 @@
     if (!S.ready || S.busy) return
     if (e.button !== 0) return
     if (e.detail >= 2) return
+    hideColorProbe()
     if (S.editing) commitText()
     var p = clampPoint(eventPoint(e))
     if (!S.sel) {
@@ -810,10 +979,14 @@
     } else if (S.action === 'draw') {
       updateDraft(p)
     } else if (!S.busy) {
+      // 多屏时键盘事件只发给持有焦点的覆盖层:鼠标所在屏在空闲/选区态主动申请焦点,
+      // 这样不点鼠标直接按 C 取色、Enter 完成、Esc 取消都能落到光标所在屏(有选区时 Rust 端拒绝被别的屏抢走)。
+      if (!S.editing) requestOverlayFocus()
       var h = S.sel ? hitHandle(p) : null
       if (h) canvas.style.cursor = HANDLE_CURSORS[h] || 'crosshair'
       else canvas.style.cursor = 'crosshair'
       if (!S.sel) pumpHover()
+      updateColorProbe(e, p)
     }
   }
 
@@ -1028,6 +1201,11 @@
       return
     }
     if (ctrl || e.altKey || e.metaKey) return
+    if (key === 'c' && S.sample && S.sample.hex) {
+      e.preventDefault()
+      copySampleColor()
+      return
+    }
     var map = { r: 'rect', e: 'ellipse', a: 'arrow', b: 'pen', m: 'mosaic', t: 'text' }
     if (map[key] && S.sel) {
       e.preventDefault()
@@ -1070,6 +1248,8 @@
       clearTimeout(S.toastTimer)
       S.toastTimer = 0
     }
+    reportSelection(false)
+    S.focusReqAt = 0
     S.ready = false
     S.W = 0
     S.H = 0
@@ -1096,6 +1276,7 @@
     S.editCanceled = false
     S.busy = false
     S.lastShapeAt = 0
+    hideColorProbe()
     textEditorEl.hidden = true
     textEditorEl.value = ''
     toastEl.hidden = true
@@ -1110,6 +1291,8 @@
     cancelBtn.disabled = false
     undoBtn.disabled = false
     for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = false
+    for (var j = 0; j < colorButtons.length; j++) colorButtons[j].disabled = false
+    for (var k = 0; k < widthButtons.length; k++) widthButtons[k].disabled = false
   }
 
   /** 关闭(隐藏)前由 Rust 调用:清掉上一次的画面与状态,释放整屏位图,不销毁窗口。 */
@@ -1184,6 +1367,7 @@
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
   canvas.addEventListener('pointerleave', function () {
+    hideColorProbe()
     if (S.action || S.sel || S.busy) return
     clearHover()
   })
@@ -1196,7 +1380,18 @@
   })
 
   toolbarEl.addEventListener('click', function (e) {
-    var target = e.target && e.target.closest ? e.target.closest('[data-tool]') : null
+    var closest = e.target && e.target.closest ? function (sel) { return e.target.closest(sel) } : null
+    var colorTarget = closest ? closest('[data-color]') : null
+    if (colorTarget) {
+      setColor(colorTarget.getAttribute('data-color'))
+      return
+    }
+    var widthTarget = closest ? closest('[data-level]') : null
+    if (widthTarget) {
+      setLevel(Number(widthTarget.getAttribute('data-level')))
+      return
+    }
+    var target = closest ? closest('[data-tool]') : null
     if (target) {
       if (S.editing) commitText()
       setTool(target.getAttribute('data-tool'))
@@ -1229,8 +1424,12 @@
   })
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', beginShot)
+    document.addEventListener('DOMContentLoaded', function () {
+      updateStyleUI()
+      beginShot()
+    })
   } else {
+    updateStyleUI()
     beginShot()
   }
 })()

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-screenshot-overlay-focus"
+description = "Enables the screenshot_overlay_focus command without any pre-configured scope."
+commands.allow = ["screenshot_overlay_focus"]
+
+[[permission]]
+identifier = "deny-screenshot-overlay-focus"
+description = "Denies the screenshot_overlay_focus command without any pre-configured scope."
+commands.deny = ["screenshot_overlay_focus"]

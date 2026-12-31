@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-screenshot-overlay-selection-changed"
+description = "Enables the screenshot_overlay_selection_changed command without any pre-configured scope."
+commands.allow = ["screenshot_overlay_selection_changed"]
+
+[[permission]]
+identifier = "deny-screenshot-overlay-selection-changed"
+description = "Denies the screenshot_overlay_selection_changed command without any pre-configured scope."
+commands.deny = ["screenshot_overlay_selection_changed"]

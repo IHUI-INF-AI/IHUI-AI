@@ -125,6 +125,96 @@
     .tool-btn.primary:hover { background: var(--shot-accent-strong); }
     .tool-btn.primary:disabled { background: #803435; color: rgba(255, 255, 255, 0.75); }
     .tool-btn:disabled { cursor: progress; }
+    .style-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 2px;
+      flex: none;
+    }
+    .style-dot {
+      position: relative;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      flex: none;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background: var(--dot-color);
+      box-shadow: inset 0 0 0 1px #4a4a4e;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    /* 颜色与粗细用 data 属性选择器落地,避免内联 style(页面 CSP 不放行内联样式)。 */
+    .style-dot[data-color="#fa5151"] { --dot-color: #fa5151; }
+    .style-dot[data-color="#ff9f0a"] { --dot-color: #ff9f0a; }
+    .style-dot[data-color="#ffd60a"] { --dot-color: #ffd60a; }
+    .style-dot[data-color="#32d74b"] { --dot-color: #32d74b; }
+    .style-dot[data-color="#0a84ff"] { --dot-color: #0a84ff; }
+    .style-dot[data-color="#ffffff"] { --dot-color: #ffffff; }
+    .style-dot:hover { transform: scale(1.1); }
+    .style-dot[aria-pressed="true"] {
+      border-color: #1c1c1e;
+      box-shadow: 0 0 0 1px #1c1c1e, 0 0 0 2px #ffffff;
+    }
+    .style-dot:disabled { cursor: progress; opacity: 0.55; }
+    .width-btn {
+      position: relative;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 34px;
+      padding: 0;
+      flex: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .width-btn:hover { background: var(--shot-bar-hover); }
+    .width-btn[aria-pressed="true"] { background: var(--shot-bar-active); }
+    .width-btn:disabled { cursor: progress; opacity: 0.55; }
+    .width-bar {
+      display: block;
+      width: 14px;
+      border-radius: 999px;
+      background: #b8b8bd;
+    }
+    .width-btn[data-level="0"] .width-bar { height: 2px; }
+    .width-btn[data-level="1"] .width-bar { height: 4px; }
+    .width-btn[data-level="2"] .width-bar { height: 6px; }
+    .width-btn[aria-pressed="true"] .width-bar { background: #ffffff; }
+    .color-probe {
+      position: fixed;
+      left: 0;
+      top: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #1c1c1e;
+      border: 1px solid var(--shot-bar-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+      color: #f5f5f7;
+      font-size: 12px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 14;
+    }
+    .color-probe-swatch {
+      width: 12px;
+      height: 12px;
+      flex: none;
+      border-radius: 3px;
+      border: 1px solid #8e8e93;
+    }
+    .color-probe-tip { color: #a1a1a6; }
     .toolbar .divider {
       width: 1px;
       height: 18px;
@@ -132,7 +222,9 @@
       background: #3a3a3c;
       flex: none;
     }
-    .tool-btn.tip::after {
+    .tool-btn.tip::after,
+    .style-dot.tip::after,
+    .width-btn.tip::after {
       content: attr(data-tip);
       position: absolute;
       left: 50%;
@@ -152,7 +244,11 @@
       z-index: 40;
     }
     .tool-btn.tip:hover::after,
-    .tool-btn.tip:focus-visible::after {
+    .tool-btn.tip:focus-visible::after,
+    .style-dot.tip:hover::after,
+    .style-dot.tip:focus-visible::after,
+    .width-btn.tip:hover::after,
+    .width-btn.tip:focus-visible::after {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
@@ -211,8 +307,13 @@
 </head>
 <body>
   <canvas id="stage" aria-label="冻结的截屏画面"></canvas>
-  <div id="hint" class="hint">鼠标移到窗口上单击选中整窗；拖动框选；松开后点 ✓ 或按 Enter 完成；Esc 或右键取消</div>
+  <div id="hint" class="hint">悬停整窗单击选中 · 拖动框选 · 松开后点 ✓ 或 Enter 完成 · 按 C 复制鼠标处色值 · Esc/右键取消</div>
   <div id="badge" class="badge" hidden></div>
+  <div id="colorProbe" class="color-probe" hidden>
+    <span class="color-probe-swatch" id="colorProbeSwatch"></span>
+    <span id="colorProbeHex">#000000</span>
+    <span class="color-probe-tip">按 C 复制</span>
+  </div>
   <textarea id="textEditor" class="text-editor" rows="1" hidden spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
   <div id="toolbar" class="toolbar" role="toolbar" aria-label="标注工具" hidden>
     <button type="button" class="tool-btn tip" data-tool="rect" data-tip="矩形（R）" aria-label="矩形" aria-pressed="false">
@@ -233,6 +334,20 @@
     <button type="button" class="tool-btn tip" data-tool="text" data-tip="文字（T）" aria-label="文字" aria-pressed="false">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.2 H15.5 M10 5.2 V15.4 M7.4 15.4 H12.6" /></svg>
     </button>
+    <span class="divider" aria-hidden="true"></span>
+    <span class="style-group" id="colorGroup" role="group" aria-label="标注颜色">
+      <button type="button" class="style-dot tip" data-color="#fa5151" data-tip="红色" aria-label="红色" aria-pressed="true"></button>
+      <button type="button" class="style-dot tip" data-color="#ff9f0a" data-tip="橙色" aria-label="橙色" aria-pressed="false"></button>
+      <button type="button" class="style-dot tip" data-color="#ffd60a" data-tip="黄色" aria-label="黄色" aria-pressed="false"></button>
+      <button type="button" class="style-dot tip" data-color="#32d74b" data-tip="绿色" aria-label="绿色" aria-pressed="false"></button>
+      <button type="button" class="style-dot tip" data-color="#0a84ff" data-tip="蓝色" aria-label="蓝色" aria-pressed="false"></button>
+      <button type="button" class="style-dot tip" data-color="#ffffff" data-tip="白色" aria-label="白色" aria-pressed="false"></button>
+    </span>
+    <span class="style-group" id="widthGroup" role="group" aria-label="线条粗细与字号">
+      <button type="button" class="width-btn tip" data-level="0" data-tip="细（细线 / 小字）" aria-label="细" aria-pressed="false"><span class="width-bar"></span></button>
+      <button type="button" class="width-btn tip" data-level="1" data-tip="中（默认粗细 / 中字）" aria-label="中" aria-pressed="true"><span class="width-bar"></span></button>
+      <button type="button" class="width-btn tip" data-level="2" data-tip="粗（粗线 / 大字）" aria-label="粗" aria-pressed="false"><span class="width-bar"></span></button>
+    </span>
     <span class="divider" aria-hidden="true"></span>
     <button type="button" class="tool-btn tip" id="undoBtn" data-tip="撤销（Ctrl+Z）" aria-label="撤销">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 8.2 H12 A4 4 0 0 1 12 16.2 H8.4 M5.4 8.2 L8.2 5.4 M5.4 8.2 L8.2 11" /></svg>
