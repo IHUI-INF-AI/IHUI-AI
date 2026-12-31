@@ -113,7 +113,7 @@ export default function AccountsPanel({
         ) : null}
 
         {accounts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-3 py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted-soft px-3 py-8 text-center">
             <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -129,7 +129,7 @@ export default function AccountsPanel({
                   key={account.id}
                   className={cn(
                     'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5 transition-colors',
-                    selected ? 'bg-muted/60' : 'hover:bg-muted/40',
+                    selected ? 'bg-muted-soft' : 'hover:bg-muted/40',
                   )}
                 >
                   <Button

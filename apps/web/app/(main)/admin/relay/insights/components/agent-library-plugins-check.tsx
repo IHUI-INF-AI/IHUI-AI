@@ -60,7 +60,7 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
           {t('checking')}
         </p>
       ) : q.error ? (
-        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('checkFailed')}
         </p>
       ) : items.length === 0 ? (
@@ -70,7 +70,7 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
           {items.map((r) => (
             <div
               key={r.name}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted-soft p-3"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

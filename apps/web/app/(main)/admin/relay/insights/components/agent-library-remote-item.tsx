@@ -41,7 +41,7 @@ export function AgentLibraryRemoteItem({
   const warnings = report?.summary.warnings ?? 0
   const kindKey = KIND_KEYS[item.kind]
   return (
-    <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+    <div className="space-y-2 rounded-lg bg-muted-soft p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{item.name}</span>
         <span className="rounded-md bg-background px-1.5 py-0.5 text-label text-muted-foreground">

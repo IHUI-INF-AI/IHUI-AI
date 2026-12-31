@@ -130,7 +130,7 @@ export default function GroupMembersCard({ accountId }: { accountId: string }) {
             {(membersQuery.data ?? []).map((member) => (
               <div
                 key={member.id}
-                className="font-[weight:inherit] flex items-center justify-between rounded-md bg-muted/50 px-2 py-1.5 text-body"
+                className="font-[weight:inherit] flex items-center justify-between rounded-md bg-muted-soft px-2 py-1.5 text-body"
               >
                 <span className="truncate">
                   {member.nickname || member.memberId}

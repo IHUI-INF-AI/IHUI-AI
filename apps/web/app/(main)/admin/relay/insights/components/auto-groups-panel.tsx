@@ -114,7 +114,7 @@ export function AutoGroupsPanel() {
                   view?.hidden.map((slug) => (
                     <div
                       key={slug}
-                      className="flex items-center justify-between gap-2 rounded-md bg-muted/40 p-2 text-label"
+                      className="flex items-center justify-between gap-2 rounded-md bg-muted-soft p-2 text-label"
                     >
                       <span className="truncate">auto/{slug}</span>
                       <Button

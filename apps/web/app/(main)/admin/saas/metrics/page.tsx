@@ -109,7 +109,7 @@ export default function MetricsComparisonPage() {
           {isLoading ? (
             <Skeleton variant="list" count={5} />
           ) : error ? (
-            <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+            <div className="rounded-lg bg-danger-tint px-4 py-3 text-body text-rose-600 dark:text-rose-500">
               {toUserFriendlyMessage(error)}
             </div>
           ) : !data ? (
@@ -230,7 +230,7 @@ function BarRow({
       </div>
       <div className="mt-1 h-1.5 w-full overflow-hidden rounded-xs bg-muted">
         <div
-          className="h-full rounded bg-primary/60"
+          className="h-full rounded bg-primary"
           style={{ width: `${clampPercent(pct)}%` }}
           role="progressbar"
           aria-valuenow={Math.round(pct)}

@@ -138,7 +138,7 @@ export function RelayRemoteMagpiePanel() {
           {t('loading')}
         </p>
       ) : q.error ? (
-        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
         </p>
       ) : items.length === 0 ? (

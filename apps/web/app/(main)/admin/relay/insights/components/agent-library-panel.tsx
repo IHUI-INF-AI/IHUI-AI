@@ -117,7 +117,7 @@ export function AgentLibraryPanel() {
             {t('loading')}
           </div>
         ) : q.error ? (
-          <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+          <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
             {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
           </p>
         ) : status ? (
@@ -190,7 +190,7 @@ export function AgentLibraryPanel() {
 
               {result && (
                 <div
-                  className="space-y-2 rounded-lg bg-muted/40 p-3"
+                  className="space-y-2 rounded-lg bg-muted-soft p-3"
                   data-testid="agent-library-result"
                 >
                   <p className="text-label font-medium">

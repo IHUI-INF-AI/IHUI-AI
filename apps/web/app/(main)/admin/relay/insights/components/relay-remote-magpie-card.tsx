@@ -65,7 +65,7 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
   }
 
   return (
-    <div className="space-y-1 rounded-lg bg-muted/40 p-3">
+    <div className="space-y-1 rounded-lg bg-muted-soft p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{p.name}</span>
         <span className="text-label text-muted-foreground">{p.id}</span>

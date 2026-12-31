@@ -50,7 +50,7 @@ export default function ThreatDashboardPage() {
 
   const scoreCell = (score: number) => (
     <div className="flex items-center justify-end gap-2">
-      <div className="h-1.5 w-12 overflow-hidden rounded-xs bg-muted/40">
+      <div className="h-1.5 w-12 overflow-hidden rounded-xs bg-muted-soft">
         <div
           className={cn('h-full rounded', scoreBgClass(score))}
           style={{ width: `${Math.min(100, score)}%` }}

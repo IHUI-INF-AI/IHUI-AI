@@ -60,7 +60,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
       title: t('name'),
       render: (tag) => (
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
             <Tag className="h-3.5 w-3.5" />
           </span>
           <TagChip size="md" color={tag.color ?? undefined}>

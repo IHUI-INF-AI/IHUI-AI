@@ -66,7 +66,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
   })
 
   return (
-    <div className="space-y-2 rounded-lg bg-muted/30 p-3" data-testid="agent-library-skill-sync">
+    <div className="space-y-2 rounded-lg bg-muted-soft p-3" data-testid="agent-library-skill-sync">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-body font-medium">{t('title')}</p>

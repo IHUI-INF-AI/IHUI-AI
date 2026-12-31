@@ -83,7 +83,7 @@ function TreeNode({
       <div
         className={cn(
           'flex h-8 items-center gap-1 rounded-md pr-2 text-body transition-colors hover:bg-accent',
-          selected && 'bg-primary/10 font-medium',
+          selected && 'bg-muted-soft font-medium',
         )}
         style={{ paddingLeft: `${depth * 12 + 4}px` }}
       >
@@ -174,7 +174,7 @@ export function DeptTree({ selectedId, onSelect }: Props) {
           onClick={() => onSelect(null)}
           className={cn(
             'mb-1 flex h-8 w-full items-center gap-1.5 rounded-md px-2 text-body transition-colors hover:bg-accent',
-            selectedId === null && 'bg-primary/10 font-medium',
+            selectedId === null && 'bg-muted-soft font-medium',
           )}
         >
           <Users className="h-3.5 w-3.5 text-muted-foreground" />

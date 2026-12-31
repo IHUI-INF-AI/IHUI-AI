@@ -81,7 +81,7 @@ export function AgentLibrarySubagents({
           {subagents.map((s) => (
             <div
               key={s.name}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted-soft p-3"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">

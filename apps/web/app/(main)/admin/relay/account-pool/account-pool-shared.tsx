@@ -363,7 +363,7 @@ export function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined })
   if (!cap.adapterRegistered) {
     return (
       <Tooltip content={t('renewalUnverifiedHint')}>
-        <span className="whitespace-nowrap rounded-md bg-red-500/10 px-1.5 py-0.5 text-size-badge text-red-600 dark:text-red-400">
+        <span className="whitespace-nowrap rounded-md bg-danger-tint px-1.5 py-0.5 text-size-badge text-red-600 dark:text-red-400">
           {t('renewalUnverified')}
         </span>
       </Tooltip>
@@ -372,7 +372,7 @@ export function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined })
   if (cap.autoRenewalSupported) return null
   return (
     <Tooltip content={t('renewalNoneHint', { count: cap.accounts })}>
-      <span className="whitespace-nowrap rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge text-amber-600 dark:text-amber-400">
+      <span className="whitespace-nowrap rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge text-amber-600 dark:text-amber-400">
         {t('renewalNone')}
       </span>
     </Tooltip>

@@ -138,7 +138,7 @@ export default function PrivateLettersPage() {
               </div>
               <div className="space-y-1">
                 <span className="text-muted-foreground">{t('colLastMessage')}：</span>
-                <div className="rounded-md bg-muted/30 p-3 whitespace-pre-wrap break-words">
+                <div className="rounded-md bg-muted-soft p-3 whitespace-pre-wrap break-words">
                   {detail.content}
                 </div>
               </div>

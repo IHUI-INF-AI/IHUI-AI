@@ -32,7 +32,7 @@ export function AgentLibraryCheckSetting({ status }: { status: LibraryStatus }) 
     onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
   return (
-    <div className="space-y-2 rounded-lg bg-muted/30 p-3" data-testid="agent-library-check-setting">
+    <div className="space-y-2 rounded-lg bg-muted-soft p-3" data-testid="agent-library-check-setting">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-1.5 text-body font-medium">

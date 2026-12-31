@@ -201,7 +201,7 @@ export default function RelayPluginsPage() {
                 {p.pluginKey}
                 {p.description ? ` · ${p.description}` : ''}
               </p>
-              <pre className="overflow-x-auto rounded-md bg-muted/50 p-2 text-label">
+              <pre className="overflow-x-auto rounded-md bg-muted-soft p-2 text-label">
                 {JSON.stringify(p.config, null, 2)}
               </pre>
               <div className="flex gap-2 pt-1">

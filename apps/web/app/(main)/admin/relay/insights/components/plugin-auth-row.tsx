@@ -101,7 +101,7 @@ export function PluginAuthRow({
   const t = useTranslations('admin.pluginAuthRow') as unknown as TFn
   const method = row.methods.find((m) => m.index === methodIndex) ?? row.methods[0]
   return (
-    <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
+    <div className="space-y-2 rounded-md bg-muted-soft p-2 text-label">
       <div className="flex flex-wrap items-center gap-2">
         {row.icon ? (
           <img src={row.icon} alt="" className="h-4 w-4 rounded-xs object-contain" />
@@ -109,7 +109,7 @@ export function PluginAuthRow({
         <span className="font-medium">{row.provider}</span>
         <span className="text-muted-foreground">plugin: {row.plugin}</span>
         {row.serves ? (
-          <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-700 dark:text-sky-400">
+          <span className="rounded bg-info-tint px-1.5 py-0.5 text-label text-sky-700 dark:text-sky-400">
             {t('servingPlugin')}
           </span>
         ) : (
@@ -120,7 +120,7 @@ export function PluginAuthRow({
         <span
           className={
             row.signedIn
-              ? 'rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+              ? 'rounded bg-success-tint px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
               : 'rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground'
           }
         >

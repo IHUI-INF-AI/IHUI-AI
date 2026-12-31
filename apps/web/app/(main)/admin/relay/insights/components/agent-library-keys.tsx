@@ -91,7 +91,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
 
   return (
     <section className="space-y-3" data-testid="agent-library-keys">
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-1.5 text-body font-medium">
@@ -122,7 +122,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-body font-medium">{t('noTrackTitle')}</h3>
@@ -142,7 +142,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
 
       <AgentLibraryCheckSetting status={status} />
 
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <div>
           <h3 className="flex items-center gap-1.5 text-body font-medium">
             <KeyRound className="h-4 w-4" aria-hidden />

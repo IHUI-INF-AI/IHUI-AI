@@ -27,7 +27,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 export function RelayImportPreview({ preview }: PreviewProps) {
   const t = useTranslations('admin.relayImportPreview')
   return (
-    <div className="space-y-2 rounded-xs bg-muted/40 p-2.5 text-label">
+    <div className="space-y-2 rounded-xs bg-muted-soft p-2.5 text-label">
       <div className="flex flex-wrap items-center gap-2">
         {preview.icon ? (
           <img
@@ -43,7 +43,7 @@ export function RelayImportPreview({ preview }: PreviewProps) {
           {preview.id}
         </code>
         {preview.preset ? (
-          <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
+          <span className="rounded bg-info-tint px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
             {t('preset')} {preview.preset}
             {preview.region ? ` / ${preview.region}` : ''}
           </span>
@@ -51,8 +51,8 @@ export function RelayImportPreview({ preview }: PreviewProps) {
         <span
           className={
             preview.hasKey
-              ? 'rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
-              : 'rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400'
+              ? 'rounded bg-success-tint px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+              : 'rounded bg-warning-tint px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400'
           }
         >
           {preview.hasKey ? t('keyWithValue', { masked: preview.keyMasked || t('keyProvided') }) : t('keyMissing')}
@@ -127,7 +127,7 @@ interface CommitResultProps {
 export function RelayImportCommitView({ result }: CommitResultProps) {
   const t = useTranslations('admin.relayImportPreview')
   return (
-    <div className="flex items-start gap-2 rounded-xs bg-emerald-500/10 p-2.5 text-label text-emerald-700 dark:text-emerald-300">
+    <div className="flex items-start gap-2 rounded-xs bg-success-tint p-2.5 text-label text-emerald-700 dark:text-emerald-300">
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div className="space-y-1">
         <div className="font-medium">

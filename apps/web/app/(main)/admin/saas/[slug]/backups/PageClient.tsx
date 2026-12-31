@@ -245,7 +245,7 @@ export default function TenantBackupsPage() {
               loading={isLoading}
               errorState={
                 error ? (
-                  <span className="block rounded-lg bg-rose-500/10 px-4 py-3">{toUserFriendlyMessage(error)}</span>
+                  <span className="block rounded-lg bg-danger-tint px-4 py-3">{toUserFriendlyMessage(error)}</span>
                 ) : undefined
               }
               emptyState={t('empty')}

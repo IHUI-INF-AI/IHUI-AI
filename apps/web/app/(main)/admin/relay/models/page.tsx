@@ -394,9 +394,9 @@ export default function AdminRelayModelsPage() {
               <span
                 className={`inline-flex rounded-md px-1.5 py-0.5 text-size-badge ${
                   m.realCost
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                     : source === 'unverified' || source === 'missing'
-                      ? 'bg-warning/10 text-warning-text'
+                      ? 'bg-warning-tint text-warning-text'
                       : 'bg-muted text-muted-foreground'
                 }`}
               >
@@ -886,7 +886,7 @@ export default function AdminRelayModelsPage() {
           </DialogHeader>
           {costTarget ? (
             <form onSubmit={submitCost} className="space-y-3">
-              <div className="rounded-md bg-muted/30 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+              <div className="rounded-md bg-muted-soft px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                 {t('costCurrentLabel')}：
                 <span
                   className={

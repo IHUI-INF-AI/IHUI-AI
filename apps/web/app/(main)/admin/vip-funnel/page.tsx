@@ -120,7 +120,7 @@ export default function AdminVipFunnelPage() {
 
               <div className="space-y-2">{renderConversions(data, labelOf)}</div>
 
-              <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-3 text-body text-text-secondary">
+              <div className="font-[weight:inherit] rounded-lg bg-muted-soft p-3 text-body text-text-secondary">
                 {t('summaryNote', { days, amount: formatYuan(data?.totalAmountCents ?? 0) })}
               </div>
             </>

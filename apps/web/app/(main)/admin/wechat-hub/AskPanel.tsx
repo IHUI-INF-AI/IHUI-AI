@@ -222,7 +222,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
           {sqlResult ? (
             <div className="space-y-2">
-              <div className="rounded-md bg-muted/10 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
                     {sqlResult.rowCount > 0 ? t('rowCount', { count: sqlResult.rowCount }) : t('noResult')}
@@ -304,7 +304,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
 
           {result ? (
             <div className="space-y-3">
-              <div className="rounded-md bg-muted/10 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <span className="text-size-caption text-muted-foreground">
                     {result.generatedBy === 'llm' ? t('llmSummary') : t('localSearch')}

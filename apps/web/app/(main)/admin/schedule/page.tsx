@@ -123,7 +123,7 @@ export default function AdminSchedulePage() {
                       className={cn(
                         'inline-flex rounded-md px-1.5 py-0.5 text-label',
                         t.enabled
-                          ? 'bg-emerald-500/10 text-emerald-600'
+                          ? 'bg-success-tint text-emerald-600'
                           : 'bg-muted text-muted-foreground',
                       )}
                     >
@@ -171,7 +171,7 @@ export default function AdminSchedulePage() {
             <ul className="space-y-1.5">
               {runs.map((d, i) => (
                 <li key={i} className="flex items-center gap-2 text-body">
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-primary/10 text-label font-medium text-primary">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-muted-soft text-label font-medium text-primary">
                     {i + 1}
                   </span>
                   {dtf.format(d)}

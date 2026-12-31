@@ -158,7 +158,7 @@ export function AgentCliUpdatePanel() {
           {t('loading')}
         </p>
       ) : q.error ? (
-        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
         </p>
       ) : agents.length === 0 ? (
@@ -180,12 +180,12 @@ export function AgentCliUpdatePanel() {
                         {viaText}
                       </span>
                       {a.offPath && (
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
                           {t('offPath')}
                         </span>
                       )}
                       {a.update && (
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
                           {t('updatable')}
                         </span>
                       )}

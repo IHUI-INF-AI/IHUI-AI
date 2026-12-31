@@ -48,7 +48,7 @@ export default function AdminTicketReplyPage() {
         <span
           className={
             'rounded px-2 py-0.5 text-label ' +
-            (r.isAdmin ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')
+            (r.isAdmin ? 'bg-muted-soft text-primary' : 'bg-muted text-muted-foreground')
           }
         >
           {r.isAdmin ? t('customerService') : t('user')}

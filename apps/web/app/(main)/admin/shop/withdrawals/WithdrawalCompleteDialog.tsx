@@ -49,7 +49,7 @@ export function WithdrawalCompleteDialog(props: Props) {
           {completeErr && <div className="form-error">{completeErr}</div>}
           {completeForm && (
             <div className="space-y-3 py-2">
-              <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
+              <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
                 <div className="font-medium">
                   {completeForm.user ?? completeForm.userName ?? '-'}
                 </div>

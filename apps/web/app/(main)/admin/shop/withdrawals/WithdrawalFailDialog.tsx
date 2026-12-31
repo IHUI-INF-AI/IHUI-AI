@@ -59,14 +59,14 @@ export function WithdrawalFailDialog(props: Props) {
           {failErr && <div className="form-error">{failErr}</div>}
           {failForm && (
             <div className="space-y-3 py-2">
-              <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
+              <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
                 <div className="font-medium">{failForm.user ?? failForm.userName ?? '-'}</div>
                 <div className="mt-0.5 text-label text-muted-foreground">
                   ¥{(failForm.amount / 100).toFixed(2)} · {t(CHANNEL_LABEL[failForm.channel] ?? '')}{' '}
                   · {failForm.account}
                 </div>
               </div>
-              <div className="rounded-md bg-muted/20 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <p className="flex items-center gap-1.5 text-body font-medium">

@@ -224,7 +224,7 @@ export default function SmsTemplatesPage() {
       </div>
 
       {error && (
-        <div className="font-[weight:inherit] rounded-md bg-destructive/5 px-3 py-2 text-body text-destructive">
+        <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-body text-destructive">
           {toUserFriendlyMessage(error)}
         </div>
       )}

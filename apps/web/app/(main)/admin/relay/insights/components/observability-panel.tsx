@@ -97,7 +97,7 @@ export function ObservabilityPanel() {
             <span
               className={
                 form.enabled
-                  ? 'rounded bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+                  ? 'rounded bg-success-tint px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
                   : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
               }
             >
@@ -161,7 +161,7 @@ export function ObservabilityPanel() {
 
         {status ? (
           <div className="grid gap-2 text-label md:grid-cols-2">
-            <div className="rounded-xs bg-muted/40 p-2">
+            <div className="rounded-xs bg-muted-soft p-2">
               <div className="font-medium">{t('queueTitle')}</div>
               <div className="text-muted-foreground">
                 {t('queueSummary', { queue: status.queueLength, sent: status.stats.sent, failed: status.stats.failed, dropped: status.stats.dropped })}
@@ -170,7 +170,7 @@ export function ObservabilityPanel() {
                 {t('lastFlush', { time: status.stats.lastFlushAt || t('neverSent') })}
               </div>
             </div>
-            <div className="rounded-xs bg-muted/40 p-2">
+            <div className="rounded-xs bg-muted-soft p-2">
               <div className="font-medium">{t('errorsTitle')}</div>
               <div className="break-all text-muted-foreground">
                 {status.stats.lastError || t('none')}

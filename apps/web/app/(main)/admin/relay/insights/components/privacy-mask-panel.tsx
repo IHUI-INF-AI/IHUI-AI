@@ -96,7 +96,7 @@ export function PrivacyMaskPanel() {
             <span
               className={
                 s?.enabled
-                  ? 'rounded bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+                  ? 'rounded bg-success-tint px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
                   : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
               }
             >
@@ -117,7 +117,7 @@ export function PrivacyMaskPanel() {
           <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : s ? (
           <div className="grid gap-2 text-label md:grid-cols-2">
-            <div className="rounded-xs bg-muted/40 p-2">
+            <div className="rounded-xs bg-muted-soft p-2">
               <div className="font-medium">{t('builtinTitle')}</div>
               <div className="text-muted-foreground">
                 {t(s.builtinModel.enabled ? 'enabledState' : 'disabledState')} ·{' '}
@@ -127,7 +127,7 @@ export function PrivacyMaskPanel() {
                 {t('coverage', { kinds: s.builtinModel.featureKinds.join(' / ') || '—' })}
               </div>
             </div>
-            <div className="rounded-xs bg-muted/40 p-2">
+            <div className="rounded-xs bg-muted-soft p-2">
               <div className="font-medium">{t('externalTitle')}</div>
               <div className="text-muted-foreground">
                 {s.externalLocalModel.configured
@@ -140,7 +140,7 @@ export function PrivacyMaskPanel() {
                 </div>
               ) : null}
             </div>
-            <div className="rounded-xs bg-muted/40 p-2 md:col-span-2">
+            <div className="rounded-xs bg-muted-soft p-2 md:col-span-2">
               <div className="font-medium">{t('policyTitle')}</div>
               {s.policy ? (
                 <div className="text-muted-foreground">
@@ -185,7 +185,7 @@ export function PrivacyMaskPanel() {
             {err ? <span className="text-label text-destructive">{err}</span> : null}
           </div>
           {preview ? (
-            <div className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
+            <div className="space-y-1 rounded-md bg-muted-soft p-2 text-label">
               <div className="font-medium">
                 {t('resultHead', {
                   hits: preview.hits,

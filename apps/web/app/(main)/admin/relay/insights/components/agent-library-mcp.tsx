@@ -142,7 +142,7 @@ export function AgentLibraryMcp({
           ))}
         </div>
       )}
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-body font-medium">
             {editing ? t('editTitle', { name: editing.name }) : t('addTitle')}

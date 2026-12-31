@@ -183,7 +183,7 @@ export default function AdminSaasPage() {
         {isLoading ? (
           <Skeleton variant="list" count={5} />
         ) : error ? (
-          <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+          <div className="rounded-lg bg-danger-tint px-4 py-3 text-body text-rose-600 dark:text-rose-500">
             {toUserFriendlyMessage(error)}
           </div>
         ) : (

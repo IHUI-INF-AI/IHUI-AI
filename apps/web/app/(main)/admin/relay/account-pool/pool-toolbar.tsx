@@ -129,7 +129,7 @@ export function AccountPoolToolbar(props: AccountPoolToolbarProps) {
   return (
     <>
       {showRefillBanner && (
-        <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
+        <div className="flex items-center gap-2 rounded-lg bg-warning-tint px-3 py-2 text-body text-amber-700 dark:text-amber-400">
           <TriangleAlert className="h-4 w-4 shrink-0" />
           <span>
             {t('refillBanner', { expired: poolHealth?.expiredCount ?? 0, available: poolHealth?.availableCount ?? 0 })}

@@ -97,7 +97,7 @@ export function MagpieProvidersPanel() {
               return (
                 <div
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 p-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft p-2.5"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2 text-body font-medium">

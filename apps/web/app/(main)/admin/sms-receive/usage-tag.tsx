@@ -7,13 +7,13 @@ export function UsageTag({ kind }: { kind: PhoneHistoryItem['usageKind'] }) {
   const t = useTranslations('admin.smsReceivePage')
   if (kind === 'register')
     return (
-      <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-label text-emerald-600">
+      <span className="rounded-md bg-success-tint px-1.5 py-0.5 text-label text-emerald-600">
         {t('usageRegister')}
       </span>
     )
   if (kind === 'login')
     return (
-      <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-label text-amber-600">
+      <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label text-amber-600">
         {t('usageLogin')}
       </span>
     )

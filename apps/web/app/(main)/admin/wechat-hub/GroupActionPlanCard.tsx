@@ -48,7 +48,7 @@ export default function GroupActionPlanCard({
       </div>
       <p className="font-[weight:inherit] text-body text-foreground/90">{plan.effect}</p>
       {plan.targets.length > 0 ? (
-        <ul className="font-[weight:inherit] space-y-1 rounded-md bg-muted/40 p-2 text-body">
+        <ul className="font-[weight:inherit] space-y-1 rounded-md bg-muted-soft p-2 text-body">
           {plan.targets.map((target) => (
             <li key={target.memberId} className="flex items-baseline justify-between gap-2">
               <span>{target.name || target.memberId}</span>

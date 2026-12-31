@@ -419,7 +419,7 @@ export default function AdminRelayDiscoveryPage() {
               <DialogTitle>{t('rejectTitle')}</DialogTitle>
             </DialogHeader>
             {rejectTarget && (
-              <div className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
+              <div className="rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
                 {rejectTarget.modelId} · {rejectTarget.providerCode}
               </div>
             )}

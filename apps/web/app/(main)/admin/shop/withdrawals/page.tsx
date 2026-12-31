@@ -40,7 +40,7 @@ export default function AdminShopWithdrawalsPage() {
         subtitle={t('withdrawals.subtitle')}
       />
 
-      <div className="flex w-fit gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex w-fit gap-1 rounded-lg bg-muted-soft p-1">
         <Button
           variant={tab === 'detail' ? 'outline' : 'ghost'}
           size="sm"

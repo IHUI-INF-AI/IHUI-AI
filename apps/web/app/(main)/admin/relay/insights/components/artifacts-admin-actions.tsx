@@ -168,7 +168,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
             {tr('loadingConfig')}
           </div>
         ) : q.error ? (
-          <div className="space-y-2 rounded-md bg-destructive/5 p-3">
+          <div className="space-y-2 rounded-md bg-destructive-soft p-3">
             <p className="text-body text-destructive">
               {q.error instanceof Error ? q.error.message : tr('loadConfigFailed')}
             </p>
@@ -178,7 +178,7 @@ export function ArtifactsShareSiteDialog({ onClose }: DialogProps) {
           </div>
         ) : (
           <>
-            <p className="rounded-lg bg-muted/40 p-2.5 text-label text-muted-foreground">
+            <p className="rounded-lg bg-muted-soft p-2.5 text-label text-muted-foreground">
               {tr('currentSiteLabel')}
               <span className="text-foreground">{q.data?.site || tr('unset')}</span>
               {q.data?.envOverride && (
@@ -290,7 +290,7 @@ export function ArtifactsNewDialog({ onClose }: DialogProps) {
             {tr('loadingTypes')}
           </div>
         ) : q.error ? (
-          <div className="space-y-2 rounded-md bg-destructive/5 p-3">
+          <div className="space-y-2 rounded-md bg-destructive-soft p-3">
             <p className="text-body text-destructive">
               {q.error instanceof Error ? q.error.message : tr('loadTypesFailed')}
             </p>

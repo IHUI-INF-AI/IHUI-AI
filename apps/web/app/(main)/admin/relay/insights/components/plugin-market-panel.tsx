@@ -300,7 +300,7 @@ export function PluginMarketPanel() {
                   <div className="min-h-9" />
                 )}
                 <Tooltip content={item.installSpec}>
-                  <code className="block truncate rounded bg-muted/70 px-1.5 py-0.5 text-caption text-muted-foreground">
+                  <code className="block truncate rounded bg-muted-soft px-1.5 py-0.5 text-caption text-muted-foreground">
                     {item.installSpec}
                   </code>
                 </Tooltip>

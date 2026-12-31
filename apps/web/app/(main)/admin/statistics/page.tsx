@@ -154,7 +154,7 @@ export default function StatisticsPage() {
           </Button>
         </div>
         {error ? (
-          <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+          <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
             {t('loadFailed', { message: toUserFriendlyMessage(error) })}
           </div>
         ) : !d ? (

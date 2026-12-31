@@ -85,7 +85,7 @@ export default function AutoReplyPreview({
           />
         ) : null}
         {previewMutation.data ? (
-          <div className="font-[weight:inherit] whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 text-body">
+          <div className="font-[weight:inherit] whitespace-pre-wrap break-words rounded-md bg-muted-soft p-3 text-body">
             {previewMutation.data.replyText || t('emptyReply')}
           </div>
         ) : null}

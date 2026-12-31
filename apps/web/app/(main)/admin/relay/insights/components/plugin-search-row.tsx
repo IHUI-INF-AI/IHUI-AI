@@ -62,14 +62,14 @@ export function PluginSearchRow({
   const inputClass =
     'rounded-md border-0 bg-background px-2 py-1 text-label shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
   return (
-    <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
+    <div className="space-y-2 rounded-md bg-muted-soft p-2 text-label">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{api.name}</span>
         <code className="rounded-xs bg-background px-1.5 py-0.5 text-label">{api.key}</code>
         <span
           className={
             api.enabled
-              ? 'rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
+              ? 'rounded bg-success-tint px-1.5 py-0.5 text-label text-emerald-600 dark:text-emerald-400'
               : 'rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground'
           }
         >

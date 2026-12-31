@@ -135,9 +135,9 @@ export default function UserStatPage() {
           <div className="grid grid-cols-7 gap-2">
             {stats.growth.map((p) => (
               <div key={p.date} className="flex flex-col items-center gap-1.5">
-                <div className="flex h-28 w-full items-end rounded-md bg-muted/30 px-1">
+                <div className="flex h-28 w-full items-end rounded-md bg-muted-soft px-1">
                   <div
-                    className={cn('w-full rounded-md bg-emerald-500/70 transition-all')}
+                    className={cn('w-full rounded-md bg-success transition-all')}
                     style={{ height: `${(p.newUsers / peak) * 100}%` }}
                   />
                 </div>
@@ -170,9 +170,9 @@ export default function UserStatPage() {
                 return (
                   <div key={r.role} className="flex items-center gap-2 text-body">
                     <span className="w-20 shrink-0 truncate text-muted-foreground">{r.role}</span>
-                    <div className="relative h-4 flex-1 overflow-hidden rounded-xs bg-muted/40">
+                    <div className="relative h-4 flex-1 overflow-hidden rounded-xs bg-muted-soft">
                       <div
-                        className="h-full rounded-md bg-primary/70"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${(r.count / total) * 100}%` }}
                       />
                     </div>
@@ -200,9 +200,9 @@ export default function UserStatPage() {
               {stats.byRegion.slice(0, 8).map((r) => (
                 <div key={r.region} className="flex items-center gap-2 text-body">
                   <span className="w-24 shrink-0 truncate text-muted-foreground">{r.region}</span>
-                  <div className="relative h-4 flex-1 overflow-hidden rounded-xs bg-muted/40">
+                  <div className="relative h-4 flex-1 overflow-hidden rounded-xs bg-muted-soft">
                     <div
-                      className="h-full rounded-md bg-amber-500/70"
+                      className="h-full rounded-md bg-warning"
                       style={{ width: `${(r.count / totalRegion) * 100}%` }}
                     />
                   </div>

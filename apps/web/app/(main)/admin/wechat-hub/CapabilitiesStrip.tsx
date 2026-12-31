@@ -45,7 +45,7 @@ export default function CapabilitiesStrip({
           ([, key]) => t(key),
         )
         return (
-          <div key={item.backend} className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+          <div key={item.backend} className="space-y-1.5 rounded-lg bg-muted-soft p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-body font-medium">{item.label}</p>
               <Badge
