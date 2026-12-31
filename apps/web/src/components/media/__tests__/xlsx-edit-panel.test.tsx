@@ -95,7 +95,7 @@ async function makeValidationWorkbook(): Promise<Uint8Array> {
   )
   zip.file(
     'xl/worksheets/sheet1.xml',
-    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:C4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData><dataValidations count="2"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A4"><formula1>"是,否"</formula1></dataValidation><dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" sqref="B2:B4"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations></worksheet>`,
+    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:D4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c><c r="D1" t="inlineStr"><is><t>日期</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c><c r="D2" t="inlineStr"><is><t>2024-05-01</t></is></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData><dataValidations count="3"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A4"><formula1>"是,否"</formula1></dataValidation><dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" sqref="B2:B4"><formula1>0</formula1><formula2>100</formula2></dataValidation><dataValidation type="date" operator="between" allowBlank="1" showErrorMessage="1" sqref="D2:D4"><formula1>2024-01-01</formula1><formula2>2024-12-31</formula2></dataValidation></dataValidations></worksheet>`,
   )
   return zip.generateAsync({ type: 'uint8array' })
 }
@@ -317,6 +317,27 @@ describe('XlsxEditPanel 图表插入', () => {
     expect(cellInput('B2').value).toBe('100')
     fireEvent.change(cellInput('B2'), { target: { value: '80' } })
     expect(cellInput('B2').value).toBe('80')
+  })
+
+  it('数据验证：日期规则拦截区间外与不可解析录入并提示，合规日期可写入', async () => {
+    const bytes = await makeValidationWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    const cellInput = (ref: string): HTMLInputElement =>
+      document.querySelector(`[data-cell-ref$="!${ref}"] input`) as HTMLInputElement
+
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!D2"]')!)
+    await waitFor(() => expect(cellInput('D2')).toBeTruthy())
+    fireEvent.change(cellInput('D2'), { target: { value: '2023-12-31' } })
+    expect(toastMock.error).toHaveBeenCalled()
+    expect(cellInput('D2').value).toBe('2024-05-01')
+    fireEvent.change(cellInput('D2'), { target: { value: '随便填' } })
+    expect(cellInput('D2').value).toBe('2024-05-01')
+    fireEvent.change(cellInput('D2'), { target: { value: '2024-06-10' } })
+    expect(cellInput('D2').value).toBe('2024-06-10')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -424,7 +424,13 @@ export interface XlsxConditionalRule {
   readonly color?: string
 }
 
-export type XlsxDataValidationType = 'list' | 'whole' | 'decimal' | 'textLength'
+export type XlsxDataValidationType =
+  | 'list'
+  | 'whole'
+  | 'decimal'
+  | 'textLength'
+  | 'date'
+  | 'time'
 export type XlsxDataValidationOperator =
   | 'between'
   | 'notBetween'
@@ -447,7 +453,14 @@ export interface XlsxDataValidationRule {
 
 /** 数据验证录入校验原因码：机器可读，各端映射为本地化提示；options/min/max/target 供文案拼装。 */
 export type XlsxDataValidationReason =
-  'blank-required' | 'list' | 'not-number' | 'not-whole' | 'out-of-range' | 'length'
+  | 'blank-required'
+  | 'list'
+  | 'not-number'
+  | 'not-whole'
+  | 'out-of-range'
+  | 'length'
+  | 'not-date'
+  | 'not-time'
 
 export interface XlsxDataValidationCheck {
   readonly valid: boolean
@@ -493,8 +506,45 @@ function compareByValidationOperator(
   }
 }
 
+// Excel 日期序列号基准：1970-01-01 对应序列号 25569（与本仓 DATE/YEAR 等函数口径一致）。
+const XLSX_DATE_EPOCH_SERIAL = 25569
+
+function xlsxSerialToEpochMs(serial: number): number {
+  return Math.round((serial - XLSX_DATE_EPOCH_SERIAL) * 86400000)
+}
+
+/** 解析日期录入：支持序列号与 2024-01-15 / 2024/1/15 等常见写法；不可解析返回 null。 */
+function parseValidationDate(raw: string): number | null {
+  const text = raw.trim()
+  if (!text) return null
+  const numeric = Number(text.replace(/,/g, ''))
+  if (Number.isFinite(numeric)) {
+    const ms = xlsxSerialToEpochMs(numeric)
+    return Number.isFinite(ms) ? ms : null
+  }
+  const parsed = Date.parse(text)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/** 解析时间录入：支持 HH:MM[:SS] 与时间序列号；返回当日分钟数，不可解析返回 null。 */
+function parseValidationTime(raw: string): number | null {
+  const text = raw.trim()
+  if (!text) return null
+  const numeric = Number(text)
+  if (Number.isFinite(numeric)) {
+    return Math.round((((numeric % 1) + 1) % 1) * 1440)
+  }
+  const match = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(text)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  const second = Number(match[3] ?? 0)
+  if (hour > 23 || minute > 59 || second > 59) return null
+  return hour * 60 + minute
+}
+
 /**
- * 按已解析支持的规则类型（list / whole / decimal / textLength）校验录入值；
+ * 按已解析支持的规则类型（list / whole / decimal / textLength / date / time）校验录入值；
  * 未建模的规则类型不拦截（valid=true），规则阈值无法解析时保守放行，避免误挡正常录入。
  */
 export function evaluateXlsxDataValidation(
@@ -527,6 +577,50 @@ export function evaluateXlsxDataValidation(
       : {
           valid: false,
           reason: 'length',
+          operator,
+          min: rule.formula1,
+          max: rule.formula2,
+          target: rule.formula1,
+        }
+  }
+  if (rule.type === 'date') {
+    const inputMs = parseValidationDate(value)
+    if (inputMs === null) return { valid: false, reason: 'not-date' }
+    const targetMs = parseValidationDate(rule.formula1)
+    if (targetMs === null) return { valid: true }
+    const target2Ms = rule.formula2 !== undefined ? parseValidationDate(rule.formula2) : undefined
+    if (target2Ms !== undefined && target2Ms === null) return { valid: true }
+    const operator = rule.operator
+    const ok = operator
+      ? compareByValidationOperator(operator, inputMs, targetMs, target2Ms ?? undefined)
+      : true
+    return ok
+      ? { valid: true }
+      : {
+          valid: false,
+          reason: 'out-of-range',
+          operator,
+          min: rule.formula1,
+          max: rule.formula2,
+          target: rule.formula1,
+        }
+  }
+  if (rule.type === 'time') {
+    const inputMin = parseValidationTime(value)
+    if (inputMin === null) return { valid: false, reason: 'not-time' }
+    const targetMin = parseValidationTime(rule.formula1)
+    if (targetMin === null) return { valid: true }
+    const target2Min = rule.formula2 !== undefined ? parseValidationTime(rule.formula2) : undefined
+    if (target2Min !== undefined && target2Min === null) return { valid: true }
+    const operator = rule.operator
+    const ok = operator
+      ? compareByValidationOperator(operator, inputMin, targetMin, target2Min ?? undefined)
+      : true
+    return ok
+      ? { valid: true }
+      : {
+          valid: false,
+          reason: 'out-of-range',
           operator,
           min: rule.formula1,
           max: rule.formula2,
@@ -1710,7 +1804,11 @@ function buildDataValidationsXml(rules: readonly XlsxDataValidationRule[]): {
     const operator = rule.operator ?? 'between'
     const isRangeOp = operator === 'between' || operator === 'notBetween'
     if (
-      (rule.type === 'whole' || rule.type === 'decimal' || rule.type === 'textLength') &&
+      (rule.type === 'whole' ||
+        rule.type === 'decimal' ||
+        rule.type === 'textLength' ||
+        rule.type === 'date' ||
+        rule.type === 'time') &&
       isRangeOp &&
       !rule.formula2?.trim()
     ) {
@@ -2447,7 +2545,12 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
     const inner = match[2] ?? ''
     const typeRaw = /type="([^"]+)"/.exec(attrs)?.[1] ?? ''
     const type: XlsxDataValidationType | null =
-      typeRaw === 'list' || typeRaw === 'whole' || typeRaw === 'decimal' || typeRaw === 'textLength'
+      typeRaw === 'list' ||
+      typeRaw === 'whole' ||
+      typeRaw === 'decimal' ||
+      typeRaw === 'textLength' ||
+      typeRaw === 'date' ||
+      typeRaw === 'time'
         ? typeRaw
         : null
     if (!type) continue

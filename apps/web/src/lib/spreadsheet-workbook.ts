@@ -627,7 +627,14 @@ function parseDataValidations(sheetXml: string): XlsxDataValidationRule[] {
     )) {
       const open = `<dataValidation ${match[1] ?? ''}>`
       const type = xmlAttr(open, 'type') ?? ''
-      if (type !== 'list' && type !== 'whole' && type !== 'decimal' && type !== 'textLength')
+      if (
+        type !== 'list' &&
+        type !== 'whole' &&
+        type !== 'decimal' &&
+        type !== 'textLength' &&
+        type !== 'date' &&
+        type !== 'time'
+      )
         continue
       const range = (xmlAttr(open, 'sqref') ?? '').trim().toUpperCase()
       const inner = match[2] ?? ''

@@ -1660,6 +1660,42 @@ describe('xlsx 数据验证录入校验', () => {
     expect(check.reason).toBe('length')
   })
 
+  it('日期规则：区间内日期放行，区间外与不可解析日期拦截', () => {
+    const rule = {
+      range: 'F2:F2',
+      type: 'date' as const,
+      operator: 'between' as const,
+      formula1: '2024-01-01',
+      formula2: '2024-12-31',
+    }
+    expect(evaluateXlsxDataValidation(rule, '2024-03-15').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '2024/1/15').valid).toBe(true)
+    const outside = evaluateXlsxDataValidation(rule, '2023-12-31')
+    expect(outside.valid).toBe(false)
+    expect(outside.reason).toBe('out-of-range')
+    const bad = evaluateXlsxDataValidation(rule, '三月十五')
+    expect(bad.valid).toBe(false)
+    expect(bad.reason).toBe('not-date')
+  })
+
+  it('时间规则：区间内时刻放行，区间外与不可解析时刻拦截', () => {
+    const rule = {
+      range: 'G2:G2',
+      type: 'time' as const,
+      operator: 'between' as const,
+      formula1: '09:00',
+      formula2: '18:00',
+    }
+    expect(evaluateXlsxDataValidation(rule, '14:30').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '09:00').valid).toBe(true)
+    const early = evaluateXlsxDataValidation(rule, '07:00')
+    expect(early.valid).toBe(false)
+    expect(early.reason).toBe('out-of-range')
+    const bad = evaluateXlsxDataValidation(rule, '上午九点')
+    expect(bad.valid).toBe(false)
+    expect(bad.reason).toBe('not-time')
+  })
+
   it('空白规则：allowBlank 缺省放行，显式 false 拦截；阈值不可解析时保守放行', () => {
     const blankOk = evaluateXlsxDataValidation({ range: 'E2', type: 'whole', formula1: '10' }, '')
     expect(blankOk.valid).toBe(true)

@@ -758,6 +758,10 @@ function validationBlockedMessage(
       return t('validationBlockedWhole')
     case 'length':
       return t('validationBlockedLength')
+    case 'not-date':
+      return t('validationBlockedDate')
+    case 'not-time':
+      return t('validationBlockedTime')
     case 'out-of-range':
       if (check.operator === 'between') {
         return t('validationBlockedBetween', { min: check.min ?? '', max: check.max ?? '' })
@@ -4968,6 +4972,8 @@ export function XlsxEditPanel({
                 <option value="whole">{t('validationWhole')}</option>
                 <option value="decimal">{t('validationDecimal')}</option>
                 <option value="textLength">{t('validationTextLength')}</option>
+                <option value="date">{t('validationDate')}</option>
+                <option value="time">{t('validationTime')}</option>
               </NativeSelect>
               {validationType !== 'list' ? (
                 <NativeSelect
