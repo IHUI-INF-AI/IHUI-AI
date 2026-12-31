@@ -65,11 +65,11 @@
 .provider-tab.active {
   background: var(--color-black-8);
 }
-/* RN providerTabIcon:18x18 radius 9 色块圆;小程序用 LineIcon,圆底取中性 token(厂商品牌色未 token 化) */
+/* RN providerTabIcon:18x18 圆角方块;小程序用 LineIcon,底取中性 token(厂商品牌色未 token 化) */
 .provider-icon-wrap {
   width: calc(var(--spacing-2xs) * 9);
   height: calc(var(--spacing-2xs) * 9);
-  border-radius: 50%;
+  border-radius: var(--radius-md);
   background: var(--color-secondary);
   display: flex;
   align-items: center;

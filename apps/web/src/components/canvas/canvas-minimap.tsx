@@ -209,7 +209,7 @@ export function CanvasMinimap() {
             aria-expanded={open}
             aria-pressed={pinned}
             onClick={togglePinned}
-            className="group relative z-20 rounded-full border-0 bg-transparent text-muted-foreground shadow-none hover:bg-muted-soft/60"
+            className="group relative z-20 rounded-md border-0 bg-transparent text-muted-foreground shadow-none hover:bg-muted-soft/60"
           >
             <span
               aria-hidden="true"

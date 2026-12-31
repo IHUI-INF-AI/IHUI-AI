@@ -2764,7 +2764,7 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
-  border-radius: 9999px;
+  border-radius: var(--radius-md);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-cta) 48%, transparent);
   animation: ihui-send-flight-impact 520ms var(--ease-premium-out) forwards;
 }
@@ -5019,6 +5019,7 @@ main[data-workspace-has-frame] {
     rgba(129, 140, 248, 0.4),
     transparent
   );
+  filter: blur(4px);
   opacity: 0.72;
   animation: quant-live-stream 6.8s linear infinite;
   pointer-events: none;
@@ -5231,6 +5232,7 @@ main[data-workspace-has-frame] {
     color-mix(in srgb, currentColor 32%, transparent) 0%,
     transparent 70%
   );
+  filter: blur(4px);
   opacity: 0.5;
   transition: opacity 0.3s ease;
 }

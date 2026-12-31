@@ -661,7 +661,7 @@
   width: calc(var(--spacing-2xs) * 1.5);
   height: calc(var(--spacing-2xs) * 1.5);
   background-color: var(--color-card);
-  border-radius: 50%; /* 半径 = 6rpx 见方盒的边长一半 ⇒ 几何真圆(门 77 量得出,不需标记) */
+  border-radius: var(--radius-xs);
   animation: voiceMove 0.75s linear infinite alternate;
   transition: all 1s;
 }

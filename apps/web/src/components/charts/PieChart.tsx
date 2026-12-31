@@ -13,6 +13,7 @@ interface PieChartProps {
   donut?: boolean
   size?: number
   className?: string
+  showLegend?: boolean
 }
 
 // 图表色板引用 design-tokens(tokens.css --chart-1~8)
@@ -32,6 +33,7 @@ export const PieChart = React.memo(function PieChart({
   donut = false,
   size = 200,
   className,
+  showLegend = true,
 }: PieChartProps) {
   const t = useTranslations('a11y')
   const total = data.reduce((sum, d) => sum + d.value, 0) || 1
@@ -55,6 +57,9 @@ export const PieChart = React.memo(function PieChart({
     const largeArc = angle > Math.PI ? 1 : 0
 
     let path = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`
+    if (!donut && angle >= Math.PI * 2 - 1e-6) {
+      path = `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} Z`
+    }
     if (donut) {
       const ix1 = cx + innerR * Math.cos(startAngle)
       const iy1 = cy + innerR * Math.sin(startAngle)
@@ -90,15 +95,17 @@ export const PieChart = React.memo(function PieChart({
           />
         ))}
       </svg>
-      <div className="space-y-1">
-        {slices.map((s) => (
-          <div key={s.label} className="flex items-center gap-2 text-label">
-            <span className="h-3 w-3 rounded-md" style={{ backgroundColor: s.color }} />
-            <span className="text-muted-foreground">{s.label}</span>
-            <span className="font-medium">{s.percentage.toFixed(1)}%</span>
-          </div>
-        ))}
-      </div>
+      {showLegend ? (
+        <div className="space-y-1">
+          {slices.map((s) => (
+            <div key={s.label} className="flex items-center gap-2 text-label">
+              <span className="h-3 w-3 rounded-md" style={{ backgroundColor: s.color }} />
+              <span className="text-muted-foreground">{s.label}</span>
+              <span className="font-medium">{s.percentage.toFixed(1)}%</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 })

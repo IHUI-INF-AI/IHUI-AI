@@ -90,7 +90,7 @@
   width: calc(var(--spacing-2xs) * 2.5);
   height: calc(var(--spacing-2xs) * 2.5);
   background: var(--color-primary);
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   margin-top: 6rpx;
 }
 
