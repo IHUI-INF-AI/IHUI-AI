@@ -452,6 +452,36 @@ export function readGeometry(src, side, tiers = {}, cssVars = null) {
       if (named[memberName] === undefined) named[memberName] = px
     }
     /**
+     * **字形盒字号档消费腿**(`GLYPH_BOX_SIZES`,2026-12-31 第 9 批):空态字符字形在 RN
+     * 写 `fontSize: GLYPH_BOX_SIZES.sm`、小程序 CSS 写 `var(--glyph-sm)`(同表生成)。
+     * 不接的后果:小程序变量腿解出 26,RN 成员腿读不到 ⇒ 判成"仅小程序 26"。
+     * 档值来自 `specTiers` 从 `typography.ts` 收进的 `glyph.<档>`;读不到逐枚报名。
+     */
+    for (const m of code.matchAll(
+      /\bGLYPH_BOX_SIZES\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g,
+    )) {
+      if (insideWrap(m.index)) continue
+      const step = m[1] || m[2]
+      const memberName = `glyph.${step}`
+      const px = tiers[memberName]
+      if (px === undefined) {
+        unreadable.push({
+          raw: memberName,
+          text: step,
+          px: null,
+          why: '字形盒字号档位表读不到该成员(源表没有此档或已改名)',
+        })
+        continue
+      }
+      if (!(px > 0) || px > MAX_GEO_PX) continue
+      const rawKey = keyBefore(m.index)
+      if (!rawKey) continue
+      const key = rawKey.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+      if (!keyed(key)) continue
+      push(px, dimOfKey(key), m.index)
+      if (named[memberName] === undefined) named[memberName] = px
+    }
+    /**
      * **圆角档在几何键语境下的取用**:`size: rnRadius.xl` 这类写法与其字面量同值计入几何维。
      * `borderRadius:` 由 RADIUS_FORM_RE 挡在 `keyed()` 之外(圆角档是圆角维的地盘,不双计);
      * 档值来自 `collect` 搬进 tiers 的 `radiusLookup` 那一份(§0.6 不另抄档表)。

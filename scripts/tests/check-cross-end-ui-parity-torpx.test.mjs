@@ -67,6 +67,27 @@ assert.equal(
 )
 assert.equal(spTiers['rnSpacing.sm-loose'], 10, '同上:sm-loose 也必须在档表里')
 /**
+ * 字形盒字号档(`GLYPH_BOX_SIZES`)必须进档表:ScreenStates 字符字形 RN 写
+ * `fontSize: GLYPH_BOX_SIZES.sm`、小程序写 `var(--glyph-sm)`,两腿同值 26。
+ * 只接一端会凭空判成"仅小程序 26"。
+ */
+const TYPOGRAPHY = 'packages/design-tokens/src/typography.ts'
+const glyphTiers = src.specTiers({ [TYPOGRAPHY]: headBlob(TYPOGRAPHY) })
+assert.equal(glyphTiers['glyph.sm'], 26, 'GLYPH_BOX_SIZES.sm 没进档表(字形字号腿失明)')
+const glyphGeometry = src.readGeometry('const s = { fontSize: GLYPH_BOX_SIZES.sm }', 'rn', glyphTiers)
+assert.ok(glyphGeometry.values.has(26), 'RN 的 GLYPH_BOX_SIZES.sm 没被读成 26')
+assert.equal(glyphGeometry.unreadable.length, 0, 'GLYPH_BOX_SIZES.sm 被误报为未判定')
+const bracketGeometry = src.readGeometry(
+  [
+    'const toRpx = (px: number): string => `${px * 2}rpx`',
+    "const s = { padding: toRpx(rnSpacing['md-loose']) }",
+  ].join('\n'),
+  'miniapp',
+  { ...glyphTiers, ...spTiers },
+)
+assert.ok(bracketGeometry.values.has(14), "toRpx(rnSpacing['md-loose']) 没被读成 14")
+assert.equal(bracketGeometry.unreadable.length, 0, "rnSpacing['md-loose'] 被误报为未判定")
+/**
  * CSS 变量解值表:按**真仓被审面**建(与门内 collect 同一条取材路径),测试不复算取值。
  */
 const TOKENS = src.TOKENS_CSS_PATH

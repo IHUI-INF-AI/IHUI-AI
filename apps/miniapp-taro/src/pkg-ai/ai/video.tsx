@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { View, Text, ScrollView } from '@tarojs/components'
 import OpenTypeButton from '@/components/OpenTypeButton'
@@ -17,8 +16,7 @@ import {
 } from '@/api'
 import { logger } from '@/utils/logger'
 import VideoPlayer from '@/components/VideoPlayer'
-import { EmptyState } from '@/components/ScreenStates.taro'
-import ErrorView from '@/components/ErrorView'
+import { EmptyState, ErrorState } from '@/components/ScreenStates.taro'
 import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -340,7 +338,7 @@ export default function VideoPage() {
 
         {status === 'failed' ? (
           <View className="mx-[24rpx] mt-[16rpx]">
-            <ErrorView title={t('ai.video.failed')} desc={errorMsg} onRetry={onGenerate} />
+            <ErrorState message={t('ai.video.failed')} desc={errorMsg} onRetry={onGenerate} />
           </View>
         ) : null}
 

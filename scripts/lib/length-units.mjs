@@ -100,9 +100,22 @@ export function constExprPx(text, consts, depth = 0) {
     if (!Number.isFinite(coef) || coef <= 0) return null
     return spec.kind === 'rpx' ? (inner * coef) / RPX_PER_PX : inner * coef
   }
+  /**
+   * ⑤-二 **方括号成员档**(`rnSpacing['md-loose']` / `GLYPH_BOX_SIZES['sm']`):
+   * 带连字符的间距档只能用方括号,旧解析只认点成员 ⇒ `toRpx(rnSpacing['md-loose'])`
+   * 整条解不到。直接按档表键查(`GLYPH_BOX_SIZES` 归一到 `glyph.<档>`)。
+   */
+  const brack = /^([A-Za-z_$][\w$]*)\[\s*['"]([^'"]+)['"]\s*\]$/.exec(t)
+  if (brack) {
+    const ns = brack[1] === 'GLYPH_BOX_SIZES' ? 'glyph' : brack[1]
+    const key = `${ns}.${brack[2]}`
+    if (!consts.has(key)) return null
+    return constExprPx(consts.get(key), consts, depth + 1)
+  }
   const iden = /^([A-Za-z_$][\w$]*)((?:\.[A-Za-z_$][\w$]*)*)$/.exec(norm)
   if (!iden) return null
   const keys = [norm]
+  if (iden[1] === 'GLYPH_BOX_SIZES') keys.push(`glyph${iden[2]}`)
   if (iden[2]) keys.push(`geometry${iden[2]}`)
   for (const k of keys) {
     if (!consts.has(k)) continue

@@ -126,6 +126,21 @@ export function specTiers(sources) {
       if (sizePx > 0) tiers[`taroType.${step}.fontSize`] = sizePx
       if (lhPx > 0) tiers[`taroType.${step}.lineHeight`] = lhPx
     }
+    /**
+     * **字形盒字号档**(`GLYPH_BOX_SIZES`,2026-12-31 第 9 批):空态字符字形用它在
+     * RN 写 `fontSize: GLYPH_BOX_SIZES.sm`、小程序写 `var(--glyph-sm)`(同表生成)。
+     * 不接的后果:小程序变量腿解出 26,RN 成员腿读不到 ⇒ 凭空判成"仅小程序 26"。
+     * 口径同 TYPE_STEPS:只认 `GLYPH_BOX_SIZES` 对象里的正数字字面量,映射键为 `glyph.<档>`。
+     */
+    const glyphTable = codeTy.match(/GLYPH_BOX_SIZES\s*=\s*\{([\s\S]*?)\}\s*as const/)
+    if (glyphTable)
+      for (const m of glyphTable[1].matchAll(
+        /(?:'([^']{1,16})'|([A-Za-z_$][\w$]*))\s*:\s*(\d+(?:\.\d+)?)/g,
+      )) {
+        const step = m[1] || m[2]
+        const size = Number(m[3])
+        if (size > 0) tiers[`glyph.${step}`] = size
+      }
   }
   const spacingExprValue = (expr) => {
     const rhs = String(expr).trim()
@@ -136,9 +151,9 @@ export function specTiers(sources) {
      * 否则档表里整批消失 —— 两侧都引用同一常量却读成"该侧无档",把真同源写成假分叉。 */
     let unresolved = false
     const replaced = rhs.replace(
-      /\b(rnSpacing(?:For)?)\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g,
+      /\b(rnSpacing(?:For)?|GLYPH_BOX_SIZES)\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g,
       (_m, ns, dotKey, bracketKey) => {
-        const v = tiers[`${ns}.${dotKey || bracketKey}`]
+        const v = tiers[`${ns === 'GLYPH_BOX_SIZES' ? 'glyph' : ns}.${dotKey || bracketKey}`]
         if (typeof v !== 'number') {
           unresolved = true
           return 'NaN'

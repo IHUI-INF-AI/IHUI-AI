@@ -34,6 +34,11 @@
   box-sizing: border-box;
 }
 
+/* 九宫格骨架缩略块:圆角与 RN ScreenStates styles.stateGridThumb 同取 role:popover(md=6)。 */
+.state-grid-thumb {
+  border-radius: var(--radius-md);
+}
+
 /* 空态 / 错误态
    min-height / 内边距 / 间距由 tsx 内联消费 screen-states-spec 与 empty-state-spec
    (与 RN stateWrap 同取单一源),本表不再手写几何数字。 */
@@ -52,7 +57,12 @@
   border-color: var(--color-master-gold-line);
 }
 
-/* 标题字号/字重由 tsx 内联消费 empty-state-spec + rnType + FONT_WEIGHTS(与 RN 同源),
+/* 字符字形撑盒:字号与 RN fontSize: GLYPH_BOX_SIZES.sm 同源,取 CSS 变量 --glyph-sm(52rpx)。 */
+.ihui-state-glyph {
+  font-size: var(--glyph-sm);
+}
+
+/* 标题字号/字重由 tsx 内联消费 empty-state-spec + taroType + FONT_WEIGHTS(与 RN 同源),
    本表保留颜色 / 对齐。 */
 .ihui-state-title {
   color: var(--color-foreground);
@@ -80,7 +90,7 @@
 }
 
 /* 按压卡片(2026-11-23 用户定档:卡片静息无描边,只留填充底) */
-.ihui-press-card {
+.press-card {
   box-sizing: border-box;
   padding: var(--spacing-md-loose);
   border-radius: var(--radius-lg);
@@ -90,12 +100,12 @@
     opacity 120ms ease;
 }
 
-.ihui-press-card:active {
+.press-card:active {
   /* 与 RN 端 PressableCard 的 0.975 缩放同观感 */
   transform: scale(0.975);
 }
 
-.ihui-press-card-dark.ihui-press-card {
+.press-card-dark.press-card {
   background-color: var(--color-card);
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

@@ -139,7 +139,7 @@ export function ScreenSkeleton({
         <View style={styles.gridRow}>
           {blocks.map((i) => (
             <View key={i} style={styles.gridCell}>
-              <Shimmer colorScheme={colorScheme} style={styles.gridThumb} />
+              <Shimmer colorScheme={colorScheme} style={styles.stateGridThumb} />
               <Shimmer colorScheme={colorScheme} style={styles.gridLine} />
             </View>
           ))}
@@ -373,6 +373,7 @@ export interface ErrorStateProps extends ErrorStateContractProps {}
 
 export function ErrorState({
   message,
+  desc,
   onRetry,
   retryLabel = '重试',
   askAiLabel,
@@ -417,6 +418,7 @@ export function ErrorState({
         />
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
+      {desc && !dense ? <Text style={styles.stateDesc}>{desc}</Text> : null}
       {onRetry ? (
         <Button variant="default" style={styles.stateBtn} onPress={onRetry}>
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
@@ -507,7 +509,7 @@ function createStyles(tk: AppThemeTokens) {
     skeletonLineSm: { height: SKELETON_LINE_SM_HEIGHT_PX, width: '50%' },
     gridRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SKELETON_ROW_GAP_PX },
     gridCell: { width: '47%', gap: SKELETON_LINE_GAP_PX },
-    gridThumb: {
+    stateGridThumb: {
       height: SKELETON_GRID_THUMB_HEIGHT_PX,
       width: '100%',
       borderRadius: rnRadiusFor.popover,
@@ -605,7 +607,7 @@ function createStyles(tk: AppThemeTokens) {
     // 按压卡片
     pressCard: {
       ...cardSurface(tk),
-      // cardSurface 已按 rnRadiusFor.card 设圆角；显式重申同一真相源，便于门 128 读到 RN 侧圆角档，与小程序 .ihui-press-card 的 --radius-lg 对齐。
+      // cardSurface 已按 rnRadiusFor.card 设圆角；显式重申同一真相源，便于门 128 读到 RN 侧圆角档，与小程序 .press-card 的 --radius-lg 对齐。
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing['md-loose'],
     },

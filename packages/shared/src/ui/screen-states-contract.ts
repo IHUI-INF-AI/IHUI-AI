@@ -54,6 +54,8 @@ export interface EmptyStateContractProps {
 
 export interface ErrorStateContractProps {
   message: string
+  /** 补充说明（例如接口失败原因）；与 EmptyState.desc 同一文案槽，缺省不渲染。 */
+  desc?: string
   onRetry?: () => void
   retryLabel?: string
   askAiLabel?: string | false

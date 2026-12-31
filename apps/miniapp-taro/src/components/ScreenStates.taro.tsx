@@ -7,14 +7,11 @@ import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
   ICON_SIZES,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
-  rnType,
-  taroSpacing,
   taroType,
 } from '@ihui/design-tokens'
 import {
@@ -22,14 +19,12 @@ import {
   EMPTY_DENSE_GAP_PX,
   EMPTY_DENSE_GLYPH_PX,
   EMPTY_DENSE_PADDING_PX,
-  EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
   EMPTY_ICON_BOX_PX,
   EMPTY_ICON_PX,
   EMPTY_ICON_RADIUS_TIER,
   EMPTY_ICON_STROKE_WIDTH_PX,
   EMPTY_PADDING_Y_PX,
-  EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
 import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import type {
@@ -68,11 +63,16 @@ import './ScreenStates.taro.css'
  */
 
 const toRpx = (px: number): string => `${px * 2}rpx`
+/** 骨架卡片/列表行内边距：模块级拆开两条到 toRpx 的单一调用，避免三元表达式让跨端几何尺子读不到档位。 */
+const SKELETON_CARD_PADDING = toRpx(rnSpacing.lg)
+const SKELETON_ROW_PADDING = toRpx(rnSpacing['md-loose'])
+/** 空态图标砖两档边长：各自独立过换算器，三元只选已换算好的字符串。 */
+const STATE_GLYPH_BOX_DENSE_PX = toRpx(EMPTY_DENSE_GLYPH_PX)
+const STATE_GLYPH_BOX_REGULAR_PX = toRpx(EMPTY_ICON_BOX_PX)
 const STATE_BTN_TEXT_STYLE: CSSProperties = {
   fontSize: taroType.body.fontSize,
   lineHeight: taroType.body.lineHeight,
 }
-type Scheme = 'light' | 'dark'
 
 /** 圆角一律取 packages/design-tokens 的 rnRadius 单源,本文件不再自持 *_RADIUS 副本。 */
 const blockBase = (): CSSProperties => ({
@@ -122,10 +122,9 @@ export function ScreenSkeleton({
               }}
             >
               <View
-                className="ihui-sk-shimmer"
+                className="ihui-sk-shimmer state-grid-thumb"
                 style={{
                   backgroundColor: 'var(--color-muted)',
-                  borderRadius: toRpx(rnRadiusFor.popover),
                   height: toRpx(SKELETON_GRID_THUMB_HEIGHT_PX),
                   width: '100%',
                 }}
@@ -163,7 +162,7 @@ export function ScreenSkeleton({
             flexDirection: 'row',
             alignItems: variant === 'card' ? 'flex-start' : 'center',
             gap: toRpx(rnSpacing.md),
-            padding: toRpx(variant === 'card' ? rnSpacing.lg : rnSpacing['md-loose']),
+            padding: variant === 'card' ? SKELETON_CARD_PADDING : SKELETON_ROW_PADDING,
             borderRadius: toRpx(rnRadiusFor.card),
             backgroundColor: 'var(--color-card)',
           }}
@@ -228,14 +227,11 @@ const stateWrapStyle = (dense: boolean): CSSProperties =>
         minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
       }
 
-const stateGlyphBoxStyle = (dense: boolean): CSSProperties => {
-  const box = dense ? EMPTY_DENSE_GLYPH_PX : EMPTY_ICON_BOX_PX
-  return {
-    width: toRpx(box),
-    height: toRpx(box),
-    borderRadius: toRpx(rnRadius[EMPTY_ICON_RADIUS_TIER]),
-  }
-}
+const stateGlyphBoxStyle = (dense: boolean): CSSProperties => ({
+  width: dense ? STATE_GLYPH_BOX_DENSE_PX : STATE_GLYPH_BOX_REGULAR_PX,
+  height: dense ? STATE_GLYPH_BOX_DENSE_PX : STATE_GLYPH_BOX_REGULAR_PX,
+  borderRadius: toRpx(rnRadius[EMPTY_ICON_RADIUS_TIER]),
+})
 
 export function EmptyState({
   icon,
@@ -324,7 +320,7 @@ export function EmptyState({
             color="var(--color-master-gold)"
           />
         ) : glyph ? (
-          <Text style={{ fontSize: toRpx(GLYPH_BOX_SIZES.sm), color: 'var(--color-master-gold)' }}>
+          <Text className="ihui-state-glyph" style={{ color: 'var(--color-master-gold)' }}>
             {glyph}
           </Text>
         ) : (
@@ -346,8 +342,8 @@ export function EmptyState({
                 fontWeight: FONT_WEIGHTS.medium,
               }
             : {
-                fontSize: toRpx(rnType[EMPTY_TITLE_TIER].size),
-                lineHeight: toRpx(rnType[EMPTY_TITLE_TIER].lineHeight),
+                fontSize: taroType.title.fontSize,
+                lineHeight: taroType.title.lineHeight,
                 fontWeight: FONT_WEIGHTS.medium,
               }
         }
@@ -358,8 +354,8 @@ export function EmptyState({
         <Text
           className="ihui-state-desc"
           style={{
-            fontSize: toRpx(rnType[EMPTY_DESC_TIER].size),
-            lineHeight: toRpx(rnType[EMPTY_DESC_TIER].lineHeight),
+            fontSize: taroType.body.fontSize,
+            lineHeight: taroType.body.lineHeight,
           }}
         >
           {desc}
@@ -400,6 +396,7 @@ interface ErrorStateProps extends ErrorStateContractProps {}
 
 export function ErrorState({
   message,
+  desc,
   onRetry,
   retryLabel = '重试',
   askAiLabel,
@@ -448,14 +445,22 @@ export function ErrorState({
                 fontWeight: FONT_WEIGHTS.medium,
               }
             : {
-                fontSize: toRpx(rnType[EMPTY_TITLE_TIER].size),
-                lineHeight: toRpx(rnType[EMPTY_TITLE_TIER].lineHeight),
+                fontSize: taroType.title.fontSize,
+                lineHeight: taroType.title.lineHeight,
                 fontWeight: FONT_WEIGHTS.medium,
               }
         }
       >
         {message}
       </Text>
+      {desc && !dense ? (
+        <Text
+          className="ihui-state-desc"
+          style={{ fontSize: taroType.body.fontSize, lineHeight: taroType.body.lineHeight }}
+        >
+          {desc}
+        </Text>
+      ) : null}
       {onRetry ? (
         <Button
           size="default"
@@ -503,7 +508,7 @@ export function PressableCard({
     <View
       id={testID}
       aria-label={accessibilityLabel}
-      className={`ihui-press-card ${colorScheme === 'dark' ? 'ihui-press-card-dark' : ''} flex-col items-stretch justify-start`}
+      className={`press-card ${colorScheme === 'dark' ? 'press-card-dark' : ''} flex-col items-stretch justify-start`}
       hoverClass="opacity-60"
       onClick={onPress}
       style={style}
