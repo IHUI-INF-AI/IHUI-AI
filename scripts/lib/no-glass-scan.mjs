@@ -45,10 +45,6 @@ const SURFACE_ALPHA_PATTERNS = [
 const SURFACE_TOKEN_RE =
   /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas)|--(?:panel|surface)(?:-\d+)?)\s*:\s*([^;}\n]+)/g
 const COLOR_FN_RE = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)/gi
-const DIRECT_BG_RGBA_RE =
-  /(?:background|backgroundColor)\s*:\s*['"`]?\s*rgba?\(\s*[^)]*?,\s*(0?\.\d+)\s*\)/g
-const DIRECT_BG_MIX_RE =
-  /(?:background|backgroundColor)\s*:\s*['"`]?\s*(color-mix\([^;{}]+\))/g
 
 /** 结构面 CSS 令牌取值是否带透明度(transparent / rgba alpha<1 / hex4|8)。 */
 function isTranslucentSurfaceValue(raw) {
@@ -83,13 +79,27 @@ const blank = (m) => m.replace(/[^\n]/g, ' ')
 
 /** 去掉块注释、HTML 注释与行尾/整行 // 注释,保留行号;URL 中的 https:// 不会被误删。 */
 export function stripComments(text) {
-  const out = text
+  return text
     .replace(/\/\*[\s\S]*?\*\//g, blank)
     .replace(/<!--[\s\S]*?-->/g, blank)
-  return out
-    .split('\n')
-    .map((line) => line.replace(/(^|[ \t])\/\/.*$/, '$1'))
-    .join('\n')
+    .replace(/(^|[ \t])\/\/.*$/gm, '$1')
+}
+
+const OFFLINE_ARTIFACT_RE = /\/offline\/(?:source\/shell\.css|index\.html)$/
+const isOfflineArtifact = (rel) => OFFLINE_ARTIFACT_RE.test('/' + rel)
+
+export function collectEntries(repoRoot, filter = () => true) {
+  const files = []
+  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, filter)
+  return files.map((file) => {
+    const source = fs.readFileSync(file, 'utf8')
+    return {
+      file,
+      rel: path.relative(repoRoot, file).replace(/\\/g, '/'),
+      source,
+      raw: stripComments(source),
+    }
+  })
 }
 
 function walk(dir, out, filter = () => true) {
@@ -108,25 +118,19 @@ function walk(dir, out, filter = () => true) {
  * `--color-shell-panel: color-mix(... transparent)` 这类令牌本身变透明同样会漏出底图,
  * 因此结构面令牌定义一律要求实色(2026-12-31 补口)。
  */
-export function scanSurfaceTokens(repoRoot) {
-  const files = []
-  const tokenFilter = (full) =>
-    /\.(css|scss|less|sass|wxss|html|vue|svelte|ts|tsx|js|jsx|mjs|cjs|rs)$/.test(full)
-  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, tokenFilter)
+export function scanSurfaceTokens(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
   const violations = []
-  for (const file of files) {
-    const lines = stripComments(fs.readFileSync(file, 'utf8')).split('\n')
-    lines.forEach((line, index) => {
-      SURFACE_TOKEN_RE.lastIndex = 0
-      let match
-      while ((match = SURFACE_TOKEN_RE.exec(line))) {
-        if (!isTranslucentSurfaceValue(match[2])) continue
-        const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
-        violations.push(
-          `${rel}:${index + 1} [结构面令牌半透明] ${match[1]}: ${match[2].trim().slice(0, 140)}`,
-        )
-      }
-    })
+  for (const { rel, raw } of list) {
+    SURFACE_TOKEN_RE.lastIndex = 0
+    let match
+    while ((match = SURFACE_TOKEN_RE.exec(raw))) {
+      if (!isTranslucentSurfaceValue(match[2])) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(
+        `${rel}:${line} [结构面令牌半透明] ${match[1]}: ${match[2].trim().slice(0, 140)}`,
+      )
+    }
   }
   return violations
 }
@@ -159,42 +163,218 @@ function topLevelMixPercents(value) {
   return pcts
 }
 
-export function scanNearOpaqueBackdrops(repoRoot) {
-  const files = []
-  const backdropFilter = (full) => {
-    const posix = full.replace(/\\/g, '/')
-    return !/\/offline\/(?:source\/shell\.css|index\.html)$/.test(posix)
-  }
-  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, backdropFilter)
-  const violations = []
-  const allow = (raw, index, matched) => {
-    const before = raw.slice(Math.max(0, index - 240), index)
-    const after = raw.slice(index + matched.length, index + matched.length + 240)
-    if (/豁免类别/.test(before + after)) return true
-    if (/ihui-electric-node|::highlight/.test(before + matched)) return true
-    if (/(?:position\s*:\s*['"]?(?:fixed|absolute)['"]?)/.test(before) && /inset\s*:\s*['"]?0/.test(before)) return true
-    return false
-  }
-  const report = (file, raw, index, matched) => {
-    if (allow(raw, index, matched)) return
-    const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
-    const line = raw.slice(0, index).split('\n').length
-    violations.push(`${rel}:${line} [浮层背景近实心半透明] ${matched.slice(0, 160)}`)
-  }
-  for (const file of files) {
-    const raw = stripComments(fs.readFileSync(file, 'utf8'))
-    DIRECT_BG_RGBA_RE.lastIndex = 0
-    let match
-    while ((match = DIRECT_BG_RGBA_RE.exec(raw))) {
-      const alpha = parseFloat(match[1])
-      if (Number.isFinite(alpha) && alpha >= 0.8 && alpha < 1) report(file, raw, match.index, match[0])
+const NEAR_ALPHA_MIN = 0.8
+const BG_PROP_RE = /(?:^|[^a-zA-Z0-9_-])(background(?:-color|-image)?|backgroundColor|backgroundImage)\s*[:=]/g
+
+function parseAlphaValue(raw) {
+  const text = String(raw).trim()
+  const num = text.endsWith('%') ? parseFloat(text) / 100 : parseFloat(text)
+  return Number.isFinite(num) ? num : null
+}
+
+function isNearOpaqueAlpha(alpha) {
+  return alpha != null && alpha >= NEAR_ALPHA_MIN && alpha < 1
+}
+
+function findColorMixCalls(value) {
+  const out = []
+  const re = /color-mix\(/gi
+  let m
+  while ((m = re.exec(value))) {
+    let depth = 0
+    let i = m.index + m[0].length - 1
+    for (; i < value.length; i++) {
+      if (value[i] === '(') depth++
+      else if (value[i] === ')') {
+        depth--
+        if (depth === 0) break
+      }
     }
-    DIRECT_BG_MIX_RE.lastIndex = 0
-    while ((match = DIRECT_BG_MIX_RE.exec(raw))) {
-      const value = match[1]
-      if (!/\btransparent\b/i.test(value)) continue
-      const pcts = topLevelMixPercents(value)
-      if (pcts.some((pct) => pct >= 80)) report(file, raw, match.index, match[0])
+    if (depth === 0) out.push(value.slice(m.index, i + 1))
+  }
+  return out
+}
+
+/** 从属性冒号后截取到顶层终止符(; , } 或换行)，允许跨行渐变与 JSX 三元表达式。 */
+function extractDeclarationValue(text, start) {
+  let i = start
+  const n = text.length
+  while (i < n && /\s/.test(text[i])) i++
+  let paren = 0
+  let bracket = 0
+  let brace = 0
+  let quote = null
+  let out = ''
+  for (; i < n && out.length < 600; i++) {
+    const ch = text[i]
+    if (quote) {
+      out += ch
+      if (ch === '\\' && i + 1 < n) {
+        out += text[++i]
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      out += ch
+      continue
+    }
+    if (ch === '(') paren++
+    else if (ch === ')') paren = Math.max(0, paren - 1)
+    else if (ch === '[') bracket++
+    else if (ch === ']') bracket = Math.max(0, bracket - 1)
+    else if (ch === '{') brace++
+    else if (ch === '}') {
+      if (paren === 0 && bracket === 0 && brace === 0) break
+      brace = Math.max(0, brace - 1)
+    }
+    const top = paren === 0 && bracket === 0 && brace === 0
+    if (top && (ch === ';' || ch === ',')) break
+    if (top && ch === '\n') {
+      const rest = text.slice(i + 1).match(/^\s*(\S)/)
+      const next = rest ? rest[1] : ''
+      const prev = out.trimEnd().slice(-1)
+      if (!/[?:+\-*/&|,(]/.test(prev) && next !== '?' && next !== ':' && next !== '+' && next !== '&' && next !== '|') break
+    }
+    out += ch
+  }
+  return out.trim()
+}
+
+/** 从一个背景值里找出所有近实心半透明颜色(支持 rgba/hsla 逗号与斜杠语法、hex4/8、withAlpha、color-mix、渐变内嵌)。 */
+function nearOpaqueColorTokens(value) {
+  const out = []
+  const fnRe = /\b(rgba?|hsla?)\(([^()]*)\)/gi
+  let m
+  while ((m = fnRe.exec(value))) {
+    const fn = m[1].toLowerCase()
+    const args = m[2]
+    let alpha = null
+    const slash = args.lastIndexOf('/')
+    if (slash >= 0) {
+      const tail = args.slice(slash + 1).match(/^\s*([0-9.]+%?)/)
+      if (tail) alpha = parseAlphaValue(tail[1])
+    } else if (fn.startsWith('rgb') || fn.startsWith('hsl')) {
+      const parts = args.split(',')
+      if (parts.length >= 4) alpha = parseAlphaValue(parts[parts.length - 1])
+    }
+    if (isNearOpaqueAlpha(alpha)) out.push(m[0])
+  }
+  for (const hex of value.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{4})\b/g)) {
+    const digits = hex[1]
+    const alpha = digits.length === 4 ? parseInt(digits[3] + digits[3], 16) / 255 : parseInt(digits.slice(6), 16) / 255
+    if (alpha >= NEAR_ALPHA_MIN && alpha < 1) out.push(hex[0])
+  }
+  const helperRe = /\b(?:withAlpha|withOpacity|alpha)\(\s*[^,()]+,\s*([0-9.]+%?)\s*\)/gi
+  while ((m = helperRe.exec(value))) {
+    if (isNearOpaqueAlpha(parseAlphaValue(m[1]))) out.push(m[0])
+  }
+  for (const mix of findColorMixCalls(value)) {
+    if (!/\btransparent\b/i.test(mix)) continue
+    if (topLevelMixPercents(mix).some((pct) => pct >= 80)) out.push(mix)
+  }
+  return out
+}
+
+function isNearOpaqueAllowed(raw, start, prop, value, sourceContext = '') {
+  const before = raw.slice(Math.max(0, start - 240), start)
+  const after = raw.slice(start, start + prop.length + value.length + 240)
+  if (/豁免类别/.test(before + after + '\n' + sourceContext)) return true
+  const context = before + prop + ':' + value
+  if (/ihui-electric-node|::highlight/.test(context)) return true
+  if (/(?:position\s*:\s*['"]?(?:fixed|absolute)['"]?)/.test(context) && /inset\s*:\s*['"]?0/.test(context)) return true
+  const selectorChunk = before.slice(Math.max(0, before.lastIndexOf('}') + 1))
+  if (/:(?:hover|focus|focus-visible|active|disabled)\b/.test(selectorChunk)) return true
+  return false
+}
+
+function sourceContextAt(source, raw, start) {
+  const line = raw.slice(0, start).split('\n').length - 1
+  return source.split('\n').slice(Math.max(0, line - 3), line + 1).join('\n')
+}
+
+export function scanNearOpaqueBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (isOfflineArtifact(rel)) continue
+    BG_PROP_RE.lastIndex = 0
+    let match
+    while ((match = BG_PROP_RE.exec(raw))) {
+      const prop = match[1]
+      const start = match.index + match[0].length
+      const value = extractDeclarationValue(raw, start)
+      BG_PROP_RE.lastIndex = Math.max(BG_PROP_RE.lastIndex, start + value.length)
+      if (!value) continue
+      const tokens = nearOpaqueColorTokens(value)
+      if (!tokens.length) continue
+      const propStart = match.index + match[0].indexOf(prop)
+      const line = raw.slice(0, propStart).split('\n').length
+      if (isNearOpaqueAllowed(raw, propStart, prop, value, sourceContextAt(source, raw, propStart))) continue
+      const summary = `${prop}:${value}`.slice(0, 160)
+      violations.push(`${rel}:${line} [浮层背景近实心半透明] ${summary}`)
+    }
+  }
+  return violations
+}
+
+/** 字符串/对象字面量里的近实心底色变量(如 tooltipBg = 'rgba(...,0.95)')。 */
+export function scanNearOpaqueConstants(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const declRe = /(?:^|[\s{,(;])(?:(?:const|let|var)\s+)?([A-Za-z_$][A-Za-z0-9_$]*(?:bg|background|surface|panel|tooltip|popover|toast|hud|dock|drawer|tip)[A-Za-z0-9_$]*)\s*[:=]/gi
+  const directBgProp = /^(?:background|background-color|background-image|backgroundColor|backgroundImage)$/i
+  for (const { rel, source, raw } of list) {
+    if (isOfflineArtifact(rel)) continue
+    declRe.lastIndex = 0
+    let match
+    while ((match = declRe.exec(raw))) {
+      const name = match[1]
+      const nameStart = match.index + match[0].indexOf(name)
+      if (directBgProp.test(name)) continue
+      const lineStart = raw.lastIndexOf('\n', nameStart) + 1
+      const lineEndIdx = raw.indexOf('\n', nameStart)
+      const lineText = raw.slice(lineStart, lineEndIdx < 0 ? raw.length : lineEndIdx)
+      if (isCodeComment(lineText)) continue
+      const startsAt = match.index + match[0].length
+      const value = extractDeclarationValue(raw, startsAt)
+      declRe.lastIndex = Math.max(declRe.lastIndex, startsAt + value.length)
+      if (!value || value.length > 300) continue
+      const tokens = nearOpaqueColorTokens(value)
+      if (!tokens.length) continue
+      if (isNearOpaqueAllowed(raw, nameStart, name, value, sourceContextAt(source, raw, nameStart))) continue
+      const line = raw.slice(0, nameStart).split('\n').length
+      violations.push(`${rel}:${line} [近实心变量底色] ${name}:${value}`.slice(0, 170))
+    }
+  }
+  return violations
+}
+
+/** 静态浅底标签类(bg-white/90、bg-black/85 等)只拦非交互、非全屏遮罩的近实心残色。 */
+export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const classRe = /((?:[a-z0-9-]+:)*)bg-(white|black|slate|gray|zinc|neutral|stone)(?:-\d{2,3})?\/([0-9]{1,3}|\[[0-9.]+\])/g
+  const isOverlay = (line) => /\boverlayClassName\s*=/.test(line) || (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
+  for (const { rel, raw } of list) {
+    if (isOfflineArtifact(rel) || !raw.includes('bg-')) continue
+    classRe.lastIndex = 0
+    let match
+    while ((match = classRe.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const rawPct = match[3]
+      const pct = parseAlphaValue(rawPct)
+      const percent = rawPct.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
+      if (percent < 80 || percent >= 100) continue
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || isOverlay(lineText)) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心浅底标签] ${match[0]}`)
     }
   }
   return violations
@@ -205,49 +385,54 @@ export function scanNearOpaqueBackdrops(repoRoot) {
  * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底、方括号透明度)锁成实底,
  * 防止 Web、共享组件、浏览器扩展、RN、小程序与桌面内嵌页再长出“浅玻璃”。
  */
-export function scanSurfaceAlpha(repoRoot) {
-  const files = []
-  const surfaceFilter = (full) => /\.(ts|tsx|js|jsx|mjs|cjs|html|vue|svelte|rs)$/.test(full)
-  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, surfaceFilter)
+export function scanSurfaceAlpha(repoRoot, sharedEntries) {
+  const entries = sharedEntries ?? collectEntries(repoRoot)
+  const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|vue|svelte|rs)$/
   const violations = []
-  for (const file of files) {
-    const lines = stripComments(fs.readFileSync(file, 'utf8')).split('\n')
-    lines.forEach((line, index) => {
-      if (isCodeComment(line) || OVERLAY_LINE.test(line)) return
-      for (const pattern of SURFACE_ALPHA_PATTERNS) {
-        pattern.lastIndex = 0
-        let match
-        while ((match = pattern.exec(line))) {
-          const variants = (match[1] || '').split(':').filter(Boolean)
-          if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
-          const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
-          violations.push(`${rel}:${index + 1} [结构面半透明底] ${match[0]}`)
-        }
+  for (const { rel, raw } of entries) {
+    if (!surfaceExt.test(rel)) continue
+    for (const pattern of SURFACE_ALPHA_PATTERNS) {
+      pattern.lastIndex = 0
+      let match
+      while ((match = pattern.exec(raw))) {
+        const lineStart = raw.lastIndexOf('\n', match.index) + 1
+        const nextNl = raw.indexOf('\n', match.index)
+        const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+        if (isCodeComment(lineText) || OVERLAY_LINE.test(lineText)) continue
+        const variants = (match[1] || '').split(':').filter(Boolean)
+        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+        const line = raw.slice(0, match.index).split('\n').length
+        violations.push(`${rel}:${line} [结构面半透明底] ${match[0]}`)
       }
-    })
+    }
   }
-  return violations.concat(scanSurfaceTokens(repoRoot), scanNearOpaqueBackdrops(repoRoot))
+  return violations.concat(
+    scanSurfaceTokens(repoRoot, entries),
+    scanNearOpaqueBackdrops(repoRoot, entries),
+    scanNearOpaqueConstants(repoRoot, entries),
+    scanNearOpaqueUtilityClasses(repoRoot, entries)
+  )
 }
 
 /** 扫描全部产品面,返回违规列表(空数组=通过)。 */
 export function scanNoGlass(repoRoot) {
-  const files = []
-  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files)
+  const entries = collectEntries(repoRoot)
   for (const rel of EXTRA_FILES) {
     const full = path.join(repoRoot, rel)
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) files.push(full)
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
+    const source = fs.readFileSync(full, 'utf8')
+    entries.push({ file: full, rel, source, raw: stripComments(source) })
   }
   const violations = []
-  for (const file of files) {
-    const lines = stripComments(fs.readFileSync(file, 'utf8')).split('\n')
+  for (const { rel, raw } of entries) {
+    const lines = raw.split('\n')
     lines.forEach((line, index) => {
       for (const rule of RULES) {
         if (rule.re.test(line)) {
-          const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
           violations.push(`${rel}:${index + 1} [${rule.name}] ${line.trim().slice(0, 140)}`)
         }
       }
     })
   }
-  return violations.concat(scanSurfaceAlpha(repoRoot))
+  return violations.concat(scanSurfaceAlpha(repoRoot, entries))
 }

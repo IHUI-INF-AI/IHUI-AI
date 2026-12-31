@@ -42,6 +42,7 @@ const RADAR_LABELS = [
 
 const BAR_GRADIENT = 'linear-gradient(90deg, #0e7490 0%, #22d3ee 42%, #6366f1 76%, #c084fc 100%)'
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.55)'
+// 豁免类别：雷达图刻度装饰渐变,非结构面背景
 const TICK_BACKGROUND = 'linear-gradient(90deg, transparent 0 92%, rgba(5,11,22,0.9) 92% 100%)'
 
 function clampScore(value: number): number {

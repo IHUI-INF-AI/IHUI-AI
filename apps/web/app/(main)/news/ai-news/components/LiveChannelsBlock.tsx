@@ -90,7 +90,7 @@ export function LiveChannelsBlock({ channels }: Props) {
                 ) : null}
                 {c.isLive ? (
                   <div className="absolute left-2 top-2">
-                    <StatusPill className="bg-red-500/95 text-white">
+                    <StatusPill className="bg-red-500 text-white">
                       <span className="h-2 w-2 rounded-md bg-white" />
                       {t('live.liveBadge')}
                     </StatusPill>

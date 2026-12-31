@@ -25,7 +25,7 @@ describe('结构面不允许半透明玻璃底', () => {
   it('全部产品面结构面只允许实底,alpha 仅限交互态与遮罩', () => {
     const violations = scanSurfaceAlpha(repoRoot)
     expect(violations, `结构面仍带半透明底:\n${violations.join('\n')}`).toEqual([])
-  })
+  }, 30000)
 
   it('结构面 CSS 令牌定义本身也不允许透明取值', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-token-'))
@@ -73,6 +73,51 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(floatingViolations).toEqual([
         'apps/api/src/fixture.ts:2 [浮层背景近实心半透明] background:rgba(18,20,24,.94)',
         'apps/api/src/fixture.ts:3 [浮层背景近实心半透明] background:color-mix(in srgb,var(--x) 94%,transparent)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('三元表达式、变量底色、withAlpha 与静态浅底标签禁止近实心半透明,遮罩与交互态豁免', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-near-deep-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'export const a = <div style={{ backgroundColor: warn ? "rgba(69,26,3,0.92)" : "rgba(7,10,15,0.92)" }} />',
+          "const tooltipBg = isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.97)'",
+          "const slashStyle = { background: 'rgb(0 0 0 / 90%)' }",
+          "const hexStyle = { backgroundColor: '#0f172af2' }",
+          'const tag = <span className="absolute left-3 top-3 bg-white/90" />',
+          'const okHover = <span className="hover:bg-white/90" />',
+          'const okOverlay = <div className="fixed inset-0 bg-black/90" />',
+          'const okCover = <button className="absolute inset-0 bg-black/90" />',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/src/fixture.ts'),
+        [
+          'const panelStyle = { backgroundColor: withAlpha(tokens.surface.light, 0.9) }',
+          '// 豁免类别：示意图装饰色，非结构面背景',
+          "const demoBg = 'rgba(10,20,30,0.92)'",
+        ].join('\n'),
+      )
+      const deepViolations = scanSurfaceAlpha(fixture).filter(
+        (item: string) =>
+          item.includes('浮层背景近实心半透明') ||
+          item.includes('近实心变量底色') ||
+          item.includes('近实心浅底标签'),
+      )
+      expect(deepViolations).toEqual([
+        'apps/web/app/fixture.tsx:1 [浮层背景近实心半透明] backgroundColor:warn ? "rgba(69,26,3,0.92)" : "rgba(7,10,15,0.92)"',
+        "apps/web/app/fixture.tsx:3 [浮层背景近实心半透明] background:'rgb(0 0 0 / 90%)'",
+        "apps/web/app/fixture.tsx:4 [浮层背景近实心半透明] backgroundColor:'#0f172af2'",
+        'apps/mobile-rn/src/fixture.ts:1 [浮层背景近实心半透明] backgroundColor:withAlpha(tokens.surface.light, 0.9)',
+        "apps/web/app/fixture.tsx:2 [近实心变量底色] tooltipBg:isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.97)'",
+        'apps/web/app/fixture.tsx:5 [近实心浅底标签] bg-white/90',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })

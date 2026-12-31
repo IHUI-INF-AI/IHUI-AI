@@ -882,7 +882,7 @@ export function AiPipMonitor({
               aria-label={labels.expandTask}
               className={`flex h-9 w-full items-center gap-1.5 px-2.5 text-left transition-colors ${warn ? 'hover:bg-amber-900/90' : 'hover:bg-slate-800/90'}`}
               style={{
-                backgroundColor: warn ? 'rgba(69,26,3,0.92)' : 'rgba(7,10,15,0.92)',
+                backgroundColor: warn ? '#451a03' : '#070a0f',
               }}
             >
               <ListChecks className="h-3 w-3 flex-none text-slate-400" />

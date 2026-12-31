@@ -4656,6 +4656,7 @@ html.high-contrast .ink-scenery {
   left: 0;
   width: 34%;
   border-radius: var(--radius-2xl);
+  /* 豁免类别：实时状态条扫光装饰,非结构面背景 */
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
   filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
   animation: quant-live-accent-glint 4.8s ease-in-out infinite;
@@ -4977,6 +4978,7 @@ main[data-workspace-has-frame] {
   width: 32%;
   height: 1.5px;
   border-radius: var(--radius-2xl);
+  /* 豁免类别：实时流光线装饰,非结构面背景 */
   background: linear-gradient(
     90deg,
     transparent,
@@ -5101,6 +5103,7 @@ main[data-workspace-has-frame] {
 }
 .quant-live-refresh-cycle {
   transform-origin: left center;
+  /* 豁免类别：刷新进度线装饰,非结构面背景 */
   background: linear-gradient(
     90deg,
     transparent,
@@ -5280,6 +5283,7 @@ main[data-workspace-has-frame] {
   }
 }
 .quant-live-icon-orbit {
+  /* 豁免类别：装饰性轨道光弧,非结构面背景 */
   background: conic-gradient(
     from 0deg,
     transparent 0deg 70deg,
@@ -5517,6 +5521,7 @@ main[data-workspace-has-frame] {
 }
 .ihui-electric-sweep {
   pointer-events: none;
+  /* 豁免类别：电光扫过装饰,非结构面背景 */
   background: linear-gradient(
     90deg,
     rgba(125, 211, 252, 0) 0%,

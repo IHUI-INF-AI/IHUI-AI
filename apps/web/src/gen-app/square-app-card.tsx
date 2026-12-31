@@ -62,7 +62,7 @@ export function SquareAppCard({
             </div>
           )}
           {item.category && (
-            <StatusPill toneClassName="absolute left-3 top-3 bg-white/90 text-caption text-slate-700 whitespace-normal">
+            <StatusPill toneClassName="absolute left-3 top-3 bg-white text-caption text-slate-700 whitespace-normal">
               {item.category}
             </StatusPill>
           )}

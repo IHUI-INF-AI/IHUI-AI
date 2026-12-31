@@ -1558,7 +1558,7 @@ const styles = StyleSheet.create({
   },
   carrierWeb: {
     flex: 1,
-    backgroundColor: withAlpha(tokens.surface.light, 0.9),
+    backgroundColor: tokens.surface.light,
   },
   // 协议二次确认弹窗(对齐历史 login.vue .agreement-modal:白卡 580rpx / 圆角 24rpx,
   // 取消白底描边、同意黑底白字,按钮高 88rpx、间距 8rpx)

@@ -175,7 +175,7 @@ function monitorChartColors(isDark: boolean) {
   const subText = isDark ? '#7c93ad' : '#64748b'
   // 网格线:明暗都用低透文字色,深浅背景上都温和可见(不再写死 #16213a 深蓝)
   const gridLine = withAlpha(text, 0.22)
-  const tooltipBg = isDark ? 'rgba(15,23,42,0.95)' : 'rgba(255,255,255,0.97)'
+  const tooltipBg = isDark ? '#0f172a' : '#ffffff'
   const tooltipBorder = isDark ? 'rgba(72,146,196,0.35)' : 'rgba(148,163,184,0.4)'
   const tooltipText = isDark ? '#cbd5e1' : '#0f172a'
   return { axis, text, bg, subText, gridLine, tooltipBg, tooltipBorder, tooltipText }
