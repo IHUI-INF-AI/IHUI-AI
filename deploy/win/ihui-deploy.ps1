@@ -3646,12 +3646,7 @@ function Build-Web {
                     }
                     # 2026-12-31:经结果包装器启动 tsc,退出码落盘 ⇒ next build 完成后可继续后续阶段,
                     # 由切流前置闸在换流前 fail-closed 校验结果(类型检查不再占构建收尾空等)。
-                    # 防泄漏兜底(先于新包装器启动):把上一轮遗留的 tsc 包装器整树清掉 —— 结果文件本轮马上重建,
-                    # 旧包装器已无意义;防再出现「挂死 → 每轮攒一对 ~400MB 孤儿」(2026-12-31 实测 15 对 6.5GB)。
-                    try {
-                        $oldTscWraps = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction Stop | Where-Object { $_.CommandLine -and $_.CommandLine -match 'run-tsc-with-result\.mjs' })
-                        foreach ($ow in $oldTscWraps) { try { & taskkill /PID $([int]$ow.ProcessId) /T /F 2>&1 | Out-Null } catch { } }
-                    } catch { }
+                    # (上一轮遗留的包装器回收已统一交给最外层「部署后台任务管家」[BG-SWEEP],此处不再另写一份)
                     $tscWrapper = Join-Path $PSScriptRoot 'run-tsc-with-result.mjs'
                     if (Test-Path -LiteralPath $tscWrapper) {
                         $tscWrapperUsed = $true
@@ -4771,6 +4766,73 @@ try {
         if ($__gcN -gt 0) { Log "[BOOT-TIME] 陈旧锁文件回收 $__gcN 枚(余 $($__staleAll.Count - $__gcN) 枚)" }
     }
 } catch { }
+
+# ── 部署后台任务管家:上一轮遗留后台子进程回收([BG-SWEEP],2026-12-31 立)──────────
+# 立因:部署链多处把慢步骤「后台启动、不阻塞主链」(并行 tsc 包装器 / G-204 门98 / dist-async / 预热…),
+# 而 Windows 父进程退出不回收子进程。原设计全靠「它们自己跑完退出」,一旦卡住(2026-12-31 01:46 把
+# 并行 tsc 降 BelowNormal 被饿死)就每轮攒一对 350~600MB 无端口孤儿,实测 3.5h 攒 15 对 6.5GB。
+# 机制:每轮把本轮根进程(PID,供下轮认领)记进台账 .ihui-agent/state/deploy-round-root.json;
+# 下一轮拿到部署锁、干任何活之前读台账:上一轮根已不在 ⇒ 把「ParentProcessId 指向它(或其任一后代)」
+# 的整棵进程树 taskkill /T 收掉并打 [BG-SWEEP] 留痕。上一轮已收尾,属于它的残余都该走;
+# 锁串行保证此刻不会有上一轮还在跑;上一轮 PID 被别的进程复用则整轮跳过(防误杀)。
+if (-not $dryrun) {
+    try {
+        $__bgStateDir = Join-Path $Root '.ihui-agent\state'
+        $__bgLedger   = Join-Path $__bgStateDir 'deploy-round-root.json'
+        if (Test-Path -LiteralPath $__bgLedger) {
+            try {
+                $__prevRoot = Get-Content -LiteralPath $__bgLedger -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+                $__prevPid  = [int]$__prevRoot.pid
+                if ($__prevPid -gt 0 -and $__prevPid -ne $PID) {
+                    $__prevProc = Get-CimInstance Win32_Process -Filter "ProcessId=$__prevPid" -ErrorAction SilentlyContinue
+                    if ($__prevProc) {
+                        # 上一轮 PID 还在(或已被复用成别的进程)⇒ 认不准它的后代,整轮跳过不冒险
+                        Log ("[BG-SWEEP] WARN 上一轮根 PID={0} 仍被占用(复用或未退),本轮跳过遗留清扫" -f $__prevPid)
+                    } else {
+                        $__snap = @(Get-CimInstance Win32_Process -ErrorAction Stop)
+                        $__kidsMap = @{}
+                        foreach ($__sp in $__snap) {
+                            $__pp = [int]$__sp.ParentProcessId
+                            if (-not $__kidsMap.ContainsKey($__pp)) { $__kidsMap[$__pp] = [System.Collections.Generic.List[object]]::new() }
+                            $__kidsMap[$__pp].Add($__sp)
+                        }
+                        $__victims = [System.Collections.Generic.List[object]]::new()
+                        $__seenPids = [System.Collections.Generic.HashSet[int]]::new()
+                        $__queue = [System.Collections.Generic.Queue[int]]::new()
+                        $__queue.Enqueue($__prevPid); [void]$__seenPids.Add($__prevPid)
+                        while ($__queue.Count -gt 0) {
+                            $__curPid = $__queue.Dequeue()
+                            if ($__kidsMap.ContainsKey($__curPid)) {
+                                foreach ($__k in $__kidsMap[$__curPid]) {
+                                    $__kid = [int]$__k.ProcessId
+                                    if ($__kid -ne $PID -and $__seenPids.Add($__kid)) { $__victims.Add($__k); $__queue.Enqueue($__kid) }
+                                }
+                            }
+                        }
+                        if ($__victims.Count -gt 0) {
+                            $__victimMb = 0
+                            $__victimDesc = @()
+                            foreach ($__v in $__victims) {
+                                $__vmb = [math]::Round(($__v.WorkingSetSize / 1MB), 0)
+                                $__victimMb += $__vmb
+                                $__victimDesc += ("{0}({1},{2}MB)" -f $__v.Name, $__v.ProcessId, $__vmb)
+                                try { & taskkill /PID ([int]$__v.ProcessId) /T /F 2>&1 | Out-Null } catch { }
+                            }
+                            Log ("[BG-SWEEP] 回收上一轮(PID={0})遗留后台进程 {1} 个(约 {2}MB):{3}" -f $__prevPid, $__victims.Count, $__victimMb, (($__victimDesc | Select-Object -First 8) -join ' '))
+                        } else {
+                            Log ("[BG-SWEEP] 上一轮(PID={0})无遗留后台进程" -f $__prevPid)
+                        }
+                    }
+                }
+            } catch { Log "[BG-SWEEP] WARN 上一轮遗留清扫异常(不阻断本轮):$_" }
+        }
+        # 记本轮根(PID),供下一轮清扫认领;写不出只 WARN,不挡部署
+        try {
+            New-Item -ItemType Directory -Path $__bgStateDir -Force | Out-Null
+            (@{ pid = $PID; startedAt = (Get-Date).ToString('o') } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $__bgLedger -Encoding UTF8
+        } catch { Log "[BG-SWEEP] WARN 本轮根进程台账写不出(不影响部署):$_" }
+    } catch { Log "[BG-SWEEP] WARN 部署后台管家异常(不阻断本轮):$_" }
+}
 
 if ($rollbackOnly) {
     try {
