@@ -368,7 +368,12 @@ describe('TagsView 视觉守门', () => {
     expect(link!.className, '左右应对称 px-2.5').toContain('px-2.5')
     expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
     expect(link!.className, '不应残留右侧不等距 pr-1').not.toContain('pr-1')
-    expect(link!.className, '悬停时右侧让位给关闭按钮').toContain('group-hover:pr-[38px]')
+    // 悬停让位必须用标签自身的 hover:pr-[38px]:group-hover 的 :is(:where(.group):hover *) 只命中后代,
+    // 不作用于带 group 的标签自身(2027-01-01 生产实测悬停不生效后改回 hover)
+    expect(link!.className.split(/\s+/), '悬停时右侧让位给关闭按钮').toContain('hover:pr-[38px]')
+    expect(link!.className.split(/\s+/), '不得用不命中自身的 group-hover 让位').not.toContain(
+      'group-hover:pr-[38px]',
+    )
     expect(link!.className, '触屏常显时也须让位').toContain('[@media(hover:none)]:pr-[38px]')
     expect(link!.className, '应有 gap-1(有脏点/后缀时仍与文字紧贴)').toContain('gap-1')
   })

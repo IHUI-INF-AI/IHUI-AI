@@ -65,10 +65,13 @@ const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
  * - 新形态 = 左右对称 px-2.5(10px);关闭按钮改绝对定位浮到右侧(right-1),平时不占位;
  *   悬停 / 键盘聚焦 X / 触屏常显(hover:none) / 减弱动效时,右内边距让到 38px
  *   (= 右缘 4px + 按钮 28px + 图标内空 6px)→ 视觉回到「左 10 · 文字↔X 12 · X↔右 10」的对称态。
+ *   注意:悬停让位必须写在标签自身的 `hover:pr-[38px]`,不能用 `group-hover:` ——
+ *   Tailwind 的 group-hover 编成 `:is(:where(.group):hover *)`,只命中后代、不作用于带 group 的标签自身
+ *   (2027-01-01 生产实测:悬停时 38px 让位没生效,改 hover 后生效)。
  *   右侧让位只在短标签上撑宽 28px(长标签被 max-w-[200px] 截断,宽度不变),padding-right 过渡让展开不突兀。
  */
 const TAG_BASE_CLASS =
-  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 px-2.5 text-label transition-[padding-right,color,background-color] duration-150 ease-out group-hover:pr-[38px] has-[:focus-visible]:pr-[38px] motion-reduce:pr-[38px] [@media(hover:none)]:pr-[38px]'
+  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 px-2.5 text-label transition-[padding-right,color,background-color] duration-150 ease-out hover:pr-[38px] has-[:focus-visible]:pr-[38px] motion-reduce:pr-[38px] [@media(hover:none)]:pr-[38px]'
 /**
  * 标签关闭按钮:绝对定位贴右(right-1),不再参与标签文档流,常态由 TAG_BASE_CLASS 的对称 padding 保证文字居中。
  * 透明度仍走 group-hover:opacity-100 / touch-reveal / focus-visible:opacity-100(与原设计一致)。
