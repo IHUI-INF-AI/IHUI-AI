@@ -20,7 +20,7 @@ export { default as VideoPlayer } from './VideoPlayer'
 
 // ============ P0-2 通用组件(组内件数不写进标题 —— 摘除死件后任何静态计数都会腐烂) ============
 
-export { default as SearchBar } from './SearchBar'
+export { SearchBar } from './FocusField'
 
 // ============ P0-2 VIP 弹窗 4 组件 ============
 // VipBenefitsPopup(组件体无值消费;VipBenefit 类型由 pkg-shop/vip 直接 import)与 VipPriceSelector(PriceOption 类型同理)保留,仅摘 barrel 值 re-export;VipPayConfirm 已随死代码清理移除

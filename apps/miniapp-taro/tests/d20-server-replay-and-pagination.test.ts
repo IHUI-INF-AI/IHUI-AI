@@ -73,11 +73,6 @@ vi.mock('@/components/ThemeRoot', () => {
   Stub.displayName = 'ThemeRootStub'
   return { default: Stub }
 })
-vi.mock('@/components/SearchBar', () => {
-  const Stub = () => createElement('input')
-  Stub.displayName = 'SearchBarStub'
-  return { default: Stub }
-})
 vi.mock('@/constants/remote-icons', () => ({
   REMOTE_ICONS: {
     message: 'message.png',

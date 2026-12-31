@@ -83,6 +83,23 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     }
   })
 
+  it('SearchBar 收在 FocusField 唯一适配壳，三个直接消费方与 barrel 统一从新宿主导出', () => {
+    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    expect(focusField).toContain('export function SearchBar')
+    expect(focusField).toContain('SearchInput')
+    const barrel = readFileSync(resolve(SRC, 'components/index.ts'), 'utf8')
+    expect(barrel).toContain("export { SearchBar } from './FocusField'")
+    for (const rel of [
+      'pkg-ai/developer/index.tsx',
+      'pkg-ai/ranking/index.tsx',
+      'pkg-user/following/index.tsx',
+    ]) {
+      const page = readFileSync(resolve(SRC, rel), 'utf8')
+      expect(page, rel).toContain("import { SearchBar } from '@/components/FocusField'")
+      expect(page, rel).not.toContain('components/SearchBar')
+    }
+  })
+
   it('FocusField 作为小程序表单唯一适配壳，内部渲染共享 Input 而不是第二套 Taro 输入', () => {
     const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
     expect(focusField).toContain('import { Input as SharedInput')
