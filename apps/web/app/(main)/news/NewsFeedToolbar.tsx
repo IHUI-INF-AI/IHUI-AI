@@ -54,19 +54,14 @@ export function NewsFeedToolbar({
           const active = view === item.id
           return (
             <Button
-              variant="bare"
+              variant="{active ? 'secondary' : 'ghost'}"
               size="auto"
               key={item.id}
               type="button"
               role="tab"
               aria-selected={active}
               onClick={() => onViewChange(item.id)}
-              className={cn(
-                'shrink-0 px-3 py-1.5 text-body-sm font-medium',
-                active
-                  ? 'bg-foreground text-background shadow-elevation-sm'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+              className="shrink-0 px-3 py-1.5 text-body-sm"
             >
               {item.label}
             </Button>

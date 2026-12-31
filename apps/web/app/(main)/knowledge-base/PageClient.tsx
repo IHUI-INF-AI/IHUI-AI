@@ -103,37 +103,29 @@ export default function KnowledgeBasePageClient() {
         <aside className="w-full shrink-0 min-[1024px]:w-52">
           <div className="space-y-1 rounded-lg border p-2">
             <Button
-              variant="bare"
+              size="auto"
+              variant="{categoryId === 'all' ? 'secondary' : 'ghost'}"
               type="button"
               onClick={() => {
                 setCategoryId('all')
                 setPage(1)
               }}
-              className={cn(
-                'flex w-full justify-between px-3 text-body',
-                categoryId === 'all'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
+              className="flex w-full justify-between px-3 text-body"
             >
               <span>{t('allCategories')}</span>
               <span className="text-label opacity-70">{total}</span>
             </Button>
             {categories.map((c) => (
               <Button
-                variant="bare"
+                size="auto"
+                variant="{categoryId === c.id ? 'secondary' : 'ghost'}"
                 key={c.id}
                 type="button"
                 onClick={() => {
                   setCategoryId(c.id)
                   setPage(1)
                 }}
-                className={cn(
-                  'flex w-full justify-between px-3 text-body',
-                  categoryId === c.id
-                    ? 'bg-primary/10 font-medium text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
+                className="flex w-full justify-between px-3 text-body"
               >
                 <span className="truncate">{c.name}</span>
                 {typeof c.count === 'number' && (

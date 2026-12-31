@@ -96,7 +96,7 @@ export function NewsModelCenter({
               const active = view === tab.key
               return (
                 <Button
-                  variant="bare"
+                  variant="{active ? 'secondary' : 'ghost'}"
                   size="auto"
                   key={tab.key}
                   type="button"
@@ -105,11 +105,7 @@ export function NewsModelCenter({
                   aria-selected={active}
                   aria-controls={`model-center-panel-${tab.key}`}
                   onClick={() => switchView(tab.key)}
-                  className={`flex items-center gap-3 rounded-md px-3.5 py-3 text-left transition-colors ${
-                    active
-                      ? 'bg-white/[0.09] text-white shadow-[inset_0_0_0_1px_rgba(103,232,249,0.38)]'
-                      : 'bg-white/[0.03] text-slate-300 hover:bg-white/[0.04] hover:text-white'
-                  }`}
+                  className="flex items-center gap-3 px-3.5 py-3 text-left"
                 >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${

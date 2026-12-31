@@ -1554,6 +1554,21 @@ describe('xlsx 公式重算引擎', () => {
     expect(customPivot).toContain('showRowStripes="0"')
     expect(customPivot).toContain('showColStripes="1"')
     expect(customPivot).toContain('showLastColumn="0"')
+    const multiValue = await createXlsxPivotTable(original, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      valueFields: [
+        { field: 1, aggregate: 'sum' },
+        { field: 1, aggregate: 'average' },
+      ],
+      targetSheet: '多数值分析',
+    })
+    const multiZip = await JSZip.loadAsync(multiValue.bytes!)
+    const multiPivot = await multiZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
+    expect(multiPivot).toContain('dataFields count="2"')
+    expect(multiPivot).toContain('colFields count="1"><field x="-2"/>')
+    expect(multiPivot).toContain('subtotal="average"')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

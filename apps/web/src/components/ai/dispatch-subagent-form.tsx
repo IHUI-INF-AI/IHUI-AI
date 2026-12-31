@@ -466,16 +466,11 @@ export function DispatchForm({
                 <Button
                   key={n}
                   type="button"
-                  variant="bare"
-                  size="icon-xs"
+                  variant={maxAttempts === n ? 'success' : 'outline'}
+                  size="xs"
                   aria-label={`${t('fields.retryCount')} ${n}`}
                   onClick={() => setMaxAttempts(n)}
-                  className={
-                    'border border-line-container text-size-caption font-medium' +
-                    (maxAttempts === n
-                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                      : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
-                  }
+                  className="text-size-caption font-medium"
                 >
                   {n}
                 </Button>

@@ -114,17 +114,13 @@ export function NewsStoriesDesk() {
               const active = sort === item.key
               return (
                 <Button
-                  variant="bare"
+                  size="auto"
+                  variant="{active ? 'secondary' : 'ghost'}"
                   key={item.key}
                   type="button"
                   aria-pressed={active}
                   onClick={() => changeSort(item.key)}
-                  className={cn(
-                    'px-2.5 py-1.5 text-caption font-medium',
-                    active
-                      ? 'bg-foreground text-background'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                  )}
+                  className="px-2.5 py-1.5 text-caption"
                 >
                   {item.labelKey === 'sortLatest'
                     ? t('newsStories.sortLatest')

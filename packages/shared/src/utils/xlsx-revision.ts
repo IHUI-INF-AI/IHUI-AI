@@ -4623,7 +4623,14 @@ export async function extractXlsxPivotSeed(data: Uint8Array): Promise<XlsxPivotS
   return { tables }
 }
 
+export interface XlsxPivotValueFieldSpec {
+  readonly field: number
+  readonly aggregate?: XlsxPivotAggregate
+}
+
 export interface XlsxPivotTableSpec extends XlsxPivotSummarySpec {
+  /** 多个数值汇总字段（可选）；不传时沿用 valueField + aggregate。 */
+  readonly valueFields?: readonly XlsxPivotValueFieldSpec[]
   /** 透视表显示名称，默认「数据透视表N」。 */
   readonly name?: string
   /** 内置透视表样式：compact 浅色 / medium 中等（默认） / bold 加粗。 */
@@ -4681,19 +4688,28 @@ export async function createXlsxPivotTable(
   for (let c = 0; c < fieldCount; c += 1) {
     fieldNames.push((rows[0]?.[c] ?? '').trim() || `列${c + 1}`)
   }
+  const valueSpecs: XlsxPivotValueFieldSpec[] =
+    spec.valueFields && spec.valueFields.length > 0
+      ? [...spec.valueFields]
+      : [{ field: spec.valueField, aggregate: spec.aggregate ?? 'sum' }]
+  if (valueSpecs.some((item) => !Number.isInteger(item.field) || item.field < 0)) {
+    return { bytes: null, reason: 'invalid-cell' }
+  }
   const dataRows = rows.slice(1).filter((row) => row.some((cell) => (cell ?? '').trim() !== ''))
   if (dataRows.length === 0) return { bytes: null, reason: 'invalid-cell' }
-  const groups = new Map<string, { sum: number; count: number }>()
+  const groups = new Map<string, { sum: number; count: number }[]>()
   const distinctByCol: string[][] = Array.from({ length: fieldCount }, () => [])
   for (const row of dataRows) {
     const key = (row[spec.rowField] ?? '').trim() || '（空）'
-    const bucket = groups.get(key) ?? { sum: 0, count: 0 }
-    const rawValue = (row[spec.valueField] ?? '').trim()
-    if (rawValue !== '' && Number.isFinite(Number(rawValue))) {
-      bucket.sum += Number(rawValue)
-      bucket.count += 1
-    }
-    groups.set(key, bucket)
+    const buckets = groups.get(key) ?? valueSpecs.map(() => ({ sum: 0, count: 0 }))
+    valueSpecs.forEach((valueSpec, valueIndex) => {
+      const rawValue = (row[valueSpec.field] ?? '').trim()
+      if (rawValue !== '' && Number.isFinite(Number(rawValue))) {
+        buckets[valueIndex]!.sum += Number(rawValue)
+        buckets[valueIndex]!.count += 1
+      }
+    })
+    groups.set(key, buckets)
     for (let c = 0; c < fieldCount; c += 1) {
       const value = (row[c] ?? '').trim()
       if (value && !distinctByCol[c]!.includes(value) && distinctByCol[c]!.length < 200) {
@@ -4755,12 +4771,20 @@ export async function createXlsxPivotTable(
     if (index === spec.rowField) {
       return `<pivotField axis="axisRow" showAll="0"><items count="${sortedKeys.length + 1}">${sortedKeys.map((key, i) => `<item x="${i}"${spec.rowFilter && key !== spec.rowFilter ? ' hidden="1"' : ''}/>`).join('')}<item t="default"/></items></pivotField>`
     }
-    if (index === spec.valueField) return '<pivotField dataField="1" showAll="0"/>'
+    if (valueSpecs.some((valueSpec) => valueSpec.field === index)) {
+      return '<pivotField dataField="1" showAll="0"/>'
+    }
     return '<pivotField showAll="0"/>'
   }).join('')
-  const aggregate = spec.aggregate ?? 'sum'
-  const aggName = aggregate === 'count' ? '计数项' : aggregate === 'average' ? '平均值项' : '求和项'
-  const subtotal = aggregate === 'count' ? 'count' : aggregate === 'average' ? 'average' : 'sum'
+  const dataFieldsXml = valueSpecs
+    .map((valueSpec) => {
+      const aggregate = valueSpec.aggregate ?? 'sum'
+      const aggName = aggregate === 'count' ? '计数项' : aggregate === 'average' ? '平均值项' : '求和项'
+      const subtotal = aggregate === 'count' ? 'count' : aggregate === 'average' ? 'average' : 'sum'
+      const valueFieldName = `${aggName}:${fieldNames[valueSpec.field] ?? '数值'}`
+      return `<dataField name="${escapeXmlAttr(valueFieldName)}" fld="${valueSpec.field}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/>`
+    })
+    .join('')
   const pivotStyleName =
     spec.style === 'compact'
       ? 'PivotStyleLight16'
@@ -4769,9 +4793,12 @@ export async function createXlsxPivotTable(
         : 'PivotStyleMedium9'
   const styleFlag = (value: boolean | undefined, fallback: boolean): '1' | '0' =>
     (value ?? fallback) ? '1' : '0'
-  const valueFieldName = `${aggName}:${fieldNames[spec.valueField] ?? '数值'}`
-  const lastCol = colLetters(Math.max(1, spec.valueField <= 1 ? 1 : 1))
-  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields><pivotTableStyleInfo name="${pivotStyleName}" showRowHeaders="${styleFlag(spec.styleOptions?.rowHeaders, true)}" showColHeaders="${styleFlag(spec.styleOptions?.colHeaders, true)}" showRowStripes="${styleFlag(spec.styleOptions?.rowStripes, true)}" showColStripes="${styleFlag(spec.styleOptions?.colStripes, false)}" showLastColumn="${styleFlag(spec.styleOptions?.lastColumn, true)}"/></pivotTableDefinition>`
+  const lastCol = colLetters(valueSpecs.length)
+  const columnFieldsXml =
+    valueSpecs.length > 1
+      ? `<colFields count="1"><field x="-2"/></colFields><colItems count="${valueSpecs.length}">${valueSpecs.map((_, index) => `<i><x v="${index}"/></i>`).join('')}</colItems>`
+      : '<colItems count="1"><i/></colItems>'
+  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems>${columnFieldsXml}<dataFields count="${valueSpecs.length}">${dataFieldsXml}</dataFields><pivotTableStyleInfo name="${pivotStyleName}" showRowHeaders="${styleFlag(spec.styleOptions?.rowHeaders, true)}" showColHeaders="${styleFlag(spec.styleOptions?.colHeaders, true)}" showRowStripes="${styleFlag(spec.styleOptions?.rowStripes, true)}" showColStripes="${styleFlag(spec.styleOptions?.colStripes, false)}" showLastColumn="${styleFlag(spec.styleOptions?.lastColumn, true)}"/></pivotTableDefinition>`
   const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
   if (!added.bytes) return { bytes: null, reason: added.reason }
   let nextZip: JSZip

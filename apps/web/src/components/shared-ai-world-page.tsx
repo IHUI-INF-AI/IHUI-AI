@@ -377,16 +377,13 @@ export function SharedAiWorldPage() {
           const active = tab === key
           return (
             <Button
-              variant="bare"
+              size="auto"
+              variant="{active ? 'secondary' : 'ghost'}"
               key={key}
               type="button"
               onClick={() => handleSwitchTab(key)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body transition ${
-                active
-                  ? 'bg-card font-medium text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-body"
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {t(`aiWorld.${key}`)}

@@ -304,15 +304,12 @@ export default function VipEnterprisePage() {
             <div className="flex flex-wrap gap-2">
               {(Object.keys(INTENT_LABEL) as LeadIntent[]).map((key) => (
                 <Button size="auto"
-                  variant="bare"
+                  variant="{intent === key ? 'secondary' : 'outline'}"
                   key={key}
                   type="button"
                   aria-pressed={intent === key}
                   onClick={() => setIntent(key)}
-                  className={cn(intent === key
-                      ? 'font-[weight:inherit] rounded-md border border-line-selected bg-brand/10 px-3 py-1.5 text-body text-brand'
-                      : 'font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-body text-text-secondary hover:border-line-container-strong',
-                  )}
+                  className="px-3 py-1.5 text-body"
                 >
                   {INTENT_LABEL[key]}
                 </Button>

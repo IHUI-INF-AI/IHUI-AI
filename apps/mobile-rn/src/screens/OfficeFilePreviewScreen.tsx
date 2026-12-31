@@ -690,6 +690,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxChartObjectOps, setXlsxChartObjectOps] = useState<XlsxChartObjectOp[]>([])
   const [xlsxPivotRowField, setXlsxPivotRowField] = useState(0)
   const [xlsxPivotValueField, setXlsxPivotValueField] = useState(1)
+  const [xlsxPivotSecondValueField, setXlsxPivotSecondValueField] = useState<number | null>(null)
   const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
   const [xlsxPivotStyle, setXlsxPivotStyle] = useState<'compact' | 'medium' | 'bold'>('medium')
   const [xlsxPivotRowFilter, setXlsxPivotRowFilter] = useState('全部')
@@ -875,6 +876,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxChartObjectOps([])
     setXlsxPivotRowField(0)
     setXlsxPivotValueField(1)
+    setXlsxPivotSecondValueField(null)
     setXlsxPivotAggregate('sum')
     setXlsxPivotStyle('medium')
     setXlsxPivotRowFilter('全部')
@@ -2245,6 +2247,14 @@ export function OfficeFilePreviewScreen() {
         rowField: xlsxPivotRowField,
         valueField: xlsxPivotValueField,
         aggregate: xlsxPivotAggregate,
+        ...(xlsxPivotSecondValueField !== null
+          ? {
+              valueFields: [
+                { field: xlsxPivotValueField, aggregate: xlsxPivotAggregate },
+                { field: xlsxPivotSecondValueField, aggregate: 'average' as const },
+              ],
+            }
+          : {}),
         style: xlsxPivotStyle,
         ...(xlsxPivotRowFilter !== '全部' ? { rowFilter: xlsxPivotRowFilter } : {}),
         styleOptions: {
@@ -6890,6 +6900,30 @@ export function OfficeFilePreviewScreen() {
               }}
             >
               <Text className="text-xs text-primary">{`数值列：第${xlsxPivotValueField + 1}列`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                const colCount = Math.max(
+                  2,
+                  ...(xlsxSeed.sheets[xlsxSheetIndex]?.rows.map((row) => row.length) ?? [2]),
+                )
+                const limit = Math.min(20, colCount)
+                if (xlsxPivotSecondValueField !== null) {
+                  setXlsxPivotSecondValueField(null)
+                  return
+                }
+                let candidate = (xlsxPivotValueField + 1) % limit
+                if (candidate === xlsxPivotRowField) candidate = (candidate + 1) % limit
+                setXlsxPivotSecondValueField(candidate)
+              }}
+            >
+              <Text className="text-xs text-primary">
+                {xlsxPivotSecondValueField === null
+                  ? '＋次数值列（平均值）'
+                  : `次数值列：第${xlsxPivotSecondValueField + 1}列（平均值）`}
+              </Text>
             </Button>
             <Button
               variant="bare"

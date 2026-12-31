@@ -227,19 +227,14 @@ export function NewsAlertRuleForm({
             const active = channels.includes(channel)
             return (
               <Button
-                variant="bare"
+                variant="{active ? 'secondary' : 'outline'}"
                 size="auto"
                 key={channel}
                 type="button"
                 role="checkbox"
                 aria-checked={active}
                 onClick={() => toggleChannel(channel)}
-                className={cn(
-                  'gap-1.5 px-3 py-1.5 text-body-sm font-medium',
-                  active
-                    ? 'bg-foreground text-background'
-                    : 'bg-background text-muted-foreground hover:text-foreground',
-                )}
+                className="gap-1.5 px-3 py-1.5 text-body-sm"
               >
                 {active ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
                 {channelLabels[channel]}

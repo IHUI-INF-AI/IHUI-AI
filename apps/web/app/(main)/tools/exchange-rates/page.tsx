@@ -603,17 +603,13 @@ export default function ExchangeRatesToolPage() {
               <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
                 {quickRows.map((row) => (
                   <Button size="auto"
-                    variant="bare"
+                    variant="{row.code === to ? 'secondary' : 'ghost'}"
                     key={row.code}
                     type="button"
                     onClick={() => setTo(row.code)}
                     aria-label={t('quickSwitchAria', { name: row.nameZh })}
                     aria-pressed={row.code === to}
-                    className={`rounded-md p-2 text-left transition-colors ${
-                      row.code === to
-                        ? 'bg-primary/10 ring-1 ring-line-selected'
-                        : 'bg-muted/40 hover:bg-muted/60'
-                    }`}
+                    className="p-2 text-left"
                   >
                     <div className="flex items-baseline justify-between gap-1 text-label text-muted-foreground">
                       <span>{row.code}</span>

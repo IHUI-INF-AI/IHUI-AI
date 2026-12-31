@@ -288,17 +288,13 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                   const active = chronology === option.value
                   return (
                     <Button
-                      variant="bare"
+                      size="auto"
+                      variant="{active ? 'secondary' : 'ghost'}"
                       key={option.value}
                       type="button"
                       aria-pressed={active}
                       onClick={() => setChronology(option.value)}
-                      className={cn(
-                        'px-3 py-1.5 text-caption font-medium',
-                        active
-                          ? 'bg-card text-foreground shadow-elevation-sm'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
+                      className="px-3 py-1.5 text-caption"
                     >
                       {option.label}
                     </Button>

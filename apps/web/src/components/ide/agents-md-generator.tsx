@@ -108,14 +108,12 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       </p>
 
       {!draft && (
-        <Button size="auto"
-          variant="bare"
+        <Button size="sm"
+          variant="outline"
           type="button"
           onClick={handleGenerate}
           disabled={busy !== null}
-          className={cn('mt-2 flex gap-1.5 border border-line-container bg-background px-3 py-1.5 text-label text-foreground hover:bg-muted/40',
-            busy !== null && 'cursor-not-allowed opacity-60',
-          )}
+          className="mt-2 flex gap-1.5 text-label"
         >
           {busy === 'generate' ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

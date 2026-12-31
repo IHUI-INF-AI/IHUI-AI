@@ -911,7 +911,7 @@ function FieldInput({
           const active = selected.includes(option.value)
           return (
             <Button
-              variant="bare"
+              variant="{active ? 'secondary' : 'outline'}"
               size="auto"
               key={option.value}
               type="button"
@@ -922,12 +922,7 @@ function FieldInput({
                     : [...selected, option.value],
                 )
               }
-              className={cn(
-                'border border-line-container px-3 py-1.5 text-label font-medium transition',
-                active
-                  ? 'border-line-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
-                  : 'border-line-container bg-white text-slate-600',
-              )}
+              className="px-3 py-1.5 text-label"
             >
               {option.label}
             </Button>

@@ -892,7 +892,7 @@ export function GlobalTopBar() {
                     const isActive = idx === activeIndex
                     return (
                       <Button
-                        variant="bare"
+                        variant="{isActive ? 'secondary' : 'ghost'}"
                         size="auto"
                         key={item.key}
                         type="button"
@@ -901,12 +901,7 @@ export function GlobalTopBar() {
                         onClick={() => handleAction(item)}
                         // 鼠标 hover 时同步 activeIndex(键盘 ↑↓←→ 跟鼠标 hover 联动)
                         onMouseEnter={() => setActiveIndex(idx)}
-                        className={cn(
-                          'relative flex aspect-square flex-col gap-1 p-2 text-center focus:outline-none',
-                          isActive
-                            ? 'bg-accent text-foreground'
-                            : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground focus:bg-muted/50 focus:text-foreground',
-                        )}
+                        className="relative flex aspect-square flex-col gap-1 p-2 text-center focus:outline-none"
                       >
                         <Icon className="h-4 w-4 shrink-0" />
                         <span className="text-size-badge leading-tight">
