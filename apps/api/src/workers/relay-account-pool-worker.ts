@@ -379,6 +379,9 @@ export async function probeKeepAliveClientStates(): Promise<KeepAliveClientState
   const minimaxUrl = pathToFileURL(
     resolvePath(REPO_ROOT, 'scripts', 'sync-minimax-client-session.mjs'),
   ).href
+  const workbuddyUrl = pathToFileURL(
+    resolvePath(REPO_ROOT, 'scripts', 'sync-workbuddy-client-session.mjs'),
+  ).href
   // 必须等 probeClientActiveUid 这个异步读号一起完成再输出(2026-12-23):否则 stdout 里缺
   // activeUid ⇒ 退回按平台让位 ⇒ 16 枚号又被 1 枚客户端连坐。
   const src =
@@ -392,6 +395,10 @@ export async function probeKeepAliveClientStates(): Promise<KeepAliveClientState
     // minimax(2026-11-10 补):探测器在回灌腿里早就导出,原先没接 ⇒ 该平台恒「未判定」= 恒让位
     // = 永不续期(与薄壳 scripts/relay-account-keepalive.mjs 的 probe 表必须同形,两处同源)。
     `try{const m=await import(${JSON.stringify(minimaxUrl)});out.running.minimax=m.probeMinimaxClientActive();}catch{out.running.minimax=null;}` +
+    // workbuddy(2026-12-30 恢复):client-first + 按 activeUid 只让本机在登的那枚号,其余号照常池侧续期。
+    `try{const m=await import(${JSON.stringify(workbuddyUrl)});out.running.workbuddy=m.probeWorkbuddyClientActive();` +
+    'try{const u=await m.probeWorkbuddyClientActiveUid?.();out.activeUid.workbuddy=typeof u==="string"&&u?u:null;}catch{out.activeUid.workbuddy=null;}' +
+    '}catch{out.running.workbuddy=null;}' +
     'process.stdout.write(JSON.stringify(out));})();'
   return await new Promise<KeepAliveClientStates>((resolveP) => {
     const child = spawn(process.execPath, ['-e', src], {
