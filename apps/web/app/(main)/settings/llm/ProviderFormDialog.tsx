@@ -434,10 +434,10 @@ export function ProviderFormDialog({
           <div className="rounded-md bg-muted/20">
             <Button
               variant="ghost"
-              size="auto"
+              size="sm"
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full justify-between px-3 py-2 text-left text-label"
+              className="flex w-full justify-between text-left text-label"
               aria-expanded={advancedOpen}
             >
               {t('advancedSettings')}

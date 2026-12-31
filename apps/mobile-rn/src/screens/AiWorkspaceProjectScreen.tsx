@@ -3,10 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
+import { Platform } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import * as DocumentPicker from '@/platform/document-picker'
-import { fetchApi } from '@ihui/api-client'
-import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
+import { File, Paths } from '@/platform/fs'
+import { convertOfficeToEditableCopy, fetchApi, fetchWorkspaceFileBytes } from '@ihui/api-client'
+import {
+  apiFailureToText,
+  EDITABLE_COPY_TARGET_EXTS,
+  fileExtOf,
+  toFriendlyOr,
+} from '@ihui/shared/utils'
 import * as FileSystem from 'expo-file-system/legacy'
 import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
 import { createBitableDoc, serializeBitable } from '@ihui/shared/utils/bitable-model'
@@ -24,6 +31,7 @@ import {
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { useShare } from '../share/share-service'
 
 /**
  * 路由参数就地声明：`RootNavigator.tsx` 的 `RootStackParamList` 登记属于本屏的共享文件补丁
@@ -215,6 +223,9 @@ export function AiWorkspaceProjectScreen() {
   const [convertingFileId, setConvertingFileId] = useState<string | null>(null)
   const [convertError, setConvertError] = useState('')
   const [convertResult, setConvertResult] = useState<AiWorkspaceConvertResult | null>(null)
+  const [editableCopyFileId, setEditableCopyFileId] = useState<string | null>(null)
+  const [editableCopyError, setEditableCopyError] = useState('')
+  const share = useShare()
 
   const loadProject = useCallback(async () => {
     setLoading(true)
@@ -519,6 +530,73 @@ export function AiWorkspaceProjectScreen() {
     [convertingFileId, t],
   )
 
+  /**
+   * 旧版 Office / OpenDocument 档 → 可编辑 OOXML 副本：
+   * 回读原始字节 → multipart 交 `POST /api/office/convert-editable` → 副本落缓存目录 → 统一分享。
+   * 全程只读原文件，不覆盖、不改动原档；输入扩展名与目标格式只认共享映射表 document-capabilities。
+   */
+  const onConvertEditableCopy = useCallback(
+    (file: AiWorkspaceFile) => {
+      if (editableCopyFileId || convertingFileId || removingFileId) return
+      const sourceExt = fileExtOf(file.name)
+      const targetExt = EDITABLE_COPY_TARGET_EXTS.get(sourceExt)
+      if (!targetExt) return
+      setEditableCopyFileId(file.id)
+      setEditableCopyError('')
+      void (async () => {
+        let sourceFile: File | null = null
+        try {
+          const sourceResp = await fetchWorkspaceFileBytes(file.id)
+          if (!sourceResp.ok) throw new Error(`fetch ${sourceResp.status}`)
+          const sourceBytes = new Uint8Array(await sourceResp.arrayBuffer())
+          sourceFile = new File(Paths.cache, `office-editable-src-${Date.now()}.${sourceExt}`)
+          sourceFile.write(sourceBytes)
+
+          const form = new FormData()
+          form.append('file', {
+            uri: sourceFile.uri,
+            type: file.mimeType ?? 'application/octet-stream',
+            name: file.name,
+          } as never)
+          const resp = await convertOfficeToEditableCopy(form)
+          if (!resp.ok) throw new Error(`convert ${resp.status}`)
+          const outBytes = new Uint8Array(await resp.arrayBuffer())
+          const outExt = resp.headers.get('X-Editable-Target-Ext') ?? targetExt
+          const stem = file.name.endsWith(`.${sourceExt}`)
+            ? file.name.slice(0, file.name.length - sourceExt.length - 1)
+            : file.name
+          const copyName = `${stem}-可编辑副本.${outExt}`
+          const copyFile = new File(Paths.cache, copyName)
+          copyFile.write(outBytes)
+
+          if (Platform.OS === 'ios') {
+            const outcome = await share(
+              { fileUri: copyFile.uri, title: copyName, text: copyName },
+              { channel: 'system' },
+            )
+            if (outcome === 'shared') appAlert(t('aiWorkspace.officeEditableCopySuccess'))
+          } else {
+            // Android 系统分享对文件 uri 支持有限：降级告知副本已落盘路径（与生涯报告导出同口径）
+            appAlert(t('aiWorkspace.officeEditableCopySuccess'), copyFile.uri)
+          }
+        } catch (e) {
+          const message = toFriendlyOr(e, '')
+          setEditableCopyError(message || t('aiWorkspace.officeEditableCopyFailed'))
+        } finally {
+          if (sourceFile) {
+            try {
+              sourceFile.delete()
+            } catch {
+              // 临时源文件清理失败不阻断主流程
+            }
+          }
+          setEditableCopyFileId(null)
+        }
+      })()
+    },
+    [convertingFileId, editableCopyFileId, removingFileId, share, t],
+  )
+
   const uploadPlanLabels = {
     run: t('aiWorkspace.plan.run'),
     running: t('aiWorkspace.plan.running'),
@@ -562,6 +640,9 @@ export function AiWorkspaceProjectScreen() {
       convertingFileId={convertingFileId}
       convertError={convertError}
       convertResult={convertResult}
+      editableCopyFileId={editableCopyFileId}
+      editableCopyError={editableCopyError}
+      onConvertEditableCopy={onConvertEditableCopy}
       onBack={() => navigation.goBack()}
       onRetry={() => void loadProject()}
       onRetryFiles={() => void loadFiles()}

@@ -254,6 +254,20 @@ export async function convertFileToMarkdown(
   })
 }
 
+/**
+ * GET /api/workspace/files/:id — 下载工作区文件原始字节(鉴权二进制流)。
+ * 供「转可编辑副本」把已存文件回读进 multipart 转换;返回裸 Response,字节解析在展示层。
+ */
+export async function fetchWorkspaceFileBytes(
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return fetchWithAuthRefresh(
+    normalizeUrlPublic(`/api/workspace/files/${encodeURIComponent(fileId)}`),
+    { method: 'GET', credentials: 'include', signal },
+  )
+}
+
 /** 提取出的文档内嵌资产(前端栅格展示用)。 */
 export interface ExtractedFileAsset {
   id: number

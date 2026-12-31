@@ -556,12 +556,12 @@ export function NewsDailyDesk({
                 return (
                   <div key={group.key}>
                     <Button
-                      size="auto"
+                      size="xs"
                       variant="ghost"
                       type="button"
                       onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       aria-expanded={open}
-                      className="flex w-full justify-between px-2.5 py-1.5 text-caption"
+                      className="flex w-full justify-between text-caption"
                     >
                       <span>{group.key}</span>
                       <span className="flex items-center gap-1 text-badge font-normal">

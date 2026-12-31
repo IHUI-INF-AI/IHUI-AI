@@ -287,13 +287,13 @@ function DockMenuItem({
   return (
     <Button
       variant="ghost"
-      size="auto"
+      size="xs"
       type="button"
       role="menuitem"
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full gap-2 px-2 py-1.5 text-left text-label"
+      className="flex w-full gap-2 text-left text-label"
     >
       <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {icon}

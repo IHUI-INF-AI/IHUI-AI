@@ -151,12 +151,12 @@ export function MasterTeamsList({
             const active = row.team.status === 'active'
             return (
               <li key={row.team.id}>
-                <Button size="auto"
+                <Button size="default"
                   type="button"
                   variant={active ? 'secondary' : 'ghost'}
                   disabled={!active}
                   onClick={() => void openTeam(row)}
-                  className="flex w-full items-center justify-start gap-2 px-2 py-2 text-left"
+                  className="flex w-full items-center justify-start gap-2 text-left"
                 >
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
