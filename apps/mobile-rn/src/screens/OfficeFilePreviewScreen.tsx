@@ -696,6 +696,29 @@ export function OfficeFilePreviewScreen() {
   const [xlsxPivotRowStripes, setXlsxPivotRowStripes] = useState(true)
   const [xlsxPivotColStripes, setXlsxPivotColStripes] = useState(false)
   const [xlsxPivotLastColumn, setXlsxPivotLastColumn] = useState(true)
+  const [xlsxPivotDragField, setXlsxPivotDragField] = useState<number | null>(null)
+  const xlsxPivotRowZoneRef = useRef<View>(null)
+  const xlsxPivotValueZoneRef = useRef<View>(null)
+  const xlsxPivotRowZoneRectRef = useRef<{
+    top: number
+    bottom: number
+    left: number
+    right: number
+  } | null>(null)
+  const xlsxPivotValueZoneRectRef = useRef<{
+    top: number
+    bottom: number
+    left: number
+    right: number
+  } | null>(null)
+  const measureXlsxPivotZones = (): void => {
+    xlsxPivotRowZoneRef.current?.measureInWindow((x, y, width, height) => {
+      xlsxPivotRowZoneRectRef.current = { top: y, bottom: y + height, left: x, right: x + width }
+    })
+    xlsxPivotValueZoneRef.current?.measureInWindow((x, y, width, height) => {
+      xlsxPivotValueZoneRectRef.current = { top: y, bottom: y + height, left: x, right: x + width }
+    })
+  }
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -6934,6 +6957,103 @@ export function OfficeFilePreviewScreen() {
               </Text>
             ) : null}
           </View>
+          {xlsxSeed.sheets[xlsxSheetIndex] ? (
+            (() => {
+              const sheet = xlsxSeed.sheets[xlsxSheetIndex]!
+              const colCount = Math.min(
+                20,
+                Math.max(2, ...sheet.rows.map((row) => row.length)),
+              )
+              const fieldLabelOf = (col: number): string => {
+                const header = (sheet.rows[0]?.[col] ?? '').trim()
+                return header ? `第${col + 1}列（${header}）` : `第${col + 1}列`
+              }
+              return (
+                <View className="gap-1 rounded-md border border-border p-2">
+                  <Text className="text-xs text-muted-foreground">
+                    拖拽下方列字段到「行字段」或「值字段」区域
+                  </Text>
+                  <View className="flex-row gap-2">
+                    <View
+                      ref={xlsxPivotRowZoneRef}
+                      onLayout={measureXlsxPivotZones}
+                      className={
+                        xlsxPivotDragField !== null
+                          ? 'flex-1 rounded-md border border-primary bg-muted p-2'
+                          : 'flex-1 rounded-md border border-border p-2'
+                      }
+                    >
+                      <Text className="text-xs text-foreground">
+                        {`行字段：${fieldLabelOf(xlsxPivotRowField)}`}
+                      </Text>
+                    </View>
+                    <View
+                      ref={xlsxPivotValueZoneRef}
+                      onLayout={measureXlsxPivotZones}
+                      className={
+                        xlsxPivotDragField !== null
+                          ? 'flex-1 rounded-md border border-primary bg-muted p-2'
+                          : 'flex-1 rounded-md border border-border p-2'
+                      }
+                    >
+                      <Text className="text-xs text-foreground">
+                        {`值字段：${fieldLabelOf(xlsxPivotValueField)}`}
+                      </Text>
+                    </View>
+                  </View>
+                  <View className="flex-row flex-wrap gap-1">
+                    {Array.from({ length: colCount }, (_, col) => {
+                      const dragging = xlsxPivotDragField === col
+                      const chipResponder = PanResponder.create({
+                        onStartShouldSetPanResponder: () => true,
+                        onMoveShouldSetPanResponder: () => true,
+                        onPanResponderGrant: () => {
+                          setXlsxPivotDragField(col)
+                          measureXlsxPivotZones()
+                        },
+                        onPanResponderMove: () => {},
+                        onPanResponderRelease: (_evt, gesture) => {
+                          const pageY = Number.isFinite(gesture.moveY) ? gesture.moveY : gesture.y0
+                          const pageX = Number.isFinite(gesture.moveX) ? gesture.moveX : gesture.x0
+                          const inRect = (
+                            rect: { top: number; bottom: number; left: number; right: number } | null,
+                          ): boolean =>
+                            rect !== null &&
+                            pageX >= rect.left - 8 &&
+                            pageX <= rect.right + 8 &&
+                            pageY >= rect.top - 8 &&
+                            pageY <= rect.bottom + 8
+                          if (inRect(xlsxPivotRowZoneRectRef.current)) {
+                            setXlsxPivotRowField(col)
+                            setXlsxPivotRowFilter('全部')
+                          } else if (inRect(xlsxPivotValueZoneRectRef.current)) {
+                            setXlsxPivotValueField(col)
+                          }
+                          setXlsxPivotDragField(null)
+                        },
+                        onPanResponderTerminate: () => setXlsxPivotDragField(null),
+                      })
+                      return (
+                        <View
+                          key={`xlsx-pivot-field-${col}`}
+                          {...chipResponder.panHandlers}
+                          className={
+                            dragging
+                              ? 'rounded-md border border-primary bg-muted px-2 py-1'
+                              : 'rounded-md border border-border px-2 py-1'
+                          }
+                        >
+                          <Text className="text-xs text-primary">
+                            {fieldLabelOf(col)}
+                          </Text>
+                        </View>
+                      )
+                    })}
+                  </View>
+                </View>
+              )
+            })()
+          ) : null}
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           (xlsxChartSeed.get(xlsxSeed.sheets[xlsxSheetIndex]!.name) ?? []).length > 0 ? (
             <View className="gap-1 rounded-md border border-border p-2">
