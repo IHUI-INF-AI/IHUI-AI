@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-default-browser-open-settings"
+description = "Enables the default_browser_open_settings command without any pre-configured scope."
+commands.allow = ["default_browser_open_settings"]
+
+[[permission]]
+identifier = "deny-default-browser-open-settings"
+description = "Denies the default_browser_open_settings command without any pre-configured scope."
+commands.deny = ["default_browser_open_settings"]

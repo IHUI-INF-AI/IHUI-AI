@@ -323,6 +323,12 @@
     "allow-remote-transport-status",
     "allow-remote-host-engine-status",
     "allow-remote-host-engine-ensure",
-    "allow-remote-host-engine-stop"
+    "allow-remote-host-engine-stop",
+    "allow-set-home-wallpaper-mode",
+    "allow-update-v2-disable-broker-autostart",
+    "allow-update-v2-defer-auto-restart",
+    "allow-default-browser-status",
+    "allow-default-browser-register",
+    "allow-default-browser-open-settings"
   ]
 }

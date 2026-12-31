@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-v2-disable-broker-autostart"
+description = "Enables the update_v2_disable_broker_autostart command without any pre-configured scope."
+commands.allow = ["update_v2_disable_broker_autostart"]
+
+[[permission]]
+identifier = "deny-update-v2-disable-broker-autostart"
+description = "Denies the update_v2_disable_broker_autostart command without any pre-configured scope."
+commands.deny = ["update_v2_disable_broker_autostart"]

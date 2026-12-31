@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-home-wallpaper-mode"
+description = "Enables the set_home_wallpaper_mode command without any pre-configured scope."
+commands.allow = ["set_home_wallpaper_mode"]
+
+[[permission]]
+identifier = "deny-set-home-wallpaper-mode"
+description = "Denies the set_home_wallpaper_mode command without any pre-configured scope."
+commands.deny = ["set_home_wallpaper_mode"]

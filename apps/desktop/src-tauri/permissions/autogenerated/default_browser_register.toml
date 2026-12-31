@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-default-browser-register"
+description = "Enables the default_browser_register command without any pre-configured scope."
+commands.allow = ["default_browser_register"]
+
+[[permission]]
+identifier = "deny-default-browser-register"
+description = "Denies the default_browser_register command without any pre-configured scope."
+commands.deny = ["default_browser_register"]
