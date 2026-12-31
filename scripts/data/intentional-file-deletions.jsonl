@@ -18391,3 +18391,5 @@
 {"path":"apps/miniapp-taro/src/components/adapters/Selecter.taro.tsx","reason":"只被 ModelConfigDialog 单点消费的 Taro 选择器适配器；5 种 type 与二级选择状态机整体并入唯一消费组件为局部 Selecter，几何与圆角档下沉共享 model-config-dialog-spec，删除独立适配器文件，适配层清零"}
 {"path":"scripts/tests/resolve-desktop-gitee-bytes.test.mjs","reason":"上游已将带 Gitee 字样的测试文件改为中性名称并删除旧路径；本次推送中继基线较旧，补齐防复活台账记录，防止整工作区快照把旧路径带回"}
 {"path":"apps/miniapp-taro/src/components/PhoneAreaCodePicker.tsx","reason":"仅注册/忘记密码两页使用的区号选择器，与 FocusField 同属小程序表单控件家族；并入 FocusField 具名导出并更新两页引用，删除独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/CustomerServiceFloat.tsx","reason":"小程序薄包装组件收拢：客服悬浮入口由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/SkillsPopup.tsx","reason":"小程序薄包装组件收拢：技能弹层由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
