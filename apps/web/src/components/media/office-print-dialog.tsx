@@ -402,15 +402,15 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         }}
       >
         <DialogContent
-          className="max-w-5xl gap-0 overflow-hidden p-0"
+          className="flex max-h-[calc(100dvh-24px)] max-w-5xl min-h-0 flex-col gap-0 overflow-hidden p-0"
           data-ihui-print-dialog=""
           data-testid={
             source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
           }
         >
-          <div className="flex flex-col sm:flex-row">
+          <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
             {/* 左侧：纸面预览 + 文档信息 */}
-            <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[420px] sm:shrink-0 sm:border-b-0 sm:border-r">
+            <aside className="flex min-h-0 flex-col items-center overflow-y-auto border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[420px] sm:shrink-0 sm:border-b-0 sm:border-r">
               <div className="flex w-full flex-1 items-center justify-center">
                 <Button
                   variant="bare"
@@ -488,12 +488,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             </aside>
 
             {/* 右侧：设置区 */}
-            <div className="relative flex min-w-0 flex-1 flex-col px-5 pb-4 pt-5 sm:px-6">
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col px-5 pb-4 pt-5 sm:px-6">
               <DialogHeader className="space-y-0 pr-9 text-left">
                 <DialogTitle className="text-title font-semibold leading-snug">{title}</DialogTitle>
               </DialogHeader>
 
-              <div className="mt-1 flex-1 text-label">
+              <div className="mt-1 min-h-0 flex-1 overflow-y-auto pr-1 text-label">
                 <div className="mt-4 flex items-center justify-between gap-2">
                   <span className={SECTION_LABEL_CLASS}>{t('printer')}</span>
                   <Button
@@ -872,7 +872,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 ) : null}
               </div>
 
-              <div className="mt-auto pt-4">
+              <div className="mt-auto shrink-0 pt-4">
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-container pt-3.5">
                   <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
                     {t('cancel')}
