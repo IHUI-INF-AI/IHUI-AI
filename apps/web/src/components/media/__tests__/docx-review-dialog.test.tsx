@@ -97,6 +97,31 @@ describe('DocxReviewDialog', () => {
     expect(xml).not.toContain('<w:ins')
   })
 
+  it('逐条接受第一条修订后可下载当前处理稿', async () => {
+    const tracked = await makeDocx(
+      `<w:p><w:r><w:t>前文</w:t></w:r><w:ins w:id="1" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:t>甲</w:t></w:r></w:ins><w:del w:id="2" w:author="李总"><w:r><w:delText>乙</w:delText></w:r></w:del></w:p>`,
+    )
+    const file = new File([tracked], '合同.docx')
+    render(<DocxReviewDialog open file={file} name="合同.docx" onClose={() => undefined} />)
+    await screen.findByTestId('docx-review-list')
+    expect(await screen.findByText('甲')).toBeTruthy()
+    expect(await screen.findByText('乙')).toBeTruthy()
+
+    // 逐条接受第一条（插入 甲），列表中该条消失，尚未触发下载
+    fireEvent.click(screen.getByTestId('docx-review-accept-ins-0'))
+    await waitFor(() => expect(screen.queryByText('甲')).toBeNull())
+    expect(await screen.findByText('乙')).toBeTruthy()
+    expect(downloadBlobMock).not.toHaveBeenCalled()
+
+    // 下载当前处理稿：已接受的甲保留，未处理的乙仍以修订形式留在稿中
+    fireEvent.click(screen.getByTestId('docx-review-download-processed'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    expect(downloadBlobMock.mock.calls[0][1]).toBe('合同-已处理.docx')
+    const xml = await docXml(downloadBlobMock.mock.calls[0][0] as Blob)
+    expect(xml).toContain('甲')
+    expect(xml).toContain('乙')
+  })
+
   it('选择另一份修订稿进行比较并下载带修订标记的比较稿', async () => {
     const base = await makeDocx(p('第一段') + p('旧内容'))
     const revised = await makeDocx(p('第一段') + p('新内容') + p('新增段落'))

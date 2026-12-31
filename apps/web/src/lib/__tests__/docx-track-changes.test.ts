@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import {
   applyAllDocxRevisions,
+  applyDocxRevisionAt,
   compareDocxDocuments,
   readDocxRevisions,
 } from '../docx-track-changes'
@@ -76,6 +77,45 @@ describe('docx-track-changes', () => {
     expect(rejectedXml).not.toContain('world')
     expect(rejectedXml).not.toContain('<w:ins')
     expect(rejectedXml).not.toContain('<w:delText')
+  })
+
+  it('逐条接受/拒绝指定修订，其余修订保持原样', async () => {
+    const mixedBody =
+      `<w:p>` +
+      `<w:r><w:t>前文</w:t></w:r>` +
+      `<w:ins w:id="1" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:t>甲</w:t></w:r></w:ins>` +
+      `<w:del w:id="2" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:delText>乙</w:delText></w:r></w:del>` +
+      `<w:ins w:id="3" w:author="李总" w:date="2026-12-25T00:00:00Z"><w:r><w:t>丙</w:t></w:r></w:ins>` +
+      `</w:p>`
+    const bytes = await makeDocx(mixedBody)
+    const summary = await readDocxRevisions(bytes)
+    expect(summary.revisions.map((item) => item.text)).toEqual(['甲', '乙', '丙'])
+
+    // 接受第 2 条（删除修订 乙）：乙移除，两条插入修订连同原标记原样保留
+    const acceptedOne = await applyDocxRevisionAt(bytes, 'accept', 1)
+    expect(acceptedOne.applied).toBe(1)
+    const acceptedXml = await xmlOf(acceptedOne.bytes!)
+    expect(acceptedXml).toContain('甲')
+    expect(acceptedXml).toContain('丙')
+    expect(acceptedXml).not.toContain('乙')
+    expect((acceptedXml.match(/<w:ins\b/g) ?? []).length).toBe(2)
+    expect(acceptedXml).toContain('w:id="1"')
+    expect(acceptedXml).toContain('w:id="3"')
+
+    // 拒绝第 1 条（插入修订 甲）：甲移除，其余删除修订保持待审状态，丙保留
+    const rejectedOne = await applyDocxRevisionAt(bytes, 'reject', 0)
+    expect(rejectedOne.applied).toBe(1)
+    const rejectedXml = await xmlOf(rejectedOne.bytes!)
+    expect(rejectedXml).not.toContain('甲')
+    expect(rejectedXml).toContain('<w:delText>乙</w:delText>')
+    expect(rejectedXml).toContain('丙')
+    expect((rejectedXml.match(/<w:ins\b/g) ?? []).length).toBe(1)
+
+    // 序号越界时原样返回输入字节
+    const missing = await applyDocxRevisionAt(bytes, 'accept', 99)
+    expect(missing.applied).toBe(0)
+    expect(missing.reason).toBe('revision-not-found')
+    expect(missing.bytes).toBe(bytes)
   })
 
   it('对比两份文档生成带修订标记的比较稿，接受后等于修订稿、拒绝后等于原稿', async () => {

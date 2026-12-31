@@ -5182,37 +5182,35 @@ function styleStrike(el: Element, style: CSSStyleDeclaration): boolean | undefin
 
 const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'])
 
-/**
- * 把 Tiptap 产出的 HTML 解析成可写回 docx 的段落列表；只保留正文与基础格式，
- * 图片/链接等超出当前段落写回能力的节点按纯文字处理（不丢失文字）。
- */
-export interface DocxTextReplaceResult {
-  readonly html: string
-  readonly count: number
+/** 编辑器 HTML 中可承载查找匹配的块级元素选择器；匹配按块级段落逐段进行，不跨段落。 */
+const FIND_BLOCK_SELECTOR = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th'
+
+interface EditorTextMatch {
+  readonly start: number
+  readonly length: number
+}
+
+interface EditorBlockMatch {
+  readonly nodes: Array<{ node: Text; start: number; originalLength: number }>
+  readonly matches: readonly EditorTextMatch[]
 }
 
 /**
- * 在文档编辑器 HTML 中跨内联样式节点查找并全部替换文本。
- * 按块级段落逐段处理，不跨段落匹配；替换文本继承匹配起始处的字符样式。
+ * 跨内联样式节点汇总每个块级元素内的文本节点与命中位置；
+ * 查找计数与全部替换共用同一份匹配口径，避免两处规则漂移。
  */
-export function replaceDocxEditorText(
-  html: string,
+function enumerateEditorBlockMatches(
+  doc: Document,
   search: string,
-  replacement: string,
-  options: { readonly matchCase?: boolean } = {},
-): DocxTextReplaceResult {
-  if (!search || typeof DOMParser === 'undefined') return { html, count: 0 }
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const selector = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th'
-  const blockElements = Array.from(doc.body.querySelectorAll(selector)).filter(
-    (element) => !element.querySelector(selector),
+  matchCase: boolean,
+): EditorBlockMatch[] {
+  const blockElements = Array.from(doc.body.querySelectorAll(FIND_BLOCK_SELECTOR)).filter(
+    (element) => !element.querySelector(FIND_BLOCK_SELECTOR),
   )
   const blocks: Element[] = blockElements.length > 0 ? blockElements : [doc.body]
-  const matchCase = options.matchCase === true
   const needle = matchCase ? search : search.toLocaleLowerCase()
-  let total = 0
 
-  for (const block of blocks) {
+  return blocks.map((block) => {
     const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT)
     const nodes: Array<{ node: Text; start: number; originalLength: number }> = []
     let text = ''
@@ -5225,21 +5223,72 @@ export function replaceDocxEditorText(
       }
       current = walker.nextNode()
     }
-    if (nodes.length === 0) continue
     const haystack = matchCase ? text : text.toLocaleLowerCase()
-    const matches: number[] = []
+    const matches: EditorTextMatch[] = []
     let from = 0
     while (from <= haystack.length - needle.length) {
       const index = haystack.indexOf(needle, from)
       if (index < 0) break
-      matches.push(index)
+      matches.push({ start: index, length: search.length })
       from = index + needle.length
     }
-    if (matches.length === 0) continue
+    return { nodes, matches }
+  })
+}
+
+/** 解析编辑器 HTML；环境不提供 DOMParser 时返回 null，调用方按空结果处理。 */
+function parseEditorDocument(html: string): Document | null {
+  if (typeof DOMParser === 'undefined') return null
+  return new DOMParser().parseFromString(html, 'text/html')
+}
+
+export interface DocxTextReplaceResult {
+  readonly html: string
+  readonly count: number
+}
+
+/**
+ * 统计编辑器 HTML 中命中搜索词的数量（不改动原 HTML）；
+ * 按块级段落逐段处理，不跨段落匹配；可区分大小写。
+ */
+export function countDocxEditorMatches(
+  html: string,
+  search: string,
+  options: { readonly matchCase?: boolean } = {},
+): number {
+  const matchCase = options.matchCase === true
+  if (!search) return 0
+  const doc = parseEditorDocument(html)
+  if (!doc) return 0
+  return enumerateEditorBlockMatches(doc, search, matchCase).reduce(
+    (sum, block) => sum + block.matches.length,
+    0,
+  )
+}
+
+/**
+ * 在文档编辑器 HTML 中跨内联样式节点查找并全部替换文本。
+ * 按块级段落逐段处理，不跨段落匹配；替换文本继承匹配起始处的字符样式。
+ */
+export function replaceDocxEditorText(
+  html: string,
+  search: string,
+  replacement: string,
+  options: { readonly matchCase?: boolean } = {},
+): DocxTextReplaceResult {
+  if (!search) return { html, count: 0 }
+  const doc = parseEditorDocument(html)
+  if (!doc) return { html, count: 0 }
+  const matchCase = options.matchCase === true
+  const blocks = enumerateEditorBlockMatches(doc, search, matchCase)
+  let total = 0
+
+  for (const { nodes, matches } of blocks) {
+    if (nodes.length === 0 || matches.length === 0) continue
     total += matches.length
 
     for (let matchIndex = matches.length - 1; matchIndex >= 0; matchIndex -= 1) {
-      const start = matches[matchIndex]!
+      const start = matches[matchIndex]!.start
       const end = start + search.length - 1
       const startIndex = nodes.findIndex(
         (item) => item.start <= start && start < item.start + item.originalLength,
