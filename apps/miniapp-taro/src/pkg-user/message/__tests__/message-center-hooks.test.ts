@@ -14,7 +14,7 @@
 //    通知走 /notifications/:id/read 与 DELETE /notifications/:id(api/index.ts 与页面为证);
 //  C spec 键消费在位:searchPh / markRead / deleteConv / loadMore 全部由页面或子模块取词,
 //    并且删除/已读通过 aria-label 传给操作区(还原度门 17→0 的凭据不得靠回落措辞冒充);
-//  D 操作位门控:MessageActions 按钮只在给了 handler 时渲染(不给"点了没反应"的假按钮);
+//  D 操作位门控:共享屏操作按钮只在给了 handler 时渲染(不给"点了没反应"的假按钮);
 //  E 分页防重入与不假全:loadMore 期间不并触、按 id 去重、hasMore 只在 total 已知且未满时成立;
 //  F 词包五语言同批(§19):本票消费的既有键在端包/共享包齐。
 import { readFileSync } from 'node:fs'
@@ -30,9 +30,6 @@ const norm = (s: string) => s.replace(/\s+/g, '')
 // __dirname = .../pkg-user/message/__tests__ ⇒ 页面在上一级(路径逐段现推,不硬编码绝对路径)
 const pageSrc = norm(readFileSync(path.resolve(__dirname, '..', 'index.tsx'), 'utf8'))
 const paneSrc = norm(readFileSync(path.resolve(__dirname, '..', 'in-site-messages.tsx'), 'utf8'))
-const actionsSrc = norm(
-  readFileSync(path.resolve(ROOT, 'apps/miniapp-taro/src/components/MessageActions.tsx'), 'utf8'),
-)
 const sharedScreenSrc = norm(
   readFileSync(
     path.resolve(ROOT, 'packages/app/src/features/message-center/MessageCenterScreen.tsx'),
@@ -74,13 +71,15 @@ describe('消息中心数据钩子接线锁', () => {
     expect(pageSrc).toContain(norm("conversationMarkReadLabel={sharedT('messageCenter.markRead')}"))
     expect(sharedScreenSrc).toContain(norm("accessibilityLabel={t('messageCenter.deleteConv')}"))
     expect(paneSrc).toContain(norm("t('messageCenter.loadMore')"))
-    expect(actionsSrc).toContain(norm('aria-label={markReadLabel'))
-    expect(actionsSrc).toContain(norm('aria-label={deleteLabel'))
+    expect(sharedScreenSrc).toContain(norm("conversationMarkReadLabel ?? t('messageCenter.markRead')"))
+    expect(sharedScreenSrc).toContain(norm("accessibilityLabel={t('messageCenter.deleteConv')}"))
   })
   it('D 操作位门控:未给 handler 的按钮整块不渲染', () => {
-    expect(actionsSrc).toContain(norm('{onMarkRead?('))
-    expect(actionsSrc).toContain(norm('{onPin?('))
-    expect(actionsSrc).toContain(norm('{onDelete?('))
+    expect(sharedScreenSrc).toContain(norm('{onMarkReadConversation && conv.unread && conv.unread > 0 ? ('))
+    expect(sharedScreenSrc).toContain(norm('{onDeleteConversation ? ('))
+    expect(sharedScreenSrc).toContain(norm('{onTogglePin ? ('))
+    expect(sharedScreenSrc).toContain(norm("actionLabel={onMarkRead && !item.read ? t('messageCenter.markRead') : undefined}"))
+    expect(sharedScreenSrc).toContain(norm('onAction={onMarkRead ? () => onMarkRead(item) : undefined}'))
   })
   it('E 分页:重入闸 ∧ id 去重 ∧ hasMore 只在 total 已知时成立', () => {
     expect(paneSrc).toContain(norm('if(loadingMore)return'))

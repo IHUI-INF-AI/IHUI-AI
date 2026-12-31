@@ -146,7 +146,7 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
     expect(extBell).not.toContain('99+')
   })
 
-  it('通知中心/扩展侧栏/小程序/RN 页签与总管未读角标继续收口到唯一组件', () => {
+  it('通知中心/扩展侧栏/RN 页签与总管未读角标继续收口到唯一组件', () => {
     const readRepo = (rel: string) =>
       readFileSync(resolve(__dirname, '../../../../..', rel), 'utf8')
 
@@ -164,13 +164,6 @@ describe('unread-badge-spec 未读数字角标唯一口径', () => {
       expect(src).not.toContain('bg-destructive text-primary-foreground')
       expect(src).not.toContain('bg-destructive text-white')
     }
-
-    const taroBadge = readRepo('apps/miniapp-taro/src/components/UnreadCountBadge.tsx')
-    expect(taroBadge).toContain('UNREAD_BADGE_STYLE')
-    expect(taroBadge).toContain('formatUnreadBadgeText')
-    const taroList = readRepo('apps/miniapp-taro/src/components/PrivateMessageList.tsx')
-    expect(taroList).toContain('<UnreadCountBadge')
-    expect(taroList).not.toContain('bg-destructive')
 
     const tabs = readRepo('packages/app/src/components/common/SegmentedTabs.tsx')
     expect(tabs).toContain('<UnreadCountBadge count={item.unreadCount}')

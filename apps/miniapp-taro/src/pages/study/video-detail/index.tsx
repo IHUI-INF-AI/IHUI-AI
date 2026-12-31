@@ -22,7 +22,6 @@ import {
   VideoPlayer,
   type ChapterItem,
   type CommentItem,
-  type PayInfo,
 } from '@/components'
 import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 import { VideoPlayerScreen } from '@ihui/rn-app/features/video-player/VideoPlayerScreen'
@@ -30,7 +29,16 @@ import { VideoPlayerScreen } from '@ihui/rn-app/features/video-player/VideoPlaye
 /** 详情页 tab 键:目录/简介/评论 */
 type VideoTabKey = 'catalog' | 'intro' | 'comment'
 
-/** 详情回包只列本页用到的列;付费四列(支付方式/人群/价格/VIP)就是 PayPopup 的 PayInfo */
+/** 本页付费弹层读取的详情回包付费字段(支付方式/人群/价格/VIP) */
+interface PayInfo {
+  payType?: number
+  payCrowd?: number
+  amount?: number
+  isVip?: number
+  title?: string
+}
+
+/** 详情回包只列本页用到的列 */
 type Video = {
   id: string
   title: string
@@ -243,7 +251,7 @@ export default function VideoDetailPage() {
   const teacherLabel = tt('video.teacher', '讲师')
   const durationLabel = tt('video.duration', '时长')
   const chapterCountLabel = total ? tt('video.chapterCount', '共 {n} 节', { n: total }) : undefined
-  // 付费弹层文案:逐字沿用 PayPopup 价格区/按键区词条,不另立措辞
+  // 付费弹层文案:逐字沿用共享屏价格区/按键区词条,不另立措辞
   const amountText = `¥${((payInfo.amount ?? 0) / 100).toFixed(2)}`
   const priceLabel =
     (payInfo.payType ?? 0) === 0

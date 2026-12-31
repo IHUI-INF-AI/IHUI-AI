@@ -18357,3 +18357,11 @@
 {"path":"apps/miniapp-taro/src/components/LearningStreak.tsx","reason":"小程序入口不可达的连签死组件，全仓零引用且无页面消费"}
 {"path":"apps/miniapp-taro/src/components/Ranking.tsx","reason":"小程序入口不可达的排行死组件，全仓零引用且无页面消费"}
 {"path":"apps/miniapp-taro/src/components/TitleSwitchScrollTitle.tsx","reason":"小程序入口不可达的标题切换死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/PayPopup.tsx","reason":"小程序入口不可达的支付弹层死组件，仅 barrel 导出且无页面消费；视频详情页使用共享屏内联支付弹层"}
+{"path":"apps/miniapp-taro/src/components/PayPopup.css","reason":"随唯一引用方 PayPopup 组件删除的失效样式文件"}
+{"path":"apps/miniapp-taro/src/components/SystemNotice.tsx","reason":"小程序入口不可达的系统通知列表死组件，仅 barrel 导出无任何页面或组件消费；消息中心已走共享屏"}
+{"path":"apps/miniapp-taro/src/components/PrivateMessageList.tsx","reason":"小程序入口不可达的私信列表死组件，仅 barrel 导出无任何页面或组件消费；消息中心已走共享屏"}
+{"path":"apps/miniapp-taro/src/components/UnreadCountBadge.tsx","reason":"随唯一消费方 PrivateMessageList 删除后无引用的重复角标实现；各端未读角标统一由共享规格与共享组件承载"}
+{"path":"apps/miniapp-taro/src/components/MessageDetail.tsx","reason":"小程序入口不可达的消息详情死组件，仅 barrel 导出无任何页面或组件消费；消息详情页已走共享屏"}
+{"path":"apps/miniapp-taro/src/components/MessageActions.tsx","reason":"小程序入口不可达的消息操作死组件，仅 barrel 导出且无页面消费；消息中心操作已由共享屏 MessageCenterScreen 承载"}
+{"path":"apps/miniapp-taro/src/components/NotificationSettings.tsx","reason":"小程序入口不可达的通知设置死组件，仅 barrel 导出无任何页面或组件消费；通知设置页已走共享屏"}

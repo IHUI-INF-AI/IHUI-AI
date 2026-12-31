@@ -26,9 +26,6 @@ export { default as Introduction } from './Introduction'
 export { default as Comment } from './Comment'
 export type { CommentItem } from './Comment'
 
-export { default as PayPopup } from './PayPopup'
-export type { PayInfo } from './PayPopup'
-
 // ============ P0-2 通用组件(组内件数不写进标题 —— 摘除死件后任何静态计数都会腐烂) ============
 
 export { default as SearchBar } from './SearchBar'
@@ -40,21 +37,6 @@ export { default as SearchBar } from './SearchBar'
 // ============ P0-2 分销 5 组件 ============
 
 // ============ P0-2 学习系统 12 组件 ============
-
-// ============ P0-2 消息系统 8 组件 ============
-export { default as SystemNotice } from './SystemNotice'
-export type { SystemNoticeItem } from './SystemNotice'
-
-export { default as PrivateMessageList } from './PrivateMessageList'
-export type { PrivateMessageItem } from './PrivateMessageList'
-
-export { default as MessageDetail } from './MessageDetail'
-export type { MessageDetailItem } from './MessageDetail'
-
-export { default as MessageActions } from './MessageActions'
-
-export { default as NotificationSettings } from './NotificationSettings'
-export type { NotificationSettingItem } from './NotificationSettings'
 
 // ============ AI 聊天 3 组件 ============
 export { default as InputArea } from './InputArea'

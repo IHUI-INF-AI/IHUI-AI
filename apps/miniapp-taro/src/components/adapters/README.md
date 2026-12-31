@@ -28,7 +28,7 @@
 | 批次 | 对象                                                                                                   | 行数 | 判据                                                                                                        |
 | ---- | ------------------------------------------------------------------------------------------------------ | ---- | ----------------------------------------------------------------------------------------------------------- |
 | 一批 | 9 个屏级适配器(Feedback/Settings/Order/Wallet/MessageCenter/StudyPlan/Certificate/NoteList/NoteDetail) | 3078 | 小程序端 9 个对应屏均有自有页面在跑,接线即造第三份实现                                                      |
-| 二批 | PayButton / TabBar / Toolbar 适配器 + 端内孤儿 `components/PayButton.tsx`                              | 953  | 支付能力由 `PayPopup` 承接;TabBar 走原生 tabBar + `setTabBarStyle`;Toolbar 仅有职责不同的 `BottomActionBar` |
+| 二批 | PayButton / TabBar / Toolbar 适配器 + 端内孤儿 `components/PayButton.tsx`                              | 953  | 支付能力由共享屏/页面内联支付弹层承接;TabBar 走原生 tabBar + `setTabBarStyle`;Toolbar 仅有职责不同的 `BottomActionBar` |
 | 三批 | Carousel / NavBar / UserInfoCard 适配器                                                                | 631  | **同名 ≠ 同契约**(见下)                                                                                     |
 
 **三批判据(本目录最重要的教训)**:适配器复用 `packages/app` 的 props 契约,而端内同名组件早在

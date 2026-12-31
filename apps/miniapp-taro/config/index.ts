@@ -451,7 +451,7 @@ export default defineConfig(async (merge) => {
       // ⚠️ 这一项刻意保持 false:设为 true 会把 mini-css-extract 的 "Conflicting order"
       // 整族吞掉,而它是跨 chunk group 的 CSS 相对次序不可满足 —— 掩住它等于让构建报绿而
       // 产物顺序仍是未定义(票 G-948)。真因已修:各入口对 `@/components` 桶文件(带出
-      // PayPopup.css / LessonListItem.css)与 SkillsPopup(带出 CategoryBar.css)的 import
+      // LessonListItem.css)与 SkillsPopup(带出 CategoryBar.css)的 import
       // 次序已统一为「桶文件在前」,入口侧次序相反才是冲突源,不是选择器碰撞
       // (实测三份 CSS 彼此选择器零碰撞,插件只比 module 次序、不看声明内容)。
       // ⇒ 想再动这一项,先 `pnpm run build` 复跑并留证 Conflicting order 命中 0。
