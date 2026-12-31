@@ -230,19 +230,36 @@ function buildRequestData({ creds, plan, listing, versionName, versionCode, sync
 
 /** 小米 result 判读:result=0 成;-7 官方明写"包名被他人占用需认领";其余按未判定/缺件分档。 */
 function classifyXiaomi(httpStatus, bodyText) {
-  const m = /<result>\s*(-?\d+)\s*<\/result>/.exec(String(bodyText ?? ''))
+  const raw = String(bodyText ?? '')
+  const m = /<result>\s*(-?\d+)\s*<\/result>/.exec(raw)
   let result = m ? Number(m[1]) : null
-  let des = /<des>\s*([\s\S]*?)\s*<\/des>/.exec(String(bodyText ?? ''))?.[1] ?? null
+  let des = /<des>\s*([\s\S]*?)\s*<\/des>/.exec(raw)?.[1] ?? null
+  let payload = null
   if (result === null) {
     try {
-      const j = JSON.parse(String(bodyText ?? ''))
-      result = j?.result ?? j?.code ?? null
-      des = des ?? (j?.des ?? j?.msg ?? j?.message ?? null)
+      payload = JSON.parse(raw)
+      result = payload?.result ?? payload?.code ?? null
+      des = des ?? (payload?.des ?? payload?.msg ?? payload?.message ?? null)
     } catch {
       return { status: STATUS.UNJUDGED, verdict: 'non-structured-response', result, detail: `http=${httpStatus} 非 JSON/XML ⇒ 我形态错,不据此下结论` }
     }
+  } else if (/^\s*\{/.test(raw)) {
+    try {
+      payload = JSON.parse(raw)
+    } catch {
+      payload = null
+    }
   }
-  if (result === 0) return { status: STATUS.FOUND, verdict: 'result-0', result, detail: `http=${httpStatus} result=0 ${String(des ?? '').slice(0, 80)}` }
+  if (result === 0) {
+    return {
+      status: STATUS.FOUND,
+      verdict: 'result-0',
+      result,
+      detail: `http=${httpStatus} result=0 ${String(des ?? '').slice(0, 80)}`,
+      packageInfo: payload?.packageInfo ?? null,
+      onlineVersionCode: payload?.onlineVersionCode ?? payload?.packageInfo?.onlineVersionCode ?? null,
+    }
+  }
   if (result === -7) return { status: STATUS.MISSING, verdict: 'package-owned-by-others', result, detail: `http=${httpStatus} result=-7 包名被他人占用 ⇒ 官方出路:开发者站认领应用后再传` }
   if (result === -31) return { status: STATUS.MISSING, verdict: 'state-blocked', result, detail: `http=${httpStatus} result=-31 ${String(des ?? '当前状态不允许应用更新').slice(0, 160)}` }
   if (httpStatus >= 500) return { status: STATUS.UNJUDGED, verdict: 'server-error', result, detail: `http=${httpStatus} result=${result}` }
@@ -410,6 +427,13 @@ async function main() {
   }
   if (creds.status !== STATUS.FOUND) return console.log(`${creds.status === STATUS.MISSING ? '缺件' : '未判定'}:${creds.detail}`), creds.status === STATUS.MISSING ? 1 : 2
   if (pub.status !== STATUS.FOUND) return console.log(`${pub.status === STATUS.MISSING ? '缺件' : '未判定'}:${pub.detail}`), pub.status === STATUS.MISSING ? 1 : 2
+  if (args.phase === 'status') {
+    const readback = await phaseStatus({ creds: creds.value, packageName: args.packageName, publicKey: pub.value })
+    const skipped = { phase: 'verify', status: STATUS.UNJUDGED, verdict: 'skipped', detail: '未跑 verify 段' }
+    const steps = [readback, skipped]
+    console.log(args.json ? JSON.stringify({ steps }, null, 2) : steps.map((s) => `[${s.status}] ${s.phase}: ${s.verdict ?? '-'} — ${s.detail ?? ''}`).join('\n'))
+    return foldPhaseExit(steps)
+  }
   if (artifact.status !== STATUS.FOUND || !artifact.value) return console.log(`提交物不成:${artifact.detail}`), artifact.status === STATUS.MISSING ? 1 : 2
 
   const listing = bundle.files?.listing ?? null
@@ -452,6 +476,7 @@ function selfTest() {
     { name: 'X15 上线报文 appInfo 为 JSON 字符串(官方 PHP 示例 json_encode appDetail),且签名/上传共用同一字符串', fn: () => { const rd = buildRequestData({ creds: { email: 'd@e.f' }, plan: { path: 'a.apk', bytes: 1, md5: 'm' }, listing: { appName: '智汇AI', packageName: 'zh.ai.sq', versionName: '1.43.0', full: 'f', privacyPolicyUrl: 'https://aizhs.top/privacy' } }); const w = wireRequestData(rd); return typeof w.appInfo === 'string' && JSON.parse(w.appInfo).versionName === '1.43.0' && w.appInfo === JSON.stringify(rd.appInfo) && JSON.parse(JSON.stringify(w)).appInfo === w.appInfo } },
     { name: 'X16 JSON 回包读 message;result=-31 点明应用状态不允许更新,不吞成空 detail', fn: () => { const c = classifyXiaomi(200, '{"message":"当前状态不允许进行此操作,不满足应用更新条件","result":-31}'); return c.verdict === 'state-blocked' && c.result === -31 && c.detail.includes('不满足应用更新条件') } },
     { name: 'X17 --phase status 跳过项不把退出码拖成未判定', fn: () => foldPhaseExit([{ status: STATUS.FOUND, verdict: 'result-0' }, { status: STATUS.UNJUDGED, verdict: 'skipped' }]) === 0 && foldPhaseExit([{ status: STATUS.MISSING, verdict: 'state-blocked' }]) === 1 },
+    { name: 'X18 classifyXiaomi JSON 回包保留 packageInfo(版本/包名)', fn: () => { const c = classifyXiaomi(200, '{"result":0,"message":"查询成功","packageInfo":{"packageName":"zh.ai.sq","versionName":"1.43.2","versionCode":104302000}}'); return c.status === STATUS.FOUND && c.packageInfo?.versionName === '1.43.2' && c.packageInfo?.packageName === 'zh.ai.sq' } },
   ])
 }
 

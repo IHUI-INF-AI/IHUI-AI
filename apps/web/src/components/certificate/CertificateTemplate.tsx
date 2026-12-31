@@ -222,9 +222,10 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
         {showActions && (
           <div className="flex items-center gap-2 print:hidden">
             <Button
+              size="default"
               onClick={onPrint}
               className={cn(
-                'gap-1.5 px-3 text-body',
+                'gap-1.5 text-body',
                 '[&>span]:translate-y-[var(--text-vcenter-offset)]',
               )}
             >

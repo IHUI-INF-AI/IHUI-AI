@@ -91,6 +91,53 @@ function cookieHeaderFor(store, url) {
     .join('; ')
 }
 
+function cookieValueFor(store, name) {
+  const hit = (Array.isArray(store?.cookies) ? store.cookies : []).find((c) => c?.name === name)
+  return hit ? String(hit.value ?? '') : ''
+}
+
+function readAndroidPackage() {
+  try {
+    const app = JSON.parse(readFileSync(join(ROOT, 'apps/mobile-rn/app.json'), 'utf8'))
+    return String(app?.expo?.android?.package || app?.android?.package || '').trim() || 'zh.ai.sq'
+  } catch {
+    return 'zh.ai.sq'
+  }
+}
+
+function decodeBasicHtml(text) {
+  return String(text ?? '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function formatChinaTime(value) {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .format(new Date(n))
+      .replace(/\//g, '-')
+  } catch {
+    return ''
+  }
+}
+
 async function fetchWithTimeout(url, opts = {}, timeoutMs = 25000) {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), timeoutMs)
@@ -328,15 +375,259 @@ async function collectYyb() {
   })
 }
 
-async function collectXiaomi() {
+const XIAOMI_CONSOLE_STATUS_TYPE = {
+  1: ['online', '已上架'],
+  2: ['blocked', '已下架'],
+  3: ['not_submitted', '未发布'],
+  4: ['reviewing', '审核中'],
+  41: ['reviewing', '自动化审核中'],
+  42: ['reviewing', '人工审核中'],
+  5: ['rejected', '审核未通过'],
+  6: ['reviewing', '审核通过，定时上架'],
+  8: ['reviewing', '发布中'],
+  9: ['reviewing', '审核通过，定时下架'],
+}
+const XIAOMI_CONSOLE_LEGACY_STATUS = {
+  200: ['online', '已上架'],
+  300: ['blocked', '已下架'],
+  302: ['rejected', '审核未通过'],
+}
+
+async function lookupXiaomiConsole(store, packageName) {
+  if (!store?.cookies?.length) return { ok: false, authExpired: false, detail: '小米开发者后台网页会话不存在' }
+  if (!cookieValueFor(store, 'JSESSIONID')) return { ok: false, authExpired: true, detail: '小米开发者后台网页会话缺少 JSESSIONID' }
+  const url = new URL('https://dev.mi.com/pltapi/uiue/myitems/listApp')
+  url.searchParams.set('mideveloper_ph', cookieValueFor(store, 'mideveloper_ph'))
+  url.searchParams.set('userId', cookieValueFor(store, 'userId'))
+  const cookie = cookieHeaderFor(store, url.toString())
+  let r
+  try {
+    r = await fetchWithTimeout(url, {
+      headers: {
+        cookie,
+        referer: 'https://dev.mi.com/xiaomihyperos/console/app-manage/mobile',
+        accept: 'application/json, text/plain, */*',
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      },
+    })
+  } catch (e) {
+    return { ok: false, authExpired: false, detail: `小米开发者后台接口请求失败：${e instanceof Error ? e.message : String(e)}` }
+  }
+  const text = await r.text()
+  let body = null
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return { ok: false, authExpired: false, detail: `小米开发者后台接口返回非 JSON（HTTP ${r.status}）` }
+  }
+  if (!r.ok || Number(body?.code) !== 0) {
+    const authExpired = r.status === 401 || Number(body?.code) === 401
+    return {
+      ok: false,
+      authExpired,
+      detail: authExpired
+        ? '小米开发者后台网页会话已过期（code=401），需重新扫码登录'
+        : `小米开发者后台接口异常（HTTP ${r.status}，code=${body?.code ?? '—'}，${String(body?.msg || body?.message || '').slice(0, 80)}）`,
+    }
+  }
+  const list = Array.isArray(body?.data) ? body.data : []
+  const item = list.find((x) => String(x?.packageName || '') === packageName) || null
+  if (!item) {
+    return { ok: false, authExpired: false, detail: `小米开发者后台应用列表中未找到包名 ${packageName}` }
+  }
+  const statusType = Number(item.statusType)
+  const mapped =
+    XIAOMI_CONSOLE_STATUS_TYPE[statusType] || XIAOMI_CONSOLE_LEGACY_STATUS[Number(item.status)] || null
+  if (!mapped) {
+    return {
+      ok: false,
+      authExpired: false,
+      item,
+      detail: `小米开发者后台返回 statusType=${item.statusType ?? '—'} / status=${item.status ?? '—'}，未登记该状态语义，不猜测`,
+    }
+  }
+  return { ok: true, item, status: mapped[0], label: mapped[1], statusType }
+}
+
+async function collectXiaomi(sessions) {
   const base = { id: 'xiaomi', category: 'android', name: '小米应用商店' }
+  const packageName = readAndroidPackage()
+  const store = sessions?.['xiaomi-store']
+  const consoleResult = await lookupXiaomiConsole(store, packageName)
+  if (consoleResult.ok) {
+    const item = consoleResult.item || {}
+    const version = String(item.versionName || '').trim() || null
+    const statusLabel = String(item.statusTypeStr || '').trim()
+    const label = statusLabel || consoleResult.label
+    const submitted = formatChinaTime(item.createTime)
+    return makeChannel({
+      ...base,
+      version,
+      status: consoleResult.status,
+      detail: `小米开发者后台返回 statusType=${consoleResult.statusType}（${label}）${version ? ` · 最新版本 ${version}` : ''}${submitted ? ` · 提交时间 ${submitted}` : ''}`,
+    })
+  }
+
+  // 网页会话失效/接口异常时，用官方 OpenAPI 只回读能证实的包版本，绝不把版本存在冒充审核状态。
   const r = await runScriptJson('scripts/submit-store-xiaomi.mjs', ['--phase', 'status', '--execute', '--json'])
   const s = stepOf(r.json)
-  if (!s) return unjudged(base, `小米状态接口无有效返回${r.error ? `：${r.error}` : ''}`)
-  if (s.status !== 'found') {
-    return unjudged(base, `小米状态未判定：${String(s.detail || s.verdict || '无详情').slice(0, 180)}`)
+  const pkg = s?.packageInfo || {}
+  const openVersion = String(pkg.versionName || '').trim() || null
+  const openNote =
+    s?.status === 'found'
+      ? `官方 OpenAPI 可证实最新包版本 ${openVersion || '—'}，但不提供审核状态`
+      : `官方 OpenAPI 回读也未成功${r.error ? `：${r.error}` : ''}`
+  return unjudged(base, `小米审核状态未判定：${consoleResult.detail}；${openNote}`, { version: openVersion })
+}
+
+const STATUS_360 = {
+  DEVING: ['not_submitted', '未提交审核'],
+  VERIFY_ING: ['reviewing', '审核中'],
+  VERIFY_FAIL: ['rejected', '审核失败'],
+  VERIFY_FAIL1: ['rejected', '资质信息待修改'],
+  VERIFY_FAIL2: ['rejected', '应用信息待修改'],
+  VERIFY_SUCC: ['online', '已上线'],
+  FASTPUB_ING: ['reviewing', '审核通过待发布'],
+  OFFLINE: ['blocked', '已下线'],
+}
+
+function map360PageStatus(code, isOnline) {
+  if (!Number.isFinite(code)) return null
+  const labels = isOnline
+    ? ['未提交审核', '审核中', '审核未通过', '已上线', '审核通过待同步']
+    : ['未提交审核', '审核中', '审核未通过', '', '待发布', '已下线']
+  const label = labels[code]
+  if (!label) return null
+  if (label === '未提交审核') return ['not_submitted', label]
+  if (label === '审核中') return ['reviewing', label]
+  if (label === '审核未通过') return ['rejected', label]
+  if (label === '已上线') return ['online', label]
+  if (label === '审核通过待同步' || label === '待发布') return ['reviewing', label]
+  if (label === '已下线') return ['blocked', label]
+  return null
+}
+
+function read360Identity() {
+  const fallback = { qid: '1338832782', appId: '205231196', packageName: readAndroidPackage() }
+  const root = secretsRoot()
+  const file = root ? join(root, '360-mobile-credentials.json') : null
+  if (!file || !existsSync(file)) return fallback
+  try {
+    const j = JSON.parse(readFileSync(file, 'utf8'))
+    return {
+      qid: String(j?.qid || j?.uid || fallback.qid).trim() || fallback.qid,
+      appId: String(j?.appId || j?.appid || fallback.appId).trim() || fallback.appId,
+      packageName: String(j?.packageName || fallback.packageName).trim() || fallback.packageName,
+    }
+  } catch {
+    return fallback
   }
-  return unjudged(base, `小米接口返回 result=0（查询成功）但未返回版本/审核字段，无法判定审核状态`)
+}
+
+async function collect360(sessions) {
+  const base = { id: '360', category: 'android', name: '360 手机助手' }
+  const store = sessions?.['360-store']
+  if (!store?.cookies?.length) return unjudged(base, '360 开发者后台网页会话不存在')
+  const ident = read360Identity()
+  const packageName = ident.packageName || readAndroidPackage()
+  const ua =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
+
+  let apiItem = null
+  let apiError = ''
+  const listUrl = `https://dev.360.cn/mod3/mobile/Newgetappinfopage?qid=${encodeURIComponent(ident.qid)}&page=1&page_size=20&cate1=&condition=`
+  try {
+    const r = await fetchWithTimeout(listUrl, {
+      headers: {
+        cookie: cookieHeaderFor(store, listUrl),
+        referer: 'https://dev.360.cn/mod3/mobile/applist',
+        origin: 'https://dev.360.cn',
+        'x-requested-with': 'XMLHttpRequest',
+        accept: 'application/json, text/plain, */*',
+        'user-agent': ua,
+      },
+    })
+    if (!r.ok) {
+      apiError = `HTTP ${r.status}`
+    } else {
+      const o = await r.json()
+      if (String(o?.errno) !== '0') {
+        apiError = `errno=${o?.errno ?? '—'} ${String(o?.error || '').slice(0, 80)}`.trim()
+      } else {
+        const list = Array.isArray(o?.data?.list) ? o.data.list : []
+        apiItem =
+          list.find((x) => String(x?.appid || '') === ident.appId) ||
+          list.find((x) => String(x?.pname || '') === packageName) ||
+          null
+        if (!apiItem) apiError = `应用列表中未找到包名 ${packageName}`
+      }
+    }
+  } catch (e) {
+    apiError = `列表接口请求失败：${e instanceof Error ? e.message : String(e)}`
+  }
+
+  let pageInfo = null
+  let pageError = ''
+  const pageUrl = `https://dev.360.cn/mod3/home/?qid=${encodeURIComponent(ident.qid)}&appid=${encodeURIComponent(ident.appId)}`
+  try {
+    const r = await fetchWithTimeout(pageUrl, {
+      headers: {
+        cookie: cookieHeaderFor(store, pageUrl),
+        referer: `https://dev.360.cn/mod3/mobileapp/?qid=${encodeURIComponent(ident.qid)}&appid=${encodeURIComponent(ident.appId)}`,
+        'user-agent': ua,
+      },
+    })
+    if (!r.ok) {
+      pageError = `HTTP ${r.status}`
+    } else {
+      const html = await r.text()
+      const version = decodeBasicHtml(
+        (html.match(/版本名称：<\/dt>\s*<dd[^>]*class="app-value"[^>]*>([\s\S]*?)<\/dd>/) || [])[1] || '',
+      )
+      const codeRaw = (html.match(/class="status btn-tip"[^>]*>\s*(\d+)/) || [])[1]
+      const isOnlineRaw = ((html.match(/id="isonline"[^>]*value="([^"]*)"/) || [])[1] || '').trim()
+      pageInfo = {
+        version: version || null,
+        statusCode: codeRaw != null ? Number(codeRaw) : null,
+        isOnline: Boolean(isOnlineRaw) && !/^(0|false|offline)$/i.test(isOnlineRaw),
+        isOnlineRaw,
+      }
+    }
+  } catch (e) {
+    pageError = `工作台页面请求失败：${e instanceof Error ? e.message : String(e)}`
+  }
+
+  const rawStatus = String(apiItem?.status || '').trim().toUpperCase()
+  let mapped = rawStatus ? STATUS_360[rawStatus] || null : null
+  let statusSource = rawStatus ? `列表接口 status=${rawStatus}` : ''
+  if (!mapped && pageInfo && Number.isFinite(pageInfo.statusCode)) {
+    mapped = map360PageStatus(pageInfo.statusCode, pageInfo.isOnline)
+    if (mapped) {
+      statusSource = `工作台页面 status=${pageInfo.statusCode}${pageInfo.isOnline ? '，已上线态' : ''}`
+    }
+  }
+  const version = String(pageInfo?.version || apiItem?.version || '').trim() || null
+
+  if (!mapped) {
+    const bits = [
+      apiError ? `列表接口：${apiError}` : rawStatus ? `列表接口返回未登记状态 ${rawStatus}` : '',
+      pageInfo ? `工作台 status=${pageInfo.statusCode ?? '—'} / isonline=${pageInfo.isOnlineRaw || '空'}` : `工作台：${pageError || '未取到页面'}`,
+    ].filter(Boolean)
+    return unjudged(base, `360 审核状态未判定：${bits.join('；')}`, { version })
+  }
+
+  const detailBits = [
+    `360 开发者后台${statusSource}（${mapped[1]}）`,
+    version ? `版本 ${version}` : '',
+    apiItem?.updatetime ? `更新 ${apiItem.updatetime}` : '',
+    !pageInfo && pageError ? `版本页未取到（${pageError}）` : '',
+  ].filter(Boolean)
+  return makeChannel({
+    ...base,
+    version,
+    status: mapped[0],
+    detail: detailBits.join(' · '),
+  })
 }
 
 /* -------------------------------- 小程序平台 -------------------------------- */
@@ -688,15 +979,6 @@ function staticChannels() {
       source: 'manual',
     }),
     makeChannel({
-      id: '360',
-      category: 'android',
-      name: '360 手机助手',
-      version: '1.46.8',
-      status: 'unknown',
-      detail: '网页控制台上传记录：1.46.8 已上传待审；暂无实时状态查询接口，未判定当前审核结果',
-      source: 'manual',
-    }),
-    makeChannel({
       id: 'meizu',
       category: 'android',
       name: '魅族应用商店',
@@ -753,7 +1035,8 @@ async function collectAll() {
     ['oppo', () => collectOppo(targetVersion)],
     ['vivo', collectVivo],
     ['yyb', collectYyb],
-    ['xiaomi', collectXiaomi],
+    ['xiaomi', () => collectXiaomi(sessions)],
+    ['360', () => collect360(sessions)],
     ['wechat-miniapp', () => collectWechatMiniapp(sessions)],
     ['alipay-miniapp', () => collectAlipayMiniapp(sessions)],
     ['douyin-miniapp', () => collectDouyinMiniapp(sessions)],

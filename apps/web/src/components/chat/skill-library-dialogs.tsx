@@ -218,11 +218,12 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
           {t('cancel')}
         </TapTarget>
         <Button
+          size="default"
           type="button"
           onClick={handleSave}
           disabled={saving || !name.trim() || !prompt.trim()}
           className={cn(
-            'px-2 py-1 text-size-caption',
+            'text-size-caption',
             saving || !name.trim() || !prompt.trim()
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -457,8 +458,8 @@ export function AiSkillInvokeDialog({
                 className={cn(
                   'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-line-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                   isMissing
-                          ? ''
-                          : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    ? ''
+                    : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                 )}
               />
             ) : (
@@ -484,8 +485,8 @@ export function AiSkillInvokeDialog({
                 className={`${cn(
                   'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-line-focus',
                   isMissing
-                          ? ''
-                          : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+                    ? ''
+                    : 'border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                 )} h-auto`}
               />
             )}
@@ -506,11 +507,12 @@ export function AiSkillInvokeDialog({
           {t('invokeBackToList')}
         </TapTarget>
         <Button
+          size="default"
           type="button"
           onClick={handleSubmit}
           disabled={running}
           className={cn(
-            'px-2 py-1 text-size-caption',
+            'text-size-caption',
             running
               ? 'cursor-not-allowed bg-muted text-muted-foreground/50'
               : 'bg-cta text-cta-foreground hover:bg-cta/90',

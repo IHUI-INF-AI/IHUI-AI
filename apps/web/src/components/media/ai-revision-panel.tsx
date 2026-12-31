@@ -457,10 +457,7 @@ export function AiRevisionPanel({
       ref={panelRef}
       data-testid="revision-panel"
       aria-label={t('reviseTitle')}
-      className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-card',
-        className,
-      )}
+      className={cn('flex min-h-0 flex-col overflow-hidden rounded-xl bg-card', className)}
     >
       <header className="flex items-start justify-between gap-2 px-3 py-2.5">
         <div className="flex min-w-0 items-start gap-2">
@@ -647,7 +644,10 @@ export function AiRevisionPanel({
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
-                className={cn("gap-1 px-2 py-0.5 text-size-caption", viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground')}
+                className={cn(
+                  'gap-1 px-2 py-0.5 text-size-caption',
+                  viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
+                )}
               >
                 <Columns2 className="h-3 w-3" />
                 {t('reviseViewSplit')}
@@ -658,7 +658,10 @@ export function AiRevisionPanel({
                 type="button"
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
-                className={cn("gap-1 px-2 py-0.5 text-size-caption", viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground')}
+                className={cn(
+                  'gap-1 px-2 py-0.5 text-size-caption',
+                  viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
+                )}
               >
                 <Rows2 className="h-3 w-3" />
                 {t('reviseViewUnified')}
@@ -866,12 +869,12 @@ export function AiRevisionPanel({
             ) : null}
             <Button
               variant="brand-ai"
-              size="auto"
+              size="xs"
               type="button"
               onClick={() => void exportFile()}
               disabled={accepted.size === 0 || exporting || saving}
               className={cn(
-                'gap-1.5 px-3 py-1.5 text-size-caption shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
+                'gap-1.5 text-size-caption shadow-none hover:bg-violet-700 disabled:opacity-50 [&_svg]:size-3',
                 totalHunks === 0 && 'ml-auto',
               )}
             >

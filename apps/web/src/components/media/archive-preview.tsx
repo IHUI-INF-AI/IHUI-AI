@@ -649,10 +649,13 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
               return (
                 <Tooltip key={entry.path} content={entry.path}>
                   <Button
-                    size="auto"
+                    size="sm"
                     type="button"
                     variant="ghost"
-                    className={cn("flex w-full justify-between px-2 py-1.5 text-left text-body", active && 'bg-muted text-primary')}
+                    className={cn(
+                      'flex w-full justify-between text-left text-body',
+                      active && 'bg-muted text-primary',
+                    )}
                     onClick={() => void selectEntry(entry)}
                   >
                     <span className="flex min-w-0 items-center gap-2">

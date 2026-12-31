@@ -59,7 +59,9 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       setDraft(result.draft)
       setNotice(t('agentsMd.draftNotice'))
     } catch (err) {
-      setError([t('agentsMd.generateFailed'), toUserFriendlyMessage(err)].filter(Boolean).join(': '))
+      setError(
+        [t('agentsMd.generateFailed'), toUserFriendlyMessage(err)].filter(Boolean).join(': '),
+      )
     } finally {
       setBusy(null)
     }
@@ -108,7 +110,8 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       </p>
 
       {!draft && (
-        <Button size="sm"
+        <Button
+          size="sm"
           variant="outline"
           type="button"
           onClick={handleGenerate}
@@ -142,11 +145,12 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
           />
           <div className="flex gap-2">
             <Button
+              size="default"
               type="button"
               onClick={handleWrite}
               disabled={busy !== null || !draft.trim()}
               className={cn(
-                'flex gap-1.5 bg-cta px-3 py-1.5 text-label text-cta-foreground hover:bg-cta/90',
+                'flex gap-1.5 bg-cta text-label text-cta-foreground hover:bg-cta/90',
                 (busy !== null || !draft.trim()) && 'cursor-not-allowed opacity-60',
               )}
             >
