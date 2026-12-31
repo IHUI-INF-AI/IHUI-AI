@@ -241,7 +241,7 @@ export function AiCursorOverlay() {
               padding: '0 12px',
               borderRadius: 'var(--radius-md)',
               background:
-                'linear-gradient(180deg, color-mix(in srgb, #111f38 96%, transparent) 0%, color-mix(in srgb, #070d1a 96%, transparent) 100%)',
+                'linear-gradient(180deg, #111f38 0%, #070d1a 100%)',
               color: '#f2f9ff',
               border: '1px solid color-mix(in srgb, #7dd3fc 36%, transparent)',
               fontSize: 'var(--text-body-sm)',
