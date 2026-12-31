@@ -687,3 +687,5 @@ export function UserCard() {
 - **内容引擎渲染器内联样式纳入去玻璃扫描(2026-12-31 round14 补口)**:`apps/ai-service/app/skills/content_engine/lib/*.py` 生成文章 HTML 的静止态扁平 `background: rgba(...)`(封面标签、药丸标签底)必须按所在底色混色改实色 hex;扫描器新增 `scanAiServiceFlatBackdrops` 覆盖该目录的 `.py` 渲染器(渐变装饰线不算扁平底色),同时 `ihui-electric-node` 节点底色改用实色。 
 
 - **跨端控制与标签底色令牌清零低透明度(2026-12-31 round17 补口)**:`--color-link-bg`(导航/输入/链接底)、`--color-track-active-bg`(分类激活底)、`--color-success-tag-bg`、`--color-warm-bg`、`--color-rank-top1-bg` 全部由 `rgba(...)` 按所在亮/暗底色混色改成实色 hex,同步 Web/RN/小程序令牌、RN 深色档与 `token-registry` 缺省值;`scanSurfaceTokens` 的令牌正则纳入这 5 个低透明度控制底色令牌,防止再次漂回半透明。
+
+- **状态淡底 tint 与金色 muted 令牌清零低透明度(2026-12-31 round18 补口)**:`--color-success-tint`/`-tint-strong`、`--color-warning-tint`/`-strong`、`--color-danger-tint`/`-strong`、`--color-info-tint`/`-strong`、`--color-pink-tint`、`--color-gold-tint`、`--color-vip-gold-tint`、`--color-brand-accent-tint`/`-strong` 与 `--color-gold-muted` 全部按亮/暗卡面底色混色改成实色 hex,并同步 Web/RN/小程序令牌、`rn-tokens.ts`、`token-registry` 缺省值;`--color-vip-gold-tint` 补暗档覆盖;`scanSurfaceTokens` 纳入这些令牌。

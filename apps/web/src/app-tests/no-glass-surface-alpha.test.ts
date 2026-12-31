@@ -590,5 +590,31 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('状态淡底与金色淡底 tint 令牌按亮暗底色混成实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round18-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          ':root { --color-success-tint: rgba(22, 163, 74, 0.08); --color-gold-muted: rgba(212, 175, 106, 0.12); }',
+          'html.dark { --color-danger-tint-strong: rgba(248, 113, 113, 0.3); --color-vip-gold-tint: rgba(255, 215, 0, 0.18); }',
+          '.ok { --color-success-tint: #ecf8f0; --color-gold-muted: #faf5ed; --color-danger-tint-strong: #5d3434; }',
+        ].join('\n'),
+      )
+      const tokenViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('结构面令牌半透明'),
+      )
+      expect(tokenViolations).toEqual([
+        'apps/web/app/fixture.css:1 [结构面令牌半透明] --color-success-tint: rgba(22, 163, 74, 0.08)',
+        'apps/web/app/fixture.css:1 [结构面令牌半透明] --color-gold-muted: rgba(212, 175, 106, 0.12)',
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-danger-tint-strong: rgba(248, 113, 113, 0.3)',
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-vip-gold-tint: rgba(255, 215, 0, 0.18)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

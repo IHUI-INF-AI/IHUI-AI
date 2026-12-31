@@ -52,7 +52,7 @@ const SURFACE_ALPHA_PATTERNS = [
   /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
 const SURFACE_TOKEN_RE =
-  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas|notification-bg|link-bg|track-active-bg|success-tag-bg|warm-bg|rank-top1-bg)|--(?:panel|surface)(?:-[a-z0-9]+)*)\s*:\s*([^;}\n]+)/g
+  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas|notification-bg|link-bg|track-active-bg|success-tag-bg|warm-bg|rank-top1-bg|gold-muted|(?:success|warning|danger|info|pink|gold|vip-gold|brand-accent)-tint(?:-strong)?)|--(?:panel|surface)(?:-[a-z0-9]+)*)\s*:\s*([^;}\n]+)/g
 const COLOR_FN_RE = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)/gi
 
 /** 结构面 CSS 令牌取值是否带透明度(transparent / rgba alpha<1 / hex4|8)。 */
