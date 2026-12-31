@@ -488,14 +488,12 @@ describe('BitableGrid 自动化与关联字段', () => {
     expect(event0.textContent).toContain('定时触发')
     fireEvent.change(event0, { target: { value: 'field_changed' } })
     expect(screen.getByTestId('bitable-automation-watched-fields-0')).toBeTruthy()
-    const statusWatch = screen.getByTestId(
-      'bitable-automation-watch-field-0-1',
-    ) as HTMLInputElement
-    const titleWatch = screen.getByTestId('bitable-automation-watch-field-0-0') as HTMLInputElement
-    expect(statusWatch.checked).toBe(true)
-    expect(titleWatch.checked).toBe(false)
+    const statusWatch = screen.getByTestId('bitable-automation-watch-field-0-1')
+    const titleWatch = screen.getByTestId('bitable-automation-watch-field-0-0')
+    expect(statusWatch.getAttribute('data-state')).toBe('checked')
+    expect(titleWatch.getAttribute('data-state')).toBe('unchecked')
     fireEvent.click(titleWatch)
-    expect(titleWatch.checked).toBe(true)
+    expect(titleWatch.getAttribute('data-state')).toBe('checked')
 
     fireEvent.click(screen.getByTestId('bitable-automation-add'))
     const event1 = screen.getByTestId('bitable-automation-trigger-event-1') as HTMLSelectElement
