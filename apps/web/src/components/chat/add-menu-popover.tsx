@@ -242,7 +242,7 @@ export function AddMenuPopover(props: {
     <div className="flex min-w-0">
       <Tooltip content={t('addMenuLabel')}>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon"
           ref={triggerRef}
           type="button"
@@ -258,14 +258,7 @@ export function AddMenuPopover(props: {
              流式专属动作(Steer / 打断并发送)现在住在「更多工具」抽屉里,
              整钮禁用会让这些动作在流式期间彻底不可达。菜单项各自保留 disabled 判据。 */
           onClick={() => onOpenChange(!open)}
-          className={cn(
-            // 第三轮(2026-11-04):底栏只保留 [+ / 模型 / 发送],+ 收敛为纯图标 32px,
-            // 与同排图标按钮同规格;菜单语义由 aria-label / Tooltip 承载。
-            'shrink-0 leading-none',
-            'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            'disabled:cursor-not-allowed disabled:opacity-50',
-            'hover:-translate-y-px',
-          )}
+          className="shrink-0"
         >
           <Plus className="h-4 w-4 shrink-0" />
         </Button>

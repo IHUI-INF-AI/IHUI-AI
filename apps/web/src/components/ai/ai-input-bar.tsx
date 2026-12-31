@@ -204,16 +204,11 @@ export function AiInputBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="bare"
+              variant="ghost"
               size="sm"
               type="button"
               disabled={disabled || models.length === 0}
-              className={cn(
-                '',
-                'ml-auto max-w-[180px] gap-1 px-2 text-label',
-                'text-foreground hover:bg-muted',
-                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              )}
+              className="gap-1 text-label"
               aria-label={modelLabel}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

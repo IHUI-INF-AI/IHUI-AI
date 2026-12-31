@@ -196,17 +196,11 @@ export function ReviewFindingsCard({
                     {onDispatchFix && (
                       <Button
                         size="icon-xs"
-                        variant="bare"
+                        variant="icon-muted"
                         type="button"
                         data-testid={`review-dispatch-${finding.findingId}`}
                         aria-label={`dispatch-fix:${location}`}
                         onClick={() => onDispatchFix(finding)}
-                        className={cn(
-                          'mt-0.5',
-                          'text-muted-foreground/80',
-                          '[&_svg]:size-3',
-                          'hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:outline-none',
-                        )}
                       >
                         <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
                       </Button>

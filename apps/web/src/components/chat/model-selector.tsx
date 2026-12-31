@@ -638,18 +638,14 @@ export function ModelSelector({
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="bare"
+          variant="ghost"
           size="sm"
           type="button"
           disabled={disabled || loading}
           aria-label={label}
           // 2026-11-11 用户定档:工具栏模型按钮去描边去底色(ghost 化),与「添加」等
           // 工具栏按钮同一视觉语言;hover 才出底色。
-          className={cn(
-            '',
-            'min-w-0 gap-1 px-2 text-title font-medium',
-            'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
-          )}
+          className="min-w-0 gap-1"
         >
           <BrandIconDeferred
             vendor={resolvedMeta?.vendor ?? currentIconVendor}

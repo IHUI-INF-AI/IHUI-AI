@@ -136,15 +136,10 @@ export function TerminalTab({
         </span>
       )}
       <Button
-        variant="bare"
+        variant="ghost"
         size="icon-xs"
         type="button"
-        className={cn(
-          'ml-0.5 flex opacity-0 transition-opacity',
-          'hover:bg-destructive/15 hover:text-destructive',
-          'group-hover:opacity-60',
-          'group-focus-within:opacity-60',
-        )}
+        className="ml-0.5 flex text-destructive hover:text-destructive"
         onClick={(e) => {
           e.stopPropagation()
           onClose(session.id)
