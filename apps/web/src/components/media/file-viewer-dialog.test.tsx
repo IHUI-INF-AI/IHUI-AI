@@ -743,5 +743,53 @@ describe('FileViewerDialog', () => {
     expect(await screen.findByTestId('spreadsheet-print-dialog')).toBeTruthy()
     expect(xlsxEditMock.saveCalls).toBe(1)
   })
+
+  it('系统文件关联双击打开可编辑文档时直接进入编辑面板', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        autoEdit
+        variant="workspace"
+        target={{ name: '双击打开.docx', src: '/api/files/docx-auto-edit' }}
+        onClose={() => {}}
+      />,
+    )
+    expect(await screen.findByText('doc-edit-save')).toBeTruthy()
+  })
+
+  it('系统文件关联双击打开表格时直接进入表格编辑面板', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['xlsx'], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        autoEdit
+        variant="workspace"
+        target={{ name: '双击打开.xlsx', src: '/api/files/xlsx-auto-edit' }}
+        onClose={() => {}}
+      />,
+    )
+    expect(await screen.findByText('xlsx-edit-save')).toBeTruthy()
+  })
+
+  it('系统文件关联双击打开不可编辑格式时仍停留在预览', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(new Blob(['doc'], { type: 'application/msword' }))
+    render(
+      <FileViewerDialog
+        autoEdit
+        variant="workspace"
+        target={{ name: '旧版文档.doc', src: '/api/files/doc-auto-edit' }}
+        onClose={() => {}}
+      />,
+    )
+    await screen.findByTestId('universal-preview')
+    expect(screen.queryByText('doc-edit-save')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

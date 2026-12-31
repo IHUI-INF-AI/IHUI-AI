@@ -62,5 +62,12 @@ export function DesktopOpenedFileHost() {
   }, [])
 
   if (!target) return null
-  return <FileViewerDialog variant="workspace" target={target} onClose={() => setTarget(null)} />
+  return (
+    <FileViewerDialog
+      variant="workspace"
+      target={target}
+      onClose={() => setTarget(null)}
+      autoEdit
+    />
+  )
 }

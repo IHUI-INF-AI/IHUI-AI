@@ -134,6 +134,11 @@ interface Props {
    * workspace:系统文件关联/外部文件唤起时铺满主窗工作区，不再是浮层小弹窗。
    */
   variant?: 'dialog' | 'workspace'
+  /**
+   * 系统文件关联双击打开时，可编辑格式（Word/Excel/PPT/多维表格/思维笔记/画板）
+   * 加载完成后直接进入编辑面板；不可编辑格式仍停在预览。
+   */
+  autoEdit?: boolean
 }
 
 const formatBytes = formatFileSize
@@ -210,7 +215,13 @@ function ViewerHeaderAction({
   )
 }
 
-export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
+export function FileViewerDialog({
+  target,
+  onClose,
+  annotations,
+  variant = 'dialog',
+  autoEdit = false,
+}: Props) {
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
   const collabT = useTranslations('officeCollab')
@@ -251,6 +262,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     isDirty: () => boolean
     save: () => Promise<boolean>
   } | null>(null)
+  /** 自动进入编辑面板只对当前 target 生效一次，用户退出编辑后不再强行拉回。 */
+  const autoEditAppliedRef = React.useRef<FileViewerTarget | null>(null)
   const registerEditSaveHandle = React.useCallback(
     (handle: { isDirty: () => boolean; save: () => Promise<boolean> } | null) => {
       editSaveHandleRef.current = handle
@@ -279,6 +292,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   React.useEffect(() => {
     setExpanded(false)
     setPanel(null)
+    autoEditAppliedRef.current = null
     setPrintOpen(false)
     setPrintSource(null)
     setPrintPreparing(false)
@@ -431,6 +445,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     editableExt === 'iboard' ||
     isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
+  // 双击关联文档打开时，可编辑格式直接进编辑；同一 target 只自动进一次，退出编辑后不再拉回。
+  React.useEffect(() => {
+    if (!autoEdit || !blob || !target || !canEditDocument) return
+    if (autoEditAppliedRef.current === target) return
+    autoEditAppliedRef.current = target
+    setPanel('edit')
+  }, [autoEdit, blob, target, canEditDocument])
   /** Office 真渲染档(不含转 PDF 的旧格式)：预览工具条由标题栏接管，不再自带一行。 */
   const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
   /** 工作区 DOCX：按文档纸张尺寸（如 A4）呈现，支持整页同比例缩放。 */
