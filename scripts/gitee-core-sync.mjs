@@ -13,7 +13,7 @@
  *   node scripts/gitee-core-sync.mjs --source HEAD --dry-run
  *   node scripts/gitee-core-sync.mjs --source HEAD --apply
  */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -27,7 +27,7 @@ const DEFAULT_REMOTE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI.git'
 const GIT_ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
 
 function parseArgs(argv) {
-  const out = { source: 'HEAD', apply: false, remote: DEFAULT_REMOTE, maxMb: null, state: STATE_PATH, help: false, force: false }
+  const out = { source: 'HEAD', apply: false, remote: DEFAULT_REMOTE, maxMb: null, state: STATE_PATH, help: false, force: false, drainPending: false }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--source') out.source = String(argv[(i += 1)] || '')
@@ -37,6 +37,7 @@ function parseArgs(argv) {
     else if (a === '--max-mb') out.maxMb = Number(argv[(i += 1)] || '')
     else if (a === '--state') out.state = String(argv[(i += 1)] || '')
     else if (a === '--force') out.force = true
+    else if (a === '--drain-pending') out.drainPending = true
     else if (a === '--help') out.help = true
   }
   return out
@@ -211,11 +212,31 @@ function isAncestor(older, newer) {
   }
 }
 
+function readJsonFile(filePath) {
+  try { return JSON.parse(readFileSync(filePath, 'utf8')) } catch { return null }
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
-    console.log('用法: node scripts/gitee-core-sync.mjs [--source HEAD] [--dry-run|--apply] [--remote URL] [--max-mb N]')
+    console.log('用法: node scripts/gitee-core-sync.mjs [--source HEAD] [--dry-run|--apply] [--force] [--remote URL] [--max-mb N]')
     return 0
+  }
+  const pendingPath = `${args.state}.pending.json`
+  if (args.drainPending) {
+    let pending = readJsonFile(pendingPath)
+    if (!pending || !pending.source) {
+      try { unlinkSync(pendingPath) } catch {}
+      return 0
+    }
+    const waitMs = Math.max(0, Number(pending.dueAt) - Date.now())
+    if (waitMs > 0) sleepSync(Math.min(waitMs, 15 * 60 * 1000))
+    pending = readJsonFile(pendingPath) || pending
+    try { unlinkSync(pendingPath) } catch {}
+    args.source = String(pending.source)
+    args.apply = true
+    args.force = false
+    args.drainPending = false
   }
   const manifest = readManifest()
   const commit = runGit(['rev-parse', `${args.source}^{commit}`]).trim()
@@ -262,11 +283,38 @@ function applySnapshot(args, commit, snap, summary) {
     return 0
   }
   const minIntervalMs = Math.max(0, Number(process.env.GITEE_CORE_SYNC_MIN_INTERVAL_MS ?? 600000) || 0)
+  const pendingPath = `${args.state}.pending.json`
   if (!args.force && minIntervalMs > 0 && prev && prev.updatedAt) {
     const prevMs = Date.parse(prev.updatedAt)
     if (Number.isFinite(prevMs) && Date.now() - prevMs >= 0 && Date.now() - prevMs < minIntervalMs) {
-      console.log(JSON.stringify({ ok: true, skipped: 'throttled-min-interval', ...summary, minIntervalMs }, null, 2))
-      return 0
+      const dueAt = prevMs + minIntervalMs
+      const existing = readJsonFile(pendingPath)
+      const workerAlive = existing && Number(existing.workerPid) > 0 && pidAlive(Number(existing.workerPid))
+      if (workerAlive) {
+        try {
+          writeFileSync(pendingPath, JSON.stringify({ source: commit, dueAt: Math.max(Number(existing.dueAt) || 0, dueAt), workerPid: Number(existing.workerPid), updatedAt: new Date().toISOString() }, null, 2))
+        } catch {}
+        console.log(JSON.stringify({ ok: true, skipped: 'throttled-min-interval-deferred', ...summary, dueAt: new Date(dueAt).toISOString() }, null, 2))
+        return 0
+      }
+      try {
+        writeFileSync(pendingPath, JSON.stringify({ source: commit, dueAt, workerPid: 0, updatedAt: new Date().toISOString() }, null, 2))
+      } catch {}
+      try {
+        const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '--drain-pending', '--state', args.state, '--remote', args.remote], {
+          cwd: ROOT,
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true,
+        })
+        child.unref()
+        writeFileSync(pendingPath, JSON.stringify({ source: commit, dueAt, workerPid: child.pid || 0, updatedAt: new Date().toISOString() }, null, 2))
+        console.log(JSON.stringify({ ok: true, skipped: 'throttled-min-interval-deferred', ...summary, dueAt: new Date(dueAt).toISOString(), workerPid: child.pid || 0 }, null, 2))
+        return 0
+      } catch (e) {
+        try { unlinkSync(pendingPath) } catch {}
+        throw e
+      }
     }
   }
   const backoffPath = `${args.state}.quota-backoff.json`
@@ -296,6 +344,7 @@ function applySnapshot(args, commit, snap, summary) {
     throw e
   }
   try { unlinkSync(backoffPath) } catch {}
+  try { unlinkSync(pendingPath) } catch {}
   writeFileSync(args.state, JSON.stringify({ ...summary, remoteBefore: remoteSha, updatedAt: new Date().toISOString() }, null, 2))
   console.log(JSON.stringify({ ok: true, pushed: snap.commit, ...summary }, null, 2))
   return 0
