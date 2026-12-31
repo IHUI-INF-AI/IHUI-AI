@@ -37,12 +37,9 @@ import { BenefitItem } from './common/BenefitItem'
 import { tokens } from '../theme/active-tokens'
 
 import {
-  STROKE_WIDTH,
   rnType,
   FONT_WEIGHTS,
   rnSpacing,
-  rnRadiusFor,
-  rnCssLight,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { badgeTextStyle, badgeBox, Button, CloseButton } from '@ihui/ui-native'
@@ -131,7 +128,6 @@ const MORE_FONT_SIZE = rnType.label.size
 
 const BENEFIT_GAP = rnSpacing.sm
 
-const BUTTON_RADIUS = rnRadiusFor.panel
 const BUTTON_FONT_SIZE = rnType.strong.size
 
 // 关闭钮与左侧占位同宽,保证居中标题不被它推偏
@@ -195,9 +191,9 @@ export function IntroducePopup({
               // (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
               <Button
                 key={btn.key}
-                variant={btn.primary ? 'default' : 'tertiary'}
+                variant={btn.primary ? 'default' : 'secondary'}
                 size="lg"
-                style={btn.primary ? styles.primaryButton : styles.secondaryButton}
+                style={styles.actionButton}
                 onPress={() => handleButton(btn.action)}
                 accessibilityLabel={btnText}
               >
@@ -339,23 +335,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   } as ViewStyle,
 
-  // button-exempt: 推广弹窗主钮沿用 panel 圆角(xl,守门 150 旧锚点)+ 1px 描边 + 投影 md,共享 Button 变体无此外观
-  primaryButton: {
+  actionButton: {
     flex: 1,
-    borderRadius: BUTTON_RADIUS,
-    backgroundColor: tokens.brand.cta,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  // button-exempt: 推广弹窗副钮为 gray800 深色底 + panel 圆角(xl)且无描边,共享 Button 变体无此行
-  secondaryButton: {
-    flex: 1,
-    borderRadius: BUTTON_RADIUS,
-    backgroundColor: tokens.gray[800],
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   primaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,
@@ -366,8 +347,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,
     lineHeight: BUTTON_FONT_SIZE + 2,
-    // 副钮底色固定 gray800,文字也必须固定用浅白:取随主题翻转的 surface.light 会在深色档变成同色底黑字
-    color: rnCssLight.white98,
+    color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
 })

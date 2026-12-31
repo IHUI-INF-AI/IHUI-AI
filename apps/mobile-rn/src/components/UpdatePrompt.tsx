@@ -330,7 +330,6 @@ export function UpdatePrompt(): React.JSX.Element | null {
               <Button
                 variant="outline"
                 size="default"
-                style={UPDATE_CARD_STYLES.laterSlot}
                 onPress={handleLater}
                 hitSlop={4}
                 accessibilityLabel={t('appUpdate.later')}
@@ -340,7 +339,6 @@ export function UpdatePrompt(): React.JSX.Element | null {
               <Button
                 variant="default"
                 size="default"
-                style={UPDATE_CARD_STYLES.actionSlot}
                 onPress={() => void handleUpdate()}
                 hitSlop={4}
                 accessibilityLabel={t('appUpdate.restartNow')}

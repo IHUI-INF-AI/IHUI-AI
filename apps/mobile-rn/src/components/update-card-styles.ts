@@ -43,16 +43,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: UPDATE_PROMPT.mobile.titleGap,
   },
-  // button-exempt: 更新提示卡动作钮沿用 UPDATE_PROMPT 专属圆角/内距(高度走 Button default 档 36,与 OTA/APK 更新卡同形)
-  actionSlot: {
-    borderRadius: UPDATE_PROMPT.action.radius,
-    paddingHorizontal: UPDATE_PROMPT.action.paddingX,
-  },
-  // button-exempt: 更新提示卡次动作钮沿用 UPDATE_PROMPT 专属圆角/内距(高度走 Button default 档 36)
-  laterSlot: {
-    borderRadius: UPDATE_PROMPT.later.radius,
-    paddingHorizontal: UPDATE_PROMPT.later.paddingX,
-  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',

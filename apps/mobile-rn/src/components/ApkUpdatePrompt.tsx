@@ -205,7 +205,6 @@ export function ApkUpdatePromptView({
                   <Button
                     variant="tertiary"
                     size="default"
-                    style={UPDATE_CARD_STYLES.laterSlot}
                     onPress={() => void cancelApkDownload()}
                     accessibilityLabel={t('appUpdate.apkCancel')}
                   >
@@ -215,7 +214,6 @@ export function ApkUpdatePromptView({
                   <Button
                     variant="tertiary"
                     size="default"
-                    style={UPDATE_CARD_STYLES.laterSlot}
                     onPress={cancelApkInstall}
                     accessibilityLabel={t('appUpdate.apkCancel')}
                   >
@@ -225,7 +223,6 @@ export function ApkUpdatePromptView({
                   <Button
                     variant="default"
                     size="default"
-                    style={UPDATE_CARD_STYLES.actionSlot}
                     onPress={() =>
                       // 二次确认(2026-12-10 真机验收 P1-3):点一下即下载约 147MB 安装包,
                       // 误触后弹系统安装器、甚至覆盖审核包。先确认再下,文案全用现有 i18n key。

@@ -68,7 +68,6 @@ import {
   getRnTokens,
   rnRadiusFor,
   rnSpacing,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { Tappable } from '@ihui/ui-native/tappable'
@@ -284,8 +283,6 @@ export function SearchInput({
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
-  // 「取消」的悬停底色(仅 Web 会有 hover 事件,RN 上恒为 false 不落样式)
-  const [closeHovered, setCloseHovered] = useState(false)
   const longPressTriggeredRef = useRef(false)
   const lastVoiceTextRef = useRef<string | undefined>(undefined)
 
@@ -347,8 +344,6 @@ export function SearchInput({
     }
     const target = returnFocusRef.current
     returnFocusRef.current = null
-    // 面板关掉时把悬停底色清掉:不然下次打开,「取消」会顶着一块没人在悬停的底色
-    setCloseHovered(false)
     if (target && target.isConnected) target.focus?.()
   }, [panelOpen, inline])
 
@@ -710,20 +705,11 @@ export function SearchInput({
 
               {trailingSlot}
             </View>
-            {/* button-exempt: 面板取消沿用既有 32 高布局与 Web 悬停浅底反馈，其余外观走 Button ghost/sm */}
             <Button
               variant="ghost"
               size="sm"
-              style={[
-                styles.panelClose,
-                // Web hover 反馈:悬停时给一层浅底(按压反馈由 Button 的 active:opacity-60 承担)
-                closeHovered && Platform.OS === 'web'
-                  ? { backgroundColor: tokens.surface.muted }
-                  : null,
-              ]}
+              style={styles.panelClose}
               onPress={() => setPanelOpen(false)}
-              onHoverIn={() => setCloseHovered(true)}
-              onHoverOut={() => setCloseHovered(false)}
               accessibilityLabel="关闭搜索"
             >
               <Text style={[styles.panelCloseText, { color: tokens.text.secondary }]}>取消</Text>
@@ -868,12 +854,8 @@ const styles = StyleSheet.create({
     fontSize: rnType.titleLg.size,
   },
   panelClose: {
-    minWidth: rnControlHeight.compact,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 文字右缘对齐列表「清空」/底栏提示的 20 内容线;悬停底向外多留 4 作呼吸(仍距卡片边 16)
+    // 只保留与列表内容线对齐的布局间距，按钮外观走标准 ghost + sm 档。
     marginRight: -rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
   },
   panelCloseText: {
     fontSize: rnType.body.size,

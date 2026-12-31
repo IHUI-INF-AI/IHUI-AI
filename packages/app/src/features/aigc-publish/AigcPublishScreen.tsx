@@ -178,7 +178,8 @@ export function AigcPublishScreen({
               </Button>
             </View>
             <Button
-              className="bg-transparent"
+              variant="outline"
+              size="default"
               style={styles.pickerBtn}
               onPress={onPickImage}
               disabled={uploading}
@@ -372,14 +373,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    // button-exempt: 选择器触发钮是墨色描边(borderColor: primary=tk.line.selected)的表单触发器，非通用按钮档
     pickerBtn: {
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.selected,
-      backgroundColor: tk.surface.card,
-      alignItems: 'center',
-      justifyContent: 'center',
       marginBottom: rnSpacing['sm-loose'],
     },
     pickerBtnInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
