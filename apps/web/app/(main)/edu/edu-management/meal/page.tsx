@@ -984,7 +984,7 @@ export default function MealPage() {
                 </div>
               )}
               {shoppingListData.shoppingList.length > 0 && (
-                <div className="rounded-md bg-muted/30 p-3">
+                <div className="rounded-md bg-muted-soft p-3">
                   <p className="mb-1 text-label font-medium text-muted-foreground">
                     {t('shopping.involvedDishes')}
                   </p>

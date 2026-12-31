@@ -116,7 +116,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
           {truncate(argsStr)}
         </div>
         {expanded && (
-          <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-2 font-mono text-size-caption">
+          <div className="mt-2 space-y-1 rounded-md bg-muted-soft p-2 font-mono text-size-caption">
             <div>
               <span className="text-muted-foreground">args:</span> {argsStr}
             </div>

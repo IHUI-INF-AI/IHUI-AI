@@ -172,11 +172,11 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
               <span>{t('errorDensity')}</span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-3 rounded-md bg-red-500/25" />
+                <span className="inline-block h-2 w-3 rounded-md bg-danger-tint" />
                 1-2
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-3 rounded-md bg-red-500/50" />
+                <span className="inline-block h-2 w-3 rounded-md bg-danger" />
                 3-5
               </span>
               <span className="flex items-center gap-1">

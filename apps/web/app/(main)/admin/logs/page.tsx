@@ -143,7 +143,7 @@ export default function AdminLogsPage() {
             <BarChart3 className="h-4 w-4 text-primary" />
             {t('statsTitle')}
           </div>
-          <div className="flex items-center gap-1 rounded-md bg-muted/30 p-0.5">
+          <div className="flex items-center gap-1 rounded-md bg-muted-soft p-0.5">
             {STATS_DAYS_OPTS.map((d) => (
               <TapTarget
                 key={d}
@@ -197,7 +197,7 @@ export default function AdminLogsPage() {
                     .map((s) => (
                       <div key={s.statusCode} className="flex items-center gap-2 text-label">
                         <Badge cls={statusClass(s.statusCode)}>{s.statusCode}</Badge>
-                        <div className="relative h-5 flex-1 overflow-hidden rounded bg-muted/50">
+                        <div className="relative h-5 flex-1 overflow-hidden rounded bg-muted-soft">
                           <div
                             className={cn(
                               'h-full rounded transition-all',
@@ -268,7 +268,7 @@ export default function AdminLogsPage() {
           </DialogHeader>
           {cleanupErr && <div className="form-error">{cleanupErr}</div>}
           {cleanupResult ? (
-            <div className="rounded-md bg-emerald-500/10 px-3 py-2.5 text-body text-emerald-600 dark:text-emerald-500">
+            <div className="rounded-md bg-success-tint px-3 py-2.5 text-body text-emerald-600 dark:text-emerald-500">
               {t('cleanupSuccess', { count: cleanupResult.deleted, days: cleanupResult.days })}
             </div>
           ) : (
@@ -288,7 +288,7 @@ export default function AdminLogsPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-600 dark:text-amber-500">
+              <div className="rounded-md bg-warning-tint px-3 py-2 text-label text-amber-600 dark:text-amber-500">
                 {t('cleanupWarn')}
               </div>
             </div>

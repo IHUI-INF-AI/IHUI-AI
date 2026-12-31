@@ -305,7 +305,7 @@ export default function ConversationsPage() {
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3">
+                      <div className="mt-3 space-y-2 rounded-md bg-muted-soft p-3">
                         {messagesLoading ? (
                           <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
                             <Loading iconOnly size="md" className="h-3 w-3" />
@@ -330,7 +330,7 @@ export default function ConversationsPage() {
                                 m.role === 'user'
                                   ? 'bg-background'
                                   : m.role === 'assistant'
-                                    ? 'bg-primary/5'
+                                    ? 'bg-muted-soft'
                                     : 'bg-muted',
                               )}
                             >

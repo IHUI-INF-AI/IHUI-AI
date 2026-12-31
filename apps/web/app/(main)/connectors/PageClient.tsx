@@ -168,7 +168,7 @@ export default function ConnectorsPageClient() {
       {allow && <CoveragePanel connectors={connectors} onRefresh={refresh} />}
 
       {allow && catalog?.unsupported?.length ? (
-        <div className="space-y-1 rounded-lg bg-muted/30 p-3">
+        <div className="space-y-1 rounded-lg bg-muted-soft p-3">
           <p className="text-label font-medium">{t('unsupportedTitle')}</p>
           {catalog.unsupported.map((item) => (
             <p key={item.type} className="text-label text-muted-foreground">
@@ -190,7 +190,7 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
       )}

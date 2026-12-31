@@ -241,7 +241,7 @@ export default function AdminTicketPage() {
             {repliesQuery.data?.list.map((r) => (
               <div
                 key={r.id}
-                className={`rounded-lg p-2.5 ${r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'}`}
+                className={`rounded-lg p-2.5 ${r.isAdmin ? 'bg-muted-soft' : 'bg-muted-soft'}`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-label font-medium">

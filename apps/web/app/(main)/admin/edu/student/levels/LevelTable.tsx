@@ -39,7 +39,7 @@ export function LevelTable({
       title: t('colLevel'),
       render: (l) => (
         <>
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/10 text-label font-bold text-amber-600 dark:text-amber-400">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-warning-tint text-label font-bold text-amber-600 dark:text-amber-400">
             L{l.sort}
           </span>
         </>

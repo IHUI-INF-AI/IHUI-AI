@@ -235,7 +235,7 @@ export default function CrewSessionDetailPage() {
                     </div>
                     <p className="page-subtitle">{t.description}</p>
                     {t.outputData && (
-                      <pre className="mt-2 overflow-x-auto rounded bg-muted/50 p-2 text-label">
+                      <pre className="mt-2 overflow-x-auto rounded bg-muted-soft p-2 text-label">
                         {t.outputData}
                       </pre>
                     )}
@@ -294,7 +294,7 @@ export default function CrewSessionDetailPage() {
                         {fmtTime(a.createdAt)}
                       </span>
                     </div>
-                    <pre className="mt-2 max-h-48 overflow-auto rounded bg-muted/50 p-2 text-label">
+                    <pre className="mt-2 max-h-48 overflow-auto rounded bg-muted-soft p-2 text-label">
                       {a.content}
                     </pre>
                   </div>

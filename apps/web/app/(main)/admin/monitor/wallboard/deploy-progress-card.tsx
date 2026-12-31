@@ -169,7 +169,7 @@ export function DeployProgressCard() {
             )}
 
             {data?.buildFail ? (
-              <div className="font-[weight:inherit] rounded-md bg-destructive/5 px-2 py-1.5 text-label">
+              <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-2 py-1.5 text-label">
                 <p className="font-medium text-destructive">{t('lastBuildFailed')}</p>
                 <p className="mt-1 text-muted-foreground">
                   {fmtHead(data.buildFail.head)} · {fmtTime(data.buildFail.ts)}

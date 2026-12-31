@@ -85,7 +85,7 @@ function MessageBubble({
         className={cn(
           'max-w-[82%] rounded-xl px-3 py-2 text-body',
           outbound
-            ? 'bg-emerald-500/10 text-foreground dark:bg-emerald-400/15'
+            ? 'bg-success-tint text-foreground dark:bg-success-tint'
             : 'bg-card text-foreground',
         )}
       >
@@ -232,7 +232,7 @@ export default function ConversationsPanel({
                     'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
                     conversationId === null
                       ? 'bg-card text-foreground'
-                      : 'bg-muted/60 text-muted-foreground',
+                      : 'bg-muted-soft text-muted-foreground',
                   )}
                 >
                   <MessageSquare className="h-4 w-4" aria-hidden />
@@ -271,7 +271,7 @@ export default function ConversationsPanel({
                       <span
                         className={cn(
                           'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                          active ? 'bg-card text-foreground' : 'bg-muted/60 text-muted-foreground',
+                          active ? 'bg-card text-foreground' : 'bg-muted-soft text-muted-foreground',
                         )}
                       >
                         {item.kind === 'group' ? (
@@ -299,7 +299,7 @@ export default function ConversationsPanel({
 
           <section className="min-w-0">
             <div className="flex items-center gap-2 p-3 min-[1000px]:hidden">
-              <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1">
+              <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted-soft p-1">
                 <Button
                   variant={conversationId === null ? 'secondary' : 'ghost'}
                   size="xs"
@@ -420,12 +420,12 @@ export default function ConversationsPanel({
                     dense
                   />
                 ) : messagesQuery.isLoading ? (
-                  <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-body text-muted-foreground">
+                  <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted-soft p-4 text-body text-muted-foreground">
                     <Loading iconOnly size="md" className="h-5 w-5" />
                     {t('loadingMessages')}
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted/30 p-4 text-center">
+                  <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl bg-muted-soft p-4 text-center">
                     <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-card text-muted-foreground">
                       <MessageSquare className="h-5 w-5" aria-hidden />
                     </span>
@@ -435,7 +435,7 @@ export default function ConversationsPanel({
                     </p>
                   </div>
                 ) : (
-                  <div className="max-h-[560px] space-y-2.5 overflow-y-auto rounded-xl bg-muted/30 p-3">
+                  <div className="max-h-[560px] space-y-2.5 overflow-y-auto rounded-xl bg-muted-soft p-3">
                     {messages.map((message) => (
                       <MessageBubble
                         key={message.id}

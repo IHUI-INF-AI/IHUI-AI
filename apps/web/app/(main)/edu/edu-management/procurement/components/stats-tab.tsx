@@ -81,7 +81,7 @@ function RankList({
             </div>
             <div className="h-1.5 overflow-hidden rounded-xs bg-muted">
               <div
-                className="h-full rounded-md bg-primary/70"
+                className="h-full rounded-md bg-primary"
                 style={{ width: `${Math.max(pct, 2)}%` }}
               />
             </div>

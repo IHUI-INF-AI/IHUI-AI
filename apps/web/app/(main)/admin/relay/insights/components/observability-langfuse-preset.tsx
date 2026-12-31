@@ -52,7 +52,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
   const busy = mut.isPending || disabled
 
   return (
-    <div className="space-y-2 rounded-xs bg-muted/40 p-2">
+    <div className="space-y-2 rounded-xs bg-muted-soft p-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="text-body font-medium">{t('title')}</span>
         <span className="text-label text-muted-foreground">{t('exclusive')}</span>

@@ -108,7 +108,7 @@ export function CirclesTable({
             <span
               className={cn(
                 'h-1.5 w-1.5 rounded-md',
-                item.isPublished ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+                item.isPublished ? 'bg-emerald-500' : 'bg-neutral-400 dark:bg-neutral-500',
               )}
             />
             {item.isPublished ? t('published') : t('draft')}

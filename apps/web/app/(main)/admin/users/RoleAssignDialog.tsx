@@ -160,7 +160,7 @@ export function RoleAssignDialog({
           </Select>
         </div>
 
-        <div className="rounded-md bg-muted/30 p-2.5">
+        <div className="rounded-md bg-muted-soft p-2.5">
           <p className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <KeyRound className="h-3.5 w-3.5" />
             {t('rbacRef')}

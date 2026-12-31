@@ -289,7 +289,7 @@ export default function BiDashboardPage() {
       <AdminPageHeading title={translate('headingTitle')} subtitle={translate('headingSubtitle')} />
 
       {error && (
-        <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {translate('loadFailed', { msg: toUserFriendlyMessage(error) })}
         </div>
       )}
@@ -417,7 +417,7 @@ export default function BiDashboardPage() {
                     <span className="w-[34%] truncate text-label text-foreground">{p.url}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -463,7 +463,7 @@ export default function BiDashboardPage() {
                     <span className="w-[34%] truncate text-label text-foreground">{s.page}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -505,7 +505,7 @@ export default function BiDashboardPage() {
               </div>
               <div className="h-1.5 overflow-hidden rounded-md bg-muted">
                 <div
-                  className="h-full rounded-md bg-primary/60"
+                  className="h-full rounded-md bg-primary"
                   style={{
                     width: `${
                       audience.returningRate === null ? 0 : Math.round(audience.returningRate * 100)
@@ -561,7 +561,7 @@ export default function BiDashboardPage() {
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -606,7 +606,7 @@ export default function BiDashboardPage() {
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${Math.round((pv / max) * 100)}%` }}
                       />
                     </div>
@@ -647,7 +647,7 @@ export default function BiDashboardPage() {
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${Math.round(((row?.pv ?? 0) / max) * 100)}%` }}
                       />
                     </div>
@@ -684,7 +684,7 @@ export default function BiDashboardPage() {
                     <span className="w-[26%] truncate text-label text-foreground">{c.city}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
-                        className="h-full rounded-md bg-primary/60"
+                        className="h-full rounded-md bg-primary"
                         style={{ width: `${Math.round((c.pv / max) * 100)}%` }}
                       />
                     </div>

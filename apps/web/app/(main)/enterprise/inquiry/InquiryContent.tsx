@@ -58,7 +58,7 @@ export function InquiryContent(): React.JSX.Element {
         <aside className="space-y-4">
           <Card className="transition-colors hover:bg-accent">
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                 <Headphones className="h-5 w-5" />
               </div>
               <h3 className="section-title-sm">
@@ -71,7 +71,7 @@ export function InquiryContent(): React.JSX.Element {
           </Card>
           <Card className="transition-colors hover:bg-accent">
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                 <Clock className="h-5 w-5" />
               </div>
               <h3 className="section-title-sm">
@@ -84,7 +84,7 @@ export function InquiryContent(): React.JSX.Element {
           </Card>
           <Card className="transition-colors hover:bg-accent">
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <h3 className="section-title-sm">{t('enterpriseInquiry.sidebar.slaTitle')}</h3>

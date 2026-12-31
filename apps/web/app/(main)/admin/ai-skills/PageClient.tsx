@@ -107,7 +107,7 @@ export default function AdminAiSkillStatsPage() {
   if (error) {
     return (
       <PageShell adminSurface className="space-y-sm">
-        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
       </PageShell>

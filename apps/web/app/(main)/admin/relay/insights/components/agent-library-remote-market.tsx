@@ -176,7 +176,7 @@ export function AgentLibraryRemoteMarket() {
       ) : null}
 
       {listQ.isError ? (
-        <p className="rounded-md bg-muted/40 p-2 text-label text-destructive">
+        <p className="rounded-md bg-muted-soft p-2 text-label text-destructive">
           {t('loadFailed', {
             error:
               listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : t('unknownError'),

@@ -109,13 +109,13 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
               <span
                 className={cn(
                   'h-2 w-2 rounded-md',
-                  isConnected ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+                  isConnected ? 'bg-emerald-500' : 'bg-neutral-400 dark:bg-neutral-500',
                 )}
               />
               {isConnected ? t('wsConnected') : t('wsDisconnected')}
             </div>
             <div
-              className="flex-1 space-y-2 overflow-y-auto rounded-md bg-muted/30 p-3"
+              className="flex-1 space-y-2 overflow-y-auto rounded-md bg-muted-soft p-3"
               style={{ minHeight: '200px', maxHeight: '300px' }}
             >
               {chatMsgs.length === 0 ? (
@@ -125,7 +125,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
               ) : (
                 chatMsgs.map((m, i) => (
                   <div key={i} className="space-y-1">
-                    <div className="rounded-md bg-primary/10 px-2 py-1 text-label">{m.ques}</div>
+                    <div className="rounded-md bg-muted-soft px-2 py-1 text-label">{m.ques}</div>
                     {m.content && (
                       <div className="rounded-md bg-muted px-2 py-1 text-label font-medium">
                         {m.content}
@@ -154,7 +154,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
             </div>
           </div>
           <div className="flex flex-col gap-3">
-            <div className="space-y-1.5 rounded-md bg-muted/30 p-3">
+            <div className="space-y-1.5 rounded-md bg-muted-soft p-3">
               {AGENT_INFO.map((f) => (
                 <div key={f.key} className="flex justify-between text-label">
                   <span className="text-muted-foreground">{tf(f.labelKey)}</span>

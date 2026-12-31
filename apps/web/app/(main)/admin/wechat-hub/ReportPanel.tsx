@@ -162,7 +162,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                         : `${report.stats.medianReplySeconds}s`,
                   },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-md bg-muted/20 px-3 py-2">
+                  <div key={item.label} className="rounded-md bg-muted-soft px-3 py-2">
                     <p className="text-size-caption text-muted-foreground">{item.label}</p>
                     <p className="section-title-sm">{item.value}</p>
                   </div>

@@ -78,7 +78,7 @@ export function CheckinToolbar({
           <div className="mt-1 flex items-center gap-1.5 text-size-caption font-normal text-muted-foreground">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                scheduler.enabled && scheduler.started ? 'bg-green-500/70' : 'bg-amber-500/70'
+                scheduler.enabled && scheduler.started ? 'bg-success' : 'bg-warning'
               }`}
             />
             {scheduler.enabled && scheduler.started

@@ -24,7 +24,7 @@ export function AgentLibraryMcpRow({
 }) {
   const t = useTranslations('admin.agentLibraryMcpRow') as unknown as TFn
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted-soft p-3">
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-body font-medium">{s.name}</span>
@@ -32,7 +32,7 @@ export function AgentLibraryMcpRow({
             {(s.transport ?? (s.url ? 'http' : 'stdio')).toUpperCase()}
           </span>
           {s.enabled === false && (
-            <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
+            <span className="rounded bg-warning-tint px-2 py-0.5 text-label text-amber-600">
               {t('disabled')}
             </span>
           )}

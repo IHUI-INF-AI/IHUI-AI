@@ -96,7 +96,7 @@ function ChapterSections({
               {t('minutes', { count: sectionDurationMinutes(s.duration) })}
             </span>
             {s.isFree && (
-              <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
+              <span className="rounded bg-info-tint px-1.5 py-0.5 text-label text-sky-600 dark:text-sky-400">
                 {t('free')}
               </span>
             )}

@@ -142,10 +142,10 @@ export default function RevenueStatPage() {
           <div className="grid grid-cols-7 gap-2">
             {stats.trend.map((p) => (
               <div key={p.date} className="flex flex-col items-center gap-1.5">
-                <div className="flex h-32 w-full items-end rounded-md bg-muted/30 px-1">
+                <div className="flex h-32 w-full items-end rounded-md bg-muted-soft px-1">
                   <Tooltip content={t('tooltip', { date: p.date, amount: p.gross })}>
                     <div
-                      className={cn('w-full rounded-md bg-emerald-500/70 transition-all')}
+                      className={cn('w-full rounded-md bg-success transition-all')}
                       style={{ height: `${(p.gross / peak) * 100}%` }}
                     />
                   </Tooltip>
@@ -178,9 +178,9 @@ export default function RevenueStatPage() {
                     {t('ordersCount', { count: numFmt.format(c.orders) })}
                   </span>
                 </div>
-                <div className="relative h-2 overflow-hidden rounded-xs bg-muted/40">
+                <div className="relative h-2 overflow-hidden rounded-xs bg-muted-soft">
                   <div
-                    className="h-full rounded-md bg-primary/70"
+                    className="h-full rounded-md bg-primary"
                     style={{ width: `${(c.amount / totalChannel) * 100}%` }}
                   />
                 </div>

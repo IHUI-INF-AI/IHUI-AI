@@ -662,7 +662,7 @@ export default function SmsReceivePage() {
                       {t('pollingWait', { keyword: keyWord, seconds: POLL_INTERVAL_MS / 1000 })}
                     </div>
                     {autoRound > 0 && (
-                      <div className="rounded-md bg-sky-500/10 p-2 text-body text-sky-600">
+                      <div className="rounded-md bg-info-tint p-2 text-body text-sky-600">
                         {t('autoRoundStatus', {
                           round: autoRound,
                           blocked: autoBlocked,
@@ -681,7 +681,7 @@ export default function SmsReceivePage() {
                       {t('manualTakenPost', { keyword: keyWord })}
                     </div>
                     {sms?.status === 'pending' && (
-                      <div className="rounded-md bg-amber-500/15 p-2 text-body text-amber-600">
+                      <div className="rounded-md bg-warning-tint p-2 text-body text-amber-600">
                         {t('stillPending')}
                       </div>
                     )}
@@ -703,19 +703,19 @@ export default function SmsReceivePage() {
                 {phase === 'received' && sms?.status === 'received' && (
                   <div className="space-y-2">
                     {sms.usageKind === 'login' && (
-                      <div className="rounded-md bg-amber-500/15 p-2 text-body text-amber-600">
+                      <div className="rounded-md bg-warning-tint p-2 text-body text-amber-600">
                         {t('loginNotice', {
                           platform: sms.platform ? `【${sms.platform}】` : t('thisPlatform'),
                         })}
                       </div>
                     )}
                     {sms.usageKind === 'register' && (
-                      <div className="rounded-md bg-emerald-500/15 p-2 text-body text-emerald-600">
+                      <div className="rounded-md bg-success-tint p-2 text-body text-emerald-600">
                         {t('registerNotice', { platform: sms.platform ? `:${sms.platform}` : '' })}
                       </div>
                     )}
                     {sms.code && (
-                      <div className="flex items-center justify-between rounded-md bg-primary/10 p-3">
+                      <div className="flex items-center justify-between rounded-md bg-muted-soft p-3">
                         <span className="font-mono text-display font-bold tracking-widest text-primary">
                           {sms.code}
                         </span>
@@ -752,7 +752,7 @@ export default function SmsReceivePage() {
             {phone && relatedStats && (
               <div className="space-y-1.5 rounded-md p-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-md bg-muted/60 px-1 py-2">
+                  <div className="rounded-md bg-muted-soft px-1 py-2">
                     <div
                       className={`text-lg font-bold leading-tight ${(relatedStats.totalUnion ?? relatedStats.total) === 0 ? 'text-emerald-600' : 'text-amber-600'}`}
                     >
@@ -762,13 +762,13 @@ export default function SmsReceivePage() {
                     </div>
                     <div className="text-label text-muted-foreground">{t('globalReceived')}</div>
                   </div>
-                  <div className="rounded-md bg-muted/60 px-1 py-2">
+                  <div className="rounded-md bg-muted-soft px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-amber-600">
                       {t('times', { count: relatedStats.recent })}
                     </div>
                     <div className="text-label text-muted-foreground">{t('recent30')}</div>
                   </div>
-                  <div className="rounded-md bg-muted/60 px-1 py-2">
+                  <div className="rounded-md bg-muted-soft px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-primary">
                       {t('times', { count: phoneHistoryTotal })}
                     </div>
@@ -794,7 +794,7 @@ export default function SmsReceivePage() {
                     return (
                       <div
                         key={row.platform}
-                        className={`rounded-md px-2 py-1.5 text-body ${allZero ? 'bg-muted/60 text-muted-foreground' : 'bg-primary/10'}`}
+                        className={`rounded-md px-2 py-1.5 text-body ${allZero ? 'bg-muted-soft text-muted-foreground' : 'bg-muted-soft'}`}
                       >
                         <span className="font-semibold">【{row.platform}】</span>
                         {t('login')} <span className="font-mono font-bold">{row.login}</span> ·{' '}
@@ -916,7 +916,7 @@ export default function SmsReceivePage() {
                   <History className="h-4 w-4" />
                   {t('platformHistory')}
                   {usedUnion && (
-                    <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-semibold text-primary">
+                    <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-label font-semibold text-primary">
                       {t('localTotal', { total: usedUnion.total })}
                     </span>
                   )}

@@ -84,7 +84,7 @@ export function PublicUsdtAddresses() {
   if (rows.length === 0) return null
 
   return (
-    <div className="space-y-2 rounded bg-muted/60 p-3 text-label">
+    <div className="space-y-2 rounded bg-muted-soft p-3 text-label">
       <div className="font-semibold">平台公开收款地址（可在区块链浏览器自行核验）</div>
       {rows.map((row) => (
         <div key={row.label} className="space-y-1">

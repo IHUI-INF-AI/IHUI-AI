@@ -160,7 +160,7 @@ export default function EduProgressPage() {
                         'flex items-center gap-3 rounded-md p-2 text-body transition-colors hover:bg-accent',
                       )}
                     >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted-soft">
                         <Award className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1">

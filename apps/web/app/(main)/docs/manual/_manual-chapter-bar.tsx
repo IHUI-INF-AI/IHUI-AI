@@ -44,7 +44,7 @@ export function ManualChapterBar() {
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label transition-colors ${
                   isCurrent
                     ? 'bg-cta text-cta-foreground font-medium'
-                    : 'bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground'
+                    : 'bg-muted-soft text-muted-foreground hover:bg-accent hover:text-foreground'
                 }`}
               >
                 <span className="font-mono">{ch.num}</span>

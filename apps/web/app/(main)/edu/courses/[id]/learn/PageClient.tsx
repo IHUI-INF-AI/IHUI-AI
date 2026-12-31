@@ -257,7 +257,7 @@ export default function EduCourseLearnPage() {
                   }}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors',
-                    active?.id === s.id ? 'bg-primary/10 text-primary' : 'hover:bg-accent',
+                    active?.id === s.id ? 'bg-muted-soft text-primary' : 'hover:bg-accent',
                   )}
                 >
                   {s.completed ? (

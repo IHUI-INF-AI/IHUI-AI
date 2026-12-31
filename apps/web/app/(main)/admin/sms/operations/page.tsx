@@ -48,7 +48,7 @@ export default function SmsOperationsPage() {
           {t('page.loadingStatus')}
         </div>
       ) : error ? (
-        <div className="rounded-lg bg-destructive/5 p-4 text-body text-destructive">
+        <div className="rounded-lg bg-destructive-soft p-4 text-body text-destructive">
           {toFriendlyOr(error, tc('loadFailed'))}
         </div>
       ) : data ? (

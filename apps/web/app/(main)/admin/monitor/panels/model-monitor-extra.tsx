@@ -180,11 +180,11 @@ export function LivePulse({ busy = false }: { busy?: boolean }) {
       <span
         className={cn(
           'quant-live-ping absolute inline-flex h-2 w-2 rounded-full',
-          busy ? 'bg-warning/60' : 'bg-success/60',
+          busy ? 'bg-warning' : 'bg-success',
         )}
       />
       {!busy ? (
-        <span className="quant-live-ping quant-live-ping-late absolute inline-flex h-2 w-2 rounded-full bg-success/45" />
+        <span className="quant-live-ping quant-live-ping-late absolute inline-flex h-2 w-2 rounded-full bg-success" />
       ) : null}
       <span
         className={cn('relative h-1.5 w-1.5 rounded-full', busy ? 'bg-warning' : 'bg-success')}
@@ -1115,7 +1115,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
               {promotionGroups.map(({ promo, ids }) => (
                 <div
                   key={[...ids].join('|')}
-                  className="flex flex-wrap items-center gap-1 rounded bg-info/[0.05] px-1.5 py-0.5 text-size-badge text-info-text"
+                  className="flex flex-wrap items-center gap-1 rounded bg-info-tint px-1.5 py-0.5 text-size-badge text-info-text"
                 >
                   <Info className="h-3 w-3 shrink-0" />
                   <span>
@@ -1248,10 +1248,10 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                     className={cn(
                                       'rounded px-1 py-0.5',
                                       r.realCost
-                                        ? 'bg-success/10 text-success-text'
+                                        ? 'bg-success-tint text-success-text'
                                         : r.costSource === 'unverified' ||
                                             r.costSource === 'missing'
-                                          ? 'bg-warning/10 text-warning-text'
+                                          ? 'bg-warning-tint text-warning-text'
                                           : 'bg-muted text-muted-foreground',
                                     )}
                                     data-tooltip={[r.costSourceDescription, r.costSourceHint]
@@ -1268,7 +1268,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                                 ) : null}
                                 {r.pointsMultiplier !== null ? (
                                   <span
-                                    className="rounded bg-info/10 px-1 py-0.5 text-info-text"
+                                    className="rounded bg-info-tint px-1 py-0.5 text-info-text"
                                     data-tooltip={
                                       r.pointsPromotion
                                         ? `${r.pointsPromotion.name} · ${r.pointsPromotion.discountLabel}`
@@ -1501,10 +1501,10 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-xs bg-info/40" /> {t('trendCalls')}
+          <span className="inline-block h-2 w-2 rounded-xs bg-info" /> {t('trendCalls')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-xs bg-destructive/70" />{' '}
+          <span className="inline-block h-2 w-2 rounded-xs bg-destructive" />{' '}
           {t('trendFailedCalls')}
         </span>
         <span className="ml-auto">
@@ -1517,7 +1517,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
       </div>
       <div className="flex h-32 items-stretch gap-2">
         <div className="flex w-full flex-col">
-          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted/20 px-2 pt-2">
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted-soft px-2 pt-2">
             <span
               aria-hidden="true"
               className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.6s]"
@@ -1600,10 +1600,10 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
       <div className="mb-1.5 text-size-badge font-medium text-foreground">{t('rtTitle')}</div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-size-badge text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-xs bg-info/40" /> {t('rtPerMinute')}
+          <span className="inline-block h-2 w-2 rounded-xs bg-info" /> {t('rtPerMinute')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-xs bg-destructive/70" />{' '}
+          <span className="inline-block h-2 w-2 rounded-xs bg-destructive" />{' '}
           {t('rtMinuteFailed')}
         </span>
         <span className="ml-auto">
@@ -1615,7 +1615,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </span>
       </div>
       {totals.calls === 0 && totals.tokens === 0 ? (
-        <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-muted/20 px-3">
+        <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-muted-soft px-3">
           <span
             aria-hidden="true"
             className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
@@ -1661,7 +1661,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         </div>
       ) : (
         <div className="flex h-28 flex-col">
-          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted/20 px-2 pt-2">
+          <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted-soft px-2 pt-2">
             <span
               aria-hidden="true"
               className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
@@ -1752,14 +1752,14 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
                     ? 'bg-gradient-to-t from-destructive/35 to-destructive/75'
                     : p.tokens > 0
                       ? 'bg-gradient-to-t from-info/30 to-info/80' /* 豁免类别：图表趋势数据条渐变，非结构面背景 */
-                      : 'bg-info/20',
+                      : 'bg-info-tint',
                 )}
                 style={{ height: `${height}%` }}
               />
             )
           })
         ) : (
-          <span className="h-[10%] w-full rounded-xs bg-info/20" />
+          <span className="h-[10%] w-full rounded-xs bg-info-tint" />
         )}
       </div>
       <span
@@ -1921,7 +1921,7 @@ export function ConnectivityAnalysisPanel({
           </div>
         ) : null}
         {allConnectivity && dataScope === 'all' ? (
-          <span className="inline-flex items-center rounded-md bg-muted/40 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
+          <span className="inline-flex items-center rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
             {t('scopeSplit', {
               external: s.externalCalls ?? s.calls,
               internal: s.internalCalls ?? 0,
@@ -1934,7 +1934,7 @@ export function ConnectivityAnalysisPanel({
         >
           {t('ratedBadge', { rated: ratedCalls, test: testCalls })}
         </span>
-        <span className="inline-flex items-center gap-1 rounded-md bg-info/[0.06] px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-info-text">
+        <span className="inline-flex items-center gap-1 rounded-md bg-info-tint px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-info-text">
           <LiveSignalMeter />
           <span>{t('realtimeMonitor')}</span>
         </span>
@@ -1942,10 +1942,10 @@ export function ConnectivityAnalysisPanel({
           className={cn(
             'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-badge',
             grade.tier === 'poor' || grade.tier === 'fair'
-              ? 'bg-warning/10 text-warning-text'
+              ? 'bg-warning-tint text-warning-text'
               : grade.tier === 'insufficient'
                 ? 'bg-muted text-muted-foreground'
-                : 'bg-success/10 text-success-text',
+                : 'bg-success-tint text-success-text',
           )}
           data-tooltip={t('windowGradeTitle', {
             window:
@@ -2313,7 +2313,7 @@ export function ConnectivityAnalysisPanel({
           <span className="text-muted-foreground">{t('errCategory')}</span>
           <span
             aria-hidden="true"
-            className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted/60 min-[520px]:w-20"
+            className="relative flex h-1.5 w-16 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted-soft min-[520px]:w-20"
           >
             {totalErrors > 0
               ? ERROR_KIND_LABEL.filter(({ key }) => s.errorBreakdown[key] > 0).map(({ key }) => (
@@ -2404,7 +2404,7 @@ export function ConnectivityAnalysisPanel({
             ) : null}
           </div>
           {trendOpen ? (
-            <div className="mt-2 rounded-md bg-muted/10 p-2">
+            <div className="mt-2 rounded-md bg-muted-soft p-2">
               {chartMode === 'realtime' ? (
                 <RealtimeThroughputChart series={active.realtimeSeries ?? []} />
               ) : seriesMaxCalls > 0 ? (
@@ -2567,7 +2567,7 @@ export function ConnectivityAnalysisPanel({
                                     className={cn(
                                       'inline-flex shrink-0 rounded px-1 py-0.5',
                                       r.source === 'relay'
-                                        ? 'bg-info/10 text-info-text'
+                                        ? 'bg-info-tint text-info-text'
                                         : 'bg-muted text-muted-foreground',
                                     )}
                                   >
@@ -2576,7 +2576,7 @@ export function ConnectivityAnalysisPanel({
                                   {allConnectivity &&
                                   dataScope === 'all' &&
                                   (r.internalCalls ?? 0) > 0 ? (
-                                    <span className="shrink-0 rounded bg-info/[0.06] px-1 py-0.5 tabular-nums text-info-text">
+                                    <span className="shrink-0 rounded bg-info-tint px-1 py-0.5 tabular-nums text-info-text">
                                       {(r.externalCalls ?? 0) > 0
                                         ? t('rowScopeSplit', {
                                             external: r.externalCalls ?? 0,
@@ -2728,7 +2728,7 @@ export function ConnectivityAnalysisPanel({
                                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                           <span
                                             aria-hidden="true"
-                                            className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted/60"
+                                            className="relative flex h-1.5 w-14 shrink-0 items-stretch gap-[calc(var(--spacing-2xs)_-_1px)] overflow-hidden rounded-xs bg-muted-soft"
                                           >
                                             {ERROR_KIND_LABEL.filter(
                                               ({ key }) => r.errorBreakdown[key] > 0,

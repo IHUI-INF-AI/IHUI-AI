@@ -844,7 +844,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               {testResult && (
-                <div className="rounded-md bg-muted/30 p-3 text-label space-y-1.5">
+                <div className="rounded-md bg-muted-soft p-3 text-label space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">{t('resultStatus')}</span>
                     <Badge
@@ -878,7 +878,7 @@ export default function AdminRelayChannelsPage() {
                   {testResult.error && (
                     <div className="space-y-1 pt-1">
                       <span className="text-muted-foreground">{t('resultError')}</span>
-                      <div className="rounded bg-red-500/5 p-2 font-mono text-label text-red-600 dark:text-red-400">
+                      <div className="rounded bg-danger-tint p-2 font-mono text-label text-red-600 dark:text-red-400">
                         {testResult.error}
                       </div>
                     </div>

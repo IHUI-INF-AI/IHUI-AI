@@ -104,7 +104,7 @@ export function RelayImportProviders() {
           {t('loadingProviders')}
         </p>
       ) : q.error ? (
-        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadProvidersFailed')}
         </p>
       ) : items.length === 0 ? (
@@ -114,7 +114,7 @@ export function RelayImportProviders() {
           {items.map((p) => {
             const balance = balances[p.code]
             return (
-              <div key={p.configId} className="flex items-start gap-2 rounded-lg bg-muted/40 p-3">
+              <div key={p.configId} className="flex items-start gap-2 rounded-lg bg-muted-soft p-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background text-label font-medium">
                   {p.iconDataUrl ? (
                     <img

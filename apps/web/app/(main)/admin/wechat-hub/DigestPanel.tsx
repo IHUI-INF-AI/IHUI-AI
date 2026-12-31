@@ -170,7 +170,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
           ) : null}
         </div>
         {current ? (
-          <div className="font-[weight:inherit] rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
             {t('dailyAt', { hour: String(current.hour).padStart(2, '0'), minute: String(current.minute).padStart(2, '0'), timezone: current.timezone, state: current.enabled ? t('enabled') : t('disabled'), target: current.target ? t('pushTo', { target: current.target }) : t('targetEmpty') })}
           </div>
         ) : null}

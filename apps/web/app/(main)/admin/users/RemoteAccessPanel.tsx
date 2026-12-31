@@ -59,7 +59,7 @@ export function RemoteAccessPanel({ users }: Props) {
 
   return (
     <section className="mt-4 rounded-lg bg-card">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-lg bg-muted/40 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-lg bg-muted-soft px-4 py-3">
         <ShieldCheck className="h-4 w-4 text-primary" />
         <h2 className="text-title font-semibold">{t('title')}</h2>
         <span className="text-label text-muted-foreground">{t('desc')}</span>

@@ -74,7 +74,7 @@ function BarChart({ points, valueKey }: { points: TrendPoint[]; valueKey: 'calls
         points.map((p) => (
           <Tooltip key={p.date} content={`${p.date}: ${p[valueKey] ?? 0}`}>
             <div
-              className="flex-1 rounded-md bg-primary/70"
+              className="flex-1 rounded-md bg-primary"
               style={{ height: `${(Number(p[valueKey] ?? 0) / max) * 100}%` }}
             />
           </Tooltip>
@@ -155,7 +155,7 @@ export default function CapacityPage() {
       </div>
 
       {err && (
-        <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {toUserFriendlyMessage(err)}
         </p>
       )}

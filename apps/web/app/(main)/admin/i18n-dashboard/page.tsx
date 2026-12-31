@@ -44,7 +44,7 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
   return (
     <PageShell adminSurface className="space-y-sm">
       {error && (
-        <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {t('loadFailed', { reason: toUserFriendlyMessage(error) })}
         </div>
       )}

@@ -65,7 +65,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
-              c.isEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+              c.isEnabled ? 'bg-emerald-500' : 'bg-neutral-400 dark:bg-neutral-500',
             )}
           />
           {c.isEnabled ? t('enabled') : t('disabled')}

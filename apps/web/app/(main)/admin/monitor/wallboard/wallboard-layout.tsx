@@ -41,7 +41,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
 
         {/* overview/trend 整体失败(网络/500):顶部横幅 + 一键重试,避免整屏「—」或旧快照无解释 */}
         {ovError || trendError ? (
-          <div className="mx-4 mt-3 flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-md bg-destructive-soft px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>{t('loadFailed')}</span>
             <Button size="xs"

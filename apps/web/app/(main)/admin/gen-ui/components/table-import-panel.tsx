@@ -200,7 +200,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
   })
 
   return (
-    <div className="space-y-3 rounded-lg bg-muted/20 p-4">
+    <div className="space-y-3 rounded-lg bg-muted-soft p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-body font-medium">
           <Table2 className="h-4 w-4" />{t('headerTitle')}
@@ -211,12 +211,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       </div>
 
       {notice && (
-        <div className="font-[weight:inherit] rounded-md bg-primary/10 px-3 py-2 text-label text-primary">
+        <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-2 text-label text-primary">
           {notice}
         </div>
       )}
       {panelError && (
-        <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+        <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
           {panelError}
         </div>
       )}
@@ -319,7 +319,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               {t('fieldsHint')}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/20 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted-soft px-3 py-2">
             <label className="flex items-center gap-2 text-label font-medium">
               <Checkbox
                 id="gen-ui-table-readonly"
@@ -337,7 +337,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveReadOnly.isSuccess && saveReadOnly.data && (
             <div
               data-testid="gen-ui-readonly-save-status"
-              className="rounded-md bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md bg-muted-soft px-2 py-1 text-size-caption text-primary"
             >
               {saveReadOnly.data.readOnly
                 ? t('readOnlyStatusOn', { table: saveReadOnly.data.tableName })
@@ -345,7 +345,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           {saveReadOnly.isError && (
-            <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive">
               {t('saveReadonlyFailed', { msg: toUserFriendlyMessage(saveReadOnly.error) })}
             </div>
           )}
@@ -434,7 +434,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
               data-testid="gen-ui-column-save-status"
-              className="rounded-md bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md bg-muted-soft px-2 py-1 text-size-caption text-primary"
             >
               {t('saveColumnStatus', { column: saveColumn.variables.columnName, changed: Object.entries(saveColumn.variables.patch)
                 .map(([key, value]) => `${key}=${value === '' ? t('patchAuto') : value}`)
@@ -442,7 +442,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           {saveColumn.isError && (
-            <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive">
               {t('saveColumnFailed', { msg: toUserFriendlyMessage(saveColumn.error) })}
             </div>
           )}
@@ -608,7 +608,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </Button>
           </div>
         ) : (
-          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-2 py-1 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-2 py-1 text-label text-destructive">
             {t('genFailed', { msg: generated.error })}
           </div>
         ))}

@@ -289,7 +289,7 @@ export function ImportAccountDialog({
             <p className="text-label text-muted-foreground">
               {fileName ? t('loadedFile', { name: fileName }) : t('fieldsHint')}
             </p>
-            <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
+            <pre className="max-h-40 overflow-auto rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
               {EXAMPLE_JSON}
             </pre>
           </div>

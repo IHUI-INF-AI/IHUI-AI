@@ -129,7 +129,7 @@ export default function ManualAccountPage() {
             </li>
             <li>开启后登录需输入验证码</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>重要</strong>:恢复码务必保存到密码管理器或离线文档。手机丢失 + 恢复码丢失 =
             账号无法找回。
@@ -158,7 +158,7 @@ curl -X POST https://api.aizhs.top/v1/chat/completions \\
   -H "Content-Type: application/json" \\
   -d '{"message":"你好"}'`}</code>
           </pre>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lock className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>安全提示</strong>:不要把 Key 提交到 GitHub / GitLab,建议用{' '}
             <code className="rounded bg-muted px-1">.env</code> 文件管理。
@@ -224,7 +224,7 @@ curl -X POST https://api.aizhs.top/v1/chat/completions \\
             ].map(([name, desc, tag], i) => (
               <div
                 key={name}
-                className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-label min-[768px]:grid-cols-3 ${i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}`}
+                className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-label min-[768px]:grid-cols-3 ${i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}`}
               >
                 <div className="font-medium">{name}</div>
                 <div className="text-muted-foreground min-[768px]:col-span-1">{desc}</div>
@@ -261,7 +261,7 @@ curl -X POST https://api.aizhs.top/v1/chat/completions \\
             <li>输入密码 + 短信验证码确认</li>
             <li>账号立即登出,数据 30 天内可联系客服恢复(30 天后彻底删除)</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>建议</strong>:注销前先用"导出数据"功能备份对话和 Agent(JSON 格式)。
           </p>

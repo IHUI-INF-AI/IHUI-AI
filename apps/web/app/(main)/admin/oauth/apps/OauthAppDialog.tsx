@@ -131,7 +131,7 @@ export function OauthAppDeleteDialog({
           <DialogDescription>{t('deleteDesc')}</DialogDescription>
         </DialogHeader>
         {err && <div className="form-error">{err}</div>}
-        <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
+        <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
           <span className="font-medium">{target?.name}</span>
         </div>
         <DialogFooter>

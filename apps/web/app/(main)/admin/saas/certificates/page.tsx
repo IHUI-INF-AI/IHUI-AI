@@ -96,7 +96,7 @@ export default function CertificatesPage() {
     return (
       <AdminPageContainer>
         <SaasBackBar href="/admin/saas" label={t('back')} />
-        <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+        <div className="rounded-lg bg-danger-tint px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {toUserFriendlyMessage(error)}
         </div>
       </AdminPageContainer>
@@ -186,7 +186,7 @@ export default function CertificatesPage() {
 
       {/* acme 状态提示 */}
       {!acmeExists ? (
-        <div className="rounded-lg bg-amber-500/10 px-4 py-3 text-body text-amber-700 dark:text-amber-400">
+        <div className="rounded-lg bg-warning-tint px-4 py-3 text-body text-amber-700 dark:text-amber-400">
           <CenteredText>{t('acmeMissing', { path: acmePath })}</CenteredText>
         </div>
       ) : null}

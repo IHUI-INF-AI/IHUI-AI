@@ -160,13 +160,13 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           <span className="text-body">{t('todoOpenCount', { count: sum?.open ?? 0 })}</span>
         </div>
         {sum && sum.blocker > 0 && (
-          <span className="inline-flex items-center gap-1 rounded bg-destructive/10 px-2 py-1 text-label text-destructive">
+          <span className="inline-flex items-center gap-1 rounded bg-destructive-soft px-2 py-1 text-label text-destructive">
             <AlertTriangle className="h-3 w-3" />
             {t('todoBlockerCount', { count: sum.blocker })}
           </span>
         )}
         {sum && sum.warn > 0 && (
-          <span className="inline-flex items-center gap-1 rounded bg-warning/10 px-2 py-1 text-label text-warning">
+          <span className="inline-flex items-center gap-1 rounded bg-warning-tint px-2 py-1 text-label text-warning">
             {t('todoWarnCount', { count: sum.warn })}
           </span>
         )}

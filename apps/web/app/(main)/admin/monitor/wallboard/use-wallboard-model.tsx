@@ -221,7 +221,7 @@ export function useWallboardModel() {
     // 空序列 ≠ 「窗口内没有 5xx」:查询无数据时不能凭 0 条样本发好消息(§0.3)。
     trend.errRate.length > 0 &&
     trend.errRate.every(([, v]) => v === 0) ? (
-      <span className="flex items-center gap-1 rounded-md bg-success/10 px-1.5 py-0.5 text-size-badge text-success-text">
+      <span className="flex items-center gap-1 rounded-md bg-success-tint px-1.5 py-0.5 text-size-badge text-success-text">
         <Dot tone="ok" />
         {t('no5xxWindow', { minutes: trend.minutes })}
       </span>

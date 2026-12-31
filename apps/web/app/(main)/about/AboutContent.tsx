@@ -60,7 +60,7 @@ function FeatureCard({
     <Card className="h-full">
       <CardContent className="p-4 min-[640px]:p-5">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted-soft">
             <Icon className="h-5 w-5 text-primary" />
           </span>
           <h3 className="text-title font-semibold">{title}</h3>
@@ -95,7 +95,7 @@ export function AboutContent(): React.JSX.Element {
 
       <Card>
         <CardContent className="space-y-4 p-4 min-[640px]:p-5">
-          <div className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1 text-label font-medium text-primary">
+          <div className="inline-flex items-center gap-2 rounded-md bg-muted-soft px-3 py-1 text-label font-medium text-primary">
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             {t('about.storyBadge')}
           </div>

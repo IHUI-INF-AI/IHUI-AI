@@ -71,7 +71,7 @@ export default function VisitTrendPage() {
           title={t('title')}
           subtitle={t('subtitle')}
         />
-        <div className="flex items-center gap-1 rounded-md bg-muted/30 p-0.5">
+        <div className="flex items-center gap-1 rounded-md bg-muted-soft p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
           {GRANULARITY_OPTS.map((g) => (
             <TapTarget
@@ -150,10 +150,10 @@ export default function VisitTrendPage() {
           >
             {stats.trend.map((p) => (
               <div key={p.date} className="flex flex-col items-center gap-1.5">
-                <div className="flex h-32 w-full items-end rounded-md bg-muted/30 px-1">
+                <div className="flex h-32 w-full items-end rounded-md bg-muted-soft px-1">
                   <Tooltip content={t('tooltip', { date: p.date, pv: p.pv, uv: p.uv })}>
                     <div
-                      className="w-full rounded-md bg-primary/70 transition-all"
+                      className="w-full rounded-md bg-primary transition-all"
                       style={{ height: `${(p.pv / peak) * 100}%` }}
                     />
                   </Tooltip>
@@ -195,9 +195,9 @@ export default function VisitTrendPage() {
                       {numFmt.format(s.pv)} PV · {numFmt.format(s.uv)} UV
                     </span>
                   </div>
-                  <div className="relative h-2 overflow-hidden rounded-xs bg-muted/40">
+                  <div className="relative h-2 overflow-hidden rounded-xs bg-muted-soft">
                     <div
-                      className="h-full rounded-md bg-emerald-500/70"
+                      className="h-full rounded-md bg-success"
                       style={{ width: `${(s.pv / totalSrc) * 100}%` }}
                     />
                   </div>
@@ -228,10 +228,10 @@ export default function VisitTrendPage() {
               {stats.topPages.slice(0, 8).map((p, i) => (
                 <div
                   key={p.path}
-                  className="flex items-center justify-between rounded-md bg-muted/20 px-3 py-2 text-body"
+                  className="flex items-center justify-between rounded-md bg-muted-soft px-3 py-2 text-body"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-label font-semibold text-primary">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-label font-semibold text-primary">
                       {i + 1}
                     </span>
                     <span className="truncate font-mono text-label">{p.path}</span>

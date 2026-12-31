@@ -118,19 +118,19 @@ export function AgentLibrarySkills({
           {status.skills.map((s) => (
             <div
               key={s.name}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted-soft p-3"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium">{s.name}</span>
                   <ScanTags report={reportByName.get(s.name)} onOpen={setScanView} />
                   {s.enabled === false && (
-                    <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
+                    <span className="rounded bg-warning-tint px-2 py-0.5 text-label text-amber-600">
                       {t('disabled')}
                     </span>
                   )}
                   {s.hasSource === false && (
-                    <span className="rounded bg-red-500/10 px-2 py-0.5 text-label text-red-600">
+                    <span className="rounded bg-danger-tint px-2 py-0.5 text-label text-red-600">
                       {t('sourceMissing')}
                     </span>
                   )}
@@ -171,7 +171,7 @@ export function AgentLibrarySkills({
         </div>
       )}
 
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <p className="text-body font-medium">{t('createTitle')}</p>
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           <div className="space-y-1">
@@ -213,7 +213,7 @@ export function AgentLibrarySkills({
         </Button>
       </div>
 
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <p className="text-body font-medium">{t('installTitle')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-60 flex-1 space-y-1">

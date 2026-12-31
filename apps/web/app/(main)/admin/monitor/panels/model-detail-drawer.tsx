@@ -85,7 +85,7 @@ function MetricBox({
             ? 'text-muted-foreground'
             : 'text-foreground'
   return (
-    <div className="min-w-0 rounded-md bg-muted/20 px-2.5 py-1.5">
+    <div className="min-w-0 rounded-md bg-muted-soft px-2.5 py-1.5">
       <div className="text-size-badge text-muted-foreground">{label}</div>
       <div className={cn('mt-0.5 truncate text-label font-semibold tabular-nums', toneCls)}>
         {value}
@@ -214,8 +214,8 @@ export function ModelDetailDrawer({
                   isGateway
                     ? 'bg-muted text-muted-foreground'
                     : source === 'media'
-                      ? 'bg-success/10 text-success-text'
-                      : 'bg-info/10 text-info-text',
+                      ? 'bg-success-tint text-success-text'
+                      : 'bg-info-tint text-info-text',
                 )}
               >
                 {t(SOURCE_KEYS[profitRow?.source ?? (source as ProfitRowDetail['source'])])}
@@ -225,8 +225,8 @@ export function ModelDetailDrawer({
                   className={cn(
                     'inline-flex shrink-0 rounded px-1.5 py-0.5 text-size-badge',
                     profitRow.realCost
-                      ? 'bg-success/10 text-success-text'
-                      : 'bg-warning/10 text-warning-text',
+                      ? 'bg-success-tint text-success-text'
+                      : 'bg-warning-tint text-warning-text',
                   )}
                   data-tooltip={profitRow.costSourceDescription}
                 >
@@ -235,7 +235,7 @@ export function ModelDetailDrawer({
                 </span>
               ) : null}
               {hasCostGap ? (
-                <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-warning/10 px-1.5 py-0.5 text-size-badge text-warning-text">
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-warning-tint px-1.5 py-0.5 text-size-badge text-warning-text">
                   <AlertTriangle className="h-3 w-3" /> {t('costPending', { count: costGap })}
                 </span>
               ) : null}
@@ -276,7 +276,7 @@ export function ModelDetailDrawer({
             {profitRow ? (
               <>
                 {!isGateway && profitRow.realCost === false ? (
-                  <div className="rounded-md bg-warning/10 px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                  <div className="rounded-md bg-warning-tint px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
                     {t('referenceCostNotice', {
                       source: profitRow.costSourceLabel ?? t('referenceLabel'),
                     })}
@@ -361,7 +361,7 @@ export function ModelDetailDrawer({
                   />
                 </div>
                 {hasCostGap ? (
-                  <div className="rounded-md bg-warning/[0.08] px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                  <div className="rounded-md bg-warning-tint px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
                     {t('costGapWarning', {
                       gap: costGap,
                       calls: profitRow.calls,
@@ -371,7 +371,7 @@ export function ModelDetailDrawer({
                 ) : null}
               </>
             ) : (
-              <div className="rounded-md bg-muted/20 px-2.5 py-2 text-size-badge text-muted-foreground">
+              <div className="rounded-md bg-muted-soft px-2.5 py-2 text-size-badge text-muted-foreground">
                 {t('noProfitRecord')}
               </div>
             )}
@@ -385,14 +385,14 @@ export function ModelDetailDrawer({
                   className={cn(
                     'rounded px-1.5 py-0.5 text-size-badge',
                     multiplierRow.status === 'loss'
-                      ? 'bg-destructive/10 text-danger-text'
+                      ? 'bg-destructive-soft text-danger-text'
                       : multiplierRow.status === 'low_margin' ||
                           multiplierRow.status === 'unknown_cost' ||
                           multiplierRow.status === 'unverified_cost' ||
                           multiplierRow.status === 'unpriced'
-                        ? 'bg-warning/10 text-warning-text'
+                        ? 'bg-warning-tint text-warning-text'
                         : multiplierRow.status === 'healthy'
-                          ? 'bg-success/10 text-success-text'
+                          ? 'bg-success-tint text-success-text'
                           : 'bg-muted text-muted-foreground',
                   )}
                 >
@@ -447,7 +447,7 @@ export function ModelDetailDrawer({
                 />
               </div>
               {multiplierRow.realCost === false ? (
-                <div className="rounded-md bg-warning/10 px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
+                <div className="rounded-md bg-warning-tint px-2.5 py-1.5 text-size-badge leading-relaxed text-warning-text">
                   {t('costSourceNotice', { source: multiplierRow.costSourceLabel })}
                   {multiplierRow.costSourceDescription
                     ? `：${multiplierRow.costSourceDescription}`
@@ -455,7 +455,7 @@ export function ModelDetailDrawer({
                   {multiplierRow.costSourceHint ? `；${multiplierRow.costSourceHint}` : ''}
                 </div>
               ) : null}
-              <div className="rounded-md bg-muted/20 px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
+              <div className="rounded-md bg-muted-soft px-2.5 py-1.5 text-size-badge leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground">{t('suggestionLabel')}</span>
                 {multiplierRow.suggestionText}
                 {multiplierRow.pointsPromotion ? (
@@ -476,7 +476,7 @@ export function ModelDetailDrawer({
             <div className="flex items-center justify-between gap-2">
               <SectionTitle icon={<Wifi />}>{t('connectivity')}</SectionTitle>
               {conn?.degraded ? (
-                <span className="rounded-md bg-destructive/10 px-1.5 py-0.5 text-size-badge text-danger-text">
+                <span className="rounded-md bg-destructive-soft px-1.5 py-0.5 text-size-badge text-danger-text">
                   {t('degradedWarning')}
                 </span>
               ) : conn ? (
@@ -542,14 +542,14 @@ export function ModelDetailDrawer({
                   />
                 </div>
                 {errorKinds.length > 0 ? (
-                  <div className="space-y-1 rounded-md bg-muted/15 px-2.5 py-2">
+                  <div className="space-y-1 rounded-md bg-muted-soft px-2.5 py-2">
                     <div className="text-size-badge font-medium text-foreground">
                       {t('errorBreakdown')}
                     </div>
                     {errorKinds.map(([label, count, tone]) => (
                       <div key={label} className="flex items-center gap-2 text-size-badge">
                         <span className="w-9 shrink-0 text-muted-foreground">{label}</span>
-                        <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-xs bg-muted/60">
+                        <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-xs bg-muted-soft">
                           <span
                             className={cn('block h-full rounded-xs', tone)}
                             style={{
@@ -565,7 +565,7 @@ export function ModelDetailDrawer({
                   </div>
                 ) : null}
                 {conn.lastError ? (
-                  <div className="rounded-md bg-destructive/[0.05] px-2.5 py-1.5">
+                  <div className="rounded-md bg-destructive-soft px-2.5 py-1.5">
                     <div className="text-size-badge font-medium text-danger-text">
                       {t('lastError')}
                       {conn.lastHttpStatus
@@ -579,7 +579,7 @@ export function ModelDetailDrawer({
                 ) : null}
               </>
             ) : (
-              <div className="rounded-md bg-muted/20 px-2.5 py-2 text-size-badge text-muted-foreground">
+              <div className="rounded-md bg-muted-soft px-2.5 py-2 text-size-badge text-muted-foreground">
                 {t('noConnectivityMatch')}
               </div>
             )}

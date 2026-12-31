@@ -161,7 +161,7 @@ export function RefundDetailInfo({
             {records.map((rec) => (
               <div
                 key={rec.id}
-                className="flex items-start gap-3 rounded-md bg-muted/30 px-3 py-2.5"
+                className="flex items-start gap-3 rounded-md bg-muted-soft px-3 py-2.5"
               >
                 <StatusPill
                   className={cn(

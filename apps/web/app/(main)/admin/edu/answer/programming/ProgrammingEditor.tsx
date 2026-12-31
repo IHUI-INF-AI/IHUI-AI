@@ -79,8 +79,8 @@ export function ProgrammingEditor({
             className={cn(
               'rounded-md p-3 text-body',
               runResult.pass
-                ? 'bg-emerald-500/5'
-                : 'bg-rose-500/5',
+                ? 'bg-success-tint'
+                : 'bg-danger-tint',
             )}
           >
             <div className="mb-1 flex items-center gap-1 font-medium">

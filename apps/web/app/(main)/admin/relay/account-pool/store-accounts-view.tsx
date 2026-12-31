@@ -86,7 +86,7 @@ export function useStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[] 
             <div className="flex flex-wrap items-center gap-1 font-medium">
               {label}
               {note && (
-                <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
+                <span className="whitespace-nowrap rounded-md bg-info-tint px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
                   {note}
                 </span>
               )}

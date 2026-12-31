@@ -34,7 +34,7 @@ export function AgentLibraryMarketCard({
 }) {
   const t = useTranslations('admin.agentLibraryMarketCard') as unknown as TFn
   return (
-    <div className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+    <div className="space-y-1.5 rounded-lg bg-muted-soft p-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-body font-medium">{item.name}</span>
         <span className="rounded bg-muted px-1.5 py-0.5 text-label">{item.kind}</span>

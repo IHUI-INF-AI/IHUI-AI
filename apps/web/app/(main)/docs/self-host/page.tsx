@@ -238,7 +238,7 @@ kubectl get ingress -n ihui`}
       <section id="config" className="mt-16 space-y-6">
         <h2 className="page-title">核心配置项</h2>
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2 rounded bg-muted/60 p-3 text-label font-semibold min-[768px]:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 rounded bg-muted-soft p-3 text-label font-semibold min-[768px]:grid-cols-3">
             <div>环境变量</div>
             <div>必填</div>
             <div className="col-span-2 min-[768px]:col-span-1">说明</div>
@@ -253,7 +253,7 @@ kubectl get ingress -n ihui`}
           ].map(([key, required, desc], i) => (
             <div
               key={key}
-              className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-body min-[768px]:grid-cols-3 ${i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}`}
+              className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-body min-[768px]:grid-cols-3 ${i % 2 === 0 ? 'bg-card' : 'bg-muted-soft'}`}
             >
               <div className="font-[weight:inherit] font-mono text-label">{key}</div>
               <div className="text-muted-foreground">{required}</div>

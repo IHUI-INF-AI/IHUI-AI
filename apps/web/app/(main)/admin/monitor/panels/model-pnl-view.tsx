@@ -504,7 +504,7 @@ function AllTrafficOverview({
         <span className="hidden text-size-badge text-muted-foreground sm:inline">
           {t('overviewSub')}
         </span>
-        <span className="inline-flex items-center rounded-md bg-info/[0.06] px-1.5 py-0.5 text-size-badge tabular-nums text-info-text">
+        <span className="inline-flex items-center rounded-md bg-info-tint px-1.5 py-0.5 text-size-badge tabular-nums text-info-text">
           {t('overviewSplit', { external, internal, success: internalSuccess })}
         </span>
         <Button
@@ -1073,7 +1073,7 @@ function BusinessFunnel({
           })}
         </span>
         {s.refundedCalls > 0 ? (
-          <span className="inline-flex items-center rounded-md bg-warning/10 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-warning-text">
+          <span className="inline-flex items-center rounded-md bg-warning-tint px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge text-warning-text">
             {t('funnelRefundedBadge', {
               calls: s.refundedCalls,
               revenue: fmtYuan(s.refundedRevenueCents),
@@ -1099,7 +1099,7 @@ function BusinessFunnel({
           {steps.map((step, idx) => (
             <div
               key={step.key}
-              className="relative min-w-0 overflow-hidden rounded-md bg-muted/15 px-2.5 py-1.5"
+              className="relative min-w-0 overflow-hidden rounded-md bg-muted-soft px-2.5 py-1.5"
             >
               <div className="flex items-baseline gap-1.5">
                 <span className="text-size-badge text-muted-foreground">
@@ -1121,7 +1121,7 @@ function BusinessFunnel({
               >
                 {step.sub}
               </div>
-              <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted/60">
+              <span className="mt-1 block h-1 overflow-hidden rounded-xs bg-muted-soft">
                 <span
                   className={cn('quant-live-bar block h-full rounded-xs', barTone[step.tone])}
                   style={{
@@ -1248,7 +1248,7 @@ function TrafficScopeCompare({
                   failures.map(({ key: k, label: kindLabel }) => (
                     <span
                       key={k}
-                      className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] tabular-nums text-warning-text"
+                      className="inline-flex items-center gap-1 rounded bg-warning-tint px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] tabular-nums text-warning-text"
                     >
                       {kindLabel} {split.errorBreakdown[k]}
                     </span>
@@ -1285,8 +1285,8 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
           className={cn(
             'inline-flex items-center rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             reconciliation.ok
-              ? 'bg-success/10 text-success-text'
-              : 'bg-destructive/10 text-danger-text',
+              ? 'bg-success-tint text-success-text'
+              : 'bg-destructive-soft text-danger-text',
           )}
         >
           {reconciliation.ok
@@ -1307,8 +1307,8 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
             className={cn(
               'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-badge tabular-nums',
               check.ok
-                ? 'bg-success/[0.07] text-muted-foreground'
-                : 'bg-destructive/10 text-danger-text',
+                ? 'bg-success-tint text-muted-foreground'
+                : 'bg-destructive-soft text-danger-text',
             )}
             data-tooltip={`${t('reconExpected', { value: check.expected })} · ${t('reconActual', { value: check.actual })}`}
           >
@@ -1316,7 +1316,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
               aria-hidden="true"
               className={cn(
                 'h-1.5 w-1.5 rounded-full',
-                check.ok ? 'bg-success/70' : 'bg-destructive',
+                check.ok ? 'bg-success' : 'bg-destructive',
               )}
             />
             {check.label}
@@ -1771,7 +1771,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
       <div className="mx-auto w-full max-w-[1600px] space-y-2.5 p-3">
         {isStale ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning-tint px-3 py-1.5 text-size-caption text-warning-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
               {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
@@ -1787,7 +1787,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </div>
         ) : null}
         {showLoadError ? (
-          <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-1.5 text-size-caption text-danger-text">
+          <div className="flex items-center gap-2 rounded-md bg-destructive-soft px-3 py-1.5 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
               {t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}
@@ -2032,7 +2032,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             ) : null}
 
             {s.revenueCents > 0 && s.revenueCostCoverage < 1 ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-3 py-1.5 text-size-caption text-warning-text">
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-warning-tint px-3 py-1.5 text-size-caption text-warning-text">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   {t('warningRevenue', {
@@ -2320,9 +2320,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       className={cn(
                                         'inline-flex rounded px-1.5 py-0.5 text-size-badge',
                                         r.source === 'relay'
-                                          ? 'bg-info/10 text-info-text'
+                                          ? 'bg-info-tint text-info-text'
                                           : r.source === 'media'
-                                            ? 'bg-success/10 text-success-text'
+                                            ? 'bg-success-tint text-success-text'
                                             : 'bg-muted text-muted-foreground',
                                       )}
                                     >
@@ -2339,8 +2339,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         className={cn(
                                           'inline-flex rounded px-1.5 py-0.5 text-size-badge',
                                           r.realCost
-                                            ? 'bg-success/10 text-success-text'
-                                            : 'bg-warning/10 text-warning-text',
+                                            ? 'bg-success-tint text-success-text'
+                                            : 'bg-warning-tint text-warning-text',
                                         )}
                                         data-tooltip={r.costSourceDescription}
                                       >

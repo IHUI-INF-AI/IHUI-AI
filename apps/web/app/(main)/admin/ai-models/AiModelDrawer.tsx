@@ -406,7 +406,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="rounded-md bg-muted/30 px-3 py-2">
+    <div className="rounded-md bg-muted-soft px-3 py-2">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-1 text-title font-semibold tabular-nums', tone)}>{value}</div>
     </div>

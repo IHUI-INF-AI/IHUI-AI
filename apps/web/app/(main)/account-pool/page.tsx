@@ -278,14 +278,14 @@ export default function AccountPoolPage() {
                             className={cn(
                               'rounded-md px-1.5 py-0.5 text-label',
                               row.isEnabled
-                                ? 'bg-emerald-500/10 text-emerald-600'
+                                ? 'bg-success-tint text-emerald-600'
                                 : 'bg-muted text-muted-foreground',
                             )}
                           >
                             {row.isEnabled ? t('enabled') : t('disabled')}
                           </span>
                           {row.checkinPending ? (
-                            <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600">
+                            <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label text-amber-600">
                               {t('syncPending')}
                             </span>
                           ) : null}

@@ -116,7 +116,7 @@ export function UsageDetailSheet({
                 <span
                   className={`whitespace-nowrap rounded-md px-2 py-1 tabular-nums ${
                     failRate !== null && failRate > 30
-                      ? 'bg-red-500/10 font-medium text-red-600 dark:text-red-400'
+                      ? 'bg-danger-tint font-medium text-red-600 dark:text-red-400'
                       : 'bg-muted text-muted-foreground'
                   }`}
                 >

@@ -157,7 +157,7 @@ export default function AdminDistributionPage() {
                 <Card className="transition-colors hover:bg-accent">
                   <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-primary">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div>

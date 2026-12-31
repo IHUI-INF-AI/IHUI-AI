@@ -464,17 +464,17 @@ export default function AdminTopupConfigPage() {
           </div>
           {previewResult && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-              <div className="rounded-md bg-muted/30 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="text-label text-muted-foreground">{translate('hitMultiplier')}</div>
                 <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
-              <div className="rounded-md bg-muted/30 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="text-label text-muted-foreground">{translate('bonusLabel')}</div>
                 <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
-              <div className="rounded-md bg-primary/5 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <div className="text-label text-muted-foreground">{translate('actualCredit')}</div>
                 <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}

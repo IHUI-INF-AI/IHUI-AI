@@ -157,7 +157,7 @@ export default function ChatSharePage() {
                   <div
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                      isUser ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                      isUser ? 'bg-muted-soft text-primary' : 'bg-muted text-muted-foreground',
                     )}
                   >
                     <Icon className="h-4 w-4" />

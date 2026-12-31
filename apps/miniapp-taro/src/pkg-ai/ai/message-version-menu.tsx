@@ -69,7 +69,7 @@ export default function MessageVersionMenu({
   if (!pos) return null
 
   return (
-    <View className="inline-flex items-center gap-xs rounded-md bg-muted/60 px-xs py-[4rpx]">
+    <View className="inline-flex items-center gap-xs rounded-md bg-muted-soft px-xs py-[4rpx]">
       <Button
         size="icon-xs"
         variant="ghost"

@@ -588,7 +588,7 @@ export default function SocialInsurancePage() {
               </Card>
 
               {summary?.unitRate && !summary.unitRate.ready && (
-                <div className="font-[weight:inherit] rounded-lg bg-warning/10 p-3 text-body">
+                <div className="font-[weight:inherit] rounded-lg bg-warning-tint p-3 text-body">
                   <p className="font-medium text-warning">{t('rateGapTitle')}</p>
                   <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
                     {summary.unitRate.issues.map((it) => (
@@ -599,7 +599,7 @@ export default function SocialInsurancePage() {
               )}
 
               {summary?.arrears?.length ? (
-                <div className="rounded-lg bg-warning/10 p-3 text-body">
+                <div className="rounded-lg bg-warning-tint p-3 text-body">
                   <p className="flex items-center gap-1.5 font-medium text-warning">
                     <AlertTriangle className="h-4 w-4" />
                     {summary.hasMedicalArrears

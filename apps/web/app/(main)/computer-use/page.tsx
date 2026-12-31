@@ -309,7 +309,7 @@ export default function ComputerUsePage() {
             {selectedRef === null ? (
               <span className="text-muted-foreground"> {t('notSelected')}</span>
             ) : (
-              <code className="ml-1 rounded bg-cta/10 px-1.5 py-0.5 font-semibold text-primary">
+              <code className="ml-1 rounded bg-muted-soft px-1.5 py-0.5 font-semibold text-primary">
                 ref={selectedRef}
               </code>
             )}
@@ -416,7 +416,7 @@ export default function ComputerUsePage() {
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('extractedTextTitle')}
           </h2>
-          <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-label leading-relaxed">
+          <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted-soft p-3 text-label leading-relaxed">
             {textResult}
           </pre>
         </div>

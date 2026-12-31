@@ -58,7 +58,7 @@ export default function EarningsPage() {
       <Card className="bg-emerald-50 dark:bg-emerald-950">
         <CardContent className="min-[640px]:p-3 flex flex-col items-start justify-between gap-3 p-3 min-[640px]:flex-row min-[640px]:items-center">
           <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-emerald-500/10 p-2.5">
+            <div className="rounded-lg bg-success-tint p-2.5">
               <KeyRound className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>

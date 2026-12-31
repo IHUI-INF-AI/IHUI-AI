@@ -36,7 +36,7 @@ const TOTAL_CAPABILITIES = CAPABILITY_CATALOG.length
 function CapabilityRow({ entry }: { entry: CapabilityEntry }): React.JSX.Element {
   const t = useTranslations('developer.capabilities')
   return (
-    <li className="rounded-md bg-muted/50 p-3 transition-colors hover:bg-muted">
+    <li className="rounded-md bg-muted-soft p-3 transition-colors hover:bg-muted">
       <div className="flex flex-wrap items-center gap-1.5">
         <code className="font-mono text-label font-semibold">{entry.scope}</code>
         <DataClassBadge entry={entry} />
@@ -109,7 +109,7 @@ export function CapabilityBrowser(): React.JSX.Element {
         </p>
 
         {matched === 0 ? (
-          <p className="rounded-md bg-muted/60 px-3 py-6 text-center text-label text-muted-foreground">
+          <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-label text-muted-foreground">
             {t('emptyResult')}
           </p>
         ) : (

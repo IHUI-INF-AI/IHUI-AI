@@ -149,7 +149,7 @@ export default function ContactsPanel({
                       {item.remark || item.displayName || item.platformUserId}
                     </span>
                     {item.blocked ? (
-                      <span className="ml-auto rounded-md bg-danger/10 px-1.5 py-0.5 text-size-badge text-danger">
+                      <span className="ml-auto rounded-md bg-danger-tint px-1.5 py-0.5 text-size-badge text-danger">
                         {t('blocked')}
                       </span>
                     ) : null}

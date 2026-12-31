@@ -55,7 +55,7 @@ export function AgentLibraryScanSheet({
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
           {!report.off && report.findings.length === 0 && (
-            <p className="flex items-center gap-1.5 rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
+            <p className="flex items-center gap-1.5 rounded-md bg-muted-soft p-3 text-label text-muted-foreground">
               <Info className="h-4 w-4 shrink-0" aria-hidden />
               {report.missing ? t('missing') : t('clean')}
             </p>
@@ -63,7 +63,7 @@ export function AgentLibraryScanSheet({
           {report.findings.map((f, idx) => (
             <div
               key={`${f.file}-${f.line}-${f.rule}-${idx}`}
-              className="rounded-lg bg-muted/40 p-2.5"
+              className="rounded-lg bg-muted-soft p-2.5"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={scanBadgeClass(f.severity)}>
@@ -83,7 +83,7 @@ export function AgentLibraryScanSheet({
             </div>
           ))}
         </div>
-        <p className="rounded-md bg-amber-500/10 p-2 text-label text-amber-700">
+        <p className="rounded-md bg-warning-tint p-2 text-label text-amber-700">
           {report.disclaimer ?? t('disclaimer')}
         </p>
         <div className="flex flex-wrap justify-end gap-2">

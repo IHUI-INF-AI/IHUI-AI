@@ -197,7 +197,7 @@ export function RelayInsightsPanel() {
                   <span className="text-muted-foreground">{t('accountsEmpty')}</span>
                 ) : (
                   quota?.accounts.map((a) => (
-                    <div key={a.providerCode} className="rounded-md bg-muted/40 p-2">
+                    <div key={a.providerCode} className="rounded-md bg-muted-soft p-2">
                       <div className="font-medium">{a.providerCode}</div>
                       <div className="text-muted-foreground">
                         {t('accountSummary', {
@@ -227,7 +227,7 @@ export function RelayInsightsPanel() {
                   ))
                 )}
               </div>
-              <div className="rounded-md bg-muted/40 p-2">
+              <div className="rounded-md bg-muted-soft p-2">
                 <span className="font-medium">{t('keyPoolLabel')}</span>
                 {t('keyPoolSummary', {
                   known: quota?.keyPool.balance.known ?? 0,
@@ -265,7 +265,7 @@ export function RelayInsightsPanel() {
           ) : (
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (
-                <div key={g.id} className="rounded-md bg-muted/40 p-2 text-label">
+                <div key={g.id} className="rounded-md bg-muted-soft p-2 text-label">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{g.displayName || g.slug}</span>
                     <Button
@@ -296,7 +296,7 @@ export function RelayInsightsPanel() {
           )}
           {planErr ? <p className="text-label text-destructive">{planErr}</p> : null}
           {plan ? (
-            <div className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
+            <div className="space-y-1 rounded-md bg-muted-soft p-2 text-label">
               <div className="font-medium">
                 {plan.slug} · {plan.strategy}
                 {plan.intent
@@ -339,7 +339,7 @@ export function RelayInsightsPanel() {
               <Loading iconOnly size="md" className="h-4 w-4 text-muted-foreground" />
             ) : pool ? (
               <>
-                <span className="rounded bg-sky-500/10 px-2 py-0.5 text-label text-sky-600 dark:text-sky-400">
+                <span className="rounded bg-info-tint px-2 py-0.5 text-label text-sky-600 dark:text-sky-400">
                   {pool.policy?.strategy ?? '—'}
                 </span>
                 <span className="text-label text-muted-foreground">
@@ -365,15 +365,15 @@ export function RelayInsightsPanel() {
               ) : null}
               <div className="grid gap-2 text-label md:grid-cols-2 xl:grid-cols-3">
                 {pool.knobs.map((k) => (
-                  <div key={k.name} className="rounded-md bg-muted/40 p-2">
+                  <div key={k.name} className="rounded-md bg-muted-soft p-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{k.envKey}</span>
                       {k.invalidEnv ? (
-                        <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400">
+                        <span className="rounded bg-danger-tint px-1.5 py-0.5 text-red-600 dark:text-red-400">
                           {t('dirtyFallback')}
                         </span>
                       ) : k.differsFromDefault ? (
-                        <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-600 dark:text-sky-400">
+                        <span className="rounded bg-info-tint px-1.5 py-0.5 text-sky-600 dark:text-sky-400">
                           {t('changed')}
                         </span>
                       ) : null}

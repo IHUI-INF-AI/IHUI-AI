@@ -211,7 +211,7 @@ export function DeepResearchScreen() {
         </View>
 
         {error ? (
-          <View className="mb-3 rounded-lg bg-destructive/10 p-3">
+          <View className="mb-3 rounded-lg bg-destructive-soft p-3">
             <Text className="text-xs text-danger-text">{error}</Text>
           </View>
         ) : null}

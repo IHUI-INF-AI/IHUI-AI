@@ -221,7 +221,7 @@ export function RelaySignInPanel() {
         ) : null}
       </div>
       {!browserCap ? (
-        <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+        <p className="rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
           {cap.kind === 'none' ? cap.reason : t('noProbe')}
         </p>
       ) : !isTauri() ? (
@@ -229,7 +229,7 @@ export function RelaySignInPanel() {
       ) : null}
       {error ? <p className="text-label text-destructive">{error}</p> : null}
       {session ? (
-        <div className="space-y-1 rounded-lg bg-muted/40 p-3 text-label">
+        <div className="space-y-1 rounded-lg bg-muted-soft p-3 text-label">
           <p className="text-body font-medium">
             {session.agent} · {t(SIGNIN_STATUS_KEY[session.status])}
           </p>

@@ -103,7 +103,7 @@ export default function InvitationsPage() {
               <span
                 className={`text-size-badge px-1.5 py-0.5 rounded-md shrink-0 ${
                   isActive(u.status)
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-muted-soft text-primary'
                     : 'bg-muted text-muted-foreground'
                 }`}
               >

@@ -442,7 +442,7 @@ export function ArtifactsAdminPanel() {
             {t('loadingList')}
           </div>
         ) : q.error ? (
-          <div className="space-y-2 rounded-md bg-destructive/5 p-3">
+          <div className="space-y-2 rounded-md bg-destructive-soft p-3">
             <p className="text-body text-destructive">
               {q.error instanceof Error ? q.error.message : t('loadListFailed')}
             </p>
@@ -511,7 +511,7 @@ export function ArtifactsAdminPanel() {
               <p className="text-label text-muted-foreground">{t('currentFolder', { folder })}</p>
             )}
             {Array.isArray(q.data?.broken) && q.data.broken.length > 0 && (
-              <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+              <p className="rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                 {t('brokenDirs', { count: q.data.broken.length })}
               </p>
             )}
@@ -912,7 +912,7 @@ export function ArtifactsAdminPanel() {
               </Button>
             </div>
             <dl className="grid grid-cols-2 gap-2 text-label">
-              <div className="rounded-lg bg-muted/40 p-2.5">
+              <div className="rounded-lg bg-muted-soft p-2.5">
                 <dt className="text-muted-foreground">{t('whatDb')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
                   {t('dbDocsValue', {
@@ -921,7 +921,7 @@ export function ArtifactsAdminPanel() {
                   })}
                 </dd>
               </div>
-              <div className="rounded-lg bg-muted/40 p-2.5">
+              <div className="rounded-lg bg-muted-soft p-2.5">
                 <dt className="text-muted-foreground">{t('whatAssets')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
                   {t('assetsValue', {
@@ -930,7 +930,7 @@ export function ArtifactsAdminPanel() {
                   })}
                 </dd>
               </div>
-              <div className="rounded-lg bg-muted/40 p-2.5">
+              <div className="rounded-lg bg-muted-soft p-2.5">
                 <dt className="text-muted-foreground">{t('versions')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
                   {t('versionsValue', {
@@ -939,7 +939,7 @@ export function ArtifactsAdminPanel() {
                   })}
                 </dd>
               </div>
-              <div className="rounded-lg bg-muted/40 p-2.5">
+              <div className="rounded-lg bg-muted-soft p-2.5">
                 <dt className="text-muted-foreground">{t('totalUsage')}</dt>
                 <dd className="mt-0.5 text-body font-medium">
                   {formatArtifactBytes(storageTarget.totalBytes)}

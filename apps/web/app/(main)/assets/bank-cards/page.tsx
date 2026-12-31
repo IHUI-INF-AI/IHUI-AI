@@ -225,7 +225,7 @@ export default function BankCardsPage() {
           {error ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-body text-destructive"
             >
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
@@ -245,7 +245,7 @@ export default function BankCardsPage() {
           {actionError ? (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+              className="flex items-center gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-body text-destructive"
             >
               <AlertCircle className="h-4 w-4" />
               {actionError}
@@ -310,7 +310,7 @@ export default function BankCardsPage() {
                 {formActionError ? (
                   <div
                     role="alert"
-                    className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+                    className="flex items-center gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-body text-destructive"
                   >
                     <AlertCircle className="h-4 w-4" />
                     {formActionError}
@@ -394,7 +394,7 @@ export default function BankCardsPage() {
                       ) : null}
 
                       {editable && confirming ? (
-                        <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg bg-muted-soft px-3 py-2">
                           <span className="mr-auto text-label text-muted-foreground">
                             {tb('deleteConfirm')}
                           </span>

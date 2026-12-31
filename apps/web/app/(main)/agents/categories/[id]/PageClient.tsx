@@ -110,7 +110,7 @@ export default function AgentCategoryDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-xl bg-destructive-soft p-3 text-body text-destructive">
           {toUserFriendlyMessage(error) ?? t('notExists')}
         </div>
       </PageShell>
@@ -132,7 +132,7 @@ export default function AgentCategoryDetailPage() {
       <Card>
         <CardContent className="space-y-4 p-4 min-[640px]:p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted/60">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted-soft">
               {category.icon ? (
                 <span
                   className="font-[weight:inherit] text-display leading-none"

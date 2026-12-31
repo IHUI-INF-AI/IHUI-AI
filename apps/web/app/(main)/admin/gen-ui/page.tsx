@@ -583,12 +583,12 @@ export default function GenUiConsolePage() {
               </p>
 
               {message && (
-                <div className="font-[weight:inherit] rounded-md bg-primary/10 px-3 py-2 text-label text-primary">
+                <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-2 text-label text-primary">
                   {message}
                 </div>
               )}
               {error && (
-                <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
                   {error}
                 </div>
               )}
@@ -628,7 +628,7 @@ export default function GenUiConsolePage() {
                   )}
                 </div>
               ) : (
-                <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+                <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
                   {tf('jsonParseFailed')}：{parsed.ok ? '' : parsed.error}
                 </div>
               )}

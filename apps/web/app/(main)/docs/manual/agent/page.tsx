@@ -146,7 +146,7 @@ export default function ManualAgentPage() {
             <li>跳转到对话页,直接开始对话</li>
             <li>左侧栏"我的 Agent"可看到刚 fork 的 Agent</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>免费 Agent</strong>:直接使用,消耗你的智汇值。
             <strong>付费 Agent</strong>:作者定价(如 ¥9.9/月),购买后无限次使用。
@@ -204,7 +204,7 @@ export default function ManualAgentPage() {
             <li>右侧"预览"实时测试改动效果</li>
             <li>点击"保存",新版本生效</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>提示词技巧</strong>:用"你是 XXX,擅长 XXX,输出格式为
             XXX"结构化描述,效果远好于"帮我写文案"这种模糊指令。
@@ -239,7 +239,7 @@ export default function ManualAgentPage() {
             <li>审核通过 → 上架市场 → 全球用户可见</li>
             <li>收益:付费 Agent 80% 分成,月结到支付宝</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>爆款 Agent 技巧</strong>
             :解决具体痛点(如"小红书爆款文案"),提供示例对话,定期更新提示词。

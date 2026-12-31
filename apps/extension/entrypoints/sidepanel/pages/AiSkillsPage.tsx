@@ -154,7 +154,7 @@ export default function AiSkillsPage() {
                     {s.tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}
-                        className="text-size-badge text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-md"
+                        className="text-size-badge text-muted-foreground bg-muted-soft px-1.5 py-0.5 rounded-md"
                       >
                         {tag}
                       </span>

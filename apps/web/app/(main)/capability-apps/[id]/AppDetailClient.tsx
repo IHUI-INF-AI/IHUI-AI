@@ -76,7 +76,7 @@ export default function AppDetailClient() {
       {error ? (
         <div
           role="alert"
-          className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+          className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-body text-destructive"
         >
           <span>{error}</span>
           {id ? (

@@ -228,7 +228,7 @@ export function AgentSessionList({ agentId }: Props) {
                       <span className="font-medium uppercase">{m.role}</span>
                       <span>{timeFmt.format(new Date(m.ts))}</span>
                     </div>
-                    <div className="whitespace-pre-wrap break-words rounded-md bg-muted/50 px-3 py-2 text-label">
+                    <div className="whitespace-pre-wrap break-words rounded-md bg-muted-soft px-3 py-2 text-label">
                       {m.content}
                     </div>
                   </div>

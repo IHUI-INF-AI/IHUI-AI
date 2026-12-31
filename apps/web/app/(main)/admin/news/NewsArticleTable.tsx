@@ -81,7 +81,7 @@ export function NewsArticleTable(props: Props) {
         <div>
           <div className="flex items-center gap-2 font-medium">
             {article.isPinned ? (
-              <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-medium text-amber-600 dark:text-amber-500">
+              <span className="inline-flex items-center rounded-md bg-warning-tint px-1.5 py-0.5 text-label font-medium text-amber-600 dark:text-amber-500">
                 {t('pinned')}
               </span>
             ) : null}

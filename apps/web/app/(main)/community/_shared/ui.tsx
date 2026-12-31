@@ -131,7 +131,7 @@ export function LoginRequiredCard({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-2 rounded-lg bg-secondary/50 px-4 py-10 text-center',
+        'flex flex-col items-center justify-center gap-2 rounded-lg bg-secondary px-4 py-10 text-center',
         className,
       )}
     >

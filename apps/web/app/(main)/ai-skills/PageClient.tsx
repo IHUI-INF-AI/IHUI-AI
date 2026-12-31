@@ -278,7 +278,7 @@ export default function AiSkillsPageClient() {
           )}
 
           {error && (
-            <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
               {t('loadFailed')}
             </div>
           )}
@@ -367,7 +367,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
       className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong hover:bg-accent/30"
     >
       <div className="flex items-start gap-2.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
           <Icon className="h-5 w-5" />
         </div>
         <div className="flex-1 min-w-0 space-y-1">
@@ -514,7 +514,7 @@ function RecommendSection() {
               className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong hover:bg-accent/30"
             >
               <div className="flex items-start gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
                   <Icon className="h-4.5 w-4.5" />
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">

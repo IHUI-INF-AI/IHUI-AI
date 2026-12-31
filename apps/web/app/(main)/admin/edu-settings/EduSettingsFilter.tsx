@@ -26,7 +26,7 @@ export function EduSettingsFilter({
 }: Props) {
   const t = useTranslations('admin.eduSettings')
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
+    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
       <Button
         variant={group === 'all' ? 'outline' : 'ghost'}
         size="sm"

@@ -274,7 +274,7 @@ export default function VisitTrackingPage() {
           <>
             <div className="flex items-center gap-2">
               <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
-                <div className="h-full rounded-md bg-primary/60" style={{ width: `${pct}%` }} />
+                <div className="h-full rounded-md bg-primary" style={{ width: `${pct}%` }} />
               </div>
               <span className="w-12 text-right text-label tabular-nums text-muted-foreground">
                 {pct.toFixed(1)}%

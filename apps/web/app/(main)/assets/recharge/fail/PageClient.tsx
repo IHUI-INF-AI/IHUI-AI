@@ -33,7 +33,7 @@ function FailContent() {
         <CardContent className="flex flex-col items-center gap-5 px-6 py-10 text-center">
           <XCircle className="h-14 w-14 text-destructive" aria-hidden="true" />
           <h1 className="text-heading font-bold tracking-tight">{t('rechargeFail')}</h1>
-          <div className="w-full rounded-lg bg-destructive/10 px-4 py-3 text-body text-destructive">
+          <div className="w-full rounded-lg bg-destructive-soft px-4 py-3 text-body text-destructive">
             {reason}
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row">

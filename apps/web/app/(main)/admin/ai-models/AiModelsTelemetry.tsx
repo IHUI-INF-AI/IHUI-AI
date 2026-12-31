@@ -64,7 +64,7 @@ function Tile({
     </div>
   )
   return (
-    <div className={cn('min-w-0 rounded-md bg-muted/20 p-2.5', className)}>
+    <div className={cn('min-w-0 rounded-md bg-muted-soft p-2.5', className)}>
       <div className="truncate text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-1 truncate text-heading font-bold tabular-nums', tone)}>{value}</div>
       {subTip && subTip !== sub ? <Tooltip content={subTip}>{body}</Tooltip> : body}
@@ -341,7 +341,7 @@ export function AiModelsTelemetry({
                           <div
                             className={cn(
                               'w-full rounded-xs transition-colors hover:bg-primary',
-                              point.calls > 0 ? 'bg-primary/55' : 'bg-muted',
+                              point.calls > 0 ? 'bg-primary' : 'bg-muted',
                             )}
                             style={{
                               height:

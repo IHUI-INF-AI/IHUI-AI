@@ -135,7 +135,7 @@ function QuotaRow({
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-xs bg-muted">
         <div
-          className="h-full rounded bg-primary/60"
+          className="h-full rounded bg-primary"
           style={{
             width: limit && limit > 0 ? `${clampPercent((used / limit) * 100)}%` : '0%',
           }}

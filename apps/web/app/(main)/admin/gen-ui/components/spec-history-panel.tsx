@@ -57,7 +57,7 @@ export function SpecHistoryPanel({
       {published && (
         <div
           data-testid="gen-ui-current-meta"
-          className="space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption"
+          className="space-y-0.5 rounded-md bg-muted-soft px-2 py-1.5 text-size-caption"
         >
           {metaLoading ? (
             <div className="text-muted-foreground">{t('loadingCurrentSource')}</div>
@@ -181,7 +181,7 @@ export function SpecHistoryPanel({
       {pendingRollback && (
         <div
           data-testid="gen-ui-history-confirm-panel"
-          className="space-y-2 rounded-md bg-amber-500/5 p-2"
+          className="space-y-2 rounded-md bg-warning-tint p-2"
         >
           <p className="text-size-caption">
             {t('confirmRollback', {

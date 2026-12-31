@@ -40,7 +40,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
       </div>
 
       <div className="grid gap-2 text-label md:grid-cols-2">
-        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
+        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted-soft p-2">
           <span>{t('enable')}</span>
           <Switch
             checked={form.enabled}
@@ -48,7 +48,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
             aria-label={t('enableAria')}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
+        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted-soft p-2">
           <span>{t('metrics')}</span>
           <Switch
             checked={form.metrics}
@@ -56,7 +56,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
             aria-label={t('metricsAria')}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
+        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted-soft p-2">
           <span>{t('sessions')}</span>
           <Switch
             checked={form.sessions}
@@ -64,7 +64,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
             aria-label={t('sessionsAria')}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
+        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted-soft p-2">
           <span>{t('bodies')}</span>
           <Switch
             checked={form.bodies}
@@ -72,7 +72,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
             aria-label={t('bodiesAria')}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2 md:col-span-2">
+        <div className="flex items-center justify-between gap-2 rounded-xs bg-muted-soft p-2 md:col-span-2">
           <span>{t('whole')}</span>
           <Switch
             checked={form.bodiesWhole}

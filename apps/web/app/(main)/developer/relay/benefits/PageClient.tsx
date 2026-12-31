@@ -164,19 +164,19 @@ export default function RelayBenefitsPage() {
           {tier && tier.tiers.length > 0 && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
-                <div className="rounded-md bg-muted/50 p-2">
+                <div className="rounded-md bg-muted-soft p-2">
                   <p className="text-label text-muted-foreground">{t('tierCurrent')}</p>
                   <p className="mt-0.5 section-title tabular-nums">
                     {tier.currentTierMultiplier.toFixed(2)}x
                   </p>
                 </div>
-                <div className="rounded-md bg-muted/50 p-2">
+                <div className="rounded-md bg-muted-soft p-2">
                   <p className="text-label text-muted-foreground">{t('tierUsed')}</p>
                   <p className="mt-0.5 section-title tabular-nums">
                     {num.format(tier.currentTokens)}
                   </p>
                 </div>
-                <div className="rounded-md bg-muted/50 p-2">
+                <div className="rounded-md bg-muted-soft p-2">
                   <p className="text-label text-muted-foreground">{t('tierNext')}</p>
                   {tier.nextTier ? (
                     <p className="mt-0.5 section-title-sm tabular-nums">
@@ -272,7 +272,7 @@ export default function RelayBenefitsPage() {
                 return (
                   <li
                     key={c.id}
-                    className="flex items-center justify-between gap-3 rounded-md bg-muted/40 p-3"
+                    className="flex items-center justify-between gap-3 rounded-md bg-muted-soft p-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-body font-medium">{ct.name}</p>

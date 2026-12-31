@@ -341,7 +341,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
   return (
     <div className="space-y-4">
       {marketingOff && (
-        <p className="rounded-md bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-400">
+        <p className="rounded-md bg-warning-tint p-3 text-body text-amber-700 dark:text-amber-400">
           {t('send.marketingOffBanner')}
         </p>
       )}
@@ -538,7 +538,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
               </div>
 
               {bcast.category === 'marketing' && (
-                <p className="rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                   {t('send.marketingConstraint', {
                     cap: status.compliance.marketingGlobalDailyCap,
                     window: status.compliance.marketingSendWindow,

@@ -108,7 +108,7 @@ export function SyncPanel({ t }: { t: TFunc }) {
       {statusQuery.isLoading ? (
         <div className="text-muted-foreground text-body">{t('syncLoading')}</div>
       ) : last ? (
-        <div className="space-y-2 rounded-lg bg-muted/50 px-4 py-3 text-body">
+        <div className="space-y-2 rounded-lg bg-muted-soft px-4 py-3 text-body">
           {/* 总开关态:开=绿盾 关=灰盾(只读展示,开关在 system_configs) */}
           <div className="flex items-center gap-2">
             {last.enabled ? (
@@ -130,7 +130,7 @@ export function SyncPanel({ t }: { t: TFunc }) {
           </div>
 
           {hasErrors && (
-            <div className="mt-2 rounded-md bg-destructive/5 px-3 py-2">
+            <div className="mt-2 rounded-md bg-destructive-soft px-3 py-2">
               <div className="font-medium text-destructive">
                 {t('syncErrors', { count: last.errors.length })}
               </div>
@@ -145,7 +145,7 @@ export function SyncPanel({ t }: { t: TFunc }) {
           )}
         </div>
       ) : (
-        <div className="rounded-lg bg-muted/50 px-4 py-3 text-muted-foreground text-body">
+        <div className="rounded-lg bg-muted-soft px-4 py-3 text-muted-foreground text-body">
           {t('syncNeverRun')}
         </div>
       )}

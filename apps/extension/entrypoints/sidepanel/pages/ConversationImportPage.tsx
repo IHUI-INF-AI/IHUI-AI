@@ -359,7 +359,7 @@ export default function ConversationImportPage() {
                 {preview.truncated && (
                   <div
                     data-testid="import-truncated"
-                    className="flex items-start gap-1 rounded-md bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
+                    className="flex items-start gap-1 rounded-md bg-warning-tint p-2 text-xs text-amber-700 dark:text-amber-400"
                   >
                     <span>{t('conversationImport.truncatedWarning')}</span>
                   </div>
@@ -368,7 +368,7 @@ export default function ConversationImportPage() {
                 {preview.warnings.length > 0 && (
                   <div
                     data-testid="import-warnings"
-                    className="flex flex-col gap-1 rounded-md bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
+                    className="flex flex-col gap-1 rounded-md bg-warning-tint p-2 text-xs text-amber-700 dark:text-amber-400"
                   >
                     {preview.warnings.map((w, i) => (
                       <p key={i} className="m-0">
@@ -504,7 +504,7 @@ export default function ConversationImportPage() {
                 return (
                   <div
                     key={h.id}
-                    className="flex flex-col gap-0.5 rounded-md bg-muted/40 p-2 text-xs"
+                    className="flex flex-col gap-0.5 rounded-md bg-muted-soft p-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{h.fileName || '—'}</span>

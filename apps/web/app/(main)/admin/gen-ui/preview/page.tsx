@@ -61,11 +61,11 @@ export default function GenUiPreviewPage() {
       </div>
 
       {!specId ? (
-        <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-muted-soft px-4 py-12 text-center text-body text-muted-foreground">
           {t('missingPrefix')} <code className="font-mono">?spec=</code> {t('missingSuffix')}
         </div>
       ) : state.loading ? (
-        <div className="font-[weight:inherit] rounded-lg bg-muted/20 px-4 py-12 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg bg-muted-soft px-4 py-12 text-center text-body text-muted-foreground">
           {t('loadingSpec')}
         </div>
       ) : (

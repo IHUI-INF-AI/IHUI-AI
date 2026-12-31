@@ -132,8 +132,8 @@ export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
                     className={cn(
                       'inline-flex items-center rounded px-1.5 py-0.5 text-label font-medium',
                       a.isFree
-                        ? 'bg-success/10 text-success-deep-text'
-                        : 'bg-primary/10 text-primary',
+                        ? 'bg-success-tint text-success-deep-text'
+                        : 'bg-muted-soft text-primary',
                     )}
                   >
                     {a.isFree ? t('free') : priceFmt.format(a.price / 100)}

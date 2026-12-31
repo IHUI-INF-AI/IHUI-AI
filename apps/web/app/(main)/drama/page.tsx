@@ -148,7 +148,7 @@ export default function DramaPage() {
             />
           )}
           {enhanceResult && (
-            <div className="space-y-2 rounded-lg bg-muted/30 p-3 text-body">
+            <div className="space-y-2 rounded-lg bg-muted-soft p-3 text-body">
               <div>
                 <span className="font-medium">{t('enhance.consistency')}</span>
                 <pre className="mt-1 overflow-auto whitespace-pre-wrap text-label">
@@ -234,7 +234,7 @@ export default function DramaPage() {
             />
           )}
           {lineResult && (
-            <div className="space-y-2 rounded-lg bg-muted/30 p-3 text-body">
+            <div className="space-y-2 rounded-lg bg-muted-soft p-3 text-body">
               <div>
                 <span className="font-medium text-muted-foreground">
                   {t('lineRewrite.original')}

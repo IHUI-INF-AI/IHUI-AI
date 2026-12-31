@@ -89,23 +89,23 @@ export function PrivacyAuditPanel() {
         {d ? (
           <>
             <div className="grid gap-2 text-label sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-xs bg-muted/40 p-2">
+              <div className="rounded-xs bg-muted-soft p-2">
                 <div className="text-muted-foreground">{t('maskedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.maskedCalls}</div>
               </div>
-              <div className="rounded-xs bg-muted/40 p-2">
+              <div className="rounded-xs bg-muted-soft p-2">
                 <div className="text-muted-foreground">{t('totalHits')}</div>
                 <div className="text-body font-medium">{d.summary.totalHits}</div>
               </div>
-              <div className="rounded-xs bg-muted/40 p-2">
+              <div className="rounded-xs bg-muted-soft p-2">
                 <div className="text-muted-foreground">{t('placeholders')}</div>
                 <div className="text-body font-medium">{d.summary.totalDistinct}</div>
               </div>
-              <div className="rounded-xs bg-muted/40 p-2">
+              <div className="rounded-xs bg-muted-soft p-2">
                 <div className="text-muted-foreground">{t('warnedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.warnedCalls}</div>
               </div>
-              <div className="rounded-xs bg-muted/40 p-2">
+              <div className="rounded-xs bg-muted-soft p-2">
                 <div className="text-muted-foreground">{t('blockedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.blockedCalls}</div>
               </div>
@@ -132,7 +132,7 @@ export function PrivacyAuditPanel() {
                   {d.recent.map((row) => (
                     <div
                       key={row.id}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs bg-muted/40 px-2 py-1.5 text-label"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs bg-muted-soft px-2 py-1.5 text-label"
                     >
                       <span className="text-muted-foreground">{formatTime(row.createdAt)}</span>
                       <span className="font-medium">{row.model || t('unknownModel')}</span>

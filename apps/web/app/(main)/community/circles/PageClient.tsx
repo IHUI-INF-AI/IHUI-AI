@@ -110,7 +110,7 @@ export default function CirclesPageClient() {
                         {c.name}
                       </h2>
                       {c.isJoined ? (
-                        <span className="shrink-0 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
+                        <span className="shrink-0 rounded-md bg-success-tint px-1.5 py-0.5 text-label font-medium text-emerald-600">
                           {tCircles('joined')}
                         </span>
                       ) : null}

@@ -87,7 +87,7 @@ export function EnterpriseContent() {
               {t('header.backHome')}
             </Link>
           </Button>
-          <span className="rounded-md bg-cta/10 px-3 py-1 text-label font-medium text-primary">
+          <span className="rounded-md bg-muted-soft px-3 py-1 text-label font-medium text-primary">
             {t('header.badge')}
           </span>
         </div>
@@ -153,7 +153,7 @@ export function EnterpriseContent() {
           </div>
           <Card className="overflow-hidden">
             <CardContent className="min-[640px]:p-3 flex flex-col items-start gap-4 p-3 min-[768px]:flex-row min-[768px]:items-center min-[768px]:gap-6">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-muted-soft text-primary">
                 <Target className="h-7 w-7" />
               </div>
               <div className="flex-1 min-w-0 space-y-2">
@@ -195,7 +195,7 @@ export function EnterpriseContent() {
                   )}
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 text-primary">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                         <Icon className="h-5 w-5" />
                       </div>
                       <span className="text-label font-medium text-muted-foreground">{m.tag}</span>

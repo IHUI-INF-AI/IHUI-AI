@@ -68,7 +68,7 @@ export function RefundDetailDialog({
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           {refund && (
-            <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
+            <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
               <div className="font-mono text-label">{refund.orderNo}</div>
               <div className="mt-0.5 text-label text-muted-foreground">
                 {currencyFmt.format(Number(refund.refundAmount))} ·{' '}

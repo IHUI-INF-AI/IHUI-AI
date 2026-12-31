@@ -329,7 +329,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="font-[weight:inherit] rounded-md bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md bg-warning-tint p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}

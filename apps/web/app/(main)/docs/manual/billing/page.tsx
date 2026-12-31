@@ -95,7 +95,7 @@ export default function ManualBillingPage() {
             {costRows.map(({ model, mult, cost, tag, Icon }, i) => (
               <div
                 key={model}
-                className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-label min-[768px]:grid-cols-4 ${i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}`}
+                className={`font-[weight:inherit] grid grid-cols-2 gap-2 rounded p-3 text-label min-[768px]:grid-cols-4 ${i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}`}
               >
                 <div className="font-medium">{model}</div>
                 <div className="font-mono">{mult}</div>
@@ -107,7 +107,7 @@ export default function ManualBillingPage() {
               </div>
             ))}
           </div>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>省智汇值技巧</strong>:日常对话用 DeepSeek 等经济模型,重要任务才用 GPT-4o / Claude
             等高价模型。图片、视频、语音按模型定价表单独计价,不套用 LLM 倍率。
@@ -227,13 +227,13 @@ export default function ManualBillingPage() {
             <li>确认后按 1 元 = 100 智汇值实时到账;按赠金 → 收益 → 本金顺序扣减</li>
             <li>银行卡、信用卡可在微信或支付宝收银台选择付款</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>两本账别混</strong>:真钱账户用于储值、提现与收益结算;智汇值用于 AI
             对话、Crew、股票、生涯建议、智能体与媒体生成等平台消耗。两者只通过 1 元 = 100 智汇值
             手动兑换打通,兑换后的智汇值不能退回真钱账户。
           </p>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <strong>智汇值有效期</strong>:兑换后的智汇值长期有效;每日赠送的 100 智汇值(价值 1 元)当天有效,跨日清零。
           </p>
           <PublicUsdtAddresses />

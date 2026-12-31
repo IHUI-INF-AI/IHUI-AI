@@ -145,7 +145,7 @@ export function MemberImportDialog({
           </DialogHeader>
           <p className="text-body text-muted-foreground">{t('desc')}</p>
 
-          <div className="rounded-md bg-muted/30 p-3 text-label text-muted-foreground">
+          <div className="rounded-md bg-muted-soft p-3 text-label text-muted-foreground">
             <div className="mb-1 font-medium text-foreground">{t('formatTitle')}</div>
             <code className="block whitespace-pre-wrap">{t('formatExample')}</code>
           </div>

@@ -21,7 +21,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
       {topic ? (
         <Link
           href={topic.href}
-          className="mt-12 flex items-center justify-between gap-3 rounded-lg bg-muted/30 px-4 py-3 text-body transition-colors hover:bg-accent"
+          className="mt-12 flex items-center justify-between gap-3 rounded-lg bg-muted-soft px-4 py-3 text-body transition-colors hover:bg-accent"
         >
           <span>
             <span className="mr-2 text-label text-muted-foreground">{t('common.topicLabel')}</span>
@@ -45,7 +45,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             <div className="mt-1 text-body font-medium">{t(manualTitleKey(prev))}</div>
           </Link>
         ) : (
-          <div className="rounded-lg bg-muted/20 p-3 opacity-50">
+          <div className="rounded-lg bg-muted-soft p-3 opacity-50">
             <div className="flex items-center gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
               <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span>{t('common.firstChapter')}</span>
@@ -65,7 +65,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             <div className="mt-1 text-body font-medium">{t(manualTitleKey(next))}</div>
           </Link>
         ) : (
-          <div className="rounded-lg bg-muted/20 p-3 text-right opacity-50">
+          <div className="rounded-lg bg-muted-soft p-3 text-right opacity-50">
             <div className="flex items-center justify-end gap-1 font-[weight:inherit] text-label font-mono text-muted-foreground">
               <span>{t('common.lastChapter')}</span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />

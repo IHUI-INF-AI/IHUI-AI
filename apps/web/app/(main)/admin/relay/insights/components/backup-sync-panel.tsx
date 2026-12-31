@@ -219,7 +219,7 @@ export function BackupSyncPanel() {
                 onFile={(file) => void importFile(file)}
               />
 
-              <div className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+              <div className="rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                 {q.data?.lastSyncAt ? (
                   <>
                     {t('lastSync', { time: new Date(q.data.lastSyncAt).toLocaleString('zh-CN') })}

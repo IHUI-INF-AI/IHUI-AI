@@ -138,22 +138,22 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           <div className="flex flex-wrap items-center gap-1 font-medium">
             {k.name}
             {k.ownerUserId && (
-              <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
+              <span className="whitespace-nowrap rounded-md bg-info-tint px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
                 {tf('personalPool')}
               </span>
             )}
             {k.sharedToOps && (
-              <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
+              <span className="whitespace-nowrap rounded-md bg-success-tint px-1.5 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
                 {tf('sharedBadge')}
               </span>
             )}
             {k.expiresSoon === true && (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
+              <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
                 {tf('expiringSoon')}
               </span>
             )}
             {MASKED_PHONE_NAME.test(k.name) && (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
+              <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
                 {tf('needsCompleteBadge')}
               </span>
             )}

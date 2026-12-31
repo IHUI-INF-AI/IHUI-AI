@@ -136,7 +136,7 @@ export default function AiSkillDetailPage() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <BackLink />
-        <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {t('notFound')}
         </div>
       </div>
@@ -189,7 +189,7 @@ export default function AiSkillDetailPage() {
 
       {/* 头部:icon + name + 状态徽章 + sourceUrl */}
       <header className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
           <Icon className="h-6 w-6" />
         </div>
         <div className="flex-1 min-w-0 space-y-1">
@@ -396,7 +396,7 @@ export default function AiSkillDetailPage() {
           </div>
 
           {invokeError && (
-            <div className="flex items-center gap-1.5 rounded-md bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
+            <div className="flex items-center gap-1.5 rounded-md bg-destructive-soft px-2.5 py-1.5 text-label text-destructive">
               <XCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{invokeError}</span>
             </div>
@@ -510,13 +510,13 @@ function ResultContent({ result }: ResultContentProps) {
       /* keep raw */
     }
     return (
-      <pre className="thin-scroll max-h-[280px] overflow-auto rounded-md bg-muted/50 p-3 text-size-caption leading-relaxed">
+      <pre className="thin-scroll max-h-[280px] overflow-auto rounded-md bg-muted-soft p-3 text-size-caption leading-relaxed">
         {pretty}
       </pre>
     )
   }
   return (
-    <div className="thin-scroll max-h-[280px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-body leading-relaxed">
+    <div className="thin-scroll max-h-[280px] overflow-auto whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-body leading-relaxed">
       {result.content || t('resultEmpty')}
     </div>
   )
@@ -683,7 +683,7 @@ function RecommendationsSection({
               className="group flex w-64 shrink-0 flex-col gap-2 rounded-md border border-line-container bg-background p-3 transition-colors hover:border-line-container-strong hover:bg-accent/50"
             >
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
                   <SkillIcon className="h-4 w-4" />
                 </div>
                 <span className="truncate text-body font-medium">{rec.name}</span>

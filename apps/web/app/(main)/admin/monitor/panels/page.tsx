@@ -564,7 +564,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                             className={cn(
                               'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label transition-colors',
                               active
-                                ? 'bg-info/15 font-medium text-info-text'
+                                ? 'bg-info-tint font-medium text-info-text'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                             )}
                           >

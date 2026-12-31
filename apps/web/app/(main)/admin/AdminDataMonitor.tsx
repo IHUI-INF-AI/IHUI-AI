@@ -187,7 +187,7 @@ export function AdminDataMonitor() {
             {hotPages.map((p, i) => (
               <div
                 key={p.url}
-                className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-body"
+                className="flex items-center justify-between rounded-md bg-muted-soft px-3 py-2 text-body"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="text-label font-semibold text-muted-foreground">{i + 1}</span>
@@ -212,7 +212,7 @@ export function AdminDataMonitor() {
                 href={link.href}
                 className="group flex items-center gap-3 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-primary/5"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <link.icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -239,7 +239,7 @@ export function AdminDataMonitor() {
                 className="group flex items-center justify-between gap-2 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-primary/5"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="truncate text-body font-medium">{adminT(item.labelKey)}</span>

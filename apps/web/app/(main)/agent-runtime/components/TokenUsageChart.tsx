@@ -106,15 +106,15 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">
-              <div className="rounded-md bg-muted/30 p-2">
+              <div className="rounded-md bg-muted-soft p-2">
                 <div className="text-size-badge text-muted-foreground">{t('totalConsumption')}</div>
                 <div className="text-body font-bold">{formatToken(total)}</div>
               </div>
-              <div className="rounded-md bg-muted/30 p-2">
+              <div className="rounded-md bg-muted-soft p-2">
                 <div className="text-size-badge text-muted-foreground">{t('avg')}</div>
                 <div className="text-body font-bold">{formatToken(avg)}</div>
               </div>
-              <div className="rounded-md bg-muted/30 p-2">
+              <div className="rounded-md bg-muted-soft p-2">
                 <div className="text-size-badge text-muted-foreground">{t('peak')}</div>
                 <div className="text-body font-bold">{formatToken(totals.peak)}</div>
               </div>
@@ -133,7 +133,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                     onMouseLeave={() => setHoverIdx(null)}
                   >
                     <div
-                      className="w-full rounded-t-md bg-primary/40"
+                      className="w-full rounded-t-md bg-primary"
                       style={{ height: `${completionH}%` }}
                     />
                     <div className="w-full bg-primary" style={{ height: `${promptH}%` }} />
@@ -167,7 +167,7 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
                 Prompt
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-md bg-primary/40" />
+                <span className="inline-block h-2 w-2 rounded-md bg-primary" />
                 Completion
               </span>
               <span className="ml-auto">{t('sessionCount', { count: data.length })}</span>

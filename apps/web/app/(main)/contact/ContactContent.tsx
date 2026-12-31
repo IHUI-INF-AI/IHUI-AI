@@ -126,7 +126,7 @@ export function ContactContent({
                 href={href}
                 className="group flex items-center gap-4 rounded-lg border bg-card p-3 shadow-elevation-sm transition-all hover:border-line-selected"
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted-soft transition-colors group-hover:bg-primary/20">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -141,7 +141,7 @@ export function ContactContent({
       {/* 公司地址 */}
       <section className="mt-12 rounded-lg bg-card p-3">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted-soft">
             <MapPin className="h-5 w-5 text-primary" />
           </div>
           <div className="space-y-2">

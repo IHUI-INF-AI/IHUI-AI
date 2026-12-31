@@ -225,8 +225,8 @@ export function BudgetAlertsSection() {
                     className={cn(
                       'rounded px-1.5 py-0.5 text-label font-medium',
                       a.severity === 'critical'
-                        ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                        ? 'bg-danger-tint text-red-600 dark:text-red-400'
+                        : 'bg-warning-tint text-amber-600 dark:text-amber-400',
                     )}
                   >
                     {a.severity === 'critical' ? t('critical') : t('warning')}

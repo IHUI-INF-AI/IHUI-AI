@@ -148,11 +148,11 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
         </p>
       )}
       {readout.text !== null ? (
-        <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 font-mono text-label">
+        <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft p-3 font-mono text-label">
           {readout.text}
         </pre>
       ) : (
-        <p className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
+        <p className="rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
           {t('noBody')}
         </p>
       )}
@@ -198,7 +198,7 @@ export function LogDetailDialog({
           </div>
         ) : isError ? (
           // 取不到输入就明说"未判定",不渲染一份看起来完整的空详情
-          <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
+          <div className="rounded-md bg-danger-tint px-3 py-2 text-label text-red-600 dark:text-red-400">
             {t('detailFailed', {
               error: toFriendlyOr(error, t('unknownError')),
             })}
@@ -267,7 +267,7 @@ export function LogDetailDialog({
             </div>
 
             {data.errorMessage && (
-              <div className="rounded-md bg-red-500/10 px-3 py-2 text-label text-red-600 dark:text-red-400">
+              <div className="rounded-md bg-danger-tint px-3 py-2 text-label text-red-600 dark:text-red-400">
                 <span className="font-medium">{t('errorInfo')}</span>
                 <span className="break-words">{data.errorMessage}</span>
               </div>
@@ -288,7 +288,7 @@ export function LogDetailDialog({
                   {t('credentialsStripped')}
                 </span>
               </div>
-              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 font-mono text-label">
+              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft p-3 font-mono text-label">
                 {data.metadata === null ? t('noMetadata') : JSON.stringify(data.metadata, null, 2)}
               </pre>
             </div>

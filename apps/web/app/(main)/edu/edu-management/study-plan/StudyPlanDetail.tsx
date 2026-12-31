@@ -483,7 +483,7 @@ export function StudyPlanDetail({
                           key={child.id}
                           className={cn(
                             'flex items-start gap-2 rounded-md p-2',
-                            child.completed && 'bg-muted/20',
+                            child.completed && 'bg-muted-soft',
                           )}
                         >
                           <Checkbox

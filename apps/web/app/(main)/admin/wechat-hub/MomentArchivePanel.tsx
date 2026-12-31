@@ -107,7 +107,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
             return (
               <div
                 key={moment.id}
-                className="font-[weight:inherit] rounded-md bg-muted/40 p-2 text-body"
+                className="font-[weight:inherit] rounded-md bg-muted-soft p-2 text-body"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
