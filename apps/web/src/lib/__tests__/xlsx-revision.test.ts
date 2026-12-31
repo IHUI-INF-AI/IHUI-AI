@@ -1308,6 +1308,9 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('FIXED(1234.5,1)', ctx)).toBe('1,234.5')
     expect(evaluateXlsxFormula('FIXED(1234.5,1,TRUE)', ctx)).toBe('1234.5')
     expect(evaluateXlsxFormula('[外部.xlsx]Sheet1!A1', ctx)).toBe('#REF!')
+    expect(evaluateXlsxFormula('WORKDAY(DATE(2026,1,1),1)', ctx)).toBe(evaluateXlsxFormula('DATE(2026,1,2)', ctx))
+    expect(evaluateXlsxFormula('NETWORKDAYS(DATE(2026,1,1),DATE(2026,1,5))', ctx)).toBe(3)
+    expect(evaluateXlsxFormula('NETWORKDAYS(DATE(2026,1,1),DATE(2026,1,5),DATE(2026,1,2))', ctx)).toBe(2)
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {

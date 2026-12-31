@@ -3186,6 +3186,42 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         const target = new Date(Date.UTC(targetFirst.getUTCFullYear(), targetFirst.getUTCMonth(), targetDay))
         return Math.trunc(target.getTime() / 86400000) + 25569
       }
+      case 'WORKDAY':
+      case 'NETWORKDAYS': {
+        const start = xlsxToNumber(scalar(args, 0))
+        const second = xlsxToNumber(scalar(args, 1))
+        if (start === null || second === null) return '#VALUE!'
+        const holidayArg = args[2]
+        const holidays = new Set<number>(
+          (holidayArg && isRangeValue(holidayArg) ? holidayArg.values : holidayArg !== undefined ? [scalar(args, 2)] : [])
+            .map((value) => xlsxToNumber(value))
+            .filter((value): value is number => value !== null)
+            .map((value) => Math.trunc(value)),
+        )
+        const isWorkday = (serial: number): boolean => {
+          const dow = new Date(Math.round((serial - 25569) * 86400000)).getUTCDay()
+          return dow !== 0 && dow !== 6 && !holidays.has(serial)
+        }
+        if (name === 'WORKDAY') {
+          let current = Math.trunc(start)
+          let remaining = Math.trunc(second)
+          const step = remaining >= 0 ? 1 : -1
+          remaining = Math.abs(remaining)
+          while (remaining > 0) {
+            current += step
+            if (isWorkday(current)) remaining -= 1
+          }
+          return current
+        }
+        const end = Math.trunc(second)
+        const from = Math.trunc(start)
+        const sign = end >= from ? 1 : -1
+        let count = 0
+        for (let current = Math.min(from, end); current <= Math.max(from, end); current += 1) {
+          if (isWorkday(current)) count += 1
+        }
+        return sign * count
+      }
       case 'MEDIAN': {
         const list = nums()
         if (!list || list.length === 0) return '#NUM!'
