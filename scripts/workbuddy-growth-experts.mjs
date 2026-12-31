@@ -156,7 +156,7 @@ export function readPoolCredential(uid) {
       uid: String(account.uid ?? uid),
       nickname: String(account.nickname ?? ''),
       accessToken: String(auth.accessToken),
-      domain: String(auth.domain ?? 'copilot.tencent.com'),
+      domain: String(auth.domain || 'www.workbuddy.cn'),
     }
   } catch {
     return null

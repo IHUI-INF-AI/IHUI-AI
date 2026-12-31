@@ -70,6 +70,7 @@ import {
   RESOURCE_SUMMARY_PATH,
   resolveIdentity,
   resolveRealmFor,
+  resolveRefreshSessionDomain,
   resourceErrorMessage,
   type UpstreamFailureKind,
   type WorkBuddyIdentity,
@@ -96,12 +97,6 @@ async function deviceTokenForRealm(realm: WorkBuddyRealm): Promise<string | unde
   return getWorkbuddyDeviceToken()
 }
 
-/** 刷新 / 官方接口缺省域:与官方产品配置 endpoint(www.workbuddy.cn / www.workbuddy.ai)一致 */
-function refreshDomainFor(realm: WorkBuddyRealm, identity: WorkBuddyIdentity): string {
-  if (identity.domain.trim()) return identity.domain.trim()
-  return realm === 'global' ? 'www.workbuddy.ai' : 'www.workbuddy.cn'
-}
-
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;与 trae-adapter 同款)
 // =============================================================================
@@ -115,6 +110,9 @@ interface ResolvedAccount {
   realm: WorkBuddyRealm
   identity: WorkBuddyIdentity
   login: WorkBuddyLoginState
+  /** 刷新目标 origin 与 X-Domain:X-Domain 必须与令牌签发方同站(见 resolveRefreshSessionDomain) */
+  refreshOrigin: string
+  refreshDomain: string
 }
 
 function resolveAccount(ctx: AdapterAccountContext): ResolvedAccount {
@@ -125,7 +123,9 @@ function resolveAccount(ctx: AdapterAccountContext): ResolvedAccount {
     claims,
     rowUid: ctx.row.uid,
   })
-  return { realm: resolveRealmFor(identity.domain, claims), identity, login }
+  const realm = resolveRealmFor(identity.domain, claims)
+  const refreshDomain = resolveRefreshSessionDomain(realm, identity.domain, claims)
+  return { realm, identity, login, refreshDomain, refreshOrigin: `https://${refreshDomain}` }
 }
 
 /** 统一信封 GET(模型目录);返回 {status, text} 供健康检查/列表复用 */
@@ -409,14 +409,14 @@ async function attemptRefresh(
   refreshToken: string,
   account: {
     realm: WorkBuddyRealm
-    identity: WorkBuddyIdentity
+    refreshDomain: string
     deviceToken?: string
   },
 ): Promise<TokenRefreshResult> {
   const headers = buildRefreshHeaders({
     realm: account.realm,
     refreshToken,
-    domain: refreshDomainFor(account.realm, account.identity),
+    domain: account.refreshDomain,
     deviceToken: account.deviceToken,
   })
   // 官方 axios post(url, {}) 会发送 JSON 空对象体;对齐官方行为
@@ -598,7 +598,7 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
     ctx: AdapterAccountContext,
     opts?: AdapterCallOptions,
   ): Promise<TokenRefreshResult | null> {
-    const { realm, identity, login } = resolveAccount(ctx)
+    const { realm, login, refreshOrigin, refreshDomain } = resolveAccount(ctx)
     let deviceToken: string | undefined
     try {
       deviceToken = await deviceTokenForRealm(realm)
@@ -628,9 +628,9 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
     for (const refreshToken of candidates) {
       for (const path of REFRESH_ENDPOINT_PATHS) {
         try {
-          return await attemptRefresh(fetchImpl, `${chatBaseUrl(realm)}${path}`, refreshToken, {
+          return await attemptRefresh(fetchImpl, `${refreshOrigin}${path}`, refreshToken, {
             realm,
-            identity,
+            refreshDomain,
             deviceToken,
           })
         } catch (e) {

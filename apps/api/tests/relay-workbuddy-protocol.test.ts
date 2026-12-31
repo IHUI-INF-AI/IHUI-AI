@@ -90,8 +90,8 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 }
 
-const PRIMARY_URL = 'https://copilot.tencent.com/v2/plugin/auth/token/refresh'
-const BACKUP_URL = 'https://copilot.tencent.com/v2/auth/token/refresh'
+const PRIMARY_URL = 'https://www.workbuddy.cn/v2/plugin/auth/token/refresh'
+const BACKUP_URL = 'https://www.workbuddy.cn/v2/auth/token/refresh'
 
 const refreshOk = { code: 0, msg: 'ok', data: { accessToken: 'AT-new', expiresIn: 60 } }
 

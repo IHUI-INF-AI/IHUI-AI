@@ -93,15 +93,42 @@ async function getOfficialDeviceToken() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-function noAuthHeaders() {
+/** 官方 WorkBuddy 5.14.2 UA(插件登录/轮询/账号信息与健康校验同一指纹) */
+const PLUGIN_UA = 'WorkBuddy/5.14.2 WorkBuddy/5.14.2 CLI/2.137.1'
+
+function noAuthHeaders(deviceToken) {
   return {
     'Content-Type': 'application/json',
+    'User-Agent': PLUGIN_UA,
     'X-Domain': 'workbuddy.cn',
+    ...(deviceToken ? { 'X-Device-Token': deviceToken } : {}),
     'X-No-Authorization': 'true',
     'X-No-User-Id': 'true',
     'X-No-Enterprise-Id': 'true',
     'X-No-Department-Info': 'true',
   }
+}
+
+/** 会话域:优先插件令牌响应的 domain,缺失回落 access token 的 iss host,最后官方默认 */
+function sessionDomainOf(tokenData, claims) {
+  const raw = String(tokenData?.domain ?? '').trim()
+  if (raw) {
+    try {
+      const u = new URL(raw.includes('://') ? raw : `https://${raw}`)
+      if (u.hostname) return u.hostname.toLowerCase()
+    } catch {
+      /* 非法 domain 继续回落 iss */
+    }
+  }
+  const iss = typeof claims?.iss === 'string' ? claims.iss.trim() : ''
+  if (iss) {
+    try {
+      return new URL(iss).hostname.toLowerCase()
+    } catch {
+      /* iss 非 URL → 官方默认 */
+    }
+  }
+  return 'www.workbuddy.cn'
 }
 
 /** authUrl 补官方客户端同款版本参数;loginSessionId 只为协议齐全,不参与鉴权 */
@@ -136,6 +163,7 @@ export function buildPluginAccountPayload(tokenData, account, nowMs = Date.now()
   const claims = decodeJwtPayload(accessToken)
   const uid = String(account?.uid ?? claims.sub ?? '').trim()
   if (!uid) throw new Error('WorkBuddy 插件授权响应缺账号 uid(未判定)')
+  const domain = sessionDomainOf(tokenData, claims)
   const preferred = String(claims.preferred_username ?? '').trim()
   const phone = /^1\d{10}$/.test(preferred) ? preferred : ''
   const name = String(phone || account?.nickname || account?.phoneNumber || uid).trim()
@@ -152,6 +180,9 @@ export function buildPluginAccountPayload(tokenData, account, nowMs = Date.now()
         uid,
         token: accessToken,
         refreshToken,
+        // 会话域随凭据一起入池(extraMetadata.domain):刷新必须钉回签发方 origin,
+        // 缺它时只能回落 JWT iss;持久化后即便换票/重签也能拿到登录当时的域。
+        domain,
         ...(refreshTokenExpiresAt ? { refreshTokenExpiresAt } : {}),
         enabled: true,
       },
@@ -188,11 +219,20 @@ export async function loginWorkbuddyPlugin(options = {}) {
   const pollIntervalMs = options.pollIntervalMs ?? 1500
   const timeoutMs = options.timeoutMs ?? 300000
   const wait = options.sleep || sleep
+  const getDeviceToken = options.getDeviceToken || getOfficialDeviceToken
+  // 官方插件链路(state/轮询/账号信息/健康校验)都带设备令牌与官方 UA;生成失败不阻断
+  // 登录本身(下面健康校验会再次要求并给出明确报错),只是不带该头继续。
+  let deviceToken = ''
+  try {
+    deviceToken = String((await getDeviceToken()) ?? '').trim()
+  } catch {
+    deviceToken = ''
+  }
 
   const stateRes = await fetchJson(
     fetchImpl,
     `${endpoint}${AUTH_PREFIX}/auth/state?platform=workbuddy`,
-    { method: 'POST', headers: noAuthHeaders(), body: '{}' },
+    { method: 'POST', headers: noAuthHeaders(deviceToken), body: '{}' },
   )
   const state = String(stateRes.json?.data?.state ?? '').trim()
   const rawAuthUrl = String(stateRes.json?.data?.authUrl ?? '').trim()
@@ -211,7 +251,7 @@ export async function loginWorkbuddyPlugin(options = {}) {
     const tokenRes = await fetchJson(
       fetchImpl,
       `${endpoint}${AUTH_PREFIX}/auth/token?state=${encodeURIComponent(state)}`,
-      { headers: noAuthHeaders() },
+      { headers: noAuthHeaders(deviceToken) },
     )
     const body = tokenRes.json
     if (body?.data?.accessToken) {
@@ -224,10 +264,12 @@ export async function loginWorkbuddyPlugin(options = {}) {
   }
   if (!tokenData) throw new Error('WorkBuddy 插件授权超时(未判定)')
 
-  const domain = String(tokenData.domain || 'www.workbuddy.cn').trim()
+  const domain = sessionDomainOf(tokenData, decodeJwtPayload(tokenData.accessToken))
   const authHeaders = {
     'Content-Type': 'application/json',
+    'User-Agent': PLUGIN_UA,
     'X-Domain': domain,
+    ...(deviceToken ? { 'X-Device-Token': deviceToken } : {}),
     Authorization: `Bearer ${tokenData.accessToken}`,
     'X-No-User-Id': 'true',
     'X-No-Enterprise-Id': 'true',
@@ -260,14 +302,14 @@ export async function loginWorkbuddyPlugin(options = {}) {
 
   const payload = buildPluginAccountPayload(tokenData, account)
   // 健康校验:模型目录 200 才说明这张票确实被业务网关接受(网页 Cookie 在这里会 401)
-  const getDeviceToken = options.getDeviceToken || getOfficialDeviceToken
-  let deviceToken = ''
-  try {
-    deviceToken = String((await getDeviceToken()) ?? '').trim()
-  } catch (e) {
-    throw new Error(
-      `WorkBuddy 插件令牌健康校验未通过:设备令牌不可用(${e instanceof Error ? e.message : '未知原因'})`,
-    )
+  if (!deviceToken) {
+    try {
+      deviceToken = String((await getDeviceToken()) ?? '').trim()
+    } catch (e) {
+      throw new Error(
+        `WorkBuddy 插件令牌健康校验未通过:设备令牌不可用(${e instanceof Error ? e.message : '未知原因'})`,
+      )
+    }
   }
   if (!deviceToken) {
     throw new Error('WorkBuddy 插件令牌健康校验未通过:设备令牌为空')
@@ -276,7 +318,7 @@ export async function loginWorkbuddyPlugin(options = {}) {
     Accept: 'application/json',
     Origin: 'https://www.codebuddy.cn',
     Referer: 'https://www.codebuddy.cn',
-    'User-Agent': 'WorkBuddy/5.14.2 WorkBuddy/5.14.2 CLI/2.137.1',
+    'User-Agent': PLUGIN_UA,
     'X-CodeBuddy-Request': '1',
     'X-Device-Token': deviceToken,
     Authorization: `Bearer ${tokenData.accessToken}`,
@@ -297,6 +339,7 @@ export async function loginWorkbuddyPlugin(options = {}) {
       provider: 'workbuddy-plugin-oauth',
       uid: payload.accounts[0].uid,
       name: payload.accounts[0].name,
+      domain: payload.accounts[0].domain,
       tokenExpiresInSec: Number(tokenData.expiresIn) || null,
       refreshExpiresInSec: Number(tokenData.refreshExpiresIn) || null,
       tokenFingerprint: crypto.createHash('sha256').update(accessToken).digest('hex').slice(0, 12),

@@ -235,9 +235,11 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
     }
   }
 
-  it('纯函数:trae/qoder=client-first;其他平台=server;开关 0/false/off 退回 server', () => {
+  it('纯函数:trae/qoder/workbuddy=client-first;其他平台=server;开关 0/false/off 退回 server', () => {
     expect(renewalPolicyOf('trae')).toBe('client-first')
-    expect(renewalPolicyOf('workbuddy')).toBe('server')
+    expect(renewalPolicyOf('workbuddy')).toBe('client-first')
+    expect(renewalPolicyOf('workbuddy', { RELAY_WORKBUDDY_CLIENT_FIRST_REFRESH: '0' })).toBe('server')
+    expect(renewalPolicyOf('workbuddy', { RELAY_WORKBUDDY_CLIENT_FIRST_REFRESH: 'off' })).toBe('server')
     expect(renewalPolicyOf('qoder')).toBe('client-first')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: '0' })).toBe('server')
     expect(renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: 'false' })).toBe('server')
@@ -267,6 +269,12 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
     expect(
       shouldDeferRefresh(
         { providerCode: 'workbuddy', tokenExpiresAt: new Date(now.getTime() + 60_000) },
+        now,
+      ),
+    ).toBe(true)
+    expect(
+      shouldDeferRefresh(
+        { providerCode: 'workbuddy', tokenExpiresAt: new Date(now.getTime() - 60_000) },
         now,
       ),
     ).toBe(false)
@@ -302,7 +310,7 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
     expect(refreshToken).toHaveBeenCalledTimes(3)
   })
 
-  it('阳性对照:workbuddy 临期未过期 ⇒ 照旧刷新(server 策略不受影响)', async () => {
+  it('workbuddy 临期未过期 ⇒ client-first 让位不抢刷;过期 ⇒ 兜底放行', async () => {
     const refreshToken = vi.fn(async () => ({
       token: 'wb-new',
       refreshToken: 'wb-rt',
@@ -322,10 +330,16 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
       sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() + 5 * 60_000) }),
     ]
     const out = await sweepAccountPool()
-    // server 策略不延迟 ⇒ 临期档 + 空闲保活档各刷一次;down 恢复档记进 healthRecovered
-    expect(out.refreshed).toBe(2)
-    // 同上:mock 不筛查询,临期 + 保活 + down 恢复三档各命中一次
-    expect(refreshToken).toHaveBeenCalledTimes(3)
+    expect(out.refreshed).toBe(0)
+    expect(refreshToken).not.toHaveBeenCalled()
+    updateCalls.length = 0
+    refreshToken.mockClear()
+    accountRows = [
+      sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() - 60_000) }),
+    ]
+    const expiredOut = await sweepAccountPool()
+    expect(expiredOut.refreshed).toBeGreaterThan(0)
+    expect(refreshToken).toHaveBeenCalled()
   })
 })
 
@@ -368,6 +382,27 @@ describe('非续期平台(doubao/loomy)保活档跳过', () => {
       expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
     })
   }
+
+  it('refreshToken 返回 null(设备令牌暂不可用等跳过)计入 refreshSkipped,绝不记 refreshFailed、不涨失败计数', async () => {
+    const refreshToken = vi.fn(async () => null)
+    registerRelayAdapter({
+      ...shellAdapter('trae', refreshToken),
+      refreshTokenSupported: true,
+    } as never)
+    accountRows = [
+      sweepRow({
+        providerCode: 'trae',
+        refreshTokenEnc: 'enc:rt',
+        tokenExpiresAt: new Date(Date.now() - 60_000),
+      }),
+    ]
+    const out = await sweepAccountPool(() => false)
+    expect(out.refreshFailed).toBe(0)
+    expect(out.refreshSkipped).toBeGreaterThan(0)
+    expect(refreshToken).toHaveBeenCalled()
+    expect(updateCalls.some((s) => Number(s.refreshFailureCount ?? 0) >= 1)).toBe(false)
+    expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
+  })
 
   it('能力判据单源锁:sweep 三档不得各带一份「方法存在」判据', () => {
     // 由本文件自身位置推导(禁 process.cwd() 定根,§15)
@@ -426,7 +461,7 @@ describe('refresh 绝对寿命(60 天)落库与提前预警', () => {
     }))
     registerRelayAdapter(adapterWithRefresh(refreshToken) as never)
     accountRows = [
-      sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() + 5 * 60_000) }),
+      sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() - 60_000) }),
     ]
     const out = await sweepAccountPool()
     expect(out.refreshed).toBeGreaterThan(0)
@@ -447,7 +482,7 @@ describe('refresh 绝对寿命(60 天)落库与提前预警', () => {
     }))
     registerRelayAdapter(adapterWithRefresh(refreshToken) as never)
     accountRows = [
-      sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() + 5 * 60_000) }),
+      sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() - 60_000) }),
     ]
     await sweepAccountPool()
     expect(refreshToken).toHaveBeenCalled()
@@ -465,7 +500,7 @@ describe('refresh 绝对寿命(60 天)落库与提前预警', () => {
       }))
       registerRelayAdapter(adapterWithRefresh(refreshToken) as never)
       accountRows = [
-        sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() + 5 * 60_000) }),
+        sweepRow({ providerCode: 'workbuddy', tokenExpiresAt: new Date(Date.now() - 60_000) }),
       ]
       await sweepAccountPool()
       expect(

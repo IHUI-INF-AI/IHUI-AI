@@ -71,6 +71,56 @@ export function chatBaseUrl(realm: WorkBuddyRealm): string {
   return realm === 'global' ? GLOBAL_CHAT_BASE : CN_CHAT_BASE
 }
 
+/** 会话域 → 官方刷新主机白名单(只允许官方域,绝不拿令牌声明拼任意主机) */
+function canonicalRefreshHost(realm: WorkBuddyRealm, host: string): string {
+  const h = host.trim().toLowerCase()
+  if (!h) return ''
+  if (realm === 'global') {
+    if (h === 'workbuddy.ai') return 'www.workbuddy.ai'
+    return h === 'www.workbuddy.ai' ? h : ''
+  }
+  if (h === 'workbuddy.cn') return 'www.workbuddy.cn'
+  return h === 'www.workbuddy.cn' || h === 'copilot.tencent.com' || h === 'wb.tencentbuddy.com'
+    ? h
+    : ''
+}
+
+/** 从 domain 或 JWT `iss` 里取主机名(容忍裸域/URL/非法值) */
+function sessionHostOf(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const s = raw.trim()
+  if (!s) return ''
+  try {
+    return new URL(s.includes('://') ? s : `https://${s}`).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 刷新会话域(同时用作刷新请求的 X-Domain 与刷新目标主机选择)。
+ *
+ * 2027-01-01 根治(生产 12153 refresh token revoked):官方 WorkBuddy 5.14.2
+ * `resolveRefreshTargetForSession` 按会话域把刷新钉回签发方 origin ——
+ * `www.workbuddy.cn` 签发的票必须刷新到 `https://www.workbuddy.cn/v2/plugin/auth/token/refresh`,
+ * 只有与会话域同站的 `copilot.tencent.com` 票才刷到 copilot.tencent.com。此前无论令牌
+ * 签发方一律刷 copilot.tencent.com,导致 4 枚 workbuddy.cn 账号全被上游判 RT 吊销。
+ * 会话域优先取 extraMetadata.domain,缺失回落 access token 的 `iss` host;都不在官方
+ * 白名单 ⇒ 回落 realm 默认(CN = www.workbuddy.cn 官方插件域,global = www.workbuddy.ai)。
+ */
+export function resolveRefreshSessionDomain(
+  realm: WorkBuddyRealm,
+  identityDomain: string,
+  claims: Record<string, unknown> | null,
+): string {
+  const candidates = [identityDomain, sessionHostOf(claims?.['iss'])]
+  for (const raw of candidates) {
+    const canonical = canonicalRefreshHost(realm, sessionHostOf(raw))
+    if (canonical) return canonical
+  }
+  return realm === 'global' ? 'www.workbuddy.ai' : 'www.workbuddy.cn'
+}
+
 function originFor(realm: WorkBuddyRealm): string {
   return realm === 'global' ? GLOBAL_ORIGIN : CN_ORIGIN
 }

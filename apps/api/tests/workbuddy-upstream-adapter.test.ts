@@ -462,7 +462,56 @@ describe('workbuddyAdapter.refreshToken', () => {
     expect(headers['X-Machine-ID']).toBeUndefined()
     expect(headers['X-Session-ID']).toBeUndefined()
     expect(firstCall[1].body).toBe('{}')
-    expect(firstCall[0]).toBe('https://copilot.tencent.com/v2/plugin/auth/token/refresh')
+    expect(firstCall[0]).toBe('https://www.workbuddy.cn/v2/plugin/auth/token/refresh')
+  })
+
+  it('刷新目标按令牌 iss 钉回签发方(workbuddy.cn 票不再错发 copilot.tencent.com)', async () => {
+    const cases = [
+      {
+        token: jwtWith({ sub: 'u1', iss: 'https://www.workbuddy.cn/auth/realms/copilot' }),
+        extraMetadata: {},
+        url: 'https://www.workbuddy.cn/v2/plugin/auth/token/refresh',
+        domain: 'www.workbuddy.cn',
+      },
+      {
+        token: jwtWith({ sub: 'u2', iss: 'https://copilot.tencent.com/auth/realms/copilot' }),
+        extraMetadata: {},
+        url: 'https://copilot.tencent.com/v2/plugin/auth/token/refresh',
+        domain: 'copilot.tencent.com',
+      },
+      {
+        token: jwtWith({ sub: 'u3', iss: 'https://www.workbuddy.ai/auth/realms/copilot' }),
+        extraMetadata: {},
+        url: 'https://www.workbuddy.ai/v2/plugin/auth/token/refresh',
+        domain: 'www.workbuddy.ai',
+      },
+      {
+        // 非官方 iss 主机绝不拿来拼刷新目标(防 SSRF),回落官方默认插件域
+        token: jwtWith({ sub: 'u4', iss: 'https://evil.example/auth/realms/copilot' }),
+        extraMetadata: {},
+        url: 'https://www.workbuddy.cn/v2/plugin/auth/token/refresh',
+        domain: 'www.workbuddy.cn',
+      },
+      {
+        // extraMetadata.domain 优先于 iss(登录时持久化的 tokenData.domain)
+        token: jwtWith({ sub: 'u5', iss: 'https://copilot.tencent.com/auth/realms/copilot' }),
+        extraMetadata: { domain: 'www.workbuddy.cn' },
+        url: 'https://www.workbuddy.cn/v2/plugin/auth/token/refresh',
+        domain: 'www.workbuddy.cn',
+      },
+    ]
+    for (const c of cases) {
+      const fetchMock = vi.fn(async (_input: string | URL, _init?: RequestInit) =>
+        jsonResponse({ code: 0, msg: 'ok', data: { accessToken: 'AT-new', expiresIn: 3600 } }),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+      await workbuddyAdapter.refreshToken!(
+        makeCtx({ token: c.token, refreshToken: 'rt-pin', extraMetadata: c.extraMetadata }),
+      )
+      const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(call[0]).toBe(c.url)
+      expect((call[1].headers as Record<string, string>)['X-Domain']).toBe(c.domain)
+    }
   })
 
   it('refreshToken/domain 缺省 → null(不改写);新值则透传', async () => {

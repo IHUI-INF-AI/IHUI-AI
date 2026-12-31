@@ -152,6 +152,9 @@ const CLIENT_FIRST_FLAGS: Record<string, string> = {
   minimax: 'RELAY_MINIMAX_CLIENT_FIRST_REFRESH',
   // 千问办公:auth-v2.dat 与本机客户端共用同一枚轮换 refresh_token,池抢刷会顶掉客户端
   qwenwork: 'RELAY_QWENWORK_CLIENT_FIRST_REFRESH',
+  // WorkBuddy:字段信封会话文件与本机客户端共用同一枚轮换 refresh_token,
+  // 本机登录的账号由客户端续期、池侧按 uid 让位,其余账号照旧由池续期。
+  workbuddy: 'RELAY_WORKBUDDY_CLIENT_FIRST_REFRESH',
 }
 
 export function renewalPolicyOf(
@@ -1616,18 +1619,25 @@ export function refreshSnapshotSuperseded(
  *
  * 互斥(SDB-32):换票+回写整段在账号级锁内,与其它三路刷新串行。
  */
-export async function refreshOne(
+/** refreshOne 的三态结果:成功 / 跳过(未判定,不记失败) / 真失败(已累计失败或已摘除) */
+export type RefreshOneOutcome = 'refreshed' | 'skipped' | 'failed'
+
+/**
+ * 刷新单账号(三态版,巡检计数用):跳过(让位/锁占用/设备令牌暂不可用/死票/闸门)
+ * 绝不算 refreshFailed —— 只有真正打上游失败并落账的错误才返回 failed。
+ */
+export async function refreshOneOutcome(
   row: AiRelayAccountPool,
   tally?: EgressProxyTally,
-): Promise<boolean> {
+): Promise<RefreshOneOutcome> {
   if (!accountPoolRefreshEnabled()) {
     logger.info('[relay-account-pool] 从机不执行换票(refresh 开关未显式开启)', {
       accountId: row.id,
       providerCode: row.providerCode,
     })
-    return false
+    return 'skipped'
   }
-  if (!getRelayAdapter(row.providerCode)?.refreshToken) return false
+  if (!getRelayAdapter(row.providerCode)?.refreshToken) return 'skipped'
   const lock = await tryAcquireSharedLock(
     accountRefreshLockName(row.id),
     ACCOUNT_REFRESH_LOCK_TTL_MS,
@@ -1641,7 +1651,7 @@ export async function refreshOne(
     // 「已被他人刷新」:版本已前进 ⇒ 对方确实换成了(成功才涨版本);否则只是对方在途,
     // 本轮既不算刷新成功也不记失败 —— 失效方向是少刷,不误伤。
     const current = await readAccountForRefresh(row.id)
-    return current !== null && current.credVersion !== row.credVersion
+    return current !== null && current.credVersion !== row.credVersion ? 'refreshed' : 'skipped'
   }
   try {
     return await refreshOneLocked(row, tally)
@@ -1650,10 +1660,21 @@ export async function refreshOne(
   }
 }
 
+/**
+ * 刷新单账号(布尔版,管理面/自愈等调用点兼容):返回 true = 本轮换票成功。
+ * 内部复用 refreshOneOutcome,三态判据只有一份。
+ */
+export async function refreshOne(
+  row: AiRelayAccountPool,
+  tally?: EgressProxyTally,
+): Promise<boolean> {
+  return (await refreshOneOutcome(row, tally)) === 'refreshed'
+}
+
 async function refreshOneLocked(
   snapshot: AiRelayAccountPool,
   tally?: EgressProxyTally,
-): Promise<boolean> {
+): Promise<RefreshOneOutcome> {
   // 刷新前回读最新快照(2026-12-08 对齐 main CAS 口径):锁只保证同一时刻一个刷新者,
   // 队列里的快照可能是排队前取的。回读只为「采纳库内更新的版本与票面」,不作为放弃理由 ——
   // 回读不到行(只读副本延迟/单测桩)时沿用调用方快照继续,失效方向是少刷,不是不刷。
@@ -1689,7 +1710,7 @@ async function refreshOneLocked(
     })
   }
   const adapter = getRelayAdapter(row.providerCode)
-  if (!adapter?.refreshToken) return false
+  if (!adapter?.refreshToken) return 'skipped'
   // 当前凭据的 RT 已被上游判死且没有更新凭据进池(credVersion 未前进)⇒ 跳过换票:
   // 拿已被吊销的 refresh token 再打上游 = 白撞鉴权点 + 拖慢整轮巡检。新凭据(重登/回灌/导入/
   // 换票成功)都令 credVersion + 1,判死标记随之自动失效(rtDeadAtCurrentCredential 单源)。
@@ -1700,7 +1721,7 @@ async function refreshOneLocked(
       uidTail: row.uid.slice(-8),
       credVersion: row.credVersion,
     })
-    return false
+    return 'skipped'
   }
   // 单写者铁律(2026-12-08):MiniMax 的 refreshToken 是一次性轮换票,唯一轮换者是签到侧
   // broker。号池若也参与,两消费者各换一次 ⇒ 上游按重放吊销整族(本轮掉号实证)。
@@ -1710,7 +1731,7 @@ async function refreshOneLocked(
       accountId: row.id,
       providerCode: row.providerCode,
     })
-    return false
+    return 'skipped'
   }
   // 存量凭据可能用旧密钥加密(AES-256-GCM 认证失败)。解密失败既不是上游拒收、也不是
   // 能给号续期的信号:若让它抛到 sweep 顶层,一条坏凭据就让整轮巡检(含其它所有号的
@@ -1727,7 +1748,7 @@ async function refreshOneLocked(
       uidTail: row.uid.slice(-8),
       reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
     })
-    return false
+    return 'skipped'
   }
   // 轮换日志键(2026-12-08 WAL):同一枚号的全部换票入口(Python broker / 本函数 /
   // 未来任何自愈腿)共用一把文件锁 + 一份先落盘的 intent/result,确保「先落盘后写库」,
@@ -1735,8 +1756,8 @@ async function refreshOneLocked(
   const journalKey = `pool-refresh-${row.id}`
   let journalPrevToken = credentials.refreshToken ?? null
   // 镜像仲裁 · 刷前 pull(2026-11-11 根治"双消费者轮换竞态"①):
-  // 采自本机客户端的 OAuth 票(minimax/qoder);workbuddy 2026-12-29 起彻底隔离，
-  // 不在 MIRROR_PROVIDERS 集合，pullClientSession 直接返回 null，绝不读取客户端票。
+  // 采自本机客户端的 OAuth 票(minimax/qoder/workbuddy)；与本机客户端共用轮换 refreshToken
+  // 的平台统一由镜像在刷前采纳客户端最新 rt、刷后把新票写回客户端，避免双消费者重放。
   // 客户端副本若在池上次刷新之后自己轮换过 rt,池里这份就是上游已见过的旧票 ——
   // 拿它刷新 = rt 重放,会被反滥用判定吊销整条 grant(minimax 死票实证)。
   // 失败/超时返回 null 不阻塞;纯镜像外的平台零开销。
@@ -1788,12 +1809,12 @@ async function refreshOneLocked(
         providerCode: row.providerCode,
         gate: reason,
       })
-      return false
+      return 'skipped'
     }
     const result = await adapter.refreshToken(ctxOf(row, credentials), { proxyUrl })
     if (!result) {
       markApplied(journalKey)
-      return false
+      return 'skipped'
     }
     // 响应先落盘(含新 rt 的指纹与时间戳),再写库:中途崩溃时 recoverPendingRotations()
     // 会把这笔补写回去,新票不会因为进程死掉而只存在过一瞬间。
@@ -1890,7 +1911,7 @@ async function refreshOneLocked(
       // 结果已被别的路径的更新取代:这份 result 永不写库,日志标 applied 免得下轮恢复腿
       // 拿过期票回写。
       markApplied(journalKey)
-      return true
+      return 'refreshed'
     }
     // 镜像仲裁 · 刷后 push(2026-11-11 根治"双消费者轮换竞态"②):
     // 池刚换出的新 rt 立刻写回本机客户端副本,客户端下次用票就是新票 —— 客户端不再
@@ -1921,7 +1942,7 @@ async function refreshOneLocked(
     // 直到被摘除。写法同导入腿:失败静默,不阻断刷新主流程。
     markPoolSyncDirty()
     markApplied(journalKey)
-    return true
+    return 'refreshed'
   } catch (e) {
     // 失败也置脏(2026-11-12):刷新失败最常见的真因是「两端凭据已不同步」——尤其 rt
     // 轮换型平台被对端抢先刷过,失败本身就是最强的对账信号。立即打标 ⇒ 2 分钟节拍
@@ -2054,7 +2075,7 @@ async function refreshOneLocked(
         providerCode: row.providerCode,
         snapshotCredVersion: row.credVersion,
       })
-      return false
+      return 'skipped'
     }
     if (enteringRemove) {
       /*
@@ -2072,7 +2093,7 @@ async function refreshOneLocked(
         hasRenewableCredential: hasRenewableCredentialOf(row),
       })
     }
-    return false
+    return 'failed'
   }
 }
 
@@ -2369,7 +2390,9 @@ async function runSweepOnce(
       out.refreshSkipped++
       return
     }
-    if (await refreshOne(row, egress)) out.refreshed++
+    const outcome = await refreshOneOutcome(row, egress)
+    if (outcome === 'refreshed') out.refreshed++
+    else if (outcome === 'skipped') out.refreshSkipped++
     else out.refreshFailed++
   })
 
@@ -2491,7 +2514,9 @@ async function runSweepOnce(
         out.refreshSkipped++
         return
       }
-      if (await refreshOne(row, egress)) out.refreshed++
+      const outcome = await refreshOneOutcome(row, egress)
+      if (outcome === 'refreshed') out.refreshed++
+      else if (outcome === 'skipped') out.refreshSkipped++
       else out.refreshFailed++
     })
   }

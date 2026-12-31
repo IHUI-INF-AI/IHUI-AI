@@ -41,6 +41,26 @@ test('buildPluginAccountPayload carries refreshTokenExpiresAt from refreshExpire
   assert.equal(out.accounts[0].refreshTokenExpiresAt, '2027-01-29T14:18:15.000Z')
 })
 
+test('buildPluginAccountPayload persists session domain (tokenData.domain > iss host)', () => {
+  const issJwt = [
+    'hdr',
+    Buffer.from(
+      JSON.stringify({ sub: 'uid-2', iss: 'https://www.workbuddy.cn/auth/realms/copilot' }),
+    ).toString('base64url'),
+    'sig',
+  ].join('.')
+  const fromToken = __test__.buildPluginAccountPayload(
+    { accessToken: jwt, refreshToken: 'r', domain: 'www.workbuddy.cn' },
+    { uid: 'uid-1' },
+  )
+  assert.equal(fromToken.accounts[0].domain, 'www.workbuddy.cn')
+  const fromIss = __test__.buildPluginAccountPayload(
+    { accessToken: issJwt, refreshToken: 'r' },
+    { uid: 'uid-2' },
+  )
+  assert.equal(fromIss.accounts[0].domain, 'www.workbuddy.cn')
+})
+
 test('loginWorkbuddyPlugin polls pending code, returns one account, verifies models', async () => {
   const responses = [
     {
@@ -103,6 +123,12 @@ test('loginWorkbuddyPlugin polls pending code, returns one account, verifies mod
   assert.equal(out.accounts[0].name, '18643389808')
   assert.equal(out.accounts[0].token, jwt)
   assert.equal(out.accounts[0].refreshToken, 'refresh-1')
+  assert.equal(out.accounts[0].domain, 'www.workbuddy.cn')
+  // 插件 state/轮询/账号信息请求与官方 5.14.2 同指纹:带设备令牌 + 官方 UA
+  for (const idx of [0, 1, 3]) {
+    assert.equal(calls[idx].init.headers['X-Device-Token'], 'v3:test-device-token', `call ${idx} device token`)
+    assert.equal(calls[idx].init.headers['User-Agent'], 'WorkBuddy/5.14.2 WorkBuddy/5.14.2 CLI/2.137.1')
+  }
   assert.ok(
     out.accounts[0].refreshTokenExpiresAt,
     'refreshTokenExpiresAt must be written for keepalive',

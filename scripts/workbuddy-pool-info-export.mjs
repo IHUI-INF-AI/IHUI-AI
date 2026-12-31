@@ -27,14 +27,46 @@
  * 退出码: 0 至少导出一份 / 1 全部失败 / 2 未判定(无库可用或副本目录不可建)。
  */
 import { createDecipheriv, createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   WORKBUDDY_GROWTH_CREDENTIAL_DIR,
   workbuddyGrowthCredentialPath,
 } from './lib/workbuddy-growth-paths.mjs'
 
-const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
+// 从本脚本位置推导仓库根/默认 env,不再写死盘符(生产在 C:\DevEnv\ihui-prod,
+// 旧代码硬编码 D:\DevEnv\... 导致计划任务每 6h 空转「缺 DATABASE_URL」)。
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const DEFAULT_ENV_FILE = resolve(REPO_ROOT, 'apps', 'api', '.env')
+const CN_GROWTH_HOSTS = new Set(['www.workbuddy.cn', 'workbuddy.cn', 'copilot.tencent.com', 'wb.tencentbuddy.com'])
+
+/** 解 JWT payload(只用于取 iss/exp,不验签、不打印 token) */
+function jwtClaimsOf(token) {
+  try {
+    const seg = String(token || '').split('.')[1]
+    if (!seg) return null
+    return JSON.parse(Buffer.from(seg, 'base64url').toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
+function issHostOf(claims) {
+  if (!claims || typeof claims.iss !== 'string') return ''
+  try {
+    return new URL(claims.iss).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
 
 /** 解析命令行(纯函数,离线可测) */
 function parseArgs(argv) {
@@ -109,7 +141,7 @@ function buildSnapshotTree({ uid, name, accessToken, domain, rowId, now }) {
     account: { uid: String(uid), nickname: String(name ?? ''), phoneNumber: String(name ?? '') },
     auth: {
       accessToken: String(accessToken),
-      domain: String(domain || 'copilot.tencent.com'),
+      domain: String(domain || 'www.workbuddy.cn'),
     },
     _source: {
       from: 'ai_relay_account_pool_access_only',
@@ -160,19 +192,21 @@ async function main() {
     }
   }
 
-  const pnpmDir = readdirSync(resolve('node_modules/.pnpm')).find((d) => /^postgres@/.test(d))
+  const pnpmDir = readdirSync(resolve(REPO_ROOT, 'node_modules/.pnpm')).find((d) => /^postgres@/.test(d))
   if (!pnpmDir) {
     console.log('未判定: node_modules 里找不到 postgres 包')
     return 2
   }
-  const mod = await import(`file:///${resolve(`node_modules/.pnpm/${pnpmDir}/node_modules/postgres/src/index.js`).replace(/\\/g, '/')}`)
+  const mod = await import(
+    pathToFileURL(resolve(REPO_ROOT, `node_modules/.pnpm/${pnpmDir}/node_modules/postgres/src/index.js`)).href
+  )
   const pg = mod.default || mod
   const sql = pg(databaseUrl, { max: 1 })
 
   let rows
   try {
     rows = await sql`
-      SELECT id, uid, name, token_enc, secrets_enc
+      SELECT id, uid, name, token_enc, secrets_enc, extra_metadata, health_status, temp_unschedulable
       FROM ai_relay_account_pool
       WHERE provider_code = 'workbuddy' AND is_enabled = true
       ORDER BY id
@@ -185,7 +219,17 @@ async function main() {
 
   let wrote = 0
   let failed = 0
+  let skipped = 0
+  const writtenFiles = new Set()
   for (const r of rows) {
+    // 成长巡检只认「健康、未摘除、国内版、票没过期」的号:down/摘除号或国际版(.ai)
+    // 的 access token 打 www.workbuddy.cn 成长接口只会 401,留在导出目录会让每轮巡检
+    // 白记失败(2026-12-31 生产实证:4 枚 down 号 + 1 枚 .ai 号全 401)。
+    if (r.temp_unschedulable === true || r.health_status === 'down') {
+      console.log(`跳过(down/已摘除): ${String(r.uid).slice(0, 12)} ${r.name}`)
+      skipped++
+      continue
+    }
     const tok = decryptStored(r.token_enc, keyBuf)
     const accessToken = accessTokenOf(tok)
     if (!accessToken) {
@@ -193,9 +237,23 @@ async function main() {
       failed++
       continue
     }
-    const sec = decryptStored(r.secrets_enc, keyBuf)
-    const domain =
-      (sec && typeof sec === 'object' && (sec.domain || sec.domainId)) || 'copilot.tencent.com'
+    const claims = jwtClaimsOf(accessToken)
+    const issHost = issHostOf(claims)
+    const expSec = Number(claims?.exp)
+    if (Number.isFinite(expSec) && expSec > 0 && expSec * 1000 <= Date.now() + 5 * 60_000) {
+      console.log(`跳过(access token 已过期): ${String(r.uid).slice(0, 12)} ${r.name}`)
+      skipped++
+      continue
+    }
+    if (issHost && /(^|\.)workbuddy\.ai$/.test(issHost)) {
+      console.log(`跳过(国际版 .ai 号,CN 成长接口不适用): ${String(r.uid).slice(0, 12)} ${r.name}`)
+      skipped++
+      continue
+    }
+    const metaDomain =
+      r.extra_metadata && typeof r.extra_metadata === 'object' ? String(r.extra_metadata.domain || '') : ''
+    const rawDomain = String(metaDomain || issHost || 'www.workbuddy.cn').toLowerCase()
+    const domain = CN_GROWTH_HOSTS.has(rawDomain) ? rawDomain : 'www.workbuddy.cn'
     const tree = buildSnapshotTree({
       uid: r.uid,
       name: r.name,
@@ -206,16 +264,37 @@ async function main() {
     const file = workbuddyGrowthCredentialPath(r.uid)
     const sha12 = createHash('sha256').update(accessToken).digest('hex').slice(0, 12)
     if (opts.dryRun) {
-      console.log(`dry-run: 将写 ${file} (uid=${String(r.uid).slice(0, 12)} tokenLen=${accessToken.length} sha12=${sha12})`)
+      console.log(`dry-run: 将写 ${file} (uid=${String(r.uid).slice(0, 12)} domain=${domain} tokenLen=${accessToken.length} sha12=${sha12})`)
     } else {
       writeFileSync(file, JSON.stringify(tree, null, 2), 'utf8')
-      console.log(`写入 ${String(r.uid).slice(0, 12)} ${r.name} tokenLen=${accessToken.length} sha12=${sha12}`)
+      writtenFiles.add(file)
+      console.log(`写入 ${String(r.uid).slice(0, 12)} ${r.name} domain=${domain} tokenLen=${accessToken.length} sha12=${sha12}`)
     }
     wrote++
   }
 
+  // 清掉上一轮遗留、本轮不再合格的凭据文件(掉线/摘除/国际版/已删号):
+  // listPoolAccounts() 不看健康态,残留文件会让巡检对着死票每轮重试并报失败。
+  let pruned = 0
+  if (!opts.dryRun && existsSync(poolDir)) {
+    for (const name of readdirSync(poolDir)) {
+      if (!/^workbuddy-desktop\.pool-.+\.info$/.test(name)) continue
+      const full = resolve(poolDir, name)
+      if (writtenFiles.has(full)) continue
+      try {
+        unlinkSync(full)
+        pruned++
+        console.log(`清理过期凭据: ${name}`)
+      } catch (e) {
+        console.log(`清理失败(不阻断): ${name} ${String(e && e.message ? e.message : e).slice(0, 80)}`)
+      }
+    }
+  }
+
   await sql.end({ timeout: 5 }).catch(() => {})
-  console.log(`WORKBUDDY-POOL-EXPORT ${JSON.stringify({ mode: opts.dryRun ? 'dry-run' : 'apply', rows: rows.length, wrote, failed })}`)
+  console.log(
+    `WORKBUDDY-POOL-EXPORT ${JSON.stringify({ mode: opts.dryRun ? 'dry-run' : 'apply', rows: rows.length, wrote, skipped, failed, pruned })}`,
+  )
   if (wrote > 0) return 0
   return rows.length === 0 ? 2 : 1
 }
