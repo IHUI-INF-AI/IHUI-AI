@@ -282,6 +282,18 @@ export function BoardEditPanel({
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
     const key = event.key.toLowerCase()
+    if (key === 'd' && selectedId) {
+      event.preventDefault()
+      event.stopPropagation()
+      const current = docRef.current
+      if (!current) return
+      const next = duplicateBoardElement(current, selectedId)
+      if (next === current) return
+      const copied = next.elements[next.elements.length - 1]
+      apply(() => next)
+      if (copied) setSelectedId(copied.id)
+      return
+    }
     if (key === 's') {
       event.preventDefault()
       event.stopPropagation()

@@ -108,4 +108,23 @@ describe('BoardEditPanel 导出 SVG', () => {
     fireEvent.keyDown(panel, { key: 'ArrowDown', shiftKey: true })
     await waitFor(() => expect(element.style.top).toBe('30px'))
   })
+
+  it('选中元素后 Ctrl+D 复制一份并偏移选中', async () => {
+    const note = createBoardElement('note', { x: 10, y: 20, text: '复制' })
+    const doc = addBoardElement(createBoardDoc('复制画板'), note)
+    const file = new File([serializeBoard(doc)], '复制画板.iboard', { type: 'application/json' })
+    render(<BoardEditPanel file={file} name="复制画板.iboard" onClose={() => undefined} />)
+    const element = (await screen.findByTestId(`board-canvas-element-${note.id}`)) as HTMLElement
+    fireEvent.pointerDown(element, { pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.pointerUp(element, { pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.keyDown(screen.getByTestId('board-edit-panel'), { key: 'd', ctrlKey: true })
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(2),
+    )
+    const elements = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-testid^="board-canvas-element-"]'),
+    )
+    expect(elements[1]!.style.left).toBe('30px')
+    expect(elements[1]!.style.top).toBe('40px')
+  })
 })
