@@ -400,7 +400,7 @@
 - `scripts/gen-miniapp-mirror.mjs`（壳模板支持 `customNav`：读取生成页 `*.config.ts` 的 `navigationStyle:'custom'`，自动用 `RnShellPage`；默认仍为 `ThemeRoot`，不改变原生导航页）
 - `scripts/tests/gen-miniapp-shell-form.test.mjs`（新增 B2b：`customNav` 生成页必须用 `RnShellPage`，26/26 通过）
 - `apps/miniapp-taro/src/components/RnShellPage.tsx`（新增：custom-nav 壳页读状态栏高度垫 top padding）
-- `apps/miniapp-taro/src/components/ThemeRoot.tsx`（增加可选 `style`，默认行为不变）
+- `apps/miniapp-taro/src/platform/theme-root.tsx`（增加可选 `style`，默认行为不变）
 - `apps/miniapp-taro/src/pkg-about/about/model-record/index.tsx`、`src/pkg-mirror2/home/index.tsx`、`src/pkg-content/search/index.tsx`、`src/pkg-content/activity-detail-shared/index.tsx`、`src/pkg-user/fans/index.tsx`（5 枚 custom-nav 壳页改 `RnShellPage`；圈子 3 页同上）
 - `apps/miniapp-taro/tests/rn-shell-page-safe-area.test.ts`（新增 2 条：8 枚 custom-nav 壳页全部走 `RnShellPage`、组件以状态栏高度为 paddingTop）
 - `packages/app/src/features/circle-index/__tests__/circle-screens.test.tsx`（10 条：group 字段/点击、空态、`noMore` 页脚及加载优先级、帖子区、加入/退出、错误态返回/重试、加载骨架返回）

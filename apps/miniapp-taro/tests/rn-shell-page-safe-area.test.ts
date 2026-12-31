@@ -37,7 +37,7 @@ describe('custom-nav RN 壳页状态栏安全区', () => {
   })
 
   it('ThemeRoot safeArea 以系统状态栏高度作 paddingTop', () => {
-    const source = read('src/components/ThemeRoot.tsx')
+    const source = read('src/platform/theme-root.tsx')
     expect(source).toContain('getTopBarMetrics()')
     expect(source).toContain('paddingTop: statusBarHeight')
   })

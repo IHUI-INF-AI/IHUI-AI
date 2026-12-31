@@ -45,7 +45,7 @@ describe('小程序快捷按钮单一实现与旧提示词清理回归锁(2026-1
   })
 
   it('小程序根容器把主题档注入共享 AppColorSchemeProvider，快捷按钮等共享组件跟随明暗切换', () => {
-    const root = read('apps/miniapp-taro/src/components/ThemeRoot.tsx')
+    const root = read('apps/miniapp-taro/src/platform/theme-root.tsx')
     expect(root).toContain("import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'")
     expect(root).toMatch(
       /<AppColorSchemeProvider\s+scheme=\{resolved\}[\s\S]*<ThemeRootNestedContext\.Provider/,

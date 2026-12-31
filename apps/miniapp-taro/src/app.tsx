@@ -247,7 +247,7 @@ function MemoryWarningHandler() {
  * 主题系统启动初始化(2026-09-03 立)。
  * 读取 settings 页保存的偏好(auto/light/dark)→ 解析 → 应用原生 chrome
  * (导航栏/tabBar/窗口背景)+ 注册系统主题切换监听。
- * 内容区 .dark 类由各页面根容器 <ThemeRoot> 消费(见 lib/theme.ts / components/ThemeRoot.tsx)。
+ * 内容区 .dark 类由各页面根容器 <ThemeRoot> 消费(见 lib/theme.ts / platform/theme-root.tsx)。
  */
 function ThemeInitHandler() {
   useLaunch(() => {

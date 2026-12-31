@@ -25,7 +25,7 @@
   `custom-tab-bar`,GitHub #17978 / #18415),配色以 `@变量` 引用 `theme.json` 并与 `THEME_CHROME` 对齐
   (图标 28 张在 `src/assets/tabbar/`)。`src/custom-tab-bar/{index.tsx,index.config.ts}` **仍在仓库里但不生效**
   —— 见 §4。
-- 页面根容器一律 `<ThemeRoot>`(`src/components/ThemeRoot.tsx`,内部调 `useThemeRoot()`;实测 src 下
+- 页面根容器一律 `<ThemeRoot>`(`src/platform/theme-root.tsx`,内部调 `useThemeRoot()`;实测 src 下
   156 个文件引用它)。端内适配层:`src/components/adapters/*.taro.tsx` **0 个**(原 Selecter 已并入 ModelConfigDialog)、`src/stores/storage-adapter.ts` 的
   `createTaroStorageTransport()`(把 Taro 同步 storage 喂给共享层 store 工厂)、`src/lib/{theme,sse,
 ui-action-registry,ui-control-tools,ui-field-registry}.ts`。

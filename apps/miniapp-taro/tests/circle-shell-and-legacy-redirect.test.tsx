@@ -46,9 +46,12 @@ describe('小程序圈子入口', () => {
   })
 
   it('ThemeRoot safeArea 为自定义导航壳页垫状态栏顶距', () => {
-    const source = read('src/components/ThemeRoot.tsx')
+    const source = read('src/platform/theme-root.tsx')
     expect(source).toContain('getTopBarMetrics()')
     expect(source).toContain('paddingTop: statusBarHeight')
+    const facade = read('src/components/ThemeRoot.ts')
+    expect(facade).toContain("from '../platform/theme-root'")
+    expect(facade).not.toMatch(/\bfunction\s+ThemeRoot\b/)
   })
 
   it('新入口渲染 @rn-shells/CircleIndexScreen', () => {
