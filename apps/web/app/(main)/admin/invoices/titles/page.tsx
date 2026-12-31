@@ -142,7 +142,7 @@ export default function AdminInvoiceTitlesPage() {
             cn(
               '',
               row.titleType === 'company'
-                ? 'bg-primary/10 text-primary'
+                ? 'bg-muted-soft text-primary'
                 : 'bg-muted text-muted-foreground',
             ),
           )}
@@ -166,7 +166,7 @@ export default function AdminInvoiceTitlesPage() {
           <StatusPill
             className={cn(
               '',
-              'bg-emerald-500/10 text-emerald-600',
+              'bg-success-tint text-emerald-600',
             )}
           >
             {t('isDefault')}

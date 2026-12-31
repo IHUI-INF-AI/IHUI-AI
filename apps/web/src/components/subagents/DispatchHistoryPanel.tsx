@@ -46,7 +46,7 @@ const STATUS_DOT: Record<string, string> = {
   paused: 'bg-amber-400',
   completed: 'bg-emerald-500',
   failed: 'bg-red-500',
-  cancelled: 'bg-muted-foreground/50',
+  cancelled: 'bg-muted-foreground',
 }
 
 export default function DispatchHistoryPanel() {

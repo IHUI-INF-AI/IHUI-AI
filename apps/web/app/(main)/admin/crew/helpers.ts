@@ -13,13 +13,13 @@ export function statusBadgeClass(status: string): string {
     case 'completed':
     case 'success':
     case 'ok':
-      return 'bg-emerald-500/10 text-emerald-600'
+      return 'bg-success-tint text-emerald-600'
     case 'running':
     case 'pending':
-      return 'bg-amber-500/10 text-amber-600'
+      return 'bg-warning-tint text-amber-600'
     case 'failed':
     case 'error':
-      return 'bg-rose-500/10 text-rose-600'
+      return 'bg-danger-tint text-rose-600'
     default:
       return 'bg-muted text-muted-foreground'
   }

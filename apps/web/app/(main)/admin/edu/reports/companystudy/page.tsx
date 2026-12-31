@@ -105,37 +105,37 @@ export default function EduReportsCompanyStudyPage() {
       label: t('totalLessons'),
       value: summary?.totalLessons ?? 0,
       icon: Building2,
-      color: 'bg-primary/10 text-primary',
+      color: 'bg-muted-soft text-primary',
     },
     {
       label: t('totalSignups'),
       value: summary?.totalSignups ?? 0,
       icon: Users,
-      color: 'bg-sky-500/10 text-sky-600',
+      color: 'bg-info-tint text-sky-600',
     },
     {
       label: t('completed'),
       value: summary?.completedCount ?? 0,
       icon: CheckCircle,
-      color: 'bg-emerald-500/10 text-emerald-600',
+      color: 'bg-success-tint text-emerald-600',
     },
     {
       label: t('activeMembers'),
       value: summary?.activeMembers ?? 0,
       icon: TrendingUp,
-      color: 'bg-indigo-500/10 text-indigo-600',
+      color: 'bg-muted-soft text-indigo-600',
     },
     {
       label: t('avgProgress'),
       value: `${summary?.avgProgress ?? 0}%`,
       icon: Clock,
-      color: 'bg-amber-500/10 text-amber-600',
+      color: 'bg-warning-tint text-amber-600',
     },
     {
       label: t('refundedCount'),
       value: summary?.refundedCount ?? 0,
       icon: RotateCcw,
-      color: 'bg-rose-500/10 text-rose-600',
+      color: 'bg-danger-tint text-rose-600',
     },
   ]
 

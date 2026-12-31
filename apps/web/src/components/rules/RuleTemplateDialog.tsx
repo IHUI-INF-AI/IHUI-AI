@@ -113,10 +113,10 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
                     className={cn(
                       'shrink-0 px-2 py-1 text-size-badge',
                       template.priority >= 70 &&
-                        'border-transparent bg-green-500/10 text-green-600',
+                        'border-transparent bg-success-tint text-green-600',
                       template.priority >= 30 &&
                         template.priority < 70 &&
-                        'border-transparent bg-yellow-500/10 text-yellow-600',
+                        'border-transparent bg-warning-tint text-yellow-600',
                       template.priority < 30 && 'border-transparent bg-muted text-muted-foreground',
                     )}
                   >

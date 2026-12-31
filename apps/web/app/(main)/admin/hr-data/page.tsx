@@ -259,7 +259,7 @@ function ImportTab({
         rowKey={(b) => b.id}
         loading={batchesQuery.isLoading}
         emptyState={t('noData')}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
       />
 
       {activeBatchId && (

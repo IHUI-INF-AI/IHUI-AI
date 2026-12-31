@@ -45,7 +45,7 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
             {data.map((u, i) => (
               <tr
                 key={u.userId}
-                className={cn('transition-colors hover:bg-accent/50', u.isMe && 'bg-primary/5')}
+                className={cn('transition-colors hover:bg-accent/50', u.isMe && 'bg-muted-soft')}
               >
                 <td className="px-4 py-2">
                   <span

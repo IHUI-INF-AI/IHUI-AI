@@ -23,7 +23,7 @@ export const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   draft: { label: 'statusDraft', cls: 'bg-muted text-muted-foreground' },
   published: {
     label: 'statusPublished',
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
 }
 

@@ -21,7 +21,7 @@ export const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   },
   published: {
     label: 'statusPublished',
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
 }
 

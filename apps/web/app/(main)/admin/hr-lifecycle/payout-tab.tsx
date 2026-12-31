@@ -328,7 +328,7 @@ export function PayoutTab() {
           rowKey={(b) => b.id}
           loading={batchesQ.isLoading}
           emptyState={<Empty text={t('noBatches')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -384,7 +384,7 @@ export function PayoutTab() {
           rowKey={(s) => s.id}
           loading={slipsQ.isLoading}
           emptyState={<Empty text={t('noPayslips')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
           maxHeight={256}
         />
       </Card>
@@ -406,7 +406,7 @@ export function PayoutTab() {
                 columns={missingColumns}
                 data={cover.missingList ?? []}
                 rowKey={(m) => m.employeeNo}
-                rowClassName="even:bg-muted/30"
+                rowClassName="even:bg-muted-soft"
               />
             )}
           </div>

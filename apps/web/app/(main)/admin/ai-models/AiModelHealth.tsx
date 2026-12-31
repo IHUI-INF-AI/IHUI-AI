@@ -17,15 +17,15 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
 const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: React.ReactNode }> =
   {
     critical: {
-      chip: 'bg-destructive/10 text-destructive',
+      chip: 'bg-destructive-soft text-destructive',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     warning: {
-      chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      chip: 'bg-warning-tint text-amber-700 dark:text-amber-400',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     info: {
-      chip: 'border-line-container bg-muted/60 text-muted-foreground',
+      chip: 'border-line-container bg-muted-soft text-muted-foreground',
       icon: <Info className="h-3.5 w-3.5" />,
     },
   }
@@ -54,8 +54,8 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             className={cn(
               'border border-line-container text-size-caption',
               actionable.length > 0
-                ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                ? 'bg-warning-tint text-amber-700 dark:text-amber-400'
+                : 'bg-success-tint text-emerald-700 dark:text-emerald-400',
             )}
           >
             {actionable.length > 0 ? (

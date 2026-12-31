@@ -23,11 +23,11 @@ export { Empty }
 export function Badge({ status }: { status: string }) {
   const tone =
     hrTone(status) === 'ok'
-      ? 'bg-success/10 text-success'
+      ? 'bg-success-tint text-success'
       : hrTone(status) === 'danger'
-        ? 'bg-destructive/10 text-destructive'
+        ? 'bg-destructive-soft text-destructive'
         : hrTone(status) === 'warn'
-          ? 'bg-warning/10 text-warning'
+          ? 'bg-warning-tint text-warning'
           : 'bg-muted text-muted-foreground'
   return (
     <span className={`inline-flex rounded-md px-1.5 py-0.5 text-size-caption font-medium ${tone}`}>

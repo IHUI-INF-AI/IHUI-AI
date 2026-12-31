@@ -18,10 +18,10 @@ export const EMPTY: AForm = {
 }
 
 export const STATUS_MAP: Record<string, { labelKey: string; cls: string }> = {
-  scheduled: { labelKey: 'statusScheduled', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' },
-  ongoing: { labelKey: 'statusOngoing', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  scheduled: { labelKey: 'statusScheduled', cls: 'bg-info-tint text-blue-600 dark:text-blue-400' },
+  ongoing: { labelKey: 'statusOngoing', cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500' },
   finished: { labelKey: 'statusFinished', cls: 'bg-muted text-muted-foreground' },
-  cancelled: { labelKey: 'statusCancelled', cls: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  cancelled: { labelKey: 'statusCancelled', cls: 'bg-danger-tint text-red-600 dark:text-red-400' },
 }
 
 export function arrangementToForm(a: Arrangement): AForm {

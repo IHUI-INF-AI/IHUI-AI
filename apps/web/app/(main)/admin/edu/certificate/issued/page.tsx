@@ -118,10 +118,10 @@ export default function EduCertificateIssuedPage() {
             cn(
               '',
               c.source === 'exam'
-                ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                ? 'bg-info-tint text-sky-600 dark:text-sky-400'
                 : c.source === 'learn'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+                  : 'bg-warning-tint text-amber-600 dark:text-amber-400',
             ),
           )}
         >

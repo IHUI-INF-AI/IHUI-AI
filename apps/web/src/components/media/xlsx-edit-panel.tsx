@@ -3871,7 +3871,7 @@ export function XlsxEditPanel({
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-1 bg-muted/30 px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 bg-muted-soft px-3 py-1.5">
             {workbookState.sheets.map((sheet, sheetIndex) => (
               <div key={sheet.id} className="inline-flex items-center">
                 {renamingId === sheet.id ? (
@@ -3905,7 +3905,7 @@ export function XlsxEditPanel({
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn("gap-1 px-2 py-0.5 text-size-badge", sheet.id === activeSheet?.id
-                        ? 'bg-primary/10 font-medium text-foreground'
+                        ? 'bg-muted-soft font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted', sheet.hidden && 'italic opacity-60')}
                   >
                     {sheet.tabColor ? (
@@ -4781,7 +4781,7 @@ export function XlsxEditPanel({
 
           {formulaAiOpen ? (
             <div
-              className="flex flex-col gap-1.5 border-b border-line-divider bg-muted/20 px-3 py-2 text-label"
+              className="flex flex-col gap-1.5 border-b border-line-divider bg-muted-soft px-3 py-2 text-label"
               data-testid="xlsx-edit-ai-formula-panel"
             >
               <div className="flex flex-wrap items-center gap-2">
@@ -4868,7 +4868,7 @@ export function XlsxEditPanel({
           ) : null}
 
           {insightsOpen ? (
-            <div className="border-b border-line-divider bg-muted/20 px-3 py-2">
+            <div className="border-b border-line-divider bg-muted-soft px-3 py-2">
               <SheetAiInsightsPanel
                 sheetKey={activeSheet?.id ?? ''}
                 sheetName={activeSheet?.name ?? 'Sheet1'}
@@ -4880,7 +4880,7 @@ export function XlsxEditPanel({
 
           {featurePanel === 'cond' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
               data-testid="xlsx-edit-cond-panel"
             >
               <NativeSelect
@@ -4957,7 +4957,7 @@ export function XlsxEditPanel({
 
           {featurePanel === 'validate' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
               data-testid="xlsx-edit-validation-panel"
             >
               <NativeSelect
@@ -5041,7 +5041,7 @@ export function XlsxEditPanel({
 
           {featurePanel === 'sparkline' ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
               data-testid="xlsx-edit-sparkline-panel"
             >
               <NativeSelect
@@ -5097,7 +5097,7 @@ export function XlsxEditPanel({
           ) : null}
 
           {featurePanel === 'chart' ? (
-            <div className="bg-muted/20 px-3 py-2 text-label" data-testid="xlsx-edit-chart-panel">
+            <div className="bg-muted-soft px-3 py-2 text-label" data-testid="xlsx-edit-chart-panel">
               <div className="flex flex-wrap items-center gap-1.5">
                 <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
                 <NativeSelect
@@ -5240,7 +5240,7 @@ export function XlsxEditPanel({
           ) : null}
 
           {featurePanel === 'pivot' ? (
-            <div className="bg-muted/20 px-3 py-2 text-label" data-testid="xlsx-edit-pivot-panel">
+            <div className="bg-muted-soft px-3 py-2 text-label" data-testid="xlsx-edit-pivot-panel">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Table2 className="h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -5333,7 +5333,7 @@ export function XlsxEditPanel({
                   >
                     <table className="w-full border-collapse text-size-badge">
                       <thead>
-                        <tr className="bg-muted/50 text-foreground">
+                        <tr className="bg-muted-soft text-foreground">
                           <th className="border-b border-r border-line-divider px-2 py-1 text-left font-medium">
                             {pivotFields[pivotRowField] ?? t('pivotRowField')}
                           </th>
@@ -5370,7 +5370,7 @@ export function XlsxEditPanel({
                             </td>
                           </tr>
                         ))}
-                        <tr className="bg-muted/30 font-medium text-foreground">
+                        <tr className="bg-muted-soft font-medium text-foreground">
                           <th className="px-2 py-1 text-left">{t('pivotTotal')}</th>
                           {pivotResult.columnTotals.map((value, c) => (
                             <td
@@ -5401,7 +5401,7 @@ export function XlsxEditPanel({
 
           {linkOpen ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
               data-testid="xlsx-edit-link-panel"
             >
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -5469,7 +5469,7 @@ export function XlsxEditPanel({
 
           {commentOpen ? (
             <div
-              className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label"
+              className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label"
               data-testid="xlsx-edit-comment-panel"
             >
               <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
@@ -5519,7 +5519,7 @@ export function XlsxEditPanel({
           ) : null}
 
           {findOpen ? (
-            <div className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label">
+            <div className="flex flex-wrap items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-label">
               <SearchInput
                 ref={findInputRef}
                 focusOnMount
@@ -5606,7 +5606,7 @@ export function XlsxEditPanel({
                                 event.stopPropagation()
                                 openFilterPopover(col)
                               }}
-                              className={cn("shrink-0", filterColumns[col] && 'bg-primary/15 text-foreground')}
+                              className={cn("shrink-0", filterColumns[col] && 'bg-muted-soft text-foreground')}
                             >
                               <Filter className="h-3 w-3" />
                             </Button>
@@ -5795,9 +5795,9 @@ export function XlsxEditPanel({
                             }}
                             className={cn(
                               'h-8 border border-line-container p-0 align-middle',
-                              inSelection && 'bg-primary/5',
+                              inSelection && 'bg-muted-soft',
                               active && 'ring-2 ring-inset ring-line-selected',
-                              modified && !inSelection && 'bg-amber-50 dark:bg-amber-950/20',
+                              modified && !inSelection && 'bg-amber-50 dark:bg-warning-tint',
                               !isSingleCell && 'hover:bg-muted/50',
                             )}
                           >
@@ -5898,7 +5898,7 @@ function ToolButton({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
           className={cn("min-w-7 shrink-0 gap-1 whitespace-nowrap text-size-badge", active
-              ? 'border-line-selected bg-primary/10 text-foreground'
+              ? 'border-line-selected bg-muted-soft text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground', disabled ? 'cursor-not-allowed opacity-45' : '')}
         >
           {children}

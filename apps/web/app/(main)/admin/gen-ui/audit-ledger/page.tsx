@@ -408,7 +408,7 @@ export default function GenUiAuditLedgerPage() {
               emptyState={
                 query.data.total === 0 ? t('emptyNoData') : t('emptyNoIssues')
               }
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
           </section>
 

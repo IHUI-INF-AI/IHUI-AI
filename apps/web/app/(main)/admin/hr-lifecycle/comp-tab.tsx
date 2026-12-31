@@ -246,7 +246,7 @@ export function CompTab() {
           rowKey={(r) => r.key}
           loading={calendarQ.isLoading}
           emptyState={<Empty text={t('noShifts')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 

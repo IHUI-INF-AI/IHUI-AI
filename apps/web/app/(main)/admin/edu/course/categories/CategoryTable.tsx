@@ -99,7 +99,7 @@ export function CategoryTable({
             '',
             r.isInvalid === 1
               ? 'bg-muted text-muted-foreground'
-              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+              : 'bg-success-tint text-emerald-600 dark:text-emerald-500',
           )}
         >
           {r.isInvalid === 1 ? t('dialog.invalid') : t('dialog.valid')}

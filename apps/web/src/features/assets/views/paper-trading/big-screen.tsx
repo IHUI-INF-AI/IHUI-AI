@@ -64,8 +64,8 @@ const toneOf = (value: number) =>
   value > 0 ? 'text-emerald-300' : value < 0 ? 'text-rose-300' : 'text-slate-200'
 
 const signalTone = (signal: string) => {
-  if (signal === 'buy') return 'bg-emerald-400/15 text-emerald-300'
-  if (signal === 'sell') return 'bg-rose-400/15 text-rose-300'
+  if (signal === 'buy') return 'bg-success-tint text-emerald-300'
+  if (signal === 'sell') return 'bg-danger-tint text-rose-300'
   return 'bg-slate-700 text-slate-300'
 }
 
@@ -470,11 +470,11 @@ export function QuantBigScreen({
                           </td>
                           <td className="rounded-r-md px-3 py-2.5">
                             {item.isPrimary ? (
-                              <StatusPill toneClassName="bg-emerald-400/15 text-emerald-300 font-normal whitespace-normal">
+                              <StatusPill toneClassName="bg-success-tint text-emerald-300 font-normal whitespace-normal">
                                 当前主策略
                               </StatusPill>
                             ) : item.key === bestReturnKey ? (
-                              <StatusPill toneClassName="bg-cyan-400/10 text-cyan-300 font-normal whitespace-normal">
+                              <StatusPill toneClassName="bg-info-tint text-cyan-300 font-normal whitespace-normal">
                                 基准最优
                               </StatusPill>
                             ) : (
@@ -540,7 +540,7 @@ export function QuantBigScreen({
                       className="bg-cyan-400"
                       style={{ width: `${Math.max(0, Math.min(100, positionRatio))}%` }}
                     />
-                    <div className="flex-1 bg-emerald-400/30" />
+                    <div className="flex-1 bg-success-tint" />
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-label">
@@ -640,8 +640,8 @@ export function QuantBigScreen({
                       <StatusPill
                         className={`shrink-0     ${
                           item.correct
-                            ? 'bg-emerald-400/15 text-emerald-300'
-                            : 'bg-rose-400/15 text-rose-300'
+                            ? 'bg-success-tint text-emerald-300'
+                            : 'bg-danger-tint text-rose-300'
                         }`}
                       >
                         {item.correct ? '判断正确' : '判断错误'}
@@ -664,7 +664,7 @@ export function QuantBigScreen({
                     <div key={agent.role} className="rounded-lg bg-slate-800 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="quant-live-icon-frame flex h-8 w-8 items-center justify-center bg-cyan-400/10 text-cyan-300">
+                          <span className="quant-live-icon-frame flex h-8 w-8 items-center justify-center bg-info-tint text-cyan-300">
                             <Icon className="h-[18px] w-[18px]" />
                           </span>
                           <span className="text-label font-medium text-slate-200">

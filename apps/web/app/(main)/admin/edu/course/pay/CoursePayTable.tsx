@@ -75,10 +75,10 @@ export function CoursePayTable({
               cn(
                 '',
                 r.status === 1
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                   : r.status === 2
                     ? 'bg-muted text-muted-foreground'
-                    : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+                    : 'bg-info-tint text-sky-600 dark:text-sky-400',
               ),
             )}
           >

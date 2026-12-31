@@ -178,7 +178,7 @@ export function RecordsTab({
           rowKey={(r) => r.id}
           loading={isLoading}
           emptyState={t('noData')}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       )}
     </Section>

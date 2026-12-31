@@ -40,11 +40,11 @@ export const inputCls =
 export function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
   const cls =
     tone === 'ok'
-      ? 'bg-success/10 text-success'
+      ? 'bg-success-tint text-success'
       : tone === 'danger'
-        ? 'bg-destructive/10 text-destructive'
+        ? 'bg-destructive-soft text-destructive'
         : tone === 'warn'
-          ? 'bg-warning/10 text-warning'
+          ? 'bg-warning-tint text-warning'
           : 'bg-muted text-muted-foreground'
   return (
     <span className={`inline-flex rounded-md px-1.5 py-0.5 text-label font-medium ${cls}`}>
@@ -192,7 +192,7 @@ export function BatchDetail({
             rowKey={(r) => r.id}
             loading={isLoading}
             emptyState={t('noData')}
-            rowClassName="align-top even:bg-muted/30"
+            rowClassName="align-top even:bg-muted-soft"
             maxHeight={384}
           />
 
@@ -309,7 +309,7 @@ export function SettleTab({
         rowKey={(r) => r.id}
         loading={monthlyQuery.isLoading}
         emptyState={t('noMonthly')}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
       />
     </section>
   )
@@ -442,7 +442,7 @@ export function PayrollTab({
             data={rows}
             rowKey={(_, i) => String(i)}
             emptyState={t('noPayroll')}
-            rowClassName="even:bg-muted/30"
+            rowClassName="even:bg-muted-soft"
           />
         </>
       )}

@@ -688,7 +688,7 @@ function RecordTable({
         </thead>
         <tbody>
           {records.map((record) => (
-            <tr key={record.id} className="align-top even:bg-muted/30">
+            <tr key={record.id} className="align-top even:bg-muted-soft">
               {fields.map((field) => (
                 <td key={field.key} className="max-w-[260px] px-3 py-2 text-slate-700">
                   <RecordValue field={field} value={record.data?.[field.key]} />

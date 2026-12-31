@@ -38,9 +38,9 @@ interface AnswerRecord {
 }
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
-  pending: { label: 'pending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  submitted: { label: 'submitted', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
-  graded: { label: 'graded', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  pending: { label: 'pending', cls: 'bg-warning-tint text-amber-600 dark:text-amber-400' },
+  submitted: { label: 'submitted', cls: 'bg-warning-tint text-amber-600 dark:text-amber-400' },
+  graded: { label: 'graded', cls: 'bg-success-tint text-emerald-600 dark:text-emerald-400' },
 }
 
 /** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */

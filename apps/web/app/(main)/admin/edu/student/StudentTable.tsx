@@ -56,7 +56,7 @@ export function StudentTable({
           <StatusPill
             className={cn(
               '',
-              'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+              'bg-info-tint text-sky-600 dark:text-sky-400',
             )}
           >
             {(() => {
@@ -88,9 +88,9 @@ export function StudentTable({
               cn(
                 '',
                 s.status === 1
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                   : s.status === 2
-                    ? 'bg-destructive/10 text-destructive'
+                    ? 'bg-destructive-soft text-destructive'
                     : 'bg-muted text-muted-foreground',
               ),
             )}

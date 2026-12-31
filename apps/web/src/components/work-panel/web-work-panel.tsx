@@ -2966,7 +2966,7 @@ export function WebWorkPanel() {
     dockContainers.find((c) => c.id === dockActiveContainer)?.name ||
     (dockActiveContainer === 'default' ? tr('dockContainerDefault') : dockActiveContainer)
   const dockTabStrip = isDockedMode ? (
-    <div data-ihui-dock-strip className="flex shrink-0 items-center gap-2 bg-muted/30 px-2 py-1">
+    <div data-ihui-dock-strip className="flex shrink-0 items-center gap-2 bg-muted-soft px-2 py-1">
       <div
         role="tablist"
         aria-label={tw('browserTabsAria')}
@@ -3187,7 +3187,7 @@ export function WebWorkPanel() {
             className={cn(
               'relative',
               permissionHint &&
-                'bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 hover:text-amber-600',
+                'bg-warning-tint text-amber-600 hover:bg-amber-500/25 hover:text-amber-600',
             )}
             variant="icon-muted"
           >

@@ -334,7 +334,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         rowKey={(r) => r.id}
         loading={listQuery.isLoading}
         emptyState={t('noData')}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
       />
     </section>
   )

@@ -199,7 +199,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
             </div>
           )}
           {selectedInfo?.sql ? (
-            <pre className="max-h-[120px] overflow-auto border-t border-line-container bg-muted/30 px-3 py-2 text-label text-muted-foreground whitespace-pre-wrap">
+            <pre className="max-h-[120px] overflow-auto border-t border-line-container bg-muted-soft px-3 py-2 text-label text-muted-foreground whitespace-pre-wrap">
               {selectedInfo.sql}
             </pre>
           ) : null}

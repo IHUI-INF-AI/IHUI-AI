@@ -21,9 +21,9 @@ interface AskStatusMeta {
  * 禁止回退成 `Partial<Record<…>>` + `?? 默认` 的静默兜底形态。
  */
 export const STATUS_META: Record<AskStatus, AskStatusMeta> = {
-  [-1]: { label: 'statusDeleted', cls: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  [-1]: { label: 'statusDeleted', cls: 'bg-danger-tint text-red-600 dark:text-red-400' },
   0: { label: 'statusHidden', cls: 'bg-muted text-muted-foreground' },
-  1: { label: 'statusApproved', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  1: { label: 'statusApproved', cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500' },
 }
 
 export { apiOrThrow as api }

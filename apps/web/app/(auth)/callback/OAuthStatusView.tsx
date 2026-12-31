@@ -71,20 +71,20 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
 
   const tileClass =
     status === 'error'
-      ? 'bg-destructive/10 text-destructive'
+      ? 'bg-destructive-soft text-destructive'
       : status === 'success'
-        ? 'bg-success/10 text-success'
+        ? 'bg-success-tint text-success'
         : 'bg-muted text-foreground'
 
   const chip =
     status === 'error'
       ? {
           label: t('statusFailed'),
-          cls: 'bg-destructive/10 text-destructive',
+          cls: 'bg-destructive-soft text-destructive',
           dot: 'bg-destructive',
         }
       : status === 'success'
-        ? { label: t('statusDone'), cls: 'bg-success/10 text-success', dot: 'bg-success' }
+        ? { label: t('statusDone'), cls: 'bg-success-tint text-success', dot: 'bg-success' }
         : {
             label: t('statusProcessing'),
             cls: 'bg-muted text-foreground',

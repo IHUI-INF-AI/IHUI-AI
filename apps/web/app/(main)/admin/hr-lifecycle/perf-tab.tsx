@@ -283,7 +283,7 @@ export function PerfTab() {
           rowKey={(c) => String(c.id)}
           loading={cyclesQ.isLoading}
           emptyState={<Empty text={t('noData')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -357,7 +357,7 @@ export function PerfTab() {
               rowKey={(r) => String(r.id)}
               loading={reviewsQ.isLoading}
               emptyState={<Empty text={t('noData')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
           </Card>
         </>

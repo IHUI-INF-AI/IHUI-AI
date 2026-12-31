@@ -311,7 +311,7 @@ export function PathNav({
               onClick={() => onNavigate('')}
               className={cn(
                 isAtRoot
-                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  ? 'bg-warning-tint text-amber-700 dark:text-amber-400'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               aria-label={t('computer')}

@@ -31,11 +31,11 @@ const CONFLICT_TYPE_KEYS = {
 function conflictBadgeClass(type: RuleConflict['type']): string {
   switch (type) {
     case 'name_conflict':
-      return 'bg-yellow-500/10 text-yellow-600'
+      return 'bg-warning-tint text-yellow-600'
     case 'semantic_duplicate':
-      return 'bg-orange-500/10 text-orange-600'
+      return 'bg-warning-tint text-orange-600'
     case 'priority_collision':
-      return 'bg-red-500/10 text-red-600'
+      return 'bg-danger-tint text-red-600'
     default:
       return 'bg-muted text-muted-foreground'
   }

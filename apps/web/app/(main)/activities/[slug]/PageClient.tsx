@@ -47,8 +47,8 @@ function computeStatus(status: string, startAt: string, endAt: string): Status {
 }
 
 const STATUS_STYLE: Record<Status, string> = {
-  upcoming: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  upcoming: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   ended: 'bg-muted text-muted-foreground',
 }
 

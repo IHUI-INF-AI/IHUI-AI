@@ -169,7 +169,7 @@ export function GradeTab() {
           rowKey={(g) => String(g.id)}
           loading={gradesQ.isLoading}
           emptyState={<Empty text={t('noData')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 

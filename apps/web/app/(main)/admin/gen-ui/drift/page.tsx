@@ -442,7 +442,7 @@ export default function GenUiDriftPage() {
               data={items}
               rowKey={(item) => item.specId}
               emptyState={t('emptyFiltered')}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
           </section>
         </>

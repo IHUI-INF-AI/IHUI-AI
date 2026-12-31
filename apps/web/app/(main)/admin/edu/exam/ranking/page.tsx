@@ -45,9 +45,9 @@ interface Record {
 }
 
 const RANK_BADGE = [
-  'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  'bg-warning-tint text-amber-600 dark:text-amber-400',
   'bg-muted text-muted-foreground',
-  'bg-orange-700/15 text-orange-700 dark:text-orange-400',
+  'bg-warning-tint text-orange-700 dark:text-orange-400',
 ]
 
 const PAGE_SIZE = 20

@@ -750,6 +750,62 @@ export function scanAlphaStructuralBlocks(repoRoot, entries) {
   return violations
 }
 
+const STATIC_ALPHA_BG_RE =
+  /(?:^|[\s"'`{(])((?:[a-z0-9-]+:)*)bg-(?:[a-z0-9][a-z0-9.-]*|\[[^\]]+\]|\([^)]*\))\/(\[[0-9.]+\]|[0-9]+(?:\.[0-9]+)?%?)/g
+
+/**
+ * 全站静止态半透明背景工具类(2027-01-01 round31 补口):
+ * 圆角结构块之外,`.ts` 色表/对象映射里的背景字符串、无圆角 JSX 标签、data-* 状态底等
+ * 同样不得保留静止态 `bg-*` alpha 写法(如 bg-emerald-500/10、bg-muted/40、bg-black/50)。
+ * 仅豁免交互态、伪元素/分组态、全屏遮罩与显式豁免批注。
+ */
+export function scanStaticAlphaBackgrounds(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const ext = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte)$/
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!ext.test(rel) || isTestFile(rel) || rel.includes('/app-tests/')) continue
+    if (!/bg-/.test(raw)) continue
+    const lines = raw.split('\n')
+    let offset = 0
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      if (!isCodeComment(line) && !OVERLAY_LINE.test(line)) {
+        STATIC_ALPHA_BG_RE.lastIndex = 0
+        let match
+        while ((match = STATIC_ALPHA_BG_RE.exec(line))) {
+          const before = line[match.index - 1]
+          if (before === '[' || before === '&' || before === ':' || before === '-') continue
+          const variants = (match[1] || '').split(':').filter(Boolean)
+          if (
+            variants.some(
+              (variant) =>
+                INTERACTIVE_VARIANT.test(`${variant}:`) ||
+                /^(?:before|after|group-|peer-|aria-)/.test(variant) ||
+                /^data-/.test(variant),
+            )
+          ) {
+            continue
+          }
+          const alphaText = match[2].replace(/^\[|\]$/g, '')
+          const pct = alphaText.endsWith('%')
+            ? parseFloat(alphaText)
+            : alphaText.includes('.')
+              ? parseFloat(alphaText) * 100
+              : parseFloat(alphaText)
+          if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) continue
+          if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, offset + match.index))) continue
+          violations.push(
+            `${rel}:${index + 1} [静止态半透明底] ${match[0].replace(/^[\s"'`{(]+/, '')}`,
+          )
+        }
+      }
+      offset += line.length + 1
+    }
+  }
+  return violations
+}
+
 const GENERATED_TAILWIND_BLUR_FILES = new Set([
   'apps/desktop/src-tauri/offline/index.html',
   'apps/desktop/src-tauri/offline/source/shell.css',
@@ -1292,6 +1348,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanStickyTranslucentBackdrops(repoRoot, entries),
     scanSemanticStructuralBackdrops(repoRoot, entries),
     scanAlphaStructuralBlocks(repoRoot, entries),
+    scanStaticAlphaBackgrounds(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
     scanOfflineTemplateStatusBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),

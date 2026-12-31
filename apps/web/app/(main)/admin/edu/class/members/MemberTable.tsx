@@ -33,9 +33,9 @@ function roleLabel(role: string, t: (k: string) => string): string {
 }
 
 function roleTone(role: string): string {
-  if (role === 'teacher') return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-  if (role === 'assistant') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-  return 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+  if (role === 'teacher') return 'bg-warning-tint text-amber-600 dark:text-amber-400'
+  if (role === 'assistant') return 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+  return 'bg-info-tint text-sky-600 dark:text-sky-400'
 }
 
 export function MemberTable({
@@ -127,7 +127,7 @@ export function MemberTable({
           className={cn(
             '',
             m.status === 'active'
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+              ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
               : 'bg-muted text-muted-foreground',
           )}
         >

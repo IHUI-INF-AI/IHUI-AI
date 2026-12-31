@@ -925,7 +925,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         <DialogContent
           hideCloseButton
           portalContainer={typeof document !== 'undefined' ? document.body : null}
-          overlayClassName="z-popover bg-black/90"
+          overlayClassName="z-popover bg-black"
           aria-label={fileName}
           data-ihui-print-dialog=""
           data-testid="office-print-preview-dialog"

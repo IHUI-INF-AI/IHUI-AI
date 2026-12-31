@@ -42,11 +42,11 @@ const DIRECTION_BADGE: Record<
 > = {
   inbound: {
     labelKey: 'inbound',
-    className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
+    className: 'bg-info-tint text-sky-700 dark:text-sky-400',
   },
   outbound: {
     labelKey: 'outbound',
-    className: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+    className: 'bg-muted-soft text-violet-700 dark:text-violet-400',
   },
 }
 
@@ -140,8 +140,8 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
           <StatusPill
             className={`      ${
               outStatus === 'sent'
-                ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                : 'bg-red-500/10 text-red-700 dark:text-red-400'
+                ? 'bg-success-tint text-green-700 dark:text-green-400'
+                : 'bg-danger-tint text-red-700 dark:text-red-400'
             }`}
           >
             {outStatus === 'sent' ? t('sent') : t('failed')}

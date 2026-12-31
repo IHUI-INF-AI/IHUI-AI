@@ -65,11 +65,11 @@ const CLOCK_FORMAT = createDateFormatter('zh-CN', 'hourMinuteSecond24', {
 const clockOf = (ms: number) => CLOCK_FORMAT.format(new Date(ms))
 
 const LOG_TONE_CLASS: Record<LogTone, string> = {
-  cyan: 'bg-cyan-400/15 text-cyan-300',
-  emerald: 'bg-emerald-400/15 text-emerald-300',
-  rose: 'bg-rose-400/15 text-rose-300',
-  amber: 'bg-amber-400/15 text-amber-300',
-  slate: 'bg-white/10 text-slate-300',
+  cyan: 'bg-info-tint text-cyan-300',
+  emerald: 'bg-success-tint text-emerald-300',
+  rose: 'bg-danger-tint text-rose-300',
+  amber: 'bg-warning-tint text-amber-300',
+  slate: 'bg-neutral-700 text-slate-300',
 }
 
 const fmtBigUsd = (cents: number) => {
@@ -440,7 +440,7 @@ export function LiveTradingFloor({
       status: tickers.length > 0 ? `实时扫描 ${tickers.length} 个币种` : '连接公共行情中',
       detail: `比特币 ${fmtPrice(livePriceCents)} · 24 小时 ${fmtPct(change24hPct)} · 每 4 秒刷新`,
       tone: 'text-cyan-300',
-      iconBg: 'bg-cyan-400/10 text-cyan-300',
+      iconBg: 'bg-info-tint text-cyan-300',
       bar: 'bg-cyan-300',
     },
     {
@@ -455,7 +455,7 @@ export function LiveTradingFloor({
           : signalLabel === '模拟卖出'
             ? 'text-rose-300'
             : 'text-amber-300',
-      iconBg: 'bg-emerald-400/10 text-emerald-300',
+      iconBg: 'bg-success-tint text-emerald-300',
       bar: 'bg-emerald-300',
     },
     {
@@ -465,7 +465,7 @@ export function LiveTradingFloor({
       status: '风险约束正常',
       detail: `当前仓位 ${positionRatio.toFixed(1)}% · 最大回撤 -${(metrics?.maxDrawdownPct ?? 0).toFixed(2)}%`,
       tone: 'text-emerald-300',
-      iconBg: 'bg-teal-400/10 text-teal-300',
+      iconBg: 'bg-muted-soft text-teal-300',
       bar: 'bg-teal-300',
     },
     {
@@ -478,7 +478,7 @@ export function LiveTradingFloor({
           ? `BTC/USDT · ${fmtQty(account.positionQtySats)} · 成本 ${fmtPrice(account.avgCostCents)}`
           : 'BTC/USDT 模拟撮合 · 等待金叉确认与过滤信号',
       tone: account.positionQtySats > 0 ? 'text-emerald-300' : 'text-slate-300',
-      iconBg: 'bg-amber-400/10 text-amber-300',
+      iconBg: 'bg-warning-tint text-amber-300',
       bar: 'bg-amber-300',
     },
     {
@@ -488,7 +488,7 @@ export function LiveTradingFloor({
       status: `已归档 ${account.runCount} 轮`,
       detail: `模拟成交 ${orderCount} 笔 · 胜率 ${winRatePct.toFixed(1)}% · 决策错误率 ${decisionAccuracy && decisionAccuracy.evaluated > 0 ? `${decisionAccuracy.errorRatePct.toFixed(1)}%` : '统计中'}`,
       tone: 'text-sky-300',
-      iconBg: 'bg-sky-400/10 text-sky-300',
+      iconBg: 'bg-info-tint text-sky-300',
       bar: 'bg-sky-300',
     },
     {
@@ -500,7 +500,7 @@ export function LiveTradingFloor({
         ? `下一轮 ${countdownText} · 每 60 秒定时循环 · ${heartbeatText}`
         : '点击上方「开启自动托管」恢复持续运行',
       tone: autoOn ? 'text-emerald-300' : 'text-amber-300',
-      iconBg: autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300',
+      iconBg: autoOn ? 'bg-success-tint text-emerald-300' : 'bg-warning-tint text-amber-300',
       bar: autoOn ? 'bg-emerald-300' : 'bg-amber-300',
     },
   ]
@@ -588,7 +588,7 @@ export function LiveTradingFloor({
               </div>
               <StatusPill
                 className={`    ${
-                  autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'
+                  autoOn ? 'bg-success-tint text-emerald-300' : 'bg-warning-tint text-amber-300'
                 }`}
               >
                 {autoOn ? '自动托管中' : '已停止'}
