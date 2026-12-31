@@ -458,7 +458,7 @@ describe('FileViewerDialog', () => {
       'shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)]',
     )
     expect(cls).toContain('ring-white/20')
-    expect(cls).toContain('[&_[data-testid=docx-body]]:!min-h-full')
+    expect(cls).toContain('[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]')
     expect(cls).toContain('[&_[data-testid=docx-body]]:!justify-center')
     expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!overflow-visible')
