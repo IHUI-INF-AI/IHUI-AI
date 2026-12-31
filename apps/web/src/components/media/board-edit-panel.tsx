@@ -254,7 +254,7 @@ export function BoardEditPanel({
       setSelectedId(null)
       return
     }
-    if (event.key === 'Escape' && selectedId) {
+    if (!editingText && event.key === 'Escape' && selectedId) {
       event.preventDefault()
       setSelectedId(null)
       return
