@@ -116,7 +116,9 @@ export function collectEntries(repoRoot, filter = () => true) {
 function walk(dir, out, filter = () => true) {
   if (!fs.existsSync(dir)) return
   for (const name of fs.readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue
+    // 扩展原子构建换出的旧产物目录（.output.stale-<时间戳>）不是源码，必须与 .output 同等跳过；
+    // 否则 next build 前置 no-glass-check 会把旧包里的残留当源码扫到并阻断上线。
+    if (SKIP_DIRS.has(name) || name.startsWith('.output.stale-')) continue
     const full = path.join(dir, name)
     const stat = fs.statSync(full)
     if (stat.isDirectory()) walk(full, out, filter)
