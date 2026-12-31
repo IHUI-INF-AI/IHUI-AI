@@ -67,6 +67,8 @@ export const DESKTOP_COMMANDS = {
   setHomeWallpaperMode: 'set_home_wallpaper_mode',
   /** 标题栏按钮明暗主题(owner: tauri-bridge) */
   setCaptionButtonTheme: 'set_caption_button_theme',
+  /** 模态/全屏遮罩打开时收起原生窗口三键,关闭后恢复(owner: tauri-bridge) */
+  setCaptionButtonsSuppressed: 'set_caption_buttons_suppressed',
   /** 打开管理后台窗口(owner: tauri-bridge) */
   openAdminWindow: 'open_admin_window',
   /** 开/关开发者工具(owner: tauri-bridge) */
