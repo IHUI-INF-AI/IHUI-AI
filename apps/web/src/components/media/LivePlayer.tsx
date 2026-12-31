@@ -250,13 +250,13 @@ export function LivePlayer({
       </video>
 
       {loading && (
-        <div className="absolute top-2 bottom-2 left-2 right-2 flex items-center justify-center bg-black/40">
+        <div className="absolute top-2 bottom-2 left-2 right-2 flex items-center justify-center bg-black">
           <Loading iconOnly size="md" className="h-8 w-8 text-white" />
         </div>
       )}
 
       {error && (
-        <div className="absolute top-2 bottom-2 left-2 right-2 flex flex-col items-center justify-center gap-2 bg-black/70 text-white">
+        <div className="absolute top-2 bottom-2 left-2 right-2 flex flex-col items-center justify-center gap-2 bg-black text-white">
           <AlertCircle className="h-8 w-8 text-red-400" />
           <p className="text-body">{error}</p>
           {/* 2026-10-12 恢复:2cb99226b4 死键清理误删了 G-856 ③ 的重试出口(键 a11y.previewRetryAction

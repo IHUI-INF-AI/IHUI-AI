@@ -342,7 +342,7 @@ export function AppDataManager({
             </thead>
             <tbody>
               {records.map((record) => (
-                <tr key={record.id} className="align-top even:bg-muted/30">
+                <tr key={record.id} className="align-top even:bg-muted-soft">
                   <td className="px-4 py-3">
                     <span
                       className={cn(

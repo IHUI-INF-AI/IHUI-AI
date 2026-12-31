@@ -38,8 +38,8 @@ function ContrastBadge({ ratio, threshold }: { ratio: number; threshold: number 
     <StatusPill
       className={
         pass
-          ? 'bg-emerald-500/10 text-size-caption text-emerald-600 dark:text-emerald-400'
-          : 'bg-amber-500/10 text-size-caption text-amber-600 dark:text-amber-400'
+          ? 'bg-success-tint text-size-caption text-emerald-600 dark:text-emerald-400'
+          : 'bg-warning-tint text-size-caption text-amber-600 dark:text-amber-400'
       }
     >
       {ratio.toFixed(2)}:1

@@ -116,7 +116,7 @@ export function MessageFeedbackActions({
       aria-label={t(r === 'like' ? 'feedbackLike' : 'feedbackDislike')}
       aria-pressed={rating === r}
       data-testid={testId}
-      className={cn('', rating === r && 'text-primary bg-primary/10')}
+      className={cn('', rating === r && 'text-primary bg-muted-soft')}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
     </Button>

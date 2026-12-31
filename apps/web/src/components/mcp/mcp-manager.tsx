@@ -253,7 +253,7 @@ export function McpManager() {
                         cn(
                           'shrink-0',
                           connected
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                             : 'bg-muted text-muted-foreground',
                         ),
                       )}

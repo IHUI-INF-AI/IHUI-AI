@@ -172,7 +172,7 @@ export function Html5VideoPlayer({
         </div>
       )}
       {controls && status !== 'error' && (
-        <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <div className="absolute bottom-0 left-0 right-0 bg-black p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <Input
             type="range"
             aria-label={t('seekBar')}

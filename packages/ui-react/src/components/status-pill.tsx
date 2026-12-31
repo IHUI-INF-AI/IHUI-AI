@@ -15,11 +15,11 @@ export type { StatusPillTone } from '@ihui/shared/ui/status-pill-spec'
 /** 紧凑状态胶囊的语义色调（与 CountBadge 同一套语义色）。 */
 const TONE_CLASS: Record<StatusPillTone, string> = {
   muted: 'bg-muted text-muted-foreground',
-  primary: 'bg-primary/10 text-primary',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning-text',
-  danger: 'bg-destructive/15 text-destructive',
-  info: 'bg-info/10 text-info-text',
+  primary: 'bg-muted-soft text-primary',
+  success: 'bg-success-tint text-success',
+  warning: 'bg-warning-tint text-warning-text',
+  danger: 'bg-destructive-soft text-destructive',
+  info: 'bg-info-tint text-info-text',
 }
 
 const RADIUS_CLASS: Record<typeof STATUS_PILL_RADIUS_TIER, string> = { md: 'rounded-md' }

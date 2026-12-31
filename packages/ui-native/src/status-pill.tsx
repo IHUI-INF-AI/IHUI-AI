@@ -28,11 +28,11 @@ const TEXT_CLASS: Record<typeof STATUS_PILL_TEXT_TIER, string> = { label: 'text-
 
 const TONE_BOX_CLASS: Record<StatusPillTone, string> = {
   muted: 'bg-muted',
-  primary: 'bg-primary/10',
-  success: 'bg-success/10',
-  warning: 'bg-warning/10',
-  danger: 'bg-danger/10',
-  info: 'bg-info/10',
+  primary: 'bg-muted-soft',
+  success: 'bg-success-tint',
+  warning: 'bg-warning-tint',
+  danger: 'bg-danger-tint',
+  info: 'bg-info-tint',
 }
 
 const TONE_TEXT_CLASS: Record<StatusPillTone, string> = {

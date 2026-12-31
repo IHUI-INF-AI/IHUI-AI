@@ -96,8 +96,8 @@ const ERROR_CODES: ErrorCode[] = [
 
 function statusClass(s: number): string {
   return s >= 500
-    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+    ? 'bg-danger-tint text-rose-600 dark:text-rose-400'
+    : 'bg-warning-tint text-amber-600 dark:text-amber-400'
 }
 
 export function ErrorCodeTable(): React.JSX.Element {

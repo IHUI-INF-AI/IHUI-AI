@@ -65,7 +65,7 @@ export function NavigationProgress() {
     <>
       {/* 顶部进度条 */}
       <div
-        className="fixed left-0 right-0 top-0 z-notification h-0.5 overflow-hidden bg-primary/10"
+        className="fixed left-0 right-0 top-0 z-notification h-0.5 overflow-hidden bg-muted-soft"
         role="progressbar"
         aria-label={t('pageLoading')}
       >

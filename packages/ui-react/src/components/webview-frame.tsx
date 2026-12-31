@@ -327,11 +327,11 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
           <div className="flex h-full w-full flex-col">
             {screenshot ? (
               <>
-                <div className="flex items-center gap-1.5 bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5 bg-muted-soft px-3 py-1.5 text-xs text-muted-foreground">
                   <ImageIcon className="h-3.5 w-3.5" />
                   <span>{labels.screenshotNotice}</span>
                 </div>
-                <div className="screenshot-scroll flex-1 overflow-hidden bg-muted/20 p-2">
+                <div className="screenshot-scroll flex-1 overflow-hidden bg-muted-soft p-2">
                   <img
                     src={`data:image/png;base64,${screenshot}`}
                     alt={title ?? url}

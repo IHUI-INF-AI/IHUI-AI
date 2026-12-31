@@ -66,7 +66,7 @@ export function VipBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center bg-amber-500/10 font-medium text-amber-600 dark:text-amber-500',
+        'inline-flex items-center bg-warning-tint font-medium text-amber-600 dark:text-amber-500',
         RADIUS_CLASS[VIP_BADGE_RADIUS_TIER],
         SIZING_CLASS[size],
         className,

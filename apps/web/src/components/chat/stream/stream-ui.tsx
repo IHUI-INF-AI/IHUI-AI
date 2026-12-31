@@ -525,7 +525,7 @@ export function StreamGroup({
           'absolute left-[7px] w-px transition-colors',
           // 引导线只在展开且确有内容时出现,收起态保持零装饰。
           // 起点落在头行下沿(top-6 = 头行 24px 高;头行与普通行同档后同步改),不从语义图标底部钻出来。
-          open ? 'top-6 bottom-1 bg-line-container/70' : 'h-0 opacity-0',
+          open ? 'top-6 bottom-1 bg-line-container' : 'h-0 opacity-0',
         )}
       />
       <div className="flex items-center gap-1">
@@ -686,10 +686,10 @@ export function StreamTag({
   const tagClass = cn(
     'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge leading-none tabular-nums',
     strong && 'font-semibold',
-    tone === 'danger' && 'bg-red-500/10 text-red-600 dark:text-red-400',
-    tone === 'success' && 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    tone === 'running' && 'bg-primary/10 text-primary',
-    tone === 'neutral' && 'bg-muted/70 text-muted-foreground',
+    tone === 'danger' && 'bg-danger-tint text-red-600 dark:text-red-400',
+    tone === 'success' && 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+    tone === 'running' && 'bg-muted-soft text-primary',
+    tone === 'neutral' && 'bg-muted-soft text-muted-foreground',
   )
   if (onClick) {
     return (

@@ -40,27 +40,27 @@ const LEVEL_STYLE: Record<RiskLevel, LevelStyle> = {
   safe: {
     icon: ShieldCheck,
     i18nKey: 'riskLevelSafe',
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
   },
   low: {
     icon: Shield,
     i18nKey: 'riskLevelLow',
-    className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+    className: 'bg-info-tint text-blue-700 dark:text-blue-400',
   },
   medium: {
     icon: ShieldMinus,
     i18nKey: 'riskLevelMedium',
-    className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    className: 'bg-warning-tint text-amber-700 dark:text-amber-400',
   },
   high: {
     icon: ShieldAlert,
     i18nKey: 'riskLevelHigh',
-    className: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+    className: 'bg-warning-tint text-orange-700 dark:text-orange-400',
   },
   critical: {
     icon: ShieldX,
     i18nKey: 'riskLevelCritical',
-    className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'bg-danger-tint text-rose-700 dark:text-rose-400',
   },
 }
 

@@ -255,7 +255,7 @@ export function MindNoteEditPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.title || name}</span>
-        {dirty ? <StatusPill className="bg-primary/10 text-foreground">{t('mindnoteUnsaved')}</StatusPill> : null}
+        {dirty ? <StatusPill className="bg-muted-soft text-foreground">{t('mindnoteUnsaved')}</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content={`${t('mindnoteUndo')} · Ctrl+Z`}>
             <span className="inline-flex">

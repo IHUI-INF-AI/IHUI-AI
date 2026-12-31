@@ -44,12 +44,12 @@ const STATUS_LABEL: Record<QuestStatus, readonly ['goalCard' | 'chat.goal.status
 }
 
 const STATUS_TONE: Record<QuestStatus, string> = {
-  active: 'bg-emerald-500/15 text-emerald-600',
-  paused: 'bg-amber-500/15 text-amber-600',
-  blocked: 'bg-destructive/10 text-destructive',
-  done: 'bg-primary/15 text-primary',
-  usageLimited: 'bg-orange-500/15 text-orange-600',
-  budgetLimited: 'bg-violet-500/15 text-violet-600',
+  active: 'bg-success-tint text-emerald-600',
+  paused: 'bg-warning-tint text-amber-600',
+  blocked: 'bg-destructive-soft text-destructive',
+  done: 'bg-muted-soft text-primary',
+  usageLimited: 'bg-warning-tint text-orange-600',
+  budgetLimited: 'bg-muted-soft text-violet-600',
 }
 
 function statusTone(status: QuestStatus): string {

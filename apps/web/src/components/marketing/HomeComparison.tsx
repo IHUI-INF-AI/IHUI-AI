@@ -150,7 +150,7 @@ export function HomeComparison() {
                       </span>
                       {feature}
                     </td>
-                    <td className="bg-muted/30 px-3 py-3 font-medium text-foreground min-[640px]:px-4">
+                    <td className="bg-muted-soft px-3 py-3 font-medium text-foreground min-[640px]:px-4">
                       <div className="flex items-center gap-1.5">
                         <Check
                           className="h-3.5 w-3.5 shrink-0 text-foreground"

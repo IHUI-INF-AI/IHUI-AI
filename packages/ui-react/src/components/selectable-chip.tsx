@@ -74,7 +74,7 @@ const chipVariants = cva(
       {
         variant: 'outline',
         selected: true,
-        class: 'border-line-selected bg-primary/10 text-primary',
+        class: 'border-line-selected bg-muted-soft text-primary',
       },
       {
         variant: 'outline',

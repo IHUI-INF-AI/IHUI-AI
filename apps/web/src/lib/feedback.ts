@@ -41,23 +41,23 @@ export const TYPE_ICON: Record<FeedbackType, IconType> = {
 }
 
 export const TYPE_BADGE: Record<FeedbackType, string> = {
-  bug: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  feature: 'bg-primary/10 text-primary',
-  improvement: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  bug: 'bg-danger-tint text-red-600 dark:text-red-400',
+  feature: 'bg-muted-soft text-primary',
+  improvement: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   other: 'bg-muted text-muted-foreground',
 }
 
 export const STATUS_BADGE: Record<FeedbackStatus, string> = {
   pending: 'bg-muted text-muted-foreground',
-  reviewing: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  closed: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+  reviewing: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  resolved: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  closed: 'bg-warning-tint text-orange-600 dark:text-orange-400',
 }
 
 export const PRIORITY_BADGE: Record<Priority, string> = {
   low: 'bg-muted text-muted-foreground',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  high: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  medium: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  high: 'bg-danger-tint text-red-600 dark:text-red-400',
 }
 
 export const STATUS_KEY: Record<FeedbackStatus, string> = {

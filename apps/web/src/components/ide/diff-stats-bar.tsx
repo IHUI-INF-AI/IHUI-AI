@@ -58,8 +58,8 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         </Button>
       </div>
       <div className="flex h-1.5 w-20 overflow-hidden rounded-md bg-muted">
-        <div className="h-full bg-green-500/70" style={{ width: `${addPct}%` }} />
-        <div className="h-full bg-red-500/70" style={{ width: `${100 - addPct}%` }} />
+        <div className="h-full bg-success" style={{ width: `${addPct}%` }} />
+        <div className="h-full bg-danger" style={{ width: `${100 - addPct}%` }} />
       </div>
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400">

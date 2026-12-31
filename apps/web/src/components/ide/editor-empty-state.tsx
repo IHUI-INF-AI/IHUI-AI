@@ -146,7 +146,7 @@ export function EditorEmptyState() {
 
   return (
     <>
-      <div className="flex flex-1 items-center justify-center overflow-auto bg-muted/10 p-3">
+      <div className="flex flex-1 items-center justify-center overflow-auto bg-muted-soft p-3">
         <div className="flex w-full max-w-2xl gap-8">
           {/* 左侧:品牌标识 + 引导 + 快捷操作 */}
           <div className="flex flex-1 flex-col items-center justify-center gap-4">

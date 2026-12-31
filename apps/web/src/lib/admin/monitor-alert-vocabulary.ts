@@ -54,16 +54,16 @@ interface SeverityStyle {
 
 /** severity → 展示元数据(唯一一份)。 */
 const SEVERITY_STYLE: Record<MonitorAlertSeverity, SeverityStyle> = {
-  info: { label: '信息', bg: 'bg-primary/10', text: 'text-primary', icon: Bell },
+  info: { label: '信息', bg: 'bg-muted-soft', text: 'text-primary', icon: Bell },
   warning: {
     label: '警告',
-    bg: 'bg-warning/10',
+    bg: 'bg-warning-tint',
     text: 'text-warning-amber-text',
     icon: AlertTriangle,
   },
   critical: {
     label: '严重',
-    bg: 'bg-danger/10',
+    bg: 'bg-danger-tint',
     text: 'text-danger-text',
     icon: AlertTriangle,
   },
@@ -71,9 +71,9 @@ const SEVERITY_STYLE: Record<MonitorAlertSeverity, SeverityStyle> = {
 
 /** status → 展示元数据(唯一一份)。 */
 const STATUS_STYLE: Record<MonitorAlertStatus, { label: string; bg: string; text: string }> = {
-  firing: { label: '触发中', bg: 'bg-danger/10', text: 'text-danger-text' },
-  suppressed: { label: '已抑制', bg: 'bg-warning/10', text: 'text-warning-amber-text' },
-  resolved: { label: '已恢复', bg: 'bg-success/10', text: 'text-success-deep-text' },
+  firing: { label: '触发中', bg: 'bg-danger-tint', text: 'text-danger-text' },
+  suppressed: { label: '已抑制', bg: 'bg-warning-tint', text: 'text-warning-amber-text' },
+  resolved: { label: '已恢复', bg: 'bg-success-tint', text: 'text-success-deep-text' },
 }
 
 /** severity 展示元数据(词表外的值 ⇒ severity=null + 「未判定」)。 */

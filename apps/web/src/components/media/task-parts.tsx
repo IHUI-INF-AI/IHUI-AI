@@ -78,19 +78,19 @@ const KIND_ICONS: Record<string, typeof Film> = {
 }
 
 export const KIND_CLASS: Record<string, string> = {
-  video: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  music: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  tts: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  image: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  video: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  music: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  tts: 'bg-info-tint text-sky-600 dark:text-sky-400',
+  image: 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 const STATUS_CLASS: Record<string, string> = {
-  processing: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  accepted: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  submitted: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  pending: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  succeeded: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  failed: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  processing: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  accepted: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  submitted: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  pending: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  succeeded: 'bg-success-tint text-green-600 dark:text-green-400',
+  failed: 'bg-danger-tint text-red-600 dark:text-red-400',
   cancelled: 'bg-muted text-muted-foreground',
 }
 

@@ -51,12 +51,12 @@ export const MEMORY_SCOPE_OPTIONS = MEMORY_SCOPES.map((value) => ({
 }))
 
 const MEMORY_TYPE_META: Record<MemoryEntryType, { label: string; color: string }> = {
-  preference: { label: '偏好', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
-  convention: { label: '约定', color: 'bg-violet-500/10 text-violet-700 dark:text-violet-300' },
-  decision: { label: '决策', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  fact: { label: '事实', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
-  feedback: { label: '反馈', color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300' },
-  skill_ref: { label: '技能引用', color: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300' },
+  preference: { label: '偏好', color: 'bg-info-tint text-blue-700 dark:text-blue-300' },
+  convention: { label: '约定', color: 'bg-muted-soft text-violet-700 dark:text-violet-300' },
+  decision: { label: '决策', color: 'bg-warning-tint text-amber-700 dark:text-amber-300' },
+  fact: { label: '事实', color: 'bg-success-tint text-emerald-700 dark:text-emerald-300' },
+  feedback: { label: '反馈', color: 'bg-danger-tint text-rose-700 dark:text-rose-300' },
+  skill_ref: { label: '技能引用', color: 'bg-info-tint text-cyan-700 dark:text-cyan-300' },
 }
 
 export const MEMORY_TYPE_OPTIONS = MEMORY_ENTRY_TYPES.map((value) => ({

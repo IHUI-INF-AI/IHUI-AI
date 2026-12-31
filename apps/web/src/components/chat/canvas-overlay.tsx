@@ -159,7 +159,7 @@ function CanvasOverlayInner() {
 
   return (
     <div className="fixed inset-0 z-modal flex flex-col bg-background">
-      <div className="flex shrink-0 items-center justify-between gap-2 bg-muted/30 px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 bg-muted-soft px-3 py-2">
         <div className="flex items-center gap-2">
           <span className="max-w-[200px] truncate text-label font-medium">
             {title || t('artifactPreview')}
@@ -226,7 +226,7 @@ function CanvasOverlayInner() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           spellCheck={false}
-          className="min-h-0 w-full flex-1 resize-none bg-muted/40 p-3 font-mono text-label leading-5 outline-none"
+          className="min-h-0 w-full flex-1 resize-none bg-muted-soft p-3 font-mono text-label leading-5 outline-none"
         />
       )}
     </div>

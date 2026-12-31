@@ -185,8 +185,8 @@ export function DiffView({
             key={idx}
             className={cn(
               'px-2 whitespace-pre-wrap break-all',
-              isAdd && 'bg-green-500/10 text-green-700 dark:text-green-400',
-              isDel && 'bg-red-500/10 text-red-700 dark:text-red-400',
+              isAdd && 'bg-success-tint text-green-700 dark:text-green-400',
+              isDel && 'bg-danger-tint text-red-700 dark:text-red-400',
               !simple && isHunk && 'text-cyan-600 dark:text-cyan-400',
               !simple && isHeader && 'text-muted-foreground',
               !isAdd && !isDel && !isHunk && !isHeader && 'text-muted-foreground',
@@ -236,7 +236,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
               key={w.watchId}
               content={t('watchTooltip', { path: w.watchPath, started: w.startedAt })}
             >
-              <StatusPill toneClassName="flex bg-muted/60 text-size-badge text-muted-foreground font-normal whitespace-normal">
+              <StatusPill toneClassName="flex bg-muted-soft text-size-badge text-muted-foreground font-normal whitespace-normal">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                 <span>{w.watchId.slice(0, 8)}</span>
                 <Tooltip content={t('stopListening')}>

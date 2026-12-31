@@ -69,7 +69,7 @@ function ToolbarBtn({
           aria-label={title}
           aria-pressed={active}
           className={cn(
-            active && 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary',
+            active && 'bg-muted-soft text-primary hover:bg-primary/10 hover:text-primary',
           )}
         >
           <Icon className="h-4 w-4" />

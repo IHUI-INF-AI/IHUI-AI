@@ -70,7 +70,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
         >
           <MessageSquareText className="h-3 w-3" aria-hidden />
           {/* 数字计数徽章:确定性居中模板(AGENTS §4),不裸 span 手搓 */}
-          <CountBadge toneClassName="bg-primary/15 text-primary" count={annotations.length} />
+          <CountBadge toneClassName="bg-muted-soft text-primary" count={annotations.length} />
         </Button>
         <Button
           size="icon-xs"

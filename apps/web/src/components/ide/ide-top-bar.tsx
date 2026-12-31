@@ -67,7 +67,7 @@ export function IDETopBar() {
   const configLabel = config.labelKey ? t(config.labelKey) : config.label
 
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1 bg-muted/30 px-2">
+    <div className="flex h-9 shrink-0 items-center gap-1 bg-muted-soft px-2">
       <Button size="auto"
         variant="ghost"
         onClick={() => setActiveTopTab('editor')}

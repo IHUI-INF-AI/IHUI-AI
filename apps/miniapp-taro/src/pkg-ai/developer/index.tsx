@@ -223,11 +223,11 @@ export default function DeveloperIndex() {
   const agentStatusClass = (s: number) => {
     const base = 'text-label leading-[normal] px-[16rpx] py-[4rpx] rounded-xs'
     const styles: Record<number, string> = {
-      0: 'text-muted-foreground bg-muted/[0.12]',
-      1: 'text-warning bg-warning/[0.12]',
-      2: 'text-success bg-success/[0.12]',
-      4: 'text-destructive bg-destructive/[0.12]',
-      5: 'text-muted-foreground bg-muted/[0.12]',
+      0: 'text-muted-foreground bg-muted-soft',
+      1: 'text-warning bg-warning-tint',
+      2: 'text-success bg-success-tint',
+      4: 'text-destructive bg-destructive-soft',
+      5: 'text-muted-foreground bg-muted-soft',
     }
     return `${base} ${styles[s] ?? styles[0]}`
   }

@@ -860,8 +860,8 @@ function VisualSlideView({
               key={`annotation-shape-${shapeIndex}`}
               className={
                 hasOpen
-                  ? 'pointer-events-none absolute z-10 bg-violet-500/5'
-                  : 'pointer-events-none absolute z-10 bg-emerald-500/5'
+                  ? 'pointer-events-none absolute z-10 bg-muted-soft'
+                  : 'pointer-events-none absolute z-10 bg-success-tint'
               }
               style={{
                 left: `${shape.x * 100}%`,

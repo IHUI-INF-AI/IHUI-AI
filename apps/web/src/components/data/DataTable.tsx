@@ -328,7 +328,7 @@ function DataTableImpl<T>({
                       ))}
                     </tr>
                     {isExpanded && (
-                      <tr className="bg-muted/20">
+                      <tr className="bg-muted-soft">
                         <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-3 py-2">
                           {renderExpanded!(row)}
                         </td>

@@ -160,7 +160,7 @@ export function CompanyOverview() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <span
-                    className={`${ICON_BRICK} border border-line-container border-line-divider bg-primary/10 text-primary`}
+                    className={`${ICON_BRICK} border border-line-container border-line-divider bg-muted-soft text-primary`}
                   >
                     <Icon className={ICON_GLYPH} />
                   </span>

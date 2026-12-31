@@ -53,7 +53,7 @@ export function Drawer({
         className={cn('p-0', className)}
         style={isHorizontal ? { width } : { height }}
       >
-        <div className="flex min-h-14 items-center bg-muted/40 p-3 pr-12">
+        <div className="flex min-h-14 items-center bg-muted-soft p-3 pr-12">
           {title ? (
             <DrawerTitle className="section-title leading-none tracking-tight">{title}</DrawerTitle>
           ) : (

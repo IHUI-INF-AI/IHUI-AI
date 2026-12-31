@@ -16,9 +16,9 @@ import { cn } from '@/lib/utils'
 export type ServiceStatus = 'operational' | 'degraded' | 'outage'
 
 const STATUS_STYLES: Record<ServiceStatus, string> = {
-  operational: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  outage: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  operational: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  degraded: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  outage: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 
 const STATUS_LABEL_KEY: Record<ServiceStatus, string> = {

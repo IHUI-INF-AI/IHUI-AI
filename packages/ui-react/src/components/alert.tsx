@@ -35,18 +35,18 @@ const variantMap: Record<
   AlertVariant,
   { icon: React.ComponentType<{ className?: string }>; class: string }
 > = {
-  info: { icon: Info, class: 'border-line-selected bg-primary/5 text-primary' },
+  info: { icon: Info, class: 'border-line-selected bg-muted-soft text-primary' },
   success: {
     icon: CheckCircle,
-    class: 'bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
+    class: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
   warning: {
     icon: AlertTriangle,
-    class: 'bg-amber-500/5 text-amber-600 dark:text-amber-500',
+    class: 'bg-warning-tint text-amber-600 dark:text-amber-500',
   },
   danger: {
     icon: XCircle,
-    class: 'bg-red-500/5 text-red-600 dark:text-red-500',
+    class: 'bg-danger-tint text-red-600 dark:text-red-500',
   },
 }
 

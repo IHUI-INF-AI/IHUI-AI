@@ -42,9 +42,9 @@ const SEVERITY_ORDER = ['P1', 'P2', 'Nit'] as const
 
 /** 档位 → 色档(与 StreamAlertBar 的 warning/critical 同族,单色不拼新视觉语言)。 */
 const SEVERITY_STYLES: Record<(typeof SEVERITY_ORDER)[number], string> = {
-  P1: 'bg-red-500/10 text-red-700 dark:text-red-400',
-  P2: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  Nit: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  P1: 'bg-danger-tint text-red-700 dark:text-red-400',
+  P2: 'bg-warning-tint text-amber-700 dark:text-amber-400',
+  Nit: 'bg-info-tint text-blue-700 dark:text-blue-400',
 }
 
 /** 路径比较统一成正斜杠(与 file-chips / turn-changes-card 同口径)。 */

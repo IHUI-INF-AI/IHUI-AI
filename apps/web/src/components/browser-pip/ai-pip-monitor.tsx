@@ -756,7 +756,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={reconnect}
-              className="pointer-events-auto mt-2 border border-line-inverse dark:border-line-container bg-white/[0.06] text-size-badge text-slate-200 hover:bg-white/10"
+              className="pointer-events-auto mt-2 border border-line-inverse dark:border-line-container bg-neutral-700 text-size-badge text-slate-200 hover:bg-white/10"
             >
               {labels.reconnect}
             </Button>
@@ -991,7 +991,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="flex-none border border-line-inverse dark:border-line-container bg-white/[0.08] text-size-badge font-semibold text-slate-100 hover:bg-white/15"
+              className="flex-none border border-line-inverse dark:border-line-container bg-neutral-700 text-size-badge font-semibold text-slate-100 hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

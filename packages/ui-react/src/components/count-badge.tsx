@@ -9,10 +9,10 @@ export type CountBadgeTone = 'muted' | 'primary' | 'success' | 'warning' | 'dang
 
 const TONE_CLASS: Record<CountBadgeTone, string> = {
   muted: 'bg-muted text-muted-foreground',
-  primary: 'bg-primary/10 text-primary',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning-text',
-  danger: 'bg-destructive/15 text-destructive',
+  primary: 'bg-muted-soft text-primary',
+  success: 'bg-success-tint text-success',
+  warning: 'bg-warning-tint text-warning-text',
+  danger: 'bg-destructive-soft text-destructive',
 }
 
 /**

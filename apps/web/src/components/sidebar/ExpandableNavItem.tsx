@@ -139,7 +139,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
     // focus-visible ring 由 Button 基座统一提供，这里只补父项指示符所需的 group 标记。
     'group/exp relative',
     !parentActive && open
-      ? 'bg-primary/10 text-primary font-semibold hover:bg-primary/10 hover:text-primary'
+      ? 'bg-muted-soft text-primary font-semibold hover:bg-primary/10 hover:text-primary'
       : undefined,
   )
 

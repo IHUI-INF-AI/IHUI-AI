@@ -36,7 +36,7 @@ export function FeatureCard({ title, description, badge, footer, onClick }: Feat
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base">{title}</CardTitle>
           {badge && (
-            <StatusPill className="shrink-0 bg-primary/10 text-primary">
+            <StatusPill className="shrink-0 bg-muted-soft text-primary">
               {badge}
             </StatusPill>
           )}

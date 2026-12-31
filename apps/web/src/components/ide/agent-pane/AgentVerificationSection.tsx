@@ -30,12 +30,12 @@ type VerificationKind = GoalVerificationView['kind']
 
 /** 六档 → 徽章配色(与 GoalCard 的 STATUS_BADGE 同一套"浅底 + 同色系字"形态) */
 const KIND_BADGE: Record<VerificationKind, string> = {
-  achieved: 'bg-emerald-500/15 text-emerald-600',
-  unmet: 'bg-destructive/10 text-destructive',
+  achieved: 'bg-success-tint text-emerald-600',
+  unmet: 'bg-destructive-soft text-destructive',
   // 未判定 ≠ 未达成:单独一档、单独一色,避免两档互相混淆
-  undetermined: 'bg-amber-500/15 text-amber-600',
-  blocked: 'bg-destructive/15 text-destructive',
-  budget_limited: 'bg-amber-500/15 text-amber-700',
+  undetermined: 'bg-warning-tint text-amber-600',
+  blocked: 'bg-destructive-soft text-destructive',
+  budget_limited: 'bg-warning-tint text-amber-700',
   not_declared: 'bg-muted text-muted-foreground',
 }
 
