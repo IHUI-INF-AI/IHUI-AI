@@ -1032,7 +1032,7 @@ export function InputArea({
         loading && onStop ? (
           <Button
             variant="destructive"
-            size="icon"
+            size="auto"
             style={styles.sendButton}
             onPress={onStop}
             accessibilityRole="button"
@@ -1043,7 +1043,7 @@ export function InputArea({
         ) : (
           <Button
             variant="default"
-            size="icon"
+            size="auto"
             style={styles.sendButton}
             onPressIn={sendPlaneMotion.pressIn}
             onPressOut={sendPlaneMotion.pressOut}
