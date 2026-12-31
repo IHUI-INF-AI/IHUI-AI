@@ -184,7 +184,9 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             </Tooltip>
           )}
           {status === 'running' && (
-            <Loading iconOnly size="md"
+            <Loading
+              iconOnly
+              size="md"
               data-testid="status-running"
               className="h-3.5 w-3.5 text-primary"
             />
@@ -214,7 +216,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3 thin-scroll">
           {plan && (
-            <section className="mb-3 rounded-md bg-muted/30 p-3">
+            <section className="mb-3 rounded-md bg-muted p-3">
               <div className="mb-1.5 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
                 <FileText className="h-3 w-3" />
                 {t('plan')}
@@ -224,7 +226,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {permission && (
-            <section className="mb-3 rounded-md bg-yellow-50 p-3 dark:bg-yellow-950/30">
+            <section className="mb-3 rounded-md bg-yellow-50 p-3 dark:bg-yellow-950">
               <div className="mb-1.5 flex items-center gap-1.5 text-label font-medium">
                 <Shield className="h-3 w-3" />
                 {t('permissionDecision', {
@@ -264,7 +266,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {error && (
-            <section className="mb-3 rounded-md border border-line-danger bg-red-50 p-3 dark:border-line-danger dark:bg-red-950/30">
+            <section className="mb-3 rounded-md border border-line-danger bg-red-50 p-3 dark:border-line-danger dark:bg-red-950">
               <div className="flex items-center gap-1.5 text-label font-medium text-red-700 dark:text-red-400">
                 <AlertCircle className="h-3 w-3" />
                 {t('error')}
@@ -277,8 +279,8 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           {status === 'cancelled' && (
             <section
               data-testid="cancelled-banner"
-              // 2026-08-17 P3:dark 模式 banner 弱提示背景统一为 zinc-950/30(深一档,与代码块 token 对齐)
-              className="mb-3 rounded-md bg-zinc-50/50 p-3 dark:bg-zinc-950/30"
+              // 2026-08-17 P3:dark 模式 banner 弱提示背景统一为 zinc-950 实色(深一档,与代码块 token 对齐)
+              className="mb-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-950"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-zinc-700 dark:text-zinc-300">
                 <Ban className="h-3 w-3" />
@@ -293,7 +295,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           {status === 'paused' && (
             <section
               data-testid="paused-banner"
-              className="mb-3 rounded-md bg-amber-50/60 p-3 dark:bg-amber-950/30"
+              className="mb-3 rounded-md bg-amber-50 p-3 dark:bg-amber-950"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-700 dark:text-amber-400">
                 <Pause className="h-3 w-3" />
@@ -342,7 +344,6 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handleStop}
                 aria-label={t('stop')}
-                
               >
                 <Square className="h-3.5 w-3.5" />
               </Button>

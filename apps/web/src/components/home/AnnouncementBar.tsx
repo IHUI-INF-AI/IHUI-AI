@@ -123,7 +123,7 @@ export function AnnouncementBar() {
         aria-label={ta('title')}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        className="flex w-full items-center gap-2.5 rounded-lg bg-primary/5 px-3 py-2 min-[640px]:w-[380px]"
+        className="flex w-full items-center gap-2.5 rounded-lg bg-secondary px-3 py-2 min-[640px]:w-[380px]"
       >
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />

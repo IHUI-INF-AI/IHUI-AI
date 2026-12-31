@@ -31,7 +31,7 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
     <div className="overflow-hidden rounded-lg">
       <div className="overflow-x-auto">
         <table className="w-full text-body">
-          <thead className="bg-muted/40 text-label text-muted-foreground">
+          <thead className="bg-muted text-label text-muted-foreground">
             <tr>
               <th className="px-4 py-2 text-left font-medium">{t('rank')}</th>
               <th className="px-4 py-2 text-left font-medium">{t('user')}</th>
@@ -70,7 +70,9 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-2 text-right font-medium tabular-nums">{formatZhihui(u.points)}</td>
+                <td className="px-4 py-2 text-right font-medium tabular-nums">
+                  {formatZhihui(u.points)}
+                </td>
                 <td className="hidden px-4 py-2 text-right tabular-nums text-muted-foreground min-[640px]:table-cell">
                   Lv.{u.level}
                 </td>

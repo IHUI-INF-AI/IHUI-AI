@@ -151,7 +151,7 @@ export default async function AiEduPage() {
           <h2 className="page-title">8 端同源技术栈</h2>
           <div className="table-shell">
             <table className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
+              <thead className="bg-muted text-left text-label uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 font-medium">技术</th>
                   <th className="px-4 py-2 font-medium">用途</th>

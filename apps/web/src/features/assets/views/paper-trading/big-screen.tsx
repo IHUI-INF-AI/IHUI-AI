@@ -66,7 +66,7 @@ const toneOf = (value: number) =>
 const signalTone = (signal: string) => {
   if (signal === 'buy') return 'bg-emerald-400/15 text-emerald-300'
   if (signal === 'sell') return 'bg-rose-400/15 text-rose-300'
-  return 'bg-white/10 text-slate-300'
+  return 'bg-slate-700 text-slate-300'
 }
 
 const runKind = (run: PaperRun) =>
@@ -84,7 +84,7 @@ function Panel({
   className?: string
 }) {
   return (
-    <section className={`rounded-xl bg-white/[0.035] p-3 ${className}`}>
+    <section className={`rounded-xl bg-slate-900 p-3 ${className}`}>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="text-label font-semibold text-slate-100">{title}</div>
         {subtitle ? <div className="text-label text-slate-400">{subtitle}</div> : null}
@@ -108,7 +108,7 @@ function KpiCard({
   icon: ComponentType<{ className?: string }>
 }) {
   return (
-    <div className="rounded-xl bg-white/[0.045] p-3">
+    <div className="rounded-xl bg-slate-900 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-label text-slate-400">{label}</span>
         <Icon className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" />
@@ -398,8 +398,8 @@ export function QuantBigScreen({
           </Panel>
         </div>
 
-        <details className="group rounded-xl bg-white/[0.035]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-label text-slate-300 hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+        <details className="group rounded-xl bg-slate-900">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-label text-slate-300 hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
             <span className="font-medium text-slate-200">展开详细数据与记录</span>
             <span className="flex items-center gap-1.5 text-slate-500">
               策略对比 · 持仓规则 · 成交记录
@@ -438,9 +438,7 @@ export function QuantBigScreen({
                       {benchmarks.map((item) => (
                         <tr
                           key={item.key}
-                          className={
-                            item.isPrimary ? 'bg-emerald-400/[0.08]' : 'odd:bg-white/[0.025]'
-                          }
+                          className={item.isPrimary ? 'bg-emerald-950' : 'odd:bg-slate-800'}
                         >
                           <td className="rounded-l-md px-3 py-2.5">
                             <div className="font-medium text-slate-100">{item.name}</div>
@@ -526,7 +524,7 @@ export function QuantBigScreen({
                     </div>
                   </div>
                 ) : (
-                  <p className="rounded-lg bg-white/[0.03] p-3 text-label leading-relaxed text-slate-400">
+                  <p className="rounded-lg bg-slate-800 p-3 text-label leading-relaxed text-slate-400">
                     当前空仓，等待快慢趋势线金叉与强弱指标配合。可用模拟资金{' '}
                     {fmtMoney(account.cashCents)}。
                   </p>
@@ -536,7 +534,7 @@ export function QuantBigScreen({
                     <span>仓位 {positionRatio.toFixed(1)}%</span>
                     <span>现金 {cashRatio.toFixed(1)}%</span>
                   </div>
-                  <div className="flex h-2 overflow-hidden rounded-md bg-white/10">
+                  <div className="flex h-2 overflow-hidden rounded-md bg-slate-700">
                     <div
                       className="bg-cyan-400"
                       style={{ width: `${Math.max(0, Math.min(100, positionRatio))}%` }}
@@ -545,13 +543,13 @@ export function QuantBigScreen({
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-label">
-                  <div className="rounded-md bg-white/[0.03] px-2.5 py-2">
+                  <div className="rounded-md bg-slate-800 px-2.5 py-2">
                     <div className="text-slate-400">可用模拟资金</div>
                     <div className="mt-0.5 tabular-nums text-slate-100">
                       {fmtMoney(account.cashCents)}
                     </div>
                   </div>
-                  <div className="rounded-md bg-white/[0.03] px-2.5 py-2">
+                  <div className="rounded-md bg-slate-800 px-2.5 py-2">
                     <div className="text-slate-400">已实现盈亏</div>
                     <div className={`mt-0.5 tabular-nums ${toneOf(account.realizedPnlCents)}`}>
                       {fmtSignedUsdt(account.realizedPnlCents)} 模拟 USDT
@@ -578,7 +576,7 @@ export function QuantBigScreen({
                 ) : (
                   <p className="text-label text-slate-400">等待策略说明。</p>
                 )}
-                <div className="mt-3 rounded-lg bg-amber-400/[0.06] px-3 py-2 text-label text-amber-200/80">
+                <div className="mt-3 rounded-lg bg-amber-950 px-3 py-2 text-label text-amber-200/80">
                   所有下单均为模拟成交，不涉及真钱、银行卡或智汇值。
                 </div>
               </Panel>
@@ -618,7 +616,7 @@ export function QuantBigScreen({
                   {decisionAccuracy.recent.map((item) => (
                     <div
                       key={`${item.time}-${item.signal}`}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-label"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-label"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
@@ -662,7 +660,7 @@ export function QuantBigScreen({
                 {agents.map((agent) => {
                   const Icon = agent.icon
                   return (
-                    <div key={agent.role} className="rounded-lg bg-white/[0.03] p-3">
+                    <div key={agent.role} className="rounded-lg bg-slate-800 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="quant-live-icon-frame flex h-8 w-8 items-center justify-center bg-cyan-400/10 text-cyan-300">
@@ -674,7 +672,7 @@ export function QuantBigScreen({
                         </div>
                       </div>
                       <div className="mt-2">
-                        <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 text-label text-slate-300">
+                        <span className="rounded-md bg-slate-700 px-1.5 py-0.5 text-label text-slate-300">
                           {agent.status}
                         </span>
                       </div>
@@ -701,7 +699,7 @@ export function QuantBigScreen({
                     {orders.slice(0, 12).map((order) => (
                       <div
                         key={order.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-label"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-label"
                       >
                         <div className="min-w-0">
                           <span
@@ -746,7 +744,7 @@ export function QuantBigScreen({
                     {runs.slice(0, 10).map((run) => (
                       <div
                         key={run.id}
-                        className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-label"
+                        className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-label"
                       >
                         <span className="min-w-0 break-words text-slate-300">
                           <span className="text-slate-500">{fmtTime(run.createdAt)}</span> ·{' '}

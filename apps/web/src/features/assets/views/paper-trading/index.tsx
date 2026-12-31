@@ -20,7 +20,7 @@ import { CyberSparkIcon } from './cyber-icons'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
 
 const ICON_BUTTON_TONE =
-  'bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.12] hover:text-slate-50 disabled:opacity-50'
+  'bg-slate-800 text-slate-300 transition-colors hover:bg-slate-700 hover:text-slate-50 disabled:opacity-50'
 
 export default function PaperTradingView() {
   const toast = useToast()
@@ -318,7 +318,7 @@ export default function PaperTradingView() {
                       if (details) details.open = false
                       void reset()
                     }}
-                    className="flex w-full px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
+                    className="flex w-full px-2.5 py-1.5 text-label text-rose-300 hover:bg-slate-800 disabled:opacity-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     重置模拟盘

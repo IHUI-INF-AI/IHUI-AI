@@ -290,7 +290,7 @@ export function NewsEnginePipelineDialog({
           />
         ) : config ? (
           <>
-            <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
+            <section className="space-y-3 rounded-2xl bg-muted p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-body-sm font-semibold">{t('configTitle')}</h3>
@@ -398,7 +398,7 @@ export function NewsEnginePipelineDialog({
             <NewsPipelineModelPanels refreshKey={refreshKey} />
 
             {bench ? (
-              <section className="grid grid-cols-2 gap-2 rounded-2xl bg-emerald-500/8 p-3 text-caption sm:grid-cols-5">
+              <section className="grid grid-cols-2 gap-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950 p-3 text-caption sm:grid-cols-5">
                 <div>
                   <p className="text-muted-foreground">{t('annotated')}</p>
                   <p className="text-title-sm font-semibold">{bench.total}</p>

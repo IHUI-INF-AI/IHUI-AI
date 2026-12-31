@@ -20,7 +20,7 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
   if (!hasIntel) return null
 
   return (
-    <section className="mb-4 rounded-xl bg-muted/40 p-3.5">
+    <section className="mb-4 rounded-xl bg-muted p-3.5">
       <div className="flex flex-wrap items-center gap-2 text-caption">
         {article.aiScore !== null && (
           <StatusPill toneClassName="bg-emerald-500/10 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 whitespace-normal">

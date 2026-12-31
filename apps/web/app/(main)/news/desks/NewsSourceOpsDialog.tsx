@@ -293,7 +293,7 @@ export function NewsSourceOpsDialog({
           ) : null}
 
           {diag ? (
-            <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
+            <section className="space-y-3 rounded-2xl bg-muted p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-3 text-caption">
                   <span>{t('statTotal', { count: diag.total })}</span>
@@ -360,7 +360,7 @@ export function NewsSourceOpsDialog({
             </section>
           ) : null}
 
-          <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
+          <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted p-4">
             <label className="space-y-1 text-caption">
               <span className="text-muted-foreground">{t('backfillSource')}</span>
               <NativeSelect
@@ -429,7 +429,7 @@ export function NewsSourceOpsDialog({
           </section>
 
           {adding ? (
-            <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
+            <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted p-4">
               <label className="space-y-1 text-caption">
                 <span className="text-muted-foreground">{t('name')}</span>
                 <Input
@@ -462,7 +462,7 @@ export function NewsSourceOpsDialog({
           ) : null}
 
           {probe ? (
-            <section className="space-y-2 rounded-2xl bg-sky-500/8 p-4">
+            <section className="space-y-2 rounded-2xl bg-sky-50 dark:bg-sky-950 p-4">
               <div className="flex items-center justify-between text-caption font-medium">
                 <span>{t('probeTitle', { name: probe.sourceName, count: probe.fetched })}</span>
                 <Button

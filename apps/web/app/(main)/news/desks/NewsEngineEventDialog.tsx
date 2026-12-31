@@ -129,7 +129,7 @@ export function NewsEngineEventDialog({
           <DialogDescription>{t('desc')}</DialogDescription>
         </DialogHeader>
 
-        <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
+        <section className="space-y-3 rounded-2xl bg-muted p-4">
           <div className="flex flex-wrap items-center gap-2">
             <EngineHeatBadge label={brief.heatLabel} hotness={brief.hotness} />
             <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">

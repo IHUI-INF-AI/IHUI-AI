@@ -546,7 +546,7 @@ export function GenericCrudPage({
 
       <div className="table-shell border-line-container">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-muted">
             <TableRow>
               {compiled.columns.map((column) => (
                 <TableHead

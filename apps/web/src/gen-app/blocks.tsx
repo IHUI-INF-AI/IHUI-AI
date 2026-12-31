@@ -821,7 +821,7 @@ function FileField({
   }
 
   return (
-    <div className="space-y-2 rounded-[var(--gen-radius)] border-dashed bg-slate-50/60 p-3">
+    <div className="space-y-2 rounded-[var(--gen-radius)] border-dashed bg-slate-50 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-line-container hover:bg-slate-100">
           {uploading ? (
@@ -1198,7 +1198,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
           </div>
           <dl className="grid gap-4 sm:grid-cols-2">
             {collection.fields.map((field) => (
-              <div key={field.key} className="rounded-[var(--gen-radius)] bg-slate-50/70 p-4">
+              <div key={field.key} className="rounded-[var(--gen-radius)] bg-slate-50 p-4">
                 <dt className="text-label font-medium text-slate-400">{fieldLabel(field)}</dt>
                 <dd className="font-[weight:inherit] mt-1 text-body text-slate-700">
                   <RecordValue field={field} value={record.data?.[field.key]} />

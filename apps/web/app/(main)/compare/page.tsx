@@ -383,7 +383,7 @@ export default function CompareIndexPage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-12 rounded-lg bg-primary/5 p-3 text-center">
+        <section className="mt-12 rounded-lg bg-secondary p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
           <h2 className="mt-4 page-heading">立即开始使用 IHUI-AI</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

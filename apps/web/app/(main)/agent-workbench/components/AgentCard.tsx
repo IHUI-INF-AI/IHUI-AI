@@ -120,7 +120,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
       }}
       className={cn(
         'cursor-pointer transition-colors hover:bg-accent/40',
-        selected && 'bg-accent/60 ring-1 ring-line-selected',
+        selected && 'bg-accent ring-1 ring-line-selected',
       )}
     >
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
@@ -131,15 +131,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
               {roleLabel} · {agent.model}
             </p>
           </div>
-          <StatusPill
-            className={cn(
-              '',
-              cn(
-                'shrink-0',
-                badge.className,
-              ),
-            )}
-          >
+          <StatusPill className={cn('', cn('shrink-0', badge.className))}>
             {t(badge.labelKey)}
           </StatusPill>
         </div>

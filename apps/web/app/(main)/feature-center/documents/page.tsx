@@ -654,7 +654,7 @@ export default function DocumentsPage() {
               <div className="flex flex-1 gap-4 overflow-hidden">
                 {/* TOC 侧边栏(仅当有标题时显示) */}
                 {tocItems.length > 0 && (
-                  <nav className="hidden w-56 shrink-0 overflow-y-auto rounded-md bg-muted/40 p-2 min-[768px]:block">
+                  <nav className="hidden w-56 shrink-0 overflow-y-auto rounded-md bg-muted p-2 min-[768px]:block">
                     <div className="mb-2 text-label font-semibold uppercase tracking-wide text-muted-foreground">
                       目录
                     </div>

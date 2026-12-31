@@ -105,7 +105,7 @@ export function HomeComparison() {
       <div className="overflow-hidden rounded-lg bg-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-size-caption min-[640px]:text-label">
-            <thead className="bg-muted/60">
+            <thead className="bg-muted">
               <tr>
                 <th className="px-3 py-3 font-semibold min-[640px]:px-4">
                   <span className="font-edix text-size-badge uppercase tracking-[0.15em] text-muted-foreground">

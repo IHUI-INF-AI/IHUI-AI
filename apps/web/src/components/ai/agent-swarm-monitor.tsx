@@ -165,7 +165,7 @@ export function AgentSwarmMonitor({
                 <div className="overflow-hidden rounded-lg border border-line-container">
                   <div className="overflow-x-auto">
                     <table className="w-full text-body">
-                      <thead className="bg-muted/30">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left font-medium">{t('name')}</th>
                           <th className="px-3 py-2 text-left font-medium">{t('type')}</th>

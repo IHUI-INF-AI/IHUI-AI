@@ -11,7 +11,14 @@ import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, Button, StatCard as UiStatCard, StatusPill } from '@ihui/ui-react'
+import {
+  Loading,
+  Card,
+  CardContent,
+  Button,
+  StatCard as UiStatCard,
+  StatusPill,
+} from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -183,7 +190,7 @@ export default function RelayOverviewPage() {
         />
       </div>
 
-      <Card className="bg-muted/50">
+      <Card className="bg-muted">
         <CardContent className="min-[640px]:p-3 flex items-center justify-between gap-3 p-3">
           <div className="flex min-w-0 flex-1 items-start gap-2">
             <div className="rounded-md bg-background p-1.5">

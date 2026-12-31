@@ -249,7 +249,7 @@ export default function MyAttendancePage() {
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted text-label text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('colDate')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('colCheckIn')}</th>
@@ -298,7 +298,7 @@ export default function MyAttendancePage() {
             ) : (
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted text-label text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('colMonth')}</th>
                       <th className="px-3 py-2 text-right font-medium">{t('colScheduledDays')}</th>

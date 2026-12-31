@@ -210,7 +210,7 @@ export default function FavoritesPageClient() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1" aria-label={t('title')}>
+      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" aria-label={t('title')}>
         {SECTIONS.map(({ value, labelKey, Icon }) => {
           const active = activeSection === value
           return (

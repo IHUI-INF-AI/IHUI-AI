@@ -359,10 +359,7 @@ export default function AiWorldDetailPage() {
           {data.topics && data.topics.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {data.topics.slice(0, 8).map((topic) => (
-                <StatusPill
-                  key={topic}
-                  className="bg-muted text-muted-foreground"
-                >
+                <StatusPill key={topic} className="bg-muted text-muted-foreground">
                   #{topic}
                 </StatusPill>
               ))}
@@ -379,7 +376,7 @@ export default function AiWorldDetailPage() {
           </section>
 
           {isNews && (score !== null || reason) ? (
-            <section className="space-y-2 rounded-xl bg-muted/50 p-4">
+            <section className="space-y-2 rounded-xl bg-muted p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-title font-semibold">{t('aiWorldDetailPage.aiReview')}</h3>
                 {score !== null ? (

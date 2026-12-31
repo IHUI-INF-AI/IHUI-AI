@@ -11,7 +11,7 @@ import { fmtPrice, fmtTime, type PaperEquityPoint, type PaperOrder } from './typ
 
 function EmptyChart({ text }: { text: string }) {
   return (
-    <div className="flex h-[240px] items-center justify-center rounded-lg bg-white/[0.03] text-label text-slate-400">
+    <div className="flex h-[240px] items-center justify-center rounded-lg bg-slate-900 text-label text-slate-400">
       {text}
     </div>
   )

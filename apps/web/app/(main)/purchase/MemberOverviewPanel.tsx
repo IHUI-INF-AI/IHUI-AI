@@ -114,7 +114,7 @@ export function MemberOverviewPanel() {
   ]
 
   return (
-    <Card className="border-line-selected bg-primary/[0.03]">
+    <Card className="border-line-selected bg-secondary">
       <CardContent className="space-y-3 p-3 min-[640px]:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">

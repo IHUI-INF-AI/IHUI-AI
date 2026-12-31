@@ -298,7 +298,9 @@ export default function PageClient() {
         {overviewQuery.isError ? (
           <Card>
             <CardContent className="font-[weight:inherit] p-4 text-body text-destructive">
-              {t('overviewLoadFailed', { message: String(toUserFriendlyMessage(overviewQuery.error)) })}
+              {t('overviewLoadFailed', {
+                message: String(toUserFriendlyMessage(overviewQuery.error)),
+              })}
             </CardContent>
           </Card>
         ) : null}
@@ -360,7 +362,7 @@ export default function PageClient() {
               <CardContent>
                 <TableShell>
                   <table className="font-[weight:inherit] w-full text-body">
-                    <thead className="bg-muted/50">
+                    <thead className="bg-muted">
                       <tr>
                         <th className="px-3 py-2 text-left">{t('colClass')}</th>
                         <th className="px-3 py-2 text-right">{t('colEnrollment')}</th>
@@ -445,7 +447,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colStudent')}</th>
                           <th className="px-3 py-2 text-left">{t('colClass')}</th>
@@ -536,7 +538,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colStudent')}</th>
                           <th className="px-3 py-2 text-left">{t('colClass')}</th>
@@ -649,7 +651,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colStudent')}</th>
                           <th className="px-3 py-2 text-left">{t('colClass')}</th>
@@ -708,7 +710,7 @@ export default function PageClient() {
                       <p className="section-title-sm">{t('weekLabel', { week: week.weekIndex })}</p>
                       <TableShell>
                         <table className="font-[weight:inherit] w-full table-fixed text-label">
-                          <thead className="bg-muted/50">
+                          <thead className="bg-muted">
                             <tr>
                               <th className="w-16 px-2 py-2 text-left">{t('colMeal')}</th>
                               {DAY_KEYS.map((d) => (
@@ -757,7 +759,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colCategory')}</th>
                           <th className="px-3 py-2 text-left">{t('colWorksheet')}</th>
@@ -832,7 +834,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colSource')}</th>
                           <th className="px-3 py-2 text-left">{t('colIssue')}</th>
@@ -912,7 +914,7 @@ export default function PageClient() {
                 ) : (
                   <TableShell>
                     <table className="font-[weight:inherit] w-full text-body">
-                      <thead className="bg-muted/50">
+                      <thead className="bg-muted">
                         <tr>
                           <th className="px-3 py-2 text-left">{t('colSource')}</th>
                           <th className="px-3 py-2 text-left">{t('colArchiveReason')}</th>

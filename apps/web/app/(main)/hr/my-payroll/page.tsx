@@ -156,7 +156,7 @@ export default function MyPayrollPage() {
               <h2 className="text-label font-semibold text-muted-foreground">{t('slipTitle')}</h2>
               <div className="table-shell">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                  <thead className="bg-muted text-label text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{th('colMonth')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('slipStatus')}</th>

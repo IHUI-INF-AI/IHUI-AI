@@ -309,7 +309,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
 
               <div className="overflow-x-auto rounded-md border border-line-container">
                 <table className="w-full text-body">
-                  <thead className="bg-muted/50">
+                  <thead className="bg-muted">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">{t('table.itemName')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('table.category')}</th>

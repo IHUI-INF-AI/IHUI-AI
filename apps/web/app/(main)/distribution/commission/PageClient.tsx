@@ -204,7 +204,7 @@ export default function MyCommissionPage() {
             <div className="overflow-hidden rounded-lg border border-line-container">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/50">
+                  <TableRow className="bg-muted">
                     <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
                     <TableHead className="px-4 py-2.5 text-right">{t('colAmount')}</TableHead>
                     <TableHead className="px-4 py-2.5 text-right">{t('colToken')}</TableHead>

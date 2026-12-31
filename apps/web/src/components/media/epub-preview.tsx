@@ -253,7 +253,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
       </div>
       <div className="flex min-h-0 flex-1">
         <aside
-          className="hidden w-56 shrink-0 overflow-y-auto border-r border-line-container bg-muted/10 p-1.5 md:block"
+          className="hidden w-56 shrink-0 overflow-y-auto border-r border-line-container bg-muted p-1.5 md:block"
           aria-label="章节目录"
         >
           {book.chapters.map((item, index) => (

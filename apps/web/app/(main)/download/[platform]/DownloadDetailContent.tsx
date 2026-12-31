@@ -78,7 +78,8 @@ export function DownloadDetailContent({
     <div className="mx-auto w-full max-w-4xl px-4 py-4">
       {/* 返回按钮 */}
       {/* back-label-exempt: 详情页的「返回」是带矢量箭头的按钮文案(ArrowLeft 已在同一按钮内),不是把两个字当箭头 until 2026-12-31 */}
-      <Button size="auto"
+      <Button
+        size="auto"
         variant="bare"
         type="button"
         onClick={() => navigateBackOr(router, '/')}
@@ -129,7 +130,7 @@ export function DownloadDetailContent({
         // 安装包,但 version + installGuideKey 齐全 ⇒ isAvailable=true,下方安装指南
         // 已是完整入口。此处再插一张"即将上线"卡片会自相矛盾(头部却显示"可用")。
         <section className="mb-5" data-download-state="coming-soon">
-          <Card className="bg-muted/20 px-3 py-2.5">
+          <Card className="bg-muted px-3 py-2.5">
             <div className="flex items-start gap-2.5">
               <Package className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/60" />
               <div className="min-w-0 flex-1">

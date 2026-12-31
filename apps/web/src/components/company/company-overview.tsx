@@ -49,7 +49,10 @@ export function CompanyOverview() {
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative">
-          <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">
+          <StatusPill
+            toneClassName="border border-line-container bg-background text-muted-foreground"
+            className="px-2.5 font-normal"
+          >
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
             <span>{tp('brand')}</span>
           </StatusPill>
@@ -109,7 +112,7 @@ export function CompanyOverview() {
 
       <CompanyAiWorkflows takeoverPrompt={takeoverPrompt} />
 
-      <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-4 py-3">
+      <section className="flex flex-wrap items-center gap-2 rounded-xl bg-muted px-4 py-3">
         <span className="text-label font-semibold text-foreground">{tp('chainTitle')}</span>
         <span className="inline-flex items-center gap-1.5 text-label text-muted-foreground">
           <Building2 className="h-3.5 w-3.5" aria-hidden />
@@ -130,7 +133,9 @@ export function CompanyOverview() {
             <div className="flex items-center gap-2">
               <span className={SECTION_DOT} aria-hidden />
               <h2 className={SECTION_TITLE}>{tp('deptHall')}</h2>
-              <StatusPill className="font-normal tabular-nums">{COMPANY_DEPARTMENTS.length}</StatusPill>
+              <StatusPill className="font-normal tabular-nums">
+                {COMPANY_DEPARTMENTS.length}
+              </StatusPill>
             </div>
             <p className="mt-1 text-label text-muted-foreground">{tp('deptHallDesc')}</p>
           </div>
@@ -189,7 +194,9 @@ export function CompanyOverview() {
         <div className="flex items-center gap-2">
           <span className={SECTION_DOT} aria-hidden />
           <h2 className={SECTION_TITLE}>{tp('publicAssets')}</h2>
-          <StatusPill className="font-normal tabular-nums">{COMPANY_PUBLIC_ASSETS.length}</StatusPill>
+          <StatusPill className="font-normal tabular-nums">
+            {COMPANY_PUBLIC_ASSETS.length}
+          </StatusPill>
         </div>
         <div className="flex flex-wrap gap-2">
           {COMPANY_PUBLIC_ASSETS.map((item) => (
@@ -205,7 +212,7 @@ export function CompanyOverview() {
         </div>
       </section>
 
-      <section className="rounded-xl bg-muted/40 p-5">
+      <section className="rounded-xl bg-muted p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-label font-semibold text-foreground">{tp('cantFindEntry')}</h2>

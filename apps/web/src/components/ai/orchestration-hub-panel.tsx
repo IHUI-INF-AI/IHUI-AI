@@ -37,7 +37,7 @@ export function OrchestrationHubPanel() {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl bg-background">
       {/* 标题栏 */}
-      <header className="flex h-11 shrink-0 items-center gap-2 bg-muted/30 px-3">
+      <header className="flex h-11 shrink-0 items-center gap-2 bg-muted px-3">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cta text-cta-foreground">
           <Activity className="h-3.5 w-3.5" />
         </div>
@@ -49,7 +49,7 @@ export function OrchestrationHubPanel() {
       </header>
 
       {/* Tab 导航 */}
-      <nav className="flex shrink-0 items-center gap-1 bg-muted/20 px-2 py-1.5">
+      <nav className="flex shrink-0 items-center gap-1 bg-muted px-2 py-1.5">
         {TABS.map((tab) => {
           const active = activeTab === tab.key
           return (

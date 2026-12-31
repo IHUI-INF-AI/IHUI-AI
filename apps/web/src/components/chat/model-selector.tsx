@@ -658,7 +658,11 @@ export function ModelSelector({
             className="shrink-0 text-muted-foreground"
           />
           {loading ? (
-            <Loading iconOnly size="md" className="model-selector-loading h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Loading
+              iconOnly
+              size="md"
+              className="model-selector-loading h-3.5 w-3.5 shrink-0 text-muted-foreground"
+            />
           ) : (
             // 2026-11-18 修覆盖图标回归:2026-11-11 摘掉 6rem 上限后,模型名在
             // globals.css「.ai-input-toolbar-actions > * 不压缩、只换行」护栏下无任何收敛
@@ -960,8 +964,8 @@ export function ModelSelector({
                           'inline-flex cursor-pointer select-none items-center rounded-md border border-line-container px-2 py-1 text-body font-medium outline-none',
                           'focus:bg-accent focus:text-accent-foreground',
                           on
-                            ? 'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
-                            : 'border-line-container bg-muted/50 text-muted-foreground',
+                            ? 'bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300'
+                            : 'border-line-container bg-muted text-muted-foreground',
                         )}
                       >
                         {t(labelKey)}

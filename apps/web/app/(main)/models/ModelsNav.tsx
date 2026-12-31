@@ -40,7 +40,7 @@ export function ModelsNav({ active, extraProviders = [], providerCounts = {}, to
   const tChat = useTranslations('chat')
 
   return (
-    <nav aria-label={t('navAriaLabel')} className="flex flex-col gap-3 rounded-lg bg-muted/30 p-3">
+    <nav aria-label={t('navAriaLabel')} className="flex flex-col gap-3 rounded-lg bg-muted p-3">
       {/* 顶部"全部"速选 */}
       <div className="flex flex-wrap items-center gap-1.5">
         <ProviderPill

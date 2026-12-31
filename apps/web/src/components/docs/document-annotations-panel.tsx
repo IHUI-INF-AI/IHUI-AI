@@ -8,15 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import {
-  Check,
-  MessageSquare,
-  RefreshCw,
-  RotateCcw,
-  Send,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { Check, MessageSquare, RefreshCw, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { Loading, Button, Textarea } from '@ihui/ui-react'
 
 import {
@@ -273,8 +265,7 @@ export function DocumentAnnotationsPanel({
                   element: typeof rawAnchor.element === 'string' ? rawAnchor.element : undefined,
                   note: aiFindings.map((finding) => finding.body).join('\n\n'),
                   autoSend: true,
-                  autoSendPrompt:
-                    t('handoffAllPrompt'),
+                  autoSendPrompt: t('handoffAllPrompt'),
                 })
               }}
             >
@@ -316,9 +307,7 @@ export function DocumentAnnotationsPanel({
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-size-badge text-muted-foreground">
-            {t('composerHint')}
-          </span>
+          <span className="text-size-badge text-muted-foreground">{t('composerHint')}</span>
           <Button
             size="xs"
             onClick={() => void submitRoot()}
@@ -366,8 +355,8 @@ export function DocumentAnnotationsPanel({
                 className={cn(
                   'rounded-lg border border-line-container p-2.5 outline-none transition-shadow',
                   root.status === 'resolved'
-                    ? 'bg-emerald-50/40 dark:bg-emerald-950/10'
-                    : 'border-line-divider bg-muted/20',
+                    ? 'bg-emerald-50 dark:bg-emerald-950'
+                    : 'border-line-divider bg-muted',
                   focused && 'ring-2 ring-line-selected ring-offset-1',
                 )}
                 data-testid="document-annotation-thread"

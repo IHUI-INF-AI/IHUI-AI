@@ -152,7 +152,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
 
   return (
     <>
-      <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
+      <section className="space-y-3 rounded-2xl bg-muted p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-1.5 text-body-sm font-semibold">
@@ -205,7 +205,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl bg-muted/40 p-4">
+      <section className="space-y-3 rounded-2xl bg-muted p-4">
         <div>
           <h3 className="flex items-center gap-1.5 text-body-sm font-semibold">
             <GitCompareArrows className="h-3.5 w-3.5" aria-hidden />

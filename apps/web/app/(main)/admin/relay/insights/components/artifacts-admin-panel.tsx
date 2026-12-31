@@ -413,7 +413,7 @@ export function ArtifactsAdminPanel() {
           <section
             id="artifacts-admin-guide"
             data-testid="artifacts-guide"
-            className="space-y-2 rounded-lg border border-line-container bg-muted/30 p-3"
+            className="space-y-2 rounded-lg border border-line-container bg-muted p-3"
           >
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-body font-medium">{t('guideTitle')}</h3>

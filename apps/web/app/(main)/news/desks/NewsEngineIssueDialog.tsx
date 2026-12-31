@@ -192,7 +192,7 @@ export function NewsEngineIssueDialog({
           </div>
         ) : null}
 
-        <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
+        <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted p-4">
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('kindLabel')}</span>
             <NativeSelect
@@ -306,7 +306,7 @@ export function NewsEngineIssueDialog({
             )}
           </section>
 
-          <section className="min-w-0 space-y-3 rounded-2xl bg-muted/30 p-4">
+          <section className="min-w-0 space-y-3 rounded-2xl bg-muted p-4">
             {active ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2">

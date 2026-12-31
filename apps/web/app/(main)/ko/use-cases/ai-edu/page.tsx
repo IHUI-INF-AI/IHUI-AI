@@ -242,7 +242,7 @@ export default function AiEduPage() {
         </section>
 
         {/* 사례 */}
-        <section className="mt-16 rounded-2xl bg-cta/5 p-3">
+        <section className="mt-16 rounded-2xl bg-secondary p-3">
           <h2 className="text-center page-heading">고객 도입 사례</h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
             {cases.map((cs, i) => (

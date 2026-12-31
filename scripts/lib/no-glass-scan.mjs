@@ -21,6 +21,7 @@ export const SCAN_ROOTS = [
   'apps/desktop/src-tauri/src',
   'apps/desktop/src-tauri/offline',
   'apps/desktop/src-tauri/resources',
+  'deploy/oneclick',
 ]
 
 // 其余没有静态源码目录的产品文件(留作扩展位,避免每次改目录结构)
@@ -601,6 +602,145 @@ export function scanStickyTranslucentBackdrops(repoRoot, entries) {
   return violations
 }
 
+const SEMANTIC_STRUCT_TAGS = new Set([
+  'aside', 'header', 'footer', 'nav', 'section', 'main', 'form', 'table', 'thead', 'tfoot', 'dialog', 'article', 'fieldset',
+])
+const SEMANTIC_STRUCT_COMPONENTS = new Set([
+  'Card', 'Section', 'TableHeader', 'TableFooter', 'TableRow', 'DialogContent', 'DialogHeader', 'DialogFooter',
+  'PopoverContent', 'DropdownMenuContent', 'DropdownMenuItem', 'SheetContent', 'DrawerContent', 'TabsList',
+  'Sidebar', 'SidebarHeader', 'SidebarFooter', 'SidebarContent', 'Nav', 'Header', 'Footer', 'Panel', 'Form', 'Article',
+  'Aside', 'Main', 'Fieldset',
+])
+const SEMANTIC_ROLE_RE =
+  /role\s*=\s*['"](?:dialog|menu|listbox|alertdialog|tooltip|complementary|navigation|banner|main|region|tablist|tree|grid|table)['"]/
+const SEMANTIC_BG_ALPHA_RE =
+  /((?:[a-z0-9-]+:)*)bg-(?:[a-z0-9][a-z0-9.-]*|\[[^\]]+\]|\([^)]*\))\/(\[[0-9.]+\]|\d+%?)/g
+
+function findJsxOpeningTags(raw) {
+  const tags = []
+  let i = 0
+  while (i < raw.length) {
+    const idx = raw.indexOf('<', i)
+    if (idx < 0) break
+    if (!/[A-Za-z]/.test(raw[idx + 1] || '')) {
+      i = idx + 1
+      continue
+    }
+    let j = idx + 1
+    while (j < raw.length && /[A-Za-z0-9_.$]/.test(raw[j])) j++
+    const name = raw.slice(idx + 1, j)
+    let quote = null
+    let brace = 0
+    let end = -1
+    for (let k = j; k < raw.length; k++) {
+      const ch = raw[k]
+      if (quote) {
+        if (ch === '\\' && quote !== '`') {
+          k++
+          continue
+        }
+        if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{') {
+        brace++
+        continue
+      }
+      if (ch === '}') {
+        brace = Math.max(0, brace - 1)
+        continue
+      }
+      if (ch === '>' && brace === 0) {
+        end = k
+        break
+      }
+    }
+    if (end < 0) {
+      i = idx + 1
+      continue
+    }
+    tags.push({ start: idx, name, text: raw.slice(idx, end + 1) })
+    i = end + 1
+  }
+  return tags
+}
+
+/**
+ * 结构语义标签(Card / Section / TableHeader / table / thead / aside / nav / form / dialog 等)
+ * 的静止态背景一律实色,彩色淡底也算结构面半透明底;悬停等交互态、全屏遮罩与标注豁免除外。
+ * 覆盖共享原语里的 `bg-muted/40`、`bg-primary/5`、`bg-emerald-500/8` 等写法。
+ */
+export function scanSemanticStructuralBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const tsxExt = /\.(tsx|jsx|html|vue|svelte)$/
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!tsxExt.test(rel) || !/bg-/.test(raw)) continue
+    const tags = findJsxOpeningTags(raw)
+    for (const tag of tags) {
+      if (!SEMANTIC_STRUCT_TAGS.has(tag.name) && !SEMANTIC_STRUCT_COMPONENTS.has(tag.name) && !SEMANTIC_ROLE_RE.test(tag.text)) continue
+      if (/(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/.test(tag.text) || /overlayClassName/.test(tag.text)) continue
+      if (/豁免类别/.test(sourceContextAt(source, raw, tag.start))) continue
+      SEMANTIC_BG_ALPHA_RE.lastIndex = 0
+      let match
+      while ((match = SEMANTIC_BG_ALPHA_RE.exec(tag.text))) {
+        const before = tag.text[match.index - 1]
+        if (before === '[' || before === '&' || before === ':' || before === '-') continue
+        const variants = (match[1] || '').split(':').filter(Boolean)
+        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`) || /^aria-/.test(variant))) continue
+        const alphaText = match[2].replace(/^\[|\]$/g, '')
+        const pct = alphaText.endsWith('%')
+          ? parseFloat(alphaText)
+          : alphaText.includes('.')
+            ? parseFloat(alphaText) * 100
+            : parseFloat(alphaText)
+        if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) continue
+        const line = raw.slice(0, tag.start + match.index).split('\n').length
+        violations.push(`${rel}:${line} [结构语义半透明底] ${match[0]}`)
+      }
+    }
+  }
+  return violations
+}
+
+const CSS_STRUCTURAL_SELECTOR_RE =
+  /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b)/
+
+/** 静态 CSS/HTML 里的 .card、details、panel 等结构容器背景同样锁成实色。 */
+export function scanCssStructuralBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const cssExt = /\.(css|scss|less|sass|wxss|html|vue|svelte)$/
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!cssExt.test(rel)) continue
+    const ruleRe = /([^{}]+)\{([^{}]*)\}/g
+    let match
+    while ((match = ruleRe.exec(raw))) {
+      const selector = match[1].trim()
+      if (!selector || selector.startsWith('@') || !CSS_STRUCTURAL_SELECTOR_RE.test(selector)) continue
+      const lastCompound = selector.replace(/\s+/g, ' ').split(/[>,+~]|\s+(?![^[\]]*\])/).pop() || ''
+      if (
+        /^(?:a|button|input|textarea|select)\b|:(?:hover|focus|focus-visible|active|disabled)|::?(?:before|after)\b|\.(?:active|is-active)\b|aria-selected|data-state/.test(
+          lastCompound,
+        )
+      ) {
+        continue
+      }
+      const bgMatch = match[2].match(/(?:^|;|\s)background(?:-color|-image)?\s*:([^;]+)/)
+      if (!bgMatch || !isTranslucentSurfaceValue(bgMatch[1])) continue
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index + match[0].indexOf('{')).split('\n').length
+      const value = bgMatch[1].trim().replace(/\s+/g, ' ').slice(0, 100)
+      violations.push(`${rel}:${line} [CSS 结构面半透明底] ${selector.replace(/\s+/g, ' ').slice(0, 70)} { background:${value} }`)
+    }
+  }
+  return violations
+}
+
 function exemptNearOpaque(source, raw, index) {
   const lineStart = raw.lastIndexOf('\n', index) + 1
   const nextNl = raw.indexOf('\n', index)
@@ -642,7 +782,9 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries),
     scanNearOpaqueGradientStops(repoRoot, entries),
     scanNearOpaqueCanvasFills(repoRoot, entries),
-    scanStickyTranslucentBackdrops(repoRoot, entries)
+    scanStickyTranslucentBackdrops(repoRoot, entries),
+    scanSemanticStructuralBackdrops(repoRoot, entries),
+    scanCssStructuralBackdrops(repoRoot, entries)
   )
 }
 

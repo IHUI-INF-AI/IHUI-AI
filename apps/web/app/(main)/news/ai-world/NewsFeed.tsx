@@ -324,7 +324,7 @@ export function NewsFeed() {
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isFetching && <RefreshCw className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-          <Button variant="ghost" size="sm" onClick={() => void refetch()} >
+          <Button variant="ghost" size="sm" onClick={() => void refetch()}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             {t('refresh')}
           </Button>
@@ -348,7 +348,7 @@ export function NewsFeed() {
           <div
             role="tablist"
             aria-label={t('scopeAria')}
-            className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5"
+            className="flex items-center gap-0.5 rounded-xl bg-muted p-0.5"
           >
             {scopes.map((item) => {
               const active = scope === item.key

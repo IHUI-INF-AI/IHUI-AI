@@ -147,7 +147,10 @@ export function CapabilityLibrary() {
         <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-end min-[768px]:justify-between">
           <div>
-            <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">
+            <StatusPill
+              toneClassName="border border-line-container bg-background text-muted-foreground"
+              className="px-2.5 font-normal"
+            >
               <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
               <span>{t('capabilityLibrary')}</span>
             </StatusPill>
@@ -279,7 +282,8 @@ export function CapabilityLibrary() {
           </p>
           <div className="mt-4 flex justify-center">
             {activeDept ? (
-              <Button size="default"
+              <Button
+                size="default"
                 variant="outline"
                 type="button"
                 onClick={() => setDeptId('all')}
@@ -300,10 +304,8 @@ export function CapabilityLibrary() {
         </section>
       )}
 
-      <section className="rounded-xl bg-muted/40 p-4">
-        <p className="text-label leading-relaxed text-muted-foreground">
-          {t('libraryFooter')}
-        </p>
+      <section className="rounded-xl bg-muted p-4">
+        <p className="text-label leading-relaxed text-muted-foreground">{t('libraryFooter')}</p>
         <Link
           href="/all"
           className="mt-2 inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"

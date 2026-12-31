@@ -105,7 +105,7 @@ export function CompareContent({
       </p>
 
       {/* 总结 */}
-      <section className="mt-12 rounded-2xl bg-primary/5 p-3">
+      <section className="mt-12 rounded-2xl bg-secondary p-3">
         <div className="flex items-start gap-3">
           <Rocket className="h-6 w-6 shrink-0 text-primary" />
           <div>

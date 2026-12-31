@@ -172,7 +172,7 @@ function NextStepsCardBase({
   const dismissLabel = safeT(t, 'nextStepsDismiss', '关闭')
 
   return (
-    <section className="shrink-0 bg-muted/30 px-2 py-1.5" aria-label={title} data-testid={testId}>
+    <section className="shrink-0 bg-muted px-2 py-1.5" aria-label={title} data-testid={testId}>
       <div className="mb-1 flex items-center justify-between">
         <span className="flex items-center gap-1 text-size-caption font-medium text-foreground">
           <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden />

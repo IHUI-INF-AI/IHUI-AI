@@ -396,7 +396,7 @@ export default function RelayUsagePage() {
       <div className="rounded-lg bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
+            <thead className="bg-muted text-label uppercase text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">
                   {groupBy === 'day' ? tu('colDate') : tu('colModel')}

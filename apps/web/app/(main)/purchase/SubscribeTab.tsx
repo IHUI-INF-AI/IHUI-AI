@@ -101,7 +101,7 @@ function PlanCard({
   ].filter((x) => x.value !== 0)
 
   return (
-    <Card className={cn('flex flex-col', isCurrent && 'bg-emerald-500/5')}>
+    <Card className={cn('flex flex-col', isCurrent && 'bg-emerald-50 dark:bg-emerald-950')}>
       <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
         <div className="flex items-center gap-2">
           <div className="rounded-md bg-muted p-1.5">{planIcon(plan.name)}</div>
@@ -239,7 +239,7 @@ export function SubscribeTab() {
       ) : (
         <>
           {subscription ? (
-            <Card className="bg-emerald-500/5">
+            <Card className="bg-emerald-50 dark:bg-emerald-950">
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">

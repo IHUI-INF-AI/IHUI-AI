@@ -139,7 +139,7 @@ export default function CommissionOrdersPage() {
           <div className="overflow-hidden rounded-lg">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/50">
+                <TableRow className="bg-muted">
                   <TableHead className="px-4 py-2.5">{t('colOrderNo')}</TableHead>
                   <TableHead className="px-4 py-2.5">{t('colProduct')}</TableHead>
                   <TableHead className="px-4 py-2.5 text-right">{t('colAmount')}</TableHead>
@@ -197,15 +197,7 @@ export default function CommissionOrdersPage() {
                           +{fmtYuan(it.commission)}
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <StatusPill
-                            className={cn(
-                              '',
-                              cn(
-                                '',
-                                view.cls,
-                              ),
-                            )}
-                          >
+                          <StatusPill className={cn('', cn('', view.cls))}>
                             <Icon className="h-3.5 w-3.5" />
                             {to(view.key)}
                           </StatusPill>

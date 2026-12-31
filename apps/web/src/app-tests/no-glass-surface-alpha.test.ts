@@ -344,5 +344,56 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('结构语义标签、共享 Card/表格原语与静态 CSS 结构容器同样必须使用实色背景', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-semantic-struct-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'export const okSolid = <Card className="bg-muted" />',
+          'export const badCard = <Card className="bg-primary/5" />',
+          'export const badSection = <section className="rounded-xl bg-muted/40" />',
+          'export const badThead = <thead className="bg-muted/50" />',
+          'export const badRole = <div role="tablist" className="bg-muted/40" />',
+          'export const badWhite = <aside className="bg-white/[0.035]" />',
+          'export const badTint = <Card className="bg-emerald-500/5" />',
+          'export const okHover = <Card className="hover:bg-primary/5" />',
+          'export const okOverlay = <div role="dialog" className="fixed inset-0 bg-black/40" />',
+          'export const okScroll = <DropdownMenuContent className="[&::-webkit-scrollbar-thumb]:bg-muted-foreground/30" />',
+          'export const okNested = <div className="rounded-md bg-muted/30 p-2" />',
+          '/* 豁免类别：测试装饰性提示,非结构面背景 */',
+          'export const okAnnotated = <Card className="bg-muted/40" />',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          '.good-box { background: #ffffff; border: 1px solid rgba(255,255,255,0.1); }',
+          '.card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)); }',
+          'details { background: rgba(255,255,255,.02); }',
+          '.card:hover { background: rgba(255,255,255,.1); }',
+          '.card::before { background: rgba(255,255,255,.1); }',
+          'nav a.bg-cta { background: color-mix(in srgb, var(--ink-vermilion) 7%, transparent); }',
+        ].join('\n'),
+      )
+      const all = scanSurfaceAlpha(fixture)
+      expect(all.filter((item: string) => item.includes('[结构语义半透明底]'))).toEqual([
+        'apps/web/app/fixture.tsx:2 [结构语义半透明底] bg-primary/5',
+        'apps/web/app/fixture.tsx:3 [结构语义半透明底] bg-muted/40',
+        'apps/web/app/fixture.tsx:4 [结构语义半透明底] bg-muted/50',
+        'apps/web/app/fixture.tsx:5 [结构语义半透明底] bg-muted/40',
+        'apps/web/app/fixture.tsx:6 [结构语义半透明底] bg-white/[0.035]',
+        'apps/web/app/fixture.tsx:7 [结构语义半透明底] bg-emerald-500/5',
+      ])
+      expect(all.filter((item: string) => item.includes('[CSS 结构面半透明底]'))).toEqual([
+        'apps/web/app/fixture.css:2 [CSS 结构面半透明底] .card { background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)) }',
+        'apps/web/app/fixture.css:3 [CSS 结构面半透明底] details { background:rgba(255,255,255,.02) }',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

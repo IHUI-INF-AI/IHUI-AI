@@ -132,7 +132,7 @@ export function MemberCard() {
   ]
 
   return (
-    <aside className="flex w-full shrink-0 flex-col bg-muted/30 min-[960px]:w-[300px]">
+    <aside className="flex w-full shrink-0 flex-col bg-muted min-[960px]:w-[300px]">
       <div className="flex h-full flex-col gap-3 p-4 min-[960px]:gap-4">
         {isAuthenticated ? (
           <>

@@ -249,7 +249,7 @@ export function ModelOptionRow({
       className={cn(
         'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1 text-title outline-none',
         'focus:bg-accent focus:text-accent-foreground',
-        active && 'bg-accent/50',
+        active && 'bg-accent',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}

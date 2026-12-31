@@ -372,7 +372,7 @@ function DataTable<TData>({
                   const defaultRow = (
                     <TableRow
                       key={row.id}
-                      className={cn('hover:bg-accent/50', row.getIsExpanded() && 'bg-accent/30')}
+                      className={cn('hover:bg-accent/50', row.getIsExpanded() && 'bg-accent')}
                       onClick={
                         expandOnRowClick && canExpand ? row.getToggleExpandedHandler() : undefined
                       }

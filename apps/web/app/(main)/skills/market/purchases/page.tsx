@@ -133,7 +133,7 @@ export default function MySkillPurchasesPage() {
       ) : (
         <div className="table-shell">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
+            <thead className="bg-muted text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">{t('earningsTableSkill')}</th>
                 <th className="px-4 py-2.5 font-medium">{t('earningsTablePrice')}</th>
@@ -205,7 +205,8 @@ export default function MySkillPurchasesPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {item.canRequestRefund ? (
-                        <Button size="sm"
+                        <Button
+                          size="sm"
                           variant="outline"
                           type="button"
                           onClick={() => openRequest(item)}

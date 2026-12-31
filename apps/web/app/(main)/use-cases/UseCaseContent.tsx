@@ -124,7 +124,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* 核心收益 */}
-      <section className="mt-16 rounded-2xl bg-cta/5 p-3">
+      <section className="mt-16 rounded-2xl bg-secondary p-3">
         <h2 className="text-center page-heading">核心收益</h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {uc.benefits.map((b, i) => {

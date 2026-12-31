@@ -1337,7 +1337,8 @@ export function PptxPreview({
       ) : null}
       <div className="flex items-center justify-end gap-1 bg-background px-3 py-1.5">
         {documentId && deck.slides.length > 1 ? (
-          <Button size="auto"
+          <Button
+            size="auto"
             variant="bare"
             type="button"
             onClick={() => void runFullAiReview()}
@@ -1353,7 +1354,8 @@ export function PptxPreview({
             {tv('aiReviewFullBtn')}
           </Button>
         ) : null}
-        <Button size="auto"
+        <Button
+          size="auto"
           variant="bare"
           type="button"
           onClick={() => openSlideshowAt(0)}
@@ -1444,11 +1446,11 @@ export function PptxPreview({
                   data-testid="pptx-presenter-view"
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-black/50 p-3">
+                    <div className="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-neutral-950 p-3">
                       {slideshowStage}
                     </div>
                     <div
-                      className="shrink-0 rounded-lg border border-white/15 bg-white/5 p-3"
+                      className="shrink-0 rounded-lg border border-white/15 bg-neutral-900 p-3"
                       data-testid="pptx-presenter-next"
                     >
                       <p className="mb-2 text-size-caption text-white/60">
@@ -1468,7 +1470,7 @@ export function PptxPreview({
                       )}
                     </div>
                   </div>
-                  <aside className="flex w-[min(20rem,54%)] min-w-0 shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-white/5 p-4">
+                  <aside className="flex w-[min(20rem,54%)] min-w-0 shrink-0 flex-col gap-3 overflow-auto rounded-lg border border-white/15 bg-neutral-900 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span
                         data-testid="pptx-presenter-counter"

@@ -7,7 +7,16 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
-import { Card, CardContent, Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 
@@ -138,7 +147,7 @@ export function ErrorCodeTable(): React.JSX.Element {
         <div className="overflow-hidden rounded-md">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableRow className="bg-muted hover:bg-muted/50">
                 <TableHead className="h-9 px-2 text-label">{t('errorCodesTitle')}</TableHead>
                 <TableHead className="h-9 px-2 text-label">HTTP</TableHead>
                 <TableHead className="h-9 px-2 text-label">{t('meaningCol')}</TableHead>

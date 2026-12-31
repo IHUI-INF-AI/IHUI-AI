@@ -403,10 +403,7 @@ function BadgeBlock({ block }: BlockProps) {
   const tone = block.tone ?? 'info'
   return (
     <StatusPill
-      className={cn(
-        'font-[weight:inherit] border border-line-container',
-        TONE_CLASS[tone],
-      )}
+      className={cn('font-[weight:inherit] border border-line-container', TONE_CLASS[tone])}
     >
       {block.text}
     </StatusPill>
@@ -513,7 +510,7 @@ function TableBlock({ block, bindings }: BlockProps) {
   return (
     <div className="table-shell border-line-container">
       <table className="font-[weight:inherit] w-full border-collapse text-body">
-        <thead className="bg-muted/60">
+        <thead className="bg-muted">
           <tr>
             {block.columns.map((column) => (
               <th key={column.key} className="px-3 py-2 text-left font-medium">
@@ -582,7 +579,8 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'button') return null
   const variant = block.variant ?? 'primary'
   return (
-    <Button size="auto"
+    <Button
+      size="auto"
       variant="bare"
       type="button"
       disabled={pending}
@@ -591,7 +589,8 @@ function ButtonBlock({ block, runAction }: BlockProps) {
         setPending(true)
         void runAction(block.action).finally(() => setPending(false))
       }}
-      className={cn('gap-1.5 px-3 py-1.5 text-body font-medium',
+      className={cn(
+        'gap-1.5 px-3 py-1.5 text-body font-medium',
         pending && 'opacity-60',
         variant === 'primary'
           ? 'bg-cta text-cta-foreground hover:bg-cta/90'
@@ -846,11 +845,7 @@ function FormBlock({ block, runAction }: BlockProps) {
           />
         </div>
       ))}
-      <Button
-        type="submit"
-        disabled={pending}
-        className="disabled:opacity-60"
-      >
+      <Button type="submit" disabled={pending} className="disabled:opacity-60">
         {block.submitLabel}
       </Button>
     </form>

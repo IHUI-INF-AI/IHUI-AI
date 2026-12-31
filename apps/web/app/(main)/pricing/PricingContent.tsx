@@ -419,7 +419,7 @@ export function PricingContent(): React.JSX.Element {
         )}
       </section>
 
-      <section className="mt-10 rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">
+      <section className="mt-10 rounded-md bg-muted p-3 text-center text-body text-muted-foreground">
         {t('apiNote')}
       </section>
 
@@ -438,7 +438,7 @@ export function PricingContent(): React.JSX.Element {
         </Link>
       </p>
 
-      <section className="mt-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] rounded-lg border border-line-selected bg-cta/5 p-3 text-center">
+      <section className="mt-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] rounded-lg border border-line-selected bg-secondary p-3 text-center">
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
           {t('trialTitle')}
         </h2>

@@ -107,7 +107,7 @@ function QuoteRow({
 }) {
   const pctClass = tone === 'up' ? 'text-emerald-300' : 'text-rose-300'
   return (
-    <div className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1.5 text-label">
+    <div className="flex items-center gap-2 rounded-md bg-slate-800 px-2 py-1.5 text-label">
       <span className="w-4 shrink-0 text-center text-size-badge tabular-nums text-slate-500">
         {rank}
       </span>
@@ -278,7 +278,7 @@ export function GlobalStockRadar() {
         </div>
 
         {indexMovers.length > 0 ? (
-          <div className="relative overflow-hidden rounded-lg bg-white/[0.035] py-1.5">
+          <div className="relative overflow-hidden rounded-lg bg-slate-900 py-1.5">
             <div className="quant-live-marquee flex w-max items-center gap-5 px-3">
               {[...indexMovers, ...indexMovers].map((item, index) => {
                 const up = item.changePct >= 0
@@ -315,7 +315,7 @@ export function GlobalStockRadar() {
                   className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors ${
                     active
                       ? 'quant-stock-tab-active bg-cyan-400/20 font-semibold text-cyan-100'
-                      : 'bg-white/[0.04] text-slate-400 hover:bg-white/[0.09] hover:text-slate-200'
+                      : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
                   }`}
                 >
                   {item.name}
@@ -335,7 +335,7 @@ export function GlobalStockRadar() {
             aria-label="搜索全球真实股票"
             clearAriaLabel="清除搜索"
             variant="bare"
-            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-white/[0.06] [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-line-focus [&_input]:text-size-caption [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
+            wrapperClassName="dark quant-stock-search-input shrink-0 [&_[data-search-surface]]:h-8 [&_[data-search-surface]]:gap-1.5 [&_[data-search-surface]]:rounded-md [&_[data-search-surface]]:bg-slate-800 [&_[data-search-surface]]:px-2 [&_[data-search-surface]]:focus-within:ring-1 [&_[data-search-surface]]:focus-within:ring-line-focus [&_input]:text-size-caption [&_input]:text-slate-100 [&_input]:placeholder:text-slate-500 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-cyan-300/80"
           />
         </div>
 
@@ -362,7 +362,7 @@ export function GlobalStockRadar() {
                   return (
                     <div
                       key={quote.secid}
-                      className="flex items-center justify-between gap-2 rounded-md bg-white/[0.035] px-2 py-1.5 text-label"
+                      className="flex items-center justify-between gap-2 rounded-md bg-slate-900 px-2 py-1.5 text-label"
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-slate-100">
@@ -407,7 +407,7 @@ export function GlobalStockRadar() {
                     <QuoteRow key={quote.secid} rank={index + 1} quote={quote} tone="up" />
                   ))
                 ) : (
-                  <p className="rounded-md bg-white/[0.03] px-2 py-6 text-center text-label text-slate-500">
+                  <p className="rounded-md bg-slate-800 px-2 py-6 text-center text-label text-slate-500">
                     {listError || '正在接入真实股票行情…'}
                   </p>
                 )}
@@ -428,7 +428,7 @@ export function GlobalStockRadar() {
                     <QuoteRow key={quote.secid} rank={index + 1} quote={quote} tone="down" />
                   ))
                 ) : (
-                  <p className="rounded-md bg-white/[0.03] px-2 py-6 text-center text-label text-slate-500">
+                  <p className="rounded-md bg-slate-800 px-2 py-6 text-center text-label text-slate-500">
                     {listError || '正在接入真实股票行情…'}
                   </p>
                 )}

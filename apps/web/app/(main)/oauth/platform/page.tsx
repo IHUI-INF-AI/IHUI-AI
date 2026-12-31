@@ -111,7 +111,7 @@ export default function OauthPlatformPage() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="rounded-2xl bg-primary/5 px-6 py-8 text-center">
+      <section className="rounded-2xl bg-secondary px-6 py-8 text-center">
         <h2 className="page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('ctaSubtitle')}</p>
         <div className="mt-6 flex justify-center">

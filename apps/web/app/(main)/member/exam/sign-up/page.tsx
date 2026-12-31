@@ -188,7 +188,7 @@ export default function MemberExamSignUpPage() {
         <div className="overflow-hidden rounded-lg border border-line-container">
           <div className="overflow-x-auto">
             <table className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label text-muted-foreground">
+              <thead className="bg-muted text-left text-label text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('columns.examName')}</th>
                   <th className="px-3 py-2 font-medium">{t('columns.signedAt')}</th>
@@ -220,15 +220,7 @@ export default function MemberExamSignUpPage() {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <StatusPill
-                          className={cn(
-                            '',
-                            cn(
-                              '',
-                              sc,
-                            ),
-                          )}
-                        >
+                        <StatusPill className={cn('', cn('', sc))}>
                           {statusLabel(r.status)}
                         </StatusPill>
                       </td>

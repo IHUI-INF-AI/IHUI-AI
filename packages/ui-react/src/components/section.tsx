@@ -105,7 +105,7 @@ const Section = React.forwardRef<HTMLElement, SectionProps>(
         className={cn(
           'flex flex-col',
           GAP_CLASS[SECTION_GAP_PX],
-          surface === 'muted' && cn('bg-muted/40', RADIUS_CLASS[SECTION_RADIUS_TIER], 'p-3'),
+          surface === 'muted' && cn('bg-muted', RADIUS_CLASS[SECTION_RADIUS_TIER], 'p-3'),
           className,
         )}
         {...props}

@@ -60,7 +60,7 @@ export function InvoicesTab({
   return (
     <div className="table-shell">
       <table className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
+        <thead className="bg-muted text-left text-label uppercase text-muted-foreground">
           <tr>
             <th className={thCls}>{t('billingInvoiceNo')}</th>
             <th className={thCls}>{t('billingInvoiceType')}</th>

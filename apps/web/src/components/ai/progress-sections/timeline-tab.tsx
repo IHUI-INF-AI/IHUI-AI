@@ -277,7 +277,7 @@ export const TimelineTab = React.memo(function TimelineTab({
   return (
     <div className={cn('flex h-full flex-col', className)} data-testid={testId ?? 'timeline-tab'}>
       <div
-        className="flex shrink-0 items-center gap-1 bg-muted/30 px-2 py-1"
+        className="flex shrink-0 items-center gap-1 bg-muted px-2 py-1"
         role="tablist"
         aria-label={safeT(t, 'timelineTabsAriaLabel', '时间线 tab 切换')}
       >
@@ -285,7 +285,8 @@ export const TimelineTab = React.memo(function TimelineTab({
           const Icon = tab.Icon
           const active = activeTab === tab.id
           return (
-            <Button size="auto"
+            <Button
+              size="auto"
               variant="bare"
               key={tab.id}
               type="button"
@@ -293,7 +294,8 @@ export const TimelineTab = React.memo(function TimelineTab({
               aria-selected={active}
               aria-controls={`tab-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={cn('shrink-0 gap-1 whitespace-nowrap px-2 py-0.5 text-size-badge font-medium',
+              className={cn(
+                'shrink-0 gap-1 whitespace-nowrap px-2 py-0.5 text-size-badge font-medium',
                 active
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground',
@@ -325,13 +327,15 @@ export const TimelineTab = React.memo(function TimelineTab({
             const active = filterType === f.id
             const count = f.id === 'all' ? events.length : (typeCounts[f.id] ?? 0)
             return (
-              <Button size="auto"
+              <Button
+                size="auto"
                 variant="bare"
                 key={f.id}
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilterType(f.id)}
-                className={cn('shrink-0 gap-0.5 whitespace-nowrap border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums',
+                className={cn(
+                  'shrink-0 gap-0.5 whitespace-nowrap border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums',
                   active
                     ? 'border-line-container bg-accent/30 text-foreground'
                     : 'border-transparent text-muted-foreground/70 hover:border-line-divider hover:bg-accent/20 hover:text-foreground',

@@ -219,7 +219,7 @@ function DetailPanel({
             <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md border border-line-container">
               <div className="overflow-x-auto">
                 <table className="w-full text-label">
-                  <thead className="bg-muted/50">
+                  <thead className="bg-muted">
                     <tr>
                       <th className="px-2 py-1 text-left font-medium">{t('colName')}</th>
                       <th className="px-2 py-1 text-left font-medium">{t('colType')}</th>

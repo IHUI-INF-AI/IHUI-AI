@@ -180,7 +180,7 @@ export default function VideoTasksPage() {
                         </TableCell>
                       </TableRow>
                       {isExpanded && (
-                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                        <TableRow className="bg-muted hover:bg-muted/30">
                           <TableCell colSpan={5} className="p-3">
                             {detailQuery.isFetching && !expandedTask ? (
                               <VideoTaskRowLoading />

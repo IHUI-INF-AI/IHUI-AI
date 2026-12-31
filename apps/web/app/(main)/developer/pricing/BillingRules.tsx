@@ -34,7 +34,7 @@ export function BillingRules(): React.JSX.Element {
         <div className="overflow-hidden rounded-md">
           <div className="overflow-x-auto">
             <table className="w-full text-label">
-              <thead className="bg-muted/40">
+              <thead className="bg-muted">
                 <tr className="text-left">
                   <th className="px-3 py-1.5 font-medium">{t('paramCol')}</th>
                   <th className="px-3 py-1.5 font-medium">{t('paramDesc')}</th>

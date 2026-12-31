@@ -518,7 +518,7 @@ export function MarkingReportPanel() {
 
   return (
     <div className="space-y-3">
-      <Card className="border-line-selected bg-primary/5">
+      <Card className="border-line-selected bg-secondary">
         <CardContent className="min-[640px]:p-3 space-y-1 p-3">
           <p className="text-label text-muted-foreground">{t('reportPeriod', { days })}</p>
           <p className="text-heading font-bold">

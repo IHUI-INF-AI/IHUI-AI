@@ -193,15 +193,7 @@ export default function InvitationsPage() {
                       <code className="rounded bg-muted/50 px-2 py-0.5 font-mono text-body">
                         {c.code}
                       </code>
-                      <StatusPill
-                        className={cn(
-                          '',
-                          cn(
-                            'shrink-0',
-                            STATUS_STYLE[c.status],
-                          ),
-                        )}
-                      >
+                      <StatusPill className={cn('', cn('shrink-0', STATUS_STYLE[c.status]))}>
                         {t(INVITATION_STATUS_KEYS[c.status]!)}
                       </StatusPill>
                     </div>
@@ -283,7 +275,7 @@ export default function InvitationsPage() {
           <div className="overflow-hidden rounded-lg border">
             <div className="overflow-x-auto">
               <table className="w-full text-body">
-                <thead className="bg-muted/40 text-label text-muted-foreground">
+                <thead className="bg-muted text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 text-left font-medium">{t('user')}</th>
                     <th className="px-4 py-2 text-left font-medium">{t('registeredAt')}</th>

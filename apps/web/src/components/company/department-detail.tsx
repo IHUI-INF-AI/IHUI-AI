@@ -79,7 +79,12 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className={PAGE_TITLE}>{dept.name}</h1>
-                <StatusPill toneClassName="border border-line-container bg-background text-muted-foreground" className="px-2.5 font-normal">{dept.codename}</StatusPill>
+                <StatusPill
+                  toneClassName="border border-line-container bg-background text-muted-foreground"
+                  className="px-2.5 font-normal"
+                >
+                  {dept.codename}
+                </StatusPill>
               </div>
               <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>{dept.summary}</p>
               <p className="mt-2 text-label text-muted-foreground">
@@ -130,7 +135,9 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
                 <div className="flex items-center gap-2">
                   <span className={SECTION_DOT} aria-hidden />
                   <h2 className={SECTION_TITLE}>{section.title}</h2>
-                  <StatusPill className="font-normal tabular-nums">{section.capabilities.length}</StatusPill>
+                  <StatusPill className="font-normal tabular-nums">
+                    {section.capabilities.length}
+                  </StatusPill>
                 </div>
                 <p className="mt-1 text-label text-muted-foreground">{section.summary}</p>
               </div>
@@ -161,10 +168,8 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         </section>
       )}
 
-      <section className="rounded-xl bg-muted/40 p-4">
-        <p className="text-label leading-relaxed text-muted-foreground">
-          {t('deptFooter')}
-        </p>
+      <section className="rounded-xl bg-muted p-4">
+        <p className="text-label leading-relaxed text-muted-foreground">{t('deptFooter')}</p>
       </section>
     </div>
   )

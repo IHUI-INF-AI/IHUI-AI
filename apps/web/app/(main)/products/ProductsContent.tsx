@@ -67,7 +67,7 @@ export function ProductsContent(): React.JSX.Element {
       </section>
 
       {/* CTA */}
-      <section className="mt-16 rounded-2xl bg-primary/5 p-3 text-center">
+      <section className="mt-16 rounded-2xl bg-secondary p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-4 page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

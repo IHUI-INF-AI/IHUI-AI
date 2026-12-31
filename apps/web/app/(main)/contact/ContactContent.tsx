@@ -160,7 +160,7 @@ export function ContactContent({
       </section>
 
       {/* CTA */}
-      <section className="mt-12 rounded-2xl bg-primary/5 p-3 text-center">
+      <section className="mt-12 rounded-2xl bg-secondary p-3 text-center">
         <h2 className="page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('ctaSubtitle')}

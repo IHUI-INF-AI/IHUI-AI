@@ -258,7 +258,9 @@ export function NewsReaderAnnotations({
 
           {annotations.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/40 px-4 py-8 text-center text-body-sm text-muted-foreground">
-              <p>还没有批注。关闭本窗口后，在正文中划选一段文字，选择颜色并点击“高亮”或“写想法”。</p>
+              <p>
+                还没有批注。关闭本窗口后，在正文中划选一段文字，选择颜色并点击“高亮”或“写想法”。
+              </p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'news.reader.no_annotations' }} />
             </div>
           ) : (
@@ -271,11 +273,12 @@ export function NewsReaderAnnotations({
                     className={cn(
                       'rounded-xl border p-3 transition-colors',
                       active
-                        ? 'border-line-selected bg-accent/40'
+                        ? 'border-line-selected bg-accent'
                         : 'border-line-container bg-card hover:bg-muted/40',
                     )}
                   >
-                    <Button size="auto"
+                    <Button
+                      size="auto"
                       type="button"
                       variant="ghost"
                       aria-expanded={active}

@@ -320,7 +320,7 @@ export default function ManualFaqPage() {
       </section>
 
       {/* 完结 */}
-      <section className="mt-12 rounded-lg border border-line-container bg-cta/5 p-3 text-center ring-1 ring-line-selected">
+      <section className="mt-12 rounded-lg border border-line-container bg-secondary p-3 text-center ring-1 ring-line-selected">
         <p className="section-title">
           <PartyPopper className="mr-1.5 inline h-5 w-5 align-text-bottom" aria-hidden />
           手册完结

@@ -355,7 +355,7 @@ cd my-ai-app && ihui dev`}</code>
         </section>
 
         {/* Footer CTA */}
-        <section className="mt-16 rounded-2xl bg-primary/5 p-3 text-center">
+        <section className="mt-16 rounded-2xl bg-secondary p-3 text-center">
           <h2 className="page-heading">Ready to build?</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
             Launch your first AI agent on IHUI AI today. Apache 2.0 open source, 8-endpoint

@@ -45,7 +45,9 @@ export function PointsSignInTab({ active }: { active: boolean }) {
   const historyQ = useQuery({
     queryKey: ['sign-in', 'history'],
     queryFn: () =>
-      apiOrThrow<{ list: SignInHistoryItem[] }>('/api/zhihui-value/checkin/history').then((d) => d.list ?? []),
+      apiOrThrow<{ list: SignInHistoryItem[] }>('/api/zhihui-value/checkin/history').then(
+        (d) => d.list ?? [],
+      ),
     enabled: allow && active,
   })
 
@@ -118,11 +120,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                   {formatZhihuiSigned(today?.todayReward ?? 0)}
                 </span>
               </div>
-              <Button
-                
-                onClick={() => signMut.mutate()}
-                disabled={signedIn || signMut.isPending}
-              >
+              <Button onClick={() => signMut.mutate()} disabled={signedIn || signMut.isPending}>
                 {signMut.isPending ? (
                   <Loading iconOnly size="md" className="h-4 w-4 shrink-0" />
                 ) : signedIn ? (
@@ -137,7 +135,9 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         </Card>
       )}
 
-      {signMut.isError && <div className="form-error-box">{toUserFriendlyMessage(signMut.error)}</div>}
+      {signMut.isError && (
+        <div className="form-error-box">{toUserFriendlyMessage(signMut.error)}</div>
+      )}
       {signMut.isSuccess && (
         <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: formatZhihui(signMut.data.record.rewardPoints) })}
@@ -165,7 +165,9 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 )}
               >
                 <span className="flex items-center gap-1 whitespace-nowrap text-label text-muted-foreground">
-                  {isDone && <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                  {isDone && (
+                    <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  )}
                   {t(WEEKDAY_KEY[idx] ?? 'day6')}
                 </span>
                 <span
@@ -202,7 +204,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
           <div className="overflow-hidden rounded-lg">
             <div className="overflow-x-auto">
               <table className="w-full text-body">
-                <thead className="bg-muted/40 text-label text-muted-foreground">
+                <thead className="bg-muted text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 text-left font-medium">{t('dateLabel')}</th>
                     <th className="px-4 py-2 text-right font-medium">{t('rewardLabel')}</th>

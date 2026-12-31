@@ -62,7 +62,7 @@ export function AgentTaskHelpPanel(props: AgentTaskHelpPanelProps) {
       id="pane-help-panel"
       role="dialog"
       aria-label={t('helpPanelTitle')}
-      className="shrink-0 bg-muted/40 px-3 py-2"
+      className="shrink-0 bg-muted px-3 py-2"
       data-testid="pane-help-panel"
     >
       <div className="mb-1.5 flex items-center justify-between">

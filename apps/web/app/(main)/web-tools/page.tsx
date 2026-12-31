@@ -144,7 +144,8 @@ export default function WebToolsPage() {
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
             return (
-              <Button size="sm"
+              <Button
+                size="sm"
                 variant={tool === k ? 'default' : 'secondary'}
                 key={k}
                 type="button"
@@ -194,11 +195,7 @@ export default function WebToolsPage() {
             </label>
           )}
           {tool === 'fetch_readable' && (
-            <Checkbox
-              checked={includeLinks}
-              onChange={setIncludeLinks}
-              label={t('includeLinks')}
-            />
+            <Checkbox checked={includeLinks} onChange={setIncludeLinks} label={t('includeLinks')} />
           )}
           {tool === 'map_site' && (
             <>
@@ -211,11 +208,7 @@ export default function WebToolsPage() {
                   className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
               </label>
-              <Checkbox
-                checked={sameDomain}
-                onChange={setSameDomain}
-                label={t('sameDomainOnly')}
-              />
+              <Checkbox checked={sameDomain} onChange={setSameDomain} label={t('sameDomainOnly')} />
             </>
           )}
         </div>
@@ -303,7 +296,7 @@ export default function WebToolsPage() {
           {result.fields && Object.keys(result.fields).length > 0 && (
             <div className="overflow-hidden rounded-md border border-line-container">
               <table className="w-full text-label">
-                <thead className="bg-muted/50 text-left text-muted-foreground">
+                <thead className="bg-muted text-left text-muted-foreground">
                   <tr>
                     <th className="px-3 py-1.5 font-medium">{t('field')}</th>
                     <th className="px-3 py-1.5 font-medium">{t('value')}</th>

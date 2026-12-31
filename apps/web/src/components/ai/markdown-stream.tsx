@@ -355,7 +355,8 @@ function MarkdownStreamImpl({
         if (mention) {
           return (
             <Tooltip content={mention.path}>
-              <Button size="auto"
+              <Button
+                size="auto"
                 variant="bare"
                 type="button"
                 data-testid="inline-file-mention"
@@ -402,7 +403,7 @@ function MarkdownStreamImpl({
         return <MarkdownTableBlock>{children}</MarkdownTableBlock>
       },
       thead({ children }) {
-        return <thead className="bg-muted/50">{children}</thead>
+        return <thead className="bg-muted">{children}</thead>
       },
       th({ children }) {
         return (

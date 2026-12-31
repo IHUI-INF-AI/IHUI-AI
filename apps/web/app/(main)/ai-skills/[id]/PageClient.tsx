@@ -11,7 +11,19 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Bot, Code, Download, FileText, Sparkles, CheckCircle2, Send, XCircle, MessageSquare, Star } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  Code,
+  Download,
+  FileText,
+  Sparkles,
+  CheckCircle2,
+  Send,
+  XCircle,
+  MessageSquare,
+  Star,
+} from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { toast } from '@/components/common/Toaster'
 
@@ -237,7 +249,8 @@ export default function AiSkillDetailPage() {
           </a>
         )}
         {/* 导出按钮 */}
-        <Button size="xs"
+        <Button
+          size="xs"
           variant="outline"
           type="button"
           onClick={async () => {
@@ -417,7 +430,7 @@ export default function AiSkillDetailPage() {
         </section>
       ) : (
         /* 占位 skill:不显示调用区,显示引导 */
-        <section className="space-y-2 rounded-lg bg-muted/30 p-3">
+        <section className="space-y-2 rounded-lg bg-muted p-3">
           <div className="flex items-center gap-1.5 text-body font-medium text-foreground">
             <Sparkles className="h-4 w-4 text-primary" />
             {t('comingSoonTitle')}
@@ -443,11 +456,7 @@ export default function AiSkillDetailPage() {
           </div>
           <ResultContent result={result} />
           <div className="flex items-center justify-end gap-2 pt-1">
-            <Button
-              type="button"
-              onClick={() => sendToChat(result.content)}
-              className="text-label"
-            >
+            <Button type="button" onClick={() => sendToChat(result.content)} className="text-label">
               <MessageSquare className="h-3 w-3" />
               {t('sendToChat')}
             </Button>

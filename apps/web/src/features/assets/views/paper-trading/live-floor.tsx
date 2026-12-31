@@ -119,7 +119,7 @@ function LiveCandleChart({
 }) {
   if (candles.length < 2) {
     return (
-      <div className="flex h-[168px] items-center justify-center rounded-lg bg-white/[0.025] text-label text-slate-500">
+      <div className="flex h-[168px] items-center justify-center rounded-lg bg-slate-800 text-label text-slate-500">
         正在接入比特币 1 分钟实时 K 线…
       </div>
     )
@@ -537,7 +537,7 @@ export function LiveTradingFloor({
               {schedulerOnline ? '托管进程在线' : autoOn ? '调度进程重连中' : '托管已停止'}
             </span>
             <span className="tabular-nums text-slate-100">{clockOf(nowMs)}</span>
-            <span className="quant-live-heartbeat items-center gap-1.5 rounded bg-white/[0.04] px-1.5 py-0.5 text-size-badge text-slate-400">
+            <span className="quant-live-heartbeat items-center gap-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-size-badge text-slate-400">
               <span className="quant-live-live-dot h-1 w-1 rounded-full bg-cyan-300" />
               {heartbeatText}
               {scheduler
@@ -554,7 +554,7 @@ export function LiveTradingFloor({
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-lg bg-white/[0.035] py-1.5">
+        <div className="relative overflow-hidden rounded-lg bg-slate-900 py-1.5">
           {marqueeItems.length > 0 ? (
             <div className="quant-live-marquee flex w-max items-center gap-6 px-3">
               {[...marqueeItems, ...marqueeItems].map((item, index) => {
@@ -664,7 +664,7 @@ export function LiveTradingFloor({
                 </div>
                 <StatusPill
                   tone="muted"
-                  toneClassName="bg-black/35 text-cyan-200"
+                  toneClassName="bg-slate-800 text-cyan-200"
                   className="mt-1 font-normal tabular-nums"
                 >
                   {autoOn ? `下一轮自动研判 ${countdownText}` : '等待重新开启'}
@@ -674,7 +674,7 @@ export function LiveTradingFloor({
                 </div>
               </div>
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-xs bg-white/[0.07]">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-xs bg-slate-700">
               <div
                 className="quant-live-floating-line h-full rounded-xs transition-[width] duration-700"
                 style={{ width: `${Math.max(3, cycleProgress)}%` }}
@@ -685,7 +685,7 @@ export function LiveTradingFloor({
                 <div key={stage} className="flex flex-col items-center gap-1 text-center">
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded-md text-size-badge ${
-                      autoOn ? 'bg-cyan-400/15 text-cyan-300' : 'bg-white/[0.07] text-slate-500'
+                      autoOn ? 'bg-cyan-400/15 text-cyan-300' : 'bg-slate-700 text-slate-500'
                     }`}
                   >
                     {index + 1}
@@ -694,7 +694,7 @@ export function LiveTradingFloor({
                 </div>
               ))}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-white/[0.03] px-2.5 py-2 text-label">
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-800 px-2.5 py-2 text-label">
               <span className="rounded-md bg-cyan-400/10 px-1.5 py-0.5 text-cyan-300">
                 最新判断：{signalLabel}
               </span>
@@ -790,7 +790,7 @@ export function LiveTradingFloor({
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className="quant-live-log-in flex items-start gap-2 rounded-md bg-white/[0.025] px-2 py-1.5 text-size-caption leading-relaxed"
+                  className="quant-live-log-in flex items-start gap-2 rounded-md bg-slate-800 px-2 py-1.5 text-size-caption leading-relaxed"
                 >
                   <span className="shrink-0 tabular-nums text-slate-500">{clockOf(log.at)}</span>
                   <span
@@ -812,7 +812,7 @@ export function LiveTradingFloor({
               <div
                 key={agent.role}
                 data-tooltip={agent.detail}
-                className="quant-live-agent relative overflow-hidden rounded-lg bg-white/[0.035] p-2.5"
+                className="quant-live-agent relative overflow-hidden rounded-lg bg-slate-900 p-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
@@ -840,7 +840,10 @@ export function LiveTradingFloor({
                   <span className="quant-live-live-dot h-1 w-1 shrink-0 rounded-full bg-emerald-300" />
                   <span className="truncate">{agent.detail}</span>
                 </div>
-                <div className="mt-1.5 h-0.5 overflow-hidden rounded-xs bg-white/[0.06]">
+                <div
+                  className="mt-1.5 overflow-hidden rounded-xs bg-slate-700"
+                  style={{ height: 2 }}
+                >
                   <div
                     className="quant-live-agent-scan h-full rounded-xs bg-gradient-to-r from-cyan-400/20 via-cyan-300 to-emerald-300"
                     style={{ animationDelay: `${index * 0.35}s` }}

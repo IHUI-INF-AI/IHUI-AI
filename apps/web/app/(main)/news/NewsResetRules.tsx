@@ -12,7 +12,7 @@ import type { NewsResetProviderMeta } from '@ihui/shared/news'
 export function NewsResetRules({ provider }: { provider: NewsResetProviderMeta }) {
   const t = useTranslations('aiNews')
   return (
-    <section className="rounded-2xl bg-muted/50 px-4 py-3 text-caption leading-relaxed text-muted-foreground">
+    <section className="rounded-2xl bg-muted px-4 py-3 text-caption leading-relaxed text-muted-foreground">
       <h3 className="flex items-center gap-1.5 text-body-sm font-semibold text-foreground">
         <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden />
         {t('resetMonitor.rulesTitle')}

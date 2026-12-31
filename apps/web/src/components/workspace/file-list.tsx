@@ -67,7 +67,7 @@ export function FileList({
   return (
     <div className="table-shell">
       <table className="font-[weight:inherit] w-full text-body">
-        <thead className="bg-muted/50">
+        <thead className="bg-muted">
           <tr className="text-left">
             <th className="px-4 py-3 font-medium">{t('fileName')}</th>
             <th className="px-4 py-3 font-medium">{t('fileSize')}</th>

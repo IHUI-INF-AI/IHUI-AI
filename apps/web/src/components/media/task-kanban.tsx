@@ -133,7 +133,7 @@ export function TaskKanban({
       {columns.map((col) => (
         <section
           key={col.key}
-          className="min-w-0 rounded-md bg-muted/30 p-2"
+          className="min-w-0 rounded-md bg-muted p-2"
           data-testid={`kanban-col-${col.key}`}
         >
           <div className="mb-2 flex items-center gap-1.5 px-1">
@@ -243,7 +243,8 @@ function TaskKanbanCard({
         )}
         <span className="flex-1" />
         {isInFlight(task.status) && (
-          <Button size="auto"
+          <Button
+            size="auto"
             variant="bare"
             type="button"
             onClick={() => onCancel(task.task_id)}

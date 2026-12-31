@@ -48,7 +48,7 @@ export function RemoteTerminalPanel({
           <X />
         </Button>
       </div>
-      <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
+      <div className="flex-1 overflow-y-auto bg-neutral-950 px-3 py-2 font-mono text-label leading-relaxed">
         {lines.length === 0 ? (
           <p className="text-white/50">{t('terminalHint')}</p>
         ) : (
@@ -74,7 +74,7 @@ export function RemoteTerminalPanel({
           e.preventDefault()
           onSubmit()
         }}
-        className="flex items-center gap-2 bg-black/50 px-3 py-2"
+        className="flex items-center gap-2 bg-neutral-900 px-3 py-2"
       >
         <Input
           value={input}
@@ -83,7 +83,7 @@ export function RemoteTerminalPanel({
           aria-label={t('terminalCommandAria')}
           autoComplete="off"
           spellCheck={false}
-          className="h-8 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-line-inverse dark:border-line-container-strong"
+          className="h-8 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-neutral-900 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-line-inverse dark:border-line-container-strong"
         />
         <Button
           variant="outline"

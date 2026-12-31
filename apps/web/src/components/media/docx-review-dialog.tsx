@@ -193,7 +193,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
         </DialogHeader>
 
         <div className="mt-1 space-y-4 text-label">
-          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
+          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="font-medium text-foreground">{t('existingTitle')}</div>
@@ -296,7 +296,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
             )}
           </section>
 
-          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
+          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted p-3.5">
             <div>
               <div className="font-medium text-foreground">{t('compareTitle')}</div>
               <p className="text-muted-foreground">{t('compareHint')}</p>

@@ -229,7 +229,7 @@ export default function EduAiMarkingPage() {
         <p className="text-label text-muted-foreground">{t('photoSubtitle')}</p>
       </header>
 
-      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted/40 p-1" role="tablist">
+      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist">
         {MARKING_TABS.map(({ key, labelKey, Icon }) => (
           <Button
             variant="bare"
@@ -343,7 +343,7 @@ export default function EduAiMarkingPage() {
             </div>
           ) : result ? (
             <div className="space-y-4">
-              <Card className="border-line-selected bg-primary/5">
+              <Card className="border-line-selected bg-secondary">
                 <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
                   <Sparkles className="h-8 w-8 shrink-0 text-primary" />
                   <div>

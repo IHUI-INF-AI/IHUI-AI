@@ -85,7 +85,7 @@ export default function RankingPageClient() {
                 ) : (
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-muted/50">
+                      <TableRow className="bg-muted">
                         <TableHead className="w-20 px-4 py-2.5">{t('col.rank')}</TableHead>
                         <TableHead className="px-4 py-2.5">{t('col.user')}</TableHead>
                         <TableHead className="px-4 py-2.5 text-right">{t('col.score')}</TableHead>

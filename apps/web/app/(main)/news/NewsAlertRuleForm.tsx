@@ -119,7 +119,7 @@ export function NewsAlertRuleForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl bg-muted/60 p-4"
+      className="space-y-4 rounded-xl bg-muted p-4"
       aria-label={editingId ? t('formEditTitle') : t('formNewTitle')}
     >
       <div className="flex items-center justify-between gap-2">

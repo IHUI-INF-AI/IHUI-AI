@@ -232,7 +232,7 @@ export function NewsEngineClusterDialog({
           </div>
         ) : null}
 
-        <section className="space-y-2 rounded-2xl bg-muted/40 p-4">
+        <section className="space-y-2 rounded-2xl bg-muted p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-body-sm font-semibold">{t('triageTitle')}</h3>
