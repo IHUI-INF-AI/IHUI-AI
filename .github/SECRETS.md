@@ -120,18 +120,11 @@
 - `SLACK_WEBHOOK_URL` — Slack 告警 Webhook（可选）
 - `DINGTALK_WEBHOOK_URL` — 钉钉告警 Webhook（可选）
 
-### Gitee 发布资产（国内主通道，2026-11-03 复活）
+### Gitee（已彻底弃用）
 
-> **Gitee 为国内主通道：仓库浏览 + 发布包下载走 Gitee，GitHub 只作境外/兜底。**
-> 2026-11-03 已初始化 `JLSLSSZWHYXGS_0/IHUI-AI` 的 main（逐字等于 origin/main 树的快照提交），
-> 并完成 `desktop-v0.1.77` 的资产补传与逐件字节+SHA256 对账。
-> `release-desktop.yml` 的 `sync-gitee` 与 `backfill-gitee-assets.yml` 默认启用；
-> 显式关闭开关：仓库 Settings → Variables → `GITEE_SYNC_ENABLED=false`。
-> 注意：2026-10-23 下线的**代码历史镜像**不恢复（不做逐提交同步），Gitee 仓库只保留快照 main。
-
-- `GITEE_TOKEN` — Gitee Personal Access Token（初始化 / 发版 / 补传的唯一凭据）
-- `GITEE_OWNER` — `JLSLSSZWHYXGS_0`
-
+> Gitee 已退出发布、同步、下载与镜像链路，不再需要 `GITEE_TOKEN` / `GITEE_OWNER`。
+> `release-desktop.yml`、移动端发版与站点下载均不再调用 Gitee；旧的 Gitee 相关 Secrets 可在仓库 Settings 中删除。
+>
 > ~~`GITCODE_TOKEN` / `GITCODE_OWNER`~~ — **已废弃（2026-10-23）**。GitCode 渠道整体弃用，两个 secret
 > 可在仓库 Settings → Secrets 里删除；`mirror-to-cn.yml` 与 `scripts/setup-mirror-repos.mjs` 已同时删除。
 
@@ -177,7 +170,7 @@
 | ws-loadtest.yml           | （无，依赖运行中的服务）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | smoke-new-modules.yml     | （无）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | release-cli.yml           | `NPM_PUBLISH_TOKEN`（**已配置**，granular token + Bypass 2FA）；`SIGNPATH_API_TOKEN`/`SIGNPATH_ORGANIZATION_ID`/`SIGNPATH_PROJECT_SLUG`/`SIGNPATH_SIGNING_POLICY_SLUG`（**未配置**，SignPath 批准后填入；缺任一项则 `Preflight CLI signing credentials` 在编译前打红，不再"跳过签名照发 exe"）；`GITHUB_TOKEN` 自动提供。**不读** `NPM_TOKEN`，也**不依赖** Trusted Publishing/OIDC（OIDC 仅作前向兼容尝试，失败自动回退 token）                                                                                                      |
-| release-desktop.yml       | `SIGNPATH_API_TOKEN`/`SIGNPATH_ORGANIZATION_ID`/`SIGNPATH_PROJECT_SLUG`/`SIGNPATH_SIGNING_POLICY_SLUG`（**未配置**，与 release-cli 同一组；缺任一项则编译前 preflight 打红）；`APPLE_*`（**未配置**，证书三件 + 公证通道 A 或 B 整组；B 需 `APPLE_API_KEY_P8` 内容）；`DESKTOP_TAURI_PRIVATE_KEY`/`DESKTOP_TAURI_KEY_PASSWORD`（已配置，构建与 `.sig` 重算共用）；`GITEE_TOKEN`/`GITEE_OWNER`（2026-11-03 复活为国内主通道；`sync-gitee`/`backfill` 默认启用，设 Variables `GITEE_SYNC_ENABLED=false` 可关）；`GITHUB_TOKEN` 自动提供 |
+| release-desktop.yml       | `SIGNPATH_API_TOKEN`/`SIGNPATH_ORGANIZATION_ID`/`SIGNPATH_PROJECT_SLUG`/`SIGNPATH_SIGNING_POLICY_SLUG`（**未配置**，与 release-cli 同一组；缺任一项则编译前 preflight 打红）；`APPLE_*`（**未配置**，证书三件 + 公证通道 A 或 B 整组；B 需 `APPLE_API_KEY_P8` 内容）；`DESKTOP_TAURI_PRIVATE_KEY`/`DESKTOP_TAURI_KEY_PASSWORD`（已配置，构建与 `.sig` 重算共用）；`GITHUB_TOKEN` 自动提供（Gitee 已彻底弃用，无需 GITEE_TOKEN） |
 | release-sdk.yml           | **不新增 secret**：该 job 的环境变量 `NPM_TOKEN` 由 `secrets.NPM_PUBLISH_TOKEN`（已配置）映射而来，仓内不存在也不需要 `secrets.NPM_TOKEN`（见上方 `NPM_TOKEN` 条）；`PYPI_TOKEN`（未配置）、`MAVEN_USERNAME`/`MAVEN_TOKEN`（未配置）、`NUGET_API_KEY`（未配置）；`GITHUB_TOKEN` 自动提供                                                                                                                                                                                                                                              |
 | npm-bootstrap.yml         | `NPM_BOOT_PUBKEY`, `NPM_BOOT_EMAIL`, `NPM_BOOT_USERNAME`, `NPM_BOOT_PASSWORD`（已配置，账号已建成）；`NPM_PUBLISH_TOKEN`（**已配置**，publish job 使用）；`SIGNPATH_EMAIL`（已配置）；`NPM_VERIFY_URL`（未配置，仅在重新走 email 验证时需要）。`trusted_publisher` 分支已于 2026-10-19 删除                                                                                                                                                                                                                                           |
 | weekly-security-audit.yml | `GITHUB_TOKEN`（GitHub 自动提供，无需手动配置）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
