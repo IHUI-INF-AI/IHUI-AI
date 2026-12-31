@@ -5352,7 +5352,17 @@ export async function patchPptxSlideLayouts(
   }
 }
 
-export type PptxAnimationEffect = 'appear' | 'fade' | 'flyIn' | 'zoom' | 'spin' | 'floatIn' | 'wipe'
+export type PptxAnimationEffect =
+  | 'appear'
+  | 'fade'
+  | 'flyIn'
+  | 'zoom'
+  | 'spin'
+  | 'floatIn'
+  | 'wipe'
+  | 'dissolve'
+  | 'wheel'
+  | 'bounce'
 export type PptxAnimationTrigger = 'onClick' | 'withPrevious' | 'afterPrevious'
 
 export interface PptxAnimationInfo {
@@ -5412,6 +5422,9 @@ const PPTX_ANIMATION_PRESET: Record<PptxAnimationEffect, { id: number; cls: stri
   wipe: { id: 22, cls: 'entr' },
   zoom: { id: 23, cls: 'entr' },
   floatIn: { id: 42, cls: 'entr' },
+  dissolve: { id: 9, cls: 'entr' },
+  wheel: { id: 21, cls: 'entr' },
+  bounce: { id: 26, cls: 'entr' },
 }
 
 function animationEffectOfPreset(id: number): PptxAnimationEffect | null {
@@ -5518,7 +5531,7 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
   return animations
 }
 
-/** 读取每页对象动画（按形状 sourceIndex 定位；支持 appear/fade/flyIn/zoom/spin/floatIn/wipe）。 */
+/** 读取每页对象动画（按形状 sourceIndex 定位；支持 appear/fade/flyIn/zoom/spin/floatIn/wipe/dissolve/wheel/bounce）。 */
 export async function extractPptxAnimationSeed(data: Uint8Array): Promise<PptxAnimationSeed> {
   let zip: JSZip
   try {

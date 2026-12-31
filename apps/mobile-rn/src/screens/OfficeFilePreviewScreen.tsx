@@ -515,6 +515,9 @@ function pptxAnimationEffectLabel(effect: PptxAnimationEffect): string {
   if (effect === 'zoom') return '缩放'
   if (effect === 'spin') return '旋转'
   if (effect === 'floatIn') return '浮入'
+  if (effect === 'dissolve') return '溶解'
+  if (effect === 'wheel') return '轮辐'
+  if (effect === 'bounce') return '弹跳'
   return '擦除'
 }
 
@@ -4462,6 +4465,24 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const movePptxAnimationAt = (slideIndex: number, index: number, delta: number): void => {
+    const current = animationsOfSlide(slideIndex)
+    const target = index + delta
+    if (!current[index] || target < 0 || target >= current.length) return
+    const next = [...current]
+    const [moved] = next.splice(index, 1)
+    if (!moved) return
+    next.splice(target, 0, moved)
+    setPptxAnimationEdits((map) => {
+      const copy = new Map(map)
+      copy.set(slideIndex, next)
+      return copy
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const updatePptxAnimationAt = (
     slideIndex: number,
     index: number,
@@ -7980,6 +8001,33 @@ export function OfficeFilePreviewScreen() {
                       >
                         <Text className="text-xs text-primary">＋飞入</Text>
                       </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'dissolve')
+                        }
+                      >
+                        <Text className="text-xs text-primary">＋溶解</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'bounce')
+                        }
+                      >
+                        <Text className="text-xs text-primary">＋弹跳</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'wheel')
+                        }
+                      >
+                        <Text className="text-xs text-primary">＋轮辐</Text>
+                      </Button>
                       {slideAnimations.map((item, animationIndex) =>
                         item.sourceIndex === activeShapeSource ? (
                           <View
@@ -8030,6 +8078,28 @@ export function OfficeFilePreviewScreen() {
                                 {`重复 ${item.repeatCount ?? 1} 次`}
                               </Text>
                             </Button>
+                            {animationIndex > 0 ? (
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  movePptxAnimationAt(slide.slideIndex, animationIndex, -1)
+                                }
+                              >
+                                <Text className="text-xs text-primary">前移</Text>
+                              </Button>
+                            ) : null}
+                            {animationIndex < slideAnimations.length - 1 ? (
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  movePptxAnimationAt(slide.slideIndex, animationIndex, 1)
+                                }
+                              >
+                                <Text className="text-xs text-primary">后移</Text>
+                              </Button>
+                            ) : null}
                             <Button
                               variant="bare"
                               size="auto"

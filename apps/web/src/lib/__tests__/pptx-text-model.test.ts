@@ -1350,6 +1350,8 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
         slideIndex: 0,
         animations: [
           { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
+          { sourceIndex: 0, effect: 'dissolve', trigger: 'afterPrevious', durationMs: 500 },
+          { sourceIndex: 0, effect: 'bounce', trigger: 'afterPrevious', durationMs: 500 },
           {
             sourceIndex: 2,
             effect: 'spin',
@@ -1367,8 +1369,12 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const patchedXml = await patchedZip.file('ppt/slides/slide1.xml')!.async('string')
     expect(patchedXml).toContain('delay="201500"')
     expect(patchedXml).toContain('repeatCount="3000"')
+    expect(patchedXml).toContain('presetID="9"')
+    expect(patchedXml).toContain('presetID="26"')
     expect((await extractPptxAnimationSeed(patched.bytes!)).slides[0]!.animations).toEqual([
       { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
+      { sourceIndex: 0, effect: 'dissolve', trigger: 'afterPrevious', durationMs: 500 },
+      { sourceIndex: 0, effect: 'bounce', trigger: 'afterPrevious', durationMs: 500 },
       {
         sourceIndex: 2,
         effect: 'spin',

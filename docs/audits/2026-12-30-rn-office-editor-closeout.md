@@ -93,6 +93,11 @@
 - **PPTX 母版背景图片**：`extractPptxLayoutSeed` 解析版式或回退母版的 `<p:bg>` 背景图片关系（≤1.5MB 常见位图）并输出 `backgroundImageDataUrl`；RN 版式预览画布叠加背景图再渲染占位符。
 - 复跑：`pptx-text-model.test.ts` **42/42 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
 
+### 第十六轮补齐
+- **PPTX 动画预设扩展**：新增溶解（dissolve）/ 轮辐（wheel）/ 弹跳（bounce）入场动画，RN 动画区增加对应添加入口与中文标签。
+- **PPTX 动画序列调整**：RN 每条动画增加「前移」「后移」调整播放顺序，写回时按调整后的顺序生成时间轴 XML。
+- 复跑：`pptx-text-model.test.ts` **42/42 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。
