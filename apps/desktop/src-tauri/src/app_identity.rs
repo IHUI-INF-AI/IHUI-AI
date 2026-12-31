@@ -15,6 +15,17 @@ use std::sync::OnceLock;
 pub(crate) const PROD_IDENTIFIER: &str = "com.ihui.desktop";
 /// dev 构建标识（与 `tauri.dev.json` 保持同值；debug 构建运行期强制隔离到这一枚）。
 pub(crate) const DEV_IDENTIFIER: &str = "com.ihui.desktop.dev";
+/// 正式版二进制隔离自测标识：设置环境变量 `IHUI_DESKTOP_TEST_ISOLATION=1` 时，即使 release
+/// 构建也改用这枚固定标识（独立单实例锁/数据目录/WebView 缓存），用于真实二进制冷启压测
+/// 时不碰李总正在使用的生产客户端。
+pub(crate) const TEST_IDENTIFIER: &str = "com.ihui.desktop.selftest";
+
+pub(crate) fn test_isolation_active() -> bool {
+    matches!(
+        std::env::var("IHUI_DESKTOP_TEST_ISOLATION").as_deref(),
+        Ok("1")
+    )
+}
 
 /// 计算本次构建实际使用的运行期标识。
 ///

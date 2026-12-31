@@ -21417,6 +21417,12 @@ fn create_tab_locked(
             }
             if matches!(payload.event(), PageLoadEvent::Finished)
                 && !url.starts_with("about:blank")
+                && cold_direct_nav
+            {
+                crate::mark_cold_external_first_page_finished();
+            }
+            if matches!(payload.event(), PageLoadEvent::Finished)
+                && !url.starts_with("about:blank")
                 && crate::cold_shell_plain_main_active()
                 && !crate::cold_shell_main_webview_attached()
                 && !crate::hidden_broker_boot_active()

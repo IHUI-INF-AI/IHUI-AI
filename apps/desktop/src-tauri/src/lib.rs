@@ -9566,27 +9566,192 @@ pub(crate) fn startup_trace(_stage: &str) {}
 static COLD_START_PRIORITY_BOOSTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 冷启动外链首个目标页 `Finished` 信号（由 embedded_browser_dock 的 page_load 回调写入）。
+/// 冷启动优先级观察线程一旦看到它，再保留 1.2s 让主界面第二套 WebView2 也享受高优先级，
+/// 然后统一还原本进程及全部 msedgewebview2 子进程，绝不长期抢占系统调度。
+static COLD_EXTERNAL_FIRST_PAGE_FINISHED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn mark_cold_external_first_page_finished() {
+    COLD_EXTERNAL_FIRST_PAGE_FINISHED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// 列出当前进程的后代里全部 msedgewebview2 进程 PID（按父 PID 建树，包含多级后代）。
+#[cfg(target_os = "windows")]
+fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
+    use std::collections::{HashMap, HashSet};
+    use winapi::um::handleapi::CloseHandle;
+    use winapi::um::tlhelp32::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+
+    let mut children: HashMap<u32, Vec<(u32, String)>> = HashMap::new();
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap.is_null() || snap == winapi::um::handleapi::INVALID_HANDLE_VALUE {
+            return Vec::new();
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        if Process32FirstW(snap, &mut entry) != 0 {
+            loop {
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase();
+                children
+                    .entry(entry.th32ParentProcessID)
+                    .or_default()
+                    .push((entry.th32ProcessID, name));
+                if Process32NextW(snap, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snap);
+    }
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut stack = vec![root_pid];
+    while let Some(pid) = stack.pop() {
+        if let Some(kids) = children.get(&pid) {
+            for (kpid, name) in kids {
+                if seen.insert(*kpid) {
+                    if name.contains("msedgewebview2") {
+                        out.push(*kpid);
+                    }
+                    stack.push(*kpid);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 2026-12-31(纯冷启动极速·第二轮):高负载下 `add_child` 建 WebView2 控制器墙钟
+/// 2.7~4.7s、进程 CPU 仅 ~0.27s，瓶颈是普通优先级队列排队。改为：
+/// 1) 主进程提升到 HIGH（而非 ABOVE_NORMAL）；
+/// 2) 后台观察线程每 30ms 把新出现的全部 msedgewebview2 后代也提到 HIGH，
+///    防止 Chromium 把新 renderer/GPU 进程设回 NORMAL 后又被后台进程挤占；
+/// 3) 看到目标页 Finished 后再保留 1.2s（让主界面第二套 WebView2 也高优先级挂载）即还原，
+///    兜底上限 15s；还原时把全部后代中仍为 HIGH/ABOVE_NORMAL 的一并降回 NORMAL，
+///    修掉旧实现“子进程继承高优先级后永久不还原”的尾巴。
 #[cfg(target_os = "windows")]
 fn boost_cold_external_startup_priority() {
     use windows::Win32::System::Threading::{
-        GetCurrentProcess, SetPriorityClass, ABOVE_NORMAL_PRIORITY_CLASS,
+        GetCurrentProcess, SetPriorityClass, HIGH_PRIORITY_CLASS,
     };
     if COLD_START_PRIORITY_BOOSTED
-        .compare_exchange(false, true, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst)
+        .compare_exchange(
+            false,
+            true,
+            std::sync::atomic::Ordering::SeqCst,
+            std::sync::atomic::Ordering::SeqCst,
+        )
         .is_err()
     {
         return;
     }
-    let ok = unsafe { SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS).is_ok() };
+    let ok = unsafe { SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS).is_ok() };
     if !ok {
         COLD_START_PRIORITY_BOOSTED.store(false, std::sync::atomic::Ordering::SeqCst);
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("ihui-cold-prio-restore".to_string())
+        .name("ihui-cold-prio-watch".to_string())
         .spawn(|| {
-            std::thread::sleep(std::time::Duration::from_millis(8000));
+            use winapi::um::handleapi::CloseHandle;
+            use winapi::um::processthreadsapi::{GetPriorityClass, OpenProcess, SetPriorityClass};
+            use winapi::um::winbase::{
+                ABOVE_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
+            };
+            use winapi::um::winnt::{
+                PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+            };
+            use winapi::shared::ntdef::HANDLE;
+
+            let self_pid = std::process::id();
+            let start = std::time::Instant::now();
+            let mut boosted: Vec<(u32, HANDLE)> = Vec::new();
+            let mut finished_since: Option<std::time::Instant> = None;
+            loop {
+                let pids = cold_descendant_webview2_pids(self_pid);
+                // 已记录的子进程也每轮复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
+                // 重新设回 NORMAL/ABOVE_NORMAL，只提一次会被它改回去，必须持续压回 HIGH。
+                boosted.retain(|(pid, h)| unsafe {
+                    let cur = GetPriorityClass(*h);
+                    if cur == 0 {
+                        let _ = CloseHandle(*h);
+                        return false;
+                    }
+                    if cur != HIGH_PRIORITY_CLASS {
+                        let _ = SetPriorityClass(*h, HIGH_PRIORITY_CLASS);
+                    }
+                    let _ = pid;
+                    true
+                });
+                for pid in pids {
+                    if boosted.iter().any(|(p, _)| *p == pid) {
+                        continue;
+                    }
+                    unsafe {
+                        let h = OpenProcess(
+                            PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+                            0,
+                            pid,
+                        );
+                        if !h.is_null() {
+                            if SetPriorityClass(h, HIGH_PRIORITY_CLASS) != 0 {
+                                boosted.push((pid, h));
+                            } else {
+                                CloseHandle(h);
+                            }
+                        }
+                    }
+                }
+                if COLD_EXTERNAL_FIRST_PAGE_FINISHED
+                    .load(std::sync::atomic::Ordering::Relaxed)
+                {
+                    let since = *finished_since.get_or_insert_with(std::time::Instant::now);
+                    if since.elapsed() >= std::time::Duration::from_millis(1200) {
+                        break;
+                    }
+                }
+                if start.elapsed() >= std::time::Duration::from_millis(15000) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(30));
+            }
+            // 先还原主进程，再做一次全量后代收尾扫描（覆盖扫描间隙里新生的子进程）。
+            startup_trace("cold-priority-restore-start");
             restore_cold_external_process_priority();
+            unsafe {
+                for (_, h) in &boosted {
+                    let cur = GetPriorityClass(*h);
+                    if cur == HIGH_PRIORITY_CLASS || cur == ABOVE_NORMAL_PRIORITY_CLASS {
+                        let _ = SetPriorityClass(*h, NORMAL_PRIORITY_CLASS);
+                    }
+                    let _ = CloseHandle(*h);
+                }
+                for pid in cold_descendant_webview2_pids(self_pid) {
+                    let h = OpenProcess(
+                        PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+                        0,
+                        pid,
+                    );
+                    if !h.is_null() {
+                        let cur = GetPriorityClass(h);
+                        if cur == HIGH_PRIORITY_CLASS || cur == ABOVE_NORMAL_PRIORITY_CLASS {
+                            let _ = SetPriorityClass(h, NORMAL_PRIORITY_CLASS);
+                        }
+                        let _ = CloseHandle(h);
+                    }
+                }
+            }
+            startup_trace("cold-priority-restored");
         });
 }
 
@@ -9602,6 +9767,9 @@ fn restore_cold_external_process_priority() {
         let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
     }
 }
+
+#[cfg(not(target_os = "windows"))]
+fn restore_cold_external_process_priority() {}
 
 #[cfg(target_os = "windows")]
 struct ColdThreadPriorityGuard {
@@ -9793,11 +9961,18 @@ pub fn run() {
     // 使用的生产客户端发送唤起消息，甚至把它当成残留实例清理。release 构建保持原配置。
     {
         let configured_identifier = context.config().identifier.clone();
-        let effective_identifier =
+        let mut effective_identifier =
             crate::app_identity::effective_identifier(&configured_identifier, cfg!(debug_assertions));
+        if crate::app_identity::test_isolation_active() {
+            effective_identifier = crate::app_identity::TEST_IDENTIFIER.to_string();
+        }
         if effective_identifier != configured_identifier {
             context.config_mut().identifier = effective_identifier;
-            startup_trace("debug-identifier-isolated");
+            if crate::app_identity::test_isolation_active() {
+                startup_trace("test-identifier-isolated");
+            } else {
+                startup_trace("debug-identifier-isolated");
+            }
         }
     }
     // 2026-12-28(冷启动外链对标 Chrome·硬边界攻坚):应用未运行、直接点网址时,
