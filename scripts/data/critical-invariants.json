@@ -108,11 +108,11 @@
     {
       "path": "apps/web/src/components/media/board-edit-panel.tsx",
       "mustContain": [
-        "variant=\"bare\"",
-        "truncate justify-start rounded-md px-2 py-1 text-left text-label",
+        "variant={element.id === selectedId ? 'secondary' : 'ghost'}",
+        "className=\"truncate justify-start text-left\"",
         "NativeSelect"
       ],
-      "why": "画板编辑面板元素列表按钮必须走共享 Button variant=\"bare\"(守门 check-web-button-single-source --full);画板第七刀并发合并再次把修复回退成裸 button,锚点升级到只能由共享 Button 版本产出的类串,列入关键修复清单防再回退。",
+      "why": "画板编辑面板元素列表按钮必须走共享 Button(守门 check-web-button-single-source --full);2027-01-01 01:36 的 6bff64973c 把该列表项从 variant=\"bare\" 正当收编到标准档 secondary/ghost(仍由共享 Button 产出,保留 truncate justify-start text-left),锚点随该正当改动更新为新写法,继续防回退成裸 button。",
       "since": "2026-12-29"
     },
     {
