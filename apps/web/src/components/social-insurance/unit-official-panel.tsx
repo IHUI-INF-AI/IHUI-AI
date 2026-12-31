@@ -26,7 +26,7 @@ import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import { Card, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
+import { Card, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import {
   areUnitPortalChannelsLoggedIn,
   isPreCommitLoginFailure,

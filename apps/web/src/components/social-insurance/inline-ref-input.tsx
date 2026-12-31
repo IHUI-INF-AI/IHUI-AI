@@ -14,7 +14,7 @@ import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
+import { field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 
 export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void }) {
   const t = useTranslations('socialInsuranceAssist')

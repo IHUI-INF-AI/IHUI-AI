@@ -43,7 +43,7 @@ import { AnnotationStylePanel, type PickedVisualElement } from './annotation-sty
 import { buildBrowserWsUrl, setBrowserWsToken } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { boundedAppend, droppedNotice } from '@/lib/bounded-append'
 import {
   closeBrowserPip,

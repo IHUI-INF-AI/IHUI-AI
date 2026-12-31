@@ -26,7 +26,6 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   Badge,
   Card,
-  btnGhost,
   downloadText,
   field,
 } from '../../../app/(main)/admin/hr-lifecycle/ui'

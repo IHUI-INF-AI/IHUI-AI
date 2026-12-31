@@ -19,9 +19,6 @@ import { QuantBigScreen } from './big-screen'
 import { CyberSparkIcon } from './cyber-icons'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
 
-const ICON_BUTTON_TONE =
-  'bg-slate-800 text-slate-300 transition-colors hover:bg-slate-700 hover:text-slate-50 disabled:opacity-50'
-
 export default function PaperTradingView() {
   const toast = useToast()
   const { confirm, ConfirmDialogRenderer } = useConfirm()

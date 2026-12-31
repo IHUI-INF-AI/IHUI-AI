@@ -13,7 +13,6 @@ import { Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {
-  SIDEBAR_ICON_ACTION_CLASS,
   SIDEBAR_MENU_LIST_CLASS,
   SIDEBAR_SECTION_CHEVRON_CLASS,
 } from '@/lib/nav-styles'

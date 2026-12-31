@@ -426,7 +426,6 @@ function SecondaryMetric(props: {
         aria-hidden="true"
         className={cn(
           'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0  bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
-          KPI_ACCENT_CLS[props.tone ?? 'default'],
         )}
       />
       <div className="flex items-center gap-2 text-size-badge text-muted-foreground">

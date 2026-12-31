@@ -73,7 +73,7 @@ function base64ToBytes(base64: string): Uint8Array {
 function fingerprintBytes(bytes: Uint8Array): string {
   let hash = 0x811c9dc5
   for (let i = 0; i < bytes.length; i += 1) {
-    hash ^= bytes[i]
+    hash ^= bytes[i] ?? 0
     hash = Math.imul(hash, 0x01000193)
   }
   return `${bytes.length}:${(hash >>> 0).toString(16)}`
@@ -85,7 +85,7 @@ export async function loadDesktopOpenedFileBlob(path: string): Promise<Blob> {
   const result = await readOpenedLocalFile(path)
   const bytes = base64ToBytes(result.base64)
   knownLocalFingerprints.set(path, fingerprintBytes(bytes))
-  return new Blob([bytes], { type: result.mime || 'application/octet-stream' })
+  return new Blob([bytes.buffer as ArrayBuffer], { type: result.mime || 'application/octet-stream' })
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
