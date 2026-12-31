@@ -227,5 +227,46 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     expect(savedSeed.slides[0]?.blocks.map((block) => block.text)).toEqual(['第二页内容'])
     expect(savedSeed.slides[1]?.blocks.map((block) => block.text)).toEqual(['旧标题', '旧正文'])
   })
+
+  it('隐藏页、演讲者备注与复制页一并保存到写回结果', async () => {
+    const originalBytes = base64ToUint8Array(TWO_SLIDE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
+    fireEvent.click(screen.getAllByText('隐藏此页')[0]!)
+    const notesInput = screen.getAllByPlaceholderText('输入本页演讲者备注，可换行')[0]!
+    fireEvent.change(notesInput, { target: { value: '第一页备注' } })
+    fireEvent.click(screen.getAllByText('复制此页')[0]!)
+    expect(screen.getByText('有未保存修改')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const encoded = writeCall?.[1]
+    expect(typeof encoded).toBe('string')
+    const savedBytes = base64ToUint8Array(String(encoded))
+    const savedBuffer = savedBytes.buffer.slice(
+      savedBytes.byteOffset,
+      savedBytes.byteOffset + savedBytes.byteLength,
+    ) as ArrayBuffer
+    const savedSeed = await extractPptxEditorSeed(savedBuffer)
+    expect(savedSeed.reason).toBeUndefined()
+    expect(savedSeed.slides).toHaveLength(3)
+    expect(savedSeed.slides[0]?.hidden).toBe(true)
+    expect(savedSeed.slides[0]?.notesText).toBe('第一页备注')
+    expect(savedSeed.slides[0]?.blocks.map((block) => block.text)).toEqual(['旧标题', '旧正文'])
+    expect(savedSeed.slides[2]?.blocks.map((block) => block.text)).toEqual(['旧标题', '旧正文'])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
