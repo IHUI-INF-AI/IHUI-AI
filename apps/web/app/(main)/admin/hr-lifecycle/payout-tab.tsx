@@ -182,9 +182,9 @@ export function PayoutTab() {
         <div className="flex flex-wrap gap-0.5">
           {b.status !== 'paid' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               disabled={exportFile.isPending}
               onClick={() => exportFile.mutate(b.id)}
             >
@@ -194,9 +194,9 @@ export function PayoutTab() {
           )}
           {b.status === 'exported' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => mark.mutate({ id: b.id, to: 'submit' })}
             >
               {t('markSubmitted')}
@@ -204,9 +204,9 @@ export function PayoutTab() {
           )}
           {b.status === 'submitted' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => mark.mutate({ id: b.id, to: 'paid' })}
             >
               {t('markPaid')}
@@ -234,9 +234,9 @@ export function PayoutTab() {
       render: (s) =>
         s.status !== 'acknowledged' ? (
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             disabled={ackSlip.isPending}
             onClick={() => ackSlip.mutate(s.id)}
           >

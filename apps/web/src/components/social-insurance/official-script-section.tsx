@@ -52,7 +52,7 @@ export function OfficialScriptSection({
           ) : (
             <span className="text-label text-warning">{t('uncalibrated')}</span>
           )}
-          <Button variant="bare" size="auto" className={btnGhost} onClick={closeScript}>
+          <Button variant="ghost" size="xs" className="gap-1" onClick={closeScript}>
             {t('collapse')}
           </Button>
         </div>

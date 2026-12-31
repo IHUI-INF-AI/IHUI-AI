@@ -305,9 +305,9 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         <div className="flex gap-1">
           {row.status === 'active' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => void stop(row.id)}
             >
               {t('stopAction')}
@@ -565,9 +565,9 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       render: (row) => (
         <div className="flex gap-1">
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() => void openDetail(row.id)}
           >
             {t('viewDetail')}

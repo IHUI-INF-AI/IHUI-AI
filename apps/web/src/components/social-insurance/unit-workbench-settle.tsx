@@ -159,17 +159,17 @@ export function DeclarePanel({
           {row.status === 'declared' ? (
             <>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => void createPayment(row.id, 'agreement')}
               >
                 {t('agreementPay')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => void createPayment(row.id, 'bank')}
               >
                 {t('bankPay')}
@@ -178,9 +178,9 @@ export function DeclarePanel({
           ) : null}
           {row.status !== 'paid' && row.status !== 'void' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => void voidOrder(row.id)}
             >
               {t('voidAction')}
@@ -203,9 +203,9 @@ export function DeclarePanel({
       render: (row) =>
         row.status === 'pending' ? (
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() => setPendingPayId(row.id)}
           >
             {t('backfillAction')}
@@ -341,9 +341,9 @@ export function VoucherPanel({
         <div className="flex gap-1">
           {row.status !== 'active' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => void setStatus(row.id, 'active')}
             >
               {t('activateAction')}
@@ -351,9 +351,9 @@ export function VoucherPanel({
           ) : null}
           {row.status !== 'invalid' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => void setStatus(row.id, 'invalid')}
             >
               {t('invalidateAction')}

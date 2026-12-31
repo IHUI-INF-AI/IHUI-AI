@@ -111,9 +111,9 @@ export function GradeTab() {
       render: (g) =>
         g.status === 'active' ? (
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             disabled={retire.isPending}
             onClick={() => retire.mutate(String(g.id))}
           >
@@ -128,7 +128,7 @@ export function GradeTab() {
       <Card
         title={t('gradeCreateTitle')}
         actions={
-          <Button variant="bare" size="auto" className={btnGhost} onClick={() => gradesQ.refetch()}>
+          <Button variant="ghost" size="xs" className="gap-1" onClick={() => gradesQ.refetch()}>
             <RefreshCw className="h-3 w-3" />
             {t('refresh')}
           </Button>

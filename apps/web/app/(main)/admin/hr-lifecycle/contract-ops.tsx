@@ -181,9 +181,9 @@ export function ContractOps() {
       render: (r) => (
         <div className="flex flex-wrap gap-0.5">
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() =>
               setAction({
                 id: r.id,
@@ -199,9 +199,9 @@ export function ContractOps() {
             {t('renewContract')}
           </Button>
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() =>
               setAction({
                 id: r.id,
@@ -218,9 +218,9 @@ export function ContractOps() {
           </Button>
           {r.expiryState === 'expired' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => expireMut.mutate(r.id)}
             >
               <SquareX className="h-3 w-3" />
@@ -238,9 +238,9 @@ export function ContractOps() {
         title={t('newContractTitle')}
         actions={
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() => setNewOpen((v) => !v)}
           >
             {newOpen ? t('cancel') : t('newContract')}

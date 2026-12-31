@@ -141,17 +141,17 @@ export function ResignTab() {
           {r.status === 'pending' && (
             <>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => act.mutate({ id: r.id, action: 'approve' })}
               >
                 {t('approve')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => act.mutate({ id: r.id, action: 'cancel' })}
               >
                 {t('cancel')}
@@ -160,9 +160,9 @@ export function ResignTab() {
           )}
           {r.status === 'approved' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() =>
                 setSettleFor({
                   id: r.id,
@@ -177,9 +177,9 @@ export function ResignTab() {
           )}
           {r.status === 'settled' && (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => cert.mutate(r.id)}
             >
               <FileDown className="h-3 w-3" />

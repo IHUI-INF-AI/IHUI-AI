@@ -104,9 +104,9 @@ export function ExpenseTab() {
       title: t('titleText'),
       render: (r) => (
         <Button
-          variant="bare"
-          size="auto"
-          className={btnGhost}
+          variant="ghost"
+          size="xs"
+          className="gap-1"
           onClick={() => setExpanded(expanded === String(r.id) ? null : String(r.id))}
         >
           <ClipboardList className="h-3 w-3" />
@@ -144,9 +144,9 @@ export function ExpenseTab() {
           {r.status === 'submitted' ? (
             <>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: String(r.id), action: 'approve' })}
               >
@@ -154,9 +154,9 @@ export function ExpenseTab() {
                 {t('expApprove')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: String(r.id), action: 'reject' })}
               >
@@ -168,9 +168,9 @@ export function ExpenseTab() {
           {r.status === 'approved' ? (
             <>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 disabled={pay.isPending}
                 onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}
               >
@@ -178,9 +178,9 @@ export function ExpenseTab() {
                 {t('expPay')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 disabled={voidOne.isPending}
                 onClick={() => voidOne.mutate(String(r.id))}
               >
@@ -191,9 +191,9 @@ export function ExpenseTab() {
           ) : null}
           {r.status === 'paid' && r.ledgerId && !r.voucherId ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               disabled={link.isPending}
               onClick={() => link.mutate(String(r.id))}
             >
@@ -224,7 +224,7 @@ export function ExpenseTab() {
                 </option>
               ))}
             </NativeSelect>
-            <Button variant="bare" size="auto" className={btnGhost} onClick={() => listQ.refetch()}>
+            <Button variant="ghost" size="xs" className="gap-1" onClick={() => listQ.refetch()}>
               <RefreshCw className="h-3 w-3" />
               {t('refresh')}
             </Button>

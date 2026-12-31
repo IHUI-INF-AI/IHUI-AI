@@ -20,20 +20,20 @@ export function ConfigFilter({ category, setCategory }: Props) {
   return (
     <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
       <Button
-        variant="bare"
-        size="auto"
+        variant={category === 'all' ? 'outline' : 'ghost'}
+        size="sm"
         onClick={() => setCategory('all')}
-        className={tabCls(category === 'all')}
+        
       >
         {t('allCategories')}
       </Button>
       {CATEGORIES.map((c) => (
         <Button
-          variant="bare"
-          size="auto"
+          variant={category === c ? 'outline' : 'ghost'}
+          size="sm"
           key={c}
           onClick={() => setCategory(c)}
-          className={tabCls(category === c)}
+          
         >
           {t(CATEGORY_KEY[c] ?? 'categories.unknown')}
         </Button>

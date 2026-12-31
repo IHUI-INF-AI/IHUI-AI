@@ -169,9 +169,9 @@ export function TrainingTab() {
       title: t('perfCycleName'),
       render: (p) => (
         <Button
-          variant="bare"
-          size="auto"
-          className={btnGhost}
+          variant="ghost"
+          size="xs"
+          className="gap-1"
           onClick={() => setSelectedPlan(String(p.id))}
         >
           {String(p.name)}
@@ -191,9 +191,9 @@ export function TrainingTab() {
         <>
           {p.status === 'draft' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => planStatus.mutate({ id: String(p.id), status: 'open' })}
             >
               {t('perfOpenCycle')}
@@ -201,9 +201,9 @@ export function TrainingTab() {
           ) : null}
           {p.status === 'open' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => planStatus.mutate({ id: String(p.id), status: 'closed' })}
             >
               {t('perfCloseCycle')}
@@ -239,18 +239,18 @@ export function TrainingTab() {
           {e.status === 'enrolled' ? (
             <div className="flex gap-0.5">
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => act.mutate({ id: String(e.id), what: 'complete' })}
               >
                 <Trophy className="h-3 w-3" />
                 {t('trComplete')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
-                className={btnGhost}
+                variant="ghost"
+                size="xs"
+                className="gap-1"
                 onClick={() => act.mutate({ id: String(e.id), what: 'drop' })}
               >
                 <UserMinus className="h-3 w-3" />
@@ -260,9 +260,9 @@ export function TrainingTab() {
           ) : null}
           {e.status === 'dropped' ? (
             <Button
-              variant="bare"
-              size="auto"
-              className={btnGhost}
+              variant="ghost"
+              size="xs"
+              className="gap-1"
               onClick={() => act.mutate({ id: String(e.id), what: 'reopen' })}
             >
               <RotateCcw className="h-3 w-3" />
@@ -280,9 +280,9 @@ export function TrainingTab() {
         title={t('trCourseTitle')}
         actions={
           <Button
-            variant="bare"
-            size="auto"
-            className={btnGhost}
+            variant="ghost"
+            size="xs"
+            className="gap-1"
             onClick={() => coursesQ.refetch()}
           >
             <RefreshCw className="h-3 w-3" />
