@@ -99,7 +99,7 @@ export function RemoteSessionPanel({
               const preset = QUALITY_PRESETS[key]
               const active = quality === key
               return (
-                <Button
+                <Button padX="2.5" padY="2"
                   key={key}
                   variant="immersive"
                   size="auto"
@@ -107,7 +107,7 @@ export function RemoteSessionPanel({
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start justify-start gap-0.5 border border-line-container px-2.5 py-2 text-left text-body hover:bg-neutral-800' +
+                    'flex flex-col items-start justify-start gap-0.5 border border-line-container text-left text-body hover:bg-neutral-800' +
                     (active
                       ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                       : 'border-line-inverse dark:border-line-container')
@@ -212,7 +212,7 @@ export function RemoteSessionPanel({
               },
             ].map((item) => (
               <Tooltip content={item.label}>
-              <Button
+              <Button padX="2" padY="2"
                 key={item.key}
                 variant="immersive"
                 size="auto"
@@ -220,7 +220,7 @@ export function RemoteSessionPanel({
                 onClick={item.onClick}
                 aria-pressed={item.active}
                 className={
-                  'flex flex-col gap-1 border border-line-container px-2 py-2 text-label hover:bg-neutral-800' +
+                  'flex flex-col gap-1 border border-line-container text-label hover:bg-neutral-800' +
                   (item.active
                     ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                     : 'border-line-inverse dark:border-line-container-strong')
@@ -232,14 +232,14 @@ export function RemoteSessionPanel({
               </Tooltip>
             ))}
           </div>
-          <Button
+          <Button padX="2.5"
             variant="immersive"
             type="button"
             onClick={onTogglePrivacy}
             disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'justify-between gap-2 border border-line-container px-2.5 text-body hover:bg-neutral-800 disabled:opacity-40' +
+              'justify-between gap-2 border border-line-container text-body hover:bg-neutral-800 disabled:opacity-40' +
               (privacyOn
                 ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                 : 'border-line-inverse dark:border-line-container')
@@ -262,7 +262,7 @@ export function RemoteSessionPanel({
                 <span className="text-label text-white/50">{t('monitorSwitchUnsupported')}</span>
               ) : monitors.length > 0 ? (
                 monitors.map((m) => (
-                  <Button
+                  <Button padX="2"
                     key={m.index}
                     variant="immersive"
                     size="sm"
@@ -270,7 +270,7 @@ export function RemoteSessionPanel({
                     onClick={() => onApplyMonitor(m.index)}
                     aria-pressed={monitor === m.index}
                     className={
-                      'gap-1.5 border border-line-container px-2 text-label hover:bg-neutral-800 [&_svg]:size-3.5' +
+                      'gap-1.5 border border-line-container text-label hover:bg-neutral-800 [&_svg]:size-3.5' +
                       (monitor === m.index
                         ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                         : 'border-line-inverse dark:border-line-container')

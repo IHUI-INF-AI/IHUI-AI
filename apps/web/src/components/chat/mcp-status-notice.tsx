@@ -105,13 +105,13 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
       <span className="min-w-0 flex-1 truncate">{sentence}</span>
       {/* 动作件用原生 <button>(与 connector-auth-card / high-risk-warning-banner 同档:
           密集工具条的 24px 紧凑档属有意设计,见 AGENTS §4 Button 高度档豁免) */}
-      <Button size="auto"
+      <Button padX="1.5" padY="0.5" size="auto"
         variant="tertiary"
         type="button"
         onClick={onRetry}
         disabled={pending}
         data-testid="mcp-status-retry"
-        className={cn("shrink-0 gap-0.5 px-1.5 py-0.5 text-size-caption", pending && 'opacity-60')}
+        className={cn("shrink-0 gap-0.5 text-size-caption", pending && 'opacity-60')}
       >
         <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
         <span>{t('mcp.action.retry')}</span>

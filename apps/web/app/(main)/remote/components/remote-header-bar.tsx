@@ -142,7 +142,7 @@ export function RemoteHeaderBar({
         </Button>
       ) : (
         <Tooltip content={t('disconnect')}>
-          <Button
+          <Button padX={immersive ? 'responsive-2' : undefined}
             variant="immersive"
             type="button"
             onClick={onDisconnect}
@@ -150,9 +150,9 @@ export function RemoteHeaderBar({
             // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
             style={{ transition: 'none' }}
             className={
-              'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-neutral-800 ' +
+              'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong text-body hover:bg-black/5 dark:hover:bg-neutral-800 ' +
               (immersive
-                ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-neutral-800 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-neutral-800'
+                ? 'border-line-inverse dark:border-line-container-strong text-white hover:bg-neutral-800 max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800'
                 : 'text-foreground')
             }
           >
@@ -285,14 +285,14 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleClipboard}
               aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
               aria-pressed={clipboardOn}
               className={
-                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' +
+                'items-center gap-1.5 rounded-md border border-line-container text-body hover:bg-neutral-800 ' +
                 (clipboardOn
                   ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white'
                   : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -303,14 +303,14 @@ export function RemoteHeaderBar({
             </Button>
           </Tooltip>
           <Tooltip content={audioOn ? t('closeSound') : t('openSound')}>
-            <Button
+            <Button padX="2"
               variant="immersive"
               type="button"
               onClick={onToggleAudio}
               aria-label={audioOn ? t('closeSound') : t('openSound')}
               aria-pressed={audioOn}
               className={
-                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' +
+                'items-center gap-1.5 rounded-md border border-line-container text-body hover:bg-neutral-800 ' +
                 (audioOn
                   ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white'
                   : 'border-line-inverse dark:border-line-container-strong text-white')

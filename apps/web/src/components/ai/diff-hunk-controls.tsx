@@ -146,12 +146,12 @@ export function HunkToolbar({
       className="flex flex-wrap items-center gap-2 bg-muted-soft px-3 py-2"
       data-testid="diff-hunk-toolbar"
     >
-      <Button size="auto"
+      <Button padX="2.5" padY="1" size="auto"
         variant="ghost"
         type="button"
         onClick={onApplySelected}
         disabled={!canApply}
-        className={cn("gap-1.5 px-2.5 py-1 text-size-badge", canApply
+        className={cn("gap-1.5 text-size-badge", canApply
             ? 'bg-green-600 text-white hover:bg-green-700'
             : 'bg-muted text-muted-foreground/60')}
         data-testid="diff-hunk-apply-selected"

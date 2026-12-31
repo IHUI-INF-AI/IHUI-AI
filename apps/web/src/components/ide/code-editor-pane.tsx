@@ -373,10 +373,10 @@ export function CodeEditorPane() {
                 </Button>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
                 <Tooltip content={t('codeEditor.attributionToggle')}>
-                  <Button size="auto"
+                  <Button padX="1" padY="0.5" size="auto"
                     variant="ghost"
                     onClick={() => setAttributionEnabled((v) => !v)}
-                    className={cn("flex gap-0.5 px-1 py-0.5 text-label", attributionEnabled
+                    className={cn("flex gap-0.5 text-label", attributionEnabled
                         ? 'text-foreground hover:bg-muted'
                         : 'text-muted-foreground hover:bg-muted')}
                     aria-pressed={attributionEnabled}

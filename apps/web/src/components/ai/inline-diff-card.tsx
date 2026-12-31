@@ -381,12 +381,12 @@ export function InlineDiffCard({
             className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft p-0.5"
             data-testid="inline-diff-mode"
           >
-            <Button size="auto"
+            <Button padX="1.5" padY="0.5" size="auto"
               variant="ghost"
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
-              className={cn("gap-1 px-1.5 py-0.5 text-size-badge", mode === 'unified'
+              className={cn("gap-1 text-size-badge", mode === 'unified'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground')}
               data-testid="inline-diff-mode-unified"
@@ -394,12 +394,12 @@ export function InlineDiffCard({
               <Rows2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.unified')}</span>
             </Button>
-            <Button size="auto"
+            <Button padX="1.5" padY="0.5" size="auto"
               variant="ghost"
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
-              className={cn("gap-1 px-1.5 py-0.5 text-size-badge", mode === 'split'
+              className={cn("gap-1 text-size-badge", mode === 'split'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground')}
               data-testid="inline-diff-mode-split"

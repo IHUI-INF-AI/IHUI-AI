@@ -80,11 +80,11 @@ export function ArticleTable(props: ArticleTableProps) {
       render: (a) => {
         const published = a.status === 'published'
         return (
-          <Button size="auto"
+          <Button padX="2" padY="0.5" size="auto"
             variant="ghost"
             onClick={() => onToggle(a)}
             disabled={togglePending}
-            className={cn("gap-1 px-2 py-0.5 text-label", published
+            className={cn("gap-1 text-label", published
                 ? 'bg-success-tint text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
                 : 'bg-muted text-muted-foreground hover:bg-muted/70')}
           >

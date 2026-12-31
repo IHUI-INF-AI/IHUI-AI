@@ -638,28 +638,28 @@ export function AiRevisionPanel({
               </span>
             ) : null}
             <div className="flex items-center gap-1 rounded-md p-0.5">
-              <Button
+              <Button padX="2" padY="0.5"
                 variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={viewMode === 'split'}
                 className={cn(
-                  'gap-1 px-2 py-0.5 text-size-caption',
+                  'gap-1 text-size-caption',
                   viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >
                 <Columns2 className="h-3 w-3" />
                 {t('reviseViewSplit')}
               </Button>
-              <Button
+              <Button padX="2" padY="0.5"
                 variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => setViewMode('unified')}
                 aria-pressed={viewMode === 'unified'}
                 className={cn(
-                  'gap-1 px-2 py-0.5 text-size-caption',
+                  'gap-1 text-size-caption',
                   viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground',
                 )}
               >

@@ -328,11 +328,11 @@ export function CodeLoginForm({
             disabled={submitting}
             data-testid={`login-${testIdPrefix}-code-input`}
           />
-          <Button
+          <Button padX="4"
             size="lg"
             type="button"
             variant="outline"
-            className={cn('shrink-0 px-3 px-4', buttonClassName)}
+            className={cn('shrink-0', buttonClassName)}
             disabled={sending || countdown > 0}
             onClick={() => void onSendCode()}
             data-testid={`login-${testIdPrefix}-send-code`}
@@ -354,10 +354,10 @@ export function CodeLoginForm({
         <p className="text-xs text-destructive">{t('auth.agreeRequired')}</p>
       )}
 
-      <Button
+      <Button padX="4"
         size="lg"
         type="submit"
-        className={cn('w-full px-4', buttonClassName)}
+        className={cn('w-full', buttonClassName)}
         disabled={submitting}
         data-testid="login-submit"
       >

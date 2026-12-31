@@ -48,14 +48,14 @@ export function NewsModelCopyButton({
   }
 
   return (
-    <Button
+    <Button padX={!compact ? '2.5' : undefined} padY={!compact ? '1.5' : undefined}
       variant="ghost"
       size="xs"
       type="button"
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedLabel : label}
       data-tooltip={copied ? copiedLabel : label}
-      className={cn("shrink-0 gap-1.5 text-size-badge", !compact && 'px-2.5 py-1.5', tone === 'dark'
+      className={cn("shrink-0 gap-1.5 text-size-badge", !compact && '', tone === 'dark'
           ? 'bg-neutral-700 text-slate-300 hover:bg-white/[0.12] hover:text-white'
           : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground', className)}
     >

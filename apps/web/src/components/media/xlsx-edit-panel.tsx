@@ -3894,7 +3894,7 @@ export function XlsxEditPanel({
                     className="h-6 w-24 rounded-md border border-line-selected bg-background px-1.5 text-size-badge text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 ) : (
-                  <Button
+                  <Button padX="2" padY="0.5"
                     size="auto"
                     type="button"
                     variant="ghost"
@@ -3904,7 +3904,7 @@ export function XlsxEditPanel({
                     }
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
-                    className={cn("gap-1 px-2 py-0.5 text-size-badge", sheet.id === activeSheet?.id
+                    className={cn("gap-1 text-size-badge", sheet.id === activeSheet?.id
                         ? 'bg-muted-soft font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted', sheet.hidden && 'italic opacity-60')}
                   >

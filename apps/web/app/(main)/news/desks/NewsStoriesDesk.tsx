@@ -198,7 +198,7 @@ export function NewsStoriesDesk() {
             {topicChips.map((item) => {
               const active = topic === item.slug
               return (
-                <Button
+                <Button padX="2" padY="0.5"
                   size="auto"
                   variant="ghost"
                   key={item.slug}
@@ -206,7 +206,7 @@ export function NewsStoriesDesk() {
                   aria-pressed={active}
                   onClick={() => changeTopic(item.slug)}
                   className={cn(
-                    'gap-1 px-2 py-0.5 text-caption',
+                    'gap-1 text-caption',
                     active
                       ? 'bg-foreground text-background'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
