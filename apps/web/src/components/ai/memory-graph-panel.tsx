@@ -201,12 +201,12 @@ export function MemoryGraphPanel() {
           data-testid="memory-graph-input"
         />
         <Button
-          variant="bare"
+          variant="outline"
           size="xs"
           type="button"
           onClick={() => void handleSearch()}
           disabled={loading || !query.trim()}
-          className="shrink-0 gap-1 border border-line-container bg-card px-2 text-label text-foreground hover:bg-accent/40 disabled:opacity-50"
+          className="shrink-0 gap-1 text-label disabled:opacity-50"
           data-testid="memory-graph-search"
         >
           {loading ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Search className="h-3 w-3" />}

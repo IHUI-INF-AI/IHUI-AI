@@ -952,7 +952,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                         { refresh: false },
                                       )
                                     }
-                                    className="font-[weight:inherit] gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40 [&_svg]:size-3"
+                                    className="font-[weight:inherit] gap-1 rounded-md border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40 [&_svg]:size-3"
                                   >
                                     {busy === `save-notify-${draftKey}` ? (
                                       <Loading iconOnly size="md" className="h-3 w-3" />
@@ -1247,7 +1247,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             type="button"
                             onClick={() => void compileCode(block.blockId)}
                             disabled={busy === `code-compile-${block.blockId}`}
-                            className="font-[weight:inherit] gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50 [&_svg]:size-3"
+                            className="font-[weight:inherit] gap-1 rounded-md border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50 [&_svg]:size-3"
                           >
                             {busy === `code-compile-${block.blockId}` && (
                               <Loading iconOnly size="md" className="h-3 w-3" />

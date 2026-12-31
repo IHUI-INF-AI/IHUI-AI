@@ -444,7 +444,7 @@ export default function UserLlmConfigsPage() {
                 setMoreOpen(false)
                 setBulkOpen(true)
               }}
-              className="flex w-full gap-2 rounded-lg px-2.5 py-2 text-left text-label text-foreground hover:bg-muted"
+              className="flex w-full gap-2 rounded-md px-2.5 py-2 text-left text-label text-foreground hover:bg-muted"
             >
               <PackagePlus className="h-4 w-4 shrink-0" />
               {tV2('bulk.title')}
@@ -740,12 +740,13 @@ export default function UserLlmConfigsPage() {
                           .slice(0, showAllQuick ? quickChannels.length : 8)
                           .map((item) => (
                             <Button
-                              variant="bare"
+                              size="xs"
+                              variant="outline"
                               key={item.key}
                               type="button"
                               data-tooltip={item.quota}
                               onClick={() => openCreateProviderFromQuick(item)}
-                              className="max-w-full border border-line-container bg-card px-2.5 py-1 text-label font-medium text-foreground hover:border-line-container-strong hover:bg-muted/40"
+                              className="max-w-full text-label font-medium"
                             >
                               <span className="truncate">{item.name}</span>
                               {item.badge === 'recommend' ? (

@@ -37,22 +37,24 @@ export function CommunityPager({
       aria-label="pagination"
     >
       <Button
-        variant="bare"
+        size="sm"
+        variant="outline"
         type="button"
         disabled={prevDisabled}
         onClick={() => onPageChange(page - 1)}
-        className="gap-1 border border-line-container bg-card px-3 py-1.5 text-body text-foreground hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
+        className="gap-1 text-body disabled:cursor-not-allowed disabled:opacity-50"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {labels.prev}
       </Button>
       <span className="text-label text-muted-foreground">{labels.info}</span>
       <Button
-        variant="bare"
+        size="sm"
+        variant="outline"
         type="button"
         disabled={nextDisabled}
         onClick={() => onPageChange(page + 1)}
-        className="gap-1 border border-line-container bg-card px-3 py-1.5 text-body text-foreground hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
+        className="gap-1 text-body disabled:cursor-not-allowed disabled:opacity-50"
       >
         {labels.next}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

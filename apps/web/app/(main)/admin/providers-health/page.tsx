@@ -168,12 +168,12 @@ export default function ProvidersHealthPage() {
           subtitle={t('pageSubtitle')}
         />
         <Button
-          variant="bare"
+          variant="outline"
           size="default"
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="gap-1.5 border border-line-container bg-card px-3 text-body font-medium hover:bg-accent disabled:opacity-60"
+          className="gap-1.5 text-body font-medium disabled:opacity-60"
         >
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
           {t('refresh')}

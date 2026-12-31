@@ -53,12 +53,12 @@ export function ExportAuditReport({
   }
 
   return (
-    <Button size="auto"
-      variant="bare"
+    <Button size="xs"
+      variant="outline"
       type="button"
       onClick={handleExport}
       data-testid="export-audit-report"
-      className="mt-2 gap-1 border border-line-container bg-card px-2 py-1 text-size-caption text-muted-foreground hover:bg-accent/40 hover:text-foreground"
+      className="mt-2 gap-1 text-size-caption text-muted-foreground"
     >
       <FileDown className="h-3 w-3" aria-hidden />
       {t('auditExportBtn')}
