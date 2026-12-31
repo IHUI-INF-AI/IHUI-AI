@@ -12,7 +12,7 @@
  *     改成贴着输入区上方的紧凑胶囊,谁在说话就在界面上显示声纹动效。
  */
 
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -347,6 +347,9 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     expect(root.style.left).toBe(`${expectedCenter}px`)
     expect(root.style.top).toBe('52px')
     expect(root.style.bottom).toBe('')
+    const region = root.querySelector('[role="region"]') as HTMLElement
+    expect(region.className).toContain('origin-top-left')
+    expect(region.className).toContain('slide-in-from-top-1')
     unmount()
 
     const host2 = makeContainerHost()
@@ -356,6 +359,45 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     const root2 = document.querySelector('[data-testid="realtime-voice-root"]') as HTMLElement
     expect(root2.style.top).toBe('')
     expect(root2.style.bottom).toBe(`${Math.max(12, vh - 8 + 8)}px`)
+  })
+
+  it('拉出/收回有 200ms 进出场动画,退场播完才卸载并回调 onExitComplete', async () => {
+    const onExit = vi.fn()
+    const host = makeContainerHost()
+    const { rerender } = render(
+      <RealtimeVoiceDialog open onClose={vi.fn()} onExitComplete={onExit} />,
+      { container: host },
+    )
+    const region = document.querySelector('[role="region"]') as HTMLElement
+    const openTokens = region.className.split(/\s+/)
+    expect(openTokens).toContain('animate-in')
+    expect(openTokens).not.toContain('animate-out')
+    expect(region.className).toContain('origin-bottom')
+    expect(region.className).toContain('slide-in-from-bottom-1')
+    expect(region.className).toContain('[&.animate-in.animate-in]:[animation-duration:200ms]')
+
+    rerender(<RealtimeVoiceDialog open={false} onClose={vi.fn()} onExitComplete={onExit} />)
+    const closing = document.querySelector('[role="region"]') as HTMLElement
+    expect(closing).not.toBeNull()
+    const closingTokens = closing.className.split(/\s+/)
+    expect(closingTokens).toContain('animate-out')
+    expect(closingTokens).not.toContain('animate-in')
+    expect(closing.className).toContain('slide-out-to-bottom-1')
+    expect(closing.className).toContain('pointer-events-none')
+    expect(onExit).not.toHaveBeenCalled()
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1), { timeout: 1500 })
+    expect(document.querySelector('[data-testid="realtime-voice-root"]')).toBeNull()
+  })
+
+  it('按 Escape 关闭胶囊', () => {
+    const onClose = vi.fn()
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={onClose} />, {
+      container: host,
+    })
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
