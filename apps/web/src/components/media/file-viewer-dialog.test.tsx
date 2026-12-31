@@ -455,6 +455,7 @@ describe('FileViewerDialog', () => {
     expect(preview.getAttribute('data-preview-class')).toContain('w-full')
     expect(preview.getAttribute('data-preview-class')).not.toContain('max-w-4xl')
     expect(preview.getAttribute('data-preview-class')).toContain('[&_section]:!w-full')
+    expect(preview.getAttribute('data-preview-class')).toContain('[&_section]:!min-h-0')
     expect(preview.getAttribute('data-preview-class')).toContain('!p-0')
     expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
   })
