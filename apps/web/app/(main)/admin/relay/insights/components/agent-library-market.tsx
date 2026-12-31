@@ -162,12 +162,11 @@ export function AgentLibraryMarket() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex overflow-hidden rounded-lg bg-muted p-0.5">
           {(['market', 'shared'] as const).map((v) => (
-            <Button
-              variant="bare"
+            <Button size="xs"
+              variant={tab === v ? 'secondary' : 'ghost'}
               key={v}
               type="button"
               onClick={() => setTab(v)}
-              className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-elevation-sm' : 'text-muted-foreground'}`}
             >
               {v === 'market' ? t('tabMarket') : t('tabShared')}
             </Button>

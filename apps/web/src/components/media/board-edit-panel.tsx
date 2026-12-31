@@ -505,14 +505,10 @@ export function BoardEditPanel({
           {doc.elements.map((element) => (
             <Button
               key={element.id}
-              variant="bare"
-              size="auto"
+              variant={element.id === selectedId ? 'secondary' : 'ghost'}
+              size="xs"
               onClick={() => setSelectedId(element.id)}
-              className={`truncate justify-start rounded-md px-2 py-1 text-left text-label ${
-                element.id === selectedId
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-foreground hover:bg-muted'
-              }`}
+              className="truncate justify-start text-left"
             >
               {TYPE_LABEL[element.type]} · {element.text || '（空）'}
             </Button>
