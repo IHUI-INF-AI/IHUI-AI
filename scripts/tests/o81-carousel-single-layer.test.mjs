@@ -34,14 +34,9 @@ const git = (args) =>
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-// 两端同名配对组件:圆角必须**都声明在组件自身**,不得一端在组件、一端在调用点。
+// 轮播圆角必须声明在组件自身。小程序入口不可达的同名死拷贝已删除,现只保留 RN 真实现一条;
+// 小程序圆角口径由跨端 UI 门与共享设计令牌继续约束。
 const PAIRS = [
-  {
-    name: 'Carousel(miniapp)',
-    file: 'apps/miniapp-taro/src/components/Carousel.tsx',
-    // 组件根容器:overflow-hidden + 档位类名同一行(容器圆角的唯一落点)
-    pattern: /className=\{cn\(\s*'relative w-full overflow-hidden rounded-2xl/,
-  },
   {
     name: 'Carousel(RN)',
     file: 'apps/mobile-rn/src/components/Carousel.tsx',
@@ -53,17 +48,17 @@ const PAIRS = [
 const source = (file) => maskComments(git(['show', `HEAD:${file}`]))
 
 test('注释里写同一形态不得算作存续(否则锁会替"已被抹掉"背书)', () => {
-  const live = source(PAIRS[1].file)
-  assert.ok(PAIRS[1].pattern.test(live), 'RN 组件根声明必须在代码面命中')
+  const live = source(PAIRS[0].file)
+  assert.ok(PAIRS[0].pattern.test(live), 'RN 组件根声明必须在代码面命中')
   // 把真声明删掉、只在注释里留同样字样 ⇒ 判据必须不再命中
-  const stripped = live.replace(PAIRS[1].pattern, '<View className="w-full"')
+  const stripped = live.replace(PAIRS[0].pattern, '<View className="w-full"')
   assert.ok(
-    !PAIRS[1].pattern.test(stripped),
+    !PAIRS[0].pattern.test(stripped),
     '删掉真声明后仍命中 ⇒ 遮罩没生效,这把锁是恒真的',
   )
 })
 
-test('O81(a) Carousel 两端圆角都声明在组件自身(存续锁)', () => {
+test('O81(a) Carousel(RN) 圆角声明在组件自身(存续锁)', () => {
   for (const p of PAIRS) {
     const text = source(p.file)
     assert.ok(p.pattern.test(text), `${p.name} 的组件根圆角声明缺失 ⇒ 修复被回滚了:${p.file}`)
@@ -74,8 +69,8 @@ test('变异对照:把真声明退回旧档时,本锁必须不再命中(证明�
   const text = source(PAIRS[0].file)
   // 判的是代码面形态。若有人只留一行注释、把真声明删掉,本锁必须翻红。
   const commented = text.replace(
-    /className=\{cn\(\s*'relative w-full overflow-hidden rounded-2xl/,
-    "className={cn('relative w-full overflow-hidden rounded-lg",
+    PAIRS[0].pattern,
+    '<View className="w-full overflow-hidden rounded-lg"',
   )
   assert.ok(
     !PAIRS[0].pattern.test(commented),
@@ -83,7 +78,7 @@ test('变异对照:把真声明退回旧档时,本锁必须不再命中(证明�
   )
 })
 
-test('覆盖面自证:两端组件文件在 HEAD 面都真的存在(空扫不得算通过)', () => {
+test('覆盖面自证:轮播组件文件在 HEAD 面真的存在(空扫不得算通过)', () => {
   for (const p of PAIRS) {
     assert.ok(source(p.file).length > 200, `${p.file} 取不到正文 ⇒ 无法判定,不记通过`)
   }

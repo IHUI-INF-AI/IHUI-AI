@@ -27,7 +27,15 @@
 //
 // 退出码:0 已入库;1 失败(会打印原因,不半途留残)
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync, mkdirSync } from 'node:fs'
+import {
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  rmSync,
+  existsSync,
+  statSync,
+  mkdirSync,
+} from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { acquireSync, releaseSync } from './git-write-lock.mjs'
 import { alignSharedIndex } from './lib/bypass-git.mjs'
@@ -46,7 +54,9 @@ process.on('exit', () => releaseSync())
 const argv = process.argv.slice(2)
 const msgIdx = argv.indexOf('-m')
 if (msgIdx < 0 || msgIdx === argv.length - 1) {
-  console.error('用法: node scripts/land-file.mjs <path>... -m "提交说明"  [--delete] [--from <src> <dest>]')
+  console.error(
+    '用法: node scripts/land-file.mjs <path>... -m "提交说明"  [--delete] [--from <src> <dest>]',
+  )
   process.exit(1)
 }
 const message = argv[msgIdx + 1]
@@ -68,9 +78,7 @@ for (let i = 0; i < argv.length; i++) {
   }
 }
 const fromSrcPaths = new Set(fromPairs.flat())
-const paths = argv
-  .slice(0, msgIdx)
-  .filter((a) => a && !a.startsWith('--') && !fromSrcPaths.has(a))
+const paths = argv.slice(0, msgIdx).filter((a) => a && !a.startsWith('--') && !fromSrcPaths.has(a))
 if (!paths.length && !fromPairs.length) {
   console.error('至少给一个路径')
   process.exit(1)
@@ -191,7 +199,9 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       console.error('❌ 官网营销页视觉语言守门拦下本次入库(无条件硬门,--no-guard 不可绕过):')
       console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
       console.error(String(e.stderr ?? '').trim())
-      console.error('处置:把新增的彩色渐变/极光/渐变文字改回语义令牌与品牌黑白语言;风格方向调整须先获李总明确同意。')
+      console.error(
+        '处置:把新增的彩色渐变/极光/渐变文字改回语义令牌与品牌黑白语言;风格方向调整须先获李总明确同意。',
+      )
       process.exit(1)
     }
     // 2026-12-29 立(李总定规):无限画布视觉语言红线同样是无条件硬门,--no-guard 不可绕过。
@@ -208,7 +218,9 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       console.error('❌ 无限画布视觉语言守门拦下本次入库(无条件硬门,--no-guard 不可绕过):')
       console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
       console.error(String(e.stderr ?? '').trim())
-      console.error('处置:画布组件只用全局语义 token / 全局 CSS 变量,禁止 Tailwind 彩色名调色板与彩色硬编码。')
+      console.error(
+        '处置:画布组件只用全局语义 token / 全局 CSS 变量,禁止 Tailwind 彩色名调色板与彩色硬编码。',
+      )
       process.exit(1)
     }
     // 2026-12-31 立(李总定规「彻底根治中文截断文字顶部裁切」):同为无条件硬门,--no-guard 不可绕过。
@@ -241,6 +253,11 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         'scripts/check-button-height.mjs',
         'Button 高度档红线',
         '按钮高度/宽度改用 size 档位(xs/sm/default/lg/auto 等),不要在 className 覆盖 h-*/w-*',
+      ],
+      [
+        'scripts/check-control-aspect.mjs',
+        '控件长宽比红线',
+        '按钮/页签最小高宽比 1:2.5(宽÷高≤2.5,上下窄左右宽),改用 size 档位或加高 min-h-*、多列网格减列;整行通栏 CTA/输入框例外',
       ],
     ]) {
       try {
@@ -290,7 +307,9 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         }
       }
     } else {
-      console.error('⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(官网营销页视觉语言硬门仍已执行,审计可见)')
+      console.error(
+        '⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(官网营销页视觉语言硬门仍已执行,审计可见)',
+      )
     }
     const commit = g2(['commit-tree', tree, '-p', parent, '-m', message])
     // CAS:确认 HEAD 还是 we 读到的父提交,否则重来(并发腿推进了)
@@ -326,17 +345,26 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     // 他席真暂存过的一律不动并点名;可执行位在对齐后按本次 entries 的 mode 补回。
     if (ok) {
       try {
-        const aligned = alignSharedIndex({ root: CWD, paths: entries.map((e) => e.rel), parentRef: parent })
+        const aligned = alignSharedIndex({
+          root: CWD,
+          paths: entries.map((e) => e.rel),
+          parentRef: parent,
+        })
         for (const e of entries) {
           if (e.mode === '100755' && aligned.moved.includes(e.rel)) {
             tryGit(['update-index', '--chmod=+x', '--', e.rel])
           }
         }
-        if (aligned.skipped.length || aligned.undetermined.length || aligned.lockAbandoned || aligned.failed) {
+        if (
+          aligned.skipped.length ||
+          aligned.undetermined.length ||
+          aligned.lockAbandoned ||
+          aligned.failed
+        ) {
           console.error(
             `共享索引未完全对齐(不影响入库): moved=${aligned.moved.length} already=${aligned.already.length} ` +
               `skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length} ` +
-              `lockAbandoned=${aligned.lockAbandoned} failed=${aligned.failed}`
+              `lockAbandoned=${aligned.lockAbandoned} failed=${aligned.failed}`,
           )
         }
       } catch (err) {
@@ -351,7 +379,9 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         try {
           writeFileSync(e.writeBack, e.buf)
         } catch (err) {
-          console.error(`回写失败(不影响入库): ${e.rel} ${String(err.message ?? err).slice(0, 120)}`)
+          console.error(
+            `回写失败(不影响入库): ${e.rel} ${String(err.message ?? err).slice(0, 120)}`,
+          )
         }
       }
     }
@@ -371,8 +401,11 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         // 只有远端确实前进到本提交之外（rt0 不是本提交祖先）才值得对齐重试。
         // 若 rt0 已在本提交祖先链里（常见于静态门/双远端门拒绝），push 失败与远端无关，
         // 继续"对齐重试"只会把同一内容反复重建 12 轮，白烧几十秒并制造空转。
-        const remoteMovedAhead = rt0 && /^[0-9a-f]{40}$/.test(rt0) && rt0 !== commit
-          && !tryGit(['merge-base', '--is-ancestor', rt0, commit]).ok
+        const remoteMovedAhead =
+          rt0 &&
+          /^[0-9a-f]{40}$/.test(rt0) &&
+          rt0 !== commit &&
+          !tryGit(['merge-base', '--is-ancestor', rt0, commit]).ok
         if (remoteMovedAhead) {
           const tmpRef = `refs/ihui-land/${process.pid}`
           const fetched = tryGit(['fetch', '--no-tags', remote, `refs/heads/main:${tmpRef}`])
@@ -395,14 +428,21 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
                   paths: [...new Set([...entries.map((e) => e.rel), ...movedPaths])],
                   parentRef: commit,
                 })
-                if (aligned.skipped.length || aligned.undetermined.length || aligned.lockAbandoned || aligned.failed) {
+                if (
+                  aligned.skipped.length ||
+                  aligned.undetermined.length ||
+                  aligned.lockAbandoned ||
+                  aligned.failed
+                ) {
                   console.error(
                     `远端对齐后共享索引未完全对齐(不影响入库): moved=${aligned.moved.length} already=${aligned.already.length} ` +
-                      `skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length}`
+                      `skipped=${aligned.skipped.length} undetermined=${aligned.undetermined.length}`,
                   )
                 }
               } catch (err) {
-                console.error(`远端对齐后共享索引对齐失败(不影响入库): ${String(err.message ?? err).slice(0, 120)}`)
+                console.error(
+                  `远端对齐后共享索引对齐失败(不影响入库): ${String(err.message ?? err).slice(0, 120)}`,
+                )
               }
               console.error(`远端已前进(${rt.slice(0, 10)}),本地对齐后重试本轮`)
               continue
@@ -411,11 +451,15 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
             }
           }
         }
-        console.error(`推送未成(本地入库仍有效): ${String(pushed.out).split('\n').filter(Boolean).slice(-2).join(' ')}`)
+        console.error(
+          `推送未成(本地入库仍有效): ${String(pushed.out).split('\n').filter(Boolean).slice(-2).join(' ')}`,
+        )
       } else {
         const tipOut = tryGit(['ls-remote', remote, 'refs/heads/main'])
         const tip = tipOut.ok ? tipOut.out.split(/\s+/)[0] : ''
-        console.log(`  ↑ 已推送 ${remote}/main @ ${commit.slice(0, 10)}${tip === commit ? '(回读一致)' : `(回读 ${tip.slice(0, 10) || '?'})`}`)
+        console.log(
+          `  ↑ 已推送 ${remote}/main @ ${commit.slice(0, 10)}${tip === commit ? '(回读一致)' : `(回读 ${tip.slice(0, 10) || '?'})`}`,
+        )
       }
       // origin 推送门已在接收端统一转发 Gitee/GitHub 双远端；这里禁止再直推第二远端绕过门禁制造分叉。
     }

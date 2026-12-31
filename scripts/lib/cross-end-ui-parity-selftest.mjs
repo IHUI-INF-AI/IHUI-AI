@@ -2656,6 +2656,66 @@ export function runSelfTest() {
     })(),
   )
   t(
+    'KZ2 根槽位跨文件追根 + JSX 片段 + 调用点样式键（2026-12-31 第 18 批）: ' +
+      'RN 根吐片段 `<></>` 是确定的根上无档 []；根是 @ihui/ui-native 的 Sheet/AppModal 时沿桶文件追到宿主根；' +
+      'PressableCard 的样式键在调用点（PressScale）时读调用点圆角与小程序类臂对账',
+    (() => {
+      const tbl = { xs: 2, sm: 4, md: 6, lg: 12, xl: 12, '2xl': 16, 'role:card': 12 }
+      const pairs = {
+        pairs: [
+          {
+            name: 'P1',
+            miniapp: 'apps/miniapp-taro/src/components/P1.tsx',
+            rn: 'apps/mobile-rn/src/components/P1.tsx',
+          },
+          {
+            name: 'P2',
+            miniapp: 'apps/miniapp-taro/src/components/P2.tsx',
+            rn: 'apps/mobile-rn/src/components/P2.tsx',
+          },
+          {
+            name: 'P3',
+            miniapp: 'apps/miniapp-taro/src/components/P3.tsx',
+            rn: 'apps/mobile-rn/src/components/P3.tsx',
+          },
+        ],
+      }
+      const text = {
+        'apps/miniapp-taro/src/components/P1.tsx':
+          'export function P1() {\n  return (\n    <View>\n      <View />\n    </View>\n  )\n}\n',
+        'apps/mobile-rn/src/components/P1.tsx':
+          'import { Root } from "./Root"\nexport function P1() {\n  return (\n    <>\n      <Root />\n    </>\n  )\n}\n',
+        'apps/mobile-rn/src/components/Root.tsx':
+          'export function Root() {\n  return <View />\n}\n',
+        'apps/miniapp-taro/src/components/P2.tsx':
+          'export function P2() {\n  return <View />\n}\n',
+        'apps/mobile-rn/src/components/P2.tsx':
+          'import { Sheet } from "@ihui/ui-native"\nexport function P2() {\n  return <Sheet visible />\n}\n',
+        'packages/ui-native/src/index.ts':
+          "export { Sheet } from './sheet'\nexport { AppModal } from './app-modal'\nexport { PressScale } from './press-scale'\n",
+        'packages/ui-native/src/sheet.tsx':
+          'import { AppModal } from "./app-modal"\nexport function Sheet({ children }) {\n  return <AppModal visible>{children}</AppModal>\n}\n',
+        'packages/ui-native/src/app-modal.tsx':
+          'import { Modal } from "./rn"\nexport function AppModal({ children }) {\n  return <Modal visible>{children}</Modal>\n}\n',
+        'packages/ui-native/src/rn.ts': 'export const Modal = {}\n',
+        'apps/miniapp-taro/src/components/P3.tsx':
+          'export function PressableCard({ children }) {\n  return <View className={`press-card ${children ?? ""}`}>{children}</View>\n}\n',
+        'apps/mobile-rn/src/components/P3.tsx':
+          'import { PressScale } from "@ihui/ui-native"\nexport function PressableCard({ children, style }) {\n  return <PressScale style={[styles.pressCard, style]}>{children}</PressScale>\n}\nconst styles = StyleSheet.create({\n  pressCard: {\n    borderRadius: rnRadiusFor.card,\n  },\n})\n',
+        'packages/ui-native/src/press-scale.tsx':
+          'export function PressScale({ children, style }) {\n  return <AnimatedPressable style={style}>{children}</AnimatedPressable>\n}\n',
+      }
+      const styles = {
+        'apps/miniapp-taro/src/components/P3.tsx':
+          '\n.press-card {\n  border-radius: var(--radius-lg);\n}\n',
+      }
+      const rs = rootSlotAudit(pairs, text, tbl, styles)
+      return rs.findings.length === 0 && rs.undetermined.length === 0
+        ? true
+        : JSON.stringify(rs)
+    })(),
+  )
+  t(
     'KX 真仓两型致盲 + 取材错位的回归锁(G-629 阳性对照逼出来的):' +
       '① 参数解构组件必须走出函数体、② 平台宿主 import 不得判成代渲染(跨语句的 import 缠绕不得张冠李戴、' +
       '业务 import 仍须判代渲染)、③ return 与根标签之间夹注释时取材不得错位(pad 等长)',
@@ -2985,3 +3045,4 @@ export function runSelfTest() {
   console.log(`--self-test:${pass} 通过 / ${fail} 失败`)
   return fail ? 1 : 0
 }
+

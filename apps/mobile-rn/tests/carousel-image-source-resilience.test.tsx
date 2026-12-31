@@ -55,7 +55,6 @@ const CAROUSEL_RENDER_PATH = [
   'apps/mobile-rn/src/components/Carousel.tsx',
   'apps/mobile-rn/src/components/BottomFigure.tsx',
   'apps/mobile-rn/src/screens/MoreCourseScreen.tsx',
-  'apps/miniapp-taro/src/components/Carousel.tsx',
   'apps/miniapp-taro/src/pages/community/index.tsx',
   'apps/miniapp-taro/src/pkg-learn/course-planet/index.tsx',
   'packages/shared/src/ui/carousel-spec.ts',
@@ -153,20 +152,14 @@ describe('轮播渲染路径 · 真实文件面', () => {
     expect(hits, `实得:${hits.join('; ')}`).toEqual([])
   })
 
-  it('② 两端轮播实现里不存在告警/故障图形', () => {
-    const components = [
-      'apps/mobile-rn/src/components/Carousel.tsx',
-      'apps/miniapp-taro/src/components/Carousel.tsx',
-    ]
+  it('② RN 轮播实现里不存在告警/故障图形', () => {
+    const components = ['apps/mobile-rn/src/components/Carousel.tsx']
     const hits = components.flatMap((p) => findFailureGlyphs(read(p)).map((g) => `${p} → ${g}`))
     expect(hits, `实得:${hits.join('; ')}`).toEqual([])
   })
 
-  it('③ 两端轮播实现里每张图都挂了失败出口(onError)', () => {
-    for (const p of [
-      'apps/mobile-rn/src/components/Carousel.tsx',
-      'apps/miniapp-taro/src/components/Carousel.tsx',
-    ]) {
+  it('③ RN 轮播实现里每张图都挂了失败出口(onError)', () => {
+    for (const p of ['apps/mobile-rn/src/components/Carousel.tsx']) {
       const src = read(p)
       // 先自证"确实扫到了图" —— 一张都没扫到时 missing 恒 0,那看着像通过而其实是判据失明。
       expect(stripComments(src), `${p} 应至少含一个 <Image>/<AppImage> 开标签`).toMatch(
