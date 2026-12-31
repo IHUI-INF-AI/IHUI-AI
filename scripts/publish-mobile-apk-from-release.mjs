@@ -180,15 +180,6 @@ function buildChildEnv(baseEnv = process.env) {
     const db = loadEnvFileValue(join(REPO, 'apps', 'api', '.env'), 'DATABASE_URL')
     if (db) env.DATABASE_URL = db
   }
-  if (!env.GITEE_TOKEN) {
-    try {
-      const dir = resolveKeyDir('git仓库')
-      const f = dir ? join(dir, 'gitee apikey.txt') : ''
-      if (f && existsSync(f)) env.GITEE_TOKEN = readFileSync(f, 'utf8').trim()
-    } catch {
-      /* 缺凭据时下游脚本自己会 exit 2 点名,不在本层静默 */
-    }
-  }
   return env
 }
 
@@ -338,11 +329,9 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
 
   // ① npm 国内镜像腿(客户端 1.42.x 起第一优先下载腿;缺它 publish-mobile-apk.mjs 会拒绝翻指针)
   if (!runNode('scripts/publish-mobile-apk-npm.mjs', [...common, '--version-code', versionDoc.buildNumber], childEnv, out, err)) return 1
-  // ② Gitee 国内腿(含 16 分片 + 清单;与站点腿必须同一枚字节)
-  if (!runPy('scripts/publish-mobile-apk-gitee.py', [...common], childEnv, out, err)) return 1
-  // ③ 站点腿版本副本 + 指针 + update-files.json + app_versions latest 登记 + 公网自证
+  // ② 站点腿版本副本 + 指针 + update-files.json + app_versions latest 登记 + 公网自证
   if (!runNode('scripts/publish-mobile-apk.mjs', [...common, '--version-code', versionDoc.buildNumber], childEnv, out, err)) return 1
-  out(`[apk-relay] ✓ 发布链完成:${versionDoc.version}(${versionDoc.buildNumber}) 已上 npm/Gitee/站点腿并登记 app_versions`)
+  out(`[apk-relay] ✓ 发布链完成:${versionDoc.version}(${versionDoc.buildNumber}) 已上 npm/站点腿并登记 app_versions`)
   return 0
 }
 

@@ -1116,44 +1116,9 @@ if ($NoPublish) {
     if ($LASTEXITCODE -ne 0) {
       throw "publish-mobile-apk-npm.mjs 失败 (exit=$LASTEXITCODE) —— npm 镜像快源未就绪,不许发布站点腿"
     }
-    # 5.0 先发 Gitee 分片腿,再发站点腿并登记 —— 顺序不可反:先推站点腿(登记后线上立刻提示升级)
-    # 而分片腿还没就绪,用户会落到慢速单文件腿。Gitee 腿是本机唯一能在"没生产 checkout"时
-    # 自动完成的发布动作,所以它不再允许人肉单独跑一条命令(2026-11-05 实测漏跑过一次)。
-    $GiteeScript = Join-Path $RepoRoot 'scripts/publish-mobile-apk-gitee.py'
-    if (Test-Path $GiteeScript) {
-      if (-not $env:GITEE_TOKEN) {
-        # 令牌不入库:优先环境变量,其次 Windows 凭据管理器里 gitee.com 的 git 凭据(GCM)。
-        $cred = ("protocol=https`nhost=gitee.com`n`n" | git credential fill 2>$null) -join "`n"
-        $tok = [regex]::Match($cred, '(?m)^password=(.+)').Groups[1].Value.Trim()
-        if ($tok) { $env:GITEE_TOKEN = $tok }
-      }
-      if (-not $env:GITEE_TOKEN) {
-        throw 'Gitee 分片腿未发: GITEE_TOKEN 缺失且凭据管理器里取不到 gitee.com —— 不许静默只发站点腿'
-      }
-      # 1.35.1:多分片只镜像到 Gitee raw 仓库;Release 固定清单保持停在旧版,
-# 旧客户端(1.35.0)版本校验立即失败后回退快源单流,避免命中被限速的 Release 附件分片。
-py $GiteeScript --apk $Apk --version $VersionName --parts 48 --version-code $VersionCode --skip-release-parts
-      $giteeExit = $LASTEXITCODE
-      # 2026-11-18:仓库 private 时,分片腿的**自证**必然 403(匿名 HEAD 只对公开仓成立);
-      # upload 本身已全传齐(exit 3 = "已发但不可公开自证")。只放行这一档,其余非零照旧 throw。
-      if ($giteeExit -eq 3) {
-        Write-Warning '[publish] Gitee 仓库为 private:分片已上传但匿名自证 403 —— 按降档放行(仓库改公开后立即自证生效;App 下载走站点腿)'
-      } elseif ($giteeExit -ne 0) {
-        throw "publish-mobile-apk-gitee.py 失败 (exit=$giteeExit) —— 分片腿未就绪,不许当成发布成功"
-      }
-    } else {
-      throw "缺 $GiteeScript —— 分片腿无处发布,不许静默跳过"
-    }
-    # 5.0b 自建站点腿是唯一国内快腿(2026-12-23 根治):
-    # 旧逻辑把 Gitee 单文件地址当 $FastUrl 传给 publish-mobile-apk.mjs --download-url,
-    # 导致 app_versions.latest.download_url 被登记成 Gitee(实测仅 ~2MB/s,新链还会被反爬挡成 HTML),
-    # 检查更新/浏览器降级拿到的就是慢地址。高速源只有生产 fast.aizhs.top:8443 固定指针,
-    # 缺省时由 publish-mobile-apk.mjs 按单源 mobile-download-leg.json 自动登记;Gitee 只作客户端兜底分片。
+    # Gitee 已彻底弃用：不再发布分片/单文件腿，也不再读取 GITEE_TOKEN。
+    # 5.0b 站点腿固定指针是移动端主下载腿（npm 国内镜像 CDN 为首选加速腿）。
     $FastUrl = ''
-    $ApkBytes = (Get-Item -LiteralPath $Apk).Length
-    if ($ApkBytes -gt 100MB) {
-      Write-Warning "[publish] APK $([Math]::Round($ApkBytes / 1MB, 1)) MB 超 Gitee 单附件 100MB 上限: 客户端仅走 fast 直出,分片兜底可能不完整"
-    }
     # 5.0c 快腿(OSS `apk.aizhs.top`,CNAME 直连 oss-cn-beijing):先体检证书(剩余 <21 天自动续签),
     # 再上传 + 签名 + 公网自证(Range 读回总长)。任何一步不绿都**不阻断发布**,只是回落到上面的腿
     # —— 2026-11-06 实测:EdgeOne 单流 0.28MB/s / 12 路并发 3.87MB/s,OSS 直连 38–48MB/s。

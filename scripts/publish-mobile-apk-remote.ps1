@@ -46,7 +46,6 @@ if (-not (Test-Path $Apk)) { throw "APK 不存在: $Apk" }
 
 $sha256 = (Get-FileHash $Apk -Algorithm SHA256).Hash.ToLower()
 $bytes = (Get-Item $Apk).Length
-$giteeUrl = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
 $remoteApk = "$ProdRoot\.tmp\ihui-remote-publish.apk"
 
 # 生产侧:取包(已存在且字节一致则复用)→ SHA 对账 → 读生产 DATABASE_URL → 跑正式发布链
@@ -58,7 +57,7 @@ $f = '__APK__'
 if (-not (Test-Path $f)) { throw "生产端缺 APK:本机直传未落地 ($f)" }
 $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
 "remote sha256=$h bytes=$((Get-Item $f).Length)"
-if ($h -ne '__SHA__') { throw "Gitee 包与本次构建不符: 期望 __SHA__, 实得 $h" }
+if ($h -ne '__SHA__') { throw "APK 与本次构建不符: 期望 __SHA__, 实得 $h" }
 $line = Get-Content 'apps\api\.env' | Where-Object { $_ -match '^\s*DATABASE_URL\s*=' } | Select-Object -Last 1
 if ($line) { $env:DATABASE_URL = ($line -replace '^\s*DATABASE_URL\s*=','').Trim().Trim('"').Trim("'") }
 node scripts/publish-mobile-apk.mjs --apk $f --version '__VERSION__' --version-code __VC____DLARG__
@@ -68,7 +67,6 @@ $remoteScript = $tpl.
   Replace('__ROOT__', $ProdRoot).
   Replace('__APK__', $remoteApk).
   Replace('__BYTES__', [string]$bytes).
-  Replace('__URL__', $giteeUrl).
   Replace('__SHA__', $sha256).
   Replace('__VERSION__', $Version).
   Replace('__VC__', [string]$VersionCode).

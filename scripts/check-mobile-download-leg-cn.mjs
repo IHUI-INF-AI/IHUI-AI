@@ -257,8 +257,12 @@ async function main(argv = process.argv.slice(2)) {
   }
   const { cnLegUrl, downloadUrl, minApkBytes } = cfg
   const legacyUrl = legacySiteLegUrlOf(cfg)
-  if (!cnLegUrl || !downloadUrl || !minApkBytes || !legacyUrl) {
-    console.log('单源缺 cnLegUrl / downloadUrl / minApkBytes / 旧别名字段 ⇒ 未判定')
+  if (!cnLegUrl) {
+    console.log('[cn-leg] retired: Gitee 国内腿已彻底弃用，无需探测（站点主腿由 check-mobile-download-leg.mjs 校验）')
+    return EXIT.ok
+  }
+  if (!downloadUrl || !minApkBytes || !legacyUrl) {
+    console.log('单源缺 downloadUrl / minApkBytes / 旧别名字段 ⇒ 未判定')
     return EXIT.undetermined
   }
   const [cnBytes, siteBytes, legacyBytes] = await Promise.all([

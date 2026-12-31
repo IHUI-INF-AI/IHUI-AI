@@ -16,10 +16,6 @@
   "playAppSigningCertSha256Display": "3A:A7:B1:2A…",
   "playCertMeasuredAt": "2026-11-22T18:50:59+08:00",
   "playCertSource": "play-console-ui",
-  "cnLegTag": "mobile-apk-latest",
-  "cnLegOwner": "JLSLSSZWHYXGS_0",
-  "cnLegRepo": "ihui-apk-leg",
-  "cnLegUrl": "https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk",
   "releaseCertSha256": "62b0ff0e950125230683aacfb5d0b110d93d30a229ca5df1950a572255b82514",
   "releaseCertSha256Display": "62:B0:FF:0E…"
 }

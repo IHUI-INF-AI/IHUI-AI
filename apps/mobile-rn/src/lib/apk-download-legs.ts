@@ -40,46 +40,15 @@ interface ApkLeg {
   url: string
 }
 
-/** 国内腿固定 tag:发布脚本每次替换同名附件,URL 恒定(与站点腿 latest 指针同形)。 */
-const APK_CN_LEG_TAG = 'mobile-apk-latest'
-const APK_CN_LEG_ASSET = 'ihui-ai-latest.apk'
-/** 固定 tag 下所有附件共用的直链前缀(单文件腿与多分片清单都挂在它下面)。 */
-const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/${APK_CN_LEG_TAG}`
-export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
 /**
- * 多分片清单的固定附件名(2026-11-05 立)。
- * 单文件腿仍是同 tag 下的整包;清单只描述"这次这个包切成了哪几份",分片名由清单自带,
- * 客户端不构造名字 ⇒ 发版换份数/切法都不需要改客户端。
- * ⚠️ 与 scripts/publish-mobile-apk-gitee.py 的 PARTS_MANIFEST_ASSET 逐字一致(发布侧写、客户端读)。
- */
-const APK_PARTS_MANIFEST_ASSET = 'ihui-ai-parts.json'
-/**
- * 多分片下载走 Gitee 仓库 raw 直链(2026-12-23 实测):release 附件域 foruda 单 IP 会被压到
- * ~0.7MB/s,同仓 raw 域 16 路并发可达 ~17MB/s,且 raw 直链无二次跳转(TTFB ~0.2s)。
- * 客户端只读这份清单;发布侧同时把最新清单与当版后缀分片写到仓库 master(旧 release 腿保留给老版本)。
- */
-const APK_PARTS_RAW_BASE = 'https://raw.giteeusercontent.com/JLSLSSZWHYXGS_0/ihui-apk-leg/raw/master'
-export const APK_PARTS_MANIFEST_URL = `${APK_PARTS_RAW_BASE}/${APK_PARTS_MANIFEST_ASSET}`
-
-/**
- * 零成本国内自建直出源(2026-12-18 立):生产服务器自带的 cdn-server 直接托管
- * `deploy/server-root/downloads/mobile/` 下的版本化 APK,支持 Range 分片、7 天缓存头。
- * 2026-12-23 根治:必须写死国内直连边缘,不再随 API/Web 直连基址 env 推导 ——
- * 一旦构建环境把 DIRECT_WEB 指到 www.aizhs.top,快腿会被悄悄漂到 Cloudflare 慢腿
- * (端内下载从 ~15MB/s 掉到 <1MB/s),而 APK 下载源只有 fast.aizhs.top:8443 这一处。
+ * 下载腿统一走服务端主腿 + 自建 fast 直连；npm 国内镜像 CDN 作为首选的独立加速通道。
+ * Gitee 已彻底弃用，不再提供国内固定 tag 或分片清单地址。
  */
 export const APK_SELF_HOSTED_ORIGIN = 'https://fast.aizhs.top:8443'
-
-/** 域名白名单,与 desktop-download-leg.ts 的 RELEASE_TARGET_ALLOWED_ORIGINS 同源纪律。 */
 const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
-  // 2026-11-06: 快腿 = 阿里云 OSS 北京节点(CNAME apk.aizhs.top,签名直链)。
-  // 实测单流 38–48MB/s,而站点腿(EdgeOne)单流 0.28MB/s、12 路并发封顶 3.87MB/s。
-  // 服务端 latest 的 downloadUrl 指向它;Gitee 仍是国内兜底腿。
   'https://apk.aizhs.top',
   'https://www.aizhs.top',
-  // 生产服务器自建直出(零成本、支持 Range 多连接)。
   APK_SELF_HOSTED_ORIGIN,
-  'https://gitee.com',
   'https://github.com',
   'https://objects.githubusercontent.com',
 ]

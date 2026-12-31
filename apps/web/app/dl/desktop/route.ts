@@ -23,8 +23,6 @@ import { getMainDomainOrigin } from '@/lib/auth-domains'
 
 import {
   githubDownloadUrl,
-  giteeByteParity,
-  giteeDownloadUrl,
   resolveLiveDesktopFeed,
 } from '@/config/desktop-feed-live'
 import { isSafeNavigationTarget } from '@/lib/sso-redirect-guard'
@@ -32,31 +30,8 @@ import {
   assetNameFromHref,
   isSafeAssetName,
   pageBaseOrigin,
-  pickDesktopLeg,
   RELEASE_TARGET_ALLOWED_ORIGINS,
 } from '@/lib/desktop-download-leg'
-
-/**
- * 访客地域的候选头。为什么不只认 `cf-ipcountry`:站点入口换过三层(Cloudflare 隧道 → EdgeOne
- * → 自建节点直连),只认 Cloudflare 那一枚会在换入口的那天静默变成"所有人都没地域"——
- * 而"没地域"若被读成"在海外",全体国内访客就被推去 GitHub 直连(比改之前更慢)。
- * 取不到时传空串,由判据按"保持现状"处理。
- */
-const COUNTRY_HEADERS = [
-  'cf-ipcountry',
-  'x-forwarded-ip-country',
-  'x-ip-country',
-  'x-edge-country',
-  'ip-country',
-] as const
-
-function visitorCountry(request: Request): string {
-  for (const h of COUNTRY_HEADERS) {
-    const v = request.headers.get(h)
-    if (v && v.trim()) return v.trim().toUpperCase()
-  }
-  return ''
-}
 
 const FALLBACK_PAGE = '/download/desktop'
 
@@ -90,23 +65,16 @@ export async function GET(request: Request): Promise<NextResponse> {
   const asset = (live.data.assets ?? []).find((a) => assetNameFromHref(a.href) === wanted)
   if (!asset) return toPage(request, 'unknown-asset')
 
-  const expected = Number(asset.sizeBytes ?? 0) > 0 ? Number(asset.sizeBytes) : null
-  const { verdict } = await giteeByteParity(tag, wanted, expected)
-  const picked = pickDesktopLeg({
-    countryCode: visitorCountry(request),
-    parity: verdict,
-    originUrl: githubDownloadUrl(tag, wanted),
-    cnUrl: giteeDownloadUrl(tag, wanted),
-  })
-  if (!picked) return toPage(request, 'no-leg')
+  // Gitee 已彻底弃用：桌面安装包统一 302 到 GitHub Releases；现行桌面 feed 走自有 /dl/update 直连，不受影响。
+  const target = githubDownloadUrl(tag, wanted)
   if (
-    !isSafeNavigationTarget(picked.url, { allowedOrigins: [...RELEASE_TARGET_ALLOWED_ORIGINS] })
+    !isSafeNavigationTarget(target, { allowedOrigins: [...RELEASE_TARGET_ALLOWED_ORIGINS] })
   ) {
     return toPage(request, 'origin-rejected')
   }
-  const res = NextResponse.redirect(picked.url, 302)
+  const res = NextResponse.redirect(target, 302)
   res.headers.set('Cache-Control', 'private, no-store')
-  res.headers.set('X-Desktop-Leg', picked.leg)
+  res.headers.set('X-Desktop-Leg', 'origin')
   return res
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

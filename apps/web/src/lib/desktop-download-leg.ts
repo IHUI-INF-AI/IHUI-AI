@@ -33,7 +33,6 @@ interface PickedLeg {
  * 要求"调用点必须交出一份字面量落点集"同纪律 —— 这份清单必须是**字面量**,不得拼变量。
  */
 export const RELEASE_TARGET_ALLOWED_ORIGINS: readonly string[] = [
-  'https://gitee.com',
   'https://github.com',
   'https://objects.githubusercontent.com',
   'https://www.aizhs.top',

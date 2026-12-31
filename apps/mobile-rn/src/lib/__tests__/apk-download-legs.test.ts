@@ -11,7 +11,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  APK_CN_LEG_URL,
   APK_MIN_BYTES,
   APK_PROBE_BYTES,
   APK_SELF_HOSTED_ORIGIN,
@@ -28,6 +27,7 @@ import {
 } from '../apk-download-legs'
 
 const SITE = 'https://www.aizhs.top/remote-images/download/ihui-ai-latest.apk'
+const CN_LEG = 'https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk'
 const TOTAL = 84915649
 
 function probe(over: Partial<LegProbe> = {}): LegProbe {
@@ -43,14 +43,14 @@ function probe(over: Partial<LegProbe> = {}): LegProbe {
   }
 }
 function cnProbe(over: Partial<LegProbe> = {}): LegProbe {
-  return probe({ id: 'cn', url: APK_CN_LEG_URL, elapsedMs: 300, ...over })
+  return probe({ id: 'cn', url: CN_LEG, elapsedMs: 300, ...over })
 }
 
 describe('允许域(字面量白名单,不许拼变量)', () => {
   it.each([
     SITE,
     'https://apk.aizhs.top/download/ihui-ai-0.0.18-26110608.apk?OSSAccessKeyId=x&Expires=1&Signature=y',
-    APK_CN_LEG_URL,
+    CN_LEG,
     'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.34.2-103402000.apk',
     'https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/x/ihui-ai-latest.apk',
     'https://objects.githubusercontent.com/x',
@@ -157,16 +157,16 @@ describe('pickLeg:国内腿要同时满足「更快 ∧ 体积对账 ∧ 真读�
   it('两条腿同包、国内腿更快 ⇒ 走国内腿', () => {
     const out = pickLeg([probe({ elapsedMs: 5000 }), cnProbe()], SITE)
     expect(out.leg).toBe('cn')
-    expect(out.url).toBe(APK_CN_LEG_URL)
+    expect(out.url).toBe(CN_LEG)
     expect(out.reason).toContain('体积对账 same')
   })
-  it('国内腿是 200 整包腿(Gitee 不认 Range)也能选中', () => {
+  it('国内候选腿是 200 整包腿(不认 Range)也能选中', () => {
     const out = pickLeg(
       [probe({ elapsedMs: 5000 }), cnProbe({ status: 200, elapsedMs: 900 })],
       SITE,
     )
     expect(out.leg).toBe('cn')
-    expect(out.url).toBe(APK_CN_LEG_URL)
+    expect(out.url).toBe(CN_LEG)
     expect(out.reason).toContain('体积对账 same')
   })
   it('反向①:两条腿体积不等 ⇒ 只用权威腿(冒名旧包防线)', () => {
