@@ -291,6 +291,7 @@
     "allow-toggle-devtools",
     "allow-quit-app",
     "allow-set-caption-button-theme",
+    "allow-set-caption-buttons-suppressed",
     "allow-open-admin-window",
     "allow-start-resize",
     "allow-resize-window-by",

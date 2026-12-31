@@ -153,6 +153,7 @@ fn main() {
             "toggle_devtools",
             "quit_app",
             "set_caption_button_theme",
+            "set_caption_buttons_suppressed",
             "restart_app",
             "open_admin_window",
             "start_resize",
