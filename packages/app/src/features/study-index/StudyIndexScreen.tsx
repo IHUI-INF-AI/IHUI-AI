@@ -202,7 +202,6 @@ export function StudyIndexScreen({
           <Button
             variant="secondary"
             size="lg"
-            className="px-0"
             style={styles.tipMyModel}
             onPress={onPressMyModel}
             accessibilityLabel={t('studyIndex.myCollections')}
@@ -696,7 +695,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingRight: rnSpacing['sm-loose'],
     } as TextStyle,
     tipMyModel: {
-      width: rnSpacing['2xs'] * 36,
       marginLeft: rnSpacing.sm,
     } as ViewStyle,
     tipMyModelText: {

@@ -335,7 +335,6 @@ export default function DevEnterScreen() {
               <Button
                 variant="tertiary"
                 size="xs"
-                style={styles.promptBtn}
                 onPress={() => setOfflineTarget(null)}
                 disabled={offlining}
               >
@@ -344,7 +343,6 @@ export default function DevEnterScreen() {
               <Button
                 variant="default"
                 size="xs"
-                style={styles.promptBtn}
                 onPress={() => void confirmOffline()}
                 disabled={offlining}
               >
@@ -478,9 +476,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: rnSpacing['md-loose'],
     gap: rnSpacing.md,
-  } as ViewStyle,
-  promptBtn: {
-    width: rpx(143) / 2,
   } as ViewStyle,
 })
 
