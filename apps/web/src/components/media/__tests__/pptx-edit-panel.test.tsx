@@ -8,6 +8,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const downloadBlobMock = vi.fn()
 const fetchApiMock = vi.fn()
+const confirmDialogMock = vi.hoisted(() => vi.fn())
+vi.mock('@/components/feedback', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/feedback')>()
+  return { ...actual, confirmDialog: confirmDialogMock }
+})
 vi.mock('@/lib/download', () => ({
   downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
 }))
@@ -235,6 +240,7 @@ afterEach(() => {
   cleanup()
   downloadBlobMock.mockReset()
   fetchApiMock.mockReset()
+  confirmDialogMock.mockReset()
 })
 
 describe('PptxEditPanel 幻灯片结构编辑', () => {
@@ -275,8 +281,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     })
 
     fireEvent.click(screen.getByTestId('pptx-edit-slide-1'))
+    confirmDialogMock.mockResolvedValueOnce(true)
     fireEvent.click(screen.getByTestId('pptx-edit-delete-slide'))
-    expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(3)
+    await waitFor(() =>
+      expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(3),
+    )
 
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
     await waitFor(() => expect(saved).toHaveLength(1))
@@ -300,6 +309,30 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     }
     const last = deck.slides[2]?.shapes[0]
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
+  })
+
+  it('删除幻灯片前弹出二次确认，取消后保留当前页', async () => {
+    const bytes = await makePptx()
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="删除确认.pptx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+    await screen.findByTestId('pptx-edit-slide-2')
+    fireEvent.click(screen.getByTestId('pptx-edit-slide-1'))
+    confirmDialogMock.mockResolvedValueOnce(false)
+    fireEvent.click(screen.getByTestId('pptx-edit-delete-slide'))
+    expect(confirmDialogMock).toHaveBeenCalledTimes(1)
+    await waitFor(() =>
+      expect(screen.getAllByTestId(/^pptx-edit-slide-\d+$/)).toHaveLength(2),
+    )
   })
 
   it('支持撤销与重做幻灯片结构及文本修改，并支持快捷键', async () => {

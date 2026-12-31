@@ -1425,6 +1425,37 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(bad.reason).toBe('invalid-animation')
   })
 
+  it('仅改写文字后原切换、动画时间轴、备注与版式母版节点完整存活', async () => {
+    const original = await makePptx()
+    const seedZip = await JSZip.loadAsync(original)
+    const slide1Xml = await seedZip.file('ppt/slides/slide1.xml')!.async('string')
+    const preserved =
+      '<p:transition spd="slow"><p:fade/></p:transition>' +
+      '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" fill="hold"><p:childTnLst><p:par><p:cTn id="2" presetID="9" presetClass="entr"/></p:par></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>'
+    seedZip.file('ppt/slides/slide1.xml', slide1Xml.replace('</p:sld>', `${preserved}</p:sld>`))
+    const withDecor = await seedZip.generateAsync({ type: 'uint8array' })
+
+    const patched = await patchPptxTextBlocks(withDecor, [
+      { slideIndex: 0, sourceIndex: 1, text: '保真新标题' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+
+    const outZip = await JSZip.loadAsync(patched.bytes!)
+    const outSlide1 = await outZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(outSlide1).toContain('<p:transition spd="slow"><p:fade/></p:transition>')
+    expect(outSlide1).toContain('<p:timing>')
+    expect(outSlide1).toContain('presetID="9"')
+    expect(outSlide1).toContain('保真新标题')
+
+    const notes = await outZip.file('ppt/notesSlides/notesSlide1.xml')!.async('string')
+    expect(notes).toContain('旧备注内容')
+    expect(outZip.file('ppt/slideLayouts/slideLayout1.xml')).toBeTruthy()
+    expect(outZip.file('ppt/slideMasters/slideMaster1.xml')).toBeTruthy()
+
+    const round = await extractPptxTextSeed(patched.bytes!)
+    expect(round.slides[0]!.blocks.find((block) => block.text === '保真新标题')).toBeTruthy()
+  })
+
   it('组合内嵌套形状可在组内调整层级并保留组结构', async () => {
     const original = await makePptx()
     const zip = await JSZip.loadAsync(original)
