@@ -483,6 +483,8 @@ describe('FileViewerDialog', () => {
     expect(preview.getAttribute('data-docx-zoom')).toBe('1')
     expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
     expect(screen.getByTestId('docx-zoom-bar')).toBeTruthy()
+    expect(screen.getByTestId('docx-zoom-bar').className).toContain('rounded-md')
+    expect(screen.getByTestId('docx-zoom-bar').className).not.toContain('rounded-full')
   })
 
   it('工作区全屏按钮真实铺满窗口，Esc 先退出全屏而不关闭文件查看器', async () => {

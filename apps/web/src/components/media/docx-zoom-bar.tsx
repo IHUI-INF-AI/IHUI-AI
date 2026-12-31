@@ -129,7 +129,7 @@ export function DocxZoomBar({
       role="toolbar"
       aria-label={t('mermaidZoomLevel')}
       className={cn(
-        'absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md',
+        'absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-md border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md',
         className,
       )}
     >
@@ -159,22 +159,22 @@ export function DocxZoomBar({
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         onKeyDown={handleKeyDown}
-        className="relative flex h-5 w-24 cursor-pointer touch-none items-center rounded-full outline-none select-none focus-visible:ring-2 focus-visible:ring-line-focus"
+        className="relative flex h-5 w-24 cursor-pointer touch-none items-center rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-line-focus"
       >
         <span
           aria-hidden
-          className="absolute h-1 rounded-full bg-muted"
+          className="absolute h-1 rounded-xs bg-muted"
           style={{ left: 0, right: 0, top: '50%', transform: 'translateY(-50%)' }}
         />
         <span
           aria-hidden
-          className="absolute left-0 h-1 rounded-full bg-foreground"
+          className="absolute left-0 h-1 rounded-xs bg-foreground"
           style={{ width: `${ratio * 100}%`, top: '50%', transform: 'translateY(-50%)' }}
         />
         <span
           aria-hidden
           className={cn(
-            'absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-container-strong bg-background shadow-elevation-sm transition-transform',
+            'absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-md border border-line-container-strong bg-background shadow-elevation-sm transition-transform',
             dragging && 'scale-110',
           )}
           style={{ left: `${ratio * 100}%`, top: '50%' }}
@@ -196,7 +196,7 @@ export function DocxZoomBar({
           type="button"
           onClick={() => onZoomChange(1)}
           aria-label={`${t('mermaidZoomLevel')} ${percent}%`}
-          className="min-w-11 rounded-full px-1.5 py-0.5 text-center text-label tabular-nums hover:bg-accent"
+          className="min-w-11 rounded-md px-1.5 py-0.5 text-center text-label tabular-nums hover:bg-accent"
         >
           {percent}%
         </button>
@@ -210,7 +210,7 @@ export function DocxZoomBar({
                 onClick={onFitPage}
                 aria-label={t('docxFitPageHint')}
                 data-testid="docx-zoom-fit-page"
-                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitPageLabel')}
               </button>
@@ -223,7 +223,7 @@ export function DocxZoomBar({
                 onClick={onFitWidth}
                 aria-label={t('docxFitWidthHint')}
                 data-testid="docx-zoom-fit-width"
-                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitWidthLabel')}
               </button>
@@ -236,7 +236,7 @@ export function DocxZoomBar({
                 onClick={onActualSize}
                 aria-label={t('docxActualSize')}
                 data-testid="docx-zoom-actual-size"
-                className="whitespace-nowrap rounded-full px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 1:1
               </button>
