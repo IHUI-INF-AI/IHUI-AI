@@ -16,7 +16,7 @@ import { RefreshCw } from 'lucide-react'
 
 import { Button, NativeSelect, Input, ShareGlyph } from '@ihui/ui-react'
 import { api } from './types'
-import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const GRADE = '/api/hr-grade'

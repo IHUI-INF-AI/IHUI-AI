@@ -15,7 +15,7 @@ import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
-import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { createDateFormatter } from '@/lib/date-format'
 

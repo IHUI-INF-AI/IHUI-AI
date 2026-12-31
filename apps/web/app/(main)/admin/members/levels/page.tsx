@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { Crown, Users } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
 import { useVipCrud } from './useVipCrud'
 import { VipTable } from './VipTable'
 import { VipFormDialog, VipDeleteDialog } from './VipDialogs'

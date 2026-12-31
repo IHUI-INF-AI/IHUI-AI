@@ -28,7 +28,7 @@ import {
 } from './types'
 
 // 共享小组件在 ui.tsx;离职/发薪两 tab 在各自文件(单文件行数门)
-import { Card, Empty, Badge, field, btnGhost, makeHrlInvalidator } from './ui'
+import { Card, Empty, Badge, field, makeHrlInvalidator } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 看板:今天该干什么(合同到期 / 试用到期 / 招聘缺口 / 离职在途) */

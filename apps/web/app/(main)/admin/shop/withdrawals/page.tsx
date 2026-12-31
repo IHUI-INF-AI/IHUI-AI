@@ -9,7 +9,6 @@ import { Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 import { useWithdrawalDetail } from './useWithdrawalDetail'
 import { useWithdrawalFlow } from './useWithdrawalFlow'

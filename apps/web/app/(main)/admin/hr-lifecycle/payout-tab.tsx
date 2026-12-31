@@ -23,7 +23,7 @@ import {
   type BankCoverage,
   type PayoutSummary,
 } from './types'
-import { Card, Empty, Badge, field, btnGhost, downloadText, makeHrlInvalidator } from './ui'
+import { Card, Empty, Badge, field, downloadText, makeHrlInvalidator } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function PayoutTab() {

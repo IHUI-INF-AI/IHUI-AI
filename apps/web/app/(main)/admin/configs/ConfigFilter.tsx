@@ -6,7 +6,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
 import { CATEGORIES, CATEGORY_KEY } from './helpers'
 import type { Category } from './types'
 
