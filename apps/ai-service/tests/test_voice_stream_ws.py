@@ -185,11 +185,26 @@ def test_fastest_model_speed_uses_fast_model_for_direct_stream(monkeypatch):
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
         reply = asyncio.run(_collect())
         assert reply == "快档回答"
-        assert seen["available_args"] == ()
-        assert seen["stream_kwargs"] == {}
+        assert seen["available_args"] == ("trae/deepseek-v4.1-flash-1214",)
+        assert seen["stream_kwargs"] == {"model": "trae/deepseek-v4.1-flash-1214"}
     finally:
         voice_stream._VOICE_MODEL_SPEED.pop(thread_id, None)
         voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_voice_direct_chain_includes_independent_fallback_providers(monkeypatch):
+    """默认备选链必须跨厂：WorkBuddy 全池冷却时不能把后两条备选又压在同一个死池。"""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "voice_direct_model", "")
+    monkeypatch.setattr(settings, "voice_direct_fallback_models", "")
+    primary, fallbacks = voice_stream._voice_direct_chain(None)
+    assert primary is None
+    assert fallbacks[:2] == [
+        "trae/deepseek-v4.1-flash-1214",
+        "doubao/person-deepseek-v4-1-flash-261017",
+    ]
+    assert "workbuddy/glm-5.3-flash" in fallbacks
 
 
 def test_direct_stream_switches_to_fallback_when_primary_raises(monkeypatch):
