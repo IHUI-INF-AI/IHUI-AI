@@ -27,6 +27,8 @@ export const SCAN_ROOTS = [
 export const EXTRA_FILES = [
   'apps/mobile-rn/App.tsx',
   'apps/mobile-rn/global.css',
+  'apps/desktop/scripts/build-offline-page.mjs',
+  'apps/desktop/scripts/sync-offline-shell.mjs',
 ]
 
 const SKIP_DIRS = new Set([
@@ -437,7 +439,7 @@ export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
 
 const NEAR_OPAQUE_ALPHA_TOKEN_SRC = '(?:white|black)-?(?:80|85|87|90|95|98)'
 const NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE = new RegExp(
-  `((?:[a-z0-9-]+:)*)bg-(?:\\[[^\\]]*(?:--(?:color-)?${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b[^\\]]*\\]|${NEAR_OPAQUE_ALPHA_TOKEN_SRC}\\b)`,
+  `((?:[a-z0-9-]+:)*)bg-(?:\\[[^\\]]*(?:--(?:color-)?${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b[^\\]]*\\]|\\([^)]*(?:--(?:color-)?${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b[^)]*\\)|${NEAR_OPAQUE_ALPHA_TOKEN_SRC}\\b)(?!\\/)`,
   'g',
 )
 const NEAR_OPAQUE_ALPHA_TOKEN_RE = new RegExp(`\\b${NEAR_OPAQUE_ALPHA_TOKEN_SRC}\\b`)
@@ -485,41 +487,50 @@ export function scanNearOpaqueGradientStops(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
   const stopRe = /((?:[a-z0-9-]+:)*)(?:from|via|to)-(?:\[[^\]]+\]|[a-z0-9][a-z0-9.-]*)\/([0-9]{1,3}|\[[0-9.]+\])/g
-  const stopBracketRe = /((?:[a-z0-9-]+:)*)(?:from|via|to)-(\[[^\]]+\])(?!\/)/g
+  const stopBracketRe = /((?:[a-z0-9-]+:)*)(?:from|via|to)-(\[[^\]]+\]|\([^)]*\))(?!\/)/g
+  const stopTokenRe = new RegExp(
+    `((?:[a-z0-9-]+:)*)(?:from|via|to)-(?:${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b(?!\\/)`,
+    'g',
+  )
+  const tokenRefRe = new RegExp(`--[a-z0-9-]*(?:${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b`)
   const isOverlay = (line) =>
     /\boverlayClassName\s*=/.test(line) ||
     (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
   const isHoverScoped = (line) => /\b(?:group-hover|group-focus-within|peer-[a-z0-9-]+):/.test(line)
   for (const { rel, source, raw } of list) {
     if (!/(?:from|via|to)-/.test(raw)) continue
-    stopRe.lastIndex = 0
-    let match
-    while ((match = stopRe.exec(raw))) {
+    const hits = []
+    const collect = (match) => {
       const variants = (match[1] || '').split(':').filter(Boolean)
-      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) return
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || isOverlay(lineText) || isHoverScoped(lineText)) return
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) return
+      hits.push({ index: match.index, text: match[0] })
+    }
+    let match
+    stopRe.lastIndex = 0
+    while ((match = stopRe.exec(raw))) {
       const rawToken = match[2].replace(/^\[|\]$/g, '')
       const pct = parseAlphaValue(rawToken)
       const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
       if (percent < 80 || percent >= 100) continue
-      const lineStart = raw.lastIndexOf('\n', match.index) + 1
-      const nextNl = raw.indexOf('\n', match.index)
-      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
-      if (isCodeComment(lineText) || isOverlay(lineText) || isHoverScoped(lineText) || /豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
-      const line = raw.slice(0, match.index).split('\n').length
-      violations.push(`${rel}:${line} [近实心渐变底色] ${match[0]}`)
+      collect(match)
     }
     stopBracketRe.lastIndex = 0
     while ((match = stopBracketRe.exec(raw))) {
-      const variants = (match[1] || '').split(':').filter(Boolean)
-      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
       const inner = match[2].slice(1, -1).replace(/_/g, ' ')
-      if (!nearOpaqueColorTokens(inner).length) continue
-      const lineStart = raw.lastIndexOf('\n', match.index) + 1
-      const nextNl = raw.indexOf('\n', match.index)
-      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
-      if (isCodeComment(lineText) || isOverlay(lineText) || isHoverScoped(lineText) || /豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
-      const line = raw.slice(0, match.index).split('\n').length
-      violations.push(`${rel}:${line} [近实心渐变底色] ${match[0]}`)
+      if (!nearOpaqueColorTokens(inner).length && !tokenRefRe.test(inner)) continue
+      collect(match)
+    }
+    stopTokenRe.lastIndex = 0
+    while ((match = stopTokenRe.exec(raw))) collect(match)
+    hits.sort((a, b) => a.index - b.index)
+    for (const hit of hits) {
+      const line = raw.slice(0, hit.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心渐变底色] ${hit.text}`)
     }
   }
   return violations

@@ -243,7 +243,9 @@ describe('结构面不允许半透明玻璃底', () => {
           'const a = <View style={{ backgroundColor: rnCssLight.white98 }} />',
           'const b = <span className="bg-[var(--color-black-90)]" />',
           'const c = <span className="bg-white-95" />',
+          'const d = <span className="bg-(--color-white-95)" />',
           'const okHover = <span className="hover:bg-white-90" />',
+          'const okFadedToken = <span className="bg-white-95/40" />',
           'const okText = <span className="text-[var(--color-white-98)]" />',
           'const okSolid = <View style={{ backgroundColor: rnCssLight.surfaceLight }} />',
           'const okMask = <div className="fixed inset-0 bg-[var(--color-black-90)]" />',
@@ -257,6 +259,7 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(tokenViolations).toEqual([
         'apps/web/app/fixture.tsx:2 [近实心透明档底色] bg-[var(--color-black-90)]',
         'apps/web/app/fixture.tsx:3 [近实心透明档底色] bg-white-95',
+        'apps/web/app/fixture.tsx:4 [近实心透明档底色] bg-(--color-white-95)',
         'apps/web/app/fixture.tsx:1 [近实心透明档底色] backgroundColor:rnCssLight.white98',
       ])
     } finally {
@@ -273,7 +276,10 @@ describe('结构面不允许半透明玻璃底', () => {
         [
           'const a = <section className="rounded-xl bg-gradient-to-b from-card/95 via-background to-background" />',
           'const b = <span className="via-[rgba(0,0,0,0.92)]" />',
+          'const c = <span className="from-white-95 via-[var(--color-black-90)]" />',
+          'const d = <span className="from-(--color-white-90)" />',
           'const okHover = <span className="hover:from-card/95" />',
+          'const okFadedToken = <span className="from-white-95/40" />',
           'const okGroupHover = <span className="from-black/80 group-hover:opacity-100" />',
           'const okOverlay = <div className="fixed inset-0 from-black/90" />',
           '/* 豁免类别：图表数据条渐变，非结构面背景 */',
@@ -287,6 +293,9 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(gradientViolations).toEqual([
         'apps/web/app/fixture.tsx:1 [近实心渐变底色] from-card/95',
         'apps/web/app/fixture.tsx:2 [近实心渐变底色] via-[rgba(0,0,0,0.92)]',
+        'apps/web/app/fixture.tsx:3 [近实心渐变底色] from-white-95',
+        'apps/web/app/fixture.tsx:3 [近实心渐变底色] via-[var(--color-black-90)]',
+        'apps/web/app/fixture.tsx:4 [近实心渐变底色] from-(--color-white-90)',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
