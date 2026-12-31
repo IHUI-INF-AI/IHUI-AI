@@ -674,6 +674,20 @@ function Fail {
     # 旧写法只 Log + exit 1 ⇒ 净面留在盘上,下一轮 add 撞 already registered。
     # **必须在释放锁之前**:放锁后再回收,下一轮可能已经起来并重建了净面,这条会把它删掉。
     try { Invoke-CleanBuildWorktreeSweep } catch {}
+    # 2026-12-31:失败收场先收掉本轮自己还在跑的后台步骤(交接中的并行类型检查 / dist 异步重建 /
+    # 推送门预检 / API 预热),不把它们留给下一轮 BG-SWEEP —— 失败后退避可达 10 分钟,实测
+    # 08:52~09:01 四轮失败各遗留 2.7~4.5GB 的 tsc 对,白占内存。杀不掉只忽略,绝不挡失败收口。
+    try {
+        $__ownBg = @()
+        if ($script:PendingTsc -and $script:PendingTsc.Proc) { $__ownBg += $script:PendingTsc.Proc }
+        if ($script:PendingDistAsync -and $script:PendingDistAsync.Proc) { $__ownBg += $script:PendingDistAsync.Proc }
+        if ($script:PgPreflightProc) { $__ownBg += $script:PgPreflightProc }
+        if ($script:ApiPrewarmProc) { $__ownBg += $script:ApiPrewarmProc }
+        foreach ($__bgp in $__ownBg) {
+            try { if ($__bgp -and -not $__bgp.HasExited) { & taskkill /PID $__bgp.Id /T /F 2>&1 | Out-Null } } catch {}
+        }
+        $script:PendingTsc = $null; $script:PendingDistAsync = $null; $script:PgPreflightProc = $null; $script:ApiPrewarmProc = $null
+    } catch {}
     # 窗口收口同样是"失败必须响"的一半:先关窗(failed),监控下一轮就不再按"部署中"抑制;
     # 随后才放锁 —— 放锁后新起的一轮会写自己的 runId,旧窗口不得再被这条改成 failed。
     if ($script:DeployWindowEnabled -and $script:DeployWindowRunId) {
