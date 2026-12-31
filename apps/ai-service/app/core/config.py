@@ -124,15 +124,18 @@ class Settings(BaseSettings):
     # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该实测腿。
     litellm_fallback_model: str = "workbuddy/deepseek-v4.1-flash"
     # 语音直连链路(2026-12-28):实时语音首响不能等全局默认模型超时后再逐级兜底。
-    # voice_direct_model 为空时沿用旧的默认模型调用(兼容旧部署);配置后主模型即它,
-    # 后面的候选按顺序快速切换,每个候选只等 first 秒首字,总等待不超过 deadline 秒。
-    voice_direct_model: str = ""
+    # 2027-01-01 修复:默认主力腿固定为实测可用的 trae deepseek 语音档,不再落到
+    # litellm_model(WorkBuddy 号池全冷却时主候选直接 502,所有备选又同厂全家桶);
+    # 配置后主模型即它,后面的候选按顺序快速切换,每个候选只等 first 秒首字,
+    # 总等待不超过 deadline 秒。
+    voice_direct_model: str = "trae/deepseek-v4.1-flash-1214"
     voice_direct_fallback_models: str = ""
-    # 首字超时 2026-12-28 从 3.6 调到 4.8:生产实测稳定候选首字 2.2~3.7 秒,
-    # 3.6 秒会在 3.65 秒把马上要返回的主模型掐掉,连带触发次候选超时,总等待拖到 ~10 秒。
-    voice_direct_first_timeout_seconds: float = 4.8
+    # 2027-01-01 实测:号池当前可用候选首字 6.5~10.3 秒(模型先出思考再出正文)。
+    # 旧 4.8 秒会在正文马上返回时把主候选掐掉,12 秒总预算也撑不到 doubao 备选,
+    # 结果明明有可用模型仍统一落到兜底道歉句。放到 15/25 并保持 1.2 秒对冲。
+    voice_direct_first_timeout_seconds: float = 15.0
     voice_direct_idle_timeout_seconds: float = 2.5
-    voice_direct_deadline_seconds: float = 12.0
+    voice_direct_deadline_seconds: float = 25.0
     voice_engine_fallback_timeout_seconds: float = 8.0
     # 总管默认档专用腿（2026-12-21 补齐声明）：此前 .env 虽写了 MASTER_CHAT_MODEL，
     # 但 Settings 未声明该字段会被忽略，master_chat 又只读 os.getenv ⇒ 部署档改不动。
