@@ -446,8 +446,31 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       const delta = event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP
       setDocxZoom((current) => clampDocxZoom(current + delta))
     }
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      )
+        return
+      if (event.key === '=' || event.key === '+') {
+        event.preventDefault()
+        setDocxZoom((current) => clampDocxZoom(current + DOCX_ZOOM_STEP))
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault()
+        setDocxZoom((current) => clampDocxZoom(current - DOCX_ZOOM_STEP))
+      } else if (event.key === '0') {
+        event.preventDefault()
+        setDocxZoom(1)
+      }
+    }
     node.addEventListener('wheel', handleWheel, { passive: false })
-    return () => node.removeEventListener('wheel', handleWheel)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      node.removeEventListener('wheel', handleWheel)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [isWorkspace, isDocxFile, officeSourceView, panel, loading, failed, url])
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
@@ -950,7 +973,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     className={
                       isWorkspace
                         ? isDocxFile
-                          ? 'w-full !overflow-visible [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[4px] [&_section.docx]:!shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_24px_rgba(255,255,255,0.06)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/15'
+                          ? 'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!min-h-full [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[4px] [&_section.docx]:!shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20'
                           : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
                         : expanded
                           ? 'max-h-[72vh]'

@@ -454,8 +454,12 @@ describe('FileViewerDialog', () => {
     const cls = preview.getAttribute('data-preview-class') ?? ''
     expect(cls).toContain('[&_section.docx]:!bg-white')
     expect(cls).toContain('[&_section.docx]:!rounded-[4px]')
-    expect(cls).toContain('shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_24px_rgba(255,255,255,0.06)]')
-    expect(cls).toContain('ring-white/15')
+    expect(cls).toContain(
+      'shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)]',
+    )
+    expect(cls).toContain('ring-white/20')
+    expect(cls).toContain('[&_[data-testid=docx-body]]:!min-h-full')
+    expect(cls).toContain('[&_[data-testid=docx-body]]:!justify-center')
     expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!overflow-visible')
     expect(cls).toContain('!bg-transparent')
@@ -515,6 +519,13 @@ describe('FileViewerDialog', () => {
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('2'))
     fireEvent.keyDown(slider, { key: 'Home' })
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.4'))
+    // 键盘快捷键：Ctrl/⌘ + 0 复位、Ctrl/⌘ + = 放大、Ctrl/⌘ + - 缩小
+    fireEvent.keyDown(window, { key: '0', ctrlKey: true })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+    fireEvent.keyDown(window, { key: '=', ctrlKey: true })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.1'))
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
   })
 
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {
