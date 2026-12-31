@@ -50,15 +50,41 @@ export function subscribeDesktopOpenedFile(listener: DesktopOpenedFileListener):
   }
 }
 
-/** 调桌面壳白名单读取命令，把 base64 还原为统一办公系统预览用的 Blob。 */
-export async function loadDesktopOpenedFileBlob(path: string): Promise<Blob> {
-  const { readOpenedLocalFile } = await import('./tauri-bridge')
-  const result = await readOpenedLocalFile(path)
-  const binary = atob(result.base64)
+/** 双击关联打开的本地文件在保存前发现原文件已被外部修改。 */
+export class LocalFileChangedError extends Error {
+  constructor() {
+    super('LOCAL_FILE_CHANGED')
+    this.name = 'LocalFileChangedError'
+  }
+}
+
+/** 已打开文件最后一次读/写时的内容指纹，用轻量哈希+长度识别外部改动。 */
+const knownLocalFingerprints = new Map<string, string>()
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i)
   }
+  return bytes
+}
+
+function fingerprintBytes(bytes: Uint8Array): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < bytes.length; i += 1) {
+    hash ^= bytes[i]
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return `${bytes.length}:${(hash >>> 0).toString(16)}`
+}
+
+/** 调桌面壳白名单读取命令，把 base64 还原为统一办公系统预览用的 Blob。 */
+export async function loadDesktopOpenedFileBlob(path: string): Promise<Blob> {
+  const { readOpenedLocalFile } = await import('./tauri-bridge')
+  const result = await readOpenedLocalFile(path)
+  const bytes = base64ToBytes(result.base64)
+  knownLocalFingerprints.set(path, fingerprintBytes(bytes))
   return new Blob([bytes], { type: result.mime || 'application/octet-stream' })
 }
 
@@ -77,8 +103,22 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 /** 把编辑后的字节写回系统文件关联双击打开的原始本地文件（复用唯一本机写入出口）。 */
 export async function saveDesktopOpenedLocalFileBlob(path: string, blob: Blob): Promise<void> {
-  const { saveLocalBase64File } = await import('./tauri-bridge')
+  const { readOpenedLocalFile, saveLocalBase64File } = await import('./tauri-bridge')
+  const known = knownLocalFingerprints.get(path)
+  if (known) {
+    try {
+      const current = await readOpenedLocalFile(path)
+      if (fingerprintBytes(base64ToBytes(current.base64)) !== known) {
+        throw new LocalFileChangedError()
+      }
+    } catch (error) {
+      if (error instanceof LocalFileChangedError) throw error
+      // 原文件被删除/改动导致读不到时同样不盲目写回，避免覆盖外部变化。
+      throw new LocalFileChangedError()
+    }
+  }
   const base64 = await blobToBase64(blob)
   const err = await saveLocalBase64File(path, base64)
   if (err) throw new Error(err)
+  knownLocalFingerprints.set(path, fingerprintBytes(base64ToBytes(base64)))
 }

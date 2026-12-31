@@ -412,8 +412,12 @@ export function FileViewerDialog({
         .then(() => {
           toast.success(collabT('savedToLocal'))
         })
-        .catch(() => {
-          toast.error(collabT('saveToLocalFailed'))
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.name === 'LocalFileChangedError') {
+            toast.error(collabT('saveToLocalConflict'))
+          } else {
+            toast.error(collabT('saveToLocalFailed'))
+          }
         })
       return
     }
