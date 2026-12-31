@@ -301,5 +301,19 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     expect(input.placeholder).toBe('输入框里还没有草稿')
     unmount()
   })
+
+  it('showBackgroundWatch=false 时隐藏桌面专属「后台看屏」入口,默认仍显示', () => {
+    const first = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
+      container: makeContainerHost(),
+    })
+    expect(document.querySelector('[data-testid="realtime-voice-background-watch"]')).not.toBeNull()
+    first.unmount()
+
+    render(<RealtimeVoiceDialog open onClose={vi.fn()} showBackgroundWatch={false} />, {
+      container: makeContainerHost(),
+    })
+    expect(document.querySelector('[data-testid="realtime-voice-root"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="realtime-voice-background-watch"]')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -778,10 +778,10 @@ export function GlobalTopBar() {
           ref={topbarInnerRef}
           className="flex h-9 items-center gap-1"
         >
-          {/* 0. Xiaofang 启动钮(桌面端独占):放在标签栏最左侧、搜索按钮前面第一个,
-              点击只开关协作条、不自动开麦;浏览器端不渲染,搜索按钮仍是首个可见首控件。
-              带 data-topbar-lead,桌面端 --topbar-content-left 以它为对齐基准。 */}
-          {isDesktop && <XiaofangLauncher />}
+          {/* 0. Xiaofang 启动钮(全端显示,2027-01-01 李总要求:浏览器端正常尺寸也要显示协作条小方):
+              放在标签栏最左侧、搜索按钮前面第一个,带 data-topbar-lead,--topbar-content-left 以它为对齐基准。
+              桌面壳:点击开关协作条 HUD;浏览器端(无桌面壳):点击开关同源实时语音胶囊(XiaofangLauncher 内自适配)。 */}
+          <XiaofangLauncher />
 
           {/* 1. 搜索按钮(从 TagsView 抽出;浏览器端首个可见首控件)
               - 2026-12-27 起移动端汉堡已移回左侧侧边栏头部,顶栏首格就是搜索按钮(全断点可见)
