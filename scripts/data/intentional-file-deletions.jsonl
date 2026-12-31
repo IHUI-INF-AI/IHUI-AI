@@ -18344,3 +18344,12 @@
 {"path":"apps/miniapp-taro/src/components/Carousel.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
 {"path":"apps/miniapp-taro/src/components/UserInfoCard.tsx","reason":"小程序入口不可达且与 RN 语义不同的重复死拷贝，RN 唯一实现在 apps/mobile-rn/src/components/UserInfoCard.tsx"}
 {"path":"apps/miniapp-taro/tests/user-info-card-userinfo.test.tsx","reason":"随入口不可达的 UserInfoCard 小程序死拷贝一并删除的失效旧测试"}
+{"path":"apps/miniapp-taro/src/components/AgentListPanel.tsx","reason":"小程序入口不可达的代理列表面板死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/MessageTabs.tsx","reason":"小程序入口不可达的消息标签页类型载体，MessageTabItem 全仓无消费方，死文件删除"}
+{"path":"apps/miniapp-taro/src/components/ModelTypeButton.tsx","reason":"小程序入口不可达的模型类型别名文件，ModelList 改为直接使用 @ihui/types 的 ChatModelType"}
+{"path":"apps/miniapp-taro/src/components/StudyBar.tsx","reason":"小程序入口不可达的学习条死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/VideoTabs.tsx","reason":"小程序入口不可达的视频详情标签页类型载体，VideoTabKey 收回视频详情页本地类型"}
+{"path":"apps/miniapp-taro/src/components/adapters/ColorfulLoader.taro.tsx","reason":"小程序未接线的加载器死适配器，全仓无页面消费；删除以修复适配器接线守门并消除重复实现"}
+{"path":"apps/miniapp-taro/src/components/adapters/index.ts","reason":"随着唯一导出 ColorfulLoader 删除后成为空 barrel 的死文件，端内无任何导入方"}
+{"path":"packages/shared/src/ui/colorful-loader-spec.ts","reason":"加载器适配器删除后共享几何规格全仓零消费方，随实现一并清理"}
+{"path":"packages/shared/src/ui/__tests__/colorful-loader-spec.test.ts","reason":"随 colorful-loader-spec 删除的失效单元测试"}

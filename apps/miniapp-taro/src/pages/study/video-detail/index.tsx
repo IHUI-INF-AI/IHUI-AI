@@ -23,10 +23,12 @@ import {
   type ChapterItem,
   type CommentItem,
   type PayInfo,
-  type VideoTabKey,
 } from '@/components'
 import { makeUnwiredOnNavigate, onToast } from '@/host/on-toast'
 import { VideoPlayerScreen } from '@ihui/rn-app/features/video-player/VideoPlayerScreen'
+
+/** 详情页 tab 键:目录/简介/评论 */
+type VideoTabKey = 'catalog' | 'intro' | 'comment'
 
 /** 详情回包只列本页用到的列;付费四列(支付方式/人群/价格/VIP)就是 PayPopup 的 PayInfo */
 type Video = {

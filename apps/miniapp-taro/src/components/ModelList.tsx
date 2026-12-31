@@ -39,7 +39,7 @@ import {
 import { modelIsFree } from '@ihui/shared/ui/model-badge-facts'
 import type { ModelUsageCategory } from '@ihui/shared/constants'
 import type { LlmModel } from '@/api'
-import type { ModelType } from './ModelTypeButton'
+import type { ChatModelType } from '@ihui/types'
 // O81 票⑤续(2026-09-26):本组件 3 处 CDN 位图槽里,"选中态徽标"(selected_model.png)与
 // "Agent 行 logo"(mian_label.png 首位用法)是功能图标,已按矢量优先换成与 RN 端
 // `ModelList.tsx` 同一 lucide 字形(Agent 行 = `Bot`,选中圆点 = `Check`,守门 128 IC 实测
@@ -111,7 +111,7 @@ interface ModelListProps {
   /** 列表模式:'list' 普通 / 'popup' 弹出分类(首页专用)*/
   variant?: 'list' | 'popup'
   /** popup 模式:当前模型类型(用于决定渲染哪一类模型)*/
-  currentType?: ModelType | ''
+  currentType?: ChatModelType | ''
   /** popup 模式:Agent 模式是否选中 */
   agentActive?: boolean
   /** popup 模式:Agent 模式点击回调 */

@@ -26,8 +26,8 @@
   (图标 28 张在 `src/assets/tabbar/`)。`src/custom-tab-bar/{index.tsx,index.config.ts}` **仍在仓库里但不生效**
   —— 见 §4。
 - 页面根容器一律 `<ThemeRoot>`(`src/components/ThemeRoot.tsx`,内部调 `useThemeRoot()`;实测 src 下
-  156 个文件引用它)。端内适配层:`src/components/adapters/*.taro.tsx` **2 个**
-  (ColorfulLoader / Selecter)、`src/stores/storage-adapter.ts` 的
+  156 个文件引用它)。端内适配层:`src/components/adapters/*.taro.tsx` **1 个**
+  (Selecter)、`src/stores/storage-adapter.ts` 的
   `createTaroStorageTransport()`(把 Taro 同步 storage 喂给共享层 store 工厂)、`src/lib/{theme,sse,
 ui-action-registry,ui-control-tools,ui-field-registry}.ts`。
 - 派生产物(都有脚本、都不该手改):`src/i18n/generated/remote-locales.gen.ts`(`pnpm gen:i18n`)、

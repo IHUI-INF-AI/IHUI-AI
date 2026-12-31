@@ -15,15 +15,13 @@
 `onClick` → `onTap`,`overflowX:auto` → `ScrollView` 等),本目录为 Taro 端**薄适配层**,
 复用 `packages/app` 的 props 契约、状态机、主题 token 注入逻辑,仅替换 web 元素。
 
-## 2. 当前已迁移(2 个,全部已在 page 接线)
+## 2. 当前已迁移(1 个,已在 page 接线)
 
-| 共享组件                      | Taro 适配文件             | 行数 | 替换要点                                                                              |
-| ----------------------------- | ------------------------- | ---- | ------------------------------------------------------------------------------------- |
-| `packages/app/SectionHeader`  | `SectionHeader.taro.tsx`  | ~95  | `div`/`span` → `View`/`Text`;`onClick` → `onTap`;rpx 单位转换                         |
-| `packages/app/ColorfulLoader` | `ColorfulLoader.taro.tsx` | ~88  | `div`/`span` → `View`;HSL 着色算法保留;`document` keyframes → Tailwind `animate-spin` |
-| `packages/app/Selecter`       | `Selecter.taro.tsx`       | ~280 | `div + overflowX:auto` → `ScrollView scrollX`;`onClick` → `onTap`;5 种 type 行为保留  |
+| 共享组件                | Taro 适配文件       | 行数 | 替换要点                                                                             |
+| ----------------------- | ------------------- | ---- | ------------------------------------------------------------------------------------ |
+| `packages/app/Selecter` | `Selecter.taro.tsx` | ~280 | `div + overflowX:auto` → `ScrollView scrollX`;`onClick` → `onTap`;5 种 type 行为保留 |
 
-接线点:`components/ColorfulLoader` 的页面消费方与 `components/ModelConfigDialog`(Selecter)。
+接线点:`components/ModelConfigDialog`(Selecter)。入口不可达的 `ColorfulLoader.taro.tsx` 与空 barrel `index.ts` 已删除,不再保留死适配器。
 
 ### 三批清理台账(2026-09-22,合计移除 4662 行零引用死代码)
 
@@ -54,7 +52,7 @@ P2-F 立项前就已各自演进,两者是**不重叠的两套接口**,接线等
 
 - ✅ 复用 `packages/design-tokens` 的 `getRnTokens(colorScheme)` 注入主题(与 `packages/app/theme/tokens` 同源,mobile-rn 端 1:1 对齐)
 - ✅ 复用 `packages/app/src/components/*.tsx` 的 5 种 type 配置、状态机逻辑、HSL 着色算法
-- ✅ props 字段名 + 类型完全对齐(`ColorfulLoaderProps` / `SelecterProps` 等)
+- ✅ props 字段名 + 类型完全对齐(`SelecterProps` 等)
 - ❌ 禁止在适配层重新声明业务逻辑(如 PayButton 的 type→颜色映射、Selecter 的 ratio 二级选择)
 - ❌ 禁止复制 `TFunction` 类型,直接 `import type { TFunction } from '@ihui/types'`
 
@@ -90,8 +88,7 @@ pnpm --filter @ihui/miniapp-taro typecheck      # TS 严格类型 0 错误
 pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explicit-any)
 ```
 
-> 当前适配层保留 **2 个**适配器(ColorfulLoader / Selecter),**全部已在 page 接线**
-> (`pkg-learn/course/list` + `course-planet` + `pkg-shop/wallet/commission` + `components/ModelConfigDialog`)。
+> 当前适配层保留 **1 个**适配器(Selecter),**已在 page 接线**(`components/ModelConfigDialog`)。
 > 2026-09-22 三批清理零引用死代码合计 **4662 行**:一批 9 个屏级适配器 3078 行、
 > 二批 PayButton/TabBar/Toolbar + 端内孤儿 PayButton 共 953 行、
 > 三批 Carousel/NavBar/UserInfoCard 共 631 行(**同名但 props 契约不重叠,接线即掉功能**)。
@@ -101,7 +98,7 @@ pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explici
 
 - ~~剩余 6 个通用件在 page 替换端内同名旧实现~~ — **本条已作废(2026-09-22 三批清理)**:实测两侧 props 契约不重叠(见 §2 台账),替换即掉功能而非去重;真要共享须**先统一契约再下沉**。
 - 屏级适配层不再新增:小程序端 9 个对应屏(settings / order / message / plan / certificate / note / feedback / wallet)均有自有页面在跑,再造第二份即第三份实现。
-- 适配层单元测试(`*.test.tsx` 用 `@tarojs/test-utils` mock View/Text/ScrollView)— 仅对现存 3 个适配器有意义
+- 适配层单元测试(`*.test.tsx` 用 `@tarojs/test-utils` mock View/Text/ScrollView)— 仅对现存 1 个适配器有意义
 - `packages/app` 若将来要支持 H5 + 小程序 + RN 三端:前提是 web 端先迁到 `packages/ui-react`,且必须先解决本目录踩过的契约分叉问题(适配器与端内组件平行演进,同名不同接口)。A 路线(直引 ui-react)已实测否决,见 `PROJECT_PLAN.md` P2-F.5。
 
 ## 6. 守门
@@ -112,6 +109,6 @@ pnpm --filter @ihui/miniapp-taro lint           # ESLint 0 错误(含 no-explici
 - 禁止新增 `onClick` / `onMouseDown` / `onKeyDown`(Taro 端统一 `onTap`)
 - 新增适配器必须**接线**且与 `packages/app` 契约一致 — 由**守门 64** `check-adapter-wiring.mjs` 强制(基线已清零,零豁免)
 - 端内同名组件**不必然**要被适配器替换:三批清理的结论是,当两侧 props 契约不重叠时,端内版才是页面真正依赖的实现,
-  正确处置是删适配器(现存 2 个 ColorfulLoader / Selecter 是契约确实一致的那批),而不是反过来迁就适配器。
+  正确处置是删适配器(现存 Selecter 是契约确实一致的那批),而不是反过来迁就适配器。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

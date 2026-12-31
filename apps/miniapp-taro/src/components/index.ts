@@ -18,8 +18,6 @@ export type { ModelConfig } from './ModelConfigDialog'
 
 export { default as VideoPlayer } from './VideoPlayer'
 
-export type { VideoTabKey } from './VideoTabs'
-
 export { default as Catalog } from './Catalog'
 export type { ChapterItem } from './Catalog'
 
@@ -44,9 +42,6 @@ export { default as SearchBar } from './SearchBar'
 // ============ P0-2 学习系统 12 组件 ============
 
 // ============ P0-2 消息系统 8 组件 ============
-// MessageTabs 组件体暂无消费屏,仅 MessageTabItem 类型被消息页使用(组件不转出,防误用半成品)
-export type { MessageTabItem } from './MessageTabs'
-
 export { default as SystemNotice } from './SystemNotice'
 export type { SystemNoticeItem } from './SystemNotice'
 
