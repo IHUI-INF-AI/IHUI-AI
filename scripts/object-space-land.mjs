@@ -3867,6 +3867,46 @@ function runControlAspectGate({ root, tree, base, paths }) {
   }
 }
 
+/**
+ * 容器圆角红线涉事判据(2027-01-01 李总"彻底根治、堵死任何可能"):
+ * 旁路入库通道(commit-tree + CAS)不跑 pre-commit,造树处按区间硬拦,不设跳过变量。
+ */
+function runRoundedFullGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-rounded-full-range.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_ROUNDED_FULL_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: '容器圆角红线涉事判据判红(本次改动新增/改写了胶囊/正圆容器 rounded-full/pill/9999px/50%),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `容器圆角红线涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3930,6 +3970,7 @@ async function main() {
   let noDividerGate = null
   let buttonHeightGate = null
   let controlAspectGate = null
+  let roundedFullGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4527,6 +4568,16 @@ async function main() {
           controlAspectGate = r
           if (!r.pass) return r.why
         }
+        {
+          const r = runRoundedFullGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          roundedFullGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4630,6 +4681,18 @@ async function main() {
             '多列网格减列/加宽容器;整行通栏 CTA/输入框例外(规范 docs/UI_GUIDELINES.md §16)。本门不设跳过变量。',
         )
         process.exit(controlAspectGate.undetermined ? 2 : 1)
+      }
+      if (roundedFullGate && !roundedFullGate.pass) {
+        console.error(`❌ ${roundedFullGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(roundedFullGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:容器/按钮/滑块改用规范圆角 rounded-xs/sm/md/lg/xl/2xl,' +
+            '非容器装饰件才可保留圆形;规则见 docs/UI_GUIDELINES.md §3。本门不设跳过变量。',
+        )
+        process.exit(roundedFullGate.undetermined ? 2 : 1)
       }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {

@@ -20,6 +20,7 @@ import { dirname, join, resolve } from 'node:path'
 import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkControlAspectRange } from '../check-control-aspect.mjs'
+import { checkRoundedFullRange } from '../check-rounded-full-range.mjs'
 
 export const UI_REDLINE_EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
@@ -58,9 +59,18 @@ export function runUiRedlineRange({ root, base, target, only = null, env = proce
       errors.push(`控件长宽比红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
     }
   }
+  const rounded = checkRoundedFullRange({ root, base, target, only, env })
+  stats.roundedFull = rounded.scanned || 0
+  if (rounded.error) {
+    errors.push(`容器圆角守门未判定:${rounded.error}`)
+  } else {
+    for (const v of rounded.violations) {
+      errors.push(`容器圆角红线 ${v.file}:${v.line} [${v.label}] ${v.snippet}`)
+    }
+  }
   return {
     ok: errors.length === 0,
-    undetermined: Boolean(undetermined || aspect.error),
+    undetermined: Boolean(undetermined || aspect.error || rounded.error),
     errors,
     stats,
   }

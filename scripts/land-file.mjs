@@ -259,6 +259,11 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         '控件长宽比红线',
         '按钮/页签最小高宽比 1:2.5(宽÷高≤2.5,上下窄左右宽),改用 size 档位或加高 min-h-*、多列网格减列;整行通栏 CTA/输入框例外',
       ],
+      [
+        'scripts/check-rounded-full.mjs',
+        '容器圆角红线',
+        '容器/按钮/滑块改用规范圆角 rounded-xs/sm/md/lg/xl/2xl,非容器装饰件才可保留圆形;规则见 docs/UI_GUIDELINES.md §3',
+      ],
     ]) {
       try {
         execFileSync(process.execPath, [script, '--staged'], {

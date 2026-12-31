@@ -213,6 +213,67 @@ test('推送接收端:--no-verify 直接推送新增分割线/按钮高度违规
   }
 })
 
+test('推送接收端:--no-verify 直接推送新增容器圆角违规被拦下,存量未改行不误伤', async () => {
+  const repo = makeRepo('ihui-push-rounded-')
+  try {
+    const base = commit(
+      repo,
+      {
+        'apps/web/src/rounded-legacy.tsx': `export const Legacy = () => <span className="rounded-full">旧违规</span>\n`,
+      },
+      'base with legacy rounded',
+    )
+    const cleanTouch = commit(
+      repo,
+      {
+        'apps/web/src/rounded-legacy.tsx': `export const Legacy = () => <span className="rounded-full">旧违规</span>\nexport const Clean = () => <span className="rounded-md">新合规</span>\n`,
+      },
+      'clean touch beside legacy',
+    )
+    const r0 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: cleanTouch,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r0.ok, true, `存量未改行不应被拦:${r0.errors.join('\n')}`)
+
+    const capsuleBad = commit(
+      repo,
+      {
+        'apps/web/src/rounded-bad.tsx': `export const Bad = () => <div className="flex h-9 items-center rounded-full px-4">胶囊</div>\n`,
+      },
+      'bad capsule',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: cleanTouch,
+      newrev: capsuleBad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /容器圆角红线/)
+    assert.match(r1.errors.join('\n'), /rounded-full/)
+
+    const roundedClean = commit(
+      repo,
+      {
+        'apps/web/src/rounded-bad.tsx': `export const Bad = () => <div className="flex h-9 items-center rounded-md px-4">规范圆角</div>\n`,
+      },
+      'rounded md clean',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: capsuleBad,
+      newrev: roundedClean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, true, `规范圆角应放行:${r2.errors.join('\n')}`)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
+
 test('推送接收端:改守门核心文件必须带 immutable-exempt 声明', async () => {
   const repo = makeRepo('ihui-push-tamper-')
   try {

@@ -50,6 +50,7 @@ import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkControlAspectRange } from '../check-control-aspect.mjs'
+import { checkRoundedFullRange } from '../check-rounded-full-range.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
@@ -91,6 +92,9 @@ const UI_REDLINE_GATE_FILES = [
   'scripts/check-no-divider.mjs',
   'scripts/check-button-height.mjs',
   'scripts/check-control-aspect.mjs',
+  'scripts/check-rounded-full.mjs',
+  'scripts/check-rounded-full-range.mjs',
+  'scripts/lib/rounded-full-rules.mjs',
   'scripts/lib/push-gate-check.mjs',
   'scripts/lib/push-gate-hook.mjs',
   'scripts/lib/ui-redline-range.mjs',
@@ -1066,6 +1070,27 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of divider.violations) {
         errors.push(`分割线红线 ${v.file}:${v.line} [${v.label}] ${v.detail || v.snippet || ''}`)
+      }
+    }
+  }
+  // 2027-01-01 立(李总"彻底根治、堵死任何可能"):容器圆角红线在推送接收端硬拦,
+  // 只拦本次推送新增/改写行;--no-verify / 私有索引 / commit-tree 直推都绕不开,
+  // 判据单源复用 check-rounded-full-range.mjs(规则表住 lib/rounded-full-rules.mjs)。
+  const roundedCandidates = changed.filter(({ status }) => status !== 'D').map(({ file }) => file)
+  if (roundedCandidates.length) {
+    const rounded = checkRoundedFullRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: roundedCandidates,
+      env,
+    })
+    stats.roundedFull = rounded.scanned || 0
+    if (rounded.error) {
+      errors.push(`容器圆角守门未判定:${rounded.error}`)
+    } else {
+      for (const v of rounded.violations) {
+        errors.push(`容器圆角红线 ${v.file}:${v.line} [${v.label}] ${v.snippet}`)
       }
     }
   }
