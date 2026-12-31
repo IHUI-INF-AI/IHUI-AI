@@ -2818,7 +2818,9 @@ function matchCriteria(value: XlsxComputedValue, criteria: XlsxComputedValue): b
 
 /** 求值一个 XLSX 公式表达式（不含前导 =），支持单元格/区域/跨表引用、常用运算与内置函数。 */
 export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext): XlsxComputedValue {
-  const tokens = tokenizeXlsxFormula(formula.replace(/^=/, '').trim())
+  const rawFormula = formula.replace(/^=/, '').trim()
+  if (/\[[^\]]+\][^!]*!/.test(rawFormula)) return '#REF!'
+  const tokens = tokenizeXlsxFormula(rawFormula)
   if (!tokens || tokens.length === 0) return '#VALUE!'
   let pos = 0
   const peek = (): XlsxFormulaToken | undefined => tokens[pos]
@@ -3439,6 +3441,47 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         if (!list || list.length === 0) return 0
         const mean = list.reduce((sum, value) => sum + value, 0) / list.length
         return list.reduce((sum, value) => sum + (value - mean) ** 2, 0)
+      }
+      case 'TIME': {
+        const h = xlsxToNumber(scalar(args, 0)) ?? 0
+        const m = xlsxToNumber(scalar(args, 1)) ?? 0
+        const s = xlsxToNumber(scalar(args, 2)) ?? 0
+        const seconds = ((h * 3600 + m * 60 + s) % 86400 + 86400) % 86400
+        return seconds / 86400
+      }
+      case 'HOUR':
+      case 'MINUTE':
+      case 'SECOND': {
+        const serial = xlsxToNumber(scalar(args, 0))
+        if (serial === null) return '#VALUE!'
+        const totalSeconds = Math.round((((serial % 1) + 1) % 1) * 86400)
+        return name === 'HOUR' ? Math.floor(totalSeconds / 3600) : name === 'MINUTE' ? Math.floor((totalSeconds % 3600) / 60) : totalSeconds % 60
+      }
+      case 'VALUE': {
+        const raw = xlsxToString(scalar(args, 0)).trim()
+        if (raw === '') return '#VALUE!'
+        const percent = raw.endsWith('%')
+        const cleaned = raw.replace(/[,\s$¥￥%]/g, '')
+        const parsed = Number(cleaned)
+        return Number.isFinite(parsed) ? (percent ? parsed / 100 : parsed) : '#VALUE!'
+      }
+      case 'DOLLAR': {
+        const n = xlsxToNumber(scalar(args, 0))
+        const decimalsRaw = args.length > 1 ? xlsxToNumber(scalar(args, 1)) : null
+        const decimals = Math.max(0, Math.min(10, Math.trunc(decimalsRaw ?? 2)))
+        if (n === null) return '#VALUE!'
+        const formatted = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+        return n < 0 ? `-$${formatted}` : `$${formatted}`
+      }
+      case 'FIXED': {
+        const n = xlsxToNumber(scalar(args, 0))
+        const decimalsRaw = args.length > 1 ? xlsxToNumber(scalar(args, 1)) : null
+        const decimals = Math.max(0, Math.min(10, Math.trunc(decimalsRaw ?? 2)))
+        if (n === null) return '#VALUE!'
+        const noCommas = scalar(args, 2) === true || (typeof scalar(args, 2) === 'number' && scalar(args, 2) !== 0)
+        return noCommas
+          ? n.toFixed(decimals)
+          : n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
       }
       case 'TEXTBEFORE':
       case 'TEXTAFTER': {

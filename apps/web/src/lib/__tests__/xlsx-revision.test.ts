@@ -1299,6 +1299,15 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('DEVSQ(A1:A3)', ctx)).toBe(200)
     expect(evaluateXlsxFormula('TEXTBEFORE("a-b-c","-",2)', ctx)).toBe('a-b')
     expect(evaluateXlsxFormula('TEXTAFTER("a-b-c","-",2)', ctx)).toBe('c')
+    expect(evaluateXlsxFormula('HOUR(TIME(13,30,45))', ctx)).toBe(13)
+    expect(evaluateXlsxFormula('MINUTE(TIME(13,30,45))', ctx)).toBe(30)
+    expect(evaluateXlsxFormula('SECOND(TIME(13,30,45))', ctx)).toBe(45)
+    expect(evaluateXlsxFormula('VALUE("12.5%")', ctx)).toBeCloseTo(0.125, 6)
+    expect(evaluateXlsxFormula('DOLLAR(1234.5)', ctx)).toBe('$1,234.50')
+    expect(evaluateXlsxFormula('DOLLAR(-12.3,1)', ctx)).toBe('-$12.3')
+    expect(evaluateXlsxFormula('FIXED(1234.5,1)', ctx)).toBe('1,234.5')
+    expect(evaluateXlsxFormula('FIXED(1234.5,1,TRUE)', ctx)).toBe('1234.5')
+    expect(evaluateXlsxFormula('[外部.xlsx]Sheet1!A1', ctx)).toBe('#REF!')
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {
