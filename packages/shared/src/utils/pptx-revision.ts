@@ -6,10 +6,13 @@ import type JSZip from 'jszip'
 import { parseOfficeXml, serializeOfficeXml } from './office-xml'
 import {
   DEFAULT_PPTX_TABLE_CELL_STYLE,
+  PPTX_TIMELINE_PRESET,
   parsePptxVisual,
   type PptxBulletStyle,
   type PptxImageCrop,
+  type PptxLayoutInfo,
   type PptxLineEnd,
+  type PptxRichRun,
   type PptxShapeGradient,
   type PptxShapeLineDash,
   type PptxShapePreset,
@@ -19,10 +22,20 @@ import {
   type PptxTableMerge,
   type PptxTableCellStyle,
   type PptxTextShape,
+  type PptxTimelineAnimation,
+  type PptxTimelineEffect,
+  type PptxTimelineTrigger,
   type PptxVisualDeck,
   type PptxVisualSlide,
 } from './pptx-visual-parser'
-import { patchPptxChartData, type PptxChartData, type PptxChartEdit } from './pptx-chart'
+import {
+  buildPptxChartXml,
+  patchPptxChartData,
+  patchPptxChartTypeXml,
+  type PptxChartData,
+  type PptxChartEdit,
+  type PptxChartType,
+} from './pptx-chart'
 export type { PptxChartData, PptxChartEdit } from './pptx-chart'
 import {
   OFFICE_IMAGE_REL_TYPE,
@@ -33,7 +46,11 @@ import {
 export type {
   PptxBulletStyle,
   PptxImageCrop,
+  PptxLayoutInfo,
+  PptxLayoutPlaceholder,
   PptxLineEnd,
+  PptxRichRun,
+  PptxRichRunExplicitStyle,
   PptxShapeGradient,
   PptxShapeLineDash,
   PptxShapePreset,
@@ -42,6 +59,9 @@ export type {
   PptxSlideTransitionSpeed,
   PptxTableMerge,
   PptxTableCellStyle,
+  PptxTimelineAnimation,
+  PptxTimelineEffect,
+  PptxTimelineTrigger,
 } from './pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
@@ -75,6 +95,16 @@ export type PptxPatchReason =
   | 'deck-failed'
   | 'chart-missing'
   | 'chart-invalid'
+  | 'shape-missing'
+  | 'shape-not-movable'
+  | 'invalid-group'
+  | 'layout-missing'
+  | 'invalid-layout'
+  | 'invalid-style'
+  | 'run-missing'
+  | 'invalid-animation'
+  | 'invalid-data'
+  | 'invalid-geometry'
 
 export type PptxTextAlign = 'left' | 'center' | 'right' | 'justify'
 export type PptxVerticalAlign = 'top' | 'center' | 'bottom'
@@ -133,6 +163,8 @@ export interface PptxEditableTextBlock {
   readonly text: string
   readonly paragraphCount: number
   readonly style: PptxTextStyleState
+  /** 文本面板富文本 run 明细（含显式格式属性）。 */
+  readonly richRuns?: readonly PptxRichRun[]
   readonly box: PptxTextBoxGeometry
   readonly fill?: string | null
   readonly line?: string | null
@@ -260,10 +292,70 @@ export interface PptxEditableChart {
 
 export type PptxShapeLayerMove = 'front' | 'back'
 
-export interface PptxSlideLayerMove {
-  readonly sourceIndex: number
-  readonly to: PptxShapeLayerMove
+export interface PptxEditableShapeGroup {
+  readonly groupIndex: number
+  readonly name: string
+  readonly childCount: number
 }
+
+export type PptxSlideLayerMove =
+  | { readonly sourceIndex: number; readonly to: PptxShapeLayerMove }
+  | { readonly sourceIndex: number; readonly delta: number }
+
+export type PptxShapeGroupOp =
+  | { readonly kind: 'group'; readonly sourceIndexes: readonly number[] }
+  | { readonly kind: 'ungroup'; readonly groupIndex: number }
+
+export interface PptxSlideTextStyleEdit {
+  readonly sourceIndex: number
+  readonly fontSizePt?: number | null
+  readonly bold?: boolean | null
+  readonly color?: string | null
+}
+
+export interface PptxSlideRichTextEdit {
+  readonly sourceIndex: number
+  readonly paragraphIndex: number
+  readonly runIndex: number
+  readonly bold?: boolean | null
+  readonly italic?: boolean | null
+  readonly underline?: boolean | null
+  readonly fontSizePt?: number | null
+  readonly color?: string | null
+  readonly fontFace?: string | null
+}
+
+export type PptxTimelineEditEasing = 'none' | 'easeIn' | 'easeOut' | 'easeInOut'
+
+export interface PptxTimelineEditItem {
+  readonly sourceIndex: number
+  readonly effect: PptxTimelineEffect
+  readonly trigger: PptxTimelineTrigger
+  readonly durationMs: number
+  readonly delayMs?: number
+  readonly repeatCount?: number
+  readonly pathDx?: number
+  readonly pathDy?: number
+  readonly easing?: PptxTimelineEditEasing
+}
+
+export type PptxChartObjectOp =
+  | {
+      readonly kind: 'add'
+      readonly slideIndex: number
+      readonly data: PptxChartData
+      readonly x?: number
+      readonly y?: number
+      readonly width?: number
+      readonly height?: number
+    }
+  | { readonly kind: 'remove'; readonly slideIndex: number; readonly chartIndex: number }
+  | {
+      readonly kind: 'type'
+      readonly slideIndex: number
+      readonly chartIndex: number
+      readonly chartType: PptxChartType
+    }
 
 export interface PptxEditableSlide {
   readonly index: number
@@ -287,6 +379,12 @@ export interface PptxEditableSlide {
   /** 是否在放映时隐藏。 */
   readonly hidden: boolean
   readonly otherShapeCount: number
+  /** 当前使用的版式路径（ppt/slideLayouts/slideLayoutN.xml）。 */
+  readonly layoutPath?: string
+  /** 对象动画时间轴。 */
+  readonly animations?: readonly PptxTimelineAnimation[]
+  /** 第一层形状组合信息。 */
+  readonly groups?: readonly PptxEditableShapeGroup[]
 }
 
 export interface PptxEditorSeed {
@@ -299,6 +397,8 @@ export interface PptxEditorSeed {
   readonly slideSizeType?: string
   /** 压缩包内缺少 ppt/presentation.xml。 */
   readonly presentationMissing?: boolean
+  /** 全部版式与母版主题信息。 */
+  readonly layouts?: readonly PptxLayoutInfo[]
   readonly reason?: PptxEditorReason
 }
 
@@ -487,6 +587,16 @@ export type PptxDeckSlide =
       readonly addedTables?: readonly PptxNewTable[]
       /** 调整基础形状的前后层级；在删除与新增之前按原序号应用。 */
       readonly shapeLayerMoves?: readonly PptxSlideLayerMove[]
+      /** 按页内文本形状改写全部文字 run 的字号/加粗/颜色（null 清除显式属性）。 */
+      readonly textStyleEdits?: readonly PptxSlideTextStyleEdit[]
+      /** 按段落与 run 下标改写富文本 run 的局部样式（null 清除显式属性）。 */
+      readonly richTextEdits?: readonly PptxSlideRichTextEdit[]
+      /** 第一层形状组合/取消组合操作，按数组顺序依次执行。 */
+      readonly shapeGroupOps?: readonly PptxShapeGroupOp[]
+      /** 整页替换对象动画时间轴；空数组表示清除本页动画。 */
+      readonly animations?: readonly PptxTimelineEditItem[]
+      /** 切换该页使用的版式路径。 */
+      readonly layoutPath?: string
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
       readonly notes?: string
       /** 幻灯片背景色；未传表示不改动，传 null 表示恢复沿用母版背景。 */
@@ -519,6 +629,8 @@ export interface PptxSlideSize {
 
 export interface PptxContentEdits {
   readonly chartEdits?: readonly PptxChartEdit[]
+  /** 新增/删除图表对象或切换图表类型。 */
+  readonly chartObjectOps?: readonly PptxChartObjectOp[]
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
   readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
@@ -1240,7 +1352,8 @@ function applySlideImageOps(
     }
   }
   if (ops.layerMoves && ops.layerMoves.length > 0) {
-    const layerError = moveElementLayer(doc, pics, ops.layerMoves)
+    const legacyMoves = ops.layerMoves.filter((move): move is PptxLegacyLayerMove => 'to' in move)
+    const layerError = moveElementLayer(doc, pics, legacyMoves)
     if (layerError) return layerError
   }
   if (ops.added.length > 0) {
@@ -1425,6 +1538,9 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           text: shapeText(shape),
           paragraphCount: shape.paragraphs.length,
           style: blockStyle(shape),
+          ...(shape.richRuns
+            ? { richRuns: shape.richRuns.map((run) => ({ ...run, explicit: { ...run.explicit } })) }
+            : {}),
           box: {
             x: seedFraction(shape.x),
             y: seedFraction(shape.y),
@@ -1587,6 +1703,17 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           shape.kind !== 'shape' &&
           shape.kind !== 'chart',
       ).length,
+      ...(slide.layoutPath ? { layoutPath: slide.layoutPath } : {}),
+      ...(slide.timeline ? { animations: slide.timeline.map((item) => ({ ...item })) } : {}),
+      ...(slide.shapeGroups
+        ? {
+            groups: slide.shapeGroups.map((group, groupIndex) => ({
+              groupIndex,
+              name: group.name,
+              childCount: group.childCount,
+            })),
+          }
+        : {}),
     }
   })
   return {
@@ -1596,6 +1723,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
     ...(deck.slideSizeMissing ? { slideSizeMissing: true } : {}),
     ...(deck.slideSizeType ? { slideSizeType: deck.slideSizeType } : {}),
     ...(deck.presentationMissing ? { presentationMissing: true } : {}),
+    ...(deck.layouts ? { layouts: deck.layouts } : {}),
   }
 }
 
@@ -2173,10 +2301,12 @@ function applyBasicShapeEdits(
   return null
 }
 
+type PptxLegacyLayerMove = Extract<PptxSlideLayerMove, { to: PptxShapeLayerMove }>
+
 function moveElementLayer(
   doc: Document,
   elements: readonly Element[],
-  moves: readonly PptxSlideLayerMove[],
+  moves: readonly PptxLegacyLayerMove[],
 ): PptxPatchReason | null {
   const spTree = descendants(doc.documentElement, 'spTree')[0]
   if (!spTree) return 'slide-missing'
@@ -2206,9 +2336,20 @@ function applyShapeLayerMoves(
   if (!moves || moves.length === 0) return null
   for (const move of moves) {
     const sp = spElements[move.sourceIndex]
-    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    if ('to' in move) {
+      if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    } else if (!sp) {
+      return 'shape-missing'
+    }
   }
-  return moveElementLayer(doc, spElements, moves)
+  for (const move of moves) {
+    const error =
+      'to' in move
+        ? moveElementLayer(doc, spElements, [move])
+        : applyShapeLayerDeltaMove(spElements, move)
+    if (error) return error
+  }
+  return null
 }
 
 function appendBasicShapes(
@@ -3069,6 +3210,499 @@ function applySlideBackground(doc: Document, background: string | null | undefin
   return true
 }
 
+function appendSolidFill(doc: Document, rPr: Element, color: string): void {
+  const fill = doc.createElementNS(A_NS, 'a:solidFill')
+  const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+  clr.setAttribute('val', color.toUpperCase())
+  fill.appendChild(clr)
+  rPr.appendChild(fill)
+}
+
+function removeDescendantsByLocalName(root: Element, localNames: readonly string[]): void {
+  const set = new Set(localNames)
+  for (const node of Array.from(root.getElementsByTagName('*'))) {
+    if (set.has(node.localName)) node.parentNode?.removeChild(node)
+  }
+}
+
+function applyTextStyleRunEdits(
+  doc: Document,
+  txBody: Element,
+  edit: PptxSlideTextStyleEdit,
+): boolean {
+  let touched = false
+  for (const run of descendants(txBody, 'r')) {
+    if (descendants(run, 't').length === 0) continue
+    let rPr = directChildren(run, 'rPr')[0] ?? descendants(run, 'rPr')[0]
+    if (rPr) {
+      if (edit.fontSizePt !== undefined) {
+        if (edit.fontSizePt === null) rPr.removeAttribute('sz')
+        else rPr.setAttribute('sz', String(Math.round(edit.fontSizePt * 100)))
+        touched = true
+      }
+      if (edit.bold !== undefined) {
+        if (edit.bold === null) rPr.removeAttribute('b')
+        else rPr.setAttribute('b', edit.bold ? '1' : '0')
+        touched = true
+      }
+      if (edit.color !== undefined) {
+        removeDescendantsByLocalName(rPr, ['solidFill'])
+        if (edit.color) appendSolidFill(doc, rPr, edit.color)
+        touched = true
+      }
+      continue
+    }
+    const hasSize = edit.fontSizePt !== undefined && edit.fontSizePt !== null
+    const hasBold = edit.bold !== undefined && edit.bold !== null
+    const hasColor = edit.color !== undefined && edit.color !== null && edit.color.length > 0
+    if (!hasSize && !hasBold && !hasColor) continue
+    rPr = doc.createElementNS(A_NS, 'a:rPr')
+    if (hasSize) rPr.setAttribute('sz', String(Math.round(edit.fontSizePt! * 100)))
+    if (hasBold) rPr.setAttribute('b', edit.bold ? '1' : '0')
+    if (hasColor) appendSolidFill(doc, rPr, edit.color!)
+    run.insertBefore(rPr, run.firstChild)
+    touched = true
+  }
+  return touched
+}
+
+function applySlideTextStyleEdits(
+  doc: Document,
+  spElements: readonly Element[],
+  edits: readonly PptxSlideTextStyleEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const sp = spElements[edit.sourceIndex]
+    if (!sp) return 'shape-missing'
+    const txBody = directChildren(sp, 'txBody')[0] ?? descendants(sp, 'txBody')[0]
+    if (!txBody) return 'shape-missing'
+    applyTextStyleRunEdits(doc, txBody, edit)
+  }
+  return null
+}
+
+function applySlideRichTextEdits(
+  doc: Document,
+  spElements: readonly Element[],
+  edits: readonly PptxSlideRichTextEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const sp = spElements[edit.sourceIndex]
+    if (!sp) return 'shape-missing'
+    const txBody = directChildren(sp, 'txBody')[0] ?? descendants(sp, 'txBody')[0]
+    if (!txBody) return 'shape-missing'
+    const paragraphs = descendants(txBody, 'p')
+    const paragraph = paragraphs[edit.paragraphIndex]
+    if (!paragraph) return 'run-missing'
+    const runs = descendants(paragraph, 'r').filter((run) => descendants(run, 't').length > 0)
+    const run = runs[edit.runIndex]
+    if (!run) return 'run-missing'
+    let rPr = directChildren(run, 'rPr')[0] ?? descendants(run, 'rPr')[0]
+    if (!rPr) {
+      rPr = doc.createElementNS(A_NS, 'a:rPr')
+      run.insertBefore(rPr, run.firstChild)
+    }
+    for (const attr of ['b', 'i', 'u', 'sz']) rPr.removeAttribute(attr)
+    if (edit.bold !== undefined && edit.bold !== null) rPr.setAttribute('b', edit.bold ? '1' : '0')
+    if (edit.italic !== undefined && edit.italic !== null) {
+      rPr.setAttribute('i', edit.italic ? '1' : '0')
+    }
+    if (edit.underline !== undefined && edit.underline !== null) {
+      rPr.setAttribute('u', edit.underline ? 'sng' : 'none')
+    }
+    if (edit.fontSizePt !== undefined && edit.fontSizePt !== null) {
+      rPr.setAttribute('sz', String(Math.round(edit.fontSizePt * 100)))
+    }
+    if (edit.color !== undefined) {
+      removeDescendantsByLocalName(rPr, ['solidFill'])
+      if (edit.color) appendSolidFill(doc, rPr, edit.color)
+    }
+    if (edit.fontFace !== undefined) {
+      removeDescendantsByLocalName(rPr, ['latin', 'ea', 'cs'])
+      if (edit.fontFace) {
+        const latin = doc.createElementNS(A_NS, 'a:latin')
+        latin.setAttribute('typeface', edit.fontFace)
+        const ea = doc.createElementNS(A_NS, 'a:ea')
+        ea.setAttribute('typeface', edit.fontFace)
+        rPr.appendChild(latin)
+        rPr.appendChild(ea)
+      }
+    }
+  }
+  return null
+}
+
+const PPTX_LAYER_DRAWABLE_LOCALS = new Set([
+  'sp',
+  'pic',
+  'graphicFrame',
+  'cxnSp',
+  'grpSp',
+  'contentPart',
+])
+
+function applyShapeLayerDeltaMove(
+  spElements: readonly Element[],
+  move: Extract<PptxSlideLayerMove, { delta: number }>,
+): PptxPatchReason | null {
+  const element = spElements[move.sourceIndex]
+  if (!element) return 'shape-missing'
+  if (!Number.isFinite(move.delta) || move.delta === 0) return null
+  const parent = element.parentNode as Element | null
+  if (!parent || (parent.localName !== 'spTree' && parent.localName !== 'grpSp')) {
+    return 'shape-not-movable'
+  }
+  const siblings = Array.from(parent.children).filter((child) =>
+    PPTX_LAYER_DRAWABLE_LOCALS.has(child.localName),
+  )
+  const currentPos = siblings.indexOf(element)
+  if (currentPos < 0) return 'shape-not-movable'
+  const nextPos = Math.max(0, Math.min(siblings.length - 1, currentPos + Math.trunc(move.delta)))
+  if (nextPos === currentPos) return null
+  const target = siblings[nextPos]!
+  parent.removeChild(element)
+  if (nextPos > currentPos) parent.insertBefore(element, target.nextSibling)
+  else parent.insertBefore(element, target)
+  return null
+}
+
+interface ShapeElementGeometry {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+function readShapeElementGeometry(sp: Element): ShapeElementGeometry | null {
+  const spPr = directChildren(sp, 'spPr')[0]
+  const xfrm = spPr ? descendants(spPr, 'xfrm')[0] : descendants(sp, 'xfrm')[0]
+  if (!xfrm) return null
+  const off = directChildren(xfrm, 'off')[0]
+  const ext = directChildren(xfrm, 'ext')[0]
+  const x = Number(off?.getAttribute('x'))
+  const y = Number(off?.getAttribute('y'))
+  const width = Number(ext?.getAttribute('cx'))
+  const height = Number(ext?.getAttribute('cy'))
+  if (![x, y, width, height].every((value) => Number.isFinite(value))) return null
+  if (width <= 0 || height <= 0) return null
+  return { x, y, width, height }
+}
+
+function createGroupElement(
+  doc: Document,
+  minX: number,
+  minY: number,
+  width: number,
+  height: number,
+  groupId: number,
+): Element {
+  const grp = doc.createElementNS(P_NS, 'p:grpSp')
+  const nv = doc.createElementNS(P_NS, 'p:nvGrpSpPr')
+  const cNvPr = doc.createElementNS(P_NS, 'p:cNvPr')
+  cNvPr.setAttribute('id', String(groupId))
+  cNvPr.setAttribute('name', `组合 ${groupId}`)
+  nv.appendChild(cNvPr)
+  nv.appendChild(doc.createElementNS(P_NS, 'p:cNvGrpSpPr'))
+  nv.appendChild(doc.createElementNS(P_NS, 'p:nvPr'))
+  grp.appendChild(nv)
+  const grpPr = doc.createElementNS(P_NS, 'p:grpSpPr')
+  const xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+  const off = doc.createElementNS(A_NS, 'a:off')
+  off.setAttribute('x', String(minX))
+  off.setAttribute('y', String(minY))
+  const ext = doc.createElementNS(A_NS, 'a:ext')
+  ext.setAttribute('cx', String(width))
+  ext.setAttribute('cy', String(height))
+  const chOff = doc.createElementNS(A_NS, 'a:chOff')
+  chOff.setAttribute('x', String(minX))
+  chOff.setAttribute('y', String(minY))
+  const chExt = doc.createElementNS(A_NS, 'a:chExt')
+  chExt.setAttribute('cx', String(width))
+  chExt.setAttribute('cy', String(height))
+  xfrm.appendChild(off)
+  xfrm.appendChild(ext)
+  xfrm.appendChild(chOff)
+  xfrm.appendChild(chExt)
+  grpPr.appendChild(xfrm)
+  grp.appendChild(grpPr)
+  return grp
+}
+
+function groupShapesInDoc(doc: Document, sourceIndexes: readonly number[]): boolean {
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return false
+  const unique = Array.from(new Set(sourceIndexes))
+  if (unique.length < 2) return false
+  const spElements = descendants(doc.documentElement, 'sp')
+  const topChildren = Array.from(spTree.children)
+  const selected: { element: Element; childIndex: number; geometry: ShapeElementGeometry }[] = []
+  for (const sourceIndex of unique) {
+    const element = spElements[sourceIndex]
+    if (!element || element.parentNode !== spTree) return false
+    const geometry = readShapeElementGeometry(element)
+    if (!geometry) return false
+    selected.push({ element, childIndex: topChildren.indexOf(element), geometry })
+  }
+  selected.sort((a, b) => a.childIndex - b.childIndex)
+  const minX = Math.min(...selected.map((item) => item.geometry.x))
+  const minY = Math.min(...selected.map((item) => item.geometry.y))
+  const maxX = Math.max(...selected.map((item) => item.geometry.x + item.geometry.width))
+  const maxY = Math.max(...selected.map((item) => item.geometry.y + item.geometry.height))
+  const width = maxX - minX
+  const height = maxY - minY
+  if (width <= 0 || height <= 0) return false
+  let maxId = 1
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+  }
+  const firstElement = selected[0]!.element
+  const group = createGroupElement(doc, minX, minY, width, height, maxId + 1)
+  spTree.insertBefore(group, firstElement)
+  for (const item of selected) group.appendChild(item.element)
+  return true
+}
+
+interface GroupXfrmTransform {
+  readonly offX: number
+  readonly offY: number
+  readonly scaleX: number
+  readonly scaleY: number
+  readonly chOffX: number
+  readonly chOffY: number
+}
+
+function readGroupTransform(grp: Element): GroupXfrmTransform {
+  const xfrm = descendants(grp, 'xfrm')[0]
+  const off = xfrm ? directChildren(xfrm, 'off')[0] : undefined
+  const ext = xfrm ? directChildren(xfrm, 'ext')[0] : undefined
+  const chOff = xfrm ? directChildren(xfrm, 'chOff')[0] : undefined
+  const chExt = xfrm ? directChildren(xfrm, 'chExt')[0] : undefined
+  const offX = Number(off?.getAttribute('x') ?? 0) || 0
+  const offY = Number(off?.getAttribute('y') ?? 0) || 0
+  const extCx = Number(ext?.getAttribute('cx') ?? 0) || 0
+  const extCy = Number(ext?.getAttribute('cy') ?? 0) || 0
+  const chOffX = Number(chOff?.getAttribute('x') ?? 0) || 0
+  const chOffY = Number(chOff?.getAttribute('y') ?? 0) || 0
+  const chExtCx = Number(chExt?.getAttribute('cx') ?? extCx) || 0
+  const chExtCy = Number(chExt?.getAttribute('cy') ?? extCy) || 0
+  const scaleX = chExtCx > 0 && extCx > 0 ? extCx / chExtCx : 1
+  const scaleY = chExtCy > 0 && extCy > 0 ? extCy / chExtCy : 1
+  return { offX, offY, scaleX, scaleY, chOffX, chOffY }
+}
+
+function transformElementForUngroup(element: Element, transform: GroupXfrmTransform): Element {
+  const clone = element.cloneNode(true) as Element
+  const xfrm = descendants(clone, 'xfrm')[0]
+  if (!xfrm) return clone
+  const off = directChildren(xfrm, 'off')[0]
+  const ext = directChildren(xfrm, 'ext')[0]
+  if (off) {
+    const x = Number(off.getAttribute('x'))
+    const y = Number(off.getAttribute('y'))
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      off.setAttribute(
+        'x',
+        String(Math.round(transform.offX + (x - transform.chOffX) * transform.scaleX)),
+      )
+      off.setAttribute(
+        'y',
+        String(Math.round(transform.offY + (y - transform.chOffY) * transform.scaleY)),
+      )
+    }
+  }
+  if (ext) {
+    const cx = Number(ext.getAttribute('cx'))
+    const cy = Number(ext.getAttribute('cy'))
+    if (Number.isFinite(cx) && Number.isFinite(cy)) {
+      ext.setAttribute('cx', String(Math.round(cx * transform.scaleX)))
+      ext.setAttribute('cy', String(Math.round(cy * transform.scaleY)))
+    }
+  }
+  return clone
+}
+
+function flattenGroupInDoc(grp: Element): Element[] {
+  const transform = readGroupTransform(grp)
+  const flattened: Element[] = []
+  for (const child of Array.from(grp.children)) {
+    if (!PPTX_LAYER_DRAWABLE_LOCALS.has(child.localName)) continue
+    if (child.localName === 'grpSp') {
+      for (const leaf of flattenGroupInDoc(child)) {
+        flattened.push(transformElementForUngroup(leaf, transform))
+      }
+      continue
+    }
+    flattened.push(transformElementForUngroup(child, transform))
+  }
+  return flattened
+}
+
+function ungroupShapesInDoc(doc: Document, groupIndex: number): boolean {
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree || !Number.isInteger(groupIndex) || groupIndex < 0) return false
+  const groups = directChildren(spTree, 'grpSp')
+  const target = groups[groupIndex]
+  if (!target) return false
+  const flattened = flattenGroupInDoc(target)
+  if (flattened.length === 0) return false
+  const reference = target.nextSibling
+  spTree.removeChild(target)
+  for (const leaf of flattened) spTree.insertBefore(leaf, reference)
+  return true
+}
+
+function applyShapeGroupOps(
+  doc: Document,
+  ops: readonly PptxShapeGroupOp[] | undefined,
+): PptxPatchReason | null {
+  if (!ops || ops.length === 0) return null
+  for (const op of ops) {
+    const ok =
+      op.kind === 'group'
+        ? groupShapesInDoc(doc, op.sourceIndexes)
+        : ungroupShapesInDoc(doc, op.groupIndex)
+    if (!ok) return 'invalid-group'
+  }
+  return null
+}
+
+function timelineNodeTypeOfTrigger(trigger: PptxTimelineTrigger): string {
+  return trigger === 'withPrevious'
+    ? 'withEffect'
+    : trigger === 'afterPrevious'
+      ? 'afterEffect'
+      : 'clickEffect'
+}
+
+function buildTimelineXml(
+  animations: readonly (PptxTimelineEditItem & { shapeId: number })[],
+): string {
+  let id = 2
+  const children = animations
+    .map((item) => {
+      const preset = PPTX_TIMELINE_PRESET[item.effect]
+      const outerId = ++id
+      const effectId = ++id
+      const behaviorId = ++id
+      const extraDelayMs = Math.max(0, Math.min(60000, Math.round(item.delayMs ?? 0)))
+      const delay = (item.trigger === 'afterPrevious' ? 0 : 200000) + extraDelayMs
+      const repeatCount = Math.max(1, Math.min(10, Math.round(item.repeatCount ?? 1)))
+      const repeatAttr = repeatCount > 1 ? ` repeatCount="${repeatCount * 1000}"` : ''
+      const easing = item.easing ?? 'none'
+      const easingAttr =
+        easing === 'easeIn'
+          ? ' accel="50000"'
+          : easing === 'easeOut'
+            ? ' decel="50000"'
+            : easing === 'easeInOut'
+              ? ' accel="50000" decel="50000"'
+              : ''
+      const nextCond =
+        item.trigger === 'onClick'
+          ? '<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
+          : '<p:cond delay="0"/>'
+      const pathDx = Math.max(-2, Math.min(2, Math.round((item.pathDx ?? 0.25) * 1000) / 1000))
+      const pathDy = Math.max(-2, Math.min(2, Math.round((item.pathDy ?? 0) * 1000) / 1000))
+      const behavior =
+        preset.cls === 'path'
+          ? `<p:animMotion origin="layout" path="M 0 0 L ${pathDx} ${pathDy} E" pathEditMode="relative" rAng="0" ptsTypes=""><p:cBhvr additive="base"><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>`
+          : preset.cls !== 'emph'
+            ? `<p:set><p:cBhvr><p:cTn id="${behaviorId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>`
+            : `<p:animRot by="21600000"><p:cBhvr><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`
+      return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}"${repeatAttr}${easingAttr} fill="hold" nodeType="${timelineNodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
+    })
+    .join('')
+  return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${children}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`
+}
+
+function applySlideAnimations(
+  doc: Document,
+  animations: readonly PptxTimelineEditItem[] | undefined,
+): PptxPatchReason | null {
+  if (animations === undefined) return null
+  const spElements = descendants(doc.documentElement, 'sp')
+  const resolved: (PptxTimelineEditItem & { shapeId: number })[] = []
+  for (const item of animations) {
+    const preset = PPTX_TIMELINE_PRESET[item.effect]
+    if (
+      !preset ||
+      !['onClick', 'withPrevious', 'afterPrevious'].includes(item.trigger) ||
+      !Number.isFinite(item.durationMs) ||
+      item.durationMs < 100 ||
+      item.durationMs > 60000
+    ) {
+      return 'invalid-animation'
+    }
+    const sp = spElements[item.sourceIndex]
+    if (!sp) return 'shape-missing'
+    const cNvPr = descendants(sp, 'cNvPr')[0]
+    const rawId = cNvPr?.getAttribute('id')
+    const shapeId = rawId ? Number(rawId) : NaN
+    if (!Number.isFinite(shapeId)) return 'shape-missing'
+    resolved.push({ ...item, shapeId })
+  }
+  const root = doc.documentElement
+  for (const child of Array.from(root.children)) {
+    if (child.localName === 'timing') root.removeChild(child)
+  }
+  if (resolved.length === 0) return null
+  const timingDoc = parseXml(buildTimelineXml(resolved))
+  if (!timingDoc) return 'xml-failed'
+  const timingEl = timingDoc.documentElement
+  const extLst = directChildren(root, 'extLst')[0]
+  if (extLst) root.insertBefore(timingEl, extLst)
+  else root.appendChild(timingEl)
+  return null
+}
+
+function updateSlideLayoutRelationship(
+  raw: string | undefined,
+  slidePath: string,
+  layoutPath: string,
+): { readonly xml: string; readonly changed: boolean } | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const slideDir = slidePath.slice(0, slidePath.lastIndexOf('/'))
+  const target = relativePartTarget(slideDir, layoutPath)
+  let changed = false
+  let found = false
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    const type = rel.getAttribute('Type') ?? ''
+    if (!type.endsWith('/slideLayout')) continue
+    found = true
+    if (rel.getAttribute('Target') !== target) {
+      rel.setAttribute('Target', target)
+      changed = true
+    }
+  }
+  if (!found) {
+    let maxRid = 0
+    const used = new Set<string>()
+    for (const rel of descendants(doc.documentElement, 'Relationship')) {
+      const id = rel.getAttribute('Id') ?? ''
+      if (id) used.add(id)
+      const numeric = /^rId(\d+)$/.exec(id)
+      if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+    }
+    let next = maxRid + 1
+    while (used.has(`rId${next}`)) next += 1
+    const rel = doc.createElementNS(REL_NS, 'Relationship')
+    rel.setAttribute('Id', `rId${next}`)
+    rel.setAttribute('Type', `${R_NS}/slideLayout`)
+    rel.setAttribute('Target', target)
+    doc.documentElement.appendChild(rel)
+    changed = true
+  }
+  return changed
+    ? { xml: serializeXml(doc, source), changed: true }
+    : { xml: source, changed: false }
+}
+
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
@@ -3102,6 +3736,10 @@ function applySlideEdits(
       }
     }
   }
+  const textStyleError = applySlideTextStyleEdits(doc, spElements, plan.textStyleEdits)
+  if (textStyleError) return textStyleError
+  const richTextError = applySlideRichTextEdits(doc, spElements, plan.richTextEdits)
+  if (richTextError) return richTextError
   if (plan.boxEdits && plan.boxEdits.length > 0) {
     for (const edit of plan.boxEdits) {
       const sp = spElements[edit.sourceIndex]
@@ -3121,6 +3759,10 @@ function applySlideEdits(
   if (shapeEditError) return shapeEditError
   const layerError = applyShapeLayerMoves(doc, spElements, plan.shapeLayerMoves)
   if (layerError) return layerError
+  const groupError = applyShapeGroupOps(doc, plan.shapeGroupOps)
+  if (groupError) return groupError
+  const animationError = applySlideAnimations(doc, plan.animations)
+  if (animationError) return animationError
   const frames = descendants(doc.documentElement, 'graphicFrame')
   const structureError = applyTableStructures(doc, frames, plan.tableStructures)
   if (structureError) return structureError
@@ -3590,6 +4232,10 @@ async function patchPptxDeck(
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +
+      (spec.textStyleEdits?.length ?? 0) +
+      (spec.richTextEdits?.length ?? 0) +
+      (spec.shapeGroupOps?.length ?? 0) +
+      (spec.animations !== undefined ? 1 : 0) +
       imageEditCount +
       shapeEditCount +
       (spec.addedTables?.length ?? 0)
@@ -3602,6 +4248,25 @@ async function patchPptxDeck(
     let workingRels: string | undefined = relsXml ?? originalRelsByIndex.get(spec.sourceIndex)
     if (spec.kind === 'keep') {
       if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
+      if (spec.layoutPath !== undefined) {
+        if (
+          !/^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(spec.layoutPath) ||
+          !zip.file(spec.layoutPath)
+        ) {
+          return { changed: 0, reason: 'layout-missing' }
+        }
+        const updated = updateSlideLayoutRelationship(
+          workingRels,
+          source.slidePath,
+          spec.layoutPath,
+        )
+        if (!updated) return { changed: 0, reason: 'xml-failed' }
+        if (updated.changed) {
+          relsXml = updated.xml
+          workingRels = updated.xml
+          contentEdits += 1
+        }
+      }
       if (spec.notes !== undefined) {
         const sourceRels = originalRelsByIndex.get(spec.sourceIndex)
         const existingTarget = notesTargetFromRels(sourceRels)
@@ -4078,6 +4743,207 @@ async function patchPptxDeck(
   }
 }
 
+async function applyPptxChartObjectOps(
+  buffer: ArrayBuffer,
+  ops: readonly PptxChartObjectOp[],
+): Promise<{ bytes?: Uint8Array; changed: number; reason?: PptxPatchReason }> {
+  let deck: PptxVisualDeck
+  try {
+    deck = await parsePptxVisual(buffer)
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+  if (deck.slides.length === 0) return { changed: 0, reason: 'no-slides' }
+  let JSZipCtor: typeof JSZip
+  try {
+    JSZipCtor = await loadZip()
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+  let zip: JSZip
+  try {
+    zip = await JSZipCtor.loadAsync(buffer)
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+  const slideRelsPathOf = (slidePath: string): string => {
+    const dir = slidePath.slice(0, slidePath.lastIndexOf('/'))
+    const base = slidePath.slice(slidePath.lastIndexOf('/') + 1)
+    return `${dir}/_rels/${base}.rels`
+  }
+  let changed = 0
+  for (const op of ops) {
+    if (
+      !Number.isInteger(op.slideIndex) ||
+      op.slideIndex < 0 ||
+      op.slideIndex >= deck.slides.length
+    ) {
+      return { changed: 0, reason: 'slide-missing' }
+    }
+    const slide = deck.slides[op.slideIndex]!
+    const slidePath = slide.slidePath
+    if (!slidePath) return { changed: 0, reason: 'slide-missing' }
+    const entry = zip.file(slidePath)
+    if (!entry) return { changed: 0, reason: 'slide-missing' }
+    const xml = await entry.async('string')
+    const doc = parseXml(xml)
+    if (!doc) return { changed: 0, reason: 'xml-failed' }
+    const chartFrames = descendants(doc.documentElement, 'graphicFrame').filter(
+      (frame) => descendants(frame, 'chart').length > 0,
+    )
+    if (op.kind === 'remove') {
+      const frame = chartFrames[op.chartIndex]
+      if (!frame) return { changed: 0, reason: 'chart-missing' }
+      frame.parentNode?.removeChild(frame)
+      zip.file(slidePath, serializeXml(doc, xml))
+      changed += 1
+      continue
+    }
+    if (op.kind === 'type') {
+      const frame = chartFrames[op.chartIndex]
+      if (!frame) return { changed: 0, reason: 'chart-missing' }
+      const chartEl = descendants(frame, 'chart')[0]
+      const rid = chartEl?.getAttributeNS(R_NS, 'id') ?? chartEl?.getAttribute('r:id') ?? null
+      if (!rid) return { changed: 0, reason: 'chart-missing' }
+      const relsPath = slideRelsPathOf(slidePath)
+      const relsDoc = parseXml((await zip.file(relsPath)?.async('string')) ?? '')
+      if (!relsDoc) return { changed: 0, reason: 'chart-missing' }
+      const rel = descendants(relsDoc.documentElement, 'Relationship').find(
+        (item) => item.getAttribute('Id') === rid,
+      )
+      const target = rel?.getAttribute('Target')
+      if (!target) return { changed: 0, reason: 'chart-missing' }
+      const slideDir = slidePath.slice(0, slidePath.lastIndexOf('/'))
+      const chartPath = resolvePartPath(slideDir, target)
+      const chartEntry = zip.file(chartPath)
+      if (!chartEntry) return { changed: 0, reason: 'chart-missing' }
+      const chartXml = await chartEntry.async('string')
+      const nextChart = patchPptxChartTypeXml(chartXml, op.chartType)
+      if (!nextChart) return { changed: 0, reason: 'invalid-data' }
+      if (nextChart !== chartXml) {
+        zip.file(chartPath, nextChart)
+        changed += 1
+      }
+      continue
+    }
+    const chartXml = buildPptxChartXml(op.data)
+    if (!chartXml) return { changed: 0, reason: 'invalid-data' }
+    const x = op.x ?? 914400
+    const y = op.y ?? 914400
+    const width = op.width ?? 5486400
+    const height = op.height ?? 3200400
+    if (![x, y, width, height].every((n) => Number.isFinite(n)) || width <= 0 || height <= 0) {
+      return { changed: 0, reason: 'invalid-geometry' }
+    }
+    let maxChart = 0
+    for (const name of Object.keys(zip.files)) {
+      const match = /^ppt\/charts\/chart(\d+)\.xml$/.exec(name)
+      if (match) maxChart = Math.max(maxChart, Number(match[1]))
+    }
+    const chartNo = maxChart + 1
+    const chartPath = `ppt/charts/chart${chartNo}.xml`
+    zip.file(chartPath, chartXml)
+    const ctRaw = (await zip.file('[Content_Types].xml')?.async('string')) ?? ''
+    if (ctRaw) {
+      const ctDoc = parseXml(ctRaw)
+      if (ctDoc) {
+        const partName = `/${chartPath}`
+        const exists = descendants(ctDoc.documentElement, 'Override').some(
+          (item) => item.getAttribute('PartName') === partName,
+        )
+        if (!exists) {
+          const override = ctDoc.createElementNS(
+            'http://schemas.openxmlformats.org/package/2006/content-types',
+            'Override',
+          )
+          override.setAttribute('PartName', partName)
+          override.setAttribute(
+            'ContentType',
+            'application/vnd.openxmlformats-officedocument.drawingml.chart+xml',
+          )
+          ctDoc.documentElement.appendChild(override)
+          zip.file('[Content_Types].xml', serializeXml(ctDoc, ctRaw))
+        }
+      }
+    }
+    const relsPath = slideRelsPathOf(slidePath)
+    const relsFallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+    const relsRaw = (await zip.file(relsPath)?.async('string')) ?? relsFallback
+    const relsDoc = parseXml(relsRaw)
+    if (!relsDoc) return { changed: 0, reason: 'xml-failed' }
+    let maxRid = 0
+    const usedRids = new Set<string>()
+    for (const rel of descendants(relsDoc.documentElement, 'Relationship')) {
+      const id = rel.getAttribute('Id') ?? ''
+      if (id) usedRids.add(id)
+      const numeric = /^rId(\d+)$/.exec(id)
+      if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+    }
+    let nextRid = maxRid + 1
+    while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+    const slideDir = slidePath.slice(0, slidePath.lastIndexOf('/'))
+    const chartRel = relsDoc.createElementNS(REL_NS, 'Relationship')
+    chartRel.setAttribute('Id', `rId${nextRid}`)
+    chartRel.setAttribute('Type', `${R_NS}/chart`)
+    chartRel.setAttribute('Target', relativePartTarget(slideDir, chartPath))
+    relsDoc.documentElement.appendChild(chartRel)
+    zip.file(relsPath, serializeXml(relsDoc, relsRaw))
+    let maxId = 1
+    for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+      const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+      if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+    }
+    const frameId = maxId + 1
+    const spTree = descendants(doc.documentElement, 'spTree')[0]
+    if (!spTree) return { changed: 0, reason: 'slide-missing' }
+    const frame = doc.createElementNS(P_NS, 'p:graphicFrame')
+    const nv = doc.createElementNS(P_NS, 'p:nvGraphicFramePr')
+    const cNvPr = doc.createElementNS(P_NS, 'p:cNvPr')
+    cNvPr.setAttribute('id', String(frameId))
+    cNvPr.setAttribute('name', `图表 ${chartNo}`)
+    nv.appendChild(cNvPr)
+    nv.appendChild(doc.createElementNS(P_NS, 'p:cNvGraphicFramePr'))
+    nv.appendChild(doc.createElementNS(P_NS, 'p:nvPr'))
+    frame.appendChild(nv)
+    const xfrm = doc.createElementNS(P_NS, 'p:xfrm')
+    const off = doc.createElementNS(A_NS, 'a:off')
+    off.setAttribute('x', String(Math.round(x)))
+    off.setAttribute('y', String(Math.round(y)))
+    const ext = doc.createElementNS(A_NS, 'a:ext')
+    ext.setAttribute('cx', String(Math.round(width)))
+    ext.setAttribute('cy', String(Math.round(height)))
+    xfrm.appendChild(off)
+    xfrm.appendChild(ext)
+    frame.appendChild(xfrm)
+    const graphic = doc.createElementNS(A_NS, 'a:graphic')
+    const graphicData = doc.createElementNS(A_NS, 'a:graphicData')
+    graphicData.setAttribute('uri', 'http://schemas.openxmlformats.org/drawingml/2006/chart')
+    const chart = doc.createElementNS(
+      'http://schemas.openxmlformats.org/drawingml/2006/chart',
+      'c:chart',
+    )
+    chart.setAttribute('xmlns:c', 'http://schemas.openxmlformats.org/drawingml/2006/chart')
+    chart.setAttribute('xmlns:r', R_NS)
+    chart.setAttribute('r:id', `rId${nextRid}`)
+    graphicData.appendChild(chart)
+    graphic.appendChild(graphicData)
+    frame.appendChild(graphic)
+    spTree.appendChild(frame)
+    zip.file(slidePath, serializeXml(doc, xml))
+    changed += 1
+  }
+  try {
+    const bytes = await zip.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
+    return { bytes, changed }
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+}
+
 /**
  * 把文本框与表格单元格编辑写回 pptx：保留段落属性与首个 run 的字体样式，
  * 不重写图片/版式等其他包内容。传入 deck 时按幻灯片结构计划重建顺序，
@@ -4087,6 +4953,34 @@ export async function patchPptxEdits(
   buffer: ArrayBuffer,
   edits: PptxContentEdits,
 ): Promise<PptxPatchResult> {
+  const chartObjectOps = edits.chartObjectOps ?? []
+  if (chartObjectOps.length > 0) {
+    const objectResult = await applyPptxChartObjectOps(buffer, chartObjectOps)
+    if (!objectResult.bytes) {
+      return { changed: 0, reason: objectResult.reason ?? 'zip-failed' }
+    }
+    const rest = { ...edits, chartObjectOps: undefined }
+    const hasRest =
+      (rest.chartEdits?.length ?? 0) > 0 ||
+      (rest.textEdits?.length ?? 0) > 0 ||
+      (rest.cellEdits?.length ?? 0) > 0 ||
+      (rest.cellStyleEdits?.length ?? 0) > 0 ||
+      (rest.tableStructures?.length ?? 0) > 0 ||
+      (rest.tableGeometry?.length ?? 0) > 0 ||
+      (rest.tableMerges?.length ?? 0) > 0 ||
+      (rest.deck?.length ?? 0) > 0 ||
+      Boolean(rest.slideSize)
+    if (!hasRest || objectResult.changed === 0) {
+      return { bytes: objectResult.bytes, changed: objectResult.changed }
+    }
+    const nextBuffer = objectResult.bytes.buffer.slice(
+      objectResult.bytes.byteOffset,
+      objectResult.bytes.byteOffset + objectResult.bytes.byteLength,
+    ) as ArrayBuffer
+    const next = await patchPptxEdits(nextBuffer, rest)
+    if (!next.bytes) return next
+    return { ...next, changed: objectResult.changed + next.changed }
+  }
   const chartEdits = edits.chartEdits ?? []
   if (chartEdits.length > 0) {
     const chartResult = await patchPptxChartData(buffer, chartEdits)

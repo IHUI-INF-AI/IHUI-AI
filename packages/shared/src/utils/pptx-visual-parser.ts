@@ -6,6 +6,7 @@
 // stroke-exempt-file: PPTX 演示文稿形状原始描边(还原演示文件数据,非宿主 UI 描边)
 
 import type JSZip from 'jszip'
+import { arrayBufferToBase64 } from './base64'
 import { imageMimeOfFile } from './file-mime'
 import { parsePptxChartXml, type PptxChartData } from './pptx-chart'
 import { parseOfficeXml } from './office-xml'
@@ -59,11 +60,30 @@ interface PptxParagraph {
   readonly runs: readonly PptxRun[]
 }
 
+/** 单个文字 run 的显式格式（只记录 XML 中明确写出的属性，供样式面板回显）。 */
+export interface PptxRichRunExplicitStyle {
+  readonly fontSizePt?: number
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly color?: string
+  readonly fontFace?: string
+}
+
+export interface PptxRichRun {
+  readonly paragraphIndex: number
+  readonly runIndex: number
+  readonly text: string
+  readonly explicit: PptxRichRunExplicitStyle
+}
+
 export interface PptxTextShape extends PptxBox {
   readonly kind: 'text'
   /** 该文本形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
   readonly sourceIndex?: number
   readonly paragraphs: readonly PptxParagraph[]
+  /** 与文本面板 run 下标口径一致的富文本 run（含显式格式属性）。 */
+  readonly richRuns?: readonly PptxRichRun[]
   readonly fill?: string
   readonly line?: string
   readonly lineWidth?: number
@@ -266,10 +286,70 @@ export interface PptxAnimationGroup {
   readonly steps: readonly PptxAnimationStep[]
 }
 
+export type PptxTimelineEffect =
+  | 'appear'
+  | 'fade'
+  | 'flyIn'
+  | 'zoom'
+  | 'spin'
+  | 'floatIn'
+  | 'wipe'
+  | 'dissolve'
+  | 'wheel'
+  | 'bounce'
+  | 'path'
+export type PptxTimelineTrigger = 'onClick' | 'withPrevious' | 'afterPrevious'
+export interface PptxTimelineAnimation {
+  readonly sourceIndex: number
+  readonly effect: PptxTimelineEffect
+  readonly trigger: PptxTimelineTrigger
+  readonly durationMs: number
+  readonly delayMs?: number
+  readonly repeatCount?: number
+  readonly pathDx?: number
+  readonly pathDy?: number
+  readonly easing?: 'none' | 'easeIn' | 'easeOut' | 'easeInOut'
+}
+
+export interface PptxLayoutPlaceholder {
+  readonly type: string
+  readonly name: string
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+}
+
+export interface PptxLayoutInfo {
+  readonly layoutPath: string
+  readonly name: string
+  readonly placeholderCount: number
+  readonly placeholders: readonly PptxLayoutPlaceholder[]
+  readonly masterPath?: string
+  readonly background?: string
+  readonly backgroundGradient?: readonly string[]
+  readonly backgroundImageDataUrl?: string
+  readonly themeMajorFont?: string
+  readonly themeMinorFont?: string
+  readonly themeColors?: Readonly<Record<string, string>>
+  readonly themeEffectStyles?: readonly string[]
+}
+
+export interface PptxShapeGroupSummary {
+  readonly name: string
+  readonly childCount: number
+}
+
 export interface PptxVisualSlide {
   readonly index: number
   /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
   readonly slidePath?: string
+  /** 当前关联的版式路径（ppt/slideLayouts/slideLayoutN.xml）。 */
+  readonly layoutPath?: string
+  /** 第一层形状组合摘要（p:grpSp）。 */
+  readonly shapeGroups?: readonly PptxShapeGroupSummary[]
+  /** 与动画面板时间轴口径一致的对象动画列表。 */
+  readonly timeline?: readonly PptxTimelineAnimation[]
   readonly background: string
   /** 幻灯片自身设置的背景色；未设置时为 null，表示沿用版式或母版背景。 */
   readonly backgroundOverride?: string | null
@@ -297,6 +377,8 @@ export interface PptxVisualDeck {
   readonly slideSizeType?: string
   /** 压缩包内缺少 ppt/presentation.xml。 */
   readonly presentationMissing?: boolean
+  /** 演示文稿内全部版式及其母版主题信息。 */
+  readonly layouts?: readonly PptxLayoutInfo[]
   readonly slides: readonly PptxVisualSlide[]
 }
 
@@ -970,6 +1052,63 @@ function shapeIdOf(el: Element): string | undefined {
   return id || undefined
 }
 
+function parseRichRuns(sp: Element): PptxRichRun[] {
+  const txBody = firstDesc(sp, 'txBody')
+  if (!txBody) return []
+  const out: PptxRichRun[] = []
+  const paragraphs = descendants(txBody, 'p')
+  for (let paragraphIndex = 0; paragraphIndex < paragraphs.length; paragraphIndex += 1) {
+    const paragraph = paragraphs[paragraphIndex]!
+    let runIndex = -1
+    for (const run of descendants(paragraph, 'r')) {
+      const t = firstDesc(run, 't')
+      if (!t) continue
+      runIndex += 1
+      const rPr = firstDesc(run, 'rPr')
+      const explicit: {
+        fontSizePt?: number
+        bold?: boolean
+        italic?: boolean
+        underline?: boolean
+        color?: string
+        fontFace?: string
+      } = {}
+      if (rPr) {
+        const szRaw = rPr.getAttribute('sz')
+        if (szRaw && /^[0-9]+$/.test(szRaw)) {
+          const fontSizePt = Number(szRaw) / 100
+          if (fontSizePt && Number.isFinite(fontSizePt)) explicit.fontSizePt = fontSizePt
+        }
+        const boolAttrOf = (name: string): boolean | undefined => {
+          const raw = rPr.getAttribute(name)
+          if (raw === null) return undefined
+          return raw === '1' || raw === 'true'
+        }
+        const bold = boolAttrOf('b')
+        if (bold !== undefined) explicit.bold = bold
+        const italic = boolAttrOf('i')
+        if (italic !== undefined) explicit.italic = italic
+        const uRaw = rPr.getAttribute('u')
+        if (uRaw !== null) explicit.underline = uRaw !== 'none'
+        const color = firstDesc(rPr, 'srgbClr')?.getAttribute('val')
+        if (color && /^[0-9A-Fa-f]{6}$/.test(color)) explicit.color = color.toUpperCase()
+        const faceEl = Array.from(rPr.getElementsByTagName('*')).find(
+          (el) => el.localName === 'latin' || el.localName === 'ea',
+        )
+        const face = faceEl?.getAttribute('typeface')
+        if (face) explicit.fontFace = face
+      }
+      out.push({
+        paragraphIndex,
+        runIndex,
+        text: t.textContent ?? '',
+        explicit,
+      })
+    }
+  }
+  return out
+}
+
 async function parseTextShape(
   sp: Element,
   layoutPlaceholders: Map<string, { box: RawBox; fontSize: number | null }>,
@@ -992,6 +1131,7 @@ async function parseTextShape(
   const fallbackFontKind = phType === 'title' || phType === 'ctrTitle' ? 'major' : 'minor'
   const paragraphs = parseParagraphs(sp, defaultPt, context, fallbackFontKind)
   if (paragraphs.length === 0) return null
+  const richRuns = parseRichRuns(sp)
   const fill = await fillOf(spPr, context, zip, rels)
   const bodyPr = firstDesc(sp, 'bodyPr')
   const anchor = bodyPr?.getAttribute('anchor')
@@ -1001,6 +1141,7 @@ async function parseTextShape(
     name: shapeName(sp),
     rotation: rotationOf(spPr),
     paragraphs,
+    ...(richRuns.length > 0 ? { richRuns } : {}),
     fill,
     ...lineStyle(spPr, context),
     radius: shapeRadius(spPr),
@@ -1500,6 +1641,378 @@ function parseSlideAnimations(
   return groups.filter((group) => group.steps.length > 0).map((group) => ({ steps: group.steps }))
 }
 
+const XP = '(?:[A-Za-z0-9_]+:)?'
+export const PPTX_TIMELINE_PRESET: Record<PptxTimelineEffect, { id: number; cls: string }> = {
+  appear: { id: 1, cls: 'entr' },
+  flyIn: { id: 2, cls: 'entr' },
+  spin: { id: 8, cls: 'emph' },
+  fade: { id: 10, cls: 'entr' },
+  wipe: { id: 22, cls: 'entr' },
+  zoom: { id: 23, cls: 'entr' },
+  floatIn: { id: 42, cls: 'entr' },
+  dissolve: { id: 9, cls: 'entr' },
+  wheel: { id: 21, cls: 'entr' },
+  bounce: { id: 26, cls: 'entr' },
+  path: { id: 1, cls: 'path' },
+}
+
+function timelineEffectOfPreset(id: number, cls?: string): PptxTimelineEffect | null {
+  const entries = Object.entries(PPTX_TIMELINE_PRESET) as [
+    PptxTimelineEffect,
+    { id: number; cls: string },
+  ][]
+  for (const [effect, preset] of entries) {
+    if (preset.id === id && (!cls || preset.cls === cls)) return effect
+  }
+  if (cls) return null
+  for (const [effect, preset] of entries) {
+    if (preset.id === id) return effect
+  }
+  return null
+}
+
+function timelineTriggerOf(nodeType: string): PptxTimelineTrigger {
+  if (nodeType === 'withEffect') return 'withPrevious'
+  if (nodeType === 'afterEffect') return 'afterPrevious'
+  return 'onClick'
+}
+
+function attrOfTag(tag: string, name: string): string | undefined {
+  return new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1]
+}
+
+function readTimelineAnimations(xml: string, slideDoc: Document): PptxTimelineAnimation[] {
+  const timing = new RegExp(`<${XP}timing\\b[^>]*>[\\s\\S]*?<\\/${XP}timing>`).exec(xml)?.[0] ?? ''
+  if (!timing) return []
+  const sourceByShapeId = new Map<number, number>()
+  const spElements = descendants(slideDoc.documentElement, 'sp')
+  for (let sourceIndex = 0; sourceIndex < spElements.length; sourceIndex += 1) {
+    const cNvPr = firstDesc(spElements[sourceIndex]!, 'cNvPr')
+    const idRaw = cNvPr?.getAttribute('id')
+    if (idRaw && Number.isFinite(Number(idRaw))) sourceByShapeId.set(Number(idRaw), sourceIndex)
+  }
+  const openRe = new RegExp(`<${XP}cTn\\b[^>]*\\bpresetID="(\\d+)"[^>]*>`, 'g')
+  const matches: { index: number; effectId: number; tag: string }[] = []
+  for (const match of timing.matchAll(openRe)) {
+    if (match.index === undefined) continue
+    matches.push({ index: match.index, effectId: Number(match[1]), tag: match[0] })
+  }
+  const animations: PptxTimelineAnimation[] = []
+  for (let i = 0; i < matches.length; i += 1) {
+    const current = matches[i]!
+    const end = i + 1 < matches.length ? matches[i + 1]!.index : timing.length
+    const segment = timing.slice(current.index, end)
+    const spidRaw = /\bspid="(\d+)"/.exec(segment)?.[1]
+    const presetClass = attrOfTag(current.tag, 'presetClass')
+    const effect = timelineEffectOfPreset(current.effectId, presetClass)
+    if (!spidRaw || !effect) continue
+    const sourceIndex = sourceByShapeId.get(Number(spidRaw))
+    if (sourceIndex === undefined) continue
+    const nodeType = attrOfTag(current.tag, 'nodeType') ?? 'clickEffect'
+    const durationRaw = attrOfTag(current.tag, 'dur')
+    const durationMs =
+      durationRaw && Number.isFinite(Number(durationRaw)) ? Math.max(100, Number(durationRaw)) : 500
+    const trigger = timelineTriggerOf(nodeType)
+    const repeatRaw = attrOfTag(current.tag, 'repeatCount')
+    const repeatCount =
+      repeatRaw && Number.isFinite(Number(repeatRaw))
+        ? Math.max(1, Math.min(10, Math.round(Number(repeatRaw) / 1000)))
+        : 1
+    const prefix = timing.slice(Math.max(0, current.index - 400), current.index)
+    const delayMatches = [
+      ...prefix.matchAll(new RegExp(`<${XP}cond\\b[^>]*\\bdelay="(\\d+)"[^>]*\\/>`, 'g')),
+    ]
+    const outerDelayRaw =
+      delayMatches.length > 0 ? delayMatches[delayMatches.length - 1]![1] : undefined
+    const baseDelay = trigger === 'afterPrevious' ? 0 : 200000
+    const delayMs =
+      outerDelayRaw && Number.isFinite(Number(outerDelayRaw))
+        ? Math.max(0, Math.min(60000, Number(outerDelayRaw) - baseDelay))
+        : 0
+    const pathRaw =
+      effect === 'path'
+        ? /\bpath="M\s+0\s+0\s+L\s+(-?[\d.]+)\s+(-?[\d.]+)\s+E"/i.exec(segment)
+        : null
+    const pathDx = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[1]))) : undefined
+    const pathDy = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[2]))) : undefined
+    const accelRaw = attrOfTag(current.tag, 'accel')
+    const decelRaw = attrOfTag(current.tag, 'decel')
+    const hasAccel = Boolean(accelRaw && Number(accelRaw) > 0)
+    const hasDecel = Boolean(decelRaw && Number(decelRaw) > 0)
+    const easing =
+      hasAccel && hasDecel ? 'easeInOut' : hasAccel ? 'easeIn' : hasDecel ? 'easeOut' : undefined
+    animations.push({
+      sourceIndex,
+      effect,
+      trigger,
+      durationMs,
+      ...(delayMs > 0 ? { delayMs } : {}),
+      ...(repeatCount > 1 ? { repeatCount } : {}),
+      ...(easing ? { easing } : {}),
+      ...(effect === 'path' && pathDx !== undefined && Number.isFinite(pathDx)
+        ? { pathDx }
+        : effect === 'path'
+          ? { pathDx: 0.25 }
+          : {}),
+      ...(effect === 'path' && pathDy !== undefined && Number.isFinite(pathDy)
+        ? { pathDy }
+        : effect === 'path'
+          ? { pathDy: 0 }
+          : {}),
+    })
+  }
+  return animations
+}
+
+interface LayoutMasterInfo {
+  majorFont?: string
+  minorFont?: string
+  colors?: Record<string, string>
+  effectStyles?: string[]
+  background?: string
+  gradient?: string[]
+  backgroundImagePath?: string
+}
+
+function parseShapeGroupSummaries(doc: Document): PptxShapeGroupSummary[] {
+  const spTree = firstDesc(doc.documentElement, 'spTree')
+  if (!spTree) return []
+  const drawable = new Set(['sp', 'pic', 'graphicFrame', 'cxnSp', 'grpSp', 'contentPart'])
+  const groups: PptxShapeGroupSummary[] = []
+  for (const child of kids(spTree, 'grpSp')) {
+    const rawName = firstDesc(child, 'cNvPr')?.getAttribute('name') ?? ''
+    const childCount = kids(child, 'sp').length + 0
+    let count = 0
+    for (const grandchild of child.children) {
+      if (drawable.has(grandchild.localName)) count += 1
+    }
+    groups.push({
+      name: rawName || `组合 ${groups.length + 1}`,
+      childCount: Math.max(count, childCount),
+    })
+  }
+  return groups
+}
+
+function layoutHex(raw: string | null | undefined): string | undefined {
+  const value = (raw ?? '').trim().replace(/^#/, '').toUpperCase()
+  return /^[0-9A-F]{6}$/.test(value) ? value : undefined
+}
+
+function layoutSolidBackground(
+  doc: Document | null,
+  colors: Readonly<Record<string, string>> | undefined,
+): string | undefined {
+  if (!doc) return undefined
+  const bg = firstDesc(doc.documentElement, 'bg')
+  if (!bg) return undefined
+  const rgb = layoutHex(firstDesc(bg, 'srgbClr')?.getAttribute('val'))
+  if (rgb) return rgb
+  const scheme = firstDesc(bg, 'schemeClr')?.getAttribute('val')
+  if (!scheme || !colors) return undefined
+  const key =
+    scheme === 'bg1'
+      ? 'lt1'
+      : scheme === 'tx1'
+        ? 'dk1'
+        : scheme === 'bg2'
+          ? 'lt2'
+          : scheme === 'tx2'
+            ? 'dk2'
+            : scheme
+  return layoutHex(colors[key])
+}
+
+function layoutGradientBackground(
+  doc: Document | null,
+  colors: Readonly<Record<string, string>> | undefined,
+): string[] | undefined {
+  if (!doc) return undefined
+  const bg = firstDesc(doc.documentElement, 'bg')
+  if (!bg || !firstDesc(bg, 'gradFill')) return undefined
+  const stops: string[] = []
+  for (const stop of descendants(bg, 'gs')) {
+    const rgb = layoutHex(firstDesc(stop, 'srgbClr')?.getAttribute('val'))
+    if (rgb) {
+      stops.push(rgb)
+      continue
+    }
+    const scheme = firstDesc(stop, 'schemeClr')?.getAttribute('val')
+    const mapped = layoutHex(scheme ? colors?.[scheme] : undefined)
+    if (mapped) stops.push(mapped)
+  }
+  return stops.length >= 2 ? stops : undefined
+}
+
+function layoutBackgroundImageRelId(doc: Document | null): string | undefined {
+  if (!doc) return undefined
+  const bg = firstDesc(doc.documentElement, 'bg')
+  return relAttr(firstDesc(bg, 'blip'), 'embed') ?? undefined
+}
+
+async function parseLayoutInfoList(zip: JSZip): Promise<PptxLayoutInfo[]> {
+  const layoutPaths = Object.keys(zip.files)
+    .filter((name) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(name))
+    .sort(
+      (a, b) => Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0),
+    )
+  const masterCache = new Map<string, LayoutMasterInfo>()
+  const imageCache = new Map<string, string | undefined>()
+  const imageMimes: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    bmp: 'image/bmp',
+  }
+  const imageDataUrlOf = async (mediaPath: string | undefined): Promise<string | undefined> => {
+    if (!mediaPath) return undefined
+    if (imageCache.has(mediaPath)) return imageCache.get(mediaPath)
+    const ext = mediaPath.includes('.') ? (mediaPath.split('.').pop() ?? '').toLowerCase() : ''
+    const mime = imageMimes[ext]
+    let dataUrl: string | undefined
+    if (mime) {
+      const file = zip.file(mediaPath)
+      if (file) {
+        const buffer = await file.async('arraybuffer')
+        if (buffer.byteLength <= 1.5 * 1024 * 1024) {
+          dataUrl = `data:${mime};base64,${arrayBufferToBase64(buffer)}`
+        }
+      }
+    }
+    imageCache.set(mediaPath, dataUrl)
+    return dataUrl
+  }
+  const masterInfoOf = async (masterPath: string): Promise<LayoutMasterInfo> => {
+    const cached = masterCache.get(masterPath)
+    if (cached) return cached
+    const info: LayoutMasterInfo = {}
+    const masterXml = (await zip.file(masterPath)?.async('string')) ?? ''
+    const masterDoc = masterXml ? parseXml(masterXml) : null
+    const masterBase = masterPath.slice(masterPath.lastIndexOf('/') + 1)
+    const masterRels = await readRels(
+      zip,
+      `ppt/slideMasters/_rels/${masterBase}.rels`,
+      'ppt/slideMasters',
+    )
+    let themeDoc: Document | null = null
+    for (const rel of masterRels.values()) {
+      if (!/\/theme$/.test(rel.type)) continue
+      const file = zip.file(rel.target)
+      if (file) themeDoc = parseXml(await file.async('string'))
+      break
+    }
+    if (themeDoc) {
+      const majorFont = firstKid(
+        firstDesc(themeDoc.documentElement, 'majorFont'),
+        'latin',
+      )?.getAttribute('typeface')
+      const minorFont = firstKid(
+        firstDesc(themeDoc.documentElement, 'minorFont'),
+        'latin',
+      )?.getAttribute('typeface')
+      if (majorFont) info.majorFont = majorFont
+      if (minorFont) info.minorFont = minorFont
+      const scheme = firstDesc(themeDoc.documentElement, 'clrScheme')
+      const colors: Record<string, string> = {}
+      if (scheme) {
+        for (const slot of scheme.children) {
+          const tag = slot.localName
+          if (!tag || tag === 'extLst') continue
+          const hex =
+            firstKid(slot, 'srgbClr')?.getAttribute('val') ??
+            firstKid(slot, 'sysClr')?.getAttribute('lastClr')
+          const normalized = layoutHex(hex)
+          if (normalized) colors[tag] = normalized
+        }
+      }
+      if (Object.keys(colors).length > 0) info.colors = colors
+      const effectLst = firstDesc(themeDoc.documentElement, 'effectStyleLst')
+      if (effectLst) {
+        const effects: string[] = []
+        const tags: [string, string][] = [
+          ['outerShdw', '外阴影'],
+          ['innerShdw', '内阴影'],
+          ['glow', '发光'],
+          ['softEdge', '柔化边缘'],
+          ['reflection', '倒影'],
+          ['blur', '模糊'],
+        ]
+        for (const [tag, label] of tags) {
+          if (descendants(effectLst, tag).length > 0) effects.push(label)
+        }
+        if (effects.length > 0) info.effectStyles = effects
+      }
+    }
+    info.background = layoutSolidBackground(masterDoc, info.colors)
+    info.gradient = layoutGradientBackground(masterDoc, info.colors)
+    const masterBgRid = layoutBackgroundImageRelId(masterDoc)
+    if (masterBgRid) info.backgroundImagePath = masterRels.get(masterBgRid)?.target
+    masterCache.set(masterPath, info)
+    return info
+  }
+  const layouts: PptxLayoutInfo[] = []
+  for (let index = 0; index < layoutPaths.length; index += 1) {
+    const layoutPath = layoutPaths[index]!
+    const xml = (await zip.file(layoutPath)?.async('string')) ?? ''
+    const doc = xml ? parseXml(xml) : null
+    const cSld = doc ? firstDesc(doc.documentElement, 'cSld') : undefined
+    const name = cSld?.getAttribute('name') ?? ''
+    const layoutBase = layoutPath.slice(layoutPath.lastIndexOf('/') + 1)
+    const layoutRels = await readRels(
+      zip,
+      `ppt/slideLayouts/_rels/${layoutBase}.rels`,
+      'ppt/slideLayouts',
+    )
+    let masterPath: string | undefined
+    for (const rel of layoutRels.values()) {
+      if (/\/slideMaster$/.test(rel.type)) {
+        masterPath = rel.target
+        break
+      }
+    }
+    const masterInfo = masterPath ? await masterInfoOf(masterPath) : {}
+    const placeholders: PptxLayoutPlaceholder[] = []
+    if (doc) {
+      for (const sp of descendants(doc.documentElement, 'sp')) {
+        const ph = firstDesc(sp, 'ph')
+        if (!ph) continue
+        const cNvPr = firstDesc(sp, 'cNvPr')
+        const rawName = cNvPr?.getAttribute('name') ?? ''
+        const box = readBox(firstKid(sp, 'spPr'))
+        placeholders.push({
+          type: ph.getAttribute('type') ?? 'body',
+          name: rawName || `占位符 ${placeholders.length + 1}`,
+          ...(box ? { x: box.x, y: box.y, width: box.w, height: box.h } : {}),
+        })
+      }
+    }
+    const layoutBackground = layoutSolidBackground(doc, masterInfo.colors) ?? masterInfo.background
+    const layoutGradient = layoutGradientBackground(doc, masterInfo.colors) ?? masterInfo.gradient
+    const layoutBgRid = layoutBackgroundImageRelId(doc)
+    const layoutBgPath = layoutBgRid
+      ? layoutRels.get(layoutBgRid)?.target
+      : masterInfo.backgroundImagePath
+    const backgroundImageDataUrl = await imageDataUrlOf(layoutBgPath)
+    layouts.push({
+      layoutPath,
+      name: name || `版式 ${index + 1}`,
+      placeholderCount: placeholders.length,
+      placeholders,
+      ...(masterPath ? { masterPath } : {}),
+      ...(layoutBackground ? { background: layoutBackground } : {}),
+      ...(layoutGradient ? { backgroundGradient: layoutGradient } : {}),
+      ...(backgroundImageDataUrl ? { backgroundImageDataUrl } : {}),
+      ...(masterInfo.majorFont ? { themeMajorFont: masterInfo.majorFont } : {}),
+      ...(masterInfo.minorFont ? { themeMinorFont: masterInfo.minorFont } : {}),
+      ...(masterInfo.colors ? { themeColors: masterInfo.colors } : {}),
+      ...(masterInfo.effectStyles ? { themeEffectStyles: masterInfo.effectStyles } : {}),
+    })
+  }
+  return layouts
+}
+
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
   const JSZip = await loadZip()
   const zip = await JSZip.loadAsync(buffer)
@@ -1557,7 +2070,8 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     if (!slidePath) continue
     const slideFile = zip.file(slidePath)
     if (!slideFile) continue
-    const slideDoc = parseXml(await slideFile.async('string'))
+    const slideXml = await slideFile.async('string')
+    const slideDoc = parseXml(slideXml)
     if (!slideDoc) continue
     const baseName = slidePath.slice(slidePath.lastIndexOf('/') + 1)
     const relPath = `ppt/slides/_rels/${baseName}.rels`
@@ -1739,9 +2253,13 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     }
 
     const animations = parseSlideAnimations(slideDoc, shapes)
+    const timeline = readTimelineAnimations(slideXml, slideDoc)
+    const shapeGroups = parseShapeGroupSummaries(slideDoc)
     slides.push({
       index: i + 1,
       slidePath,
+      ...(layoutPath ? { layoutPath } : {}),
+      ...(shapeGroups.length > 0 ? { shapeGroups } : {}),
       background,
       backgroundOverride,
       transition: parseSlideTransition(slideDoc),
@@ -1749,6 +2267,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
         slideDoc.documentElement.getAttribute('show') === '0' ||
         slideDoc.documentElement.getAttribute('show') === 'false',
       ...(animations.length > 0 ? { animations } : {}),
+      ...(timeline.length > 0 ? { timeline } : {}),
       backgroundImage,
       shapes,
       notes,
@@ -1757,12 +2276,14 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     })
   }
 
+  const layouts = slides.length > 0 ? await parseLayoutInfoList(zip) : []
   return {
     cx,
     cy,
     ...(slideSizeMissing ? { slideSizeMissing: true } : {}),
     ...(slideSizeType ? { slideSizeType } : {}),
     ...(presentationMissing ? { presentationMissing: true } : {}),
+    ...(layouts.length > 0 ? { layouts } : {}),
     slides,
   }
 }
