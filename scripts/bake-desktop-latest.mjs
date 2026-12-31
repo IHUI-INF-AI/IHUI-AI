@@ -10,31 +10,24 @@
  * 版本、签名、Windows 直链三处任意漂移都会让 /desktop-feed.json 吐旧版或"Gitee 新包 + GitHub
  * 旧签名",自动更新静默失效。本器把发布清单第 5 步收成一条命令。
  *
- * 唯一允许的改写:platforms.<任一平台>.url → Gitee 国内主通道直链,且**仅当** Gitee 直链
- * HEAD Content-Length 与 GitHub 同名资产 size 字节相等。字节不等/量不到 ⇒ 保留 GitHub 并
- * 大声报原因(同名不同物:0.1.75 实测差 4,173 字节 ⇒ 下载成功但验签必失败)。
- * 判据本体复用 scripts/resolve-desktop-download.mjs 的 giteeBytesVerdict(唯一实现,不另抄)。
+ * 唯一规则:平台 URL 一律保留 GitHub Releases 原生产物,不再改写为 Gitee（Gitee 已彻底弃用）。
  *
  * 用法:
  *   node scripts/bake-desktop-latest.mjs --latest-json <path> [--tag desktop-vX.Y.Z]
- *     --all-platforms [--gitee-owner O] [--gitee-repo R] [--out path] [--check]
+ *     --all-platforms [--out path] [--check]
  *   node scripts/bake-desktop-latest.mjs --latest-json <path> [--tag desktop-vX.Y.Z]
- *     [--github-size N] [--gitee-size N] [--gitee-url URL] [--out path] [--check]
+ *     [--github-size N] [--out path] [--check]
  *
- *   --all-platforms  国内主通道模式:一次 Releases API 取全部 GitHub 资产 size,逐平台构造
- *                    Gitee 直链并 HEAD 对账;只有字节相等的平台改写,其余保留 GitHub + 告警。
+ *   --all-platforms  全平台模式:取 GitHub 资产 size 做校验后原样烘焙全部平台直链。
  *   --check  只读:把 latest.json 的期望对象与现有烘焙文件逐字段比对;一致 exit 0,漂移 exit 1,
  *            取不到判定输入 exit 2(§0.3:不记绿也不冒红)。
  *
  * 网络:未给 --github-size 时问 GitHub API(可用 GITHUB_TOKEN / GITHUB_REPOSITORY);
- *       未给 --gitee-size 时对 Gitee URL 做 HEAD,缺 Content-Length 再 Range GET 取 total。
- *       Gitee URL 未给时,从现有烘焙文件的 Windows URL 派生(同 owner/repo,换 tag 与资产名)。
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { giteeBytesVerdict } from './resolve-desktop-download.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -76,28 +69,6 @@ function extractGeneratedObject(text) {
   return null
 }
 
-/** 从现有 Gitee Windows URL 派生新版本 URL:owner/repo 不变,tag 与资产名换新。 */
-function deriveGiteeUrl({ existingUrl, tag, assetName }) {
-  if (!existingUrl || !tag || !assetName) return null
-  let u
-  try {
-    u = new URL(existingUrl)
-  } catch {
-    return null
-  }
-  if (u.hostname !== 'gitee.com') return null
-  const parts = u.pathname.split('/').filter(Boolean)
-  // <owner>/<repo>/releases/download/<oldTag>/<oldAsset>
-  if (parts.length < 5 || parts[2] !== 'releases' || parts[3] !== 'download') return null
-  return `${u.origin}/${parts[0]}/${parts[1]}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`
-}
-
-/** 构造 Gitee 直链:owner/repo 由调用方显式给出,不依赖“旧文件里先有一条 Gitee 直链”。 */
-function buildGiteeUrl({ owner, repo, tag, assetName }) {
-  if (!owner || !repo || !tag || !assetName) return null
-  return `https://gitee.com/${owner}/${repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`
-}
-
 /** 从任意下载直链里取资产名(URL 编码还原);解析不出返回空串。 */
 function assetNameOf(url) {
   try {
@@ -107,97 +78,35 @@ function assetNameOf(url) {
   }
 }
 
-/** 从已烘焙文件的首条 Gitee 直链里取 owner/repo;没有则 null(用于迁移期兼容)。 */
-function detectGiteeRepo(existing) {
-  for (const p of Object.values(existing?.platforms ?? {})) {
-    const u = p?.url
-    if (typeof u !== 'string') continue
-    try {
-      const x = new URL(u)
-      if (x.hostname !== 'gitee.com') continue
-      const parts = x.pathname.split('/').filter(Boolean)
-      if (parts.length >= 5 && parts[2] === 'releases' && parts[3] === 'download') {
-        return { owner: parts[0], repo: parts[1] }
-      }
-    } catch {
-      // 非 URL ⇒ 跳过
-    }
-  }
-  return null
-}
-
-/** 纯函数:决定 Windows URL 归属,绝不静默改写。 */
-function bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl }) {
+/** 纯函数:保留 GitHub 权威直链,绝不静默改写（Gitee 已彻底弃用）。 */
+function bakeDesktopLatest({ latest }) {
   const data = JSON.parse(JSON.stringify(latest))
   const win = data?.platforms?.[PLATFORM]
   if (!win || typeof win.url !== 'string') {
     return { data, verdict: 'undetermined', reason: `latest.json 缺 platforms.${PLATFORM}.url ⇒ 不烘焙`, blocked: true }
   }
-  const gh = Number(githubSize || 0)
-  const ge = Number(giteeSize || 0)
-  const verdict = giteeBytesVerdict(gh, ge)
-  if (verdict === 'same' && giteeUrl) {
-    win.url = giteeUrl
-    return { data, verdict, reason: `Gitee 字节对账一致(GitHub ${gh} B / Gitee ${ge} B)⇒ Windows 直链改写为 Gitee`, blocked: false }
-  }
-  if (verdict === 'same') {
-    return { data, verdict, reason: 'Gitee 字节对账一致但未给出 Gitee URL ⇒ 保留 GitHub(未判定)', blocked: false }
-  }
-  if (verdict === 'different') {
-    return { data, verdict, reason: `Gitee 字节对账不一致(GitHub ${gh} B / Gitee ${ge} B)⇒ 保留 GitHub,禁止改写`, blocked: false }
-  }
-  return {
-    data,
-    verdict,
-    reason: `Gitee 字节对账未判定(GitHub ${gh || '量不到'} / Gitee ${ge || '量不到'})⇒ 保留 GitHub`,
-    blocked: false,
-  }
+  return { data, verdict: 'preserved', reason: 'Gitee 已弃用 ⇒ 保留 GitHub 权威直链', blocked: false }
 }
 
 /**
- * 全平台判据(国内主通道):platforms 里每个 URL 都先按资产名对账,
- * 「Gitee 存在且字节与 GitHub 原件一致」才改写;否则保留 GitHub 并逐条记原因。
+ * 全平台判据:platforms 里每个 URL 原样保留 GitHub 权威直链（Gitee 已弃用）。
  * 一个平台都不改也返回 changed=0(不是失败);只有 latest.json 完全没有 platforms 才 blocked。
  */
-function bakeDesktopPlatforms({ latest, tag, githubSizes, giteeSizes, owner, repo }) {
+function bakeDesktopPlatforms({ latest }) {
   const data = JSON.parse(JSON.stringify(latest))
   const decisions = {}
-  let changed = 0
-  const readSize = (map, name) => Number((map instanceof Map ? map.get(name) : map?.[name]) || 0)
   for (const [key, entry] of Object.entries(data?.platforms ?? {})) {
     const ghUrl = typeof entry?.url === 'string' ? entry.url : ''
     const assetName = assetNameOf(ghUrl)
-    if (!assetName) {
-      decisions[key] = { assetName: '', verdict: 'undetermined', url: ghUrl, reason: '平台缺 url ⇒ 保留原值' }
-      continue
-    }
-    const gh = readSize(githubSizes, assetName)
-    const ge = readSize(giteeSizes, assetName)
-    const verdict = giteeBytesVerdict(gh, ge)
-    const giteeUrl = buildGiteeUrl({ owner, repo, tag, assetName })
-    if (verdict === 'same' && giteeUrl) {
-      entry.url = giteeUrl
-      changed += 1
-      decisions[key] = { assetName, verdict, url: giteeUrl, reason: `字节一致(GitHub ${gh} B / Gitee ${ge} B)⇒ 改写 Gitee` }
-      continue
-    }
-    if (verdict === 'same') {
-      decisions[key] = { assetName, verdict, url: ghUrl, reason: '字节一致但缺 Gitee owner/repo ⇒ 保留 GitHub(未判定)' }
-      continue
-    }
-    if (verdict === 'different') {
-      decisions[key] = { assetName, verdict, url: ghUrl, reason: `字节不一致(GitHub ${gh} B / Gitee ${ge} B)⇒ 保留 GitHub,禁止改写` }
-      continue
-    }
     decisions[key] = {
       assetName,
-      verdict,
+      verdict: ghUrl ? 'preserved' : 'undetermined',
       url: ghUrl,
-      reason: `字节未判定(GitHub ${gh || '量不到'} / Gitee ${ge || '量不到'})⇒ 保留 GitHub`,
+      reason: ghUrl ? 'Gitee 已弃用 ⇒ 保留 GitHub 权威直链' : '平台缺 url ⇒ 保留原值',
     }
   }
   const platformCount = Object.keys(data?.platforms ?? {}).length
-  return { data, decisions, changed, blocked: platformCount === 0 }
+  return { data, decisions, changed: 0, blocked: platformCount === 0 }
 }
 
 const canon = (x) => {
@@ -268,33 +177,6 @@ async function fetchGithubAssetSizes({ tag }) {
   }
 }
 
-/** 逐个 HEAD Gitee 直链取字节数(去重);取不到的资产不入表 ⇒ 对账自然落到 undetermined。 */
-async function fetchGiteeSizes(urls) {
-  const sizes = new Map()
-  const notes = []
-  for (const url of [...new Set(urls)]) {
-    const assetName = assetNameOf(url)
-    const r = await fetchGiteeSize(url)
-    if (r.size) sizes.set(assetName, r.size)
-    else if (r.reason) notes.push(`${assetName}:${r.reason}`)
-  }
-  return { sizes, notes }
-}
-
-async function fetchGiteeSize(url) {
-  try {
-    const head = await fetch(url, { method: 'HEAD', redirect: 'follow' })
-    if (!head.ok) return { size: null, reason: `Gitee HEAD HTTP ${head.status}` }
-    const len = Number(head.headers.get('content-length') || 0)
-    if (len > 0) return { size: len, reason: '' }
-    const range = await fetch(url, { headers: { Range: 'bytes=0-0' }, redirect: 'follow' })
-    const total = String(range.headers.get('content-range') || '').match(/\/(\d+)\s*$/)
-    return total ? { size: Number(total[1]), reason: '' } : { size: null, reason: 'Gitee 取不到 Content-Length' }
-  } catch (e) {
-    return { size: null, reason: `Gitee 不可达:${String(e?.message ?? e).slice(0, 120)}` }
-  }
-}
-
 /**
  * 带值旗标的取值判定(G-322:一律走 scripts/lib/flag-value.mjs 单源,本器不再自己算 `args[i + 1]`)。
  * 旧写法 `i >= 0 ? args[i + 1] : undefined` 把"给了开关却没给值"与"压根没给开关"折成同一个
@@ -329,20 +211,12 @@ function writeBaked(out, data) {
   console.log(`✅ 已烘焙 ${out}`)
 }
 
-/** --all-platforms 主流程:逐平台对账后决定 Gitee 直链归属(国内主通道)。 */
+/** --all-platforms 主流程:保留全部 GitHub 权威直链（Gitee 已彻底弃用）。 */
 async function bakeAllPlatforms({ args, latest, version, tag, out, existing }) {
-  // Gitee 已彻底弃用：烘焙桌面 feed 时始终保留 GitHub 直链，不再改写为 Gitee。
-  const owner = ''
-  const repo = 'IHUI-AI'
   const notes = []
   const gh = await fetchGithubAssetSizes({ tag })
   if (gh.reason) notes.push(`GitHub size 表:${gh.reason}`)
-  const platformUrls = Object.values(latest?.platforms ?? {})
-    .map((p) => p?.url)
-    .filter((u) => typeof u === 'string' && u)
-  const ge = { sizes: new Map(), notes: [] }; void platformUrls
-  for (const n of ge.notes) notes.push(`Gitee size:${n}`)
-  const baked = bakeDesktopPlatforms({ latest, tag, githubSizes: gh.sizes, giteeSizes: ge.sizes, owner, repo })
+  const baked = bakeDesktopPlatforms({ latest })
   for (const n of notes) console.log(`⚠️ ${n}`)
   const total = Object.keys(baked.decisions).length
   console.log(`[bake] version=${version} tag=${tag} mode=all-platforms changed=${baked.changed}/${total}`)
@@ -403,16 +277,14 @@ async function main() {
     process.exit(2)
   }
   const assetName = decodeURIComponent(new URL(winUrl).pathname.split('/').pop() || '')
-  const giteeUrl = ''
   let githubSize = Number(takeFlag(args, '--github-size', '字节数') || 0) || null
-  let giteeSize = null
   const notes = []
   if (!githubSize) {
     const r = await fetchGithubAssetSize({ tag, assetName })
     githubSize = r.size
     if (r.reason) notes.push(`GitHub size:${r.reason}`)
   }
-  const baked = bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl })
+  const baked = bakeDesktopLatest({ latest, githubSize })
   for (const n of notes) console.log(`⚠️ ${n}`)
   console.log(`[bake] version=${version} tag=${tag} verdict=${baked.verdict}`)
   console.log(`[bake] ${baked.reason}`)
@@ -439,10 +311,7 @@ if (isDirectRun) {
 
 export const __test__ = {
   extractGeneratedObject,
-  deriveGiteeUrl,
-  buildGiteeUrl,
   assetNameOf,
-  detectGiteeRepo,
   bakeDesktopLatest,
   bakeDesktopPlatforms,
   checkAgainstExisting,

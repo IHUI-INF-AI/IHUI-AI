@@ -14,7 +14,7 @@ export interface DesktopFeedAsset {
   sha256?: string
 }
 
-/** Tauri updater 平台条目:url 必须是 GitHub/Gitee 资产直链,signature 非空 */
+/** Tauri updater 平台条目:url 必须是 GitHub / 自有域资产直链,signature 非空 */
 export interface DesktopFeedUpdaterEntry {
   url: string
   signature: string

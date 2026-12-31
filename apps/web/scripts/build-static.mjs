@@ -77,8 +77,8 @@ const STATIC_EXCLUDED_TOP_FILES = ['proxy.ts']
 const STATIC_EXCLUDED_ROUTE_FILES = [
   'app/(main)/docs/[slug]/page.tsx',
   /**
-   * `app/dl/desktop/route.ts`:桌面安装包按访客地域 302 分流(国内且字节等值 ⇒ Gitee,
-   * 其余 ⇒ GitHub 权威腿,2026-11-03 的下载分腿提交 95fa57a78f 引入)。
+   * `app/dl/desktop/route.ts`:桌面安装包请求期 302 分流（优先自有 fast 镜像，未命中回退 GitHub 权威腿；
+   * Gitee 已彻底弃用）。
    *
    * 为什么必须移出(2026-11-04):它是**请求期**路由 —— 判据读 `request.headers` 的地域头、
    * 按国家分腿、显式 `private, no-store`(不按国家缓存)。`output: 'export'` 下路由处理器

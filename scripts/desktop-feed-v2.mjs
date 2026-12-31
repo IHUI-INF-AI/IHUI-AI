@@ -10,7 +10,7 @@
  *   node scripts/desktop-feed-v2.mjs \
  *     --zip dist/ihui-0.1.93-windows-x86_64.zip \
  *     --signature dist/ihui-0.1.93-windows-x86_64.zip.sig \
- *     --url https://gitee.com/.../ihui-0.1.93-windows-x86_64.zip \
+ *     --url https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/desktop-v0.1.93/ihui-0.1.93-windows-x86_64.zip \
  *     --version 0.1.93 \
  *     --rollout 5 \
  *     --out apps/web/public/desktop-feed-v2.json \

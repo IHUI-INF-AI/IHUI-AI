@@ -27,12 +27,9 @@
  *   ⇒ 本模块只做「找最新 release + 取它自带的 latest.json」,**一次都不**重新推演平台键和签名。
  *
  * 2026-10-17 同时修掉的第二个事故(host 钉定的反噬):
- *   旧生成侧把 windows-x86_64 的 URL 强行改写为 Gitee 直链(意图是国内可达)。
- *   实测该 URL **HTTP 404**(Gitee 仓 /releases API 返回 `[]`,从未托管这些资产):
- *     https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/desktop-v0.1.54/AI_0.1.54_x64-setup.exe
- *   即 Windows 用户收到更新提示后**下载必然失败**,而 GitHub 同源直链实测 200。
- *   ⇒ 不再无条件改写 host:以 release 自带的产物 URL 为准(签名天然配对),
- *     Gitee 只在**确实存在**时才可能被调用方选用。宁可慢,不可给一条下载不了的地址。
+ *   旧生成侧曾把平台下载直链强行改写为第三方镜像，导致用户收到更新提示后下载失败；
+ *   现已统一以 release 自带的 GitHub 权威产物 URL 为准（Gitee 已彻底弃用），
+ *   签名与资产天然配对，不再无条件改写 host。
  */
 
 import { DESKTOP_FEED } from './desktop-feed.generated'

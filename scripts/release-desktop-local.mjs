@@ -4,17 +4,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 桌面端本机一键发版(2026-09-17 极致化;2026-11-03 起 Gitee 为国内主通道,默认直传):
+ * 桌面端本机一键发版(Gitee 已彻底弃用，本机只构建并签名，不上传任何平台):
  *   node scripts/release-desktop-local.mjs [--no-install] [--no-push] [--no-upload] [--allow-unsigned-upload] [--minor|--major]
- * 流程:bump 版本 → tauri build(薄壳+签名,~2.5 分钟)→ Gitee release 直传 →
- *       提交推送 → 本机静默自装。
- *   2026-11-03:Gitee 已复活为国内主通道(仓库浏览 + 发布包下载),本脚本**默认上传**;
- *     本地验证必须显式 --no-upload,避免"跑一次本地构建就往外传孤儿资产"。
- *   --no-upload:显式关闭 Gitee 直传,产物仅留本机(本地验证/无网络时用)。
- *   --upload-gitee:历史旗标,现为默认行为,保留兼容旧命令(不再改变行为)。
- *   --allow-unsigned-upload:未签名包上传放行(仅应急;公开 Windows 发布走 CI/SignPath)。
+ * 流程:bump 版本 → tauri build(薄壳+签名,~2.5 分钟)→ 产物留本机 → 提交推送 → 本机静默自装。
+ *   --no-upload / --upload-gitee / --allow-unsigned-upload:历史旗标，保留兼容但不再触发上传。
  * 仅发 Windows(本机通道);全平台走 CI(tag → release-desktop.yml)。
- * 前置:~/.tauri/ 更新签名密钥;默认直传还需 gitee.com token。
+ * 前置:~/.tauri/ 更新签名密钥。
  */
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -38,47 +33,18 @@ const DESKTOP = path.join(ROOT, 'apps/desktop');
 const CONF = path.join(DESKTOP, 'src-tauri/tauri.conf.json');
 const PKG = path.join(DESKTOP, 'package.json');
 const NSIS_DIR = path.join(DESKTOP, 'src-tauri/target/release/bundle/nsis');
-const GITEE_OWNER = 'JLSLSSZWHYXGS_0';
-const GITEE_REPO = 'IHUI-AI';
 
 const NO_INSTALL = process.argv.includes('--no-install');
 const NO_PUSH = process.argv.includes('--no-push');
 // 2026-10-12:--slow-commit 恢复旧提交路径;默认走对象空间快速落地(见第 4 步注释)。
 const SLOW_COMMIT = process.argv.includes('--slow-commit');
-// ⚠️ NO_PUSH 只挡「版本 bump 提交」,**不挡 Gitee 上传** —— 2026-09-27 实测踩坑:
-//    本地验证构建想"只出包不出网",结果把 智汇AI_0.1.44_x64-setup.exe(+sig) 传上了
-//    Gitee release 成孤儿资产。本地验证一律带 --no-upload。
-//    (2026-10-18 更正本注旧句"Gitee API 不暴露 asset id、无法逐删":已被同日实测证伪 ——
-//     /releases/{id}/attach_files 返回 id 与 size,DELETE by id 返回 204 即真删,孤儿资产**可以**
-//     逐件清,别再按"清不掉"行事。)
-// 2026-11-03:Gitee 国内主通道 ⇒ 默认上传;--no-upload 显式关闭。
-// (--upload-gitee 为历史旗标,保留兼容但不再改变默认行为。)
+// 历史旗标：本机发版不再上传任何平台，保留解析只为兼容旧命令。
 const NO_UPLOAD = process.argv.includes('--no-upload');
-// 本机通道只做 Tauri 更新签名(minisign),不做 Authenticode;Gitee 附件是**国内主下载通道**
-// (2026-10-18~2026-11-03 曾同时是 Windows 更新器直链;2026-11-03 复活后默认成立,
-//  仅当字节与 GitHub 原件对账一致时 feed 才改写)。公开 Windows 发布一律走 CI 的 SignPath 签名腿;
-// 本机上传仍须显式认领"未签名",失效方向是多要一次定向说明,不是静默放行。
-const ALLOW_UNSIGNED_UPLOAD = process.argv.includes('--allow-unsigned-upload');
 const KEEP_VERSION = process.argv.includes('--keep-version');
 const BUMP = process.argv.includes('--minor') ? 'minor' : process.argv.includes('--major') ? 'major' : 'patch';
 
-if (!NO_UPLOAD && !ALLOW_UNSIGNED_UPLOAD) {
-  console.error(
-    '❌ 本机发版脚本只做 Tauri 更新签名(minisign),不做 Authenticode。\n' +
-      '   公开 Windows 发布请走 CI:git tag desktop-vX.Y.Z && git push origin desktop-vX.Y.Z\n' +
-      '   (release-desktop.yml 在 SignPath 四项凭据齐备时自动签名)。\n' +
-      '   确需发布未签名包(例如 SignPath 审批前应急),显式加 --allow-unsigned-upload(且不要带 --no-upload)。',
-  )
-  process.exit(1)
-}
-if (ALLOW_UNSIGNED_UPLOAD && !NO_UPLOAD) {
-  console.warn(
-    '⚠️ --allow-unsigned-upload:本次 Gitee 直传的安装包没有 Authenticode 签名,会进入 Windows 用户下载/更新面。',
-  )
-}
-
 // python 解析:Windows 上裸 `python` 会命中 Microsoft Store 的占位 stub
-// (执行即打印 "Python was not found" 并非零退出 → Gitee 发行阶段必挂),
+// (执行即打印 "Python was not found" 并非零退出 → 构建脚本必挂),
 // 故优先仓库 venv 绝对路径,不依赖 PATH(AGENTS.md §5b 同一纪律)。
 const PYTHON_CANDIDATES = [
   path.join(ROOT, 'apps/ai-service/.venv/Scripts/python.exe'),
@@ -274,8 +240,8 @@ console.log(`\n=== 产物: ${exeName} (${exeSize}MB) + sig ===`);
   )
 }
 
-// ── 3. Gitee 已彻底弃用：本机发版不再上传 Gitee，也不再读取 GITEE_TOKEN。──
-console.log(NO_UPLOAD ? '\n=== --no-upload:产物仅在本机 ===' : '\n=== Gitee 已弃用：本机产物已完成，正式发布请通过 GitHub Actions tag 触发 ===');
+// ── 3. Gitee 已彻底弃用：本机发版不再上传任何平台。──
+console.log(NO_UPLOAD ? '\n=== --no-upload:产物仅在本机 ===' : '\n=== 本机产物已完成，正式发布请通过 GitHub Actions tag 触发 ===');
 
 // ── 4. 版本 bump 落地(2026-10-12 提速:默认对象空间,秒级)──
 // 旧路径 safe-commit 两个实测病灶:① agent/automation 会话被沙箱程序黑名单拦
@@ -303,7 +269,7 @@ if (!NO_PUSH) {
 
 console.log(`\n=== ✅ desktop v${version} 本机发版完成(Windows) ===`);
 console.log(`    本地产物: ${exePath}`);
-console.log('    Gitee 已彻底弃用：请通过 GitHub Actions 触发全平台发布');
+console.log('    正式发布请通过 GitHub Actions 触发全平台发布');
 console.log(`    全平台(macos/linux)如需发布: git tag desktop-v${version} && git push origin desktop-v${version} 触发 CI`);
 
 // ── 5. 本机静默自装 ──

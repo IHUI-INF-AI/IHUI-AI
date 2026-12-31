@@ -14,8 +14,7 @@
  *
  * 数据源:GitHub Releases API(公开 repo 无需 token;可选 GITHUB_TOKEN 提升限流)。
  * 资产 size 由 API 直接返回,无需下载文件(故不必 HEAD 大文件;2026-10-18 现读 Windows 包
- * 已回到 ~10MB —— 旧句"230MB+"属 offlineInstaller 时代)。这个 size 就是字节对账的权威侧,
- * 口径见 giteeBytesVerdict:量过且等长才改用 Gitee;量不到 ⇒ 未判定 ⇒ 保持 GitHub。
+ * 已回到 ~10MB —— 旧句"230MB+"属 offlineInstaller 时代)。Gitee 已彻底弃用，快照统一使用 GitHub 权威直链。
  *
  * 用法:
  *   node scripts/resolve-desktop-download.mjs                # 解析线上 → 有差异则写快照
@@ -63,10 +62,6 @@ const TAURI_CONF_PATH = join(PROJECT_ROOT, 'apps/desktop/src-tauri/tauri.conf.js
 const DEFAULT_REPO = 'IHUI-INF-AI/IHUI-AI'
 const RELEASE_PREFIX = 'desktop-v'
 const RELEASES_PAGE = 'https://github.com/IHUI-INF-AI/IHUI-AI/releases'
-// Gitee 镜像仓坐标(与 resolveFromGitee 的 GITEE_OWNER/GITEE_REPO 默认值同源 ——
-// 2026-10-18 起它由字节对账决定 host 归属(giteeBytesVerdict),常量仍是两侧拼链的单一出处)。
-const GITEE_OWNER = process.env.GITEE_OWNER || 'JLSLSSZWHYXGS_0'
-const GITEE_REPO = process.env.GITEE_REPO || 'IHUI-AI'
 
 // 收窄护栏的两个出口:一个是人工放行,一个是把本地快照落点改到别处(测试/取证通道)。
 const ALLOW_NARROWER_ENV = 'ALLOW_NARROWER_FEED'
@@ -306,115 +301,6 @@ async function fetchReleasesPaged(baseUrl, headers, label, { perPage = 100, maxP
 }
 
 /**
- * 从 Gitee API 解析最新 desktop release(2026-09-17 立:本机一键发版只发 Gitee,
- * 下载页须能反映最新版本;Gitee 直链国内下载也快)。无匹配则返回 null 由 GitHub 兜底。
- */
-async function resolveFromGitee() {
-  // 仓坐标用模块级常量(GITEE_OWNER/GITEE_REPO)—— 与快照里可能出现的 Gitee 直链同源拼装
-  let releases
-  try {
-    releases = await fetchReleasesPaged(
-      `https://gitee.com/api/v5/repos/${GITEE_OWNER}/${GITEE_REPO}/releases`,
-      { Accept: 'application/json' },
-      'Gitee',
-    )
-  } catch {
-    return null
-  }
-  if (releases === null) return null
-  const list = (Array.isArray(releases) ? releases : []).filter(
-    (r) => r.tag_name && r.tag_name.startsWith(RELEASE_PREFIX) && !r.draft,
-  )
-  if (list.length === 0) return null
-  // 版本号最大者为准(避免依赖 API 排序;cmpVer 见模块级定义)
-  list.sort((a, b) =>
-    cmpVer(a.tag_name.replace(RELEASE_PREFIX, ''), b.tag_name.replace(RELEASE_PREFIX, '')),
-  )
-  const release = list[list.length - 1]
-  const version = release.tag_name.replace(RELEASE_PREFIX, '')
-  const releaseDate = (release.created_at || release.published_at || '').slice(0, 10)
-  const assets = []
-  /** Gitee 侧 updater 候选(.app.tar.gz / rpm,见循环内 isUpdaterPkg 注释) */
-  const updaterEntries = []
-  /** 签名"取不到"(限流/断网/超时)的资产名 —— 与"该 release 没挂 sig"必须分开报 */
-  const sigFetchFailures = []
-  for (const asset of release.assets || []) {
-    const href = `https://gitee.com/${GITEE_OWNER}/${GITEE_REPO}/releases/download/${release.tag_name}/${encodeURIComponent(asset.name)}`
-    // Gitee 列表 API 不返回 size → HEAD 取 content-length(302 后为真实文件大小)
-    let size = Number(asset.size || asset.file_size || 0)
-    if (!size) {
-      try {
-        const head = await fetch(href, { method: 'HEAD', redirect: 'follow' })
-        size = Number(head.headers.get('content-length') || 0)
-      } catch {
-        size = 0
-      }
-    }
-    // 2026-09-21(0.1.43 run 35562703606 实测):CI 环境对 Gitee 302 链 HEAD 拿不到
-    // content-length(size=0)→ 下载页显示 "-"。Range GET(bytes=0-0)取
-    // content-range 总长兜底(206 响应头形如 "bytes 0-0/4070601")。
-    if (!size) {
-      try {
-        const ranged = await fetch(href, { headers: { Range: 'bytes=0-0' }, redirect: 'follow' })
-        const cr = ranged.headers.get('content-range') || ''
-        const total = cr.split('/')[1]
-        if (total && /^\d+$/.test(total)) size = Number(total)
-      } catch {
-        size = size || 0
-      }
-    }
-    const mapped = mapAsset({ name: asset.name, browser_download_url: href, size }, version)
-    // 2026-10-12:Gitee 侧也收集 updater 候选(.app.tar.gz / rpm 等 mapAsset 不展示、
-    // 但 inferPlatformForPackage 命中的资产)。历史注释"mac/linux 的 Gitee 直链实测 404"
-    // 已失效——Gitee 资产 2026-10-12 起由 backfill-gitee-assets.py 补齐,直链 200,
-    // updater feed 的 mac/linux 平台键应同样走 Gitee(国内直连可达),GitHub 仅兜底。
-    const isUpdaterPkg =
-      !asset.name.endsWith('.sig') && Boolean(inferPlatformForPackage(asset.name))
-    if (!mapped && !isUpdaterPkg) continue
-    const fetched = await fetchSignature(`${href}.sig`)
-    if (fetched.failed) sigFetchFailures.push(`${asset.name}.sig`)
-    if (mapped) {
-      mapped.signature = fetched.sig
-      assets.push(mapped)
-    }
-    if (isUpdaterPkg) {
-      // size 必带:合并时按"同名条目 size 一致"防冒名件(Gitee 侧存在历史同名旧版
-      // 包体且直链永取第一个,无法覆盖,只能靠 size 对账弃用——2026-10-12 实锤)。
-      updaterEntries.push({ name: asset.name, url: href, signature: fetched.sig, size })
-    }
-  }
-  if (assets.length === 0) return null
-  // 2026-09-18(实测):Gitee 同步失败/部分完成时该 release 可能只有个别资产
-  // (desktop-v0.1.36 实测只有 1 个 Windows 条目),当时要求三平台齐全才采纳。
-  // 2026-09-21(实测 0.1.42 重演):本机一键发版通道只传 Windows 到 Gitee,
-  // 「三平台齐全」门槛把 Gitee 源整单弃用 → 全量回退 GitHub → 更新器 feed 的
-  // 下载 URL 指向 github.com,国内直连被重置(本机实测 curl exit 56),
-  // 自动更新对中国用户整体失效。改为:不再整单回退,返回部分资产,交由
-  // resolveOnline 按 format+arch 与 GitHub 源合并(Gitee 命中的平台国内直链
-  // 可达,缺失平台由 GitHub 补齐,下载页与 feed 永不缺平台)。
-  const families = new Set(assets.map((a) => String(a.format).split(' ')[0]))
-  const complete = families.has('Windows') && families.has('macOS') && families.has('Linux')
-  if (!complete) {
-    console.warn(
-      `[resolve] Gitee ${release.tag_name} 资产不完整(${assets.length} 个:${[...families].join('/')}),交由合并逻辑用 GitHub 补齐`,
-    )
-  }
-  if (sigFetchFailures.length) {
-    console.warn(
-      `[resolve] Gitee ${release.tag_name} 有 ${sigFetchFailures.length} 个 .sig **取不到**(重试后仍失败,不是该 release 没挂):${sigFetchFailures.join(', ')} —— 这些平台不会进 updater feed`,
-    )
-  }
-  return {
-    version,
-    releaseDate,
-    giteeReleasesUrl: `https://gitee.com/${GITEE_OWNER}/${GITEE_REPO}/releases`,
-    resolvedFromTag: release.tag_name,
-    assets,
-    updaterEntries,
-  }
-}
-
-/**
  * 从 GitHub API 解析最新 desktop release 快照(原 resolveOnline 的 GitHub 段抽出)。
  * @returns {Promise<{ version: string; releaseDate: string; githubReleasesUrl: string; resolvedFromTag: string; resolvedAt: string; assets: Array<{ href: string; sizeBytes: number; format: string; arch?: string }> }>}
  */
@@ -540,16 +426,7 @@ function sortAssets(assets) {
 }
 
 /**
- * 总解析入口:Gitee 优先 + GitHub 兜底,**按 format+arch 合并**。
- * 2026-09-21:由「Gitee 三平台齐全才采纳,否则整单回退 GitHub」改为按平台合并 ——
- * 根治 0.1.42 实测事故:本机一键发版通道只传 Windows 到 Gitee,Gitee 源被整单弃用,
- * feed 下载 URL 全量指向 github.com,国内直连被重置(curl exit 56),自动更新失效。
- * 合并规则:
- *   - Gitee 命中的平台用 Gitee 直链(国内可达);
- *   - Gitee 缺失平台由 GitHub 补齐(下载页全平台永不缺失);
- *   - Gitee 资产签名缺失时用 GitHub 同平台签名兜底(同一 CI 产物上传两端,字节一致);
- *   - 跨版本窗口期(本机发版后 CI 未跑完):Gitee=新 / GitHub=旧 时会混入旧版
- *     macOS/Linux 资产,输出 warn;CI sync-downloads 跑完后自动归一。
+ * 总解析入口:仅使用 GitHub Releases 权威源（Gitee 已彻底弃用），按 format+arch 合并。
  */
 /** 从资产 href 反解文件名(github 直链为原样名、gitee 直链为 encodeURIComponent 形态) */
 function nameFromHref(href) {
@@ -563,36 +440,12 @@ function nameFromHref(href) {
 
 /**
  * 由最终快照数据构建 updaterPlatforms(站点 feed 的 platforms 映射)。
- * 条目取序 = 合并后的 assets(下载页与 feed 同源 —— windows 键与旧 route
- * `assets.find(/Windows/i)` 消费的是同一对象,逐字节不变),再加下载页不展示的
- * updater 专属产物兜底(macOS 唯一可更新产物 `.app.tar.gz`、rpm 等,URL 恒为
- * GitHub 直链 —— Gitee mac/linux 资产实测 404)。空签名/白名单外 host 不出键。
- *
- * 2026-10-18 **取消 host 盲钉**:同名 ≠ 同字节。两条实锤 ——
- *   ① desktop-v0.1.75:Gitee 那份是 02:28:50Z 的 10,118,299 字节,CI 03:53:54Z 构建并签名的
- *      是 10,122,472 字节;盲钉把 CI 的签名配到了别的字节上 ⇒ 客户端下载成功而验签必失败,
- *      自动更新静默失效(比 404 更难发现)。
- *   ② 0.1.54 那份入库快照:盲钉按"确定性推导"给它钉了 `gitee.com/.../desktop-v0.1.54/...exe`,
- *      而 Gitee 只镜像了 v0.1.47/v0.1.74/v0.1.75 —— 该直链实测 404,于是 live 一取不到,
- *      兜底就同时给出「降级 21 版」+「死链」。当年正是"判据因此红"把这条钉出来的。
- * host 现在只由 `resolveOnline` 里的**字节对账**决定(见 `giteeBytesVerdict`):量过且等长
- * 才用 Gitee;不等长或量不到 ⇒ 保持 GitHub(慢而正确),并逐条大声报「未判定」,
- * 绝不把"没量过"记成"量过了"。
+ * 条目取序 = 合并后的 assets(下载页与 feed 同源),再加下载页不展示的
+ * updater 专属产物兜底(如 macOS `.app.tar.gz`、rpm 等)。空签名/白名单外 host 不出键。
  */
-/** 同名资产是不是同一份字节:same / different / undetermined(任一侧 size 量不到)。 */
-export function giteeBytesVerdict(ghSize, giteeSize) {
-  const a = Number(ghSize || 0)
-  const b = Number(giteeSize || 0)
-  if (!a || !b) return 'undetermined'
-  return a === b ? 'same' : 'different'
-}
-
 function withUpdaterPlatforms(data) {
-  // gitee 源单独命中时 data 带着 giteeReleasesUrl,它不进快照 → 解构剥离(下划线前缀 = 刻意弃用,eslint /^_/u)
-  const { updaterEntries, giteeReleasesUrl: _giteeReleasesUrl, ...rest } = data
-  // host 一律沿用**合并时按字节对账定下来的那一份**,这里不再做任何改写:
-  // 下载页 assets 与 updaterPlatforms 同读同一对象,「两形态并读」断言(windows 键 url
-  // 必须与 assets 里那条 Windows 资产同值)因此天然成立,不需要靠盲钉去凑。
+  const { updaterEntries, ...rest } = data
+  // 下载页 assets 与 updaterPlatforms 同读同一对象，URL 不再改写。
   // 统一排序后再派生 updater 条目:Windows ZIP 必须排在 macOS DMG 前(页面顺序稳定)。
   rest.assets = sortAssets(data.assets || [])
   const assetEntries = rest.assets.map((a) => ({
@@ -603,8 +456,7 @@ function withUpdaterPlatforms(data) {
   const seenNames = new Set(assetEntries.map((e) => e.name))
   const extras = (updaterEntries || []).filter((entry) => !seenNames.has(entry.name))
   const all = [...assetEntries, ...extras]
-  // 同优先级、同版本匹配、签名却不同的候选 = 择优靠"保留首个"静默决定。
-  // 2026-09-24 实测 Gitee 上真同时挂着 CI 与本机通道两份 Windows exe ⇒ 必须吼出来。
+  // 同优先级、同版本匹配、签名却不同的候选 = 择优靠"保留首个"静默决定，必须吼出来。
   for (const a of findPlatformAmbiguity(all, { version: data.version })) {
     console.warn(
       `[resolve] ⚠ 平台键歧义 ${a.platform}:保留 ${a.kept},弃 ${a.dropped}(两者签名不同、优先级相同,顺序决定结果)`,
@@ -648,7 +500,7 @@ export interface DesktopFeedAsset {
   signature: string
 }
 
-/** Tauri updater 平台条目:url 必须是 GitHub/Gitee 资产直链,signature 非空 */
+/** Tauri updater 平台条目:url 必须是 GitHub / 自有域资产直链,signature 非空 */
 export interface DesktopFeedUpdaterEntry {
   url: string
   signature: string
