@@ -69,8 +69,10 @@ vi.mock('./doc-edit-panel', () => {
     DocEditPanel: ({
       onSaved,
       registerSaveHandle,
+      skipDownloadOnSave,
     }: {
       onSaved?: (blob: Blob) => void
+      skipDownloadOnSave?: boolean
       registerSaveHandle?: (
         handle: {
           isDirty: () => boolean
@@ -91,7 +93,11 @@ vi.mock('./doc-edit-panel', () => {
         return () => registerSaveHandle?.(null)
       }, [onSaved, registerSaveHandle])
       return (
-        <button type="button" onClick={() => onSaved?.(editedBlob())}>
+        <button
+          type="button"
+          data-skip-download={String(!!skipDownloadOnSave)}
+          onClick={() => onSaved?.(editedBlob())}
+        >
           doc-edit-save
         </button>
       )
@@ -807,7 +813,9 @@ describe('FileViewerDialog', () => {
         onClose={() => {}}
       />,
     )
-    fireEvent.click(await screen.findByText('doc-edit-save'))
+    const saveButton = await screen.findByText('doc-edit-save')
+    expect(saveButton.getAttribute('data-skip-download')).toBe('true')
+    fireEvent.click(saveButton)
     await waitFor(() => expect(saveLocal).toHaveBeenCalledTimes(1))
     expect(saveLocal.mock.calls[0][0]).toBeInstanceOf(Blob)
   })

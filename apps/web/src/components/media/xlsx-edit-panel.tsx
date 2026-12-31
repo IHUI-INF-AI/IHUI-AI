@@ -206,6 +206,8 @@ interface XlsxEditPanelProps {
       save: () => Promise<boolean>
     } | null,
   ) => void
+  /** 本地关联文件写回原文件模式：保存时由查看器写回原文件，不再额外下载一份编辑稿副本。 */
+  readonly skipDownloadOnSave?: boolean
 }
 
 interface OriginSheetSnapshot {
@@ -1010,6 +1012,7 @@ export function XlsxEditPanel({
   onSaved,
   collabFileId,
   registerSaveHandle,
+  skipDownloadOnSave = false,
 }: XlsxEditPanelProps) {
   const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
@@ -3359,8 +3362,10 @@ export function XlsxEditPanel({
       copy.set(outputBytes)
       const output = new Blob([copy], { type: spreadsheetMimeOf(ext) })
       const outputName = editedSpreadsheetName(name, ext)
-      downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(t('generatedCopy', { name: outputName }))
+      if (!skipDownloadOnSave) {
+        downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
+        toast.success(t('generatedCopy', { name: outputName }))
+      }
       onSaved?.(output, outputName)
       return true
     } catch {

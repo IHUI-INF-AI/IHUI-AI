@@ -217,6 +217,8 @@ interface DocEditPanelProps {
       save: () => Promise<boolean>
     } | null,
   ) => void
+  /** 本地关联文件写回原文件模式：保存时由查看器写回原文件，不再额外下载一份编辑稿副本。 */
+  readonly skipDownloadOnSave?: boolean
 }
 
 interface UiDocImage {
@@ -621,6 +623,7 @@ export function DocEditPanel({
   onSaved,
   collabFileId,
   registerSaveHandle,
+  skipDownloadOnSave = false,
 }: DocEditPanelProps) {
   const t = useTranslations('docEdit')
   const editorRef = React.useRef<RichTextEditorHandle | null>(null)
@@ -2120,8 +2123,10 @@ export function DocEditPanel({
       copy.set(finalBytes)
       const output = new Blob([copy], { type: DOCX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
-      downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(t('generatedCopy', { name: outputName }))
+      if (!skipDownloadOnSave) {
+        downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
+        toast.success(t('generatedCopy', { name: outputName }))
+      }
       const mentionPayload = buildCommentMentionPayload(commentText, currentUserName)
       const mentionKey = `${commentParagraph}:${commentText.trim()}`
       if (mentionPayload && lastNotifiedCommentRef.current !== mentionKey) {

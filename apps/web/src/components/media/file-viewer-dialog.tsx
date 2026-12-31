@@ -936,6 +936,7 @@ export function FileViewerDialog({
                 file={blob}
                 name={target.name}
                 collabFileId={target.fileId}
+                skipDownloadOnSave={!!target.saveLocal}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
@@ -945,6 +946,7 @@ export function FileViewerDialog({
                 file={blob}
                 name={target.name}
                 collabFileId={target.fileId}
+                skipDownloadOnSave={!!target.saveLocal}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
@@ -954,6 +956,7 @@ export function FileViewerDialog({
                 file={blob}
                 name={target.name}
                 collabFileId={target.fileId}
+                skipDownloadOnSave={!!target.saveLocal}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
