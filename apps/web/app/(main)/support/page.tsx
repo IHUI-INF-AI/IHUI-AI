@@ -23,12 +23,12 @@ export default function SupportPage() {
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1">
         {(['list', 'new'] as const).map((v) => (
           <Button
-            size="auto"
+            size="sm"
             variant={tab === v ? 'secondary' : 'ghost'}
             key={v}
             type="button"
             onClick={() => setTab(v)}
-            className="px-3 py-1.5 text-body"
+            className="text-body"
           >
             {v === 'list' ? '我的工单' : '提交工单'}
           </Button>

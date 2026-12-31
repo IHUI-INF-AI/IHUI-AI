@@ -26,12 +26,12 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
   const interactive = !!onClick
 
   return (
-    <Button size="auto"
+    <Button size="xs"
       variant={active ? 'secondary' : 'outline'}
       type="button"
       onClick={onClick}
       disabled={!interactive}
-      className="gap-1.5 px-2.5 py-1 text-label"
+      className="gap-1.5 text-label"
     >
       <span className={cn('h-2 w-2 shrink-0 rounded-full', STATUS_DOT[status])} />
       <span className="break-words max-w-[12rem]">{name}</span>

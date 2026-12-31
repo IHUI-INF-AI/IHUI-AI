@@ -171,13 +171,13 @@ export function NewsDailyDesk({
             <div className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5">
               {KINDS.map((item) => (
                 <Button
-                  size="auto"
+                  size="sm"
                   variant={kind === item ? 'secondary' : 'ghost'}
                   key={item}
                   type="button"
                   aria-pressed={kind === item}
                   onClick={() => selectReport(item, undefined)}
-                  className="px-3 py-1.5 text-caption"
+                  className="text-caption"
                 >
                   {kindLabel(item)}
                 </Button>

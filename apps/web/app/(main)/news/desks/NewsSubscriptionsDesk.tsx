@@ -115,13 +115,13 @@ export function NewsSubscriptionsDesk() {
                 const active = format === option.id
                 return (
                   <Button
-                    size="auto"
+                    size="sm"
                     variant={active ? 'secondary' : 'ghost'}
                     key={option.id}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setFormat(option.id)}
-                    className="px-3 py-1.5 text-caption"
+                    className="text-caption"
                   >
                     {option.label}
                   </Button>

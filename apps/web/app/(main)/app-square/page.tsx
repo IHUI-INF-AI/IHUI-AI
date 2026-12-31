@@ -169,12 +169,12 @@ export default function AppSquarePage() {
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
-              <Button size="auto"
+              <Button size="sm"
                 variant={sort === item.key ? 'secondary' : 'ghost'}
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
-                className="gap-1 px-3 py-1.5 text-label"
+                className="gap-1 text-label"
               >
                 <Icon className="h-3.5 w-3.5" />
                 {t(item.labelKey)}

@@ -112,13 +112,13 @@ function PreferenceRow<T extends string>({
           const selected = option.value === value
           return (
             <Button
-              size="auto"
+              size="sm"
               variant={selected ? 'secondary' : 'ghost'}
               key={option.value}
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
-              className="px-3 py-1.5 text-caption"
+              className="text-caption"
             >
               {option.label}
             </Button>

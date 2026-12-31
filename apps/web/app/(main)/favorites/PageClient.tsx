@@ -238,13 +238,13 @@ export default function FavoritesPageClient() {
           <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
             {TABS.map((tabItem) => (
               <Button
-                size="auto"
+                size="sm"
                 key={tabItem}
                 type="button"
                 variant={tab === tabItem ? 'secondary' : 'ghost'}
                 onClick={() => changeTab(tabItem)}
                 aria-pressed={tab === tabItem}
-                className="px-3 py-1.5 text-body"
+                className="text-body"
               >
                 {t(TAB_KEY[tabItem] ?? 'tabs.other')}
               </Button>

@@ -43,12 +43,12 @@ export function GenerationTypeSelector({ value, onChange }: GenerationTypeSelect
         const active = opt.value === value
         const Icon = opt.icon
         return (
-          <Button size="auto"
+          <Button size="xs"
             variant={active ? 'secondary' : 'outline'}
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className="gap-1.5 px-2.5 py-1.5 text-label"
+            className="gap-1.5 text-label"
           >
             <Icon className={cn('h-3.5 w-3.5', !active && opt.color)} />
             <span>{t(opt.labelKey)}</span>

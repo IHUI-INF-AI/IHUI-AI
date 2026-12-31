@@ -55,13 +55,13 @@ export function NewsFeedToolbar({
           return (
             <Button
               variant={active ? 'secondary' : 'ghost'}
-              size="auto"
+              size="sm"
               key={item.id}
               type="button"
               role="tab"
               aria-selected={active}
               onClick={() => onViewChange(item.id)}
-              className="shrink-0 px-3 py-1.5 text-body-sm"
+              className="shrink-0 text-body-sm"
             >
               {item.label}
             </Button>
