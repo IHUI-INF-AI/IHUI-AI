@@ -85,8 +85,10 @@ const persistenceFieldOf = (key: string): string => Buffer.from(key, 'utf8').toS
 
 let injectedPersistence: PoolModelHealthPersistence | null = null
 let defaultPersistence: PoolModelHealthPersistence | null = null
+type PersistOperation = { kind: 'save'; key: string; raw: string } | { kind: 'delete'; key: string }
+const pendingPersistOps = new Map<string, { op: PersistOperation; token: number }>()
+let persistSeq = 0
 let defaultPersistenceResolved = false
-let sharedStateSyncedOnce = false
 let persistChain: Promise<void> = Promise.resolve()
 
 function errorText(err: unknown): string {
@@ -173,22 +175,32 @@ function parseSharedStates(rawByField: Record<string, string>): Map<string, Pool
   return parsed.size > 0 || Object.keys(rawByField).length === 0 ? parsed : null
 }
 
-function enqueuePersist(
-  operation: { kind: 'save'; key: string; raw: string } | { kind: 'delete'; key: string },
-): void {
+function enqueuePersist(operation: PersistOperation): void {
   if (!injectedPersistence && process.env.NODE_ENV === 'test') return
+  const token = ++persistSeq
+  // 未成功落共享存储的变更留在待重试表:期间即使共享态被别的实例改写,
+  // 本进程刚拿到的新证据(新增 down / 成功清除)也不会被下一次同步覆盖掉。
+  pendingPersistOps.set(operation.key, { op: operation, token })
   persistChain = persistChain
     .then(async () => {
       const store = await resolvePersistence()
-      if (!store) return
+      if (!store) {
+        if (pendingPersistOps.get(operation.key)?.token === token) {
+          pendingPersistOps.delete(operation.key)
+        }
+        return
+      }
       try {
         if (operation.kind === 'save') {
           await store.save(persistenceFieldOf(operation.key), operation.raw)
         } else {
           await store.delete(persistenceFieldOf(operation.key))
         }
+        if (pendingPersistOps.get(operation.key)?.token === token) {
+          pendingPersistOps.delete(operation.key)
+        }
       } catch (err) {
-        logger.warn('[relay-pool-model-health] 共享健康态写入失败,本进程继续用内存兜底', {
+        logger.warn('[relay-pool-model-health] 共享健康态写入失败,本进程保留内存结论并稍后重试', {
           error: errorText(err),
         })
       }
@@ -196,6 +208,22 @@ function enqueuePersist(
     .catch((err) => {
       logger.warn('[relay-pool-model-health] 共享健康态持久化链异常', { error: errorText(err) })
     })
+}
+
+/** 把尚未成功落共享存储的本地证据叠加到刚从共享态读到的结果之上,并排队重试写入。 */
+function overlayPendingPersistOps(merged: Map<string, PoolModelState>): void {
+  if (pendingPersistOps.size === 0) return
+  const snapshot = [...pendingPersistOps.values()]
+  for (const { op } of snapshot) {
+    if (op.kind === 'delete') {
+      merged.delete(op.key)
+    } else {
+      const one = parseSharedStates({ pending: op.raw })
+      if (one) for (const [key, state] of one) merged.set(key, state)
+    }
+  }
+  // 之前失败的操作此时已不在写链上:重新排队,Redis 恢复后自动补齐。
+  for (const { op } of snapshot) enqueuePersist(op)
 }
 
 /**
@@ -217,15 +245,18 @@ export async function syncPoolModelHealthFromSharedState(): Promise<boolean> {
   }
   if (rawByField === undefined) return false
   if (rawByField === null) {
+    const merged = new Map<string, PoolModelState>()
+    overlayPendingPersistOps(merged)
     states.clear()
-    sharedStateSyncedOnce = true
+    for (const [key, state] of merged) states.set(key, state)
     return true
   }
   const parsed = parseSharedStates(rawByField)
   if (!parsed) return false
+  const merged = new Map(parsed)
+  overlayPendingPersistOps(merged)
   states.clear()
-  for (const [key, state] of parsed) states.set(key, state)
-  sharedStateSyncedOnce = true
+  for (const [key, state] of merged) states.set(key, state)
   return true
 }
 
@@ -271,10 +302,11 @@ export function recordModelNotFound(providerCode: string, upstreamModelId: strin
 /** 调用成功:模型明确可用,整键清除(连击计数与 down 结论一并作废) */
 export function recordModelSuccess(providerCode: string, upstreamModelId: string): void {
   const key = stateKey(providerCode, upstreamModelId)
-  const hadLocalState = states.delete(key)
-  // 正常场景只有本地存在 down/连击态才需要删除共享键,避免每次成功流量都打一次 Redis;
-  // 首次共享同步完成前的成功流量仍主动删一次,防止旧共享 down 误隐藏。
-  if (hadLocalState || !sharedStateSyncedOnce) enqueuePersist({ kind: 'delete', key })
+  states.delete(key)
+  // 无论本地是否存有状态都主动删除共享键:另一实例可能刚刚写入 down(本进程尚未同步到),
+  // 这次真实成功就是最硬的可用证据,不能因本地没有记录而跳过删除,否则共享 down 会把
+  // 已被成功请求打通的模型继续藏起来。HDEL 在本地 Redis 上开销极低,且异步排队不阻塞请求。
+  enqueuePersist({ kind: 'delete', key })
 }
 
 /**
@@ -329,7 +361,8 @@ export function markDownModelRecheckAttempt(
 export function resetPoolModelHealthForTest(): void {
   states.clear()
   persistChain = Promise.resolve()
-  sharedStateSyncedOnce = false
+  pendingPersistOps.clear()
+  persistSeq = 0
   injectedPersistence = null
 }
 
@@ -337,7 +370,8 @@ export function resetPoolModelHealthForTest(): void {
 export function resetPoolModelHealthMemoryForTest(): void {
   states.clear()
   persistChain = Promise.resolve()
-  sharedStateSyncedOnce = false
+  pendingPersistOps.clear()
+  persistSeq = 0
 }
 
 /** 测试专用:注入共享存储替身(null 取消注入) */
