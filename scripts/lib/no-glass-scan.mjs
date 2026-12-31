@@ -433,6 +433,51 @@ export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
   return violations
 }
 
+const NEAR_OPAQUE_ALPHA_TOKEN_SRC = '(?:white|black)-?(?:80|85|87|90|95|98)'
+const NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE = new RegExp(
+  `((?:[a-z0-9-]+:)*)bg-(?:\\[[^\\]]*(?:--(?:color-)?${NEAR_OPAQUE_ALPHA_TOKEN_SRC})\\b[^\\]]*\\]|${NEAR_OPAQUE_ALPHA_TOKEN_SRC}\\b)`,
+  'g',
+)
+const NEAR_OPAQUE_ALPHA_TOKEN_RE = new RegExp(`\\b${NEAR_OPAQUE_ALPHA_TOKEN_SRC}\\b`)
+
+/**
+ * 近实心白色/黑色透明档令牌间接用作背景(如 bg-[var(--color-black-90)]、rnCssLight.white98):
+ * 类名与属性值本身看不出颜色字面量,但令牌取值是 alpha≥0.8 的近实心假底,同样必须改实色令牌。
+ * 只拦背景类/背景声明;`text-[var(--color-white-98)]`、图标 color 等文字/前景色不在此列。
+ */
+export function scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const isOverlay = (line) => /\boverlayClassName\s*=/.test(line) || (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
+  for (const { rel, source, raw } of list) {
+    let match
+    NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE.lastIndex = 0
+    while ((match = NEAR_OPAQUE_ALPHA_TOKEN_CLASS_RE.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || isOverlay(lineText) || /豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心透明档底色] ${match[0]}`)
+    }
+    BG_PROP_RE.lastIndex = 0
+    while ((match = BG_PROP_RE.exec(raw))) {
+      const prop = match[1]
+      const start = match.index + match[0].length
+      const value = extractDeclarationValue(raw, start)
+      BG_PROP_RE.lastIndex = Math.max(BG_PROP_RE.lastIndex, start + value.length)
+      if (!value || !NEAR_OPAQUE_ALPHA_TOKEN_RE.test(value)) continue
+      const propStart = match.index + match[0].indexOf(prop)
+      if (isNearOpaqueAllowed(raw, propStart, prop, value, sourceContextAt(source, raw, propStart))) continue
+      const line = raw.slice(0, propStart).split('\n').length
+      violations.push(`${rel}:${line} [近实心透明档底色] ${prop}:${value}`.slice(0, 170))
+    }
+  }
+  return violations
+}
+
 /** Canvas 矩形填充里的近实心半透明底色(如打印页码底板)必须改实色;文字色 fillText 不在此列。 */
 export function scanNearOpaqueCanvasFills(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
@@ -495,6 +540,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueBackdrops(repoRoot, entries),
     scanNearOpaqueConstants(repoRoot, entries),
     scanNearOpaqueUtilityClasses(repoRoot, entries),
+    scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries),
     scanNearOpaqueCanvasFills(repoRoot, entries)
   )
 }

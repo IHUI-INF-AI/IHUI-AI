@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   dot: { borderRadius: rnRadiusFor.tiny },
-  // 指示点是"压在图上的白色透明档族":非激活 = white50,激活取同族最高档 white98
-  // (token 表无恒纯白 white100 档;与小程序端图上白字 text-[var(--color-white-98)] 同源取档)
-  dotActive: { backgroundColor: rnCssLight.white98 },
+  // 指示点是"压在图上的白色档族":非激活 = white50 半透明,激活取实色白(surfaceLight),
+  // 不得用 white98 近实心半透明令牌冒充实底(与小程序端图上文字色分属前景/背景两套)。
+  dotActive: { backgroundColor: rnCssLight.surfaceLight },
   dotInactive: { backgroundColor: rnCssLight.white50 },
 })

@@ -310,7 +310,7 @@ export default function VideoPage() {
             {resultUrl ? (
               <VideoPlayer src={resultUrl} />
             ) : (
-              <View className="h-[420rpx] flex items-center justify-center bg-[var(--color-black-90)] rounded-md">
+              <View className="h-[420rpx] flex items-center justify-center bg-[var(--color-black)] rounded-md">
                 <Text className="text-label text-[var(--color-text-tertiary)]">{statusText}</Text>
               </View>
             )}

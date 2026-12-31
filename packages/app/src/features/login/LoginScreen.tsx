@@ -1948,8 +1948,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.md,
-      // 二维码必须恒白底,暗色主题下也要能扫码;无描边。
-      backgroundColor: rnCssLight.white98,
+      // 二维码必须恒白底,暗色主题下也要能扫码;无描边。实色白,不得用 white98 半透明假底。
+      backgroundColor: rnCssLight.surfaceLight,
       // renderQrPanel 注入时由 iframe/WebView 自己渲染二维码面板;
       // 未注入时由 qrBoxPlaceholder 提供浅灰占位底(条件应用)。
     },

@@ -232,5 +232,36 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('近实心白色/黑色透明档令牌间接用作背景时同样必须改实色,文字色不误伤', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-alpha-token-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'const a = <View style={{ backgroundColor: rnCssLight.white98 }} />',
+          'const b = <span className="bg-[var(--color-black-90)]" />',
+          'const c = <span className="bg-white-95" />',
+          'const okHover = <span className="hover:bg-white-90" />',
+          'const okText = <span className="text-[var(--color-white-98)]" />',
+          'const okSolid = <View style={{ backgroundColor: rnCssLight.surfaceLight }} />',
+          'const okMask = <div className="fixed inset-0 bg-[var(--color-black-90)]" />',
+          '// 豁免类别：装饰底色，非结构面背景',
+          'const okDeco = { backgroundColor: rnCssLight.white90 }',
+        ].join('\n'),
+      )
+      const tokenViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('近实心透明档底色'),
+      )
+      expect(tokenViolations).toEqual([
+        'apps/web/app/fixture.tsx:2 [近实心透明档底色] bg-[var(--color-black-90)]',
+        'apps/web/app/fixture.tsx:3 [近实心透明档底色] bg-white-95',
+        'apps/web/app/fixture.tsx:1 [近实心透明档底色] backgroundColor:rnCssLight.white98',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
