@@ -470,10 +470,41 @@ export async function renderDocxElementToPageImages(
   options: PrintPageRenderOptions,
 ): Promise<PrintPagesResult> {
   const previousStyle = element.getAttribute('style')
+  // 工作区预览会把每页包进定宽定高的适配容器并用 transform 缩放；截图前必须临时还原成自然尺寸，
+  // 否则 html2canvas 拿到的边界既不是 A4 原尺寸，缩放后的子页还会直接导致打印页渲染失败。
+  const savedPreviewStyles: Array<{ el: HTMLElement; style: string | null }> = []
+  const savePreviewStyle = (el: HTMLElement): void => {
+    savedPreviewStyles.push({ el, style: el.getAttribute('style') })
+  }
+  const restorePreviewStyles = (): void => {
+    for (let index = savedPreviewStyles.length - 1; index >= 0; index -= 1) {
+      const saved = savedPreviewStyles[index]
+      if (!saved) continue
+      if (saved.style === null) saved.el.removeAttribute('style')
+      else saved.el.setAttribute('style', saved.style)
+    }
+    savedPreviewStyles.length = 0
+  }
   element.style.setProperty('max-height', 'none', 'important')
   element.style.setProperty('overflow', 'visible', 'important')
   element.style.setProperty('height', 'auto', 'important')
   element.style.setProperty('background', '#ffffff', 'important')
+  for (const host of Array.from(element.querySelectorAll<HTMLElement>('[data-docx-fit-host]'))) {
+    savePreviewStyle(host)
+    host.style.width = 'auto'
+    host.style.height = 'auto'
+    host.style.marginLeft = '0'
+    host.style.marginRight = '0'
+    host.style.overflow = 'visible'
+  }
+  for (const page of Array.from(element.querySelectorAll<HTMLElement>('section.docx'))) {
+    savePreviewStyle(page)
+    page.style.removeProperty('zoom')
+    page.style.transform = 'none'
+    page.style.transformOrigin = 'top left'
+    page.style.marginLeft = '0'
+    page.style.marginRight = '0'
+  }
   try {
     await waitForDocumentReady(element.ownerDocument)
     const cssSections = docxPrintSections(element)
@@ -506,6 +537,7 @@ export async function renderDocxElementToPageImages(
       suggestedOrientation: options.orientation,
     }
   } finally {
+    restorePreviewStyles()
     if (previousStyle === null) element.removeAttribute('style')
     else element.setAttribute('style', previousStyle)
   }
