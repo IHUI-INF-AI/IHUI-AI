@@ -681,3 +681,5 @@ export function UserCard() {
 - **桌面内嵌壳与浅底标签同样锁实色(2026-12-31 round11 补口)**:`apps/desktop/src-tauri/shell` 下设置页、统计页、HUD、截屏工具条的扁平 `background: rgba(...)`(含 `--panel-soft`、`--accent-soft` 令牌与 `.chip`/`.outcome`/`.bar-track`/`.model-stat`/按钮组等小组件底色)一律按所在面板混色后写成实色 hex;仅批注选区高亮叠层可保留半透明,须在声明旁标注“豁免类别”并由扫描器 `scanDesktopShellFlatBackdrops` 放行;静态预览页徽标、产物预览模板与分享壳的扁平 rgba 底色同样改实色。
 
 - **公开静态页与 `.htm` 纳入去玻璃扫描(2026-12-31 round12 补口)**:`apps/web/public` 下的下载页、验证码页及二维码样式静态源码里的扁平 `background: rgba(...)`(含 `.chip`/`.bar` 与 `.code:hover` 等小组件和交互态)一律按所在底色混色写成实色 hex;`scripts/lib/no-glass-scan.mjs` 的扫描扩展名补 `.htm`,新增 `scanPublicHtmlFlatBackdrops` 对公开静态页 `.html`/`.htm`/`.css` 做扫描,仅显式“豁免类别”装饰叠层可放行。 
+
+- **低透明度 CSS 表面与 `--color-destructive-soft` 实色令牌(2026-12-31 round13 补口)**:`color-mix(... transparent)` 等低透明度混色同样属于半透明表面,`.form-error`/`.form-error-box` 提示底改用实色语义令牌 `--color-destructive-soft`(亮 `#ffebeb` / 暗 `#311d1d`,登记在 `tokens.css`、`token-registry.ts` 与 `tailwind-preset.ts`),Markdown 表格斑马纹改用实色 `--color-muted-soft`,窗口失焦控制按钮不再叠半透明卡片底;`scanCssStructuralBackdrops` 的结构选择器补充表单错误提示与 `tbody tr` 斑马纹,防止低透明度混色再次混入。 

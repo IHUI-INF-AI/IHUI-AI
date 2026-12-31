@@ -708,7 +708,7 @@ export function scanSemanticStructuralBackdrops(repoRoot, entries) {
 }
 
 const CSS_STRUCTURAL_SELECTOR_RE =
-  /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b)/
+  /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud|form-error|form-error-box)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b|tbody\s+tr\b)/
 
 /** 静态 CSS/HTML 里的 .card、details、panel 等结构容器背景同样锁成实色。 */
 export function scanCssStructuralBackdrops(repoRoot, entries) {
@@ -842,7 +842,7 @@ export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
  */
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
-  const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|vue|svelte|rs)$/
+  const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
   const violations = []
   for (const { rel, raw } of entries) {
     if (!surfaceExt.test(rel)) continue

@@ -397,6 +397,31 @@ describe('结构面不允许半透明玻璃底', () => {
     }
   })
 
+  it('表单错误提示与表格斑马纹等低透明度 CSS 表面同样锁实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-low-alpha-css-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          '.form-error { background: color-mix(in srgb, var(--color-destructive) 10%, transparent); }',
+          "html[data-table-zebra='true'] table tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.06); }",
+          '.form-error-box { background: color-mix(in srgb, var(--color-destructive) 10%, transparent); }',
+        ].join('\n'),
+      )
+      const cssViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[CSS 结构面半透明底]'),
+      )
+      expect(cssViolations).toHaveLength(3)
+      expect(cssViolations[0]).toContain('apps/web/app/fixture.css:1 [CSS 结构面半透明底] .form-error ')
+      expect(cssViolations[0]).toContain('color-mix(in srgb, var(--color-destructive) 10%, transparent)')
+      expect(cssViolations[1]).toContain('tbody tr:nth-child(even)')
+      expect(cssViolations[2]).toContain('.form-error-box')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
   it('桌面内嵌壳静止态扁平 rgba 背景一律改实色,批注高亮豁免', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-shell-'))
     try {
