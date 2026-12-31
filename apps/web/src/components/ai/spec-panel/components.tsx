@@ -59,17 +59,12 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         />
       )}
       <Button
-        variant="bare"
+        variant="default"
         size="xs"
         type="button"
         onClick={p.handleGenerate}
         disabled={p.loading}
-        className={cn(
-          '',
-          'flex shrink-0 whitespace-nowrap gap-1 px-3 text-label font-medium',
-          'bg-cta text-cta-foreground hover:bg-cta/90',
-          p.loading && 'cursor-not-allowed opacity-60',
-        )}
+        className="flex shrink-0 whitespace-nowrap gap-1 text-label"
       >
         {p.loading ? (
           <Loading iconOnly size="md" className="h-3 w-3" />
@@ -114,14 +109,12 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
       {/* 对比当前 */}
       <Tooltip content={t('regenCompare')}>
         <span className="inline-flex">
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant="outline"
             type="button"
             onClick={p.handleDiff}
             disabled={p.diffLoading}
-            className={cn('flex gap-1 border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
-              p.diffLoading && 'cursor-not-allowed opacity-60',
-            )}
+            className="flex gap-1 text-label"
           >
             {p.diffLoading ? (
               <Loading iconOnly size="md" className="h-3 w-3" />
@@ -216,14 +209,11 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
       <span className="text-label text-muted-foreground">{t('watchLabel')}</span>
       <Button
         size="xs"
-        variant="bare"
+        variant="outline"
         type="button"
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
-        className={cn(
-          'flex shrink-0 whitespace-nowrap gap-1 border border-line-container bg-background text-foreground hover:bg-muted/60',
-          (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
-        )}
+        className="flex shrink-0 whitespace-nowrap gap-1"
       >
         <Play className="h-3 w-3" />
         <span>{t('startAction')}</span>

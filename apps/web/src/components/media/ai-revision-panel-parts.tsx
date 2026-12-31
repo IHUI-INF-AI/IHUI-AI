@@ -92,32 +92,22 @@ export function HunkBar({
       </span>
       <span className="flex items-center gap-1">
         <Button
-          variant="bare"
+          variant={accepted ? 'success' : 'outline'}
           size="auto"
           type="button"
           aria-pressed={accepted}
           onClick={onAccept}
-          className={cn(
-            'whitespace-nowrap border border-line-container px-2 py-0.5',
-            accepted
-              ? 'bg-emerald-600 text-white'
-              : 'border-line-container bg-background text-muted-foreground',
-          )}
+          className="whitespace-nowrap px-2 py-0.5"
         >
           {acceptLabel}
         </Button>
         <Button
-          variant="bare"
+          variant={!accepted ? 'destructive' : 'outline'}
           size="auto"
           type="button"
           aria-pressed={!accepted}
           onClick={onReject}
-          className={cn(
-            'whitespace-nowrap border border-line-container px-2 py-0.5',
-            !accepted
-              ? 'border-line-danger bg-rose-600 text-white'
-              : 'border-line-container bg-background text-muted-foreground hover:border-line-danger',
-          )}
+          className="whitespace-nowrap px-2 py-0.5"
         >
           {rejectLabel}
         </Button>

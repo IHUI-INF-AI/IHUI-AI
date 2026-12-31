@@ -221,14 +221,11 @@ export default function ConversationsPanel({
 
             <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
               <Button
-                variant="bare"
-                size="xs"
+                variant="{conversationId === null ? 'secondary' : 'ghost'}"
+                size="auto"
                 type="button"
                 onClick={() => setConversationId(null)}
-                className={cn(
-                  'flex w-full gap-2.5 py-2 text-left',
-                  conversationId === null ? 'bg-muted text-foreground' : 'hover:bg-muted/40',
-                )}
+                className="flex w-full gap-2.5 py-2 text-left"
               >
                 <span
                   className={cn(
@@ -264,15 +261,12 @@ export default function ConversationsPanel({
                   const active = conversationId === item.id
                   return (
                     <Button
-                      variant="bare"
-                      size="xs"
+                      variant="{active ? 'secondary' : 'ghost'}"
+                      size="auto"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
-                      className={cn(
-                        'flex w-full gap-2.5 py-2 text-left',
-                        active ? 'bg-muted text-foreground' : 'hover:bg-muted/40',
-                      )}
+                      className="flex w-full gap-2.5 py-2 text-left"
                     >
                       <span
                         className={cn(
@@ -307,16 +301,11 @@ export default function ConversationsPanel({
             <div className="flex items-center gap-2 p-3 min-[1000px]:hidden">
               <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1">
                 <Button
-                  variant="bare"
-                  size="xs"
+                  variant="{conversationId === null ? 'secondary' : 'ghost'}"
+                  size="auto"
                   type="button"
                   onClick={() => setConversationId(null)}
-                  className={cn(
-                    'flex shrink-0 py-1.5 text-label',
-                    conversationId === null
-                      ? 'bg-card font-medium text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                  className="flex shrink-0 py-1.5 text-label"
                 >
                   <MessageSquare className="h-3.5 w-3.5" aria-hidden />
                   {t('allMessages')}
@@ -325,17 +314,12 @@ export default function ConversationsPanel({
                   const active = conversationId === item.id
                   return (
                     <Button
-                      variant="bare"
-                      size="xs"
+                      variant="{active ? 'secondary' : 'ghost'}"
+                      size="auto"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
-                      className={cn(
-                        'flex shrink-0 py-1.5 text-label',
-                        active
-                          ? 'bg-card font-medium text-foreground'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
+                      className="flex shrink-0 py-1.5 text-label"
                     >
                       {item.kind === 'group' ? (
                         <Users className="h-3.5 w-3.5 shrink-0" aria-hidden />

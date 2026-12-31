@@ -133,14 +133,11 @@ export default function WorkspacePage() {
       <div className="flex items-center gap-1 rounded-md bg-muted/30 p-1">
         {(['videos', 'favorites'] as const).map((kind) => (
           <Button size="auto"
-            variant="bare"
+            variant="{ws.tab === kind ? 'secondary' : 'ghost'}"
             key={kind}
             type="button"
             onClick={() => ws.switchTab(kind)}
-            className={cn(ws.tab === kind
-                ? 'rounded-md bg-card px-3 py-1.5 text-body font-medium shadow-elevation-sm'
-                : 'rounded-md px-3 py-1.5 text-body text-muted-foreground hover:text-foreground',
-            )}
+            className="px-3 py-1.5 text-body"
           >
             {kind === 'videos' ? t('videosTab') : t('favoritesTab')}
           </Button>

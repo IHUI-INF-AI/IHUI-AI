@@ -120,19 +120,14 @@ export function NewsAgentDesk() {
           const active = tab === item.id
           return (
             <Button
-              variant="bare"
+              variant="{active ? 'secondary' : 'outline'}"
               size="auto"
               key={item.id}
               type="button"
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className={cn(
-                'p-3 text-left',
-                active
-                  ? 'bg-foreground text-background shadow-elevation-sm'
-                  : 'bg-card text-foreground hover:bg-accent',
-              )}
+              className="p-3 text-left"
             >
               <span
                 className={cn(

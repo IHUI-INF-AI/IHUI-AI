@@ -354,7 +354,7 @@ export function NewsFeed() {
               const active = scope === item.key
               return (
                 <Button
-                  variant="bare"
+                  variant="{active ? 'secondary' : 'ghost'}"
                   size="auto"
                   key={item.key}
                   type="button"
@@ -364,12 +364,7 @@ export function NewsFeed() {
                     setScope(item.key)
                     setCategory('')
                   }}
-                  className={cn(
-                    'px-3 py-1.5 text-caption font-medium',
-                    active
-                      ? 'bg-card text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                  className="px-3 py-1.5 text-caption"
                 >
                   {t(item.labelKey)}
                 </Button>
@@ -384,16 +379,12 @@ export function NewsFeed() {
             placeholder={t('searchNewsPlaceholder')}
           />
           <Button
-            variant="bare"
+            size="auto"
+            variant="{onlyUnread ? 'secondary' : 'ghost'}"
             type="button"
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
-            className={cn(
-              'gap-1.5 px-2.5 py-1.5 text-caption font-medium',
-              onlyUnread
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground',
-            )}
+            className="gap-1.5 px-2.5 py-1.5 text-caption"
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
             {t('onlyUnread')}

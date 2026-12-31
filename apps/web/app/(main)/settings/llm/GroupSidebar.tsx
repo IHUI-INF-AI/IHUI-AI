@@ -172,14 +172,11 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
 
       {/* All providers */}
       <Button
-        variant="bare"
+        size="auto"
+        variant="{activeGroup === '__all__' ? 'secondary' : 'ghost'}"
         type="button"
         onClick={() => onChange('__all__')}
-        className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors ${
-          activeGroup === '__all__'
-            ? 'bg-primary/10 text-primary'
-            : 'text-foreground hover:bg-muted'
-        }`}
+        className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"
       >
         <span className="flex items-center gap-1.5">
           <ChevronRight className="h-3 w-3" />
@@ -192,14 +189,11 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       {groups.filter((g) => g.group === 'default' || g.group === '' || g.group === null).length >
         0 && (
         <Button
-          variant="bare"
+          size="auto"
+          variant="{activeGroup === '__ungrouped__' ? 'secondary' : 'ghost'}"
           type="button"
           onClick={() => onChange('__ungrouped__')}
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-body transition-colors ${
-            activeGroup === '__ungrouped__'
-              ? 'bg-primary/10 text-primary'
-              : 'text-foreground hover:bg-muted'
-          }`}
+          className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"
         >
           <span className="flex items-center gap-1.5">
             <ChevronRight className="h-3 w-3" />

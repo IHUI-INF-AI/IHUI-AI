@@ -452,12 +452,11 @@ describe('FileViewerDialog', () => {
 
     const preview = await screen.findByTestId('universal-preview')
     const cls = preview.getAttribute('data-preview-class') ?? ''
-    expect(cls).toContain('[&_section.docx]:!mx-auto')
     expect(cls).toContain('[&_section.docx]:!bg-white')
     expect(cls).toContain('[&_section.docx]:!rounded-[2px]')
     expect(cls).toContain('shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)]')
     expect(cls).toContain('ring-white/10')
-    expect(cls).toContain('[&_[data-docx-fit-host]]:mx-auto')
+    expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!bg-transparent')
     expect(cls).not.toContain('[&_section]:!w-full')
     expect(cls).not.toContain('[&_section]:!min-h-0')
