@@ -37,6 +37,7 @@ import { RealtimeVoiceDialog } from '../realtime-voice-dialog'
 const voiceMock = vi.hoisted(() => ({
   state: 'idle' as 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error',
   transcript: '',
+  reply: '',
   errorText: '',
   muted: false,
   start: vi.fn(),
@@ -53,7 +54,7 @@ vi.mock('@/hooks/use-realtime-voice', () => ({
     transcript: voiceMock.transcript,
     errorText: voiceMock.errorText,
     speakingText: '',
-    reply: '',
+    reply: voiceMock.reply,
     metrics: null,
     muted: voiceMock.muted,
     start: voiceMock.start,
@@ -70,6 +71,7 @@ const hosts: HTMLElement[] = []
 beforeEach(() => {
   voiceMock.state = 'idle'
   voiceMock.transcript = ''
+  voiceMock.reply = ''
   voiceMock.errorText = ''
   voiceMock.muted = false
   voiceMock.start.mockClear()
@@ -388,6 +390,35 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     fireEvent.click(retry!)
     expect(voiceMock.stop).toHaveBeenCalledTimes(1)
     expect(voiceMock.start).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('麦克风失败后用音频文件自测时,已出现的转写与回复不被旧麦克风错误文案盖住', () => {
+    voiceMock.state = 'thinking'
+    voiceMock.transcript = '把会议纪要整理成三条要点'
+    voiceMock.errorText = '没有检测到可用的麦克风，请检查设备后重试'
+    const host = makeContainerHost()
+    const { unmount, rerender } = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
+      container: host,
+    })
+    let region = document.querySelector('[role="region"]') as HTMLElement
+    expect(region.querySelector('[data-testid="realtime-voice-live-text"]')?.textContent).toBe(
+      '把会议纪要整理成三条要点',
+    )
+    expect(region.textContent).toContain('把会议纪要整理成三条要点')
+    expect(region.textContent).not.toContain('没有检测到可用的麦克风')
+    expect(region.querySelector('[data-testid="realtime-voice-mic-error"]')).toBeNull()
+
+    voiceMock.state = 'speaking'
+    voiceMock.transcript = ''
+    voiceMock.reply = '好的，已经帮你整理成三条要点'
+    rerender(<RealtimeVoiceDialog open onClose={vi.fn()} />)
+    region = document.querySelector('[role="region"]') as HTMLElement
+    expect(region.querySelector('[data-testid="realtime-voice-live-text"]')?.textContent).toBe(
+      '好的，已经帮你整理成三条要点',
+    )
+    expect(region.textContent).toContain('好的，已经帮你整理成三条要点')
+    expect(region.textContent).not.toContain('没有检测到可用的麦克风')
     unmount()
   })
 
