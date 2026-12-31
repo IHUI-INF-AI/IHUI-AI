@@ -285,6 +285,37 @@ describe('OfficePreview 渲染面', () => {
     container.remove()
   })
 
+  it('docx:整体同比例缩放时纸张宽高与占位同步缩放，缩放回到 1 恢复原尺寸', () => {
+    const container = document.createElement('div')
+    Object.defineProperty(container, 'clientWidth', { value: 818, configurable: true })
+    document.body.appendChild(container)
+    const section = document.createElement('section')
+    section.className = 'docx'
+    Object.defineProperty(section, 'scrollWidth', { value: 794, configurable: true })
+    Object.defineProperty(section, 'scrollHeight', { value: 1123, configurable: true })
+    container.appendChild(section)
+
+    fitDocxPreviewToWidth(container, 1)
+    expect(section.style.transform).toBe('none')
+    expect(section.parentElement?.style.width).toBe('')
+
+    fitDocxPreviewToWidth(container, 1.5)
+    expect(section.style.transform).toBe('scale(1.5)')
+    expect(section.parentElement?.style.width).toBe('1191px')
+    expect(section.parentElement?.style.height).toBe(`${Math.ceil(1123 * 1.5)}px`)
+
+    fitDocxPreviewToWidth(container, 0.5)
+    expect(section.style.transform).toBe('scale(0.5)')
+    expect(section.parentElement?.style.width).toBe('397px')
+    expect(section.parentElement?.style.height).toBe(`${Math.ceil(1123 * 0.5)}px`)
+
+    fitDocxPreviewToWidth(container, 1)
+    expect(section.style.transform).toBe('none')
+    expect(section.parentElement?.style.width).toBe('')
+    expect(section.parentElement?.style.height).toBe('')
+    container.remove()
+  })
+
   it('docx:动态 docx-preview 渲染进容器', async () => {
     stubFetch({ head: { size: null }, get: { body: new ArrayBuffer(8) } })
     render(<OfficePreview src="https://x/a.docx" ext="docx" />)

@@ -131,9 +131,9 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-2 right-2 top-2 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-white/10"
+          className="pointer-events-auto absolute bottom-1.5 right-2 top-1.5 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-white/10"
         >
-          <div className="flex h-11 shrink-0 items-center gap-2 pl-3.5 pr-2">
+          <div className="flex h-10 shrink-0 items-center gap-2 pl-3.5 pr-2">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-size-body-sm font-semibold leading-tight">
@@ -183,14 +183,18 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             })}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            key={tab}
+            data-testid="remote-mobile-panel-scroll"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2 pt-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {tab === 'control' && <ControlTab {...props} flashHint={flashHint} />}
             {tab === 'view' && <ViewTab {...props} flashHint={flashHint} />}
             {tab === 'tools' && <ToolsTab {...props} flashHint={flashHint} />}
             {tab === 'link' && <LinkTab {...props} />}
           </div>
 
-          <div className="shrink-0 px-2 pb-2 pt-1">
+          <div className="shrink-0 px-2 pb-1.5 pt-0.5">
             <Button
               size="sm"
               variant="bare"

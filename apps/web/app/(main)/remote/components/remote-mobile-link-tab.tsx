@@ -46,7 +46,7 @@ export function LinkTab({
   const streaming = phase === 'streaming'
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-2.5">
       <div className="grid grid-cols-3 gap-1.5">
         <Metric label={t('latencyShort')} value={latency !== null ? `${latency} ms` : '—'} />
         <Metric label={t('fpsShort')} value={streaming ? `${Math.round(stats.fps)} fps` : '—'} />
@@ -83,7 +83,7 @@ export function LinkTab({
           'mt-auto flex w-full shrink-0 gap-2 px-3 text-size-body-sm font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
           (confirmOff
             ? 'bg-red-500 text-white hover:bg-red-500/90'
-            : 'bg-red-500/15 text-red-300 hover:bg-red-500/25')
+            : 'bg-white/[0.06] text-white/85 hover:bg-red-500/20 hover:text-red-200')
         }
       >
         <Power className="h-4 w-4 shrink-0" />

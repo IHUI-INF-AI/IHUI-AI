@@ -49,6 +49,7 @@ import {
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
+import { checkControlAspectRange } from '../check-control-aspect.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
@@ -89,6 +90,7 @@ const SKIP_DIRS = ['apps', 'packages']
 const UI_REDLINE_GATE_FILES = [
   'scripts/check-no-divider.mjs',
   'scripts/check-button-height.mjs',
+  'scripts/check-control-aspect.mjs',
   'scripts/lib/push-gate-check.mjs',
   'scripts/lib/push-gate-hook.mjs',
   'scripts/lib/ui-redline-range.mjs',
@@ -1084,6 +1086,25 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       }
     }
   }
+  // 2026-12-31 立(控件长宽比根治):页签/分段/宫格按钮最小高宽比 1:2.5(UI_GUIDELINES §16)
+  // 在推送中继接收端同样硬拦,--no-verify / commit-tree 绕不过;判据单源复用 check-control-aspect.mjs。
+  if (redlineCandidates.length) {
+    const controlAspect = checkControlAspectRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: redlineCandidates,
+      env,
+    })
+    stats.controlAspect = controlAspect.scanned || 0
+    if (controlAspect.error) {
+      errors.push(`控件长宽比守门未判定:${controlAspect.error}`)
+    } else {
+      for (const v of controlAspect.violations) {
+        errors.push(`控件长宽比红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+      }
+    }
+  }
   // 判据面防篡改:本次推送改动了 UI 红线守门判据文件时,逐提交核对声明。
   const touchedGateFiles = changed
     .map(({ file }) => file)
@@ -1154,9 +1175,12 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     ({ status, file }) => status !== 'D' && /\.(ts|tsx|js|jsx|html)$/.test(file),
   )
   if (nativeTitleCandidates.length) {
-    const { scanNativeTitleSource, isNativeTitleCandidate } = await import('../check-native-title-tooltip.mjs')
+    const { scanNativeTitleSource, isNativeTitleCandidate } =
+      await import('../check-native-title-tooltip.mjs')
     let nativeTitleCount = 0
-    for (const { file } of nativeTitleCandidates.filter(({ file }) => isNativeTitleCandidate(file))) {
+    for (const { file } of nativeTitleCandidates.filter(({ file }) =>
+      isNativeTitleCandidate(file),
+    )) {
       let src
       try {
         src = await snap.readNew(file)
@@ -1218,9 +1242,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     const singleVersionIssues = validateDesktopSingleVersion(singleVersionSources)
     stats.singleVersion = singleVersionIssues.length
     for (const issue of singleVersionIssues) {
-      errors.push(
-        `桌面端单版本铁律 ${issue.file} [${issue.rule}] ${issue.message}`,
-      )
+      errors.push(`桌面端单版本铁律 ${issue.file} [${issue.rule}] ${issue.message}`)
     }
   }
   let shellAllTextsPromise = null
@@ -1229,9 +1251,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       const shellPaths = [...snap.paths].filter(
         (p) => isShellHtmlFile(p) || isShellScriptFile(p) || p === SHELL_CSS_FILE,
       )
-      const loaded = await Promise.all(
-        shellPaths.map(async (p) => [p, await snap.readNew(p)]),
-      )
+      const loaded = await Promise.all(shellPaths.map(async (p) => [p, await snap.readNew(p)]))
       shellAllTextsPromise = Object.fromEntries(loaded.filter(([, text]) => text != null))
     }
     return shellAllTextsPromise

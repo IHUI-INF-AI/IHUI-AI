@@ -66,6 +66,8 @@ interface DocxBodyProps {
   readonly onAnnotationSelect?: (id: string) => void
   /** 渲染完成后的段落文本;AI 全文预审与 paragraph pin 共用这一份坐标。 */
   readonly onParagraphsChange?: (paragraphs: readonly string[]) => void
+  /** 用户在「适应宽度」基础上的整体缩放倍数(1 = 适应宽度，纸张按比例同步放大/缩小)。 */
+  readonly zoom?: number
 }
 
 function isDocxPage(element: Element): element is HTMLElement {
@@ -91,8 +93,8 @@ function docxPagesOf(container: HTMLElement): HTMLElement[] {
   return pages
 }
 
-/** 让 Word 预览各页按容器宽度等比适配，多页文档逐页占位，窄容器下也不横向溢出。 */
-export function fitDocxPreviewToWidth(container: HTMLDivElement): void {
+/** 让 Word 预览各页按容器宽度等比适配，多页文档逐页占位；zoom 为用户整体缩放倍数，叠加在适应宽度比例之上，纸张宽高与占位同步同比例缩放。 */
+export function fitDocxPreviewToWidth(container: HTMLDivElement, zoom = 1): void {
   const pages = docxPagesOf(container)
   if (pages.length === 0) return
   for (const page of pages) {
@@ -109,17 +111,20 @@ export function fitDocxPreviewToWidth(container: HTMLDivElement): void {
   }
   const availableWidth = container.clientWidth - 24
   const maxWidth = Math.max(...pages.map((page) => page.scrollWidth))
-  const scale =
+  const fitScale =
     availableWidth > 0 && maxWidth > availableWidth + 1
       ? Math.max(0.25, availableWidth / maxWidth)
       : 1
+  const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
+  const scale = fitScale * safeZoom
   for (const page of pages) {
     const host = page.parentElement
     if (!host) continue
-    if (scale >= 1) {
+    if (Math.abs(scale - 1) < 0.001) {
       host.style.width = ''
       host.style.height = ''
       host.style.overflow = ''
+      page.style.transform = 'none'
       continue
     }
     const naturalWidth = page.scrollWidth || maxWidth
@@ -137,11 +142,14 @@ function DocxBody({
   focusedAnnotationId = null,
   onAnnotationSelect,
   onParagraphsChange,
+  zoom = 1,
 }: DocxBodyProps) {
   const t = useTranslations('chat')
   const tRef = React.useRef(t)
   tRef.current = t
   const ref = React.useRef<HTMLDivElement | null>(null)
+  const zoomRef = React.useRef(zoom)
+  zoomRef.current = zoom
   const [failed, setFailed] = React.useState(false)
   const [rendered, setRendered] = React.useState(0)
   // D91(2026-09-24 立):渲染 DOM 文本选区 → 段落序号锚,经 AnnotationAnchorCapture
@@ -184,10 +192,10 @@ function DocxBody({
       .then(({ renderAsync }) =>
         renderAsync(data, container, undefined, { inWrapper: false }).then(() => {
           if (cancelled) return
-          fitDocxPreviewToWidth(container)
+          fitDocxPreviewToWidth(container, zoomRef.current)
           if (typeof ResizeObserver !== 'undefined') {
             observer?.disconnect()
-            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container))
+            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container, zoomRef.current))
             observer.observe(container)
           }
           setRendered((value) => value + 1)
@@ -205,6 +213,13 @@ function DocxBody({
       observer?.disconnect()
     }
   }, [data, onParagraphsChange])
+
+  // 用户拖动缩放条/按钮时只重新计算页面整体比例与占位，不重新渲染文档内容。
+  React.useEffect(() => {
+    const container = ref.current
+    if (!container || rendered === 0) return
+    fitDocxPreviewToWidth(container, zoom)
+  }, [zoom, rendered])
 
   // D91 选区采集:mouseup 时取 window 选区,锚定所在段落(1 起)与文本摘要。
   // 监听器挂在容器上(addEventListener)而不是 JSX 的 onMouseUp:这一处不是"可点交互",
@@ -718,6 +733,8 @@ interface OfficePreviewProps {
   readonly onViewChange?: (mode: PreviewViewMode) => void
   /** chrome='none' 时 AI 全文审阅入口的挂载点(文件查看器标题栏动作区)；不传则不渲染该入口。 */
   readonly chromeHost?: HTMLElement | null
+  /** DOCX 整体缩放倍数(1 = 适应宽度)；纸张按 A4 等原始比例同步放大/缩小。 */
+  readonly docxZoom?: number
 }
 
 /** 源码文本的解析进度形态:idle = 还没开始(只有切到源码档才解析)。
@@ -748,6 +765,7 @@ export function OfficePreview({
   view: controlledView,
   onViewChange,
   chromeHost,
+  docxZoom = 1,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
   const tv = useTranslations('documentViewer')
@@ -1058,6 +1076,7 @@ export function OfficePreview({
               focusedAnnotationId={focusedAnnotationId}
               onAnnotationSelect={onAnnotationSelect}
               onParagraphsChange={setDocxParagraphs}
+              zoom={docxZoom}
             />
           )}
           {status === 'ready' && data && isSheetKind && (

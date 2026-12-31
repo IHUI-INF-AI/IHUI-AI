@@ -10,6 +10,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
+import {
+  checkControlAspectRange,
+  collectControlAspectViolations,
+} from '../check-control-aspect.mjs'
 import { checkPush } from '../lib/push-gate-check.mjs'
 import { resolveUiRedlineBuildContext, checkUiRedlinesForBuild } from '../lib/ui-redline-range.mjs'
 
@@ -72,6 +76,11 @@ const BUTTON_SRC = `export const buttonVariants = cva('base', {
   },
 })
 `
+
+const wrap = (inner) => `<div className="w-[272px] px-2.5">${inner}</div>`
+const grid = (cols, inner) => `<div className="grid grid-cols-${cols} gap-1.5">${inner}</div>`
+const tiles = (tag, n, attrs = '') =>
+  Array.from({ length: n }, () => `<${tag}${attrs}>项</${tag}>`).join('\n')
 
 test('Button 高度档区间守门:只拦本次新增/扩大的违规,存量与单纯挪行不误伤', async () => {
   const repo = makeRepo()
@@ -183,6 +192,22 @@ test('推送接收端:--no-verify 直接推送新增分割线/按钮高度违规
     })
     assert.equal(r2.ok, false)
     assert.match(r2.errors.join('\n'), /Button 高度档红线/)
+
+    const aspectBad = commit(
+      repo,
+      {
+        'apps/web/src/aspect.tsx': `<div className="w-[272px] px-2.5"><div className="grid grid-cols-2 gap-1.5"><Button size="sm">操作</Button><Button size="sm">画面</Button></div></div>\n`,
+      },
+      'bad aspect',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: buttonBad,
+      newrev: aspectBad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, false)
+    assert.match(r3.errors.join('\n'), /控件长宽比红线/)
   } finally {
     await cleanup(repo.dir)
   }
@@ -272,5 +297,104 @@ test('生产净面构建:自动找到同盘 git 仓并按活跃构建基线审�
     assert.equal(resolveUiRedlineBuildContext({ root: plain }).skip, true)
   } finally {
     await cleanup(outer)
+  }
+})
+
+test('控件长宽比守门:3 列/4 页签/加高画质卡放行,2 列矮胖、固定宽高失衡、高度未知与未知宽度 RowTile 判红', () => {
+  assert.deepEqual(
+    collectControlAspectViolations(wrap(grid(3, tiles('RowTile', 3))), 'tools.tsx'),
+    [],
+    '三列 RowTile 80×32 正好 2.5:1 应放行',
+  )
+  const badTools = collectControlAspectViolations(wrap(grid(2, tiles('RowTile', 2))), 'tools.tsx')
+  assert.match(badTools.map((v) => v.detail).join('\n'), /123\.0px × 高 32px = 3\.84:1/)
+  assert.ok(badTools.every((v) => v.rule === 'grid-ratio'))
+
+  const tabsOk = collectControlAspectViolations(
+    `<div className="w-[272px]"><div className="mx-3 grid grid-cols-4 gap-1">${tiles('Button', 4, ' data-remote-tab size="sm"')}</div></div>`,
+    'panel.tsx',
+  )
+  assert.deepEqual(tabsOk, [], '四页签 59×32 应放行')
+  const tabsBad = collectControlAspectViolations(
+    `<div className="w-[272px]"><div className="mx-3 grid grid-cols-3 gap-1">${tiles('Button', 3, ' data-remote-tab size="sm"')}</div></div>`,
+    'panel.tsx',
+  )
+  assert.ok(
+    tabsBad.some((v) => v.rule === 'remote-tab-grid'),
+    '页签离开 4 列网格应判红',
+  )
+
+  const qualityOk = collectControlAspectViolations(
+    wrap(grid(2, tiles('Button', 2, ' size="auto" className="min-h-14"'))),
+    'view.tsx',
+  )
+  assert.deepEqual(qualityOk, [], '两列画质卡 123×56 应放行')
+  const qualityBad = collectControlAspectViolations(
+    wrap(grid(2, tiles('Button', 2, ' size="auto"'))),
+    'view.tsx',
+  )
+  assert.ok(qualityBad.every((v) => v.rule === 'grid-ratio-unknown-height'))
+
+  const ctaOk = collectControlAspectViolations(
+    `<div className="grid grid-cols-1"><Button size="sm" className="w-full">退出</Button></div>`,
+    'cta.tsx',
+  )
+  assert.deepEqual(ctaOk, [], '单列通栏 CTA 属例外')
+  const fixedBad = collectControlAspectViolations(
+    `<Button size="sm" className="w-32 h-8">宽</Button>`,
+    'fixed.tsx',
+  )
+  assert.ok(
+    fixedBad.some((v) => v.rule === 'fixed-box-ratio'),
+    '固定 128×32 应判红',
+  )
+  const unknownRow = collectControlAspectViolations(grid(2, tiles('RowTile', 2)), 'unknown.tsx')
+  assert.ok(
+    unknownRow.some((v) => v.rule === 'row-tile-multicol'),
+    '未知宽度多列网格里的 RowTile 应判红',
+  )
+})
+
+test('控件长宽比区间守门:存量挪行不误伤,新增违规才拦;远控子页签动态继承面板内容宽度', async () => {
+  const repo = makeRepo('ihui-aspect-range-')
+  try {
+    const legacy = wrap(grid(2, `<Button size="sm">旧</Button>\n<Button size="sm">旧二</Button>`))
+    const base = commit(repo, { 'apps/web/src/legacy-aspect.tsx': legacy }, 'base aspect')
+    const moved = commit(
+      repo,
+      { 'apps/web/src/legacy-aspect.tsx': `// moved\n${legacy}` },
+      'move legacy aspect',
+    )
+    assert.equal(checkControlAspectRange({ root: repo.dir, base, target: moved }).ok, true)
+
+    const panel = `<div className="w-[272px]"><div data-testid="remote-mobile-panel-scroll" className="overflow-y-auto px-2.5"><div /></div></div>`
+    const tab3 = grid(3, tiles('StackTile', 3))
+    const panelBase = commit(
+      repo,
+      {
+        'apps/web/app/(main)/remote/components/remote-floating-panel.tsx': panel,
+        'apps/web/app/(main)/remote/components/remote-mobile-control-tab.tsx': tab3,
+      },
+      'remote base',
+    )
+    assert.equal(checkControlAspectRange({ root: repo.dir, base, target: panelBase }).ok, true)
+    const tab2 = commit(
+      repo,
+      {
+        'apps/web/app/(main)/remote/components/remote-mobile-control-tab.tsx': grid(
+          2,
+          tiles('StackTile', 2),
+        ),
+      },
+      'remote 2 cols',
+    )
+    const r = checkControlAspectRange({ root: repo.dir, base: panelBase, target: tab2 })
+    assert.equal(r.ok, false)
+    assert.match(
+      r.violations.map((v) => v.detail).join('\n'),
+      /grid-cols-2 单格 123\.0px × 高 32px = 3\.84:1/,
+    )
+  } finally {
+    await cleanup(repo.dir)
   }
 })

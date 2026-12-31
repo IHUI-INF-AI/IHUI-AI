@@ -12,7 +12,7 @@ import { Button } from '@ihui/ui-react'
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-1 px-0.5 text-size-badge font-medium tracking-wide text-white/45">
+    <div className="mb-0.5 px-0.5 text-size-badge font-medium tracking-wide text-white/45">
       {children}
     </div>
   )

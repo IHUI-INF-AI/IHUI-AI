@@ -55,7 +55,7 @@ export function main(argv = process.argv.slice(2)) {
     return r.undetermined ? 2 : 1
   }
   console.log(
-    `✅ UI 红线区间守门通过(分割线扫描 ${r.stats.noDivider ?? 0} 个文件，Button 高度档扫描 ${r.stats.buttonHeight ?? 0} 个文件)`,
+    `✅ UI 红线区间守门通过(分割线扫描 ${r.stats.noDivider ?? 0} 个文件，Button 高度档扫描 ${r.stats.buttonHeight ?? 0} 个文件，控件长宽比扫描 ${r.stats.controlAspect ?? 0} 个文件)`,
   )
   return 0
 }
