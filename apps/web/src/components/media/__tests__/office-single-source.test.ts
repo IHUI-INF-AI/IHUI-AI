@@ -478,8 +478,7 @@ describe('办公能力单一真相源', () => {
     expect(mini).toContain("kind === 'audio'")
     expect(mini).not.toMatch(/\['mp4', 'mov', 'avi', 'mkv'\]/)
   })
-  it('Word 导出必须是真实 DOCX,禁止 HTML 伪 .doc 回潮', () => {
-    const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')
+  it('Word 导出必须是真实 DOCX,禁止 HTML 伪 .doc 回潮', () => {    const apiRoot = path.join(WEB_ROOT, '..', 'api', 'src')
     const route = readFileSync(path.join(apiRoot, 'routes/user/ai-modules-routes.ts'), 'utf8')
     const builder = readFileSync(path.join(apiRoot, 'utils/docx-builder.ts'), 'utf8')
     expect(route).toContain('buildDocx')
@@ -493,6 +492,22 @@ describe('办公能力单一真相源', () => {
     expect(agents).toContain('Word 导出必须真实 OOXML')
     expect(agents).toContain('课堂工作台边界')
     expect(agents).toContain('只保留打印/PDF 与本地 JSON')
+  })
+  it('Web 办公编辑器旧路径只允许薄转发共享层，禁止回写第二份实现', () => {
+    const thin: Record<string, string> = {
+      'src/lib/pptx-revision.ts': '@ihui/shared/utils/pptx-revision',
+      'src/lib/docx-revision.ts': '@ihui/shared/utils/docx-revision',
+      'src/lib/xlsx-revision.ts': '@ihui/shared/utils/xlsx-revision',
+      'src/lib/pptx-chart.ts': '@ihui/shared/utils/pptx-chart',
+      'src/lib/office-image.ts': '@ihui/shared/utils/office-image',
+      'src/components/media/pptx-visual-parser.ts': '@ihui/shared/utils/pptx-visual-parser',
+    }
+    for (const [rel, target] of Object.entries(thin)) {
+      const src = readFileSync(path.resolve(WEB_ROOT, rel), 'utf8')
+      expect(src, rel).toContain(`export * from '${target}'`)
+      expect(src, rel).not.toMatch(/\b(?:async\s+)?function\s+\w+/)
+      expect(src, rel).not.toMatch(/\b(?:const|let)\s+(?:P_NS|SLIDE_CONTENT_TYPE)\b/)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
