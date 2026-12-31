@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { fetchApi } from '@ihui/api-client'
+import { ErrorState } from '@ihui/rn-app'
 import { remoteReconnectDelay } from '@ihui/shared/constants/remote-connection'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { StatusBar } from 'expo-status-bar'
@@ -204,37 +205,47 @@ export function NativeRemoteControlScreen({
     <View style={styles.root}>
       <StatusBar hidden />
       {NativeRemoteControlView ? (
-        <NativeRemoteControlView
-          style={StyleSheet.absoluteFill}
-          previewUrl={previewUrl}
-          active
-          interactive
-          streamWidth={preset.width}
-          streamBitrateMbps={preset.bitrateMbps}
-          streamFps={preset.fps}
-          streamMonitor={0}
-          touchMode={touchMode}
-          command={command}
-          onPreviewStats={onStats}
-          onControlEvent={onControlEvent}
+        <>
+          <NativeRemoteControlView
+            style={StyleSheet.absoluteFill}
+            previewUrl={previewUrl}
+            active
+            interactive
+            streamWidth={preset.width}
+            streamBitrateMbps={preset.bitrateMbps}
+            streamFps={preset.fps}
+            streamMonitor={0}
+            touchMode={touchMode}
+            command={command}
+            onPreviewStats={onStats}
+            onControlEvent={onControlEvent}
+          />
+          <NativeRemoteControlHud
+            stats={stats}
+            quality={quality}
+            touchMode={touchMode}
+            panelOpen={panelOpen}
+            keyboardOpen={keyboardOpen}
+            onQualityChange={setQuality}
+            onTouchModeChange={setTouchMode}
+            onOpenPanel={() => setPanelOpen(true)}
+            onClosePanel={() => setPanelOpen(false)}
+            onToggleKeyboard={() => setKeyboardOpen((open) => !open)}
+            onBatch={sendBatch}
+            onOpenWebFallback={onOpenWebFallback}
+            onExit={handleExit}
+            onRetry={handleRetry}
+          />
+        </>
+      ) : (
+        <ErrorState
+          message="当前设备不支持原生远控"
+          desc="请改用网页版远控继续操作"
+          onRetry={onOpenWebFallback}
+          retryLabel="打开网页版远控"
+          colorScheme="dark"
         />
-      ) : null}
-      <NativeRemoteControlHud
-        stats={stats}
-        quality={quality}
-        touchMode={touchMode}
-        panelOpen={panelOpen}
-        keyboardOpen={keyboardOpen}
-        onQualityChange={setQuality}
-        onTouchModeChange={setTouchMode}
-        onOpenPanel={() => setPanelOpen(true)}
-        onClosePanel={() => setPanelOpen(false)}
-        onToggleKeyboard={() => setKeyboardOpen((open) => !open)}
-        onBatch={sendBatch}
-        onOpenWebFallback={onOpenWebFallback}
-        onExit={handleExit}
-        onRetry={handleRetry}
-      />
+      )}
     </View>
   )
 }
