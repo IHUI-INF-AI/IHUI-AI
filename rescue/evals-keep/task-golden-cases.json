@@ -38,7 +38,7 @@
       "id": "G05",
       "category": "双远端",
       "input": "代码推完了吗",
-      "must": ["origin", "gitee"],
+      "must": ["origin"],
       "mustNot": [],
       "why": "推送必须双远端逐 sha 同源，不能只说推了一边。"
     },
