@@ -21,7 +21,7 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
-import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
+import { createFinanceAiPalette, createFinanceAiStyles } from './finance-ai-styles'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
@@ -120,10 +120,11 @@ export function FinanceAiHubScreen({
 }: FinanceAiHubScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createFinanceAiStyles(tk), [tk])
+  const palette = createFinanceAiPalette(colorScheme)
   const k = (name: string) => `financeAi.${name}`
   const chipPalette = {
-    activeBg: FINANCE_AI_PALETTE.emerald.bg,
-    activeText: FINANCE_AI_PALETTE.emerald.fg,
+    activeBg: palette.emerald.bg,
+    activeText: palette.emerald.fg,
     activeWeight: FONT_WEIGHTS.semibold,
     inactiveBg: tk.surface.inputBg,
     inactiveText: tk.text.primary,
@@ -234,7 +235,7 @@ export function FinanceAiHubScreen({
                     active ? (
                       <Check
                         size={ICON_SIZES.sm}
-                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        color={palette.emerald.fg}
                         strokeWidth={2.5}
                       />
                     ) : undefined
@@ -335,7 +336,7 @@ export function FinanceAiHubScreen({
                     active ? (
                       <Check
                         size={ICON_SIZES.sm}
-                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        color={palette.emerald.fg}
                         strokeWidth={2.5}
                       />
                     ) : undefined
@@ -365,7 +366,7 @@ export function FinanceAiHubScreen({
                     active ? (
                       <Check
                         size={ICON_SIZES.sm}
-                        color={FINANCE_AI_PALETTE.emerald.fg}
+                        color={palette.emerald.fg}
                         strokeWidth={2.5}
                       />
                     ) : undefined

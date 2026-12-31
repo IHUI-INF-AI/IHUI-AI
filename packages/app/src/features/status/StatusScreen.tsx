@@ -7,7 +7,7 @@ import { AlertTriangle, Clock, Server } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { createStatusStyles, STATUS_PALETTE } from './status-styles'
+import { createStatusPalette, createStatusStyles } from './status-styles'
 import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -129,12 +129,14 @@ function StatusBadge({
   status,
   label,
   styles,
+  colorScheme,
 }: {
   status: StatusServiceStatus | StatusSeverity
   label: string
   styles: ReturnType<typeof createStatusStyles>
+  colorScheme: 'light' | 'dark'
 }) {
-  const palette = STATUS_PALETTE[status]
+  const palette = createStatusPalette(colorScheme)[status]
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
       <Text style={[styles.badgeText, { color: palette.fg }]}>{label}</Text>
@@ -154,7 +156,8 @@ export function StatusScreen({
   onRefresh,
 }: StatusScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStatusStyles(tk), [tk])
+  const styles = useMemo(() => createStatusStyles(tk, colorScheme), [tk, colorScheme])
+  const statusPalette = createStatusPalette(colorScheme)
 
   if (error && !loading) {
     return (
@@ -227,7 +230,7 @@ export function StatusScreen({
       >
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <StatusBadge status={overall} label={overallLabel} styles={styles} />
+            <StatusBadge status={overall} label={overallLabel} styles={styles} colorScheme={colorScheme} />
           </View>
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
@@ -250,7 +253,7 @@ export function StatusScreen({
               <Text style={styles.rowTitle}>
                 {SERVICE_LABELS[key] ? t(SERVICE_LABELS[key]) : key}
               </Text>
-              <StatusBadge status={status} label={t(serviceLabelKey(status))} styles={styles} />
+              <StatusBadge status={status} label={t(serviceLabelKey(status))} styles={styles} colorScheme={colorScheme} />
             </View>
           ))}
         </View>
@@ -273,7 +276,7 @@ export function StatusScreen({
                   {t('statusPage.modelErrorRate')} {(m.errorRate * 100).toFixed(2)}%
                 </Text>
               </View>
-              <StatusBadge status={m.status} label={t(serviceLabelKey(m.status))} styles={styles} />
+              <StatusBadge status={m.status} label={t(serviceLabelKey(m.status))} styles={styles} colorScheme={colorScheme} />
             </View>
           ))}
         </View>
@@ -284,7 +287,7 @@ export function StatusScreen({
             <View style={styles.noticeBox}>
               <AlertTriangle
                 size={ICON_SIZES.md}
-                color={STATUS_PALETTE.degraded.fg}
+                color={statusPalette.degraded.fg}
                 strokeWidth={2}
               />
               <Text style={styles.noticeText}>{t('statusPage.incidentsUnavailable')}</Text>
@@ -298,6 +301,7 @@ export function StatusScreen({
                     status={inc.severity}
                     label={t(severityLabelKey(inc.severity))}
                     styles={styles}
+                    colorScheme={colorScheme}
                   />
                 </View>
                 <Text style={styles.incidentTime}>

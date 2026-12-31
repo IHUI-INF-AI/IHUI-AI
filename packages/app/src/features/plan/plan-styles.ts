@@ -5,7 +5,7 @@
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnHue,
+  getRnHue,
   rnRadius,
   rnSpacing,
   rnTokens,
@@ -23,33 +23,39 @@ import { BUTTON_DISABLED_OPACITY, badgeBox, cardSurface, badgeTextStyle } from '
  * 色值唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编不再手抄;
  * 相近色统一:草稿/待处理/低优先级/未变 共用 SLATE,进行中/中优先级 共用 BLUE,以此类推)。
  */
-const SLATE = { bg: rnHue.slate.tintStrong, fg: rnHue.slate.fg, dot: rnHue.slate.dot }
-const BLUE = { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fgStrong, dot: rnHue.blue.dot }
-const EMERALD = { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot }
-const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText }
-const ROSE = { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot }
+/** 计划状态 / 步骤状态 / 优先级 / diff 类型 → 语义色(键名与 @ihui/shared/plan 枚举一致;底档按主题取实色)。 */
+export function createPlanPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  const SLATE = { bg: rnHue.slate.tintStrong, fg: rnHue.slate.fg, dot: rnHue.slate.dot }
+  const BLUE = { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fgStrong, dot: rnHue.blue.dot }
+  const EMERALD = { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot }
+  const AMBER = { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText }
+  const ROSE = { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot }
+  return {
+    draft: SLATE,
+    active: BLUE,
+    completed: EMERALD,
+    archived: AMBER,
+    pending: SLATE,
+    in_progress: BLUE,
+    blocked: ROSE,
+    skipped: AMBER,
+    low: SLATE,
+    medium: BLUE,
+    high: AMBER,
+    critical: ROSE,
+    added: EMERALD,
+    removed: ROSE,
+    modified: AMBER,
+    unchanged: SLATE,
+  } as const
+}
 
-/** 计划状态 / 步骤状态 / 优先级 / diff 类型 → 语义色(键名与 @ihui/shared/plan 枚举一致)。 */
-export const PLAN_PALETTE = {
-  draft: SLATE,
-  active: BLUE,
-  completed: EMERALD,
-  archived: AMBER,
-  pending: SLATE,
-  in_progress: BLUE,
-  blocked: ROSE,
-  skipped: AMBER,
-  low: SLATE,
-  medium: BLUE,
-  high: AMBER,
-  critical: ROSE,
-  added: EMERALD,
-  removed: ROSE,
-  modified: AMBER,
-  unchanged: SLATE,
-} as const
+/** 浅色档静态别名(向后兼容只取前景/圆点档的调用点)。 */
+export const PLAN_PALETTE = createPlanPalette('light')
 
-export function createPlanStyles(tk: AppThemeTokens) {
+export function createPlanStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark' = 'light') {
+  const planPalette = createPlanPalette(colorScheme)
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: {
@@ -291,7 +297,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      backgroundColor: AMBER.bg,
+      backgroundColor: planPalette.archived.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.popover,
@@ -300,7 +306,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: AMBER.fg,
+      color: planPalette.archived.fg,
     },
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
@@ -330,14 +336,14 @@ export function createPlanStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
-      backgroundColor: ROSE.bg,
+      backgroundColor: planPalette.blocked.bg,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.popover,
     },
     confirmText: {
       flex: 1,
       fontSize: rnType.label.size,
-      color: ROSE.fg,
+      color: planPalette.blocked.fg,
       lineHeight: rnType.bodySm.lineHeight,
     },
     confirmActions: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },

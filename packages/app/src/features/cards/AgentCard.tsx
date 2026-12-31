@@ -6,8 +6,8 @@ import { formatRating } from './card-rating'
 import {
   DISPLAY_GLYPH_SIZES,
   FONT_WEIGHTS,
-  rnHue,
-  rnHueTintOnly,
+  getRnHue,
+  getRnHueTintOnly,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -45,9 +45,6 @@ interface AgentCardProps {
   colorScheme?: 'light' | 'dark'
 }
 
-const ICON_TINT = rnHue.emerald.tintStrong
-const FREE_TINT = rnHueTintOnly.green.tintStrong
-
 /**
  * AgentCard — AI 智能体卡(跨端共享)。
  *
@@ -69,7 +66,7 @@ export function AgentCard({
   colorScheme = 'light',
 }: AgentCardProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   const showRating = typeof rating === 'number' && Number.isFinite(rating) && rating > 0
   const showPrice =
     typeof isFree === 'boolean' ||
@@ -147,7 +144,11 @@ export function AgentCard({
   return <View style={styles.card}>{inner}</View>
 }
 
-function createStyles(tk: AppThemeTokens) {
+function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
+  const rnHue = getRnHue(colorScheme)
+  const rnHueTintOnly = getRnHueTintOnly(colorScheme)
+  const ICON_TINT = rnHue.emerald.tintStrong
+  const FREE_TINT = rnHueTintOnly.green.tintStrong
   return StyleSheet.create({
     card: {
       ...cardSurface(tk),

@@ -14,7 +14,7 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
+import { createStudentPalette, createStudentStyles, type StudentTone } from './student-styles'
 import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
 
@@ -71,6 +71,7 @@ export function MyLessonsScreen({
 }: MyLessonsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
+  const palette = createStudentPalette(colorScheme)
 
   if (error && !loading) {
     return (
@@ -108,7 +109,7 @@ export function MyLessonsScreen({
           <View style={styles.card}>
             {items.map((item, idx) => {
               const progress = Math.min(100, Math.max(0, Math.round(item.progress ?? 0)))
-              const tone = STUDENT_PALETTE[lessonTone(item.status)]
+              const tone = palette[lessonTone(item.status)]
               return (
                 <View
                   key={item.id}

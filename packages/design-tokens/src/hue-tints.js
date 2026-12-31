@@ -9,22 +9,25 @@
  * (edu-ai-styles / plan-styles / status-styles / support-styles / student-styles /
  * SignUpScreen / ArtifactsScreen / AgentCard),抄本之间已漂开三种实缺陷:
  *  ① 同族 alpha 不一致 —— emerald 有 0.10 也有 0.12;
- *  ② 族名与色相对不上 —— sign-up 把 blue-600 `#2563eb` + `rgba(59,130,246)` 登记成 `sky`;
- *  ③ 同一族灰三张名字两种值 —— `rgba(115,115,115)` 分别叫 slate(edu-ai)、muted(sign-up)、
+ *  ② 族名与色相对不上 —— sign-up 把 blue-600 `#2563eb` + rgba(59,130,246) 登记成 `sky`;
+ *  ③ 同一族灰三张名字两种值 —— rgba(115,115,115) 分别叫 slate(edu-ai)、muted(sign-up)、
  *     doc(ArtifactsScreen),而 doc 的 fg 取 #737373、另两张取 #52525b。
- * 各表头注都自称"与 web 端 tailwind 同源",可那句同源没有任何机器在看:web 端取的是
- * Tailwind utility class(text-emerald-600 全仓 739 处),值住在 Tailwind 内置色板里;
- * RN 端取的是端内手抄字面量 —— 两份出处,改一处另一处不跟随,正是守门 128 立门时写的
- * "两句注释都对,而屏幕上差 2px"那一型。
+ *
+ * 2027-01-01 去液态玻璃收口(round23):底档由「-500 通道 + 半透明 alpha」改为**预混实色**,
+ * 消除全站残留的半透明结构底色 —— 半透明色叠在任何页面/卡片上都携带透底,真机上会透出下层内容,
+ * 也容易被父容器圆角/overflow 裁成方形灰块。现在:
+ *  - 仍按原 alpha 0.10 / 0.12 与对应主题卡片底做 alpha 混合后取整成 6 位 hex:
+ *    浅色叠 #FFFFFF(light),深色叠 #262626(dark);观感档位关系保持,颜色本身不再透明。
+ *  - `rnHue` / `rnHueTintOnly` 是浅色档(向后兼容既有静态引用);
+ *    深色档走 `rnHueDark` / `rnHueTintOnlyDark`,或按 `colorScheme` 调 `getRnHue(mode)` / `getRnHueTintOnly(mode)`。
+ *  - `fg` / `fgStrong` / `dot` 仍按 -600 / -700 / -500 档固定,不随明暗改值。
  *
  * 取值规则(不是审美偏好,逐条可复核):
  *  - `fg` = 该族 Tailwind -600 档(web 侧同类元素实际用的那一档);
  *  - `dot` = 该族 -500 档(状态点/图标墨迹,web 侧 bg-emerald-500 同值);
- *  - `tint` = -500 通道 + alpha **0.10**;`tintStrong` = 同通道 + alpha **0.12**;
- *    两档命名沿用本仓既成法(`--color-danger-tint` / `--color-danger-tint-strong`,
- *    `--color-info-tint/-strong` 同族),不新造第三种写法。
- *  - 消费方**按它原本用的 alpha 选档**(0.10 走 tint、0.12 走 tintStrong)⇒ 收编前后像素等值,
- *    本表不做观感裁决;要统一 alpha 得另开一票并带真机复核。
+ *  - `tint` = -500 通道 + alpha **0.10** 与主题卡片底混合后的实色; `tintStrong` = 同通道 + alpha **0.12**;
+ *    两档命名沿用本仓既成法(`--color-danger-tint` / `--color-danger-tint-strong`),不新造第三种写法。
+ *  - 消费方按它原本用的 alpha 选档(0.10 走 tint、0.12 走 tintStrong),并按当前 `colorScheme` 取明/暗档。
  *
  * 与本仓 `gray.*` 档的关系(易混,写死在这里):`rnTokens.gray.500` = `#737373` 是 Tailwind
  * **neutral** 系,而 Tailwind **gray** 系是 `#6b7280`。两族不同值、不得互换,故本表把它们
@@ -39,11 +42,15 @@
 const ALPHA_TINT = 0.1
 const ALPHA_TINT_STRONG = 0.12
 
+/** 主题卡片底:浅色 #FFFFFF、深色 #262626(与 rnDarkTokens.surface.light 同值)。 */
+const TINT_BASES = {
+  light: [255, 255, 255],
+  dark: [38, 38, 38],
+}
+
 /** 族名 → [Tailwind -500 的 rgb 三元组, -600 前景, 可选 -500 圆点] */
 const FAMILIES = {
   sky: { rgb: [14, 165, 233], fg: '#0284c7', dot: '#0ea5e9' },
-  // plan-styles 的同一族前景取 -700,edu-ai 取 -600 —— 实测第五个漂移实例,故本表把两档都登记,
-  // 由消费方按语义选档;只登记一个值就等于替 8 个屏做观感裁决(那需要真机复核,不属本票)。
   blue: { rgb: [59, 130, 246], fg: '#2563eb', fgStrong: '#1d4ed8', dot: '#3b82f6' },
   indigo: { rgb: [99, 102, 241], fg: '#4f46e5' },
   violet: { rgb: [139, 92, 246], fg: '#7c3aed' },
@@ -64,13 +71,9 @@ const FAMILIES = {
  *    (rnDarkTokens.text.tertiary ← --color-text-tertiary),在这里再写一枚就是
  *    守门 93 R8 明令禁止的第二真相,消费方取前景一律走语义档 tk.text.tertiary;
  *  - red / green 是 Tailwind 的另一组同名色:support 的驳回底用 red-500(239,68,68)、
- *    AgentCard / CourseCard 的图标底用 green-500(34,197,94),而本仓的 danger/success 档是
+ *    AgentCard / CourseCard 的图标底用 green-500(34,197,94),而本仓 danger/success 档是
  *    #dc2626/#22c55e —— 同语义不同族,正是"看着是绿、其实不是同一张表"的成因;这两族的前景
  *    在仓内没有消费方(§4 明令新档须同笔有消费者),故刻意不登记。
- *
- * 分成两型不是为了分类洁癖:消费方的调色表常带 `Record<…, { bg: string; fg: string }>` 这类
- * 显式标注。把"可能没有前景"的族和"必有前景"的族塞进同一个 Record,要么让类型说谎(fg 全标明
- * string 却存在没有 fg 的族),要么在每个取用处写非空断言。ArtifactsScreen 收编时正撞上这格。
  */
 const BASE_ONLY_FAMILIES = {
   neutral: { rgb: [115, 115, 115] },
@@ -78,15 +81,20 @@ const BASE_ONLY_FAMILIES = {
   green: { rgb: [34, 197, 94] },
 }
 
-// alpha 固定两位小数:端内既成字面量都写成 `rgba(14,165,233,0.10)`,
-// 数值等价而字符串不等会被跨端同源对账判成漂移。
-const rgba = ([r, g, b], alpha) => `rgba(${r},${g},${b},${alpha.toFixed(2)})`
+const hex2 = (n) => Math.round(n).toString(16).padStart(2, '0').toUpperCase()
+
+/** 把 -500 通道按 alpha 叠到主题卡片底上,输出不透明的 6 位 hex(不带 alpha 通道)。 */
+const solidTint = ([r, g, b], alpha, base) => {
+  const [br, bg, bb] = base
+  const mix = (c, bc) => bc * (1 - alpha) + c * alpha
+  return `#${hex2(mix(r, br))}${hex2(mix(g, bg))}${hex2(mix(b, bb))}`
+}
 
 /**
  * 展平后的消费入口,与 `rnGeometry` 同形:`rnHue.emerald.fg` / `rnHue.emerald.tint`。
- * 族名取自本表,不得在端内再写 `const *_TINT = 'rgba(…)'`(geometry.js 头注同一条禁令)。
+ * 族名取自本表,不得在端内再写 `const *_TINT = '#…'`(geometry.js 头注同一条禁令)。
  */
-const expand = (map) =>
+const expand = (map, mode) =>
   Object.fromEntries(
     Object.entries(map).map(([name, f]) => [
       name,
@@ -94,16 +102,31 @@ const expand = (map) =>
         ...(f.fg ? { fg: f.fg } : {}),
         ...(f.fgStrong ? { fgStrong: f.fgStrong } : {}),
         ...(f.dot ? { dot: f.dot } : {}),
-        tint: rgba(f.rgb, ALPHA_TINT),
-        tintStrong: rgba(f.rgb, ALPHA_TINT_STRONG),
+        tint: solidTint(f.rgb, ALPHA_TINT, TINT_BASES[mode]),
+        tintStrong: solidTint(f.rgb, ALPHA_TINT_STRONG, TINT_BASES[mode]),
       },
     ]),
   )
 
-export const rnHue = expand(FAMILIES)
+/** 浅色档(默认入口,保持既有静态引用兼容)。 */
+export const rnHue = expand(FAMILIES, 'light')
+
+/** 深色档:同 alpha 叠深色卡片底 #262626,颜色不透明。 */
+export const rnHueDark = expand(FAMILIES, 'dark')
 
 /** 纯底档族(没有 fg)。把它们混进 rnHue 会让 `fg: string` 类型的消费表要么编译不过、要么类型说谎。 */
-export const rnHueTintOnly = expand(BASE_ONLY_FAMILIES)
+export const rnHueTintOnly = expand(BASE_ONLY_FAMILIES, 'light')
+
+export const rnHueTintOnlyDark = expand(BASE_ONLY_FAMILIES, 'dark')
+
+/** 按已解析主题取带前景色相表(消费方一律传当前 colorScheme,不要写死浅色档)。 */
+export function getRnHue(mode = 'light') {
+  return mode === 'dark' ? rnHueDark : rnHue
+}
+
+export function getRnHueTintOnly(mode = 'light') {
+  return mode === 'dark' ? rnHueTintOnlyDark : rnHueTintOnly
+}
 
 /** 函数形态(族名来自变量时用,如分类配置表驱动渲染) */
 export function hueFamilies() {
@@ -115,17 +138,20 @@ export function hueTintOnlyFamilies() {
   return Object.keys(BASE_ONLY_FAMILIES)
 }
 
-const lookup = (name) => rnHue[name] ?? rnHueTintOnly[name]
+const lookup = (name, mode = 'light') => {
+  const full = getRnHue(mode)
+  const only = getRnHueTintOnly(mode)
+  return full[name] ?? only[name]
+}
 
-export function hueTint(name) {
-  const entry = lookup(name)
+export function hueTint(name, mode = 'light') {
+  const entry = lookup(name, mode)
   if (!entry) throw new Error(`hueTint:色相族 ${name} 不在表内(要加族请在本表落档,不得端内自立)`)
   return entry.tint
 }
 
-export function hueTintStrong(name) {
-  const entry = lookup(name)
+export function hueTintStrong(name, mode = 'light') {
+  const entry = lookup(name, mode)
   if (!entry) throw new Error(`hueTintStrong:色相族 ${name} 不在表内`)
   return entry.tintStrong
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -718,5 +718,27 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('RN 色相底档表不得再产出半透明 rgba 或 4/8 位 hex 底档', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round23-'))
+    try {
+      mkdirSync(path.join(fixture, 'packages/design-tokens/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'packages/design-tokens/src/hue-tints.js'),
+        [
+          '// 注释里举例 rgba(16,185,129,0.10) 不算违规',
+          'const ok = "#E7F8F2"',
+          'const bad = `rgba(16, 185, 129, 0.10)`',
+          'const badHex = "#4ade8024"',
+        ].join('\n'),
+      )
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('色相底档半透明'))).toEqual([
+        'packages/design-tokens/src/hue-tints.js:3 [色相底档半透明] rgba(16, 185, 129, 0.10)',
+        'packages/design-tokens/src/hue-tints.js:4 [色相底档半透明] #4ade8024',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

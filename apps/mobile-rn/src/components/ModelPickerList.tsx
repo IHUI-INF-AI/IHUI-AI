@@ -21,7 +21,7 @@ import {
 } from '@ihui/shared/chat/model-picker'
 import type { ModelPickerPromotion } from '@ihui/shared/chat/model-picker'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { Check, Settings, Sparkles } from 'lucide-react-native'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { OptionChip, Tappable } from '@ihui/ui-native'
@@ -30,7 +30,7 @@ import { useI18n } from '../i18n'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnHue,
+  getRnHue,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -320,6 +320,9 @@ export default function ModelPickerList({
     </View>
   )
 }
+
+// 主题切换在 mobile-rn 会重载 JS,这里按当前生效明暗档直接取实色档即可(无需逐组件重算)。
+const rnHue = getRnHue(currentRnTheme())
 
 const styles = StyleSheet.create({
   root: {

@@ -33,8 +33,8 @@ import {
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnHue,
-  rnHueTintOnly,
+  getRnHue,
+  getRnHueTintOnly,
   rnTokens,
   rnRadius,
   rnSpacing,
@@ -111,13 +111,19 @@ export interface ArtifactActionPayload {
 export type ArtifactActionKind = UnifiedArtifactAction | 'new' | 'import'
 
 /** kind 徽标语义色（固定语义色，与 Web 页同源档位；新增 web 用中性语义色）。 */
-const ARTIFACT_KIND_PALETTE: Record<ArtifactItemKind, { bg: string; fg: string }> = {
-  html_report: { bg: rnHue.purple.tintStrong, fg: rnHue.purple.fg },
-  slides: { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fg },
-  sheet: { bg: rnHue.emerald.tintStrong, fg: rnHue.emerald.fg },
-  doc: { bg: rnHueTintOnly.neutral.tintStrong, fg: rnTokens.gray['500'] },
-  video_ref: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  web: { bg: rnHueTintOnly.neutral.tintStrong, fg: rnTokens.gray['500'] },
+function createArtifactKindPalette(
+  mode: 'light' | 'dark' = 'light',
+): Record<ArtifactItemKind, { bg: string; fg: string }> {
+  const rnHue = getRnHue(mode)
+  const rnHueTintOnly = getRnHueTintOnly(mode)
+  return {
+    html_report: { bg: rnHue.purple.tintStrong, fg: rnHue.purple.fg },
+    slides: { bg: rnHue.blue.tintStrong, fg: rnHue.blue.fg },
+    sheet: { bg: rnHue.emerald.tintStrong, fg: rnHue.emerald.fg },
+    doc: { bg: rnHueTintOnly.neutral.tintStrong, fg: rnTokens.gray['500'] },
+    video_ref: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    web: { bg: rnHueTintOnly.neutral.tintStrong, fg: rnTokens.gray['500'] },
+  }
 }
 
 const KIND_OPTIONS: Array<'all' | UnifiedArtifactKind> = [
@@ -383,6 +389,8 @@ export function ArtifactsScreen({
 }: ArtifactsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createArtifactsStyles(tk), [tk])
+  const artifactKindPalette = createArtifactKindPalette(colorScheme)
+  const hue = getRnHue(colorScheme)
   const copy = useMemo(
     () =>
       (key: Parameters<typeof unifiedArtifactText>[1], values?: Record<string, string | number>) =>
@@ -525,7 +533,7 @@ export function ArtifactsScreen({
 
   const renderItem = (item: ArtifactItem) => {
     const magpie = isMagpie(item)
-    const tone = ARTIFACT_KIND_PALETTE[item.kind] ?? ARTIFACT_KIND_PALETTE.doc
+    const tone = artifactKindPalette[item.kind] ?? artifactKindPalette.doc
     const canDownload = !magpie && (onDownload ?? null) !== null && item.kind !== 'video_ref'
     const downloading = downloadingId === item.id
     const title = item.title || item.name
@@ -945,12 +953,12 @@ export function ArtifactsScreen({
             </View>
           ) : null}
 
-          {error ? <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.emptyText, { color: hue.rose.fg }]}>{error}</Text> : null}
           {previewError ? (
-            <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{previewError}</Text>
+            <Text style={[styles.emptyText, { color: hue.rose.fg }]}>{previewError}</Text>
           ) : null}
           {actionError ? (
-            <Text style={[styles.emptyText, { color: rnHue.rose.fg }]}>{actionError}</Text>
+            <Text style={[styles.emptyText, { color: hue.rose.fg }]}>{actionError}</Text>
           ) : null}
           {notice ? <Text style={styles.emptyText}>{notice}</Text> : null}
           {loading ? (

@@ -32,7 +32,11 @@ import test from 'node:test'
 
 import {
   rnHue,
+  rnHueDark,
   rnHueTintOnly,
+  rnHueTintOnlyDark,
+  getRnHue,
+  getRnHueTintOnly,
   hueFamilies,
   hueTintOnlyFamilies,
   hueTint,
@@ -47,15 +51,24 @@ const BASE_ONLY = hueTintOnlyFamilies()
 const EVERY_FAMILY = [...TABLE_FAMILIES, ...BASE_ONLY]
 const entriesOf = (f) => (TABLE_FAMILIES.includes(f) ? rnHue[f] : rnHueTintOnly[f])
 
-test('① 形状:tint 两档的 alpha 必须是两位小数', () => {
+test('① 形状:tint 两档必须是不透明 6 位实色 hex(明暗两档预混,不再输出半透明 rgba)', () => {
   for (const f of EVERY_FAMILY) {
-    for (const [key, value] of Object.entries(entriesOf(f))) {
-      if (key !== 'tint' && key !== 'tintStrong') continue
-      assert.match(value, /^rgba\(\d{1,3},\d{1,3},\d{1,3},0\.\d{2}\)$/, `${f}.${key} 形态不合约定:${value}`)
+    for (const mode of ['light', 'dark']) {
+      const table = TABLE_FAMILIES.includes(f) ? getRnHue(mode) : getRnHueTintOnly(mode)
+      const entry = table[f]
+      assert.ok(entry, `${f} 在 ${mode} 档缺项`)
+      for (const key of ['tint', 'tintStrong']) {
+        const value = entry[key]
+        assert.match(value, /^#[0-9A-F]{6}$/, `${f}.${key}(${mode}) 形态不合约定:${value}`)
+      }
     }
   }
-  assert.equal(rnHue.emerald.tint, 'rgba(16,185,129,0.10)')
-  assert.equal(rnHue.emerald.tintStrong, 'rgba(16,185,129,0.12)')
+  assert.equal(rnHue.emerald.tint, '#E7F8F2')
+  assert.equal(rnHue.emerald.tintStrong, '#E2F7F0')
+  assert.equal(rnHueDark.emerald.tint, '#24352F')
+  assert.equal(rnHueDark.emerald.tintStrong, '#233831')
+  assert.notEqual(rnHue.emerald.tint, rnHueDark.emerald.tint, '明暗两档底档必须不同,不能把浅色档当深色档用')
+  assert.equal(rnHueTintOnlyDark.red.tint, '#3A2929')
 })
 
 test('② 表内不得登记已由 tokens.css 派生承载的色值(防新造第二真相)', () => {
@@ -77,10 +90,16 @@ test('② 表内不得登记已由 tokens.css 派生承载的色值(防新造第
   )
 
   const duplicated = []
-  for (const f of EVERY_FAMILY)
-    for (const [key, value] of Object.entries(entriesOf(f)))
-      if (value.startsWith('#') && Object.hasOwn(flatHexes, value.toLowerCase()))
-        duplicated.push(`${f}.${key}=${value}`)
+  for (const [mode, tables] of [
+    ['light', [rnHue, rnHueTintOnly]],
+    ['dark', [rnHueDark, rnHueTintOnlyDark]],
+  ]) {
+    for (const table of tables)
+      for (const [f, entry] of Object.entries(table))
+        for (const [key, value] of Object.entries(entry))
+          if (value.startsWith('#') && Object.hasOwn(flatHexes, value.toLowerCase()))
+            duplicated.push(`${f}.${key}(${mode})=${value}`)
+  }
   assert.deepEqual(
     duplicated,
     [],
@@ -174,12 +193,20 @@ test('⑥ 装车腿:dist 里必须真拿得到这张表,且值与源逐字相同
   const dist = require_(distPath)
   const distHue = dist.rnHue ?? dist.default?.rnHue
   const distTintOnly = dist.rnHueTintOnly ?? dist.default?.rnHueTintOnly
+  const distHueDark = dist.rnHueDark ?? dist.default?.rnHueDark
+  const distTintOnlyDark = dist.rnHueTintOnlyDark ?? dist.default?.rnHueTintOnlyDark
   assert.ok(distHue, 'dist 里的 hue-tints 取不到 rnHue 导出')
   assert.ok(distTintOnly, 'dist 里取不到 rnHueTintOnly ⇒ 分型后的导出没装上构建')
-  for (const f of TABLE_FAMILIES)
+  assert.ok(distHueDark, 'dist 里取不到 rnHueDark 导出')
+  assert.ok(distTintOnlyDark, 'dist 里取不到 rnHueTintOnlyDark 导出')
+  for (const f of TABLE_FAMILIES) {
     assert.deepEqual(distHue[f], rnHue[f], `dist 与源的 ${f} 族不同形 ⇒ 派生态落后`)
-  for (const f of BASE_ONLY)
+    assert.deepEqual(distHueDark[f], rnHueDark[f], `dist 与源的 ${f} 深色族不同形 ⇒ 派生态落后`)
+  }
+  for (const f of BASE_ONLY) {
     assert.deepEqual(distTintOnly[f], rnHueTintOnly[f], `dist 与源的 ${f} 底档族不同形 ⇒ 派生态落后`)
+    assert.deepEqual(distTintOnlyDark[f], rnHueTintOnlyDark[f], `dist 与源的 ${f} 深色底档族不同形 ⇒ 派生态落后`)
+  }
   assert.match(
     readFileSync(join(ROOT, 'packages/design-tokens/scripts/copy-assets.mjs'), 'utf8'),
     /FIXED_FILES[\s\S]*'hue-tints\.js'[\s\S]*'hue-tints\.d\.ts'/,
@@ -190,6 +217,9 @@ test('⑥ 装车腿:dist 里必须真拿得到这张表,且值与源逐字相同
 test('⑤ 装车:包根出口真的导出 rnHue 与两个函数形态', () => {
   const index = readFileSync(join(ROOT, 'packages/design-tokens/src/index.ts'), 'utf8')
   assert.match(index, /export\s*\{[^}]*rnHue[^}]*\}\s*from\s*'\.\/hue-tints\.js'/, 'index.ts 未导出 rnHue')
+  assert.match(index, /export\s*\{[^}]*getRnHue[^}]*\}\s*from\s*'\.\/hue-tints\.js'/, 'index.ts 未导出 getRnHue')
+  assert.equal(getRnHue('dark').emerald.tint, rnHueDark.emerald.tint)
+  assert.equal(hueTint('rose', 'dark'), rnHueDark.rose.tint)
   assert.equal(typeof hueTint, 'function')
   assert.equal(typeof hueTintStrong, 'function')
   assert.equal(hueTint('rose'), rnHue.rose.tint)

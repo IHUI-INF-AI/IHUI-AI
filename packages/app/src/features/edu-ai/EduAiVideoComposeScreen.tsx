@@ -22,7 +22,7 @@ import type { TFunction } from '../../types'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
-import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
+import { createEduAiPalette, createEduAiStyles, type EduAiTone } from './edu-ai-styles'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
@@ -157,12 +157,14 @@ function StatusBadge({
   status,
   t,
   styles,
+  colorScheme,
 }: {
   status: EduAiVideoStepStatus
   t: TFunction
   styles: Styles
+  colorScheme: 'light' | 'dark'
 }) {
-  const tone = EDU_AI_PALETTE[STATUS_TONE[status]]
+  const tone = createEduAiPalette(colorScheme)[STATUS_TONE[status]]
   return (
     <View style={[styles.badge, { backgroundColor: tone.bg }]}>
       <Text style={[styles.badgeText, { color: tone.fg }]}>{t(STATUS_LABEL_KEY[status])}</Text>
@@ -271,6 +273,7 @@ export function EduAiVideoComposeScreen({
 }: EduAiVideoComposeScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createEduAiStyles(tk), [tk])
+  const palette = createEduAiPalette(colorScheme)
 
   const viewTask =
     (viewingTaskId ? tasks.find((task) => task.id === viewingTaskId) : undefined) ??
@@ -343,7 +346,7 @@ export function EduAiVideoComposeScreen({
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {viewTask.prompt}
               </Text>
-              <StatusBadge status={viewTask.status} t={t} styles={styles} />
+              <StatusBadge colorScheme={colorScheme} status={viewTask.status} t={t} styles={styles} />
             </View>
             <Text style={styles.rowSub}>{`${t('eduAiPage.videoTaskId')}: ${viewTask.id}`}</Text>
             {STEP_KEYS.map((stepKey, index) => {
@@ -351,7 +354,7 @@ export function EduAiVideoComposeScreen({
               const isLast = index === STEP_KEYS.length - 1
               const StepIcon = STEP_ICON[stepKey]
               const NodeIcon = STATUS_ICON[step.status]
-              const tone = EDU_AI_PALETTE[STATUS_TONE[step.status]]
+              const tone = palette[STATUS_TONE[step.status]]
               const elapsed = stepElapsedSeconds(step)
               const isExpanded = Boolean(expanded[`${viewTask.id}:${stepKey}`])
               const isRegenerating =
@@ -387,7 +390,7 @@ export function EduAiVideoComposeScreen({
                         <StepIcon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.stepLabel}>{t(STEP_LABEL_KEY[stepKey])}</Text>
                       </View>
-                      <StatusBadge status={step.status} t={t} styles={styles} />
+                      <StatusBadge colorScheme={colorScheme} status={step.status} t={t} styles={styles} />
                       {elapsed !== null ? (
                         <View style={styles.row}>
                           <Clock size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
@@ -473,7 +476,7 @@ export function EduAiVideoComposeScreen({
           ) : (
             tasks.map((task) => {
               const TaskStatusIcon = STATUS_ICON[task.status]
-              const tone = EDU_AI_PALETTE[STATUS_TONE[task.status]]
+              const tone = palette[STATUS_TONE[task.status]]
               const isViewing = viewTask?.id === task.id
               return (
                 <Tappable
@@ -503,7 +506,7 @@ export function EduAiVideoComposeScreen({
                       {`${t('eduAiPage.videoTaskId')}: ${task.id}`}
                     </Text>
                   </View>
-                  <StatusBadge status={task.status} t={t} styles={styles} />
+                  <StatusBadge colorScheme={colorScheme} status={task.status} t={t} styles={styles} />
                 </Tappable>
               )
             })

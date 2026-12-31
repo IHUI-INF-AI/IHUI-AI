@@ -4,7 +4,7 @@
 
 import {
   FONT_WEIGHTS,
-  rnHue,
+  getRnHue,
   rnSpacing,
   rnTokens,
   rnType,
@@ -18,16 +18,23 @@ import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 /** 状态语义色板(与 web 端 emerald/amber/rose/sky 同源,固定语义色,不随主题换档)。
  *  amber / danger 两档直接取 design-tokens(单一真相源),不再手抄同值 hex;
  *  色相族底/前景/圆点唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表(2026-10-31 收编)。 */
-export const STATUS_PALETTE = {
-  operational: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot },
-  degraded: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText },
-  outage: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot },
-  minor: { bg: rnHue.sky.tint, fg: rnHue.sky.fg, dot: rnHue.sky.dot },
-  major: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText },
-  critical: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot },
-} as const
+export function createStatusPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  return {
+    operational: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg, dot: rnHue.emerald.dot },
+    degraded: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText },
+    outage: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot },
+    minor: { bg: rnHue.sky.tint, fg: rnHue.sky.fg, dot: rnHue.sky.dot },
+    major: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg, dot: rnTokens.warning.amberText },
+    critical: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg, dot: rnHue.rose.dot },
+  } as const
+}
 
-export function createStatusStyles(tk: AppThemeTokens) {
+/** 浅色档静态别名(向后兼容只取前景/圆点档的调用点)。 */
+export const STATUS_PALETTE = createStatusPalette('light')
+
+export function createStatusStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark' = 'light') {
+  const statusPalette = createStatusPalette(colorScheme)
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: {
@@ -116,7 +123,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      backgroundColor: STATUS_PALETTE.degraded.bg,
+      backgroundColor: statusPalette.degraded.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.popover,
@@ -125,7 +132,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
-      color: STATUS_PALETTE.degraded.fg,
+      color: statusPalette.degraded.fg,
     },
   })
 }

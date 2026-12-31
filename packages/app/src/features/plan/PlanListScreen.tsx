@@ -11,7 +11,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
+import { createPlanPalette, createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -111,12 +111,14 @@ function PlanStatusBadge({
   status,
   t,
   styles,
+  colorScheme,
 }: {
   status: PlanDocument['status']
   t: TFunction
   styles: ReturnType<typeof createPlanStyles>
+  colorScheme: 'light' | 'dark'
 }) {
-  const palette = PLAN_PALETTE[status]
+  const palette = createPlanPalette(colorScheme)[status]
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
       <Text style={[styles.badgeText, { color: palette.fg }]}>
@@ -138,7 +140,7 @@ export function PlanListScreen({
   loading = false,
 }: PlanListScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createPlanStyles(tk), [tk])
+  const styles = useMemo(() => createPlanStyles(tk, colorScheme), [tk, colorScheme])
 
   const filtered = useMemo(
     () => (filter === 'all' ? rows : rows.filter((r) => r.plan.status === filter)),
@@ -225,7 +227,7 @@ export function PlanListScreen({
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {plan.title}
                 </Text>
-                <PlanStatusBadge status={plan.status} t={t} styles={styles} />
+                <PlanStatusBadge status={plan.status} t={t} styles={styles} colorScheme={colorScheme} />
               </View>
               <Text style={styles.goalText} numberOfLines={2}>
                 {plan.goal.length > 0 ? plan.goal : t('planPage.noGoal')}

@@ -11,8 +11,8 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import {
   createSupportStyles,
-  TICKET_PRIORITY_PALETTE,
-  TICKET_STATUS_PALETTE,
+  createTicketPriorityPalette,
+  createTicketStatusPalette,
 } from './support-styles'
 import { PageShell } from '../../components/PageShell'
 import { RatingStars } from '../../components/RatingStars'
@@ -168,6 +168,8 @@ export function SupportScreen({
 }: SupportScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createSupportStyles(tk), [tk])
+  const ticketStatusPalette = createTicketStatusPalette(colorScheme)
+  const ticketPriorityPalette = createTicketPriorityPalette(colorScheme)
 
   const [tab, setTab] = useState<'list' | 'new'>('list')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -285,7 +287,7 @@ export function SupportScreen({
   )
 
   const statusBadge = (status: SupportTicketStatus) => {
-    const palette = TICKET_STATUS_PALETTE[status]
+    const palette = ticketStatusPalette[status]
     return (
       <View style={[styles.badge, { backgroundColor: palette.bg }]}>
         <Text style={[styles.badgeText, { color: palette.fg }]}>{t(STATUS_KEYS[status])}</Text>
@@ -294,7 +296,7 @@ export function SupportScreen({
   }
 
   const priorityBadge = (p: SupportTicketPriority) => {
-    const palette = TICKET_PRIORITY_PALETTE[p]
+    const palette = ticketPriorityPalette[p]
     return (
       <View style={[styles.badge, { backgroundColor: palette.bg }]}>
         <Text style={[styles.badgeText, { color: palette.fg }]}>{t(PRIORITY_KEYS[p])}</Text>

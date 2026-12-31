@@ -15,7 +15,7 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
+import { createStudentPalette, createStudentStyles, type StudentTone } from './student-styles'
 import { ListPager } from '../../components/ListPager'
 import { PageShell } from '../../components/PageShell'
 
@@ -88,6 +88,7 @@ export function MyResourcesScreen({
 }: MyResourcesScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
+  const palette = createStudentPalette(colorScheme)
 
   if (error && !loading) {
     return (
@@ -124,7 +125,7 @@ export function MyResourcesScreen({
         ) : (
           <View style={styles.card}>
             {items.map((resource, idx) => {
-              const tone = STUDENT_PALETTE[resourceTone(resource.status)]
+              const tone = palette[resourceTone(resource.status)]
               return (
                 <View
                   key={resource.id}
@@ -183,7 +184,7 @@ export function MyResourcesScreen({
                   >
                     <Trash2
                       size={ICON_SIZES.md}
-                      color={STUDENT_PALETTE.rejected.fg}
+                      color={palette.rejected.fg}
                       strokeWidth={2}
                     />
                   </Button>

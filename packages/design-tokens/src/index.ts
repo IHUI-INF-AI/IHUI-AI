@@ -248,7 +248,11 @@ export {
 // 立因与取值规则写在 hue-tints.js 头注;同值关系由 scripts/tests/hue-tints.test.mjs 钉住。
 export {
   rnHue,
+  rnHueDark,
   rnHueTintOnly,
+  rnHueTintOnlyDark,
+  getRnHue,
+  getRnHueTintOnly,
   hueFamilies,
   hueTintOnlyFamilies,
   hueTint,

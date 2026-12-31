@@ -915,6 +915,28 @@ export function scanAiServiceFlatBackdrops(repoRoot) {
   return violations
 }
 
+/**
+ * RN/共享屏色相底档表(2027-01-01 round23)不得再产出半透明 rgba 或 4/8 位 hex 底档。
+ * 该表把 tint/tintStrong 直接当卡片、徽标、模块背景用;一旦退回 alpha 写法,
+ * 就会在全端重新长出透底与圆角方形灰块。注释里的写法示例不算违规。
+ */
+const RN_HUE_TINTS_REL = 'packages/design-tokens/src/hue-tints.js'
+const RN_HUE_TRANSLUCENT_RE = /rgba?\s*\([^)]*\)|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{8}\b/g
+export function scanRnHueTints(repoRoot) {
+  const abs = path.join(repoRoot, RN_HUE_TINTS_REL)
+  if (!fs.existsSync(abs)) return []
+  const raw = fs.readFileSync(abs, 'utf8')
+  const stripped = stripComments(raw)
+  const violations = []
+  RN_HUE_TRANSLUCENT_RE.lastIndex = 0
+  let match
+  while ((match = RN_HUE_TRANSLUCENT_RE.exec(stripped))) {
+    const line = stripped.slice(0, match.index).split('\n').length
+    violations.push(`${RN_HUE_TINTS_REL}:${line} [色相底档半透明] ${match[0]}`)
+  }
+  return violations
+}
+
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
   const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
@@ -951,7 +973,8 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanDesktopShellFlatBackdrops(repoRoot, entries),
     scanPublicHtmlFlatBackdrops(repoRoot, entries),
     scanRemoteTranslucentBackdrops(repoRoot, entries),
-    scanAiServiceFlatBackdrops(repoRoot)
+    scanAiServiceFlatBackdrops(repoRoot),
+    scanRnHueTints(repoRoot)
   )
 }
 

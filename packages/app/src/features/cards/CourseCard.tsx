@@ -6,8 +6,8 @@ import { formatRating } from './card-rating'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnHue,
-  rnHueTintOnly,
+  getRnHue,
+  getRnHueTintOnly,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -63,9 +63,6 @@ interface CourseCardProps {
   style?: StyleProp<ViewStyle>
 }
 
-const FREE_TINT = rnHueTintOnly.green.tintStrong
-const LEVEL_TINT = rnHue.blue.tintStrong
-
 function levelLabel(level: 'beginner' | 'intermediate' | 'advanced', t: TFunction): string {
   if (level === 'beginner') return t('card.courseLevelBeginner')
   if (level === 'intermediate') return t('card.courseLevelIntermediate')
@@ -102,7 +99,7 @@ export function CourseCard({
   style,
 }: CourseCardProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
+  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   const showRating = typeof rating === 'number' && Number.isFinite(rating) && rating > 0
   const freeActive = isFree === true
 
@@ -191,7 +188,11 @@ export function CourseCard({
   return <View style={[styles.card, style]}>{inner}</View>
 }
 
-function createStyles(tk: AppThemeTokens) {
+function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
+  const rnHue = getRnHue(colorScheme)
+  const rnHueTintOnly = getRnHueTintOnly(colorScheme)
+  const FREE_TINT = rnHueTintOnly.green.tintStrong
+  const LEVEL_TINT = rnHue.blue.tintStrong
   return StyleSheet.create({
     card: {
       ...cardSurface(tk),

@@ -16,7 +16,7 @@ import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
   rnDarkTokens,
-  rnHue,
+  getRnHue,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -26,14 +26,20 @@ import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
-/** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
- *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
-export const STUDENT_PALETTE = {
-  pending: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  completed: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
-  muted: { bg: rnHue.zinc.tintStrong, fg: rnDarkTokens.text.secondary },
-  rejected: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
-} as const
+/** 状态语义色板(前景档固定;底档按当前主题取实色,与 STATUS_PALETTE 同档同源,
+ *  色相族唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
+export function createStudentPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  return {
+    pending: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    completed: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
+    muted: { bg: rnHue.zinc.tintStrong, fg: rnDarkTokens.text.secondary },
+    rejected: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
+  } as const
+}
+
+/** 浅色档静态别名(向后兼容只取前景档的调用点)。 */
+export const STUDENT_PALETTE = createStudentPalette('light')
 
 export type StudentTone = keyof typeof STUDENT_PALETTE
 

@@ -5,7 +5,7 @@
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnHue,
+  getRnHue,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -19,14 +19,20 @@ import { BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
  * 固定语义色不随主题换档;色值唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表。
  * 结构色(容器/文字/边框/输入底/CTA)一律走 tk.* token,零硬编码(先例:edu-ai-styles.ts)。
  */
-export const FINANCE_AI_PALETTE = {
-  emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
-  blue: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
-  violet: { bg: rnHue.violet.tint, fg: rnHue.violet.fg },
-  rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
-  amber: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
-} as const
+export function createFinanceAiPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  return {
+    emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
+    blue: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
+    violet: { bg: rnHue.violet.tint, fg: rnHue.violet.fg },
+    rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
+    amber: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
+  } as const
+}
+
+/** 浅色档静态别名(向后兼容只取前景档的调用点)。 */
+export const FINANCE_AI_PALETTE = createFinanceAiPalette('light')
 
 export function createFinanceAiStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ClipboardList } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnHue,
+  getRnHue,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -77,12 +77,18 @@ const STATUS_TONE: Record<SignUpStatusView, 'muted' | 'emerald' | 'rose' | 'sky'
  * 两族不同值、不可互换。故这一行的右侧写 `rnHue.blue.*`,键名仍留 `sky`
  * (成因见 hue-tints.js 头注「族名与色相对不上」)。
  */
-const SIGN_UP_PALETTE = {
-  muted: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
-  emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
-  rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
-  sky: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
-} as const
+export function createSignUpPalette(mode: AppThemeMode = 'light') {
+  const rnHue = getRnHue(mode)
+  return {
+    muted: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
+    emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
+    rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
+    sky: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
+  } as const
+}
+
+/** 浅色档静态别名(向后兼容)。 */
+const SIGN_UP_PALETTE = createSignUpPalette('light')
 
 export function SignUpScreen({
   t,
@@ -96,6 +102,7 @@ export function SignUpScreen({
 }: SignUpScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const palette = createSignUpPalette(colorScheme)
 
   const L = {
     title: labels?.title ?? t('signUpPage.title'),
@@ -121,7 +128,7 @@ export function SignUpScreen({
         ) : (
           <View style={styles.list}>
             {rows.map((row) => {
-              const tone = SIGN_UP_PALETTE[STATUS_TONE[row.status] ?? 'unknown']
+              const tone = palette[STATUS_TONE[row.status] ?? 'unknown']
               return (
                 <View key={row.id} style={styles.card}>
                   <Text style={styles.cardTitle} numberOfLines={2}>

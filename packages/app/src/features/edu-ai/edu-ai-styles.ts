@@ -5,7 +5,7 @@
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnHue,
+  getRnHue,
   rnRadius,
   rnTokens,
   rnSpacing,
@@ -23,19 +23,25 @@ import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
  * 注:`slate` 键的值实为 zinc 族(zinc-600 前景 + zinc-500 通道底),键名因被调用点按名取用而保留。
  * 结构色(容器/文字/边框/输入底/CTA)一律走 tk.* token,零硬编码。
  */
-export const EDU_AI_PALETTE = {
-  sky: { bg: rnHue.sky.tint, fg: rnHue.sky.fg },
-  violet: { bg: rnHue.violet.tint, fg: rnHue.violet.fg },
-  rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
-  amber: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
-  indigo: { bg: rnHue.indigo.tint, fg: rnHue.indigo.fg },
-  fuchsia: { bg: rnHue.fuchsia.tint, fg: rnHue.fuchsia.fg },
-  blue: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
-  purple: { bg: rnHue.purple.tint, fg: rnHue.purple.fg },
-  slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
-  star: { bg: rnHue.amber.tintStrong, fg: rnTokens.warning.amberText },
-} as const
+export function createEduAiPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  return {
+    sky: { bg: rnHue.sky.tint, fg: rnHue.sky.fg },
+    violet: { bg: rnHue.violet.tint, fg: rnHue.violet.fg },
+    rose: { bg: rnHue.rose.tintStrong, fg: rnHue.rose.fg },
+    amber: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    emerald: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
+    indigo: { bg: rnHue.indigo.tint, fg: rnHue.indigo.fg },
+    fuchsia: { bg: rnHue.fuchsia.tint, fg: rnHue.fuchsia.fg },
+    blue: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
+    purple: { bg: rnHue.purple.tint, fg: rnHue.purple.fg },
+    slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
+    star: { bg: rnHue.amber.tintStrong, fg: rnTokens.warning.amberText },
+  } as const
+}
+
+/** 浅色档静态别名(向后兼容只取前景档的调用点)。 */
+export const EDU_AI_PALETTE = createEduAiPalette('light')
 
 export type EduAiTone = keyof typeof EDU_AI_PALETTE
 

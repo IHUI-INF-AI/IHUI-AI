@@ -18,7 +18,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
-import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
+import { createPlanPalette, createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PlanProgressBlock, formatDate } from './PlanListScreen'
 import {
   PRIORITY_LABEL_KEYS,
@@ -133,7 +133,8 @@ export function PlanDetailScreen({
   onDelete,
 }: PlanDetailScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createPlanStyles(tk), [tk])
+  const styles = useMemo(() => createPlanStyles(tk, colorScheme), [tk, colorScheme])
+  const palette = createPlanPalette(colorScheme)
   const [editing, setEditing] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
@@ -602,9 +603,9 @@ export function PlanDetailScreen({
                 ).map(([kind, count]) => (
                   <View
                     key={kind}
-                    style={[styles.badge, { backgroundColor: PLAN_PALETTE[kind].bg }]}
+                    style={[styles.badge, { backgroundColor: palette[kind].bg }]}
                   >
-                    <Text style={[styles.badgeText, { color: PLAN_PALETTE[kind].fg }]}>
+                    <Text style={[styles.badgeText, { color: palette[kind].fg }]}>
                       {t(DIFF_SUMMARY_KEYS[kind], { count })}
                     </Text>
                   </View>
@@ -643,7 +644,7 @@ export function PlanDetailScreen({
                         {change.title}
                       </Text>
                       <Text
-                        style={[styles.diffChangeKind, { color: PLAN_PALETTE[change.kind].fg }]}
+                        style={[styles.diffChangeKind, { color: palette[change.kind].fg }]}
                       >
                         {t(KIND_LABEL_KEYS[change.kind])}
                       </Text>
@@ -695,8 +696,8 @@ export function PlanDetailScreen({
             />
           ) : (
             displaySteps.map((step, i) => {
-              const statusPalette = PLAN_PALETTE[step.status]
-              const priorityPalette = PLAN_PALETTE[step.priority]
+              const statusPalette = palette[step.status]
+              const priorityPalette = palette[step.priority]
               return (
                 <View key={step.id} style={styles.stepCard}>
                   <View style={styles.stepHead}>

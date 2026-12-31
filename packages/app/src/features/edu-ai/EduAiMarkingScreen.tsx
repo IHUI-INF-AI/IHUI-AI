@@ -25,7 +25,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
-import { createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
+import { createEduAiPalette, createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
 
 /** 逐题明细(与 api 代理 AiMarkingItem 同形) */
 interface EduAiMarkingItem {
@@ -222,6 +222,7 @@ export function EduAiMarkingScreen({
     () => ({ ...createEduAiStyles(tk), ...createMarkingStyles(tk) }) as Styles,
     [tk],
   )
+  const palette = createEduAiPalette(colorScheme)
 
   return (
     <PageShell
@@ -309,7 +310,7 @@ export function EduAiMarkingScreen({
                     <Text style={styles.cardTitle}>{t('eduMarking.itemsTitle')}</Text>
                     {result.items.map((item, index) => {
                       const verdict = normalizeVerdict(item.verdict)
-                      const tone = EDU_AI_PALETTE[VERDICT_TONE[verdict] ?? 'slate']
+                      const tone = palette[VERDICT_TONE[verdict] ?? 'slate']
                       const verdictLabel = VERDICT_LABEL_KEY[verdict] ?? 'eduMarking.verdictUnknown'
                       return (
                         <View key={`${index}-${item.question}`} style={styles.itemCard}>

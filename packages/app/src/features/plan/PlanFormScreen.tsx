@@ -93,7 +93,7 @@ export function PlanFormScreen({
   onCancel,
 }: PlanFormScreenProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createPlanStyles(tk), [tk])
+  const styles = useMemo(() => createPlanStyles(tk, colorScheme), [tk, colorScheme])
 
   const [title, setTitle] = useState(initial?.title ?? '')
   const [goal, setGoal] = useState(initial?.goal ?? '')

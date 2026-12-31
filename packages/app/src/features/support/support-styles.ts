@@ -5,8 +5,8 @@
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnHue,
-  rnHueTintOnly,
+  getRnHue,
+  getRnHueTintOnly,
   rnRadius,
   rnSpacing,
   rnTokens,
@@ -31,21 +31,33 @@ import {
  * 底色/前景一律取色相族唯一真相源 rnHue(端内不得再手抄 rgba/#hex 字面量);
  * alpha 按本屏原取值选档(0.10→tint、0.12→tintStrong),收编前后字符串逐字节相同。
  */
-export const TICKET_STATUS_PALETTE = {
-  pending: { bg: rnHue.tailwindGray.tintStrong, fg: rnHue.tailwindGray.fg },
-  open: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  resolved: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
-  closed: { bg: rnHue.orange.tintStrong, fg: rnHue.orange.fg },
-  rejected: { bg: rnHueTintOnly.red.tintStrong, fg: rnTokens.danger.DEFAULT },
-} as const
+export function createTicketStatusPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  const rnHueTintOnly = getRnHueTintOnly(mode)
+  return {
+    pending: { bg: rnHue.tailwindGray.tintStrong, fg: rnHue.tailwindGray.fg },
+    open: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    resolved: { bg: rnHue.emerald.tint, fg: rnHue.emerald.fg },
+    closed: { bg: rnHue.orange.tintStrong, fg: rnHue.orange.fg },
+    rejected: { bg: rnHueTintOnly.red.tintStrong, fg: rnTokens.danger.DEFAULT },
+  } as const
+}
 
-/** 优先级色板(与 web 端 amber/sky/red 语义同源;取档同上,值来自 rnHue)。 */
-export const TICKET_PRIORITY_PALETTE = {
-  low: { bg: rnHue.tailwindGray.tintStrong, fg: rnHue.tailwindGray.fg },
-  medium: { bg: rnHue.sky.tint, fg: rnHue.sky.fg },
-  high: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
-  urgent: { bg: rnHueTintOnly.red.tintStrong, fg: rnTokens.danger.DEFAULT },
-} as const
+/** 优先级色板(与 web 端 amber/sky/red 语义同源;底档随主题取实色)。 */
+export function createTicketPriorityPalette(mode: 'light' | 'dark' = 'light') {
+  const rnHue = getRnHue(mode)
+  const rnHueTintOnly = getRnHueTintOnly(mode)
+  return {
+    low: { bg: rnHue.tailwindGray.tintStrong, fg: rnHue.tailwindGray.fg },
+    medium: { bg: rnHue.sky.tint, fg: rnHue.sky.fg },
+    high: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
+    urgent: { bg: rnHueTintOnly.red.tintStrong, fg: rnTokens.danger.DEFAULT },
+  } as const
+}
+
+/** 浅色档静态别名(向后兼容仅取前景档的调用点)。 */
+export const TICKET_STATUS_PALETTE = createTicketStatusPalette('light')
+export const TICKET_PRIORITY_PALETTE = createTicketPriorityPalette('light')
 
 export function createSupportStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

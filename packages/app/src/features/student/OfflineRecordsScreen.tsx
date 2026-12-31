@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { FieldError } from '../../components/FieldError'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
-import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
+import { createStudentPalette, createStudentStyles } from './student-styles'
 import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
@@ -99,6 +99,7 @@ export function OfflineRecordsScreen({
 }: OfflineRecordsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
+  const palette = createStudentPalette(colorScheme)
 
   if (error && !loading) {
     return (
@@ -248,8 +249,8 @@ export function OfflineRecordsScreen({
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {record.title}
                     </Text>
-                    <View style={[styles.badge, { backgroundColor: STUDENT_PALETTE.completed.bg }]}>
-                      <Text style={[styles.badgeText, { color: STUDENT_PALETTE.completed.fg }]}>
+                    <View style={[styles.badge, { backgroundColor: palette.completed.bg }]}>
+                      <Text style={[styles.badgeText, { color: palette.completed.fg }]}>
                         {record.type}
                       </Text>
                     </View>
@@ -294,7 +295,7 @@ export function OfflineRecordsScreen({
                 >
                   <Trash2
                     size={ICON_SIZES.md}
-                    color={STUDENT_PALETTE.rejected.fg}
+                    color={palette.rejected.fg}
                     strokeWidth={2}
                   />
                 </Button>
