@@ -574,7 +574,7 @@ export function PermissionModePopover({
               const tierText = permissionTierText(opt.value, tTier)
               return (
                 <Button
-                  variant="bare"
+                  variant={isSel ? 'secondary' : 'outline'}
                   size="auto"
                   key={opt.value}
                   ref={(el) => {
@@ -586,26 +586,7 @@ export function PermissionModePopover({
                   onClick={() => handleSelect(opt.value)}
                   onMouseEnter={() => setFocusedIndex(idx)}
                   disabled={updateMode.isPending}
-                  className={cn(
-                    'group relative flex w-full items-start gap-2.5 p-2.5 text-left',
-                    'disabled:cursor-not-allowed disabled:opacity-60',
-                    // 当前选中:实心高亮
-                    isSel
-                      ? cn(
-                          'bg-primary/5',
-                          // 高风险:琥珀色 outline(替代普通 border,避免双层边框)
-                          opt.risk === 'high'
-                            ? 'outline outline-1 outline-line-focus bg-amber-500/5'
-                            : 'border border-line-selected',
-                        )
-                      : cn(
-                          'border border-line-container',
-                          isFocused && 'outline outline-2 outline-offset-0 outline-line-focus',
-                          opt.risk === 'high'
-                            ? 'hover:bg-red-500/5'
-                            : 'hover:border-line-container-strong hover:bg-muted/30',
-                        ),
-                  )}
+                  className="group relative flex w-full items-start gap-2.5 p-2.5 text-left"
                 >
                   <Icon
                     className={cn(

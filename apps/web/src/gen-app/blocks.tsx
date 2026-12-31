@@ -82,13 +82,10 @@ function GhostButton({
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <Button
-      variant="bare"
-      size="auto"
+      variant="outline"
+      size="default"
       type="button"
-      className={cn(
-        'gap-2 rounded-[var(--gen-radius)] border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
-        className,
-      )}
+      className={cn('gap-2 text-body font-medium', className)}
       {...props}
     >
       {children}
@@ -911,7 +908,7 @@ function FieldInput({
           const active = selected.includes(option.value)
           return (
             <Button
-              variant="bare"
+              variant="{active ? 'secondary' : 'outline'}"
               size="auto"
               key={option.value}
               type="button"
@@ -922,12 +919,7 @@ function FieldInput({
                     : [...selected, option.value],
                 )
               }
-              className={cn(
-                'border border-line-container px-3 py-1.5 text-label font-medium transition',
-                active
-                  ? 'border-line-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
-                  : 'border-line-container bg-white text-slate-600',
-              )}
+              className="px-3 py-1.5 text-label"
             >
               {option.label}
             </Button>

@@ -140,16 +140,12 @@ export function EventFeedTab() {
           {t('events.filterAll')}
         </Button>
         {PILLAR_ORDER.map((p) => (
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant={pillarFilter === p ? 'default' : 'outline'}
             key={p}
             type="button"
             onClick={() => setPillarFilter(p)}
-            className={cn('border border-line-container px-2 py-1 text-label',
-              pillarFilter === p
-                ? 'border-line-selected bg-cta text-cta-foreground'
-                : cn('hover:opacity-80', pillarStyle(p)),
-            )}
+            className="text-label"
           >
             {p}
           </Button>

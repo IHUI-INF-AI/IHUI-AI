@@ -273,16 +273,11 @@ export function DispatchForm({
           {PRIORITY_OPTIONS.map((o) => (
             <Button
               key={o.value}
-              variant="bare"
-              size="auto"
+              variant={priority === o.value ? 'secondary' : 'outline'}
+              size="xs"
               type="button"
               onClick={() => setPriority(o.value)}
-              className={
-                'flex-1 whitespace-nowrap border border-line-container px-2 py-1 text-size-caption font-medium' +
-                (priority === o.value
-                  ? `border-line-container-strong ${o.color}`
-                  : 'border-line-container bg-background text-muted-foreground hover:bg-muted')
-              }
+              className="flex-1 whitespace-nowrap text-size-caption font-medium"
             >
               {t(o.labelKey)}
             </Button>

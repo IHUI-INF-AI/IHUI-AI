@@ -51,17 +51,13 @@ export function ScheduleTriggerFields({
           const Icon = item.icon
           const active = kind === item.key
           return (
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant={active ? 'secondary' : 'outline'}
               key={item.key}
               type="button"
               onClick={() => onKind(item.key)}
               aria-pressed={active}
-              className={cn('gap-1 border border-line-container px-2 py-1 text-size-badge transition',
-                active
-                  ? 'bg-master-gold-soft text-master-gold'
-                  : 'border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft',
-              )}
+              className="gap-1 text-size-badge"
             >
               <Icon className="h-3 w-3" aria-hidden />
               {t(item.labelKey)}
