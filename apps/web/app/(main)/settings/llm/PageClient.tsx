@@ -437,14 +437,14 @@ export default function UserLlmConfigsPage() {
           >
             <Button
               variant="ghost"
-              size="auto"
+              size="sm"
               type="button"
               role="menuitem"
               onClick={() => {
                 setMoreOpen(false)
                 setBulkOpen(true)
               }}
-              className="flex w-full gap-2 px-2.5 py-2 text-left text-label"
+              className="flex w-full gap-2 text-left text-label"
             >
               <PackagePlus className="h-4 w-4 shrink-0" />
               {tV2('bulk.title')}

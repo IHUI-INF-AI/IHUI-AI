@@ -257,12 +257,12 @@ export function CanvasSidebar({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="auto"
+                      size="xs"
                       aria-expanded={expanded}
                       onClick={() =>
                         setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
                       }
-                      className="flex min-w-0 flex-1 gap-1.5 px-1 py-1.5 text-left text-size-caption"
+                      className="flex min-w-0 flex-1 gap-1.5 text-left text-size-caption"
                     >
                       <ChevronDown
                         aria-hidden="true"

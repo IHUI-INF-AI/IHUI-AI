@@ -315,13 +315,13 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               <div className="max-h-64 space-y-1 overflow-y-auto">
                 <Button
                   variant={!pickedModel ? 'secondary' : 'ghost'}
-                  size="auto"
+                  size="default"
                   type="button"
                   role="option"
                   aria-selected={!pickedModel}
                   disabled={blocked}
                   onClick={() => void saveTierModel(null)}
-                  className="flex w-full justify-between gap-2 px-2.5 py-2 text-left"
+                  className="flex w-full justify-between gap-2 text-left"
                 >
                   <span className="flex flex-col items-start">
                     <span className="text-body font-medium">{t('modelDefault')}</span>
@@ -355,14 +355,14 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                       return (
                         <Button
                           variant={active ? 'secondary' : 'ghost'}
-                          size="auto"
+                          size="default"
                           key={choice.value}
                           type="button"
                           role="option"
                           aria-selected={active}
                           disabled={blocked}
                           onClick={() => void saveTierModel(choice.value)}
-                          className="flex w-full gap-2 px-2.5 py-2 text-left text-body"
+                          className="flex w-full gap-2 text-left text-body"
                         >
                           <BrandIconDeferred
                             vendor={choice.vendor}

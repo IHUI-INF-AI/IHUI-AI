@@ -302,10 +302,10 @@ export default function ConversationsPanel({
               <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1">
                 <Button
                   variant={conversationId === null ? 'secondary' : 'ghost'}
-                  size="auto"
+                  size="xs"
                   type="button"
                   onClick={() => setConversationId(null)}
-                  className="flex shrink-0 py-1.5 text-label"
+                  className="flex shrink-0 text-label"
                 >
                   <MessageSquare className="h-3.5 w-3.5" aria-hidden />
                   {t('allMessages')}
@@ -315,11 +315,11 @@ export default function ConversationsPanel({
                   return (
                     <Button
                       variant={active ? 'secondary' : 'ghost'}
-                      size="auto"
+                      size="xs"
                       key={item.id}
                       type="button"
                       onClick={() => setConversationId(item.id)}
-                      className="flex shrink-0 py-1.5 text-label"
+                      className="flex shrink-0 text-label"
                     >
                       {item.kind === 'group' ? (
                         <Users className="h-3.5 w-3.5 shrink-0" aria-hidden />
