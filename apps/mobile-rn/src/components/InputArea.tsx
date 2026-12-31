@@ -478,13 +478,13 @@ export function InputArea({
     return (
       <View key={item.id ?? index} style={styles.thumbWrap}>
         {isDoc ? (
-          <View style={[styles.thumb, styles.thumbDoc]}>
+          <View style={[styles.inputAreaThumb, styles.thumbDoc]}>
             {/* 与同行 Film/ImageIcon 占位图标同墨迹档(收编前是 26,同一行两种缩略图不齐) */}
             <FileText size={INPUT_AREA_THUMB_GLYPH_PX} color={tokens.text.secondary} />
             {item.filename ? <FilenameMarquee text={item.filename} /> : null}
           </View>
         ) : (
-          <View style={[styles.thumb, styles.thumbMedia]}>
+          <View style={[styles.inputAreaThumb, styles.thumbMedia]}>
             {item.url ? (
               <AppImage
                 source={{ uri: resolveContentCoverUrl(item.url) ?? item.url }}
@@ -805,7 +805,7 @@ export function InputArea({
                     </Button>
                   ) : null}
                   {value.length > 0 ? (
-                    <Text style={styles.counterInTextRow} numberOfLines={1}>
+                    <Text style={styles.inputAreaCounter} numberOfLines={1}>
                       {t('charCount', { count: value.length })}
                     </Text>
                   ) : null}
@@ -1097,7 +1097,7 @@ const styles = StyleSheet.create({
     width: INPUT_AREA_THUMB_PX,
     height: INPUT_AREA_THUMB_PX,
   },
-  thumb: {
+  inputAreaThumb: {
     width: INPUT_AREA_THUMB_PX,
     height: INPUT_AREA_THUMB_PX,
     // 角色档 card(附件缩略图 = 媒体小卡片,不是正圆)→ lg(8)
@@ -1392,7 +1392,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   // 字符计数（对齐 Web 右下角 badge：10px、60% 墨色、卡片底，右侧避开滚动条）。
-  counterInTextRow: {
+  inputAreaCounter: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.counterRight,
     bottom: rnSpacing['2xs'],

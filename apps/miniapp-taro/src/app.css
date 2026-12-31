@@ -1470,7 +1470,6 @@ iframe#webpack-dev-server-client-overlay {
 .imgs-list-item-img {
   width: calc(var(--spacing-2xs) * 53.25);
   height: var(--glyph-4xl);
-  border-radius: var(--radius-lg);
   background: var(--color-muted);
 }
 

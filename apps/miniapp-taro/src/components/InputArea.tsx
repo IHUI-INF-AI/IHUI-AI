@@ -2,7 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useI18n } from '@/i18n'
+import './InputArea.css'
+
+import { useI18n, useTt } from '@/i18n'
 
 import { View, Text, ScrollView, Image, Video } from '@tarojs/components'
 import { FocusTextarea as Textarea } from '@/components/FocusField'
@@ -17,7 +19,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import voiceRecorder from '@/utils/voice-recorder'
 
-import { cn, rnRadiusFor, taroGeometry } from '@ihui/design-tokens'
+import { cn, rnSpacing, taroGeometry, taroType } from '@ihui/design-tokens'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
 // 输入区几何唯一源 @ihui/shared/ui/input-area-spec(与 RN 端同档);本文件只做 rpx 换算。
@@ -45,6 +47,8 @@ import {
   INPUT_AREA_CONTAINER_PADDING_X_PX,
   INPUT_AREA_INPUT_PADDING_X_PX,
   INPUT_AREA_INPUT_FONT_PX,
+  INPUT_AREA_CONTROL_RIGHT_PX,
+  INPUT_AREA_COUNTER_BOTTOM_PX,
 } from '@ihui/shared/ui/input-area-spec'
 
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
@@ -221,6 +225,7 @@ export default function InputArea({
   onKeyboardHeightChange,
 }: InputAreaProps) {
   const { t } = useI18n()
+  const tt = useTt()
   const [mode, setMode] = useState<Mode>('text')
   const [showEmoji, setShowEmoji] = useState(false)
   const [recording, setRecording] = useState(false)
@@ -504,6 +509,7 @@ export default function InputArea({
                         }}
                       >
                         <Video
+                          className="input-area-thumb"
                           src={item.video_url || ''}
                           poster={item.imgUrl}
                           showCenterPlayBtn={false}
@@ -516,7 +522,6 @@ export default function InputArea({
                           style={{
                             width: toUnit(INPUT_AREA_THUMB_PX),
                             height: toUnit(INPUT_AREA_THUMB_PX),
-                            borderRadius: rnRadiusFor.card,
                           }}
                         />
                       </View>
@@ -524,7 +529,7 @@ export default function InputArea({
                       /* 文档缩略占位:与 RN `thumbDoc` 里的 lucide FileText 同字形、
                          同墨迹档(INPUT_AREA_THUMB_GLYPH_PX),占位盒仍为 72×72 共享缩略盒 */
                       <View
-                        className="imgs-list-item-img"
+                        className="imgs-list-item-img input-area-thumb"
                         style={{
                           width: toUnit(INPUT_AREA_THUMB_PX),
                           height: toUnit(INPUT_AREA_THUMB_PX),
@@ -538,7 +543,7 @@ export default function InputArea({
                     ) : (
                       <Image
                         src={item.imgUrl}
-                        className="imgs-list-item-img"
+                        className="imgs-list-item-img input-area-thumb"
                         mode="aspectFill"
                         style={{
                           width: toUnit(INPUT_AREA_THUMB_PX),
@@ -683,6 +688,27 @@ export default function InputArea({
                 onTouchStart={() => onInputClick?.()}
                 onKeyboardHeightChange={handleKeyboardHeightChange}
               />
+              {value.length > 0 ? (
+                <Text
+                  className="input-area-counter"
+                  numberOfLines={1}
+                  style={{
+                    position: 'absolute',
+                    right: toUnit(MASTER_COMPOSER_SPEC.input.counterRight),
+                    bottom: toUnit(rnSpacing['2xs']),
+                    paddingLeft: toUnit(rnSpacing.xs),
+                    paddingRight: toUnit(rnSpacing.xs),
+                    backgroundColor: 'var(--color-card)',
+                    fontSize: taroType.badge.fontSize,
+                    lineHeight: taroType.badge.lineHeight,
+                    color: 'var(--color-muted-foreground)',
+                    opacity: MASTER_COMPOSER_SPEC.input.counterOpacity,
+                  }}
+                >
+                  {tt('charCount', '{count} 字符', { count: value.length })}
+                </Text>
+              ) : null}
+
 
               {/* 语音波形动画 voice-bar-animation(对齐原项目 v-if="isVoiceAnimationActive")
                   语音模式时渲染:30 根线,recording 时添加 line1~line30 类名触发动画 */}
@@ -926,6 +952,7 @@ export default function InputArea({
             // 输入行最小高 = INPUT_AREA_INPUT_MIN_HEIGHT_PX(48) —— 与 RN 卡片输入行 MIN_INPUT_HEIGHT
             // 同一枚档;横向内衬统一取 INPUT_AREA_INPUT_PADDING_X_PX(12,与 RN input 横距同档)。
             style={{
+              position: 'relative',
               minHeight: toUnit(INPUT_AREA_INPUT_MIN_HEIGHT_PX),
               paddingLeft: toUnit(INPUT_AREA_INPUT_PADDING_X_PX),
               paddingRight: toUnit(INPUT_AREA_INPUT_PADDING_X_PX),
@@ -956,6 +983,22 @@ export default function InputArea({
               onTouchStart={() => onInputClick?.()}
               onKeyboardHeightChange={handleKeyboardHeightChange}
             />
+            {value.length > 0 ? (
+              <Text
+                numberOfLines={1}
+                style={{
+                  position: 'absolute',
+                  right: toUnit(INPUT_AREA_CONTROL_RIGHT_PX),
+                  bottom: toUnit(INPUT_AREA_COUNTER_BOTTOM_PX),
+                  fontSize: taroType.badge.fontSize,
+                  lineHeight: taroType.badge.lineHeight,
+                  color: 'var(--color-muted-foreground)',
+                }}
+              >
+                {tt('charCount', '{count} 字符', { count: value.length })}
+              </Text>
+            ) : null}
+
           </View>
         ) : (
           <View

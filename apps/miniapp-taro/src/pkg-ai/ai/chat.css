@@ -607,7 +607,6 @@
 .imgs-list-item-img {
   width: 100%;
   height: var(--glyph-4xl);
-  border-radius: var(--radius-lg);
 }
 
 /* ============ 文档文件名滚动动画(对齐原项目 .scroll-container + @keyframes scroll) ============ */
