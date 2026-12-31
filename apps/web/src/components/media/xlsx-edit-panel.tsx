@@ -50,12 +50,14 @@ import { downloadBlob } from '@/lib/download'
 import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import {
   classifyCellInput,
+  evaluateXlsxDataValidation,
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
   patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
+  recalculateXlsxFormulas,
   type XlsxCellEdit,
   type XlsxCellInput,
   type XlsxCellStyleEdit,
@@ -64,6 +66,7 @@ import {
   type XlsxBorderSides,
   type XlsxConditionalKind,
   type XlsxConditionalRule,
+  type XlsxDataValidationCheck,
   type XlsxDataValidationOperator,
   type XlsxDataValidationRule,
   type XlsxDataValidationType,
@@ -735,6 +738,37 @@ function rangeContainsAbsCell(range: string, absRow: number, absCol: number): bo
     absCol >= Math.min(a.col, b.col) &&
     absCol <= Math.max(a.col, b.col)
   )
+}
+
+function validationBlockedMessage(
+  rule: XlsxDataValidationRule,
+  check: XlsxDataValidationCheck,
+  t: (key: string, values?: Record<string, number | string>) => string,
+): string {
+  // 规则自带提示文案优先；否则按原因码映射本地化兜底文案。
+  if (rule.prompt) return rule.prompt
+  switch (check.reason) {
+    case 'list':
+      return t('validationBlockedList', { options: (check.options ?? []).join('、') })
+    case 'blank-required':
+      return t('validationBlockedBlank')
+    case 'not-number':
+      return t('validationBlockedNumber')
+    case 'not-whole':
+      return t('validationBlockedWhole')
+    case 'length':
+      return t('validationBlockedLength')
+    case 'out-of-range':
+      if (check.operator === 'between') {
+        return t('validationBlockedBetween', { min: check.min ?? '', max: check.max ?? '' })
+      }
+      if (check.operator === 'notBetween') {
+        return t('validationBlockedOutsideBetween', { min: check.min ?? '', max: check.max ?? '' })
+      }
+      return t('validationBlockedRange')
+    default:
+      return t('validationBlockedRange')
+  }
 }
 
 function conditionalRuleMatches(rule: XlsxConditionalRule, raw: string, display: string): boolean {
@@ -1496,6 +1530,17 @@ export function XlsxEditPanel({
       const currentRaw = sheet.raws[rowIndex]?.[colIndex] ?? ''
       if (currentRaw === raw) return
       const ref = cellRefAt(sheet, rowIndex, colIndex)
+      const anchor = parseCellRefAbs(ref)
+      const validationRule = (sheet.dataValidations ?? []).find((item) =>
+        anchor ? rangeContainsAbsCell(item.range, anchor.row, anchor.col) : false,
+      )
+      if (validationRule) {
+        const check = evaluateXlsxDataValidation(validationRule, raw)
+        if (!check.valid) {
+          toast.error(validationBlockedMessage(validationRule, check, t))
+          return
+        }
+      }
       const key = `${sheet.id}!${ref}`
       if (editSessionRef.current !== key) {
         pushHistorySnapshot()
@@ -1519,7 +1564,7 @@ export function XlsxEditPanel({
         { record: false },
       )
     },
-    [mutate, pushHistorySnapshot],
+    [mutate, pushHistorySnapshot, t],
   )
 
   const applyRemoteCell = React.useCallback(
@@ -3337,6 +3382,9 @@ export function XlsxEditPanel({
           }
           bytes = result.bytes
         }
+        // 保存前复用共享层唯一公式引擎重算并把缓存值写回 <v>；失败则回退当前字节，不阻断保存。
+        const recalculated = await recalculateXlsxFormulas(bytes)
+        if (recalculated.bytes) bytes = recalculated.bytes
         outputBytes = bytes
       } else {
         const result = await patchSheetJsWorkbook(originalBytes, ext, {
