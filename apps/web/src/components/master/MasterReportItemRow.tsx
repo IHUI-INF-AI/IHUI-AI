@@ -100,12 +100,12 @@ export function ReportItemRow({
         ) : null}
         {isExecutableReport(item) && onExecute ? (
           <Button
-            variant="bare"
+            variant="outline"
             type="button"
             size="xs"
             disabled={running || executed}
             onClick={() => onExecute(item)}
-            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 text-size-caption"
           >
             {running ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {executing
@@ -153,14 +153,14 @@ export function ReportItemRow({
         ) : null}
         {canRequestReportFollowup(item) && onRequestFollowup ? (
           <Button
-            variant="bare"
+            variant="outline"
             type="button"
             size="xs"
             disabled={followupRunning || suggested}
             onClick={() => {
               if (!suggested && !liveSuggestingRunning) onRequestFollowup(item)
             }}
-            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 text-size-caption"
           >
             {followupRunning ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {followupRunning ? t('suggestRunning') : suggested ? t('suggestDone') : t('suggestAsk')}
@@ -175,11 +175,11 @@ export function ReportItemRow({
         ) : null}
         {onCopyReport ? (
           <Button
-            variant="bare"
+            variant="outline"
             type="button"
             size="xs"
             onClick={() => onCopyReport(item)}
-            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 gap-1 text-size-caption"
           >
             {t('copyThis')}
           </Button>

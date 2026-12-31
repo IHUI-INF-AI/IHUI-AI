@@ -148,13 +148,13 @@ export function MemoryCards() {
       </div>
 
       {/* 复制该类目 YAML(发送链路 #Rule 展开即用同一序列化) */}
-      <Button size="auto"
-        variant="bare"
+      <Button size="sm"
+        variant="outline"
         type="button"
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="flex w-full gap-1 border border-line-container px-2 py-1.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full gap-1 text-label"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}

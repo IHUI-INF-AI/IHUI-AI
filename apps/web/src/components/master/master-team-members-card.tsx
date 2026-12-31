@@ -46,11 +46,11 @@ export function MasterTeamMembersCard({ team }: { team: MasterTeamsController })
         {selected.team.status === 'active' && (
           <Button
             type="button"
-            variant="bare"
+            variant="outline"
             size="sm"
             disabled={busy}
             onClick={() => setConfirmDissolve(true)}
-            className="border border-line-container bg-master-canvas text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
+            className="text-size-label text-destructive hover:text-destructive"
           >
             {t('teamsDissolveTeam')}
           </Button>
@@ -111,11 +111,11 @@ export function MasterTeamMembersCard({ team }: { team: MasterTeamsController })
           </NativeSelect>
           <Button
             type="button"
-            variant="bare"
+            variant="outline"
             size="sm"
             disabled={!agentPick || memberBusy}
             onClick={() => void addMember()}
-            className="shrink-0 gap-1 border border-line-container bg-master-canvas text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
+            className="shrink-0 gap-1 text-size-label [&_svg]:size-3.5"
           >
             <UserPlus className="h-3.5 w-3.5" />
             {t('teamsAddBtn')}

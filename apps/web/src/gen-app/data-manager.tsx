@@ -410,20 +410,18 @@ export function AppDataManager({
           <span>{t('pageInfo', { page, totalPages, total })}</span>
           <div className="flex gap-2">
             <Button size="default"
-              variant="bare"
+              variant="outline"
               type="button"
               disabled={loading || page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="border border-line-container bg-white font-medium text-slate-700 disabled:opacity-50"
             >
               {t('prevPage')}
             </Button>
             <Button size="default"
-              variant="bare"
+              variant="outline"
               type="button"
               disabled={loading || page >= totalPages}
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-              className="border border-line-container bg-white font-medium text-slate-700 disabled:opacity-50"
             >
               {t('nextPage')}
             </Button>

@@ -149,12 +149,12 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
             </div>
             <Tooltip content={dutyMode ? t('exitDutyMode') : t('dutyMode')}>
               <Button size="xs"
-                variant="bare"
+                variant="tertiary"
                 type="button"
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="flex gap-1 border border-line-container bg-muted/60 text-size-badge text-foreground hover:bg-muted"
+                className="flex gap-1 text-size-badge"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>

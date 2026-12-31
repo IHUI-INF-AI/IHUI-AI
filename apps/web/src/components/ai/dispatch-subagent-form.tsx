@@ -378,11 +378,11 @@ export function DispatchForm({
                     className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                   <Button
-                    variant="bare"
+                    variant="outline"
                     size="icon-xs"
                     type="button"
                     onClick={() => removeDagNode(node.id)}
-                    className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="text-size-badge text-destructive hover:text-destructive"
                     aria-label={t('dagRemoveNode')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -438,11 +438,11 @@ export function DispatchForm({
                     className="h-6 flex-1 rounded-md border border-line-container bg-transparent px-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
                   />
                   <Button
-                    variant="bare"
+                    variant="outline"
                     size="icon-xs"
                     type="button"
                     onClick={() => removeDagEdge(idx)}
-                    className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="text-size-badge text-destructive hover:text-destructive"
                     aria-label={t('dagRemoveEdge')}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
