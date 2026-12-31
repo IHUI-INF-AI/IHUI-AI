@@ -28,12 +28,21 @@ export function MindNotePreview({ src, className }: MindNotePreviewProps) {
     void (async () => {
       try {
         const response = await fetch(src, { credentials: 'include' })
-        if (!response.ok) throw new Error('LOAD_FAILED')
-        const parsed = parseMindNote(await response.text())
+        if (!response.ok) {
+          if (!cancelled) setError('load')
+          return
+        }
+        const text = await response.text()
+        let parsed: ReturnType<typeof parseMindNote>
+        try {
+          parsed = parseMindNote(text)
+        } catch {
+          if (!cancelled) setError('invalid')
+          return
+        }
         if (!cancelled) setDoc(parsed)
-      } catch (err) {
-        if (cancelled) return
-        setError(err instanceof Error && err.message.includes('不是有效') ? 'invalid' : 'load')
+      } catch {
+        if (!cancelled) setError('load')
       }
     })()
     return () => {

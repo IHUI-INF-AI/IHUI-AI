@@ -20,6 +20,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { ACP_METHODS } from '@ihui/types'
 import { Readable, Writable } from 'node:stream';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -2214,11 +2215,11 @@ export function buildAcpAgentApp(opts: AcpServerOptions): acp.AgentApp {
   opts.onAgentReady?.(agent);
   return acp
     .agent({ name: 'ihui-cli' })
-    .onRequest('initialize', (ctx) => agent.initialize(ctx.params))
-    .onRequest('authenticate', (ctx) => agent.authenticate(ctx.params))
-    .onRequest('session/new', (ctx) => agent.newSession(ctx.params))
-    .onRequest('session/load', (ctx) => agent.loadSession(ctx.params, ctx.client))
-    .onRequest('session/prompt', (ctx) => agent.prompt(ctx.params, ctx.client))
+    .onRequest(ACP_METHODS.initialize, (ctx) => agent.initialize(ctx.params))
+    .onRequest(ACP_METHODS.authenticate, (ctx) => agent.authenticate(ctx.params))
+    .onRequest(ACP_METHODS.sessionNew, (ctx) => agent.newSession(ctx.params))
+    .onRequest(ACP_METHODS.sessionLoad, (ctx) => agent.loadSession(ctx.params, ctx.client))
+    .onRequest(ACP_METHODS.sessionPrompt, (ctx) => agent.prompt(ctx.params, ctx.client))
     .onRequest('session/close', (ctx) => {
       rpcMethod(async (p: acp.CloseSessionRequest) => {
         agent.closeSession?.(p);
@@ -2453,7 +2454,7 @@ export function buildAcpAgentApp(opts: AcpServerOptions): acp.AgentApp {
       castParams<Parameters<IhuiAcpAgent['planWorkflow']>[0]>(),
       (ctx) => rpcMethod((p: Parameters<IhuiAcpAgent['planWorkflow']>[0]) => agent.planWorkflow(p))(ctx.params),
     )
-    .onNotification('session/cancel', (ctx) => agent.cancel(ctx.params));
+    .onNotification(ACP_METHODS.sessionCancel, (ctx) => agent.cancel(ctx.params));
 }
 
 export function startAcpServer(opts: AcpServerOptions): acp.AgentConnection {

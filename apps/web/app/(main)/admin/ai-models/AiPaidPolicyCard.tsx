@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { isErrorCode } from '@ihui/api-client'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -180,7 +181,7 @@ export function AiPaidPolicyCard() {
               <div className="space-y-2 rounded-md bg-background p-3 text-label text-destructive">
                 <div>{error instanceof Error ? toUserFriendlyMessage(error) : t('loadFailed')}</div>
                 <div className="flex flex-wrap items-center gap-3">
-                  {error instanceof Error && error.message.includes('两步验证') && (
+                  {isErrorCode(error, 'ADMIN_TOTP_REQUIRED') && (
                     <Link
                       href="/settings/login-security"
                       className="text-foreground underline underline-offset-2"
