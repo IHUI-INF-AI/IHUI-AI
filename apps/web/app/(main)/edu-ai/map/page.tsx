@@ -449,7 +449,7 @@ export default function EduAiLearnMapPage() {
                         key={node.id ?? `${idx}-${node.title ?? ''}`}
                         className="flex items-start gap-2"
                       >
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-primary/10 text-label font-medium text-primary">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted-soft text-label font-medium text-primary">
                           {idx + 1}
                         </span>
                         <div className="min-w-0">
@@ -549,7 +549,7 @@ export default function EduAiLearnMapPage() {
                         key={lesson.id}
                         className="flex items-center gap-3 rounded-lg border border-line-container p-3 transition-colors hover:bg-accent"
                       >
-                        <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/10">
+                        <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted-soft">
                           {coverSrc(lesson.coverImage) ? (
                             <Image
                               fill

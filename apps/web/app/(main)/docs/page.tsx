@@ -189,7 +189,7 @@ export default function DocsIndexPage() {
       <section className="rounded-xl bg-muted-soft p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="rounded-lg bg-primary/10 p-2">
+            <span className="rounded-lg bg-muted-soft p-2">
               <Files className="h-5 w-5 text-primary" />
             </span>
             <div className="min-w-0">

@@ -122,7 +122,7 @@ export function ChildrenListView({
             className="group rounded-lg border border-line-container bg-card p-3 text-left transition-colors hover:bg-accent"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-body font-bold text-primary">
                 {displayName.slice(0, 2).toUpperCase()}
               </div>
               <div className="flex-1">
@@ -182,7 +182,7 @@ export function ChildDetailView({
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-body font-bold text-primary">
             {displayName.slice(0, 2).toUpperCase()}
           </div>
           <div>

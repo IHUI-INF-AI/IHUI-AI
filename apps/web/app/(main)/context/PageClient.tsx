@@ -112,7 +112,7 @@ export default function ContextOverviewPage() {
           {t('loading')}
         </div>
       ) : sourcesQ.error || vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex items-center gap-3 rounded-md bg-destructive-soft p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
             {t('loadFailed')}:{(sourcesQ.error ?? vizQ.error)?.message ?? t('unknownError')}

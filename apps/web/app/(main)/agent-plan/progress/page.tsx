@@ -221,7 +221,7 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {error && (
-          <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+          <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
             <CircleX className="h-4 w-4" /> {error}
           </p>
         )}
@@ -328,9 +328,9 @@ export default function AgentPlanProgressPage() {
                   <span
                     className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-label ${
                       task.status === 'done'
-                        ? 'bg-emerald-500/10 text-emerald-600'
+                        ? 'bg-success-tint text-emerald-600'
                         : task.status === 'blocked'
-                          ? 'bg-destructive/10 text-destructive'
+                          ? 'bg-destructive-soft text-destructive'
                           : 'bg-muted text-muted-foreground'
                     }`}
                   >
@@ -360,7 +360,7 @@ export default function AgentPlanProgressPage() {
                 >
                   v{v.version}
                   {v.version === versionsData.current_version && (
-                    <span className="rounded-md bg-primary/10 px-1 text-size-badge text-primary">
+                    <span className="rounded-md bg-muted-soft px-1 text-size-badge text-primary">
                       {t('currentBadge')}
                     </span>
                   )}
@@ -381,7 +381,7 @@ export default function AgentPlanProgressPage() {
               ) : diffError ? (
                 <p className="text-destructive">{diffError}</p>
               ) : diff ? (
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 leading-relaxed">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted-soft p-3 leading-relaxed">
                   {diff}
                 </pre>
               ) : (
@@ -443,7 +443,7 @@ export default function AgentPlanProgressPage() {
       </div>
 
       {error && (
-        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
           <CircleX className="h-4 w-4" /> {error}
         </p>
       )}

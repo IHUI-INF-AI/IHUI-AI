@@ -166,7 +166,7 @@ export default function ManualKnowledgeBasePage() {
               已就绪"后即可使用
             </li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>大小限制</strong>:单文件 100MB,单个知识库总容量 1GB(免费)/ 10GB(Pro)/
             100GB(团队)。
@@ -201,7 +201,7 @@ export default function ManualKnowledgeBasePage() {
               </ul>
             </li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>验证标准</strong>:Top-5 中包含正确答案片段 ≥ 90% 即可挂载到 Agent。
           </p>
@@ -232,7 +232,7 @@ export default function ManualKnowledgeBasePage() {
             </li>
             <li>保存,Agent 对话时自动检索知识库</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>验证 Agent 已挂载</strong>:对话时提问知识库内容,回答应附引用 [1]
             [2],点击引用可跳转原文。

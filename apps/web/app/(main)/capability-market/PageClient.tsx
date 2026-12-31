@@ -208,7 +208,7 @@ export default function CapabilityMarketPageClient() {
           {error && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/10 p-3 text-body text-destructive"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive-soft p-3 text-body text-destructive"
             >
               <span>{t('loadFailed')}</span>
               <Button size="sm" variant="outline" onClick={() => void refetch()}>
@@ -270,7 +270,7 @@ function CapabilityCard({
   return (
     <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong">
       <div className="flex items-start gap-2.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1 space-y-1">

@@ -152,7 +152,7 @@ function SuccessContent() {
               </p>
             </div>
             {(orderNo || amountText) && (
-              <div className="w-full space-y-1 rounded-md bg-muted/40 px-4 py-3 text-body">
+              <div className="w-full space-y-1 rounded-md bg-muted-soft px-4 py-3 text-body">
                 {orderNo && (
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">{t('rechargeOrderNo')}</span>

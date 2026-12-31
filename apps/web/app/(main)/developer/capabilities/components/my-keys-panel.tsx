@@ -79,12 +79,12 @@ export function MyKeysPanel(): React.JSX.Element {
             <span>{t('keysLoading')}</span>
           </p>
         ) : state.phase === 'error' ? (
-          <p className="rounded-md bg-muted/60 px-3 py-2 text-label text-rose-600 dark:text-rose-400">
+          <p className="rounded-md bg-muted-soft px-3 py-2 text-label text-rose-600 dark:text-rose-400">
             {t('keysError')}
             <span className="ml-1 font-mono">{toUserFriendlyMessage(state.message)}</span>
           </p>
         ) : state.list.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/60 px-3 py-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted-soft px-3 py-3">
             <span className="text-label text-muted-foreground">{t('keysEmpty')}</span>
             <Button asChild size="xs" variant="outline">
               <Link href="/developer/relay/keys">
@@ -113,14 +113,14 @@ export function MyKeysPanel(): React.JSX.Element {
                           className={cn(
                             'rounded px-1.5 py-0.5 text-size-badge leading-none font-medium',
                             apiKey.status === 'active'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                              ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
                               : 'bg-muted text-muted-foreground',
                           )}
                         >
                           {apiKey.status === 'active' ? t('keyActive') : t('keyRevoked')}
                         </span>
                         {blocked > 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-none text-rose-700 dark:text-rose-300">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-danger-tint px-1.5 py-0.5 text-size-badge font-medium leading-none text-rose-700 dark:text-rose-300">
                             <span>{t('blockedScopeLabel')}</span>
                             <CountBadge
                               count={blocked}

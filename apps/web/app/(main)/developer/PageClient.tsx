@@ -247,7 +247,7 @@ export default function DeveloperHomePageClient() {
               </div>
               <Link
                 href="/purchase?tab=subscribe"
-                className="rounded-md bg-primary/10 px-3 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/20"
+                className="rounded-md bg-muted-soft px-3 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/20"
               >
                 {t('upgrade')}
               </Link>

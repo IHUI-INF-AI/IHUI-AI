@@ -239,7 +239,7 @@ export default function RelayOverviewPage() {
         ) : (
           <div className="space-y-2 p-3">
             {list.map((k) => (
-              <div key={k.id} className="flex items-center gap-3 rounded-md bg-muted/40 p-3">
+              <div key={k.id} className="flex items-center gap-3 rounded-md bg-muted-soft p-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-body font-medium">{k.name}</p>

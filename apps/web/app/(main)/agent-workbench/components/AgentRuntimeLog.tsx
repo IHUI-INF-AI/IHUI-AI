@@ -265,7 +265,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
             </span>
           ) : (
             <span className="flex items-center gap-1 text-muted-foreground">
-              <span className="h-1.5 w-1.5 rounded-md bg-muted-foreground/50" />
+              <span className="h-1.5 w-1.5 rounded-md bg-neutral-400 dark:bg-neutral-500" />
               {t('notRunning')}
             </span>
           )}

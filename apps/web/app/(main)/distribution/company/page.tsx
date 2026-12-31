@@ -262,7 +262,7 @@ export default function DistributionCompanyPage() {
               </div>
               <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
                 {teamStats.map((s) => (
-                  <div key={s.label} className="rounded-lg bg-muted/40 px-4 py-3 text-center">
+                  <div key={s.label} className="rounded-lg bg-muted-soft px-4 py-3 text-center">
                     <div className="text-label text-muted-foreground">{s.label}</div>
                     {teamLoading ? (
                       <Loading iconOnly size="md" className="mx-auto mt-1 h-5 w-5 text-muted-foreground" />

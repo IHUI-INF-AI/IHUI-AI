@@ -100,7 +100,7 @@ function SessionRow({
       </div>
       <CollapsibleContent>
         {msgs.length > 0 ? (
-          <div className={`mb-1 ml-8 space-y-1 rounded bg-muted/40 p-2`}>
+          <div className={`mb-1 ml-8 space-y-1 rounded bg-muted-soft p-2`}>
             {msgs.slice(0, 6).map((m, i) => (
               <div key={i} className="flex gap-2 text-label">
                 <span className="shrink-0 font-medium text-primary">{m.role}</span>

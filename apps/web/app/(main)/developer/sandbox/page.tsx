@@ -207,10 +207,10 @@ export default function SandboxPage() {
                 className={cn(
                   'rounded px-2 py-0.5 text-label font-bold',
                   resp.status < 300
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                     : resp.status < 500
-                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                      ? 'bg-warning-tint text-amber-600 dark:text-amber-400'
+                      : 'bg-danger-tint text-rose-600 dark:text-rose-400',
                 )}
               >
                 {resp.status}
@@ -219,7 +219,7 @@ export default function SandboxPage() {
             </div>
             <div>
               <p className="mb-1.5 section-title-sm">{t('responseBody')}</p>
-              <pre className="max-h-80 overflow-auto rounded-md bg-muted/50 p-3 text-label">
+              <pre className="max-h-80 overflow-auto rounded-md bg-muted-soft p-3 text-label">
                 <code>{JSON.stringify(resp.body, null, 2)}</code>
               </pre>
             </div>

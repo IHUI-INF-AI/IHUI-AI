@@ -257,7 +257,7 @@ export default function ApiDocsPage() {
                         className={cn(
                           'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label transition-colors',
                           selected?.id === e.id
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-muted-soft text-primary'
                             : 'hover:bg-accent hover:text-accent-foreground',
                         )}
                       >
@@ -325,7 +325,7 @@ export default function ApiDocsPage() {
                 {selected.responseExample && (
                   <div>
                     <p className="mb-1.5 section-title-sm">{t('responseExample')}</p>
-                    <pre className="overflow-x-auto rounded-md bg-muted/50 p-3 text-label">
+                    <pre className="overflow-x-auto rounded-md bg-muted-soft p-3 text-label">
                       <code>{selected.responseExample}</code>
                     </pre>
                   </div>

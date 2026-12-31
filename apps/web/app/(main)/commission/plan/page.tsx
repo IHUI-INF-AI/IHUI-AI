@@ -232,7 +232,7 @@ export default function CommissionPlanPage() {
         </CardHeader>
         <CardContent className="space-y-3 pt-0">
           {RULES.map((rule, idx) => (
-            <div key={rule.key} className="flex items-start gap-3 rounded-lg bg-muted/30 p-3">
+            <div key={rule.key} className="flex items-start gap-3 rounded-lg bg-muted-soft p-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-cta text-label font-bold text-cta-foreground">
                 {idx + 1}
               </span>
@@ -265,7 +265,7 @@ export default function CommissionPlanPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
                 {rateRows.map((row) => (
-                  <div key={row.level} className="rounded-lg bg-muted/30 p-3">
+                  <div key={row.level} className="rounded-lg bg-muted-soft p-3">
                     <div className="flex items-center justify-between">
                       <span className="section-title-sm">{row.level}</span>
                       <span className="text-lg font-bold text-primary">{row.rate}</span>

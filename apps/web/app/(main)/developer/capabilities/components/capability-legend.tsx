@@ -38,7 +38,7 @@ export function CapabilityLegend(): React.JSX.Element {
             const labelKey = DATA_CLASS_LABEL_KEY[dataClass]
             const descKey = DATA_CLASS_DESC_KEY[dataClass]
             return (
-              <li key={dataClass} className="flex flex-col gap-1 rounded-md bg-muted/60 p-2.5">
+              <li key={dataClass} className="flex flex-col gap-1 rounded-md bg-muted-soft p-2.5">
                 <span className={cn(BADGE_BASE, 'self-start', DATA_CLASS_CLASS[dataClass])}>
                   {t(labelKey, { defaultValue: labelKey })}
                 </span>

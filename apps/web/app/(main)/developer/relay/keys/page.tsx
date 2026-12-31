@@ -328,7 +328,7 @@ export default function RelayKeysPage() {
         />
       ) : null}
       {probeStats && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-muted-soft px-4 py-3">
           <div>
             <p className="text-label text-muted-foreground">
               {t('probeRateTitle', { days: probeStats.days })}
@@ -386,7 +386,7 @@ export default function RelayKeysPage() {
               const tok = formatToken(k.tokenBalance, quotaLabels, num)
               const bal = formatBalance(k.costBalanceCents, quotaLabels, money)
               return (
-                <div key={k.id} className="rounded-md bg-muted/40 p-3">
+                <div key={k.id} className="rounded-md bg-muted-soft p-3">
                   {/* 2026-12-06 布局修复:窄容器(右侧工作区)下按钮组整组换行右对齐,不再横向截断「吊销」 */}
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-0 flex-1">
@@ -757,7 +757,7 @@ export default function RelayKeysPage() {
             {created &&
               typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-500/10 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-warning-tint px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
                     {t('zeroBalanceHint')}
                   </p>
@@ -852,7 +852,7 @@ export default function RelayKeysPage() {
                 再去下载 /downloads/ihui-codex-setup.ps1|sh —— 那两个脚本全仓(含 public)
                 从来不存在,双击必然失败。连带 /downloads/start.html 也从未落地。
                 改为给出已验证可用的东西:完整接入凭证 + 接口地址 + 手册里写明的手工配置步骤。 */}
-            <div className="space-y-1.5 rounded-md bg-primary/5 p-2.5">
+            <div className="space-y-1.5 rounded-md bg-muted-soft p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <Link

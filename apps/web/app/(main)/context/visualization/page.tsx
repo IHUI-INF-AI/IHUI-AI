@@ -85,7 +85,7 @@ export default function ContextVisualizationPage() {
           {t('loading')}
         </div>
       ) : vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex items-center gap-3 rounded-md bg-destructive-soft p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
             {t('loadFailed')}: {toUserFriendlyMessage(vizQ.error)}
@@ -138,7 +138,7 @@ export default function ContextVisualizationPage() {
                         key={`${e.timestamp}-${i}`}
                         className="flex items-center gap-3 rounded-lg bg-card p-2.5"
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-label font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-label font-semibold text-amber-700 dark:bg-warning-tint dark:text-amber-300">
                           {(ratio * 100).toFixed(0)}%
                         </div>
                         <div className="min-w-0 flex-1">

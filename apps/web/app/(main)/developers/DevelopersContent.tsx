@@ -204,7 +204,7 @@ export function DevelopersContent(): React.JSX.Element {
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="truncate">{sdk.language}</span>
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded bg-amber-500/10 px-2 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
+                  <span className="shrink-0 whitespace-nowrap rounded bg-warning-tint px-2 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
                     规划中
                   </span>
                 </CardTitle>

@@ -159,12 +159,12 @@ export default function SettingsDialog({
               {t('masterDesc')}
             </p>
             {masterEnabled && !masterBound ? (
-              <p className="rounded-md bg-amber-500/10 p-3 text-label text-amber-800 dark:text-amber-200">
+              <p className="rounded-md bg-warning-tint p-3 text-label text-amber-800 dark:text-amber-200">
                 {t('masterUnbound')}
               </p>
             ) : null}
             {masterEnabled && pushHealth && !pushHealth.ready ? (
-              <p className="rounded-md bg-amber-500/10 p-3 text-label text-amber-800 dark:text-amber-200">
+              <p className="rounded-md bg-warning-tint p-3 text-label text-amber-800 dark:text-amber-200">
                 {t('pushUnavailable', { reason: pushHealth.reason ?? t('pushReasonDefault') })}
               </p>
             ) : null}

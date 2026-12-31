@@ -252,12 +252,12 @@ export default function AgentTimelinePage() {
       )}
 
       {needLogin && (
-        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
           <CircleX className="h-4 w-4" /> {t('needLogin')}
         </p>
       )}
       {error && (
-        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+        <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
           <XCircle className="h-4 w-4" /> {error}
         </p>
       )}
@@ -336,7 +336,7 @@ export default function AgentTimelinePage() {
                         </span>
                         <span className="truncate text-body font-medium">{ev.title}</span>
                         {ev.kind === 'checkpoint' && (
-                          <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600">
+                          <span className="shrink-0 rounded bg-success-tint px-1.5 py-0.5 text-label text-emerald-600">
                             {t('restorable')}
                           </span>
                         )}
@@ -356,7 +356,7 @@ export default function AgentTimelinePage() {
                       )}
                     </TapTarget>
                     {isOpen && (
-                      <div className="mt-1 space-y-2 rounded-lg bg-muted/20 p-3">
+                      <div className="mt-1 space-y-2 rounded-lg bg-muted-soft p-3">
                         {ev.kind === 'step' ? (
                           <>
                             {/* 1-1 全可解释:step 事件结构化展示决策/证据 */}
@@ -365,7 +365,7 @@ export default function AgentTimelinePage() {
                                 <span className="text-label font-semibold text-muted-foreground">
                                   {t('decision')}
                                 </span>
-                                <code className="rounded bg-cta/10 px-1.5 py-0.5 text-label text-primary">
+                                <code className="rounded bg-muted-soft px-1.5 py-0.5 text-label text-primary">
                                   {getMetaStr(ev.meta, 'decision')}
                                 </code>
                                 {getMetaStr(ev.meta, 'reason') && (
@@ -388,7 +388,7 @@ export default function AgentTimelinePage() {
                                     {t('diffEvidence')} · <code>{diff.path}</code>
                                   </p>
                                   <div className="grid gap-2 sm:grid-cols-2">
-                                    <div className="rounded-md bg-destructive/5 p-2">
+                                    <div className="rounded-md bg-destructive-soft p-2">
                                       <p className="mb-1 text-label font-medium text-destructive/80">
                                         {t('diffBefore')}
                                       </p>
@@ -396,7 +396,7 @@ export default function AgentTimelinePage() {
                                         {diff.before || '(empty)'}
                                       </pre>
                                     </div>
-                                    <div className="rounded-md bg-emerald-500/5 p-2">
+                                    <div className="rounded-md bg-success-tint p-2">
                                       <p className="mb-1 text-label font-medium text-emerald-700">
                                         {t('diffAfter')}
                                       </p>
@@ -423,20 +423,20 @@ export default function AgentTimelinePage() {
                                     <span
                                       className={`rounded px-1.5 py-0.5 text-label font-medium ${
                                         test.exit_code === 0
-                                          ? 'bg-emerald-500/10 text-emerald-600'
-                                          : 'bg-destructive/10 text-destructive'
+                                          ? 'bg-success-tint text-emerald-600'
+                                          : 'bg-destructive-soft text-destructive'
                                       }`}
                                     >
                                       exit {test.exit_code}
                                     </span>
                                   )}
                                   {test.passed !== null && (
-                                    <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-label text-emerald-600">
+                                    <span className="rounded bg-success-tint px-1.5 py-0.5 text-label text-emerald-600">
                                       {t('testPassed', { count: test.passed })}
                                     </span>
                                   )}
                                   {test.failed !== null && test.failed > 0 && (
-                                    <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-label text-destructive">
+                                    <span className="rounded bg-destructive-soft px-1.5 py-0.5 text-label text-destructive">
                                       {t('testFailed', { count: test.failed })}
                                     </span>
                                   )}
@@ -447,7 +447,7 @@ export default function AgentTimelinePage() {
                               const rb = ev.meta.rollback as StepEvidenceRollback | undefined
                               if (!rb || typeof rb !== 'object' || !rb.available) return null
                               return (
-                                <div className="flex flex-wrap items-center gap-2 rounded-md bg-emerald-500/5 p-2">
+                                <div className="flex flex-wrap items-center gap-2 rounded-md bg-success-tint p-2">
                                   <Undo2 className="h-3.5 w-3.5 text-emerald-700" />
                                   <span className="text-label font-medium text-emerald-700">
                                     {t('rollbackEvidence')}
@@ -494,7 +494,7 @@ export default function AgentTimelinePage() {
                         <p className="mb-1 text-label font-semibold text-muted-foreground">
                           {t('detail')}
                         </p>
-                        <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-label">
+                        <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted-soft p-2 text-label">
                           {JSON.stringify(ev.meta, null, 2)}
                         </pre>
                       </div>

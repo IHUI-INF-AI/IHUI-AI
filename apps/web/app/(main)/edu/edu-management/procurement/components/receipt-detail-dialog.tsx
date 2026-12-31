@@ -115,7 +115,7 @@ export function ReceiptDetailDialog({
         ) : (
           <div className="space-y-5">
             {/* 主信息 */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-muted/30 p-4 text-body md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md bg-muted-soft p-4 text-body md:grid-cols-3">
               <div>
                 <span className="text-muted-foreground">{t('detail.dateLabel')}</span>{' '}
                 {p.procurementDate}

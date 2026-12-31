@@ -100,7 +100,7 @@ export default function CircleCreatePage() {
               />
             </div>
             {error ? (
-              <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
+              <div className="rounded-xl bg-destructive-soft p-3 text-body text-destructive">
                 {error}
               </div>
             ) : null}

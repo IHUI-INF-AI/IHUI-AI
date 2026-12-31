@@ -78,7 +78,7 @@ export default function ManualGettingStartedPage() {
               (当天有效,跨日清零);需要更多可在真钱账户充值后按 1 元 = 100 智汇值手动兑换
             </li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>提示</strong>:无需信用卡,无隐藏消费;平台不提供免费模型,所有 AI
             调用都按智汇值计费,智汇值用完可在真钱账户充值后按 1 元 = 100 智汇值手动兑换。
@@ -106,7 +106,7 @@ export default function ManualGettingStartedPage() {
             <li>勾选"记住我"可免重复登录(7 天有效)</li>
             <li>点击"登录"按钮,跳转到主页</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>忘记密码</strong>:登录页点"忘记密码" → 输入邮箱 → 收件箱点重置链接 →
             设置新密码。
@@ -208,7 +208,7 @@ export default function ManualGettingStartedPage() {
             <li>AI 流式输出回复,完成后可继续追问或换话题</li>
             <li>对话自动保存到"历史对话",可随时查看</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>切换模型</strong>:顶部模型选择器,默认 GPT-4o,可切 Claude / 通义 / DeepSeek 等。
             贵模型消耗智汇值多,便宜模型(DeepSeek)几乎免费。

@@ -216,7 +216,7 @@ export function GenAppsPanel() {
       </div>
 
       {trashOpen ? (
-        <div className="rounded-lg bg-muted/30 p-3">
+        <div className="rounded-lg bg-muted-soft p-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-caption font-medium">{t('trashTitle')}</p>
             {trashLoading ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}

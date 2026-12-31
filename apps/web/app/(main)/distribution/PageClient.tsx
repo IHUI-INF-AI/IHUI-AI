@@ -237,7 +237,7 @@ export default function DistributionHomePage() {
                 </Link>
               </div>
               <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
-                <div className="rounded-lg bg-muted/40 px-4 py-3">
+                <div className="rounded-lg bg-muted-soft px-4 py-3">
                   <div className="text-label text-muted-foreground">{t('totalInvitees')}</div>
                   {inviteeQ.isLoading ? (
                     <Loading iconOnly size="md" className="mt-1 h-5 w-5 text-muted-foreground" />
@@ -247,7 +247,7 @@ export default function DistributionHomePage() {
                     </div>
                   )}
                 </div>
-                <div className="rounded-lg bg-muted/40 px-4 py-3">
+                <div className="rounded-lg bg-muted-soft px-4 py-3">
                   <div className="text-label text-muted-foreground">{t('vipInvitees')}</div>
                   {inviteeQ.isLoading ? (
                     <Loading iconOnly size="md" className="mt-1 h-5 w-5 text-muted-foreground" />

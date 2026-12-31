@@ -71,7 +71,7 @@ export function CertificateList({
           <Card key={cert.id} className="transition-colors hover:bg-accent">
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted-soft">
                   <Award className="h-5 w-5 text-primary" />
                 </div>
                 <div className="space-y-1">

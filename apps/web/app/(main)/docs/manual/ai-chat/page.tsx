@@ -77,7 +77,7 @@ export default function ManualAiChatPage() {
             </li>
             <li>方式三:历史对话列表底部"+ 新对话"</li>
           </ul>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             每个对话独立保存,可同时开多个对话,互不影响。建议每个话题一个对话,AI 回答更准。
           </p>
@@ -172,7 +172,7 @@ export default function ManualAiChatPage() {
               ].map(({ Icon, type, desc }, i) => (
                 <div
                   key={i}
-                  className={`font-[weight:inherit] rounded p-2 text-label ${i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}`}
+                  className={`font-[weight:inherit] rounded p-2 text-label ${i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}`}
                 >
                   <div className="flex items-center gap-1.5 font-medium">
                     <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -183,7 +183,7 @@ export default function ManualAiChatPage() {
               ))}
             </div>
           </div>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <AlertTriangle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>大小限制</strong>:单文件 100MB,单次最多 10
             个文件。超大文件建议拆分或用知识库(见第 4 章)。
@@ -290,7 +290,7 @@ export default function ManualAiChatPage() {
             <li>复制链接,发给同事 / 朋友</li>
             <li>对方无需登录即可查看(公开模式),或需登录后查看(团队模式)</li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>团队版</strong>:分享到团队空间,所有成员可见,支持评论协同。
           </p>

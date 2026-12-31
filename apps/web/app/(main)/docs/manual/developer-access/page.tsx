@@ -74,7 +74,7 @@ export default function ManualDeveloperAccessPage() {
               弹窗里点「下载一键安装包（已含密钥）」即可；点「测试连接」可当场自检。忘记保存就回列表点「重置」换一个新凭证
             </li>
           </ol>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             <strong>凭证丢了怎么办</strong>：在 Key
             列表点「接入」（或「重置」），会生成一份新凭证并把旧的作废，重新复制即可。
@@ -132,7 +132,7 @@ export default function ManualDeveloperAccessPage() {
               </pre>
             </div>
           </details>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <Terminal className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             两项填好后，新开终端输入 <code className="rounded bg-muted px-1">codex</code> 即可使用。
           </p>
@@ -188,7 +188,7 @@ export default function ManualDeveloperAccessPage() {
             </ol>
           </div>
 
-          <p className="rounded bg-muted/60 p-3 text-label">
+          <p className="rounded bg-muted-soft p-3 text-label">
             其他工具同理：只要支持自定义 OpenAI Base URL，就把地址换成
             <code className="mx-1 rounded bg-muted px-1">https://www.aizhs.top/v1</code>
             即可。连不上时先回 Key
@@ -260,7 +260,7 @@ export default function ManualDeveloperAccessPage() {
               该 Key 缺少对应能力。重新创建时勾选「对话」「模型列表」即可；Codex 接入只需默认权限。
             </p>
           </div>
-          <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
+          <p className="font-[weight:inherit] rounded bg-muted-soft p-3 text-label">
             <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
             安全提示：凭证等同密码。不要截图发群、不要提交到代码仓库；怀疑泄露时在列表点「接入」重新生成，旧凭证立即失效。
           </p>

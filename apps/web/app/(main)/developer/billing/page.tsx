@@ -159,7 +159,7 @@ export default function BillingPage() {
                   </span>
                   {p.last4 && <span className="text-muted-foreground">**** {p.last4}</span>}
                   {p.isDefault && (
-                    <span className="rounded bg-primary/10 px-1 py-0.5 text-label text-primary">
+                    <span className="rounded bg-muted-soft px-1 py-0.5 text-label text-primary">
                       {t('default')}
                     </span>
                   )}
