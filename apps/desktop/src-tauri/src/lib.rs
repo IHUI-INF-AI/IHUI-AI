@@ -11494,7 +11494,12 @@ pub fn run() {
                     #[cfg(target_os = "windows")]
                     if cold_shell_plain_main_active() {
                         if result.is_ok() {
-                            match schedule_cold_shell_main_attach_deferred(app.handle(), 2000) {
+                            // 2026-12-31 首屏优先：原固定 2000ms 会在目标页尚未 Finished 时
+                            // 抢先建主界面第二套 WebView2 控制器，与仍在加载的目标页并发争抢
+                            // 进程启动/主线程，实测把首屏从 ~4s 放大到 20s+。改为 12s 兜底：
+                            // 目标页 Finished 后 on_page_load 排的 +500ms 挂载会先覆盖本截止
+                            // 时间；只有页面迟迟不 Finished 才由这里兜底，绝不再抢目标页首帧。
+                            match schedule_cold_shell_main_attach_deferred(app.handle(), 12000) {
                                 Ok(()) => {
                                     cold_shell_attached = true;
                                 }
