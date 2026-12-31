@@ -94,7 +94,7 @@ export function ModuleSection({
     <Card ref={cardRef} className="overflow-hidden">
       <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/5 text-primary">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="flex min-w-0 items-baseline gap-2">
@@ -178,7 +178,7 @@ function ModuleItemCard({
   return (
     <Link
       href={item.href}
-      className={`ui-lift group flex min-w-0 rounded-lg bg-muted/30 transition-colors duration-200 hover:bg-muted/50 ${
+      className={`ui-lift group flex min-w-0 rounded-lg bg-muted-soft transition-colors duration-200 hover:bg-muted/50 ${
         wide
           ? 'col-span-full flex-col gap-2.5 p-2 min-[460px]:grid min-[460px]:grid-cols-[minmax(0,220px)_1fr] min-[460px]:items-center min-[460px]:gap-4 min-[460px]:p-3 min-[560px]:grid-cols-[minmax(0,260px)_1fr]'
           : 'flex-col gap-2.5 p-2'

@@ -464,7 +464,7 @@ export function PDFViewer({
       ) : null}
       <div className="relative flex-1 overflow-auto">
         {rendering && (
-          <div className="absolute right-3 top-3 z-10 rounded bg-black/60 px-2 py-1 text-label text-white">
+          <div className="absolute right-3 top-3 z-10 rounded bg-neutral-900 px-2 py-1 text-label text-white">
             {t('rendering')}
           </div>
         )}

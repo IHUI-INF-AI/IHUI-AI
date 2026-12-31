@@ -82,7 +82,7 @@ export function DatasetPreview({ src, name, ext, className }: DatasetPreviewProp
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -97,7 +97,7 @@ export function DatasetPreview({ src, name, ext, className }: DatasetPreviewProp
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -118,7 +118,7 @@ export function DatasetPreview({ src, name, ext, className }: DatasetPreviewProp
   }
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <Table2 className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="font-medium text-foreground">{name}</span>

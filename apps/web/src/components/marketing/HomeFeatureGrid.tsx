@@ -89,7 +89,7 @@ export function HomeFeatureGrid() {
             </span>
 
             {/* 图标 */}
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-primary/12 text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/18">
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/18">
               <Icon className="h-5 w-5" aria-hidden="true" />
             </div>
 

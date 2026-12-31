@@ -192,7 +192,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -207,7 +207,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >

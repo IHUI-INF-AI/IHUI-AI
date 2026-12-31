@@ -153,7 +153,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
         ))
       ) : (
         <section className="rounded-lg bg-card p-8 text-center">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-muted-soft text-primary">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <h2 className="mt-3 text-heading font-bold text-foreground">{t('noCapabilities')}</h2>

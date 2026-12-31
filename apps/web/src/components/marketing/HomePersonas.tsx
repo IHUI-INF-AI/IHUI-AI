@@ -76,7 +76,7 @@ export function HomePersonas() {
                     key={link.href}
                     href={link.href}
                     prefetch={false}
-                    className="group/link flex items-center justify-between gap-1 rounded-lg bg-muted/40 px-2.5 py-2 text-size-caption font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+                    className="group/link flex items-center justify-between gap-1 rounded-lg bg-muted-soft px-2.5 py-2 text-size-caption font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
                   >
                     <span className="truncate">{link.label}</span>
                     <ArrowUpRight

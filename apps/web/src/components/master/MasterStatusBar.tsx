@@ -100,7 +100,7 @@ export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
               className={cn(
                 'h-1.5 w-1.5 animate-pulse rounded-full',
                 onDark
-                  ? 'bg-master-ink-foreground/40 dark:bg-master-ink/40'
+                  ? 'bg-muted-soft dark:bg-muted-soft'
                   : 'bg-master-ink-faint',
               )}
               aria-hidden

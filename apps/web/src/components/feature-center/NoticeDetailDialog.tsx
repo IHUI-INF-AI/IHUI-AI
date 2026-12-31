@@ -87,7 +87,7 @@ export function NoticeDetailDialog({
             </div>
           </div>
           {/* 全文区:保留换行与长串换行,超长内容内部滚动,不把弹窗撑出屏幕 */}
-          <div className="max-h-[55vh] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/30 px-3 py-2.5 text-body leading-relaxed text-foreground">
+          <div className="max-h-[55vh] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft px-3 py-2.5 text-body leading-relaxed text-foreground">
             {detail.content || t('notFound')}
           </div>
           <div className="flex items-center justify-between gap-2">

@@ -595,7 +595,7 @@ function XlsxGrid({
             className={cn(
               'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
               name === state.active
-                ? 'bg-primary/10 font-medium text-foreground'
+                ? 'bg-muted-soft font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-muted',
             )}
           >

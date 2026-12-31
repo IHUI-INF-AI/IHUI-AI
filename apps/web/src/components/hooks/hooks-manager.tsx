@@ -477,7 +477,7 @@ function HookEditor({
 
           {/* 测试结果 */}
           {testResult && (
-            <div className="mt-4 rounded-md bg-muted/30 p-3">
+            <div className="mt-4 rounded-md bg-muted-soft p-3">
               <div className="mb-2 flex items-center gap-2">
                 <span className="text-label font-semibold">{t('testResultTitle')}</span>
                 <Badge
@@ -750,7 +750,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
         {showHookId && <span className="text-muted-foreground">#{log.hookId.slice(-8)}</span>}
       </div>
       {log.result && (
-        <pre className="mt-1.5 max-h-24 overflow-auto rounded-md bg-muted/40 p-1.5 font-mono text-size-caption thin-scroll">
+        <pre className="mt-1.5 max-h-24 overflow-auto rounded-md bg-muted-soft p-1.5 font-mono text-size-caption thin-scroll">
           {log.result}
         </pre>
       )}

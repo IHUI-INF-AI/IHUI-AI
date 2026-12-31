@@ -443,7 +443,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                         className="h-full w-full object-contain"
                         draggable={false}
                       />
-                      <span className="absolute bottom-1.5 right-1.5 rounded-xs bg-black/60 px-1.5 py-0.5 text-size-badge font-medium text-white">
+                      <span className="absolute bottom-1.5 right-1.5 rounded-xs bg-neutral-900 px-1.5 py-0.5 text-size-badge font-medium text-white">
                         1 / {preview.total}
                       </span>
                     </>
@@ -935,7 +935,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             <span className="pointer-events-none max-w-[44vw] truncate text-body font-medium text-white/90">
               {fileName}
             </span>
-            <span className="pointer-events-none shrink-0 rounded-xs bg-white/10 px-1.5 py-0.5 text-caption tabular-nums text-white/65">
+            <span className="pointer-events-none shrink-0 rounded-xs bg-neutral-800 px-1.5 py-0.5 text-caption tabular-nums text-white/65">
               {previewIndex + 1} / {previewPages.length}
             </span>
           </div>

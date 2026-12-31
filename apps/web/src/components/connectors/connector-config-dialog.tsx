@@ -383,7 +383,7 @@ export function ConnectorConfigDialog({
             </div>
 
             {mode === 'preset' && template?.managed?.supported ? (
-              <div className="flex items-start justify-between gap-3 rounded-md bg-muted/20 p-3">
+              <div className="flex items-start justify-between gap-3 rounded-md bg-muted-soft p-3">
                 <div className="space-y-0.5">
                   <p className="text-label font-medium">{t('managedToggle')}</p>
                   <p className="text-size-caption text-muted-foreground">
@@ -486,7 +486,7 @@ export function ConnectorConfigDialog({
             )}
 
             {(mode === 'custom' || type === 'custom' || editing?.mode === 'custom') && (
-              <div className="space-y-3 rounded-md bg-muted/20 p-3">
+              <div className="space-y-3 rounded-md bg-muted-soft p-3">
                 <div className="space-y-1.5">
                   <Label className="text-label text-muted-foreground">{t('baseUrlLabel')}</Label>
                   <Input
@@ -526,7 +526,7 @@ export function ConnectorConfigDialog({
               </div>
             )}
 
-            <div className="space-y-2 rounded-md bg-muted/20 p-3">
+            <div className="space-y-2 rounded-md bg-muted-soft p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label className="text-label">{t('allowWrite')}</Label>
@@ -584,7 +584,7 @@ export function ConnectorConfigDialog({
                     {operations.map((op) => (
                       <li
                         key={op.id}
-                        className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1"
+                        className="flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2 py-1"
                       >
                         <Button
                           variant="ghost"

@@ -145,7 +145,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -161,7 +161,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -182,7 +182,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-        <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+        <span className="rounded bg-muted-soft px-1.5 py-0.5 font-medium text-primary">
           {ext.toUpperCase()}
         </span>
         <span>{t('officeConvertedToPdf')}</span>

@@ -192,7 +192,7 @@ export function PersonalWechatSecretaryCard() {
       ) : (
         <div className="space-y-3">
           {status?.bound ? (
-            <div className="space-y-2 rounded-md bg-muted/30 px-3 py-2 text-label">
+            <div className="space-y-2 rounded-md bg-muted-soft px-3 py-2 text-label">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">
                   {t('tokenPreview', { preview: status.tokenPreview ?? '' })}
@@ -260,7 +260,7 @@ export function PersonalWechatSecretaryCard() {
               ) : null}
             </div>
           ) : (
-            <p className="rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
               {t('noBinding')}
             </p>
           )}
@@ -303,7 +303,7 @@ export function PersonalWechatSecretaryCard() {
           </div>
 
           {token ? (
-            <div className="space-y-3 rounded-lg bg-muted/30 p-3">
+            <div className="space-y-3 rounded-lg bg-muted-soft p-3">
               <div className="flex flex-wrap items-center gap-2 text-label">
                 <ShieldCheck className="h-4 w-4 text-primary" />
                 <span className="font-medium">{t('onlyOnce')}</span>

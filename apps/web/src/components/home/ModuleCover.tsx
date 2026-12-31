@@ -151,7 +151,7 @@ function GeneratedCover({ title, theme }: { title: string; theme: CoverTheme }) 
       >
         {monogramOf(title)}
       </span>
-      <span className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/15 text-white shadow-elevation-sm">
+      <span className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-neutral-800 text-white shadow-elevation-sm">
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
     </div>
@@ -160,7 +160,7 @@ function GeneratedCover({ title, theme }: { title: string; theme: CoverTheme }) 
 
 function CoverBadge({ badge, live }: { badge: string; live?: boolean }) {
   return (
-    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-slate-950/55 px-1.5 py-0.5 text-label font-medium leading-none text-white">
+    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-neutral-900 px-1.5 py-0.5 text-label font-medium leading-none text-white">
       {live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-400" />}
       {badge}
     </span>

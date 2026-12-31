@@ -55,7 +55,7 @@ export function WebMasterTasksHierarchy({
           </Button>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted-soft p-3">
         <WebMasterTaskStatusBadge status={hierarchy.parent.status} />
         <span className="text-body font-medium">
           {taskTitle(hierarchy.parent.goal, hierarchy.parent.definitionName)}
@@ -77,7 +77,7 @@ export function WebMasterTasksHierarchy({
       ) : (
         <div className="space-y-2">
           {hierarchy.children.map((child, index) => (
-            <div key={child.run.id} className="flex items-start gap-3 rounded-lg bg-muted/50 p-3">
+            <div key={child.run.id} className="flex items-start gap-3 rounded-lg bg-muted-soft p-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-background text-label font-medium">
                 {child.run.metadata?.conversationTaskIndex ?? index + 1}
               </span>

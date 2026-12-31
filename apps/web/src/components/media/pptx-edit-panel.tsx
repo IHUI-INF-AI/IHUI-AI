@@ -4008,7 +4008,7 @@ export function PptxEditPanel({
             {t('supportText')}
           </span>
           {changedCount > 0 ? (
-            <span className="ml-2 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+            <span className="ml-2 shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
               {t('changedCount', { count: changedCount })}
             </span>
           ) : null}
@@ -4206,7 +4206,7 @@ export function PptxEditPanel({
                       </span>
                       <span className="min-w-0 flex-1 truncate">{slideTitleOf(slide)}</span>
                       {slide.blank || slide.copyOfIndex !== undefined ? (
-                        <span className="mt-0.5 shrink-0 rounded bg-primary/10 px-1 text-size-badge text-foreground">
+                        <span className="mt-0.5 shrink-0 rounded bg-muted-soft px-1 text-size-badge text-foreground">
                           {slide.blank ? t('badgeNew') : t('badgeCopy')}
                         </span>
                       ) : modified ? (
@@ -4378,7 +4378,7 @@ export function PptxEditPanel({
                   </div>
 
                   <details
-                    className="group rounded-md bg-muted/20 px-3 py-2"
+                    className="group rounded-md bg-muted-soft px-3 py-2"
                     data-testid="pptx-edit-slide-size-card"
                   >
                     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -4388,7 +4388,7 @@ export function PptxEditPanel({
                       />
                       <span className="font-medium text-foreground">{t('slideSizeLabel')}</span>
                       {slideSizeChanges > 0 ? (
-                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4440,7 +4440,7 @@ export function PptxEditPanel({
                   </details>
 
                   <div
-                    className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2 text-label text-foreground"
+                    className="flex flex-wrap items-center gap-2 rounded-md bg-muted-soft px-3 py-2 text-label text-foreground"
                     data-testid="pptx-edit-find-card"
                   >
                     <span className="font-medium">{t('findReplaceTitle')}</span>
@@ -4503,7 +4503,7 @@ export function PptxEditPanel({
                   </div>
 
                   <details
-                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                    className="group rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-background-card-${activeNumber}`}
                   >
                     <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
@@ -4513,7 +4513,7 @@ export function PptxEditPanel({
                       />
                       <span className="font-medium text-foreground">{t('slideBackground')}</span>
                       {activeBackgroundModified ? (
-                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4591,7 +4591,7 @@ export function PptxEditPanel({
                   </details>
 
                   <details
-                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                    className="group rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-transition-card-${activeNumber}`}
                   >
                     <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
@@ -4601,7 +4601,7 @@ export function PptxEditPanel({
                       />
                       <span className="font-medium text-foreground">{t('transitionEffect')}</span>
                       {activeTransitionModified ? (
-                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4733,7 +4733,7 @@ export function PptxEditPanel({
                   </details>
 
                   <div
-                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                    className="rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-slideshow-card-${activeNumber}`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -4747,7 +4747,7 @@ export function PptxEditPanel({
                         <span>{t('hideSlide')}</span>
                       </label>
                       {activeHiddenModified ? (
-                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4758,7 +4758,7 @@ export function PptxEditPanel({
                   </div>
 
                   <details
-                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                    className="group rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-notes-card-${activeNumber}`}
                   >
                     <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
@@ -4768,7 +4768,7 @@ export function PptxEditPanel({
                       />
                       <span className="font-medium text-foreground">{t('speakerNotes')}</span>
                       {activeNotesModified ? (
-                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                           {t('modifiedLabel')}
                         </span>
                       ) : null}
@@ -4926,7 +4926,7 @@ export function PptxEditPanel({
                               <div
                                 key={shape.id}
                                 data-testid={`pptx-edit-shape-${activeNumber}-${shape.sourceIndex}`}
-                                className="rounded-lg bg-muted/20 p-3"
+                                className="rounded-lg bg-muted-soft p-3"
                               >
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -4942,11 +4942,11 @@ export function PptxEditPanel({
                                       })()}
                                     </span>
                                     {shape.added ? (
-                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('addedLabel')}
                                       </span>
                                     ) : modified ? (
-                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('modifiedLabel')}
                                       </span>
                                     ) : null}
@@ -5440,7 +5440,7 @@ export function PptxEditPanel({
                           <div
                             key={image.id}
                             data-testid={`pptx-edit-image-${activeNumber}-${image.sourceIndex}`}
-                            className="rounded-lg bg-muted/20 p-3"
+                            className="rounded-lg bg-muted-soft p-3"
                           >
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-2 text-label">
@@ -5454,11 +5454,11 @@ export function PptxEditPanel({
                                   {image.name}
                                 </span>
                                 {image.added ? (
-                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
-                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -5683,7 +5683,7 @@ export function PptxEditPanel({
                           <div
                             key={block.id}
                             data-testid={`pptx-edit-block-${activeNumber}-${block.sourceIndex}`}
-                            className="rounded-lg bg-muted/20 p-3"
+                            className="rounded-lg bg-muted-soft p-3"
                           >
                             <div className="mb-1.5 flex items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -5694,11 +5694,11 @@ export function PptxEditPanel({
                                   {t('paragraphCount', { count: block.paragraphCount })}
                                 </span>
                                 {block.added ? (
-                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
-                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -6154,7 +6154,7 @@ export function PptxEditPanel({
                           <div
                             key={table.id}
                             data-testid={`pptx-edit-table-${activeNumber}-${table.sourceIndex}`}
-                            className="rounded-lg bg-muted/20 p-3"
+                            className="rounded-lg bg-muted-soft p-3"
                           >
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -6169,7 +6169,7 @@ export function PptxEditPanel({
                                   })}
                                 </span>
                                 {tableModified ? (
-                                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                     {t('modifiedLabel')}
                                   </span>
                                 ) : null}
@@ -6795,7 +6795,7 @@ export function PptxEditPanel({
                               <div
                                 key={chart.id}
                                 data-testid={`pptx-edit-chart-${activeNumber}-${chartIndex}`}
-                                className="rounded-lg bg-muted/20 p-3"
+                                className="rounded-lg bg-muted-soft p-3"
                               >
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex min-w-0 items-center gap-1.5 text-label">
@@ -6810,7 +6810,7 @@ export function PptxEditPanel({
                                       })}
                                     </span>
                                     {modified ? (
-                                      <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                      <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                         {t('modifiedLabel')}
                                       </span>
                                     ) : null}

@@ -117,8 +117,8 @@ function MidiRoll({ midi }: { readonly midi: MidiInspectData }) {
                 index % 3 === 0
                   ? 'bg-primary'
                   : index % 3 === 1
-                    ? 'bg-primary/70'
-                    : 'bg-primary/50',
+                    ? 'bg-primary'
+                    : 'bg-primary',
               )}
             />
             {midi.trackNames[track] ?? `轨道 ${track + 1}`}
@@ -148,7 +148,7 @@ function InspectImageCanvas({ image }: { readonly image: InspectImage }) {
         <span className="font-medium text-foreground">像素预览</span>
         <span>{image.note}</span>
       </div>
-      <div className="flex justify-center overflow-auto rounded-md bg-muted/20 p-2">
+      <div className="flex justify-center overflow-auto rounded-md bg-muted-soft p-2">
         <canvas
           ref={canvasRef}
           className="mx-auto block h-auto max-h-[480px] w-auto max-w-full rounded-xs"
@@ -253,7 +253,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -268,7 +268,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -289,10 +289,10 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
   }
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-4', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-4', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <FileSearch className="h-4 w-4 text-primary" aria-hidden="true" />
-        <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+        <span className="rounded bg-muted-soft px-1.5 py-0.5 font-medium text-primary">
           {ext.toUpperCase()} 结构预览
         </span>
         <span className="font-medium text-foreground">{name}</span>

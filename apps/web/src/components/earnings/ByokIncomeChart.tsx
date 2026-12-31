@@ -70,7 +70,7 @@ export function ByokIncomeChart({ data, loading }: Props) {
                       className={
                         isHover
                           ? 'w-full rounded-md bg-emerald-500 dark:bg-emerald-400'
-                          : 'w-full rounded-md bg-emerald-300/70 dark:bg-emerald-700/70'
+                          : 'w-full rounded-md bg-success dark:bg-success'
                       }
                       style={{ height: `${h}%`, marginTop: 'auto' }}
                     />

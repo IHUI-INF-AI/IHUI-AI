@@ -2504,7 +2504,7 @@ export function DocEditPanel({
         ) : (
           <div className="mx-auto w-full max-w-4xl">
             <details
-              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              className="group mb-4 rounded-lg bg-muted-soft p-3"
               data-testid="doc-edit-page-layout"
             >
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -2515,12 +2515,12 @@ export function DocEditPanel({
                 <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="font-medium text-foreground">{t('pageSection')}</span>
                 {pageLayoutPatch ? (
-                  <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                  <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                     {t('modified')}
                   </span>
                 ) : null}
               </summary>
-              <div className="mb-3 mt-3 flex flex-wrap items-center gap-3 rounded-md bg-muted/40 px-2 py-2 text-label text-foreground">
+              <div className="mb-3 mt-3 flex flex-wrap items-center gap-3 rounded-md bg-muted-soft px-2 py-2 text-label text-foreground">
                 <Checkbox
                   checked={insertSectionBreak}
                   onChange={setInsertSectionBreak}
@@ -3126,7 +3126,7 @@ export function DocEditPanel({
             </details>
             {tables.length > 0 ? (
               <details
-                className="group mb-4 rounded-lg bg-muted/20 p-3"
+                className="group mb-4 rounded-lg bg-muted-soft p-3"
                 data-testid="doc-edit-tables"
               >
                 <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -3142,7 +3142,7 @@ export function DocEditPanel({
                     </span>
                     {modifiedTables.length > 0 ? (
                       <span
-                        className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                        className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground"
                         data-testid="doc-edit-table-changes"
                       >
                         {t('modifiedTables', { count: modifiedTables.length })}
@@ -3186,7 +3186,7 @@ export function DocEditPanel({
                       <div
                         key={table.sourceIndex}
                         data-testid={`doc-edit-table-${table.sourceIndex}`}
-                        className="rounded-lg bg-muted/20 p-3"
+                        className="rounded-lg bg-muted-soft p-3"
                       >
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2 text-label">
@@ -3197,7 +3197,7 @@ export function DocEditPanel({
                               {t('rowsCols', { rows: rowCount, cols: colCount })}
                             </span>
                             {modified ? (
-                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('modified')}
                               </span>
                             ) : null}
@@ -3377,7 +3377,7 @@ export function DocEditPanel({
                           </Button>
                         </div>
                         <div
-                          className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-2 py-1.5 text-size-badge"
+                          className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-muted-soft px-2 py-1.5 text-size-badge"
                           data-testid={`doc-edit-table-style-bar-${table.sourceIndex}`}
                         >
                           {activeHere && activeTableCell ? (
@@ -3896,7 +3896,7 @@ export function DocEditPanel({
             ) : null}
 
             <details
-              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              className="group mb-4 rounded-lg bg-muted-soft p-3"
               data-testid="doc-edit-extras"
             >
               <summary className="flex cursor-pointer list-none items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -4146,7 +4146,7 @@ export function DocEditPanel({
             </details>
 
             <details
-              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              className="group mb-4 rounded-lg bg-muted-soft p-3"
               data-testid="doc-edit-controls"
             >
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -4320,7 +4320,7 @@ export function DocEditPanel({
             </details>
 
             <details
-              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              className="group mb-4 rounded-lg bg-muted-soft p-3"
               data-testid="doc-edit-images"
             >
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
@@ -4334,7 +4334,7 @@ export function DocEditPanel({
                 </span>
                 {imageChanges > 0 ? (
                   <span
-                    className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                    className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground"
                     data-testid="doc-edit-image-changes"
                   >
                     {t('modifiedImages', { count: imageChanges })}
@@ -4382,7 +4382,7 @@ export function DocEditPanel({
                       <div
                         key={image.id}
                         data-testid={`doc-edit-image-${key}`}
-                        className="rounded-lg bg-muted/20 p-3"
+                        className="rounded-lg bg-muted-soft p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2 text-label">
@@ -4396,11 +4396,11 @@ export function DocEditPanel({
                               {image.name}
                             </span>
                             {image.added ? (
-                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('added')}
                               </span>
                             ) : modified ? (
-                              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                              <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground">
                                 {t('modified')}
                               </span>
                             ) : null}
@@ -4592,7 +4592,7 @@ export function DocEditPanel({
             </details>
 
             {aiOpen ? (
-              <div className="mb-2 rounded-xl bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
+              <div className="mb-2 rounded-xl bg-muted-soft p-2.5" data-testid="doc-edit-ai-panel">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {SELECTION_AI_ACTIONS.map((item) => (
                     <Button
@@ -4655,7 +4655,7 @@ export function DocEditPanel({
                 <p className="mt-1.5 text-size-badge text-muted-foreground">{t('aiHint')}</p>
                 {aiResult ? (
                   <div
-                    className="mt-2 rounded-md bg-muted/30 p-2.5"
+                    className="mt-2 rounded-md bg-muted-soft p-2.5"
                     data-testid="doc-edit-ai-result"
                   >
                     <div className="text-size-badge font-medium text-muted-foreground">
@@ -4690,7 +4690,7 @@ export function DocEditPanel({
             ) : null}
             {findOpen ? (
               <div
-                className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted/20 p-2.5"
+                className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-muted-soft p-2.5"
                 data-testid="doc-edit-find-panel"
               >
                 <Input

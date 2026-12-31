@@ -526,7 +526,7 @@ export function HomePage3Magazine() {
           {/* 平台动态:官方公告与功能上新条数 + 最近更新时间;外部资讯:今日精选 + 最后更新 */}
           {isPlatform && platformHeaderMeta ? (
             <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-foreground/50" />
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground" />
               <span>{t('platformCount', { count: platformHeaderMeta.count })}</span>
               {platformHeaderMeta.diffMin !== null && (
                 <>
@@ -539,7 +539,7 @@ export function HomePage3Magazine() {
             </p>
           ) : !isPlatform && newsHeaderMeta ? (
             <p className="flex items-center gap-1.5 text-label text-muted-foreground/70">
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-foreground/50" />
+              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-muted-foreground" />
               <span>{t('todayCount', { count: newsHeaderMeta.todayTotal })}</span>
               <span className="text-muted-foreground/40">·</span>
               <span>{t('lastUpdated', { time: formatRelTime(newsHeaderMeta.diffMin) })}</span>

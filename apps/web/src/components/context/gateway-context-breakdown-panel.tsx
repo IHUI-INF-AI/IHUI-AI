@@ -145,7 +145,7 @@ export function GatewayContextBreakdownPanel({
               ) : (
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {view?.agents.map((a) => (
-                    <div key={a.agent} className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
+                    <div key={a.agent} className="space-y-1 rounded-md bg-muted-soft p-2 text-label">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">{a.agent}</span>
                         <StatusPill
@@ -196,7 +196,7 @@ export function GatewayContextBreakdownPanel({
               ) : (
                 <div className="space-y-2">
                   {view?.entries.map((e) => (
-                    <div key={e.id} className="space-y-1.5 rounded-md bg-muted/40 p-2 text-label">
+                    <div key={e.id} className="space-y-1.5 rounded-md bg-muted-soft p-2 text-label">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-medium">
                           {e.agent} · {e.model}

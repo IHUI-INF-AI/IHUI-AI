@@ -90,7 +90,7 @@ export function HomeBanner() {
             />
             <div className="relative z-10 flex h-full items-center gap-4 px-5 py-4 min-[640px]:gap-8 min-[640px]:px-8 min-[640px]:py-5">
               <div className="min-w-0 flex-1">
-                <div className="flex w-fit items-center gap-2 rounded-md bg-white/10 px-2 py-1 text-label font-medium leading-none text-white/85">
+                <div className="flex w-fit items-center gap-2 rounded-md bg-neutral-800 px-2 py-1 text-label font-medium leading-none text-white/85">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{`0${idx + 1} / 0${SLIDES.length}`}</span>
                 </div>
@@ -118,11 +118,11 @@ export function HomeBanner() {
               >
                 <span className="absolute right-1 top-1/2 h-24 w-24 -translate-y-1/2 rotate-12 rounded-2xl border border-line-inverse bg-neutral-900 min-[640px]:right-4 min-[640px]:h-28 min-[640px]:w-28" />
                 <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-line-inverse bg-neutral-800 shadow-elevation-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white shadow-elevation-sm min-[640px]:h-14 min-[640px]:w-14">
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-800 text-white shadow-elevation-sm min-[640px]:h-14 min-[640px]:w-14">
                   <Icon className="h-6 w-6 min-[640px]:h-7 min-[640px]:w-7" aria-hidden="true" />
                 </span>
-                <span className="absolute right-0 top-3 h-2 w-2 rotate-45 rounded-md bg-white/40" />
-                <span className="absolute bottom-4 left-1 h-1.5 w-6 -rotate-12 rounded-md bg-white/20" />
+                <span className="absolute right-0 top-3 h-2 w-2 rotate-45 rounded-md bg-neutral-600" />
+                <span className="absolute bottom-4 left-1 h-1.5 w-6 -rotate-12 rounded-md bg-neutral-800" />
               </div>
             </div>
           </div>
@@ -144,7 +144,7 @@ export function HomeBanner() {
           >
             <span
               className={`block h-1.5 rounded-md transition-all duration-300 ${
-                idx === current ? 'w-6 bg-white' : 'w-2.5 bg-white/35'
+                idx === current ? 'w-6 bg-white' : 'w-2.5 bg-neutral-600'
               }`}
             />
           </Button>

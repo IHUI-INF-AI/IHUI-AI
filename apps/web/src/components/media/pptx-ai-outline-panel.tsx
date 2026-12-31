@@ -183,7 +183,7 @@ export function PptxAiOutlinePanel({
       {error ? (
         <div
           role="alert"
-          className="mt-2 rounded-md bg-destructive/5 px-2.5 py-2 text-label text-destructive"
+          className="mt-2 rounded-md bg-destructive-soft px-2.5 py-2 text-label text-destructive"
           data-testid="pptx-ai-outline-error"
         >
           {error}

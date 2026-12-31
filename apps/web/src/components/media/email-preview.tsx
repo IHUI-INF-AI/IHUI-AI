@@ -112,7 +112,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -127,7 +127,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -157,7 +157,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
     { label: '时间', value: email.date || '（未填写）' },
   ]
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-4', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-4', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="text-body font-semibold text-foreground">

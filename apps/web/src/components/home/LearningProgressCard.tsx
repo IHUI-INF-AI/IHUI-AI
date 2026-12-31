@@ -43,7 +43,7 @@ export function LearningProgressCard() {
     <Card className="overflow-hidden">
       <header className="flex items-center justify-between px-5 pb-3 pt-5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/5 text-primary">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-muted-soft text-primary">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           </span>
           <h2 className="text-base font-semibold">{t('learningProgress')}</h2>
@@ -54,7 +54,7 @@ export function LearningProgressCard() {
         {isAuthenticated && isLoading ? (
           <div className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="space-y-2.5 rounded-lg bg-muted/30 p-3.5">
+              <div key={i} className="space-y-2.5 rounded-lg bg-muted-soft p-3.5">
                 <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
                 <div className="h-1.5 w-full animate-pulse rounded-md bg-muted" />
                 <div className="h-3 w-1/2 animate-pulse rounded-md bg-muted" />
@@ -64,7 +64,7 @@ export function LearningProgressCard() {
         ) : !isAuthenticated || items.length === 0 ? (
           <Link
             href="/learn"
-            className="group flex min-h-[104px] items-center gap-4 rounded-lg bg-muted/30 px-4 py-4 text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            className="group flex min-h-[104px] items-center gap-4 rounded-lg bg-muted-soft px-4 py-4 text-body text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-card text-primary shadow-elevation-sm transition-transform duration-200 group-hover:scale-105">
               <BookOpen className="h-5 w-5" aria-hidden="true" />
@@ -86,7 +86,7 @@ export function LearningProgressCard() {
                 <Link
                   key={item.courseId}
                   href={`/learn/${item.courseId}`}
-                  className="flex flex-col gap-2.5 rounded-lg bg-muted/30 p-3.5 transition-colors hover:bg-muted/50"
+                  className="flex flex-col gap-2.5 rounded-lg bg-muted-soft p-3.5 transition-colors hover:bg-muted/50"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="line-clamp-1 flex-1 text-body font-medium leading-5 text-foreground">

@@ -3518,7 +3518,7 @@ export function BitableGrid({
                         <span className="font-medium text-foreground">{ruleLabel}</span>
                         <span className="text-muted-foreground">{recordLabel}</span>
                         {failed ? (
-                          <span className="rounded bg-destructive/10 px-1 text-destructive">
+                          <span className="rounded bg-destructive-soft px-1 text-destructive">
                             {t('bitableAutomationLogFailed')}
                           </span>
                         ) : null}
@@ -4230,7 +4230,7 @@ export function BitableGrid({
                           >
                             <div
                               data-testid={`bitable-calendar-event-${item.recordId}`}
-                              className="truncate rounded bg-primary/10 px-1 py-0.5 text-label text-foreground"
+                              className="truncate rounded bg-muted-soft px-1 py-0.5 text-label text-foreground"
                             >
                               {item.title || t('bitableUntitledRecord')}
                             </div>
@@ -4298,7 +4298,7 @@ export function BitableGrid({
                           {item.title || t('bitableUntitledRecord')}
                         </div>
                       </Tooltip>
-                      <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-secondary/60">
+                      <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-secondary">
                         {hasDates ? (
                           <Tooltip content={`${item.start} ~ ${item.end}`}>
                             <div

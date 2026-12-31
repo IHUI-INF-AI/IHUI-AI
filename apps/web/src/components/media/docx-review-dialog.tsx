@@ -284,8 +284,8 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                       <span
                         className={
                           revision.kind === 'insert'
-                            ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
-                            : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                            ? 'shrink-0 rounded bg-success-tint px-1.5 py-0.5 text-size-badge text-emerald-700'
+                            : 'shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 text-size-badge text-destructive'
                         }
                       >
                         {t(revision.kind === 'insert' ? 'revisionInsert' : 'revisionDelete')}
@@ -442,7 +442,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
             {compareError ? <p className="text-destructive">{compareError}</p> : null}
             {compareResult ? (
               <div className="space-y-2" data-testid="docx-review-compare-result">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft px-2 py-1.5">
                   <span data-testid="docx-review-compare-summary">
                     {t('compareSummary', {
                       inserted: compareResult.inserted,
@@ -464,7 +464,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                   ) : null}
                 </div>
                 {compareResult.changes.length === 0 ? (
-                  <p className="rounded-md bg-muted/30 px-2 py-2 text-muted-foreground">
+                  <p className="rounded-md bg-muted-soft px-2 py-2 text-muted-foreground">
                     {t('noChanges')}
                   </p>
                 ) : (
@@ -481,8 +481,8 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                         <span
                           className={
                             change.kind === 'insert'
-                              ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
-                              : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                              ? 'shrink-0 rounded bg-success-tint px-1.5 py-0.5 text-size-badge text-emerald-700'
+                              : 'shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 text-size-badge text-destructive'
                           }
                         >
                           {t(change.kind === 'insert' ? 'revisionInsert' : 'revisionDelete')}

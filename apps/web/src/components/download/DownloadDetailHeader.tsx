@@ -37,7 +37,7 @@ export function DownloadDetailHeader({
       <div className="p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-cta-foreground/10 text-cta-foreground">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-neutral-800 text-cta-foreground">
               <Icon className="h-8 w-8" aria-hidden="true" />
             </div>
             <div className="min-w-0">

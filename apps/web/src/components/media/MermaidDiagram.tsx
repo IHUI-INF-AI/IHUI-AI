@@ -271,7 +271,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 预算判退:不进 render,回落成源码 + 一条明示原因的提示(不得静默变空白)
   if (skipNoticeKey !== null) {
     return (
-      <div className={cn('rounded-md bg-muted/50 p-3 text-label', className)}>
+      <div className={cn('rounded-md bg-muted-soft p-3 text-label', className)}>
         <p className="text-muted-foreground">{t(skipNoticeKey)}</p>
         <pre className="mt-2 overflow-x-auto whitespace-pre text-muted-foreground">{code}</pre>
       </div>
@@ -281,7 +281,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   // 渲染失败,显示错误降级块 + 源码
   if (error) {
     return (
-      <div className="rounded-md bg-destructive/5 p-3 text-label">
+      <div className="rounded-md bg-destructive-soft p-3 text-label">
         <p className="text-destructive">{toUserFriendlyMessage(error)}</p>
         <pre className="mt-2 text-label text-muted-foreground">{code}</pre>
       </div>
@@ -414,7 +414,7 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.ReactElement {
   return (
     <MermaidErrorBoundary
       fallback={
-        <div className="ui-card rounded-lg bg-destructive/5 p-3 text-label">
+        <div className="ui-card rounded-lg bg-destructive-soft p-3 text-label">
           <p className="text-destructive">{t('mermaidRenderFailed')}</p>
           <pre className="mt-2 text-label text-muted-foreground">{props.code}</pre>
         </div>

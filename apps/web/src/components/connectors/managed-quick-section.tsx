@@ -62,7 +62,7 @@ export function ManagedQuickSection({
           const available = Boolean(st?.available)
           const connecting = connectingType === tpl.type
           return (
-            <div key={tpl.type} className="flex flex-col gap-2 rounded-md bg-muted/20 p-3">
+            <div key={tpl.type} className="flex flex-col gap-2 rounded-md bg-muted-soft p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">

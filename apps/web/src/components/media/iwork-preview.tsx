@@ -155,7 +155,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
   const previewExt = extOfPreviewPath(result?.path, result?.kind === 'pdf' ? 'pdf' : 'jpg')
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <span className="rounded bg-background px-2 py-0.5 font-medium text-foreground">
           {ext.toUpperCase()} 文档

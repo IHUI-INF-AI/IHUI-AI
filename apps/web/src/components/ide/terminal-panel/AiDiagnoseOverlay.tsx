@@ -84,7 +84,7 @@ export function AiDiagnoseOverlay({
               <span className="text-muted-foreground"> {result.suggestedFix}</span>
             </div>
             {result.fixCommand && (
-              <div className="mt-1 flex items-center gap-2 rounded bg-muted/50 p-1.5">
+              <div className="mt-1 flex items-center gap-2 rounded bg-muted-soft p-1.5">
                 <code className="flex-1 truncate font-mono text-size-caption text-foreground">
                   {result.fixCommand}
                 </code>

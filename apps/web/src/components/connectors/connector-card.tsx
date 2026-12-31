@@ -57,7 +57,7 @@ export function ConnectorCard({
   return (
     <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong">
       <div className="flex items-start gap-2.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
           <PlatformIcon type={entry.type} size={22} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
@@ -164,7 +164,7 @@ export function ConnectorCard({
             {items.slice(0, 20).map((item) => (
               <li
                 key={item.doc_id}
-                className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1.5"
+                className="flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2 py-1.5"
               >
                 <span className="min-w-0 truncate text-label text-foreground">{item.title}</span>
                 <Button

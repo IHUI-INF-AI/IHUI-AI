@@ -117,7 +117,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           ) : null}
 
           {m.internalCount > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted-soft px-2 py-1.5">
               <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
                 {t('internalWarn', { count: m.internalCount })}
               </span>
@@ -135,7 +135,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           ) : null}
 
           {m.noiseCount > 0 ? (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-master-soft/60 px-2 py-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted-soft px-2 py-1.5">
               <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
                 {t('noiseWarn', { loaded: m.loaded, count: m.noiseCount })}
               </span>
@@ -165,7 +165,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
               </p>
             ) : null}
             {m.sortedGroups.map((group) => (
-              <div key={group.key} className="rounded-lg bg-master-soft/60 p-2">
+              <div key={group.key} className="rounded-lg bg-muted-soft p-2">
                 <div className="mb-0.5 flex items-baseline justify-between gap-2">
                   <span className="text-size-label font-medium text-master-ink">{group.label}</span>
                   <span className="shrink-0 text-size-badge tabular-nums text-master-ink-subtle">

@@ -384,7 +384,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
       <div
         data-testid="meeting-minutes-panel"
         className={cn(
-          'font-[weight:inherit] rounded-xl bg-muted/30 p-4 text-body text-muted-foreground',
+          'font-[weight:inherit] rounded-xl bg-muted-soft p-4 text-body text-muted-foreground',
           className,
         )}
       >
@@ -467,7 +467,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
         {error ? (
           <div
             data-testid="meeting-minutes-error"
-            className="font-[weight:inherit] rounded-lg bg-destructive/5 p-3 text-label text-destructive"
+            className="font-[weight:inherit] rounded-lg bg-destructive-soft p-3 text-label text-destructive"
           >
             <p>{error}</p>
             <Button

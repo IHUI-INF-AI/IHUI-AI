@@ -122,7 +122,7 @@ export function TaskKanban({
   }
   if (error) {
     return (
-      <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
+      <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
         {toUserFriendlyMessage(error)}
       </div>
     )

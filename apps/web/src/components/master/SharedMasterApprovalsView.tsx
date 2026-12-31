@@ -221,7 +221,7 @@ export function SharedMasterApprovalsView() {
                     ) : null}
 
                     {open ? (
-                      <div className="space-y-3 rounded-xl bg-muted/50 p-3">
+                      <div className="space-y-3 rounded-xl bg-muted-soft p-3">
                         <p className="text-label text-muted-foreground">
                           {t('masterApprovals.confirmHint', { name: item.definitionName })}
                         </p>

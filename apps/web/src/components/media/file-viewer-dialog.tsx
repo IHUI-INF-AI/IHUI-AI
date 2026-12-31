@@ -1562,7 +1562,7 @@ export function FileViewerDialog({
                 className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}
               >
                 {annotations?.error ? (
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
                     <span className="min-w-0 break-words">
                       {t('annotationLoadFailed', { error: annotations.error })}
                     </span>

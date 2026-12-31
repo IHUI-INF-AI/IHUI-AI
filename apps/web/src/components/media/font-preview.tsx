@@ -71,7 +71,7 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -86,7 +86,7 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -108,9 +108,9 @@ export function FontPreview({ src, name, ext, className }: FontPreviewProps) {
 
   const fontFamily = `"${family}", sans-serif`
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-4', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-4', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-        <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+        <span className="rounded bg-muted-soft px-1.5 py-0.5 font-medium text-primary">
           {ext.toUpperCase()} 字体
         </span>
         <span className="truncate">{name}</span>

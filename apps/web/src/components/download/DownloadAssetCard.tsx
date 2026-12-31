@@ -64,7 +64,7 @@ export function DownloadAssetCard({
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50"
+                      className="h-1.5 w-1.5 rounded-full bg-neutral-400 dark:bg-neutral-500"
                     />
                     {asset.arch}
                   </span>
@@ -78,7 +78,7 @@ export function DownloadAssetCard({
           </div>
         </div>
         {asset.sha256 && (
-          <p className="mt-4 truncate rounded-md bg-muted/50 px-2.5 py-1.5 font-mono text-size-caption text-muted-foreground">
+          <p className="mt-4 truncate rounded-md bg-muted-soft px-2.5 py-1.5 font-mono text-size-caption text-muted-foreground">
             SHA256: {asset.sha256.slice(0, 8)}…
           </p>
         )}

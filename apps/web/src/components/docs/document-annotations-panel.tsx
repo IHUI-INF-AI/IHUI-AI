@@ -367,19 +367,19 @@ export function DocumentAnnotationsPanel({
                 <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                   <span className="font-medium text-foreground">{root.author}</span>
                   {root.origin === 'ai' ? (
-                    <span className="rounded bg-violet-500/10 px-1 py-0.5 font-medium text-violet-700 dark:text-violet-300">
+                    <span className="rounded bg-muted-soft px-1 py-0.5 font-medium text-violet-700 dark:text-violet-300">
                       {t('aiReview')}
                     </span>
                   ) : null}
                   <span>{formatTime(root.createdAt)}</span>
                   {root.status === 'resolved' ? (
-                    <span className="rounded bg-emerald-500/10 px-1 py-0.5 text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded bg-success-tint px-1 py-0.5 text-emerald-700 dark:text-emerald-300">
                       {t('resolved')}
                     </span>
                   ) : null}
                 </div>
                 {root.label ? (
-                  <span className="mt-1.5 inline-flex max-w-full truncate rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-medium text-primary">
+                  <span className="mt-1.5 inline-flex max-w-full truncate rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary">
                     {root.label}
                   </span>
                 ) : null}

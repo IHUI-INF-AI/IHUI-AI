@@ -114,7 +114,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
           <Clock className="h-4 w-4 text-primary" />
           {t('title')}
           {customMode && (
-            <span className="ml-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-normal text-amber-600">
+            <span className="ml-1 rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge font-normal text-amber-600">
               {t('customFallback')}
             </span>
           )}
@@ -252,7 +252,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
           })
         )}
 
-        <div className="mt-3 rounded-md bg-muted/30 p-3">
+        <div className="mt-3 rounded-md bg-muted-soft p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code className="font-mono text-base font-semibold">{output}</code>
             <span className="text-label text-muted-foreground">{describeCron(output, t, locale)}</span>
@@ -263,7 +263,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
               <ul className="grid grid-cols-1 gap-0.5 text-label min-[640px]:grid-cols-2">
                 {runs.map((d, i) => (
                   <li key={i} className="inline-flex items-center gap-1">
-                    <span className="h-1 w-1 rounded-full bg-primary/60" />
+                    <span className="h-1 w-1 rounded-full bg-primary" />
                     {formatDateTimeFields(
                       d,
                       {

@@ -112,7 +112,7 @@ export function GatewayKeyMcpPanel() {
             <p className="text-label text-muted-foreground">{t('noKeys')}</p>
           ) : (
             keys.map((k) => (
-              <div key={k.id} className="space-y-2 rounded-md bg-muted/40 p-2.5">
+              <div key={k.id} className="space-y-2 rounded-md bg-muted-soft p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2 text-body font-medium">
@@ -121,7 +121,7 @@ export function GatewayKeyMcpPanel() {
                         {k.keyMasked}
                       </code>
                       {!k.enabled && (
-                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600">
+                        <span className="rounded bg-warning-tint px-1.5 py-0.5 text-label font-normal text-amber-600">
                           {t('disabled')}
                         </span>
                       )}

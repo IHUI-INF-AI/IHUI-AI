@@ -51,7 +51,7 @@ export function MasterContextCapsule({
       <div
         className={cn(
           'rounded-lg px-2.5 py-1.5 transition-colors',
-          off ? 'bg-master-soft-2/40' : 'bg-master-canvas',
+          off ? 'bg-muted-soft' : 'bg-master-canvas',
         )}
       >
         <div className="flex items-center justify-between gap-2">

@@ -62,7 +62,7 @@ export function MagpieUsageSummaryCards({ summary, loading, error }: Props) {
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
       {cards.map((card) => (
-        <div key={card.key} className="rounded-md bg-muted/40 p-2">
+        <div key={card.key} className="rounded-md bg-muted-soft p-2">
           <div className="text-label text-muted-foreground">{card.title}</div>
           <div className="text-body font-medium tabular-nums">{card.value}</div>
           <div className="text-label text-muted-foreground tabular-nums">{card.sub}</div>

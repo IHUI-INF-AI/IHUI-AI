@@ -139,7 +139,7 @@ export function TerminalTabBar({
       <div className="ml-auto flex items-center gap-1">
         {/* 回放徽章(正在回放录制时显示) */}
         {activePlaybackId && (
-          <span className="flex items-center gap-1 rounded bg-blue-500/10 px-1.5 py-0.5 text-size-badge text-blue-600 dark:text-blue-400">
+          <span className="flex items-center gap-1 rounded bg-info-tint px-1.5 py-0.5 text-size-badge text-blue-600 dark:text-blue-400">
             <Play className="h-2.5 w-2.5" />
             <span>{t('terminalTabBar.playing')}</span>
           </span>

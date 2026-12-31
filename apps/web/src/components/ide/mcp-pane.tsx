@@ -490,7 +490,7 @@ function DetailPanel({
           <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
             {t('mcpPane.resourceUri')}
           </span>
-          <code className="break-all rounded bg-muted/50 px-1.5 py-1 font-mono text-size-caption">
+          <code className="break-all rounded bg-muted-soft px-1.5 py-1 font-mono text-size-caption">
             {(item.raw as McpResource).uri}
           </code>
         </div>
@@ -537,7 +537,7 @@ function DetailPanel({
               <span>{t('mcpPane.loading')}</span>
             </div>
           ) : skillDetail?.prompt_template ? (
-            <pre className="max-h-40 overflow-auto rounded bg-muted/50 px-2 py-1.5 text-size-caption leading-relaxed">
+            <pre className="max-h-40 overflow-auto rounded bg-muted-soft px-2 py-1.5 text-size-caption leading-relaxed">
               <code className="font-mono whitespace-pre-wrap">{skillDetail.prompt_template}</code>
             </pre>
           ) : (

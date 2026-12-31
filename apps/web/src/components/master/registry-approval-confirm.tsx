@@ -95,7 +95,7 @@ function ApprovalConfirmDialogBody({
           </div>
         </div>
 
-        <div className="mt-4 rounded-md bg-foreground/[0.03] px-3 py-2.5">
+        <div className="mt-4 rounded-md bg-neutral-200 dark:bg-neutral-800 px-3 py-2.5">
           <p className="text-size-label font-medium text-master-ink">
             {impactSummary(approval?.impactSnapshot, t)}
           </p>

@@ -265,7 +265,7 @@ export function FileVersionHistory({
             key={row.id}
             className="font-[weight:inherit] flex items-center gap-3 px-4 py-3 text-body"
           >
-          <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-label font-semibold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+          <span className="shrink-0 rounded bg-violet-100 px-2 py-0.5 text-label font-semibold text-violet-700 dark:bg-muted-soft dark:text-violet-300">
             v{row.version}
           </span>
           <div className="min-w-0 flex-1">
@@ -335,7 +335,7 @@ export function FileVersionHistory({
       </ul>
       {compareError ? (
         <p
-          className="rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
+          className="rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive"
           data-testid="file-version-compare-error"
         >
           {compareError}
@@ -399,14 +399,14 @@ export function FileVersionHistory({
           </p>
           {compareView.changes.length === 0 ? (
             <p
-              className="mt-2 rounded-md bg-muted/30 px-2 py-2 text-label text-muted-foreground"
+              className="mt-2 rounded-md bg-muted-soft px-2 py-2 text-label text-muted-foreground"
               data-testid="file-version-compare-empty"
             >
               {t('versionCompareNoChanges')}
             </p>
           ) : (
             <ul
-              className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-md bg-muted/20 p-2"
+              className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-md bg-muted-soft p-2"
               data-testid="file-version-compare-list"
             >
               {compareView.changes.map((change) => (
@@ -418,8 +418,8 @@ export function FileVersionHistory({
                   <span
                     className={
                       change.kind === 'insert'
-                        ? 'shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-size-badge text-emerald-700'
-                        : 'shrink-0 rounded bg-destructive/10 px-1.5 py-0.5 text-size-badge text-destructive'
+                        ? 'shrink-0 rounded bg-success-tint px-1.5 py-0.5 text-size-badge text-emerald-700'
+                        : 'shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 text-size-badge text-destructive'
                     }
                   >
                     {t(

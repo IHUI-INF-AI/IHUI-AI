@@ -134,7 +134,7 @@ export function WebMasterTaskCard({
         ) : null}
 
         {expanded ? (
-          <div className="space-y-1.5 rounded-lg bg-muted/50 p-3">
+          <div className="space-y-1.5 rounded-lg bg-muted-soft p-3">
             <div className="flex items-center gap-1.5 text-label text-muted-foreground">
               <GitBranchPlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('masterTasks.steps')}</span>

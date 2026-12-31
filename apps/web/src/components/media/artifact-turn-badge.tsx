@@ -260,7 +260,7 @@ export function ArtifactKindBadge({ nameOrPath, className }: ArtifactKindBadgePr
       data-testid="artifact-kind-badge"
       data-kind={kind}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/40 px-1.5 py-0.5 text-size-badge text-muted-foreground',
+        'inline-flex shrink-0 items-center gap-1 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground',
         className,
       )}
     >
@@ -313,7 +313,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       role="toolbar"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      className="inline-flex items-center gap-0.5 rounded-md bg-muted/30 px-1 py-0.5"
+      className="inline-flex items-center gap-0.5 rounded-md bg-muted-soft px-1 py-0.5"
     >
       <Button
         variant="icon-muted"

@@ -125,7 +125,7 @@ export function AnnouncementBar() {
         onMouseLeave={() => setPaused(false)}
         className="flex w-full items-center gap-2.5 rounded-lg bg-secondary px-3 py-2 min-[640px]:w-[380px]"
       >
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted-soft text-primary">
           <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-1.5">

@@ -54,7 +54,7 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
   const attempts = row.attempts ?? []
   const tries = row.tries ?? attempts.length
   return (
-    <div className="space-y-1.5 rounded-md bg-muted/40 p-2 text-label">
+    <div className="space-y-1.5 rounded-md bg-muted-soft p-2 text-label">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <StatusPill
@@ -75,7 +75,7 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
             </span>
           ) : null}
           {row.retried || tries > 1 ? (
-            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-600 dark:text-amber-400">
+            <span className="rounded bg-warning-tint px-1.5 py-0.5 text-amber-600 dark:text-amber-400">
               {t('retry', { count: Math.max(tries, 2) })}
             </span>
           ) : null}
@@ -99,7 +99,7 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
       </div>
 
       {attempts.length > 0 ? (
-        <div className="space-y-1 rounded-md bg-muted/60 p-1.5">
+        <div className="space-y-1 rounded-md bg-muted-soft p-1.5">
           <div className="text-muted-foreground">{t('attempts', { count: tries || attempts.length })}</div>
           {attempts.map((attempt, index) => (
             <AttemptLine key={`${row.id}-attempt-${index}`} attempt={attempt} index={index} />

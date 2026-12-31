@@ -121,7 +121,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
               className="group rounded-lg border bg-card p-4 transition-colors hover:border-line-container-strong"
             >
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted-soft">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">

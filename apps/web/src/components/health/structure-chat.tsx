@@ -171,7 +171,7 @@ export function StructureChat({
           className="max-h-[380px] min-h-[140px] flex-1 space-y-3 overflow-y-auto pr-1"
         >
           {!brief && messages.length === 0 ? (
-            <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+            <div className="space-y-2 rounded-lg bg-muted-soft p-3">
               <div className="flex items-center gap-2 text-body font-medium">
                 <Stethoscope className="h-4 w-4 text-primary" aria-hidden />
                 {t('chatEmptyTitle')}
@@ -199,13 +199,13 @@ export function StructureChat({
           ) : null}
 
           {brief ? (
-            <div className="font-[weight:inherit] space-y-2 rounded-lg bg-muted/40 p-3 text-label leading-5">
+            <div className="font-[weight:inherit] space-y-2 rounded-lg bg-muted-soft p-3 text-label leading-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="section-title-sm text-foreground">{brief.zhName}</span>
                 {brief.enName ? (
                   <span className="text-muted-foreground">{brief.enName}</span>
                 ) : null}
-                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-caption text-primary">
+                <span className="rounded bg-muted-soft px-1.5 py-0.5 text-size-caption text-primary">
                   {brief.systemZh}
                 </span>
               </div>
@@ -273,7 +273,7 @@ export function StructureChat({
           ) : null}
 
           {needLogin ? (
-            <div className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-md bg-muted/50 px-2.5 py-1.5 text-label text-muted-foreground">
+            <div className="font-[weight:inherit] flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2.5 py-1.5 text-label text-muted-foreground">
               <span>{tChat('loginRequired')}</span>
               <Button size="xs" variant="outline" onClick={onLogin}>
                 {tAuth('loginBtn')}
@@ -288,7 +288,7 @@ export function StructureChat({
                 'font-[weight:inherit] max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-label leading-5',
                 m.role === 'user'
                   ? 'ml-auto bg-cta text-cta-foreground'
-                  : 'bg-muted/60 text-foreground',
+                  : 'bg-muted-soft text-foreground',
               )}
             >
               {m.content}
@@ -301,7 +301,7 @@ export function StructureChat({
             </div>
           ) : null}
           {error ? (
-            <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-2.5 py-1.5 text-label text-destructive">
+            <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-2.5 py-1.5 text-label text-destructive">
               {error}
             </div>
           ) : null}

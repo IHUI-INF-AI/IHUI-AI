@@ -56,8 +56,8 @@ export function McpToolCallResult({
               className={cn(
                 'rounded px-1.5 py-0.5 text-label font-medium',
                 isSuccess
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-destructive/10 text-destructive',
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+                  : 'bg-destructive-soft text-destructive',
               )}
             >
               {isSuccess ? t('success') : t('error')}
@@ -67,7 +67,7 @@ export function McpToolCallResult({
       </CardHeader>
       <CardContent className="pt-0">
         {!isSuccess && error ? (
-          <pre className="overflow-auto rounded-md bg-destructive/5 p-3 text-label whitespace-pre-wrap text-destructive">
+          <pre className="overflow-auto rounded-md bg-destructive-soft p-3 text-label whitespace-pre-wrap text-destructive">
             {error}
           </pre>
         ) : (

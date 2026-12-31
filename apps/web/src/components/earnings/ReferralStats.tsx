@@ -72,7 +72,7 @@ export function ReferralStats({ data, loading }: Props) {
                       </span>
                       <span className="font-medium">{c.count}</span>
                     </div>
-                    <div className="h-2 w-full rounded-xs bg-muted/60">
+                    <div className="h-2 w-full rounded-xs bg-muted-soft">
                       <div
                         className={`h-full rounded-md ${meta.cls}`}
                         style={{ width: `${Math.max(3, pct)}%` }}

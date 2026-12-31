@@ -332,7 +332,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
     return (
       <div
         className={cn(
-          'font-[weight:inherit] rounded-xl bg-muted/30 p-4 text-body text-muted-foreground',
+          'font-[weight:inherit] rounded-xl bg-muted-soft p-4 text-body text-muted-foreground',
           className,
         )}
       >
@@ -405,7 +405,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {error ? (
-          <div className="font-[weight:inherit] rounded-lg bg-destructive/5 p-3 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-lg bg-destructive-soft p-3 text-label text-destructive">
             <p>{error}</p>
             <Button
               variant="outline"

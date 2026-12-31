@@ -133,7 +133,7 @@ export function ImageViewer({
   )
 
   const controls = (
-    <div className="flex items-center gap-1 rounded-md bg-black/60 p-1">
+    <div className="flex items-center gap-1 rounded-md bg-neutral-900 p-1">
       <Button
         variant="immersive"
         size="icon-xs"

@@ -489,7 +489,7 @@ export function AiRevisionPanel({
         {baseText ? (
           <p
             data-testid="revision-base-hint"
-            className="rounded-md bg-violet-100/70 px-2 py-1 text-size-caption text-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+            className="rounded-md bg-muted-soft px-2 py-1 text-size-caption text-violet-800 dark:bg-muted-soft dark:text-violet-200"
           >
             {t('reviseContinueBase', { round: roundNo - 1 })}
           </p>
@@ -562,7 +562,7 @@ export function AiRevisionPanel({
       </div>
 
       {error ? (
-        <div className="font-[weight:inherit] m-3 rounded-lg bg-destructive/5 p-3 text-label text-destructive">
+        <div className="font-[weight:inherit] m-3 rounded-lg bg-destructive-soft p-3 text-label text-destructive">
           <p>{error}</p>
           <Button
             variant="outline"
@@ -606,7 +606,7 @@ export function AiRevisionPanel({
               <span className="truncate text-muted-foreground">{result.model}</span>
             ) : null}
             {result.suspicious ? (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-warning-tint dark:text-amber-300">
                 {t('reviseSuspicious')}
               </span>
             ) : null}

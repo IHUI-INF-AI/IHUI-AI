@@ -169,7 +169,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
     return (
       <span className="truncate">
         {node.name.slice(0, idx)}
-        <span className="rounded-md bg-yellow-500/30 text-foreground">
+        <span className="rounded-md bg-warning-tint text-foreground">
           {node.name.slice(idx, idx + searchTerm.length)}
         </span>
         {node.name.slice(idx + searchTerm.length)}

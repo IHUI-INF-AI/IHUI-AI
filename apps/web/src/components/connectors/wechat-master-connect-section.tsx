@@ -271,18 +271,18 @@ export function WechatMasterConnectSection() {
         <div className="space-y-3">
           {online && master.enabled ? (
             master.notifyChatId ? (
-              <p className="flex items-center gap-2 rounded-md bg-emerald-500/10 px-3 py-2 text-label text-emerald-800 dark:text-emerald-200">
+              <p className="flex items-center gap-2 rounded-md bg-success-tint px-3 py-2 text-label text-emerald-800 dark:text-emerald-200">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 {t('boundDesc')}
               </p>
             ) : (
-              <div className="space-y-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:text-amber-200">
+              <div className="space-y-2 rounded-md bg-warning-tint px-3 py-2 text-label text-amber-800 dark:text-amber-200">
                 <p className="font-medium">{t('finalStepTitle')}</p>
                 <p>{t('finalStepDesc')}</p>
               </div>
             )
           ) : online && !master.enabled ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 px-3 py-2 text-label">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft px-3 py-2 text-label">
               <span>{t('onlineNotEnabled', { label: ilinkAccount?.label ?? '' })}</span>
               <Button
                 size="sm"
@@ -293,7 +293,7 @@ export function WechatMasterConnectSection() {
               </Button>
             </div>
           ) : (
-            <p className="rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
               {ilinkAccount
                 ? t(ilinkAccount.status === 'error' ? 'existingError' : 'existingOffline', {
                     label: ilinkAccount.label,

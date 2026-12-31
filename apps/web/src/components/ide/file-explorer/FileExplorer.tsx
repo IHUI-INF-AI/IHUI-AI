@@ -40,7 +40,7 @@ function highlightMatch(name: string, term: string) {
   return (
     <>
       {name.slice(0, idx)}
-      <span className="rounded-md bg-yellow-500/30 text-foreground">
+      <span className="rounded-md bg-warning-tint text-foreground">
         {name.slice(idx, idx + term.length)}
       </span>
       {name.slice(idx + term.length)}

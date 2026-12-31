@@ -217,7 +217,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-body">
           {error && (
-            <div className="rounded-md bg-destructive/10 p-3 text-label text-destructive">
+            <div className="rounded-md bg-destructive-soft p-3 text-label text-destructive">
               {error}
             </div>
           )}
@@ -226,7 +226,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
             <div className="space-y-3">
               <div className="space-y-1">
                 <div className="text-label font-medium text-primary">{t('modeExplain')}</div>
-                <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-body leading-relaxed">
+                <div className="whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-body leading-relaxed">
                   {explain.answer}
                 </div>
               </div>
@@ -247,7 +247,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                   <div className="text-label text-muted-foreground">{t('followUp')}</div>
                   <ul className="space-y-1 text-label">
                     {explain.follow_up_questions.map((q, i) => (
-                      <li key={i} className="rounded-md bg-muted/30 px-2 py-1">
+                      <li key={i} className="rounded-md bg-muted-soft px-2 py-1">
                         {i + 1}. {q}
                       </li>
                     ))}
@@ -263,14 +263,14 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 <div className="text-label font-medium text-amber-600 dark:text-amber-500">
                   {t('modeHint')}
                 </div>
-                <div className="whitespace-pre-wrap rounded-md bg-amber-500/5 p-3 text-body leading-relaxed">
+                <div className="whitespace-pre-wrap rounded-md bg-warning-tint p-3 text-body leading-relaxed">
                   {hint.hint}
                 </div>
               </div>
               {hint.next_step_hint && (
                 <div className="space-y-1">
                   <div className="text-label text-muted-foreground">{t('nextStep')}</div>
-                  <div className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-label leading-relaxed">
+                  <div className="whitespace-pre-wrap rounded-md bg-muted-soft p-3 text-label leading-relaxed">
                     {hint.next_step_hint}
                   </div>
                 </div>
@@ -287,7 +287,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 {t('quizCount', { count: quiz.quizzes.length })}
               </div>
               {quiz.quizzes.map((item, i) => (
-                <div key={i} className="space-y-1 rounded-md bg-muted/30 p-3">
+                <div key={i} className="space-y-1 rounded-md bg-muted-soft p-3">
                   <div className="text-body font-medium">
                     {i + 1}. {item.question_text}
                   </div>
@@ -322,7 +322,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
               <div className="text-label text-muted-foreground">{t('history')}</div>
               <ul className="space-y-1">
                 {history.map((h) => (
-                  <li key={h.id} className="rounded-md bg-muted/30 px-2 py-1.5 text-label">
+                  <li key={h.id} className="rounded-md bg-muted-soft px-2 py-1.5 text-label">
                     <span className="mr-1.5 font-medium text-primary">{h.subject || h.mode}</span>
                     <span className="line-clamp-1 inline">{h.question}</span>
                   </li>

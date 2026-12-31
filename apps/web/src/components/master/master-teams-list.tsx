@@ -99,7 +99,7 @@ export function MasterTeamsList({
         )}
 
         {!loading && rows.length === 0 && !error && (
-          <div className="mt-8 rounded-lg bg-muted/30 px-4 py-8 text-center">
+          <div className="mt-8 rounded-lg bg-muted-soft px-4 py-8 text-center">
             <p className="text-size-label text-master-ink-muted">{t('teamsEmptyTitle')}</p>
             <p className="mt-1 text-size-label text-master-ink-faint">{t('teamsEmptyBody')}</p>
           </div>

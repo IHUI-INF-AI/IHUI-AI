@@ -72,7 +72,7 @@ export function HomeScenarios() {
 
             {/* 图标 + 标题 */}
             <div className="relative flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/18 min-[640px]:h-14 min-[640px]:w-14">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary/18 min-[640px]:h-14 min-[640px]:w-14">
                 <Icon className="h-6 w-6" aria-hidden="true" />
               </div>
               <h3 className="text-lg font-bold leading-tight min-[640px]:text-heading">{title}</h3>

@@ -154,7 +154,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
 
                 {active.deep.redFlags.length ? (
                   <ReportSection title={t('reportRedFlags')}>
-                    <div className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-label leading-5 text-warning">
+                    <div className="flex items-start gap-1.5 rounded-lg bg-warning-tint px-3 py-2 text-label leading-5 text-warning">
                       <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                       <ul className="space-y-1">
                         {active.deep.redFlags.map((flag, i) => (
@@ -223,7 +223,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
 
             <ReportSection title={t('reportFocus')}>
               {active.alerts.length ? (
-                <div className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-label leading-5 text-warning">
+                <div className="flex items-start gap-1.5 rounded-lg bg-warning-tint px-3 py-2 text-label leading-5 text-warning">
                   <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                   <ul className="space-y-1">
                     {active.alerts.map((alert, i) => (
@@ -325,7 +325,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
               </ReportSection>
             ) : null}
 
-            <CardDescription className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-2 text-label leading-5">
+            <CardDescription className="font-[weight:inherit] rounded-lg bg-muted-soft px-3 py-2 text-label leading-5">
               {t('reportDisclaimer')}
             </CardDescription>
 

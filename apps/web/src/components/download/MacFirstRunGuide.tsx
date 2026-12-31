@@ -45,9 +45,9 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
             <div className="rounded-lg border border-line-container bg-background p-3">
               <div className="flex items-center justify-between gap-2 pb-2">
                 <span aria-hidden="true" className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-muted-foreground/25" />
-                  <span className="h-2 w-2 rounded-full bg-muted-foreground/25" />
-                  <span className="h-2 w-2 rounded-full bg-muted-foreground/25" />
+                  <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-700" />
+                  <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-700" />
+                  <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-700" />
                 </span>
                 <span className="inline-flex items-center gap-1 text-size-badge font-medium text-muted-foreground">
                   <Settings2 className="h-3 w-3" aria-hidden="true" />
@@ -57,29 +57,29 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
 
               <div className="flex min-h-[190px] overflow-hidden rounded-lg border border-line-container bg-card">
                 <div className="hidden w-20 shrink-0 flex-col gap-2 border-r border-line-divider bg-muted/30 p-2.5 sm:flex">
-                  <div className="h-1.5 w-10 rounded-xs bg-muted-foreground/25" />
-                  <div className="h-1.5 w-14 rounded-xs bg-muted-foreground/15" />
+                  <div className="h-1.5 w-10 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
+                  <div className="h-1.5 w-14 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                   <div className="rounded-xs bg-muted px-1.5 py-1">
-                    <div className="h-1.5 w-11 rounded-xs bg-foreground/35" />
+                    <div className="h-1.5 w-11 rounded-xs bg-neutral-400 dark:bg-neutral-500" />
                   </div>
-                  <div className="h-1.5 w-12 rounded-xs bg-muted-foreground/15" />
+                  <div className="h-1.5 w-12 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-3 p-3">
                   <div>
-                    <div className="h-2 w-20 rounded-xs bg-foreground/25" />
+                    <div className="h-2 w-20 rounded-xs bg-neutral-400 dark:bg-neutral-500" />
                     <div className="mt-2.5 space-y-1.5">
                       <div className="h-1.5 w-full rounded-xs bg-muted" />
                       <div className="h-1.5 w-4/5 rounded-xs bg-muted" />
                     </div>
                   </div>
                   <div className="rounded-md border border-line-container bg-background p-2.5">
-                    <div className="h-1.5 w-24 rounded-xs bg-muted-foreground/20" />
+                    <div className="h-1.5 w-24 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="h-1.5 w-16 rounded-xs bg-muted-foreground/15" />
+                      <div className="h-1.5 w-16 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground">
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-4 w-4 items-center justify-center rounded-md bg-cta-foreground/20 text-size-badge font-bold text-cta-foreground"
+                          className="inline-flex h-4 w-4 items-center justify-center rounded-md bg-neutral-800 text-size-badge font-bold text-cta-foreground"
                         >
                           2
                         </span>

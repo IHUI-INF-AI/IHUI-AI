@@ -58,7 +58,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-foreground">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('downloadWinGuideEyebrow')}
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-muted-foreground/50" />
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-neutral-400 dark:bg-neutral-500" />
                 {t('downloadWinBadge')}
               </span>
               <h2
@@ -217,7 +217,7 @@ function Marker({ n, tone = 'light' }: { n: number; tone?: 'light' | 'onBlue' })
       aria-hidden="true"
       className={
         tone === 'onBlue'
-          ? 'inline-flex h-4 w-4 items-center justify-center rounded-xs bg-white/25 text-size-badge font-bold text-white'
+          ? 'inline-flex h-4 w-4 items-center justify-center rounded-xs bg-neutral-600 text-size-badge font-bold text-white'
           : 'inline-flex h-4 w-4 items-center justify-center rounded-xs bg-amber-400 text-size-badge font-bold text-amber-950'
       }
     >

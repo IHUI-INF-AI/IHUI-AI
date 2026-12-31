@@ -766,8 +766,8 @@ function ChangeSummary({ file }: { file: DiffFile }) {
               key={i}
               className={cn(
                 'rounded-md px-0.5',
-                tok.type === 'add' && 'bg-green-500/20 text-green-600 dark:text-green-400',
-                tok.type === 'del' && 'bg-red-500/20 text-red-600 dark:text-red-400 line-through',
+                tok.type === 'add' && 'bg-success-tint text-green-600 dark:text-green-400',
+                tok.type === 'del' && 'bg-danger-tint text-red-600 dark:text-red-400 line-through',
               )}
             >
               {tok.text}

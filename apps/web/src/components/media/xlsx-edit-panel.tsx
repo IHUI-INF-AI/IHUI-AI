@@ -3793,7 +3793,7 @@ export function XlsxEditPanel({
           featureChangeCount > 0 ||
           chartChangeCount > 0 ? (
             <span
-              className="ml-2 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+              className="ml-2 shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground"
               data-testid="xlsx-edit-changed"
             >
               {[
@@ -5164,7 +5164,7 @@ export function XlsxEditPanel({
                       <div
                         key={draft.id}
                         data-testid={`xlsx-edit-chart-item-${draft.id}`}
-                        className="rounded-md bg-muted/20 p-2"
+                        className="rounded-md bg-muted-soft p-2"
                       >
                         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                           <NativeSelect
@@ -5322,7 +5322,7 @@ export function XlsxEditPanel({
                     {t('pivotRecordCount', { count: pivotResult.recordCount })}
                   </p>
                   <div
-                    className="mt-2 max-h-[260px] overflow-auto rounded-md bg-muted/20"
+                    className="mt-2 max-h-[260px] overflow-auto rounded-md bg-muted-soft"
                     data-testid="xlsx-edit-pivot-preview"
                   >
                     <table className="w-full border-collapse text-size-badge">

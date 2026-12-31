@@ -142,7 +142,7 @@ export function HealthTracker({
       </div>
 
       {error ? (
-        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-label text-destructive">
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive-soft px-3 py-2 text-label text-destructive">
           <span>{error}</span>
           <Button size="xs" variant="outline" onClick={onReload}>
             {t('retry')}
@@ -153,7 +153,7 @@ export function HealthTracker({
       <HealthReportCard reports={data?.reports ?? []} />
 
       {data && data.summary.alerts.length ? (
-        <div className="font-[weight:inherit] space-y-1 rounded-lg bg-warning/10 px-3 py-2 text-label text-warning">
+        <div className="font-[weight:inherit] space-y-1 rounded-lg bg-warning-tint px-3 py-2 text-label text-warning">
           <div className="flex items-center gap-1.5 font-medium">
             <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
             {t('alertsTitle')}
@@ -182,7 +182,7 @@ export function HealthTracker({
                     const latest = m.latest
                     if (!latest) return null
                     return (
-                      <div key={m.metric} className="rounded-lg bg-muted/40 p-2.5">
+                      <div key={m.metric} className="rounded-lg bg-muted-soft p-2.5">
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-[weight:inherit] text-label text-muted-foreground">
                             {def.zhName}
@@ -191,9 +191,9 @@ export function HealthTracker({
                             <span
                               className={cn(
                                 'rounded px-1.5 py-0.5 text-size-badge',
-                                m.status === 'normal' && 'bg-success/15 text-success',
-                                m.status === 'high' && 'bg-destructive/10 text-destructive',
-                                m.status === 'low' && 'bg-warning/15 text-warning',
+                                m.status === 'normal' && 'bg-success-tint text-success',
+                                m.status === 'high' && 'bg-destructive-soft text-destructive',
+                                m.status === 'low' && 'bg-warning-tint text-warning',
                               )}
                             >
                               {healthStatusLabel(m.status, t)}

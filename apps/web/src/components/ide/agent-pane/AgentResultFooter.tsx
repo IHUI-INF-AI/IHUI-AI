@@ -82,7 +82,7 @@ export function AgentResultFooter({
     <div className="shrink-0 space-y-2 bg-card p-2">
       {error && (
         <div
-          className="flex items-start gap-1.5 rounded-md bg-destructive/10 px-2 py-1.5 text-label text-destructive"
+          className="flex items-start gap-1.5 rounded-md bg-destructive-soft px-2 py-1.5 text-label text-destructive"
           role="alert"
           data-testid="agent-pane-error"
         >
@@ -92,7 +92,7 @@ export function AgentResultFooter({
       )}
       {controlFailure && (
         <div
-          className="flex items-start gap-1.5 rounded-md bg-destructive/10 px-2 py-1.5 text-label text-destructive"
+          className="flex items-start gap-1.5 rounded-md bg-destructive-soft px-2 py-1.5 text-label text-destructive"
           role="alert"
           data-testid="agent-pane-control-error"
           data-action={controlFailure.action}
@@ -105,7 +105,7 @@ export function AgentResultFooter({
       )}
       {!error && result && (
         <div
-          className="rounded-md bg-muted/40 px-2 py-1.5 text-label text-foreground/90"
+          className="rounded-md bg-muted-soft px-2 py-1.5 text-label text-foreground/90"
           data-testid="agent-pane-result"
           data-tone={tone}
         >

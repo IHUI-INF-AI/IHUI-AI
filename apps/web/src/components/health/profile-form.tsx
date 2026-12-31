@@ -139,7 +139,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         </div>
 
         {bmi !== null ? (
-          <div className="rounded-md bg-muted/50 px-2.5 py-1.5 text-xs">
+          <div className="rounded-md bg-muted-soft px-2.5 py-1.5 text-xs">
             {t('bmiLabel')} {bmi} · {bmiCat !== 'unknown' ? t(BMI_KEY[bmiCat]) : ''}
           </div>
         ) : null}

@@ -85,7 +85,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6',
           className,
         )}
       >
@@ -100,7 +100,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted-soft p-6 text-center',
           className,
         )}
       >
@@ -126,7 +126,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
   const truncated = tableData && !('error' in tableData) ? tableData.truncated : false
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <Database className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="font-medium text-foreground">{name}</span>

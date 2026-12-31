@@ -131,7 +131,7 @@ export function WechatHubSection() {
               {accounts.slice(0, 5).map((a) => (
                 <li
                   key={a.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-1.5"
+                  className="flex flex-wrap items-center gap-2 rounded-md bg-muted-soft px-3 py-1.5"
                 >
                   <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
