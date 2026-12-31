@@ -950,7 +950,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     className={
                       isWorkspace
                         ? isDocxFile
-                          ? 'w-full [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_[data-docx-fit-host]]:mx-auto [&_section.docx]:!mx-auto [&_section.docx]:!bg-white [&_section.docx]:!rounded-[2px] [&_section.docx]:!shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/10'
+                          ? 'w-full [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[2px] [&_section.docx]:!shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/10'
                           : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
                         : expanded
                           ? 'max-h-[72vh]'

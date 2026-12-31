@@ -274,7 +274,6 @@ describe('OfficePreview 渲染面', () => {
       expect(host?.getAttribute('data-docx-fit-host')).toBe('')
       expect(host?.style.width).toBe('400px')
       expect(host?.style.height).toBe(`${Math.ceil((index === 0 ? 800 : 1000) * 0.5)}px`)
-      expect(host?.style.overflow).toBe('hidden')
     })
     fitDocxPreviewToWidth(container)
     expect(
@@ -297,22 +296,27 @@ describe('OfficePreview 渲染面', () => {
 
     fitDocxPreviewToWidth(container, 1)
     expect(section.style.transform).toBe('none')
-    expect(section.parentElement?.style.width).toBe('')
+    expect(section.parentElement?.style.width).toBe('794px')
+    expect(section.parentElement?.style.height).toBe('1123px')
+    expect(section.parentElement?.style.marginLeft).toBe('0px')
 
     fitDocxPreviewToWidth(container, 1.5)
     expect(section.style.transform).toBe('scale(1.5)')
     expect(section.parentElement?.style.width).toBe('1191px')
     expect(section.parentElement?.style.height).toBe(`${Math.ceil(1123 * 1.5)}px`)
+    expect(section.parentElement?.style.marginLeft).toBe('0px')
 
     fitDocxPreviewToWidth(container, 0.5)
     expect(section.style.transform).toBe('scale(0.5)')
     expect(section.parentElement?.style.width).toBe('397px')
     expect(section.parentElement?.style.height).toBe(`${Math.ceil(1123 * 0.5)}px`)
+    expect(section.parentElement?.style.marginLeft).toBe('198.5px')
+    expect(section.parentElement?.style.marginRight).toBe('198.5px')
 
     fitDocxPreviewToWidth(container, 1)
     expect(section.style.transform).toBe('none')
-    expect(section.parentElement?.style.width).toBe('')
-    expect(section.parentElement?.style.height).toBe('')
+    expect(section.parentElement?.style.width).toBe('794px')
+    expect(section.parentElement?.style.marginLeft).toBe('0px')
     container.remove()
   })
 

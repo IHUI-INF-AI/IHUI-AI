@@ -117,22 +117,24 @@ export function fitDocxPreviewToWidth(container: HTMLDivElement, zoom = 1): void
       : 1
   const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
   const scale = fitScale * safeZoom
+  const availableBox = Math.max(0, availableWidth)
   for (const page of pages) {
     const host = page.parentElement
     if (!host) continue
-    if (Math.abs(scale - 1) < 0.001) {
-      host.style.width = ''
-      host.style.height = ''
-      host.style.overflow = ''
-      page.style.transform = 'none'
-      continue
-    }
     const naturalWidth = page.scrollWidth || maxWidth
     const naturalHeight = page.scrollHeight
-    page.style.transform = `scale(${scale})`
-    host.style.width = `${Math.floor(naturalWidth * scale)}px`
-    host.style.height = `${Math.ceil(naturalHeight * scale)}px`
-    host.style.overflow = 'hidden'
+    const renderedWidth = Math.max(1, Math.floor(naturalWidth * scale))
+    const renderedHeight = Math.max(1, Math.ceil(naturalHeight * scale))
+    // 缩放后占位与纸张同比例；比容器窄时居中，比容器宽时左对齐并把溢出的右半部分交给外层横向滚动。
+    const sideMargin = Math.max(0, (availableBox - renderedWidth) / 2)
+    page.style.marginLeft = '0'
+    page.style.marginRight = '0'
+    page.style.transform = Math.abs(scale - 1) < 0.001 ? 'none' : `scale(${scale})`
+    host.style.width = `${renderedWidth}px`
+    host.style.height = `${renderedHeight}px`
+    host.style.marginLeft = sideMargin > 0 ? `${sideMargin}px` : '0px'
+    host.style.marginRight = sideMargin > 0 ? `${sideMargin}px` : '0px'
+    host.style.overflow = ''
   }
 }
 
