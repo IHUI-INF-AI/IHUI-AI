@@ -85,7 +85,7 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
       data-testid="docx-zoom-bar"
       role="toolbar"
       aria-label={t('mermaidZoomLevel')}
-      className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-line-container-strong bg-popover/95 px-2 py-1 text-popover-foreground shadow-elevation-md backdrop-blur"
+      className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md"
     >
       <Tooltip content={t('zoomOut')}>
         <Button

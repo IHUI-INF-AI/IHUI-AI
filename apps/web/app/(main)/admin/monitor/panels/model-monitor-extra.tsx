@@ -803,10 +803,11 @@ export function InsightsPanel({
                   <span className="flex shrink-0 items-center gap-1">
                     {onSelect && item.target ? (
                       <Button
-                        variant="bare"
+                        size="xs"
+                        variant="outline"
                         type="button"
                         onClick={() => onSelect(item)}
-                        className="gap-0.5 rounded bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
+                        className="gap-0.5 text-info-text"
                       >
                         {item.actionLabel ?? t('locateBelow')} <ChevronDown className="h-3 w-3" />
                       </Button>

@@ -309,10 +309,10 @@ export function PaymentsTab({
                       </td>
                       <td className="px-4 py-3">
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
                           type="button"
-                          className="text-label text-red-600 hover:underline disabled:opacity-50 disabled:hover:no-underline"
+                          className="text-label"
                           disabled={voidPending}
                           onClick={() => onVoid(p)}
                         >

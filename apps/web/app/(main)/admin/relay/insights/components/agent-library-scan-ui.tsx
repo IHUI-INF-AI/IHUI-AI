@@ -24,12 +24,13 @@ export function ScanTags({
   if (warnings === 0 && notes === 0) return null
   return (
     <Button
-      variant="bare"
+      size="xs"
+      variant="outline"
       type="button"
       onClick={() => onOpen(report)}
       data-tooltip={t('title')}
       aria-label={t('aria', { name: report.name })}
-      className="gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 hover:bg-amber-500/20"
+      className="gap-0.5 text-label text-warning-text"
     >
       {warnings > 0 ? (
         <>

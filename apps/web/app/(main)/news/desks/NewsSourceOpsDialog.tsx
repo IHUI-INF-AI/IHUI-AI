@@ -556,11 +556,11 @@ export function NewsSourceOpsDialog({
                   </Button>
                   <Button
                     size="xs"
-                    variant="bare"
+                    variant="outline"
                     type="button"
                     onClick={() => handleDelete(source)}
                     disabled={busy !== ''}
-                    className="gap-1 bg-background px-2 text-size-caption font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
+                    className="gap-1 text-size-caption text-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('remove')}

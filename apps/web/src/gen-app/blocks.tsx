@@ -714,19 +714,19 @@ function RecordTable({
                   {record.status === 'pending' ? (
                     <div className="flex gap-1">
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="outline"
+                        size="xs"
                         type="button"
-                        className="font-[weight:inherit] bg-emerald-50 px-2 py-1 text-label text-emerald-700"
+                        className="font-[weight:inherit] text-label text-success-text"
                         onClick={() => onReview(record, 'approved')}
                       >
                         通过
                       </Button>
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="outline"
+                        size="xs"
                         type="button"
-                        className="font-[weight:inherit] bg-rose-50 px-2 py-1 text-label text-rose-700"
+                        className="font-[weight:inherit] text-label text-destructive hover:text-destructive"
                         onClick={() => onReview(record, 'rejected')}
                       >
                         驳回

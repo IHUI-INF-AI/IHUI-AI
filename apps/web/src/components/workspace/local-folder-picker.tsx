@@ -595,11 +595,11 @@ export function LocalFolderPicker({
                       <span>{filter ? t('noMatch') : t('noDirectories')}</span>
                       {filter && (
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
                           type="button"
                           onClick={() => setFilter('')}
-                          className="font-[weight:inherit] text-label text-amber-700 hover:underline dark:text-amber-400"
+                          className="font-[weight:inherit] text-label"
                         >
                           {t('clearFilter')}
                         </Button>

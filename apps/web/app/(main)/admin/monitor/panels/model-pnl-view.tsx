@@ -1795,11 +1795,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}
             </span>
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant="outline"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
+              className="ml-auto text-size-badge text-destructive hover:text-destructive"
             >
               {t('retry')}
             </Button>

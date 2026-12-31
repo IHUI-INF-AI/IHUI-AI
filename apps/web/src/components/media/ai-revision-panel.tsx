@@ -519,12 +519,12 @@ export function AiRevisionPanel({
           ].map((preset) => (
             <Button
               key={preset.key}
-              variant="bare"
-              size="auto"
+              variant="outline"
+              size="xs"
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
+              className="text-size-caption text-brand-ai"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </Button>
@@ -858,12 +858,12 @@ export function AiRevisionPanel({
             ) : null}
             {totalHunks > 0 ? (
               <Button
-                variant="bare"
-                size="auto"
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={() => void startSave()}
                 disabled={accepted.size === 0 || saving || exporting}
-                className="ml-auto px-3 py-1.5 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50 dark:text-violet-300 dark:hover:bg-violet-950/40 [&_svg]:size-3"
+                className="ml-auto text-size-caption [&_svg]:size-3 text-brand-ai"
               >
                 {saving ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />

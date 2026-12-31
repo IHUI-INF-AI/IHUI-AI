@@ -396,9 +396,9 @@ export function DocsTab({
           )}
           {r.status !== 'voided' && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption text-destructive underline"
+              className="text-size-caption"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'voided' })}
             >
               {t('invVoid')}

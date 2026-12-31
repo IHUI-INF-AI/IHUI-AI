@@ -375,29 +375,32 @@ export function NewsEngineClusterDialog({
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="outline"
                     type="button"
                     disabled={busy === c.articleBId || busy === c.articleAId}
                     onClick={() => void saveOverride(c.articleBId, 'force_join', c.articleAId)}
-                    className="bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
+                    className="text-caption text-success-text"
                   >
                     {t('joinBtoA')}
                   </Button>
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="outline"
                     type="button"
                     disabled={busy === c.articleBId || busy === c.articleAId}
                     onClick={() => void saveOverride(c.articleAId, 'force_join', c.articleBId)}
-                    className="bg-emerald-500/12 px-2 py-1 text-caption font-medium text-emerald-700 hover:bg-emerald-500/18 disabled:opacity-50 dark:text-emerald-300"
+                    className="text-caption text-success-text"
                   >
                     {t('joinAtoB')}
                   </Button>
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="outline"
                     type="button"
                     disabled={busy === c.articleBId}
                     onClick={() => void saveOverride(c.articleBId, 'force_isolate')}
-                    className="bg-amber-500/12 px-2 py-1 text-caption font-medium text-amber-700 hover:bg-amber-500/18 disabled:opacity-50 dark:text-amber-300"
+                    className="text-caption text-warning-text"
                   >
                     {t('isolateB')}
                   </Button>

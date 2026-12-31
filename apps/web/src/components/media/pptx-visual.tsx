@@ -1338,13 +1338,13 @@ export function PptxPreview({
       <div className="flex items-center justify-end gap-1 bg-background px-3 py-1.5">
         {documentId && deck.slides.length > 1 ? (
           <Button
-            size="auto"
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label={tv('aiReviewFullBtn')}
-            className="flex gap-1 px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="flex gap-1 text-size-caption text-brand-ai"
           >
             {aiFullReviewBusy ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />

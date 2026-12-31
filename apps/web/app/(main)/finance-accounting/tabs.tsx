@@ -342,17 +342,17 @@ export function VouchersTab({
                       {t('debit')} {v.totalDebit} / {t('credit')} {v.totalCredit}
                     </span>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption text-success underline"
+                      className="text-size-caption"
                       onClick={() => act.mutate({ id: v.id, kind: 'approve' })}
                     >
                       {t('approve')}
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption text-destructive underline"
+                      className="text-size-caption"
                       onClick={() => act.mutate({ id: v.id, kind: 'reject' })}
                     >
                       {t('reject')}
