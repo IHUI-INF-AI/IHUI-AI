@@ -5019,7 +5019,6 @@ main[data-workspace-has-frame] {
     rgba(129, 140, 248, 0.4),
     transparent
   );
-  filter: blur(4px);
   opacity: 0.72;
   animation: quant-live-stream 6.8s linear infinite;
   pointer-events: none;
@@ -5232,7 +5231,6 @@ main[data-workspace-has-frame] {
     color-mix(in srgb, currentColor 32%, transparent) 0%,
     transparent 70%
   );
-  filter: blur(4px);
   opacity: 0.5;
   transition: opacity 0.3s ease;
 }
