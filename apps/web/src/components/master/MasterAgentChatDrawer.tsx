@@ -156,9 +156,9 @@ export function MasterAgentChatDrawer({
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <Button
-        variant="bare"
-        size="auto"
+      <button
+        
+        
         type="button"
         aria-label={t('closeChatAria')}
         className="absolute inset-0 rounded-none bg-black/35"
