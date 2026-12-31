@@ -261,9 +261,9 @@ export function TaxProfileTab({
               {t('edit')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption text-destructive underline"
+              className="text-size-caption"
               onClick={() => deactivate.mutate(p.id)}
             >
               {t('deactivate')}

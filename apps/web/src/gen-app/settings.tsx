@@ -1305,8 +1305,8 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     {item.status === 'pending' && (
                       <div className="mt-2 flex gap-2">
                         <Button
-                          variant="bare"
-                          size="auto"
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() =>
                             void run(`net-approve-${item.id}`, async () => {
@@ -1316,13 +1316,13 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
+                          className="font-[weight:inherit] text-label text-success-text"
                         >
                           通过
                         </Button>
                         <Button
-                          variant="bare"
-                          size="auto"
+                          variant="outline"
+                          size="sm"
                           type="button"
                           onClick={() =>
                             void run(`net-reject-${item.id}`, async () => {
@@ -1332,7 +1332,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] bg-rose-50 px-3 py-1.5 text-label text-rose-700"
+                          className="font-[weight:inherit] text-label text-destructive hover:text-destructive"
                         >
                           拒绝
                         </Button>

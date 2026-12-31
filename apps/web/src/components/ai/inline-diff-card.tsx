@@ -347,12 +347,12 @@ export function InlineDiffCard({
           {/* D88:文件级(=全部 hunk)暂存 / 还原入口 */}
           {!isTerminal && hunks.length > 0 && (
             <>
-              <Button size="auto"
-                variant="bare"
+              <Button size="xs"
+                variant="outline"
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="shrink-0 bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 text-size-badge text-warning-text"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}

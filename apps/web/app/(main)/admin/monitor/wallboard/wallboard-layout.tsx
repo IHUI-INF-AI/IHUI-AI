@@ -43,14 +43,14 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
           <div className="mx-4 mt-3 flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>{t('loadFailed')}</span>
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant="outline"
               type="button"
               onClick={() => {
                 void refetchOv()
                 void refetchTrend()
               }}
-              className="ml-auto shrink-0 bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text hover:bg-destructive/20"
+              className="ml-auto shrink-0 text-size-badge text-destructive hover:text-destructive"
             >
               {t('retry')}
             </Button>

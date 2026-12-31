@@ -574,11 +574,11 @@ export function GenAppWorkspaceHost() {
                 >
                   <span className="truncate text-slate-700">{tab.title}</span>
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="outline"
+                    size="xs"
                     type="button"
                     onClick={() => closeForLimit(tab.key)}
-                    className="font-[weight:inherit] shrink-0 bg-rose-50 px-2.5 py-1 text-label text-rose-700"
+                    className="font-[weight:inherit] shrink-0 text-label text-destructive hover:text-destructive"
                   >
                     {t('close')}
                   </Button>

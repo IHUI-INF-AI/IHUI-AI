@@ -260,9 +260,9 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                       </HasPermi>
                       <HasPermi code={IMPORT_PERM}>
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
-                          className="text-label text-success underline"
+                          className="text-label"
                           onClick={() => {
                             setResolving(todo)
                             setResolveAs('resolved')

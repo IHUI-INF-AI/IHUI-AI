@@ -191,11 +191,11 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
               )}
             {n.phase === 'queued' && n.queuedAt && messageId && conversationId && (
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => void handleWithdraw(n.queuedAt!, n.text)}
-                className="shrink-0 text-size-badge text-amber-600 hover:underline"
+                className="shrink-0 text-size-badge"
                 data-testid={`steer-notice-withdraw-${i}`}
               >
                 {tq('undo')}
