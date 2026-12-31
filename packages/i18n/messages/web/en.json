@@ -22302,6 +22302,8 @@
     "reviewTargetCommitPlaceholder": "Enter a commit SHA",
     "reasoningEffortDefault": "Default",
     "officePreviewLabel": "Preview",
+    "officeConvertingPdf": "Converting to PDF preview…",
+    "officeConvertedToPdf": "Converted to PDF preview",
     "recentConversations": "Recent chats",
     "loginRestoring": "Restoring session",
     "loginRestoringDesc": "Restoring your session. Please resend in a moment.",

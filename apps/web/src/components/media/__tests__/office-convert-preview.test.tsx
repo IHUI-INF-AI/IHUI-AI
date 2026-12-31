@@ -57,6 +57,7 @@ describe('OfficeConvertPreview', () => {
     render(<OfficeConvertPreview src="blob:legacy-doc" name="旧版文档.doc" ext="doc" />)
 
     expect(screen.getByText('[[officeLoading]]')).toBeTruthy()
+    expect(screen.queryByText(/LibreOffice/)).toBeNull()
     await waitFor(() => expect(screen.getByTestId('pdf-viewer-stub')).toBeTruthy())
     expect(screen.getByTestId('pdf-viewer-stub').getAttribute('data-url')).toBe(
       'blob:converted-pdf',

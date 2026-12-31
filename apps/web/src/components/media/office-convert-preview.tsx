@@ -101,7 +101,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       >
         <Loading iconOnly size="md" className="h-6 w-6 text-primary" />
         <p className="text-body text-muted-foreground">{t('officeLoading')}</p>
-        <p className="text-label text-muted-foreground">{ext.toUpperCase()} → PDF · LibreOffice</p>
+        <p className="text-label text-muted-foreground">{t('officeConvertingPdf')}</p>
       </div>
     )
   }
@@ -135,7 +135,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
           {ext.toUpperCase()}
         </span>
-        <span>→ PDF · LibreOffice</span>
+        <span>{t('officeConvertedToPdf')}</span>
         <span className="ml-auto">{t('officePreviewLabel')}</span>
       </div>
       <div className="h-[520px] overflow-hidden rounded-md bg-background">

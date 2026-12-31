@@ -22302,6 +22302,8 @@
     "reviewTargetCommitPlaceholder": "コミット SHA を入力",
     "reasoningEffortDefault": "デフォルト",
     "officePreviewLabel": "プレビュー",
+    "officeConvertingPdf": "PDF プレビューに変換中…",
+    "officeConvertedToPdf": "PDF プレビューに変換済み",
     "recentConversations": "最近のチャット",
     "loginRestoring": "ログイン状態を復元中",
     "loginRestoringDesc": "セッションを復元しています。しばらくしてから再送してください",

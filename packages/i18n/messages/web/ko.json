@@ -22302,6 +22302,8 @@
     "reviewTargetCommitPlaceholder": "커밋 SHA 입력",
     "reasoningEffortDefault": "기본값",
     "officePreviewLabel": "미리보기",
+    "officeConvertingPdf": "PDF 미리보기로 변환 중…",
+    "officeConvertedToPdf": "PDF 미리보기로 변환됨",
     "recentConversations": "최근 대화",
     "loginRestoring": "로그인 상태 복구 중",
     "loginRestoringDesc": "세션을 복구하고 있습니다. 잠시 후 다시 보내세요",
