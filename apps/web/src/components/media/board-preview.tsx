@@ -106,7 +106,7 @@ export function BoardPreview({ src, className }: BoardPreviewProps) {
         {doc.elements.map((el) => (
           <div
             key={el.id}
-            className="absolute flex items-center justify-center overflow-hidden whitespace-pre-wrap break-words rounded-md border border-line-container bg-muted/40 p-2 text-body text-foreground"
+            className="absolute flex items-center justify-center overflow-hidden whitespace-pre-wrap break-words rounded-md border border-line-container bg-muted p-2 text-body text-foreground"
             style={{
               left: el.x,
               top: el.y,

@@ -13,7 +13,15 @@ import { Award, FileText, CheckCircle, XCircle } from 'lucide-react'
 
 import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, StatusPill } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  StatusPill,
+} from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -111,7 +119,7 @@ export default function MemberExamRecordPage() {
       ) : (
         <div className="overflow-hidden rounded-lg border border-line-container">
           <table className="w-full text-body">
-            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
+            <thead className="bg-muted text-left text-label text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('table.examName')}</th>
                 <th className="px-3 py-2 font-medium">{t('table.examTime')}</th>
@@ -231,7 +239,7 @@ export default function MemberExamRecordPage() {
               </div>
               <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-line-container">
                 <table className="w-full text-body">
-                  <thead className="sticky top-0 z-10 bg-muted/50 text-left text-label text-muted-foreground">
+                  <thead className="sticky top-0 z-10 bg-muted text-left text-label text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">{t('detail.question')}</th>
                       <th className="px-3 py-2 font-medium">{t('detail.score')}</th>

@@ -207,7 +207,7 @@ function DataTableImpl<T>({
         }
       >
         <AdminTable aria-busy={loading || undefined}>
-          <thead className={cn('bg-muted/50', maxHeight && 'sticky top-0 z-10')}>
+          <thead className={cn('bg-muted', maxHeight && 'sticky top-0 z-10')}>
             <tr>
               {selectable && (
                 <th className="w-10 px-3 py-2.5">

@@ -560,6 +560,47 @@ export function scanNearOpaqueCanvasFills(repoRoot, entries) {
   return violations
 }
 
+/**
+ * 吸顶/吸底(sticky)元素会盖在滚动内容之上,背景必须实色(仅悬停等交互态除外);
+ * 低透明度 bg-muted/30、bg-white/[0.06] 同样会透出下方内容。
+ */
+export function scanStickyTranslucentBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const stickyRe = /\bsticky\b/g
+  const stickyBgRe =
+    /((?:[a-z0-9-]+:)*)bg-(?:[a-z0-9][a-z0-9.-]*|\[[^\]]+\]|\([^)]*\))\/([0-9]{1,3}|[0-9.]+%|\[[0-9.]+%?\])/g
+  for (const { rel, source, raw } of list) {
+    if (isOfflineArtifact(rel) || !/\bsticky\b/.test(raw) || !/bg-/.test(raw)) continue
+    const seen = new Set()
+    stickyRe.lastIndex = 0
+    let sticky
+    while ((sticky = stickyRe.exec(raw))) {
+      const start = raw.lastIndexOf('<', sticky.index)
+      const end = raw.indexOf('>', sticky.index)
+      if (start < 0 || end < 0 || sticky.index - start > 2000) continue
+      const key = `${start}:${end}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const chunk = raw.slice(start, end + 1)
+      if (/豁免类别/.test(sourceContextAt(source, raw, sticky.index))) continue
+      stickyBgRe.lastIndex = 0
+      let match
+      while ((match = stickyBgRe.exec(chunk))) {
+        const variants = (match[1] || '').split(':').filter(Boolean)
+        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+        const rawToken = match[2].replace(/^\[|\]$/g, '')
+        const pct = parseAlphaValue(rawToken)
+        const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
+        if (percent <= 0 || percent >= 100) continue
+        const line = raw.slice(0, start + match.index).split('\n').length
+        violations.push(`${rel}:${line} [吸顶半透明底] ${match[0]}`)
+      }
+    }
+  }
+  return violations
+}
+
 function exemptNearOpaque(source, raw, index) {
   const lineStart = raw.lastIndexOf('\n', index) + 1
   const nextNl = raw.indexOf('\n', index)
@@ -600,7 +641,8 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueUtilityClasses(repoRoot, entries),
     scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries),
     scanNearOpaqueGradientStops(repoRoot, entries),
-    scanNearOpaqueCanvasFills(repoRoot, entries)
+    scanNearOpaqueCanvasFills(repoRoot, entries),
+    scanStickyTranslucentBackdrops(repoRoot, entries)
   )
 }
 

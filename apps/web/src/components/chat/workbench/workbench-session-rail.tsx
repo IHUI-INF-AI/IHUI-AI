@@ -122,7 +122,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
         ) : null}
         {groups.map((group) => (
           <div key={group.key} className="mb-1 last:mb-0">
-            <div className="sticky top-0 z-10 bg-muted/30 px-2.5 pb-0.5 pt-2 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
+            <div className="sticky top-0 z-10 bg-sidebar px-2.5 pb-0.5 pt-2 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
               {tg(group.key)}
             </div>
             <ul className="flex flex-col gap-0.5">

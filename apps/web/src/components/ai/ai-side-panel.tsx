@@ -33,7 +33,22 @@ import {
   getFloatAnchor,
   getDefaultFabPosition,
 } from './ai-side-panel.helpers'
-import { Minus, PictureInPicture2, MonitorPlay, LayoutGrid, MessageSquare, RotateCcw, SquareTerminal, Columns2, GitPullRequest, MoreHorizontal, Check, X, Settings2, Bot } from 'lucide-react'
+import {
+  Minus,
+  PictureInPicture2,
+  MonitorPlay,
+  LayoutGrid,
+  MessageSquare,
+  RotateCcw,
+  SquareTerminal,
+  Columns2,
+  GitPullRequest,
+  MoreHorizontal,
+  Check,
+  X,
+  Settings2,
+  Bot,
+} from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -4103,7 +4118,11 @@ export function AISidePanel() {
                         }}
                       >
                         {creatingDraftPR ? (
-                          <Loading iconOnly size="md" className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')} />
+                          <Loading
+                            iconOnly
+                            size="md"
+                            className={cn(MENU_ITEM_ICON_CLASS, 'animate-spin')}
+                          />
                         ) : (
                           <GitPullRequest className={MENU_ITEM_ICON_CLASS} />
                         )}
@@ -4217,7 +4236,10 @@ export function AISidePanel() {
               <div
                 aria-hidden="true"
                 data-testid="ai-float-snap-preview"
-                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-line-selected bg-brand-accent-deep/10"
+                className={
+                  /* 豁免类别：拖拽吸附预览虚线框,非结构面背景 */
+                  'pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-line-selected bg-brand-accent-deep/10'
+                }
               />
             ) : (
               <div

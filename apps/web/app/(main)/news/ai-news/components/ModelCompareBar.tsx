@@ -22,17 +22,14 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
   const t = useTranslations('aiNews')
 
   return (
-    <div className="sticky bottom-0 z-sticky flex flex-wrap items-center gap-2 bg-cta/5 px-4 py-2.5">
+    <div className="sticky bottom-0 z-sticky flex flex-wrap items-center gap-2 bg-card px-4 py-2.5">
       <GitCompare className="h-3.5 w-3.5 shrink-0 text-primary" />
       <span className="shrink-0 text-label font-medium text-muted-foreground">
         {t('compare.selected', { count: entries.length })}
       </span>
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
         {entries.map((e) => (
-          <StatusPill
-            key={e.id}
-            className="ui-chip bg-card shadow-elevation-sm"
-          >
+          <StatusPill key={e.id} className="ui-chip bg-card shadow-elevation-sm">
             <span className="min-w-0 max-w-[120px] truncate">{e.modelName}</span>
             <Button
               variant="icon-muted"

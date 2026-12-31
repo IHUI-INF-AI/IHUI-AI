@@ -35,7 +35,7 @@ describe('结构面不允许半透明玻璃底', () => {
         path.join(fixture, 'apps/web/app/fixture.css'),
         [
           ':root { --color-card: #ffffff; --color-background: var(--custom-bg); }',
-          "html.dark { --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent); }",
+          'html.dark { --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent); }',
           '.ok { --color-sidebar: rgba(0, 0, 0, 0.88); --panel: rgba(21, 26, 36, 0.92); }',
           '.safe { --panel-soft: rgba(255, 255, 255, 0.04); }',
         ].join('\n'),
@@ -167,10 +167,18 @@ describe('结构面不允许半透明玻璃底', () => {
         ]),
       )
       const joined = all.join('\n')
-      expect(joined).toContain('apps/web/app/fixture.tsx:5 [浮层背景近实心半透明] background:radial-gradient(circle')
-      expect(joined).toContain('apps/web/app/fixture.tsx:9 [浮层背景近实心半透明] background:oklch(0.2 0 0 / 0.9)')
-      expect(joined).toContain('apps/web/app/fixture.tsx:10 [浮层背景近实心半透明] background:color-mix(in srgb, var(--x), transparent 15%)')
-      expect(joined).toContain('apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(var(--x) / 0.9)')
+      expect(joined).toContain(
+        'apps/web/app/fixture.tsx:5 [浮层背景近实心半透明] background:radial-gradient(circle',
+      )
+      expect(joined).toContain(
+        'apps/web/app/fixture.tsx:9 [浮层背景近实心半透明] background:oklch(0.2 0 0 / 0.9)',
+      )
+      expect(joined).toContain(
+        'apps/web/app/fixture.tsx:10 [浮层背景近实心半透明] background:color-mix(in srgb, var(--x), transparent 15%)',
+      )
+      expect(joined).toContain(
+        'apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(var(--x) / 0.9)',
+      )
       expect(joined).not.toContain('hover:bg-cta/90')
       expect(joined).not.toContain('active:bg-accent/80')
     } finally {
@@ -218,7 +226,7 @@ describe('结构面不允许半透明玻璃底', () => {
           'apps/web/app/fixture.tsx:2 [近实心浅底标签] bg-[#ffffffeb]',
           'apps/web/app/fixture.tsx:3 [近实心浅底标签] bg-[rgb(0_0_0_/_0.9)]',
           'apps/web/app/fixture.tsx:4 [近实心浅底标签] bg-[color-mix(in_srgb,var(--x)_92%,transparent)]',
-          "apps/web/app/fixture-canvas.ts:1 [Canvas 近实心表面填充] fillStyle:rgba(255,255,255,0.82)",
+          'apps/web/app/fixture-canvas.ts:1 [Canvas 近实心表面填充] fillStyle:rgba(255,255,255,0.82)',
           "apps/mobile-rn/App.tsx:1 [浮层背景近实心半透明] backgroundColor:'rgba(10,10,10,0.92)'",
         ]),
       )
@@ -227,7 +235,9 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(joined).not.toContain('hover:bg-[rgba(0,0,0,0.92)]')
       expect(joined).not.toContain('fillStyle:rgba(255,255,255,0.86)')
       const rules = scanNoGlass(fixture)
-      expect(rules.join('\n')).toContain('apps/mobile-rn/harmony/entry/Index.ets:4 [原生背景模糊 API]')
+      expect(rules.join('\n')).toContain(
+        'apps/mobile-rn/harmony/entry/Index.ets:4 [原生背景模糊 API]',
+      )
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }
@@ -296,6 +306,39 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/app/fixture.tsx:3 [近实心渐变底色] from-white-95',
         'apps/web/app/fixture.tsx:3 [近实心渐变底色] via-[var(--color-black-90)]',
         'apps/web/app/fixture.tsx:4 [近实心渐变底色] from-(--color-white-90)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('吸顶/吸底元素会盖住滚动内容,必须使用实色背景,悬停态与豁免标注除外', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-sticky-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'const okSolid = <thead className="sticky top-0 bg-muted" />',
+          'const badSlash = <thead className="sticky top-0 bg-muted/50" />',
+          'const badSplit = <div className={cn("bg-card/70", active && "sticky bottom-0")} />',
+          'const badArbitrary = <div className="sticky top-0 bg-white/[0.06]" />',
+          'const okHover = <div className="sticky top-0 hover:bg-muted/50" />',
+          'const okOverlay = <div className="fixed inset-0 bg-black/40" />',
+          '/* 豁免类别：测试用悬停装饰,非吸顶结构面 */',
+          'const okAnnotated = <div className="sticky top-0 bg-muted/30" />',
+          'const bracketAlpha = <span className="bg-card/[0.65]" />',
+        ].join('\n'),
+      )
+      const surface = scanSurfaceAlpha(fixture)
+      expect(surface.filter((item: string) => item.includes('吸顶半透明底'))).toEqual([
+        'apps/web/app/fixture.tsx:2 [吸顶半透明底] bg-muted/50',
+        'apps/web/app/fixture.tsx:3 [吸顶半透明底] bg-card/70',
+        'apps/web/app/fixture.tsx:4 [吸顶半透明底] bg-white/[0.06]',
+      ])
+      expect(surface.filter((item: string) => item.includes('结构面半透明底'))).toEqual([
+        'apps/web/app/fixture.tsx:3 [结构面半透明底] bg-card/70',
+        'apps/web/app/fixture.tsx:9 [结构面半透明底] bg-card/[0.65]',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })

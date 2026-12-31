@@ -1380,7 +1380,8 @@ export function BitableGrid({
             {options.map((option) => {
               const active = selected.includes(option)
               return (
-                <Button size="auto"
+                <Button
+                  size="auto"
                   variant="bare"
                   key={option}
                   type="button"
@@ -1482,7 +1483,8 @@ export function BitableGrid({
               {targetRecords.map((item) => {
                 const active = ids.includes(item.id)
                 return (
-                  <Button size="auto"
+                  <Button
+                    size="auto"
                     variant="bare"
                     key={item.id}
                     type="button"
@@ -4748,7 +4750,7 @@ export function BitableGrid({
               gridRowHeight === 'tall' && '[&>tbody>tr>td]:py-3',
             )}
           >
-            <thead className="sticky top-0 z-10 bg-muted/70">
+            <thead className="sticky top-0 z-10 bg-muted">
               <tr>
                 {editable ? (
                   <th className="w-8 border-b border-line-container px-2 py-2 text-center">
