@@ -22,7 +22,7 @@ import {
   type SendCodeApiResult,
 } from '@ihui/shared/hooks'
 import ThemeRoot from '@/components/ThemeRoot'
-import PhoneAreaCodePicker from '@/components/PhoneAreaCodePicker'
+import { PhoneAreaCodePicker } from '@/components/FocusField'
 import { RegisterScreen } from '@ihui/rn-app/features/register/RegisterScreen'
 import { useAppTheme } from '@/lib/theme'
 import { onToast } from '@/host/on-toast'

@@ -3,9 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { Input as SharedInput, type InputProps as SharedInputProps } from '@ihui/ui-native'
-import type { InputProps, TextareaProps } from '@tarojs/components'
-import type { CSSProperties } from 'react'
+import { View, Text, ScrollView, type InputProps, type TextareaProps } from '@tarojs/components'
+import { useState, type CSSProperties, type ReactElement } from 'react'
 import { useFieldFocus } from '@/hooks/use-field-focus'
+import { useTt, type TtFn } from '@/i18n'
+import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
+import { rpx } from '@/utils/rpx'
 import './FocusField.css'
 
 /**
@@ -160,4 +163,83 @@ export function FocusTextarea({
     />
   )
 }
+
+interface PhoneAreaCodePickerProps {
+  /** 当前区号,如 "+86" */
+  value: string
+  /** 选择区号回调 */
+  onChange: (code: string) => void
+  /** 父级输入框是否聚焦(影响右边框颜色) */
+  focused?: boolean
+}
+
+interface NationItem {
+  title: string
+  content: string
+  id: number
+}
+
+const NATION_META: Record<PhoneAreaCodeKey, { titleKey: string; fallback: string }> = {
+  cn: { titleKey: 'PhoneAreaCodePicker.d1', fallback: '中国' },
+  us: { titleKey: 'legal.supportedRegions.regionUS', fallback: '美国' },
+  tw: { titleKey: 'legal.supportedRegions.regionTaiwan', fallback: '台湾' },
+  hk: { titleKey: 'legal.supportedRegions.regionHongKong', fallback: '香港' },
+  mo: { titleKey: 'loginCountry.mo', fallback: '中国澳门' },
+  kr: { titleKey: 'legal.supportedRegions.regionKorea', fallback: '韩国' },
+  jp: { titleKey: 'legal.supportedRegions.regionJapan', fallback: '日本' },
+}
+
+const NATION_DATA = (tt: TtFn): NationItem[] =>
+  PHONE_AREA_CODES.filter((item) => item.key !== 'mo').map((item) => {
+    const meta = NATION_META[item.key]
+    return { title: tt(meta.titleKey, meta.fallback), content: item.dialCode, id: item.id }
+  })
+
+export function PhoneAreaCodePicker({
+  value,
+  onChange,
+  focused = false,
+}: PhoneAreaCodePickerProps): ReactElement {
+  const tt = useTt()
+  const [nationShow, setNationShow] = useState(false)
+
+  function selectnati(code: string): void {
+    onChange(code)
+    setNationShow(false)
+  }
+
+  return (
+    <>
+      <View
+        className={`xiaicc ${focused ? 'xiaicc-focused' : ''}`}
+        onClick={() => setNationShow((v) => !v)}
+        hoverClass="opacity-60"
+      >
+        <Text className="input-area-code">{value}</Text>
+        <View className="xiaicc-img" />
+      </View>
+      {nationShow ? (
+        <View className="nation-box" catchMove>
+          <View className="nation-boo">
+            <ScrollView scrollY style={{ height: `${rpx(280)}` }}>
+              {NATION_DATA(tt).map((item) => (
+                <View className="nationInfo" key={item.id}>
+                  <View
+                    className="nation-info1"
+                    onClick={() => selectnati(item.content)}
+                    hoverClass="opacity-60"
+                  >
+                    <Text className="nation-name">{item.title}</Text>
+                    <Text className="nation-code">{item.content}</Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      ) : null}
+    </>
+  )
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
