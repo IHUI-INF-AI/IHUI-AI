@@ -230,15 +230,13 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
   return (
     <Tooltip content={t('jumpToOrigin')}>
       <Button size="auto"
-        variant="bare"
+        variant="tertiary"
         type="button"
         data-testid="artifact-turn-badge"
         data-turn={turn}
         aria-label={t('jumpToOrigin')}
         onClick={() => jumpToMessageOrigin(messageId)}
-        className={cn('shrink-0 gap-1 border border-line-container bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
-          className,
-        )}
+        className={cn('shrink-0 gap-1 px-1.5 py-0.5 text-size-badge', className)}
       >
         <Undo2 className="h-3 w-3" />
         {t('turn', { turn })}

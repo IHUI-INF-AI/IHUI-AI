@@ -34,12 +34,6 @@ const ACTION_LABEL_KEYS: Record<Action, string> = {
   stop: 'actionStop',
 }
 
-const ACTION_STYLES: Record<Action, string> = {
-  pause: 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
-  resume: 'bg-master-green-soft text-master-green hover:bg-master-green-soft',
-  stop: 'bg-master-red-soft text-master-red hover:bg-master-red-soft',
-}
-
 interface MasterRunControlPanelProps {
   masterName?: string
   /** 嵌进「我的任务」时不再撑满整页，只画一块紧凑控制卡。 */
@@ -147,13 +141,13 @@ export function MasterRunControlPanel({
               className={`min-w-0 flex-1 rounded-md border border-line-container bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
             />
             {(Object.keys(ACTION_LABEL_KEYS) as Action[]).map((action) => (
-              <Button size="auto"
-                variant="bare"
+              <Button size="default"
+                variant={action === 'resume' ? 'success' : action === 'stop' ? 'destructive' : 'warning'}
                 key={action}
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`rounded-md border border-line-container px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className="text-size-label font-medium"
               >
                 {busy === action ? t('processing') : t(ACTION_LABEL_KEYS[action])}
               </Button>

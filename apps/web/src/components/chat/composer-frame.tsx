@@ -11,7 +11,6 @@
  */
 import * as React from 'react'
 import { Send, Square } from 'lucide-react'
-import { ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 import { MASTER_COMPOSER_STREAM_SLOTS } from '@ihui/shared/ui/master-composer-spec'
 import { Button } from '@ihui/ui-react'
 
@@ -125,18 +124,13 @@ export function ComposerSendStopActions({
         <Tooltip content={sendLabel}>
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant={canSend ? 'default' : 'tertiary'}
               size="icon-xs"
               type="button"
               onClick={onSend}
               disabled={!canSend}
               data-send-ready={canSend ? 'true' : 'false'}
-              className={cn(
-                'ihui-send-action',
-                canSend
-                  ? 'bg-cta text-cta-foreground hover:bg-cta/90'
-                  : ICON_BUTTON_ACTION_DISABLED_CLASS,
-              )}
+              className="ihui-send-action"
               aria-label={sendLabel}
               data-testid={sendTestId}
             >
