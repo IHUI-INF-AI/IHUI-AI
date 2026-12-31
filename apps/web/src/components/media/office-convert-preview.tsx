@@ -1,15 +1,16 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌​‌‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { EDITABLE_COPY_TARGET_EXTS } from '@ihui/shared/utils/document-capabilities'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { PDFViewer } from './PDFViewer'
 import { fetchRaw } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -41,16 +42,31 @@ async function readSource(src: string, signal: AbortSignal): Promise<Blob> {
  * 前端不解析 OLE 复合文档,把已取到的字节交给 `POST /api/office/preview`,
  * 服务端用 LibreOffice 转 PDF,再用与 PDF 文件完全相同的 pdf.js 查看器渲染。
  * 这样 `.doc` / `.ppt` 也复用文档中心的翻页、缩放、文本选择,而不是退化成下载卡。
+ * 另提供「转为可编辑副本」:同一批源字节再交 `/api/office/convert-editable`,
+ * 下载一份新的可编辑 OOXML 副本,不改动、不覆盖原文件。
  */
 export function OfficeConvertPreview({ src, name, ext, className }: OfficeConvertPreviewProps) {
   const t = useTranslations('chat')
   const [pdfUrl, setPdfUrl] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
+  const [converting, setConverting] = React.useState(false)
+  const [convertError, setConvertError] = React.useState<string | null>(null)
+  const [convertDone, setConvertDone] = React.useState(false)
+  const sourceRef = React.useRef<Blob | null>(null)
+
+  const normalizedExt = React.useMemo(() => ext.replace(/^\./, '').toLowerCase(), [ext])
   const uploadName = React.useMemo(() => {
-    const normalized = ext.replace(/^\./, '').toLowerCase()
-    return name.toLowerCase().endsWith(`.${normalized}`) ? name : `${name}.${normalized}`
-  }, [ext, name])
+    return name.toLowerCase().endsWith(`.${normalizedExt}`) ? name : `${name}.${normalizedExt}`
+  }, [normalizedExt, name])
+  const targetExt = EDITABLE_COPY_TARGET_EXTS.get(normalizedExt)
+  const copyName = React.useMemo(() => {
+    if (!targetExt) return ''
+    const stem = name.toLowerCase().endsWith(`.${normalizedExt}`)
+      ? name.slice(0, name.length - normalizedExt.length - 1)
+      : name
+    return `${stem}-可编辑副本.${targetExt}`
+  }, [name, normalizedExt, targetExt])
   const tooLargeMessage = t('officeTooLarge')
   const failedMessage = t('officeConvertFailed')
 
@@ -67,6 +83,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         if (source.size > MAX_UPLOAD_BYTES) {
           throw new Error(tooLargeMessage)
         }
+        sourceRef.current = source
         const form = new FormData()
         form.append('file', source, uploadName)
         const pdf = await fetchRaw('/api/office/preview', {
@@ -90,6 +107,41 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [src, uploadName, tooLargeMessage, failedMessage])
+
+  const handleConvertEditable = React.useCallback(async () => {
+    if (converting || !targetExt) return
+    setConverting(true)
+    setConvertError(null)
+    setConvertDone(false)
+    try {
+      // 复用预览阶段已读到的源字节;缺失时再走同一套读取逻辑,不另写拉取/上传实现。
+      const source =
+        sourceRef.current ?? (await readSource(src, new AbortController().signal))
+      sourceRef.current = source
+      const form = new FormData()
+      form.append('file', source, uploadName)
+      const result = await fetchRaw('/api/office/convert-editable', {
+        method: 'POST',
+        body: form,
+      })
+      const objectUrl = URL.createObjectURL(result)
+      try {
+        const anchor = document.createElement('a')
+        anchor.href = objectUrl
+        anchor.download = copyName
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+      } finally {
+        URL.revokeObjectURL(objectUrl)
+      }
+      setConvertDone(true)
+    } catch (err) {
+      setConvertError(toFriendlyOr(err, t('officeEditableCopyFailed')))
+    } finally {
+      setConverting(false)
+    }
+  }, [converting, targetExt, src, uploadName, copyName, t])
 
   if (loading) {
     return (
@@ -138,10 +190,30 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         <span>{t('officeConvertedToPdf')}</span>
         <span className="ml-auto">{t('officePreviewLabel')}</span>
       </div>
+      {targetExt && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={converting}
+            onClick={handleConvertEditable}
+          >
+            {converting ? t('officeEditableCopyConverting') : t('officeEditableCopyButton')}
+          </Button>
+          <span className="text-label text-muted-foreground">{t('officeEditableCopyHint')}</span>
+          {convertDone && !convertError && (
+            <span className="text-label text-success-text">{t('officeEditableCopySuccess')}</span>
+          )}
+          {convertError && (
+            <span role="alert" className="text-label text-destructive">
+              {convertError}
+            </span>
+          )}
+        </div>
+      )}
       <div className="h-[520px] overflow-hidden rounded-md bg-background">
         <PDFViewer url={pdfUrl} className="h-full" />
       </div>
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

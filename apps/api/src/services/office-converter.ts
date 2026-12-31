@@ -11,7 +11,12 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { fileExtOf } from '@ihui/shared/utils'
-import { LIBREOFFICE_INPUT_EXTS as OFFICE_CONVERT_INPUT_EXTS } from '@ihui/shared/utils/document-capabilities'
+import {
+  EDITABLE_COPY_INPUT_EXTS,
+  EDITABLE_COPY_TARGET_EXTS,
+  LIBREOFFICE_INPUT_EXTS as OFFICE_CONVERT_INPUT_EXTS,
+  type EditableCopyTargetExt,
+} from '@ihui/shared/utils/document-capabilities'
 
 const execFileAsync = promisify(execFile)
 
@@ -101,10 +106,6 @@ function discoverSoffice(): string | null {
   return null
 }
 
-function cacheKey(buffer: Buffer, ext: string): string {
-  return `${ext}:${createHash('sha256').update(buffer).digest('hex')}`
-}
-
 function cacheGet(key: string): Buffer | null {
   const hit = cache.get(key)
   if (!hit) return null
@@ -146,23 +147,30 @@ function release(): void {
   if (next) next()
 }
 
+type OfficeConvertTargetExt = 'pdf' | EditableCopyTargetExt
+
 /**
- * 用宿主机 LibreOffice 把 Office/OpenDocument 转成 PDF。
+ * 用宿主机 LibreOffice 把 Office/OpenDocument 转成指定目标格式(PDF / docx / pptx / xlsx)。
  *
- * 只走 `soffice --headless --convert-to pdf`,不接受调用方拼命令行;输入/输出/时长
- * 都有硬上限,产物在私有临时目录生成,转换结束立即删目录。相同字节 + 扩展名会命中
- * 进程内 LRU,避免文档中心重复打开同一文件时反复起 soffice。
+ * 只走 `soffice --headless --convert-to <target>`,不接受调用方拼命令行;输入/输出/时长
+ * 都有硬上限,产物在私有临时目录生成,转换结束立即删目录。相同字节 + 目标格式 + 扩展名
+ * 会命中进程内 LRU,避免文档中心重复打开同一文件时反复起 soffice。
  */
-export async function convertOfficeToPdf(input: Buffer, fileName: string): Promise<Buffer> {
+async function convertOfficeToFormat(
+  input: Buffer,
+  fileName: string,
+  targetExt: OfficeConvertTargetExt,
+  allowedInputExts: ReadonlySet<string>,
+): Promise<Buffer> {
   const ext = fileExtOf(fileName)
-  if (!OFFICE_CONVERT_INPUT_EXTS.has(ext)) {
+  if (!allowedInputExts.has(ext)) {
     throw new OfficeConversionError('unsupported', `不支持的转换格式:${ext || '未知'}`)
   }
   if (input.length > OFFICE_CONVERT_MAX_BYTES) {
     throw new OfficeConversionError('too-large', '文件超过 50MB,无法在线转换')
   }
 
-  const key = cacheKey(input, ext)
+  const key = `${targetExt}:${ext}:${createHash('sha256').update(input).digest('hex')}`
   const cached = cacheGet(key)
   if (cached) return cached
 
@@ -194,7 +202,7 @@ export async function convertOfficeToPdf(input: Buffer, fileName: string): Promi
       '--nofirststartwizard',
       '--nolockcheck',
       '--convert-to',
-      'pdf',
+      targetExt,
       '--outdir',
       outputDir,
       `-env:UserInstallation=${pathToFileURL(profileDir).href}`,
@@ -210,22 +218,22 @@ export async function convertOfficeToPdf(input: Buffer, fileName: string): Promi
 
     const inputExt = fileExtOf(inputPath)
     const stem = inputExt ? basename(inputPath, `.${inputExt}`) : basename(inputPath)
-    const expected = join(outputDir, `${stem}.pdf`)
-    let pdf: Buffer | null = null
-    if (existsSync(expected)) pdf = await readFile(expected)
-    if (!pdf) {
+    const expected = join(outputDir, `${stem}.${targetExt}`)
+    let output: Buffer | null = null
+    if (existsSync(expected)) output = await readFile(expected)
+    if (!output) {
       const files = await readdir(outputDir)
-      const outputName = files.find((name) => name.toLowerCase().endsWith('.pdf'))
-      if (outputName) pdf = await readFile(join(outputDir, outputName))
+      const outputName = files.find((name) => name.toLowerCase().endsWith(`.${targetExt}`))
+      if (outputName) output = await readFile(join(outputDir, outputName))
     }
-    if (!pdf) {
-      throw new OfficeConversionError('failed', 'LibreOffice 未产出 PDF')
+    if (!output) {
+      throw new OfficeConversionError('failed', '转换未生成结果文件')
     }
-    if (pdf.length > 100 * 1024 * 1024) {
+    if (output.length > 100 * 1024 * 1024) {
       throw new OfficeConversionError('failed', '转换结果超过 100MB')
     }
-    cachePut(key, pdf)
-    return pdf
+    cachePut(key, output)
+    return output
   } catch (error) {
     if (error instanceof OfficeConversionError) throw error
     const err = error as Error & { killed?: boolean }
@@ -237,5 +245,35 @@ export async function convertOfficeToPdf(input: Buffer, fileName: string): Promi
     release()
     if (workDir) await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
   }
+}
+
+/** 用宿主机 LibreOffice 把 Office/OpenDocument 转成 PDF 预览。 */
+export async function convertOfficeToPdf(input: Buffer, fileName: string): Promise<Buffer> {
+  return convertOfficeToFormat(input, fileName, 'pdf', OFFICE_CONVERT_INPUT_EXTS)
+}
+
+/** 可编辑副本转换结果:字节 + 目标可编辑扩展名(OOXML 三族之一)。 */
+export interface EditableCopyResult {
+  buffer: Buffer
+  targetExt: EditableCopyTargetExt
+}
+
+/**
+ * 把旧版 Office / OpenDocument 档转成可编辑 OOXML 副本(docx / pptx / xlsx)。
+ *
+ * 无状态:输入字节进、输出字节出,不写原文件、不覆盖原文件;目标格式由共享能力表
+ * `EDITABLE_COPY_TARGET_EXTS` 唯一裁决,不在表内的格式按 unsupported 拒绝。
+ */
+export async function convertOfficeToEditableCopy(
+  input: Buffer,
+  fileName: string,
+): Promise<EditableCopyResult> {
+  const ext = fileExtOf(fileName)
+  const targetExt = EDITABLE_COPY_TARGET_EXTS.get(ext)
+  if (!targetExt) {
+    throw new OfficeConversionError('unsupported', `不支持的转换格式:${ext || '未知'}`)
+  }
+  const buffer = await convertOfficeToFormat(input, fileName, targetExt, EDITABLE_COPY_INPUT_EXTS)
+  return { buffer, targetExt }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

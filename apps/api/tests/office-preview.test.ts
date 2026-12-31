@@ -6,7 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import Fastify, { type FastifyInstance } from 'fastify'
 import multipart from '@fastify/multipart'
 import { officePreviewRoutes } from '../src/routes/office-preview.js'
-import { convertOfficeToPdf, OfficeConversionError } from '../src/services/office-converter.js'
+import {
+  convertOfficeToEditableCopy,
+  convertOfficeToPdf,
+  OfficeConversionError,
+} from '../src/services/office-converter.js'
 
 vi.mock('../src/plugins/require-permission.js', () => ({
   requireAuth: async (request: { userId?: string }): Promise<void> => {
@@ -28,10 +32,15 @@ vi.mock('../src/services/office-converter.js', () => {
     OFFICE_CONVERT_INPUT_EXTS: new Set(['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'odt', 'odp', 'ods', 'rtf', 'txt']),
     OFFICE_CONVERT_MAX_BYTES: 50 * 1024 * 1024,
     convertOfficeToPdf: vi.fn(async () => Buffer.from('%PDF-1.4 converted')),
+    convertOfficeToEditableCopy: vi.fn(async () => ({
+      buffer: Buffer.from('editable-ooxml bytes'),
+      targetExt: 'docx',
+    })),
   }
 })
 
 const convertMock = vi.mocked(convertOfficeToPdf)
+const convertEditableMock = vi.mocked(convertOfficeToEditableCopy)
 
 function multipartBody(filename: string, content: string): { boundary: string; payload: Buffer } {
   const boundary = '----ihui-office-test-boundary'
@@ -64,6 +73,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   convertMock.mockClear()
+  convertEditableMock.mockClear()
 })
 
 describe('POST /api/office/preview', () => {
@@ -103,6 +113,57 @@ describe('POST /api/office/preview', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/office/preview',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    })
+    expect(res.statusCode).toBe(503)
+    expect((res.json() as { errorCode?: string }).errorCode).toBe('OFFICE_CONVERT_UNAVAILABLE')
+  })
+})
+
+describe('POST /api/office/convert-editable', () => {
+  it('上传 .doc 后返回可编辑 docx 字节,并标注目标扩展名与副本文件名', async () => {
+    const { boundary, payload } = multipartBody('旧版文档.doc', 'fake ole bytes')
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/office/convert-editable',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    )
+    expect(res.headers['x-editable-target-ext']).toBe('docx')
+    const disposition = String(res.headers['content-disposition'])
+    expect(disposition).toContain('attachment')
+    expect(disposition).toContain("filename*=UTF-8''")
+    expect(decodeURIComponent(disposition)).toContain('旧版文档-可编辑副本.docx')
+    expect(res.rawPayload.toString()).toBe('editable-ooxml bytes')
+    expect(convertEditableMock).toHaveBeenCalledTimes(1)
+    expect(convertEditableMock.mock.calls[0]?.[1]).toBe('旧版文档.doc')
+  })
+
+  it('不支持的扩展名返回 415,且不触发转换', async () => {
+    const { boundary, payload } = multipartBody('payload.zip', 'zip bytes')
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/office/convert-editable',
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    })
+    expect(res.statusCode).toBe(415)
+    expect(convertEditableMock).not.toHaveBeenCalled()
+  })
+
+  it('转换器不可用时返回 503 + 稳定 errorCode', async () => {
+    convertEditableMock.mockRejectedValueOnce(
+      new OfficeConversionError('unavailable', '宿主机未安装 LibreOffice'),
+    )
+    const { boundary, payload } = multipartBody('legacy.ods', 'ods bytes')
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/office/convert-editable',
       headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
       payload,
     })

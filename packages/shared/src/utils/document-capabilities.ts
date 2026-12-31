@@ -174,6 +174,49 @@ export const LIBREOFFICE_INPUT_EXTS: ReadonlySet<string> = new Set([
   'ppsm',
 ])
 
+/**
+ * 旧版 Office / OpenDocument 档 → 可编辑副本目标格式(2026-01-01 立)。
+ *
+ * 只回答「这档转成哪种可编辑 OOXML」:Writer 族 → docx,Calc 族 → xlsx,Impress 族 → pptx。
+ * 已经是可编辑 OOXML 的 docx/xlsx/pptx 不需要副本,刻意不入表。Web 入口、API 端点与
+ * 服务端转换都从这张表取,不得再抄第二张映射。
+ */
+export type EditableCopyTargetExt = 'docx' | 'pptx' | 'xlsx'
+
+export const EDITABLE_COPY_TARGET_EXTS: ReadonlyMap<string, EditableCopyTargetExt> = new Map([
+  // Writer 族 → Word 可编辑文档
+  ['doc', 'docx'],
+  ['docm', 'docx'],
+  ['dot', 'docx'],
+  ['dotx', 'docx'],
+  ['dotm', 'docx'],
+  ['rtf', 'docx'],
+  ['odt', 'docx'],
+  // Calc 族 → Excel 可编辑工作簿
+  ['xls', 'xlsx'],
+  ['xlsm', 'xlsx'],
+  ['xlsb', 'xlsx'],
+  ['xlt', 'xlsx'],
+  ['xltx', 'xlsx'],
+  ['xltm', 'xlsx'],
+  ['ods', 'xlsx'],
+  // Impress 族 → PowerPoint 可编辑演示
+  ['ppt', 'pptx'],
+  ['pptm', 'pptx'],
+  ['pot', 'pptx'],
+  ['potx', 'pptx'],
+  ['potm', 'pptx'],
+  ['pps', 'pptx'],
+  ['ppsx', 'pptx'],
+  ['ppsm', 'pptx'],
+  ['odp', 'pptx'],
+])
+
+/** 可编辑副本允许的输入扩展名集合(从上面的映射表派生,保持单一真相源)。 */
+export const EDITABLE_COPY_INPUT_EXTS: ReadonlySet<string> = new Set(
+  EDITABLE_COPY_TARGET_EXTS.keys(),
+)
+
 /** v1 知识库上传契约:在通用文档档上额外接受 xlsm/log/html/htm(仅解析,不执行)。 */
 export const KNOWLEDGE_UPLOAD_EXTS: ReadonlySet<string> = new Set([
   'xlsx',

@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   AI_ANALYZE_EXTS,
+  EDITABLE_COPY_INPUT_EXTS,
+  EDITABLE_COPY_TARGET_EXTS,
   LIBREOFFICE_INPUT_EXTS,
   TEXT_REVISION_EXTS,
 } from '../document-capabilities'
@@ -18,5 +20,30 @@ describe('document-capabilities — AI 正文分析与统一查看器格式对�
       expect(AI_ANALYZE_EXTS.has(ext)).toBe(true)
     }
     expect(TEXT_REVISION_EXTS.has('md')).toBe(true)
+  })
+})
+
+describe('document-capabilities — 旧格式转可编辑副本目标映射', () => {
+  it('Writer 族转 docx,Calc 族转 xlsx,Impress 族转 pptx', () => {
+    expect(EDITABLE_COPY_TARGET_EXTS.get('doc')).toBe('docx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('rtf')).toBe('docx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('odt')).toBe('docx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('xls')).toBe('xlsx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('xlsb')).toBe('xlsx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('ods')).toBe('xlsx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('ppt')).toBe('pptx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('pptm')).toBe('pptx')
+    expect(EDITABLE_COPY_TARGET_EXTS.get('odp')).toBe('pptx')
+    expect(EDITABLE_COPY_INPUT_EXTS.has('doc')).toBe(true)
+    expect(EDITABLE_COPY_INPUT_EXTS.has('ods')).toBe(true)
+  })
+
+  it('已经是可编辑 OOXML 的格式本身不入表', () => {
+    expect(EDITABLE_COPY_TARGET_EXTS.has('docx')).toBe(false)
+    expect(EDITABLE_COPY_TARGET_EXTS.has('xlsx')).toBe(false)
+    expect(EDITABLE_COPY_TARGET_EXTS.has('pptx')).toBe(false)
+    expect(EDITABLE_COPY_INPUT_EXTS.has('docx')).toBe(false)
+    expect(EDITABLE_COPY_INPUT_EXTS.has('xlsx')).toBe(false)
+    expect(EDITABLE_COPY_INPUT_EXTS.has('pptx')).toBe(false)
   })
 })
