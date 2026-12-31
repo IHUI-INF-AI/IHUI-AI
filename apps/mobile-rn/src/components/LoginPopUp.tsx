@@ -299,8 +299,8 @@ export function LoginPopUp({
       scroll={false}
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
     >
-      <View style={styles.card}>
-        <View style={styles.dragBar} />
+      <View style={styles.loginPopUpCard}>
+        <View style={styles.loginPopUpDragBar} />
         <CloseButton
           style={styles.closeButton}
           onPress={onClose}
@@ -605,8 +605,8 @@ function ProfileForm({
       </View>
 
       {/* 昵称 */}
-      <View style={[styles.row, nicknameFocus.focusBorder]}>
-        <View style={styles.iconBadge}>
+      <View style={[styles.loginPopUpRow, nicknameFocus.focusBorder]}>
+        <View style={styles.loginPopUpIconBadge}>
           <User size={LOGIN_POPUP_ICON_GLYPH_FONT_PX} color={tokens.text.secondary} />
         </View>
         <InputShellProvider>
@@ -631,8 +631,8 @@ function ProfileForm({
       )}
 
       {/* 角色 + 升级入口 */}
-      <View style={[styles.row, styles.roleRow]}>
-        <View style={styles.iconBadge}>
+      <View style={[styles.loginPopUpRow, styles.roleRow]}>
+        <View style={styles.loginPopUpIconBadge}>
           <BadgeCheck size={LOGIN_POPUP_ICON_GLYPH_FONT_PX} color={tokens.text.secondary} />
         </View>
         <Text style={[styles.roleText, { color: roleColor }]}>{t(roleLabelKey(role))}</Text>
@@ -649,8 +649,8 @@ function ProfileForm({
       </View>
 
       {/* 手机号 */}
-      <View style={[styles.row, phoneFocus.focusBorder]}>
-        <View style={styles.iconBadge}>
+      <View style={[styles.loginPopUpRow, phoneFocus.focusBorder]}>
+        <View style={styles.loginPopUpIconBadge}>
           <Phone size={LOGIN_POPUP_ICON_GLYPH_FONT_PX} color={tokens.text.secondary} />
         </View>
         <InputShellProvider>
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
   // 2026-12-12 收编:遮罩/滑入动画/高度封顶/键盘避让全部由 BottomPops 底座提供,
   // 原 root(满屏容器)与 overlay(自绘遮罩)两份声明已删。
   // card 只保留业务内边距(几何档来自 login-popup-spec,与小程序端同表,逐字未动)。
-  card: {
+  loginPopUpCard: {
     width: '100%',
     // 顶部圆角与共享 Sheet 的 panel 档同源（BottomPops layout='pops' 内部同取 rnRadiusFor.panel），
     // 内层内容面与外层抽屉同圆角，门 128 也能在 RN 腿读到 12 与小程序 rounded-t-xl 对齐。
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: LOGIN_POPUP_CARD_PADDING_X_PX,
     paddingBottom: LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
   },
-  dragBar: {
+  loginPopUpDragBar: {
     alignSelf: 'center',
     width: LOGIN_POPUP_DRAG_BAR_WIDTH_PX,
     height: LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
@@ -846,7 +846,7 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_CHANGE_HINT_FONT_PX,
     color: tokens.brand.DEFAULT,
   },
-  row: {
+  loginPopUpRow: {
     flexDirection: 'row',
     alignItems: 'center',
     height: LOGIN_POPUP_ROW_HEIGHT_PX,
@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
   roleRow: {
     justifyContent: 'flex-start',
   },
-  iconBadge: {
+  loginPopUpIconBadge: {
     width: LOGIN_POPUP_ICON_BADGE_SIZE_PX,
     height: LOGIN_POPUP_ICON_BADGE_SIZE_PX,
     borderRadius: rnRadius['2xl'],

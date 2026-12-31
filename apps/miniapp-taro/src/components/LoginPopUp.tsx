@@ -5,6 +5,8 @@
 // 平台独占:小程序无 WebAuthn —— Passkey 入口只留在 web,本组件不出现该入口(G-874 / AGENTS §9)。
 
 import { toFriendlyOr } from '@ihui/shared/utils'
+import './LoginPopUp.css'
+
 import { useTt } from '@/i18n'
 
 import { useEffect, useState } from 'react'
@@ -229,7 +231,7 @@ export default function LoginPopUp({
   /** 行首图标徽标:与 RN ProfileForm 的 User/BadgeCheck/Phone 同槽,两端共用尺寸档。 */
   const badge = (name: 'user' | 'shield-check' | 'phone') => (
     <View
-      className="flex items-center justify-center rounded-2xl border border-solid border-line-container"
+      className="flex items-center justify-center login-popup-icon-badge border border-solid border-line-container"
       style={{
         width: toUnit(LOGIN_POPUP_ICON_BADGE_SIZE_PX),
         height: toUnit(LOGIN_POPUP_ICON_BADGE_SIZE_PX),
@@ -251,7 +253,7 @@ export default function LoginPopUp({
       <View className="absolute inset-none bg-[var(--color-black-50)]" />
       {/* 抽屉主体 = 角色档 panel → xl(12);圆角只上方,贴底整宽(对齐 RN sheet)。 */}
       <View
-        className="relative w-full bg-card ui-panel rounded-t-xl flex flex-col"
+        className="relative w-full bg-card ui-panel login-popup-card flex flex-col"
         style={{
           height: '78vh',
           overflow: 'hidden',
@@ -265,7 +267,7 @@ export default function LoginPopUp({
       >
         {/* 拖拽条(对齐 RN dragBar;尺寸走共享档) */}
         <View
-          className="mx-auto rounded-2xl"
+          className="mx-auto login-popup-drag-bar"
           style={{
             width: toUnit(LOGIN_POPUP_DRAG_BAR_WIDTH_PX),
             height: toUnit(LOGIN_POPUP_DRAG_BAR_HEIGHT_PX),
@@ -397,7 +399,7 @@ export default function LoginPopUp({
 
           {/* 昵称输入(带行首图标徽标) */}
           <View
-            className="flex items-center rounded-md border border-solid border-line-container"
+            className="flex items-center login-popup-row border border-solid border-line-container"
             style={{
               height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
               paddingLeft: toUnit(LOGIN_POPUP_ROW_PADDING_X_PX),
@@ -431,7 +433,7 @@ export default function LoginPopUp({
 
           {/* 角色显示 + 升级按钮(带行首图标徽标) */}
           <View
-            className="flex items-center rounded-md border border-solid border-line-container"
+            className="flex items-center login-popup-row border border-solid border-line-container"
             style={{
               height: toUnit(LOGIN_POPUP_ROW_HEIGHT_PX),
               paddingLeft: toUnit(LOGIN_POPUP_ROW_PADDING_X_PX),

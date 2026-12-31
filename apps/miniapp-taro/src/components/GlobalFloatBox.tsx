@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import './GlobalFloatBox.css'
+
 import { t as tStatic } from '@/i18n'
 
 import { View } from '@tarojs/components'
@@ -11,8 +13,6 @@ import LineIcon from '@/components/LineIcon'
 import Taro from '@tarojs/taro'
 
 import { useState } from 'react'
-
-import { rnRadius } from '@ihui/design-tokens'
 
 import {
   FLOAT_BOX_ACTION_ICON_SIZE_PX,
@@ -118,6 +118,7 @@ export default function GlobalFloatBox({
 
       {/* GlobalFloatBox 主体 — 对齐原项目 float-box */}
       <View
+        className="float-box"
         style={{
           position: 'fixed',
           right: toUnit(isOpen ? FLOAT_BOX_RIGHT_OFFSET_PX : FLOAT_BOX_COLLAPSED_OFFSET_PX),
@@ -125,7 +126,6 @@ export default function GlobalFloatBox({
           width: toUnit(FLOAT_BOX_WIDTH_PX),
           minHeight: toUnit(FLOAT_BOX_MIN_HEIGHT_PX),
           backgroundColor: 'var(--color-card)',
-          borderRadius: rnRadius['2xl'],
           boxShadow: '0 1px 3px var(--color-black-6)',
           transition: 'right 0.35s cubic-bezier(0.4, 1.3, 0.6, 1)',
           zIndex: 1005,
