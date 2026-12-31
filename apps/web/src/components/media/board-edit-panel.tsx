@@ -259,6 +259,26 @@ export function BoardEditPanel({
       setSelectedId(null)
       return
     }
+    if (
+      !editingText &&
+      selectedId &&
+      (event.key === 'ArrowLeft' ||
+        event.key === 'ArrowRight' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'ArrowDown')
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
+      const step = event.shiftKey ? 10 : 1
+      const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0
+      const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0
+      apply((current) => {
+        const target = current.elements.find((element) => element.id === selectedId)
+        if (!target) return current
+        return updateBoardElement(current, selectedId, { x: target.x + dx, y: target.y + dy })
+      })
+      return
+    }
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
     const key = event.key.toLowerCase()

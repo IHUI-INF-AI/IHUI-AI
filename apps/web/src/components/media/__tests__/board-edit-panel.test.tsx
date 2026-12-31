@@ -90,4 +90,19 @@ describe('BoardEditPanel 导出 SVG', () => {
       expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(0),
     )
   })
+
+  it('选中元素后用方向键微调位置，Shift+方向键加速移动', async () => {
+    const note = createBoardElement('note', { x: 10, y: 20, text: '定位' })
+    const doc = addBoardElement(createBoardDoc('方向键画板'), note)
+    const file = new File([serializeBoard(doc)], '方向键画板.iboard', { type: 'application/json' })
+    render(<BoardEditPanel file={file} name="方向键画板.iboard" onClose={() => undefined} />)
+    const element = (await screen.findByTestId(`board-canvas-element-${note.id}`)) as HTMLElement
+    fireEvent.pointerDown(element, { pointerId: 1, clientX: 0, clientY: 0 })
+    fireEvent.pointerUp(element, { pointerId: 1, clientX: 0, clientY: 0 })
+    const panel = screen.getByTestId('board-edit-panel')
+    fireEvent.keyDown(panel, { key: 'ArrowRight' })
+    await waitFor(() => expect(element.style.left).toBe('11px'))
+    fireEvent.keyDown(panel, { key: 'ArrowDown', shiftKey: true })
+    await waitFor(() => expect(element.style.top).toBe('30px'))
+  })
 })
