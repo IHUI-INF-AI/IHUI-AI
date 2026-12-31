@@ -4797,27 +4797,40 @@ if (-not $dryrun) {
     try {
         $__bgStateDir = Join-Path $Root '.ihui-agent\state'
         $__bgLedger   = Join-Path $__bgStateDir 'deploy-round-root.json'
+        $__bgStillPending = [System.Collections.Generic.List[int]]::new()
         if (Test-Path -LiteralPath $__bgLedger) {
             try {
                 $__prevRoot = Get-Content -LiteralPath $__bgLedger -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
                 $__prevPid  = [int]$__prevRoot.pid
-                if ($__prevPid -gt 0 -and $__prevPid -ne $PID) {
-                    $__prevProc = Get-CimInstance Win32_Process -Filter "ProcessId=$__prevPid" -ErrorAction SilentlyContinue
+                # 2026-12-31 加固:上一轮若因 PID 仍被占用而跳过清扫,记进 pending 转入后续轮次补扫
+                # (否则台账下一轮就被覆盖,被跳过那轮的遗留进程信息丢失、永远没人回收)。
+                $__bgPending = @()
+                if ($null -ne $__prevRoot.pending) { $__bgPending = @($__prevRoot.pending | ForEach-Object { [int]$_ } | Where-Object { $_ -gt 0 }) }
+                $__bgCandidates = [System.Collections.Generic.List[int]]::new()
+                if ($__prevPid -gt 0 -and $__prevPid -ne $PID) { $__bgCandidates.Add($__prevPid) }
+                foreach ($__pg in $__bgPending) { if ($__pg -ne $PID -and -not $__bgCandidates.Contains($__pg)) { $__bgCandidates.Add($__pg) } }
+                $__bgSnapReady = $false
+                foreach ($__candPid in $__bgCandidates) {
+                    $__prevProc = Get-CimInstance Win32_Process -Filter "ProcessId=$__candPid" -ErrorAction SilentlyContinue
                     if ($__prevProc) {
-                        # 上一轮 PID 还在(或已被复用成别的进程)⇒ 认不准它的后代,整轮跳过不冒险
-                        Log ("[BG-SWEEP] WARN 上一轮根 PID={0} 仍被占用(复用或未退),本轮跳过遗留清扫" -f $__prevPid)
+                        # PID 还在(或已被复用成别的进程)⇒ 认不准它的后代,本轮跳过不冒险;记 pending 下轮再试
+                        Log ("[BG-SWEEP] WARN 上一轮根 PID={0} 仍被占用(复用或未退),本轮跳过该轮遗留清扫(转入下轮重试)" -f $__candPid)
+                        if ($__bgStillPending.Count -lt 6 -and -not $__bgStillPending.Contains($__candPid)) { $__bgStillPending.Add($__candPid) }
                     } else {
-                        $__snap = @(Get-CimInstance Win32_Process -ErrorAction Stop)
-                        $__kidsMap = @{}
-                        foreach ($__sp in $__snap) {
-                            $__pp = [int]$__sp.ParentProcessId
-                            if (-not $__kidsMap.ContainsKey($__pp)) { $__kidsMap[$__pp] = [System.Collections.Generic.List[object]]::new() }
-                            $__kidsMap[$__pp].Add($__sp)
+                        if (-not $__bgSnapReady) {
+                            $__snap = @(Get-CimInstance Win32_Process -ErrorAction Stop)
+                            $__kidsMap = @{}
+                            foreach ($__sp in $__snap) {
+                                $__pp = [int]$__sp.ParentProcessId
+                                if (-not $__kidsMap.ContainsKey($__pp)) { $__kidsMap[$__pp] = [System.Collections.Generic.List[object]]::new() }
+                                $__kidsMap[$__pp].Add($__sp)
+                            }
+                            $__bgSnapReady = $true
                         }
                         $__victims = [System.Collections.Generic.List[object]]::new()
                         $__seenPids = [System.Collections.Generic.HashSet[int]]::new()
                         $__queue = [System.Collections.Generic.Queue[int]]::new()
-                        $__queue.Enqueue($__prevPid); [void]$__seenPids.Add($__prevPid)
+                        $__queue.Enqueue($__candPid); [void]$__seenPids.Add($__candPid)
                         # 只回收「部署步骤脚本」的残留(并行 tsc 包装器 / G-204 门98 / dist-async / preflight 等):
                         # 上一轮收尾后还活着的这些步骤脚本才是会卡死积累的泄漏源;上一轮合法跨轮的后台
                         # (自愈收敛 git-sync-converge、旧色排空、灰度实例等)一律不碰 ——
@@ -4850,9 +4863,9 @@ if (-not $dryrun) {
                                 $__victimDesc += ("{0}({1},{2}MB)" -f $__v.Name, $__v.ProcessId, $__vmb)
                                 try { & taskkill /PID ([int]$__v.ProcessId) /T /F 2>&1 | Out-Null } catch { }
                             }
-                            Log ("[BG-SWEEP] 回收上一轮(PID={0})遗留部署步骤进程 {1} 个(约 {2}MB):{3}" -f $__prevPid, $__victims.Count, $__victimMb, (($__victimDesc | Select-Object -First 8) -join ' '))
+                            Log ("[BG-SWEEP] 回收上一轮(PID={0})遗留部署步骤进程 {1} 个(约 {2}MB):{3}" -f $__candPid, $__victims.Count, $__victimMb, (($__victimDesc | Select-Object -First 8) -join ' '))
                         } else {
-                            Log ("[BG-SWEEP] 上一轮(PID={0})无遗留部署步骤进程" -f $__prevPid)
+                            Log ("[BG-SWEEP] 上一轮(PID={0})无遗留部署步骤进程" -f $__candPid)
                         }
                     }
                 }
@@ -4861,7 +4874,7 @@ if (-not $dryrun) {
         # 记本轮根(PID),供下一轮清扫认领;写不出只 WARN,不挡部署
         try {
             New-Item -ItemType Directory -Path $__bgStateDir -Force | Out-Null
-            (@{ pid = $PID; startedAt = (Get-Date).ToString('o') } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $__bgLedger -Encoding UTF8
+            (@{ pid = $PID; startedAt = (Get-Date).ToString('o'); pending = @($__bgStillPending) } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $__bgLedger -Encoding UTF8
         } catch { Log "[BG-SWEEP] WARN 本轮根进程台账写不出(不影响部署):$_" }
     } catch { Log "[BG-SWEEP] WARN 部署后台管家异常(不阻断本轮):$_" }
 }
