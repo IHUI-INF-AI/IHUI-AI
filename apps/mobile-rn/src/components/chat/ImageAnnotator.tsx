@@ -661,7 +661,6 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               <Button
                 variant="tertiary"
                 size="icon-lg"
-                style={styles.textInputBtn}
                 onPress={confirmPendingText}
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markAddA11y')}
@@ -671,7 +670,6 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               <Button
                 variant="tertiary"
                 size="icon-lg"
-                style={styles.textInputBtn}
                 onPress={cancelPendingText}
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markDropA11y')}

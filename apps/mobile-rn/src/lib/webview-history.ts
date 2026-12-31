@@ -46,7 +46,7 @@ export function canStepBackInAdminHistory(history: readonly string[], baseUrl: s
  */
 export function isSameTargetPageUrl(current: string, target: string): boolean {
   if (!current || !target) return false
-  const strip = (value: string) => value.split('#')[0].split('?')[0]
+  const strip = (value: string) => value.replace(/[?#].*$/, '')
   try {
     const currentUrl = new URL(strip(current))
     const targetUrl = new URL(strip(target))

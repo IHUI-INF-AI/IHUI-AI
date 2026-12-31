@@ -87,9 +87,6 @@ export function createSignUpPalette(mode: AppThemeMode = 'light') {
   } as const
 }
 
-/** 浅色档静态别名(向后兼容)。 */
-const SIGN_UP_PALETTE = createSignUpPalette('light')
-
 export function SignUpScreen({
   t,
   colorScheme,
