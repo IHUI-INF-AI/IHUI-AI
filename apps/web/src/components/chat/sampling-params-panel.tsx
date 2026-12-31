@@ -307,7 +307,7 @@ export function AnswerStyleRow({
       aria-label={`${t('trigger')} · ${summary}`}
       disabled={disabled}
       onClick={onOpen}
-      className="w-full justify-start gap-2 px-2.5 text-left font-normal"
+      className="w-full justify-start gap-2 text-left font-normal"
     >
       <Palette className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{t('trigger')}</span>

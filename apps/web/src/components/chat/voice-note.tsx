@@ -437,7 +437,7 @@ export function VoiceNote({
             data-variant="row"
             aria-label={t('title')}
             aria-expanded={open}
-            className="w-full justify-start gap-2 px-2.5 text-left font-normal"
+            className="w-full justify-start gap-2 text-left font-normal"
           >
             <Mic className={COMPOSER_MENU_ROW_ICON_CLASS} />
             <span className="min-w-0 flex-1 truncate">{t('title')}</span>

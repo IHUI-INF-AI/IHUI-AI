@@ -316,7 +316,7 @@ export function ContextUsageRing({
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           data-state={isOpen ? 'open' : 'closed'}
-          className="w-full justify-start gap-2 px-2.5 text-left font-normal"
+          className="w-full justify-start gap-2 text-left font-normal"
         >
           <Gauge
             className={cn(

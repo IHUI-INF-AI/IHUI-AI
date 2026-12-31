@@ -394,10 +394,11 @@ export function ToolApprovalDialog() {
           </Button>
           <Button
             type="button"
+            size="default"
             onClick={handleApproveClick}
             disabled={state.sending}
             data-testid="tool-approval-approve"
-            className="gap-1.5 px-4 text-body disabled:opacity-50"
+            className="gap-1.5 text-body disabled:opacity-50"
           >
             {state.sending ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
