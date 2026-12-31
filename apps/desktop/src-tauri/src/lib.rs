@@ -61,6 +61,8 @@ mod desktop_cursor_overlay;
 mod desktop_annotation_overlay;
 // 2026-12-31 立:微信式快捷键截屏(Alt+A 冻结全屏 → 框选 → 标注 → 复制到剪贴板/另存,Windows 桌面端独占)。
 mod desktop_screenshot_overlay;
+// 2026-12-31 立:截屏快捷键「我方优先」低级键盘钩子(WH_KEYBOARD_LL,抢在系统热键分发前吞键触发截屏)。
+mod desktop_screenshot_hotkey;
 // 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
 mod desktop_quick_commands;
 // 2026-12-23 立:Windows UI Automation 控件定位(给「点标签/点第 N 个控件」读真实控件树)。
