@@ -59,6 +59,7 @@ import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
 import { TooltipProvider as GlobalTooltipProvider } from '@/components/feedback/Tooltip'
 import { AutoTooltipLayerMount } from '@/components/feedback/AutoTooltipLayerMount'
+import { DesktopWindowControlsLayerSync } from '@/components/layout/DesktopWindowControlsLayerSync'
 import { ConfirmServiceHost } from '@/components/feedback/confirm-service'
 import { DOC_BG, DOC_BG_DARK, rnGeometry } from '@ihui/design-tokens'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
@@ -784,6 +785,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       <PaidConsentDialogHost />
                       <ConfirmServiceHost />
                       <AutoTooltipLayerMount />
+                      {/* 桌面端:全屏模态遮罩打开时同步收起原生窗口三键,关闭恢复(层级一致) */}
+                      <DesktopWindowControlsLayerSync />
                     </GlobalHooksProvider>
                   </RealtimeVoiceProvider>
                 </GlobalTooltipProvider>

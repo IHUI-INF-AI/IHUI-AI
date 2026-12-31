@@ -491,6 +491,26 @@ export async function setCaptionButtonTheme(darkBg: boolean): Promise<void> {
   }
 }
 
+/**
+ * 模态/全屏遮罩压住顶栏时收起原生窗口三键(2026-12-31 立,李总实报
+ * 「右上角三个按钮不分层级,任何界面都高亮最前显示」)。
+ *
+ * 三键是桌面壳自绘的独立分层窗,天然压在网页所有层之上;网页侧 modal-overlay-watcher
+ * 已能判出「全视口模态遮罩正在显示」,这里把该状态同步给壳,让壳整窗隐藏三键,
+ * 遮罩关闭再恢复,三键随之落到遮罩同层。非 Tauri / 旧壳静默忽略。
+ */
+export async function setCaptionButtonsSuppressed(suppressed: boolean): Promise<void> {
+  if (!isTauri()) return
+  try {
+    await invoke(DESKTOP_COMMANDS.setCaptionButtonsSuppressed, {
+      label: getCurrentWindow().label,
+      suppressed,
+    })
+  } catch {
+    // 宿主未注册该命令(旧壳):保持现状,不影响业务
+  }
+}
+
 /** 最大化主窗口(已最大化则无变化)。非 Tauri 环境静默忽略。 */
 
 /** 还原最大化窗口。非 Tauri 环境静默忽略。 */

@@ -918,6 +918,15 @@ fn set_caption_button_theme(label: String, dark_bg: bool) {
     window_chrome::set_caption_theme(&label, dark_bg);
 }
 
+/// 网页模态/全屏遮罩打开时收起原生窗控三键(2026-12-31 立)。
+/// 单一判据来自网页侧 `modal-overlay-watcher`(与 HTML 兜底按钮的等效压暗同源):
+/// 遮罩铺满全视口时它本应盖住三键,但原生三键是独立分层顶层窗,只能经此命令整窗隐藏,
+/// 遮罩关闭再恢复 —— 让三键真正跟随界面层级,不再"任何界面都高亮最前"。
+#[tauri::command]
+fn set_caption_buttons_suppressed(label: String, suppressed: bool) {
+    window_chrome::set_caption_buttons_suppressed(&label, suppressed);
+}
+
 /// 退出后补起隐藏待命 broker：生产根目录的 Launcher 仍是旧版（1.45.0）不会在
 /// 干净退出后补起 broker，若不补，用户「退出客户端 → 点外链」每次都落回冷建
 /// WebView2 控制器（高负载下可达数秒）。这里由应用退出前拉起一个同 exe 的
@@ -11748,6 +11757,7 @@ pub fn run() {
             toggle_devtools,
             quit_app,
             set_caption_button_theme,
+            set_caption_buttons_suppressed,
             restart_app,
             open_admin_window,
             start_resize,
