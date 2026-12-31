@@ -38,6 +38,12 @@ const ERROR_CODE_TO_ZH: Record<string, string> = {
   OPTIMISTIC_LOCK: '数据已被其他人修改,请刷新后重试',
   INVALID_MONEY: '金额格式不正确',
   INVALID_TIMEZONE: '时区格式不正确',
+  // 旧版 Office / OpenDocument 转 PDF 预览或可编辑副本(转换器族)的细分档位
+  OFFICE_CONVERT_UNSUPPORTED: '暂不支持该文件格式转换',
+  'OFFICE_CONVERT_TOO-LARGE': '文件超过 50MB,无法转换',
+  OFFICE_CONVERT_UNAVAILABLE: '文档转换器暂不可用,请稍后重试',
+  OFFICE_CONVERT_TIMEOUT: '文档转换超时,请稍后重试',
+  OFFICE_CONVERT_FAILED: '文档转换失败,请稍后重试',
 }
 
 /**
@@ -53,6 +59,7 @@ const STATUS_TO_ZH: Record<number, string> = {
   // 失"过大"语义;422(语义无效)与 400 同档但显式给位。映射方向沿 failure-code.ts
   // (413→context_limit、422→invalid_arguments,B 层 error-catalog 同步登记)。
   413: '请求内容过大,请精简后重试',
+  415: '暂不支持该文件格式',
   422: '提交的内容无法处理,请检查后重试',
   429: '操作过于频繁,请稍后再试',
   500: '服务器开小差了,请稍后重试',
@@ -80,6 +87,12 @@ const ERROR_CODE_TO_EN: Record<string, string> = {
   OPTIMISTIC_LOCK: 'Data was modified by someone else, please refresh and retry',
   INVALID_MONEY: 'Invalid amount format',
   INVALID_TIMEZONE: 'Invalid timezone format',
+  // Old Office / OpenDocument conversion(preview PDF or editable copy)sub-codes
+  OFFICE_CONVERT_UNSUPPORTED: 'This file format cannot be converted',
+  'OFFICE_CONVERT_TOO-LARGE': 'File exceeds the 50MB conversion limit',
+  OFFICE_CONVERT_UNAVAILABLE: 'Document converter unavailable, please try again later',
+  OFFICE_CONVERT_TIMEOUT: 'Document conversion timed out, please try again later',
+  OFFICE_CONVERT_FAILED: 'Document conversion failed, please try again later',
 }
 
 /**
@@ -92,6 +105,7 @@ const STATUS_TO_EN: Record<number, string> = {
   404: 'Resource not found',
   409: 'Conflict, please refresh and retry',
   413: 'Request too large, please reduce and retry',
+  415: 'Unsupported file format',
   422: 'Unable to process the submitted content, please check and retry',
   429: 'Too many requests, please try again later',
   500: 'Server error, please try again later',

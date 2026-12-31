@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, basename } from 'node:path'
@@ -17,7 +17,10 @@ const execFileMock = vi.mocked(execFile)
 import {
   convertOfficeToEditableCopy,
   OfficeConversionError,
+  OFFICE_CONVERT_MAX_BYTES,
 } from '../office-converter.js'
+import { EDITABLE_COPY_TARGET_EXTS } from '@ihui/shared/utils/document-capabilities'
+import { buildBlankOfficeFile } from '../../utils/office-blank.js'
 
 let fakeSoffice: string
 
@@ -114,5 +117,83 @@ describe('convertOfficeToEditableCopy — 失败与超时分支', () => {
     await expect(
       convertOfficeToEditableCopy(Buffer.from('timeout bytes'), 'legacy.doc'),
     ).rejects.toMatchObject({ code: 'timeout' })
+  })
+})
+
+describe('convertOfficeToEditableCopy — 准入与转换器不可用分支', () => {
+  const ORIG_ENV = {
+    PATH: process.env.PATH,
+    PROGRAMFILES: process.env.PROGRAMFILES,
+    PROGRAMFILES_X86: process.env['PROGRAMFILES(X86)'],
+  }
+
+  afterEach(() => {
+    process.env.PATH = ORIG_ENV.PATH
+    process.env.PROGRAMFILES = ORIG_ENV.PROGRAMFILES
+    process.env['PROGRAMFILES(X86)'] = ORIG_ENV.PROGRAMFILES_X86
+    // 回到 beforeAll 伪造的存在路径:收集阶段 beforeAll 尚未执行,不能把 OFFICE_SOFFICE_PATH
+    // 恢复成 undefined,否则后续用例会误判 unavailable。
+    process.env.OFFICE_SOFFICE_PATH = fakeSoffice
+  })
+
+  it('找不到 soffice 二进制时按 unavailable 拒绝,不起进程', async () => {
+    process.env.PATH = ''
+    process.env.OFFICE_SOFFICE_PATH = join(tmpdir(), 'missing-soffice.exe')
+    process.env.PROGRAMFILES = join(tmpdir(), 'no-pf')
+    process.env['PROGRAMFILES(X86)'] = join(tmpdir(), 'no-pf-x86')
+    await expect(
+      convertOfficeToEditableCopy(Buffer.from('legacy doc bytes'), 'legacy.doc'),
+    ).rejects.toMatchObject({ code: 'unavailable' })
+    expect(execFileMock).not.toHaveBeenCalled()
+  })
+
+  it('超过 50MB 上限按 too-large 拒绝,不起进程', async () => {
+    const oversized = Buffer.alloc(OFFICE_CONVERT_MAX_BYTES + 1)
+    await expect(
+      convertOfficeToEditableCopy(oversized, 'legacy.doc'),
+    ).rejects.toMatchObject({ code: 'too-large' })
+    expect(execFileMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('convertOfficeToEditableCopy — 旧格式扩展名全量矩阵', () => {
+  it('映射表内每个旧格式都裁决到本族目标并传给 soffice --convert-to', async () => {
+    fakeSofficeProducesTarget()
+    for (const [ext, targetExt] of EDITABLE_COPY_TARGET_EXTS) {
+      execFileMock.mockClear()
+      const result = await convertOfficeToEditableCopy(
+        Buffer.from(`bytes-${ext}`),
+        `样本.${ext}`,
+      )
+      expect(result.targetExt).toBe(targetExt)
+      const args = execFileMock.mock.calls.at(-1)?.[1] ?? []
+      expect(args).toContain('--convert-to')
+      expect(args).toContain(targetExt)
+    }
+  })
+})
+
+describe('convertOfficeToEditableCopy — 异常样本分流', () => {
+  it('空文件不被准入层额外拒绝(进入转换器,由 soffice 处理)', async () => {
+    fakeSofficeProducesTarget()
+    const result = await convertOfficeToEditableCopy(Buffer.alloc(0), 'legacy.doc')
+    expect(result.targetExt).toBe('docx')
+  })
+
+  it('截断/损坏字节在 soffice 失败时映射 failed(不裸抛 500)', async () => {
+    execFileMock.mockImplementation((_c, _a, _o, cb) => cb(new Error('corrupt')))
+    const docx = await buildBlankOfficeFile('docx')
+    const truncated = docx.buffer.subarray(0, Math.floor(docx.buffer.length / 2))
+    await expect(
+      convertOfficeToEditableCopy(truncated, '损坏.doc'),
+    ).rejects.toMatchObject({ code: 'failed' })
+  })
+
+  it('扩展名伪装:合法 docx 字节挂 .doc 后缀按扩展名准入,内容不匹配由 soffice 判 failed', async () => {
+    execFileMock.mockImplementation((_c, _a, _o, cb) => cb(new Error('unsupported content')))
+    const docx = await buildBlankOfficeFile('docx')
+    await expect(
+      convertOfficeToEditableCopy(docx.buffer, '伪装.doc'),
+    ).rejects.toMatchObject({ code: 'failed' })
   })
 })

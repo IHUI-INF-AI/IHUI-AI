@@ -51,6 +51,19 @@ export class OfficeConversionError extends Error {
 
 function discoverSoffice(): string | null {
   const explicit = process.env.OFFICE_SOFFICE_PATH?.trim()
+  // 显式配置了转换器路径时,以该路径为准:不可达就直接判定不可用,不再静默 fallback
+  // 到 PATH / 安装目录里的其他 soffice(版本不一致会让转换行为不确定)。
+  if (explicit) {
+    if (existsSync(explicit)) return explicit
+    if (!explicit.includes('/') && !explicit.includes('\\')) {
+      const pathDirs = (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':')
+      const hit = pathDirs
+        .map((dir) => (dir ? join(dir, explicit) : null))
+        .find((resolved) => resolved && existsSync(resolved))
+      if (hit) return hit
+    }
+    return null
+  }
   const pathDirs = (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':')
   const commandNames =
     process.platform === 'win32'
@@ -60,7 +73,6 @@ function discoverSoffice(): string | null {
     dir ? commandNames.map((name) => join(dir, name)) : [],
   )
   const candidates = [
-    explicit,
     ...pathCandidates,
     ...(process.platform === 'win32'
       ? [

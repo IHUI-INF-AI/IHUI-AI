@@ -86,7 +86,9 @@ export const officePreviewRoutes: FastifyPluginAsync = async (server) => {
       if (!OFFICE_CONVERT_INPUT_EXTS.has(ext)) {
         // 拒稿也要把流排空,否则大文件在 keep-alive 连接上可能留下未消费的 body。
         file.file.resume()
-        return reply.status(415).send(error(415, `不支持的转换格式:${ext || '未知'}`))
+        return reply
+          .status(415)
+          .send(error(415, `不支持的转换格式:${ext || '未知'}`, 'OFFICE_CONVERT_UNSUPPORTED'))
       }
 
       let buffer: Buffer
@@ -149,7 +151,9 @@ export const officePreviewRoutes: FastifyPluginAsync = async (server) => {
       if (!EDITABLE_COPY_INPUT_EXTS.has(ext)) {
         // 拒稿也要把流排空,否则大文件在 keep-alive 连接上可能留下未消费的 body。
         file.file.resume()
-        return reply.status(415).send(error(415, `不支持的转换格式:${ext || '未知'}`))
+        return reply
+          .status(415)
+          .send(error(415, `不支持的转换格式:${ext || '未知'}`, 'OFFICE_CONVERT_UNSUPPORTED'))
       }
 
       let buffer: Buffer

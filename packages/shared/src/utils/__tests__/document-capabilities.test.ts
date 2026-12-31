@@ -24,6 +24,28 @@ describe('document-capabilities — AI 正文分析与统一查看器格式对�
 })
 
 describe('document-capabilities — 旧格式转可编辑副本目标映射', () => {
+  /** 三族全量扩展名矩阵:Writer→docx,Calc→xlsx,Impress→pptx。 */
+  const FAMILY_MATRIX: Array<[string[], 'docx' | 'xlsx' | 'pptx']> = [
+    [['doc', 'docm', 'dot', 'dotx', 'dotm', 'rtf', 'odt'], 'docx'],
+    [['xls', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm', 'ods'], 'xlsx'],
+    [['ppt', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm', 'odp'], 'pptx'],
+  ]
+
+  it('全量矩阵:每个旧格式扩展名都映射到本族可编辑 OOXML 目标', () => {
+    for (const [exts, target] of FAMILY_MATRIX) {
+      for (const ext of exts) {
+        expect(EDITABLE_COPY_TARGET_EXTS.get(ext), `${ext} 应映射 ${target}`).toBe(target)
+        expect(EDITABLE_COPY_INPUT_EXTS.has(ext), `${ext} 应在可编辑副本输入集`).toBe(true)
+      }
+    }
+  })
+
+  it('映射表键集与输入派生集完全一致(无游离项)', () => {
+    expect([...EDITABLE_COPY_TARGET_EXTS.keys()].sort()).toEqual(
+      [...EDITABLE_COPY_INPUT_EXTS].sort(),
+    )
+  })
+
   it('Writer 族转 docx,Calc 族转 xlsx,Impress 族转 pptx', () => {
     expect(EDITABLE_COPY_TARGET_EXTS.get('doc')).toBe('docx')
     expect(EDITABLE_COPY_TARGET_EXTS.get('rtf')).toBe('docx')
