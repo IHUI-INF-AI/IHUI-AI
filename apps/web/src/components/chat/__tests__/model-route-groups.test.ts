@@ -73,6 +73,18 @@ const personalWorkbuddy = route({
   accountCount: 2,
 })
 
+const personalDeepseek = route({
+  value: 'workbuddy/deepseek-v4-flash',
+  label: 'DeepSeek V4',
+  channel: 'pool',
+  poolScope: 'personal',
+  vendor: 'workbuddy',
+  provider: 'workbuddy',
+  modelKey: '|deepseek-v4-flash',
+  bareModel: 'deepseek-v4-flash',
+  accountCount: 3,
+})
+
 describe('filterRoutesByScope', () => {
   const all = [platformRow, opsRow, personalTrae]
 
@@ -201,7 +213,7 @@ describe('groupModelRoutes', () => {
     expect(rows[0]?.vendor).toBe(POOL_SCOPE_GROUP_VENDOR.ops)
   })
 
-  it('管理员个人档全量视图:平台优先且运营池行保留真实 poolScope(不误标 personal)', () => {
+  it('管理员个人档全量视图:平台+运营池同名仍由平台优先，运营池行保留真实 poolScope', () => {
     const merged = groupModelRoutes([opsRow, platformRow], 'personal', true)
     expect(merged).toHaveLength(1)
     expect(merged[0]?.value).toBe('deepseek/deepseek-v4-flash')
@@ -212,6 +224,28 @@ describe('groupModelRoutes', () => {
     expect(opsOnly[0]?.channel).toBe('pool')
     expect(opsOnly[0]?.poolScope).toBe('ops')
     expect(opsOnly[0]?.vendor).toBe(POOL_SCOPE_GROUP_VENDOR.ops)
+  })
+
+  it('管理员个人档全量视图:平台与本人号池同名优先本人号池，避免误扣平台额度', () => {
+    const merged = groupModelRoutes([platformRow, personalDeepseek], 'personal', true)
+    expect(merged).toHaveLength(1)
+    const row = merged[0]!
+    expect(row.value).toBe('workbuddy/deepseek-v4-flash')
+    expect(row.channel).toBe('pool')
+    expect(row.poolScope).toBe('personal')
+    expect(row.vendor).toBe(POOL_SCOPE_GROUP_VENDOR.personal)
+    expect(row.routes?.map((r) => [r.id, r.channel])).toEqual([
+      ['workbuddy/deepseek-v4-flash', 'pool'],
+      ['deepseek/deepseek-v4-flash', 'platform'],
+    ])
+  })
+
+  it('管理员个人档:本人号池不可用而平台可用时回落平台路线', () => {
+    const deadPersonal = route({ ...personalDeepseek, healthReason: 'quota' })
+    const merged = groupModelRoutes([platformRow, deadPersonal], 'personal', true)
+    expect(merged).toHaveLength(1)
+    expect(merged[0]?.value).toBe('deepseek/deepseek-v4-flash')
+    expect(merged[0]?.channel).toBe('platform')
   })
 })
 

@@ -64,11 +64,18 @@ function routeRank(
   scope: ModelPoolScope,
   includeAllRoutes: boolean,
 ): number {
+  // 管理员在「个人」档保留全量通道可见，但同名模型优先展示本人号池路线，
+  // 避免聚合行仍挂在平台 SwiftAPI 上继续消耗平台额度。
+  if (includeAllRoutes && scope === 'personal') {
+    if (route.channel === 'pool' && route.poolScope === 'personal') return 0
+    if (route.channel === 'platform') return 1
+    return 2
+  }
   if (route.channel === 'platform') return scope === 'ops' || includeAllRoutes ? 0 : 10
   return route.poolScope === 'personal' ? 1 : 2
 }
 
-/** 点了必失败的健康结论;rate_limit/未知不算,避免一次抖动把整行锁死 */
+/** 点了必失败的健康结论;rate_limit/未知不算,避免一次抖动就把整行锁死 */
 const BLOCKING_HEALTH_REASONS = new Set(['quota', 'auth', 'model_missing'])
 
 function isRouteUsable(opt: ModelOption): boolean {
@@ -77,11 +84,20 @@ function isRouteUsable(opt: ModelOption): boolean {
 }
 
 /**
- * 行首选通道的排序:先可用,再按 平台 > 本人号池 > 运营池。
- * 平台腿被判额度/密钥/下线时,同行的运营池腿应顶上 —— 否则聚合行会被平台腿拖死,
+ * 行首选通道的排序:先可用,再按当前归属档偏好。
+ * - 平台+运营池(含管理员默认档):平台 > 号池；
+ * - 管理员「个人」档:本人号池 > 平台 > 运营池（本人号池无可用腿时平台兜底）；
+ * 平台腿被判额度/密钥/下线时,同行的号池腿应顶上 —— 否则聚合行会被平台腿拖死,
  * 用户明明有号也点不了。
  */
 function selectionRank(opt: ModelOption, scope: ModelPoolScope, includeAllRoutes: boolean): number {
+  if (includeAllRoutes && scope === 'personal') {
+    if (opt.channel === 'pool' && opt.poolScope === 'personal') {
+      return isRouteUsable(opt) ? 0 : 5
+    }
+    if (opt.channel === 'platform') return isRouteUsable(opt) ? 1 : 6
+    return isRouteUsable(opt) ? 2 : 7
+  }
   if (opt.channel === 'platform') {
     if (scope !== 'ops' && !includeAllRoutes) return 10
     return isRouteUsable(opt) ? 0 : 4
@@ -93,7 +109,8 @@ function selectionRank(opt: ModelOption, scope: ModelPoolScope, includeAllRoutes
  * 同名路线聚合。输入应是已经按当前 scope 过滤过的路线。
  * `value` 的选取:
  * - 平台+运营池:优先平台句柄(官方链路优先,平台没有才走运营池);
- * - 我的号池:优先本人号池句柄;同档多端口时用裸名,服务端跨端口选号。
+ * - 我的号池（含管理员个人档全量视图）:优先本人号池句柄;同档多端口时用裸名,
+ *   服务端跨端口选号。
  */
 export function groupModelRoutes(
   options: ModelOption[],

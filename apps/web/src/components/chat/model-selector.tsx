@@ -364,6 +364,16 @@ export function ModelSelector({
           ),
     [displayOptions, value, isAuto],
   )
+  // 管理员「个人」档：同名模型若本人号池有可用通道，但持久化的当前句柄仍指向平台
+  // （例如之前选过 swiftapi/...，或从「平台运维」切回「个人」），自动迁到本人号池首选路线，
+  // 避免界面看着在个人档、发送时却继续扣平台额度。只有平台通道的模型保持不动。
+  React.useEffect(() => {
+    if (!useApiOnly || !isAdmin || poolScope !== 'personal' || isAuto) return
+    if (!current || current.channel !== 'pool' || current.poolScope !== 'personal') return
+    const state = useChatStore.getState()
+    if (value === current.value && state.currentModelChannel === 'pool') return
+    onChangeRef.current(current.value, 'pool', 'personal')
+  }, [useApiOnly, isAdmin, poolScope, isAuto, current, value])
   // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
   const currentIconVendor = current ? modelIconVendorOf(current, isAdmin) : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
