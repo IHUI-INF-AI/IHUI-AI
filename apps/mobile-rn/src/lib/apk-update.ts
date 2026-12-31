@@ -39,12 +39,15 @@ import { checkAppVersion } from '@ihui/api-client'
 import { downloadRanged, DownloadCancellation, DownloadCancelledError } from './ranged-download'
 import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
 import {
+  APK_MIN_BYTES,
   buildSelfHostedApkUrl,
   isSelfHostedApkDownloadUrl,
+  parseProbeTotal,
   resolveApkDownloadUrl,
   type ApkLegId,
 } from './apk-download-legs'
 import { downloadApkFromNpmMirror, fetchNpmLatestApkVersion, versionCodeFromVersion, NPM_MIRROR_CONCURRENCY } from './npm-mirror-download'
+import { downloadApkByFastRange } from './multipart-download'
 
 import { log as uiLog } from '@ihui/ui-native'
 import { openExternal } from '@ihui/ui-native/open-external'
@@ -801,6 +804,38 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
  * 已彻底移除 Gitee 依赖；npm CDN 与自建 fast 分属独立链路，任一可用即可完成更新。
  * 返回 `url` 是本次可用的单文件直链，给“下载成功但安装失败”那条浏览器降级用。
  */
+/** 用一条 1 字节 Range 请求读出自建 fast 直链的真实整包体积，供通用分片引擎做末级回退。 */
+function probeFastApkTotalBytes(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (value: number | null): void => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    try {
+      const xhr = new XMLHttpRequest()
+      xhr.open('GET', url, true)
+      xhr.setRequestHeader('Range', 'bytes=0-0')
+      xhr.responseType = 'arraybuffer'
+      xhr.timeout = 8000
+      xhr.onload = () => {
+        const total = parseProbeTotal(
+          xhr.getResponseHeader('Content-Range'),
+          xhr.getResponseHeader('Content-Length'),
+        )
+        finish(total)
+      }
+      xhr.onerror = () => finish(null)
+      xhr.ontimeout = () => finish(null)
+      xhr.onabort = () => finish(null)
+      xhr.send()
+    } catch {
+      finish(null)
+    }
+  })
+}
+
 async function downloadApk(
   primaryUrl: string,
   version: string,
@@ -859,6 +894,46 @@ async function downloadApk(
           connections: 1,
         })
       }
+    }
+    // 原生单流连续重试仍失败时，复用通用分片下载引擎按 4MB Range 分片并发拉同一份 fast 直链，
+    // 把既有的分片调度/重试/取消/对账能力接回现役下载链，仍失败才交给调用方报错。
+    try {
+      const totalBytes = await probeFastApkTotalBytes(primaryUrl)
+      if (totalBytes !== null && totalBytes >= APK_MIN_BYTES) {
+        const cancellation = new DownloadCancellation()
+        activeDownload = { kind: 'parts', cancellation }
+        try {
+          const result = await downloadApkByFastRange({
+            directUrl: primaryUrl,
+            version,
+            totalBytes,
+            uri: target,
+            minTotalBytes: APK_MIN_BYTES,
+            concurrency: 8,
+            cancellation,
+            stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS,
+            onProgress: (p) =>
+              patch({
+                progress:
+                  p.totalBytes > 0
+                    ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100))
+                    : 0,
+                downloadedBytes: p.downloadedBytes,
+                totalBytes: p.totalBytes,
+                bytesPerSecond: p.bytesPerSecond,
+                connections: p.connections,
+              }),
+          })
+          return { uri: result.uri, url: primaryUrl }
+        } finally {
+          if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
+            activeDownload = null
+          }
+        }
+      }
+    } catch (e) {
+      if (e instanceof DownloadCancelledError) throw e
+      // 分片末级回退失败不掩盖原生单流的原始失败原因。
     }
     throw lastError instanceof Error ? lastError : new Error('自建下载源不可用')
   }

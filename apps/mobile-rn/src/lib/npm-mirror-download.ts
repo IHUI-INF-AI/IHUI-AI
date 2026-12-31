@@ -61,8 +61,8 @@ export const NPM_MIRROR_CHUNK_BYTES = 1536 * 1024
  * 路数继续加到 16 反而因空口竞争掉速。JS 纯回退仍按同一并发数跑 1.5MB 分片。
  */
 export const NPM_MIRROR_CONCURRENCY = 8
-/** 快源(fast.aizhs.top)作二级回退:镜像主源不可用/失败时才补位,不抢占主源分片。 */
-export const NPM_MIRROR_FAST_CHUNKS = 0
+/** 前 4 片(~6MB)优先自建 fast 源并带 400ms 对冲，其余分片走 npm 镜像；fast 同时兜底所有失败分片，形成混合加速。 */
+export const NPM_MIRROR_FAST_CHUNKS = 4
 const MAX_CONCURRENCY = 64
 const MIN_APK_BYTES = 50 * 1024 * 1024
 const PROBE_TIMEOUT_MS = 8_000

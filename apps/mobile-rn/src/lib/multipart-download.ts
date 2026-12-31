@@ -61,7 +61,12 @@ const MANIFEST_TIMEOUT_MS = 10_000
 /** 清单协议名:发布脚本写同一串;读到别名或旧格式一律判不可用,不猜。 */
 export const PARTS_MANIFEST_SCHEMA = 'ihui-apk-parts/v1'
 const PART_NAME_RE = /^ihui-ai-[0-9A-Za-z._+-]+-part-\d{2,3}\.bin$/
-const GITEE_ORIGINS = new Set(['https://gitee.com', 'https://raw.giteeusercontent.com'])
+const ALLOWED_PART_ORIGINS = new Set([
+  'https://gitee.com',
+  'https://raw.giteeusercontent.com',
+  'https://fast.aizhs.top:8443',
+  'https://www.aizhs.top',
+])
 
 /** 清单不可用 / 与本次要下的版本对不上 / 体积自相矛盾。属可降级,不是"下载失败"。 */
 export class PartsUnavailableError extends Error {
@@ -217,7 +222,7 @@ export interface ManifestTransport {
 function isAllowedPartUrl(url: string): boolean {
   try {
     const u = new URL(url)
-    return u.protocol === 'https:' && GITEE_ORIGINS.has(u.origin)
+    return u.protocol === 'https:' && ALLOWED_PART_ORIGINS.has(u.origin)
   } catch {
     return false
   }
@@ -233,9 +238,19 @@ function partTimeoutMs(size: number): number {
  * 与 ranged-download 同因:RN 的 fetch 拿不到裸字节流,而 XHR 在 Android 上稳定且 onprogress
  * 能给出**真实到货字节**(进度条不必等整份下完才跳一格)。
  */
-function createXhrPartTransport(): PartTransport {
+interface XhrPartTransportOptions {
+  /** Range 模式下所有虚拟分片都打到同一个直链 */
+  directUrl?: string
+  /** 虚拟分片名 → 字节区间；存在时给请求加 Range 头 */
+  ranges?: Map<string, { start: number; size: number }>
+}
+
+function createXhrPartTransport(options: XhrPartTransportOptions = {}): PartTransport {
   return {
     get(url, timeoutMs, cancellation, onBytes) {
+      const partName = url.slice(url.lastIndexOf('/') + 1)
+      const range = options.ranges?.get(partName)
+      const requestUrl = range && options.directUrl ? options.directUrl : url
       return new Promise<PartResponse>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
         let reported = 0
@@ -253,7 +268,10 @@ function createXhrPartTransport(): PartTransport {
           settle(() => reject(new DownloadCancelledError()))
         })
         settler.setCleanup(off)
-        xhr.open('GET', url, true)
+        xhr.open('GET', requestUrl, true)
+        if (range) {
+          xhr.setRequestHeader('Range', `bytes=${range.start}-${range.start + range.size - 1}`)
+        }
         xhr.responseType = 'arraybuffer'
         xhr.timeout = Math.max(1000, Math.floor(timeoutMs))
         xhr.onprogress = (e) => {
@@ -757,4 +775,75 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
     }
   }
 }
+/**
+ * 以既有分片下载引擎消费自建 fast 直链：不依赖外部清单，按 4MB 虚拟分片发起 8 路 Range 并发，
+ * 复用分片调度、重试、取消、进度汇总与逐片长度对账；返回与清单式分片相同的整包结果。
+ */
+export interface FastRangeDownloadOptions {
+  directUrl: string
+  version: string
+  totalBytes: number
+  uri: string
+  minTotalBytes?: number
+  concurrency?: number
+  cancellation?: DownloadCancellation
+  onProgress?: (p: PartsProgress) => void
+  stallTimeoutMs?: number
+}
+
+export async function downloadApkByFastRange(
+  opts: FastRangeDownloadOptions,
+): Promise<PartsDownloadResult> {
+  const total = opts.totalBytes
+  const min = opts.minTotalBytes ?? MIN_TOTAL_BYTES
+  if (!Number.isInteger(total) || total < min || total > MAX_TOTAL_BYTES) {
+    throw new PartsUnavailableError(`整包体积非法: ${String(total)}`)
+  }
+  let origin = ''
+  try {
+    origin = new URL(opts.directUrl).origin
+  } catch {
+    throw new PartsUnavailableError('直链地址非法')
+  }
+  if (!ALLOWED_PART_ORIGINS.has(origin)) {
+    throw new PartsUnavailableError('直链不在允许域')
+  }
+  const partCount = Math.max(1, Math.min(MAX_PARTS, Math.ceil(total / (4 * 1024 * 1024))))
+  const baseSize = Math.floor(total / partCount)
+  const safeVersion = String(opts.version || '0').replace(/[^0-9A-Za-z._+-]/g, '_') || '0'
+  const parts: ApkPart[] = []
+  const ranges = new Map<string, { start: number; size: number }>()
+  let start = 0
+  for (let i = 0; i < partCount; i += 1) {
+    const size = i === partCount - 1 ? total - start : baseSize
+    if (!isPositiveInt(size) || size > MAX_PART_BYTES) {
+      throw new PartsUnavailableError(`虚拟分片尺寸非法: ${String(size)}`)
+    }
+    const name = `ihui-ai-${safeVersion}-part-${String(i).padStart(2, '0')}.bin`
+    parts.push({ name, size })
+    ranges.set(name, { start, size })
+    start += size
+  }
+  const manifest = {
+    schema: PARTS_MANIFEST_SCHEMA,
+    version: opts.version,
+    totalBytes: total,
+    parts,
+  }
+  return downloadApkParts({
+    manifestUrl: `${origin}/__fast_range_parts__/manifest.json`,
+    expectedVersion: opts.version,
+    uri: opts.uri,
+    minTotalBytes: min,
+    concurrency: opts.concurrency ?? 8,
+    cancellation: opts.cancellation,
+    onProgress: opts.onProgress,
+    stallTimeoutMs: opts.stallTimeoutMs,
+    manifestTransport: {
+      get: async () => JSON.stringify(manifest),
+    },
+    transport: createXhrPartTransport({ directUrl: opts.directUrl, ranges }),
+  })
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
