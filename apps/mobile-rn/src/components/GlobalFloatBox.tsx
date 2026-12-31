@@ -2,43 +2,39 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { t as tStatic } from '../i18n'
-import { useI18n } from '../i18n'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
+import { ChevronLeft, ChevronRight, Mail, Phone, Wallet } from 'lucide-react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ELEVATION_STEPS, rnMotion, rnRadius } from '@ihui/design-tokens'
+import {
+  FLOAT_BOX_ACTION_ICON_SIZE_PX,
+  FLOAT_BOX_BOTTOM_OFFSET_PX,
+  FLOAT_BOX_COLLAPSED_TRANSLATE_X_PX,
+  FLOAT_BOX_CONTENT_PADDING_Y_PX,
+  FLOAT_BOX_ICON_SIZE_PX,
+  FLOAT_BOX_ITEM_MARGIN_Y_PX,
+  FLOAT_BOX_MIN_HEIGHT_PX,
+  FLOAT_BOX_RIGHT_OFFSET_PX,
+  FLOAT_BOX_WIDTH_PX,
+} from '@ihui/shared/ui/float-box-spec'
+import { Button } from '@ihui/ui-native'
+import { tokens } from '../theme/active-tokens'
+import { t as tStatic, useI18n } from '../i18n'
+import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /**
  * GlobalFloatBox 全局浮窗(mobile-rn 端)
  *
- * 对齐历史 Uniapp 项目 src/components/FloatBox.vue:
- * - 靠右的白色圆角容器 + 左侧竖线 + 双箭头(2026-09-04 起箭头为 lucide 图标按状态换向,
- *   竖线独立 View;原静态图 zhankaiH.png 弃用),不是上下箭头按钮
- * - 收起时浮窗滑出屏幕右侧,只露出左侧竖条;点竖条 → 浮窗向左滑入
- * - 3 个按钮竖排:赚米(红字)/客服/反馈,图标用原 uniapp 图片
- * - 滑动动画:Animated translateX(对齐 uniapp transition right 0.35s)
- *
- * 尺寸对齐(2rpx=1dp):
- * - 浮窗宽 118rpx=59dp,圆角 30rpx=15dp,right 20rpx=10dp,bottom 9%
- * - 竖条 40rpx=20dp 宽 × 100rpx=50dp 高
- * - 图标 72rpx=36dp,文字 28rpx=14dp 加粗(text.primary)
+ * 与小程序 GlobalFloatBox 共用同一视觉契约与几何唯一源 @ihui/shared/ui/float-box-spec:
+ * - 靠右白色圆角容器,展开/收起通过 translateX 平移(对齐小程序 right 动画)
+ * - 三枚纯图标按钮竖排:赚米 / 客服 / 反馈(无文字标签,图标 36dp)
+ * - 箭头在容器左侧,展开朝左、收起朝右(与小程序同向)
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { ChevronsLeft, ChevronsRight } from 'lucide-react-native'
-import { tokens } from '../theme/active-tokens'
-
-import {
-  rnMotion,
-  ICON_SIZES,
-  rnType,
-  FONT_WEIGHTS,
-  ELEVATION_STEPS,
-  rnRadius,
-  rnSpacing,
-  TYPE_TRACKING,
-} from '@ihui/design-tokens'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
-import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
-
 export interface GlobalFloatBoxProps {
+  /** 首次渲染是否展开(默认 false 初始收起) */
+  defaultOpen?: boolean
   /** 赚米按钮回调(分享/推广) */
   onPromote?: () => void
   /** 客服按钮回调 */
@@ -47,46 +43,28 @@ export interface GlobalFloatBoxProps {
   onFeedback?: () => void
 }
 
-// 图标资源(位于 apps/mobile-rn/assets/images/common/,原 uniapp static/images 迁移)
-// 2026-08-17 修复:原路径 src/assets/images/floatbox/ 不存在(资源在仓库根 assets/images/common/),
-// CI Metro bundle 报 Unable to resolve module → iOS/Android 构建失败
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ICON_TUIGUANG = require('../../assets/images/common/tuiguang.png')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ICON_KF = require('../../assets/images/common/kf.png')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const ICON_FANKUI = require('../../assets/images/common/yijianfankui.png')
-
-const FLOAT_BOX_WIDTH = 59 // 118rpx
-const ARROW_WIDTH = 24 // 2026-12-20:宽度=双箭头 24dp 盒本身,不再靠 paddingLeft 把可见组右移;收起态命中框从 32dp 收到 24dp,让出右侧卡片操作图标
-const ARROW_HEIGHT = 50 // 100rpx
-const BORDER_RADIUS = rnRadius['2xl'] // 原 30rpx(15),吸附 16dp 档位
-const ICON_SIZE = 36 // 72rpx
-const LABEL_FONT_SIZE = rnType.body.size // 28rpx
-const ITEM_MARGIN = rnSpacing['2xs']
-const CONTENT_PADDING = rnSpacing.sm
-const RIGHT = 10 // 20rpx
-const COLLAPSE_DISTANCE = FLOAT_BOX_WIDTH + RIGHT // 收起平移距离 = 盒宽 + right 偏移,确保完全滑出屏幕右缘
-/** 箭头灰色(取自原 zhankaiH.png 的 #8A8A8A,统一为 gray.400) */
-const ARROW_GRAY = tokens.gray[400]
-
-export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloatBoxProps) {
+export function GlobalFloatBox({
+  defaultOpen = false,
+  onPromote,
+  onConsult,
+  onFeedback,
+}: GlobalFloatBoxProps) {
   const { t } = useI18n()
+  const insets = useSafeAreaInsets()
   /**
-   * 登录页不挂浮窗：2× 字号下展开面板会压住「登录 / 微信登录」按钮右缘，文字竖排截断
-   * （2026-12-01 真机复现）。未登录时三个入口本就只会跳登录页，隐藏后不损失任何可达路径；
-   * 登录成功 → token 派生 isAuthenticated → 自动恢复，无需手动刷新。
+   * 登录页不挂浮窗:2× 字号下展开面板会压住「登录 / 微信登录」按钮右缘,文字竖排截断
+   * (2026-12-01 真机复现)。未登录时三个入口本就只会跳登录页,隐藏后不损失任何可达路径。
    */
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
-  // isOpen = true 展开(浮窗在屏幕内);false 收起(浮窗滑出,只露竖条)
-  // 默认收起(false),对齐 uniapp 侧边栏初始为收回状态
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(defaultOpen)
   // 收起时面板已完全滑出屏幕右缘,初始即收起态,避免刷新瞬间闪出
-  const translateX = useRef(new Animated.Value(COLLAPSE_DISTANCE)).current
+  const translateX = useRef(
+    new Animated.Value(defaultOpen ? 0 : FLOAT_BOX_COLLAPSED_TRANSLATE_X_PX),
+  ).current
 
   useEffect(() => {
     Animated.timing(translateX, {
-      toValue: isOpen ? 0 : COLLAPSE_DISTANCE,
+      toValue: isOpen ? 0 : FLOAT_BOX_COLLAPSED_TRANSLATE_X_PX,
       duration: rnMotion.slow,
       useNativeDriver: true,
     }).start()
@@ -111,66 +89,75 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
   if (!isAuthenticated) return null
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.root, { transform: [{ translateX }] }]}>
-      {/* 竖条:点击展开/收起(对齐 uniapp float-arrow)。
-          2026-09-04:双箭头按状态翻转 —— 展开(拉出)时朝右(提示点击收起),
-          收起时朝左(提示点击拉出);竖线为独立 View 恒定在右侧不动。
-          原静态图 zhankaiH.png 无法换向,弃用。 */}
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        styles.root,
+        { bottom: FLOAT_BOX_BOTTOM_OFFSET_PX + insets.bottom, transform: [{ translateX }] },
+      ]}
+    >
       <Button
-        variant="icon-muted"
-        size="auto"
+        variant="ghost"
+        size="icon-xl"
         style={styles.arrow}
         onPress={toggleBox}
-        hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, right: rnSpacing.sm }}
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
-          <ChevronsRight
-            size={ICON_SIZES.md}
+          <ChevronLeft
+            size={FLOAT_BOX_ICON_SIZE_PX}
             strokeWidth={2}
-            color={ARROW_GRAY}
-            style={styles.arrowIcon}
+            color={tokens.text.primary}
           />
         ) : (
-          <ChevronsLeft
-            size={ICON_SIZES.md}
+          <ChevronRight
+            size={FLOAT_BOX_ICON_SIZE_PX}
             strokeWidth={2}
-            color={ARROW_GRAY}
-            style={styles.arrowIcon}
+            color={tokens.text.primary}
           />
         )}
-        <View style={styles.arrowBar} />
       </Button>
 
-      {/* 浮窗内容:三个按钮竖排(赚米/客服/反馈) */}
       <View style={styles.floatBox}>
-        <Tappable
+        <Button
+          variant="ghost"
+          size="icon-xl"
           style={styles.item}
           onPress={handlePromote}
-          accessibilityRole="button"
           accessibilityLabel={t('globalBox.earn')}
         >
-          <AppImage source={ICON_TUIGUANG} style={styles.icon} resizeMode="contain" />
-          <Text style={[styles.label, styles.labelPromote]}>{tStatic('uiText.earnMoney')}</Text>
-        </Tappable>
-        <Tappable
+          <Wallet
+            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            strokeWidth={2}
+            color={tokens.danger.DEFAULT}
+          />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xl"
           style={styles.item}
           onPress={handleConsult}
-          accessibilityRole="button"
           accessibilityLabel={t('globalBox.support')}
         >
-          <AppImage source={ICON_KF} style={styles.icon} resizeMode="contain" />
-          <Text style={styles.label}>{tStatic('uiText.customerService')}</Text>
-        </Tappable>
-        <Tappable
+          <Phone
+            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            strokeWidth={2}
+            color={tokens.text.primary}
+          />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xl"
           style={styles.item}
           onPress={handleFeedback}
-          accessibilityRole="button"
           accessibilityLabel={t('globalBox.feedback')}
         >
-          <AppImage source={ICON_FANKUI} style={styles.icon} resizeMode="contain" />
-          <Text style={styles.label}>{tStatic('uiText.feedback')}</Text>
-        </Tappable>
+          <Mail
+            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            strokeWidth={2}
+            color={tokens.text.tertiary}
+          />
+        </Button>
       </View>
     </Animated.View>
   )
@@ -179,60 +166,26 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
 const styles = StyleSheet.create({
   root: {
     position: 'absolute',
-    right: RIGHT,
-    bottom: '9%',
+    right: FLOAT_BOX_RIGHT_OFFSET_PX,
     flexDirection: 'row',
     alignItems: 'center',
     zIndex: 1000,
   } as ViewStyle,
+  // 箭头槽位紧随容器左侧;mini 用 left 偏移把箭头贴在同一个左缘
   arrow: {
-    width: ARROW_WIDTH,
-    height: ARROW_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.none,
+    zIndex: 1,
   } as ViewStyle,
-  // lucide 图标 viewBox 自带内边距,负 margin 抵消,让双箭头紧贴竖线
-  // -6 → -7.8(2026-09-29 用户定档):图标盒右缘离竖条右缘从 1.5 收到 0.6
-  // (竖条本身已贴屏幕边,这一档只调图标在竖条内的位置)
-  arrowIcon: {
-    marginRight: -rnSpacing['xs-loose'],
-  },
-  // 竖线(原图片右侧的竖条,独立渲染保证翻转箭头时位置不动)
-  arrowBar: {
-    width: rnSpacing['2xs'] * 1.5,
-    height: rnSpacing['2xs'] * 17,
-    borderRadius: rnRadius.xs,
-    backgroundColor: ARROW_GRAY,
-  },
   floatBox: {
-    width: FLOAT_BOX_WIDTH,
+    width: FLOAT_BOX_WIDTH_PX,
+    minHeight: FLOAT_BOX_MIN_HEIGHT_PX,
     backgroundColor: tokens.surface.card,
-    borderRadius: BORDER_RADIUS,
-    paddingVertical: CONTENT_PADDING,
+    borderRadius: rnRadius['2xl'],
+    paddingVertical: FLOAT_BOX_CONTENT_PADDING_Y_PX,
     alignItems: 'center',
     justifyContent: 'center',
-    // 投影:小浮层 → 档位 sm(对齐 uniapp box-shadow 0 1px 3px rgba(0,0,0,0.06))
     ...ELEVATION_STEPS.sm,
   } as ViewStyle,
   item: {
-    alignItems: 'center',
-    marginVertical: ITEM_MARGIN,
+    marginVertical: FLOAT_BOX_ITEM_MARGIN_Y_PX,
   } as ViewStyle,
-  icon: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    marginBottom: rnSpacing.xs,
-  },
-  label: {
-    fontSize: LABEL_FONT_SIZE,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    letterSpacing: TYPE_TRACKING.stamp,
-  },
-  labelPromote: {
-    color: tokens.danger.deepText,
-  },
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

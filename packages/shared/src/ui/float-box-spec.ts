@@ -9,7 +9,7 @@ import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
  *
  * 本票(O81 票④)的关键结论(2026-09-26 源码实读,先于任何取值裁决):
  * 两端虽同名,却是**两个不同的 UI**——
- *  - 小程序端 `apps/miniapp-taro/src/components/FloatBox.tsx` = **右下角悬浮按钮组**
+ *  - 小程序端 `apps/miniapp-taro/src/components/GlobalFloatBox.tsx` = **右下角悬浮按钮组**
  *    (赚米/客服/反馈 三个入口 + 收起箭头),样式**全部是内联 `style={{...}}` 对象、
  *    取值为带引号的 rpx 字符串**(如 `'118rpx'`、`'28rpx'`)。这就是守门 128 把这一侧的
  *    样式语言读成 `none` 的原因:门只认 `className` 与 `StyleSheet.create` 两种形态,
@@ -54,6 +54,32 @@ export const FLOAT_BOX_FONT_SIZE_PX = rnType.body.size
  * caption 均为单行短文案,20px ≥ 14px 字形,无截断风险;两态(展开/收起)不改变这一行。
  */
 export const FLOAT_BOX_TEXT_LINE_HEIGHT_PX = 20
+
+/* ───────── 浮窗按钮组载体几何(小程序 GlobalFloatBox / RN GlobalFloatBox 两端同取) ───────── */
+
+/** 浮窗盒宽 59(小程序 118rpx) */
+export const FLOAT_BOX_WIDTH_PX = 59
+/** 浮窗最小高度 170(小程序 340rpx) */
+export const FLOAT_BOX_MIN_HEIGHT_PX = 170
+/** 展开态距屏幕右缘 10(小程序 20rpx) */
+export const FLOAT_BOX_RIGHT_OFFSET_PX = 10
+/** 收起态距屏幕右缘 -120(小程序 -240rpx),负值表示滑出屏幕右侧 */
+export const FLOAT_BOX_COLLAPSED_OFFSET_PX = -120
+/** 展开态到收起态的右移距离(10 → -120 = 130),RN 用 translateX 平移同一距离 */
+export const FLOAT_BOX_COLLAPSED_TRANSLATE_X_PX =
+  FLOAT_BOX_RIGHT_OFFSET_PX - FLOAT_BOX_COLLAPSED_OFFSET_PX
+/** 距底部安全区 55(小程序 110rpx + env(safe-area-inset-bottom)) */
+export const FLOAT_BOX_BOTTOM_OFFSET_PX = 55
+/** 展开态收起箭头相对盒子左缘 -80.5(小程序 -161rpx) */
+export const FLOAT_BOX_ARROW_LEFT_OPEN_PX = -80.5
+/** 收起态箭头相对盒子左缘 -18.5(小程序 -37rpx) */
+export const FLOAT_BOX_ARROW_LEFT_COLLAPSED_PX = -18.5
+/** 内容区纵向内边距 7(小程序 14rpx) */
+export const FLOAT_BOX_CONTENT_PADDING_Y_PX = 7
+/** 功能按钮纵向间距 2.5(小程序 5rpx) */
+export const FLOAT_BOX_ITEM_MARGIN_Y_PX = 2.5
+/** 功能按钮图标 36(小程序 72rpx),三枚纯图标按钮共用 */
+export const FLOAT_BOX_ACTION_ICON_SIZE_PX = 36
 
 /* ───────── RN 端载体(顶部覆盖层 toast)专属档 ───────── */
 
@@ -104,7 +130,7 @@ export const FLOAT_BOX_TOAST_ROW_GAP_PX = rnSpacing.sm
  *    收起 right -240rpx、bottom 9%、箭头命中块 40×100rpx 与 left -161/-37rpx、
  *    内容纵 padding 14rpx、按钮间距 margin 5rpx、功能按钮图标 72rpx、按钮内衬 12/16rpx):RN 端没有
  *    这一 UI,**不为它新造"只喂一端"的共享档**(规则 6 允许不同形),原样留在
- *    apps/miniapp-taro/src/components/FloatBox.tsx 内联样式里。
+ *    apps/miniapp-taro/src/components/GlobalFloatBox.tsx 内联样式里。
  *    2026-11-23 起三个按钮的文字标签已删(赚米/客服/反馈只剩图标),原"图字距 6rpx、字距 2rpx"随之消失;
  *    功能按钮图标由 36rpx 放大到 72rpx(与 RN GlobalFloatBox 36dp 同物理尺寸),命中区由内衬撑到 96rpx。
  * 3) z-index(1000/1004/1005/9999)属守门 27/28 射程,本票明确不碰。

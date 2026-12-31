@@ -14,9 +14,21 @@ import { useState } from 'react'
 
 import { rnRadius } from '@ihui/design-tokens'
 
-import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec'
+import {
+  FLOAT_BOX_ACTION_ICON_SIZE_PX,
+  FLOAT_BOX_ARROW_LEFT_COLLAPSED_PX,
+  FLOAT_BOX_ARROW_LEFT_OPEN_PX,
+  FLOAT_BOX_BOTTOM_OFFSET_PX,
+  FLOAT_BOX_COLLAPSED_OFFSET_PX,
+  FLOAT_BOX_CONTENT_PADDING_Y_PX,
+  FLOAT_BOX_ICON_SIZE_PX,
+  FLOAT_BOX_ITEM_MARGIN_Y_PX,
+  FLOAT_BOX_MIN_HEIGHT_PX,
+  FLOAT_BOX_RIGHT_OFFSET_PX,
+  FLOAT_BOX_WIDTH_PX,
+} from '@ihui/shared/ui/float-box-spec'
 
-import { rpx, toUnit } from '@/utils/rpx'
+import { toUnit } from '@/utils/rpx'
 
 import { onToast } from '@/host/on-toast'
 
@@ -24,21 +36,21 @@ import { useTt } from '@/i18n'
 import { Button } from '@ihui/ui-native'
 
 /**
- * FloatBox 浮动组件 — 对齐原项目 FloatBox.vue
+ * GlobalFloatBox 全局浮窗 — 对齐 RN GlobalFloatBox(原项目 FloatBox.vue)
  * - 固定定位右下角，白色圆角矩形
  * - 默认展开（isOpen=true），内容可见，box 在 right: 20rpx
  * - 收起时（isOpen=false），box 推到 right: -240rpx，箭头留在左侧可见
  * - 含 3 个**纯图标**按钮：赚米（分享/推广）、客服、反馈
  *   （2026-11-23 用户定档：按钮下方不再带功能说明文字，语义只由 ariaLabel 承担）
  */
-interface FloatBoxProps {
-  /** 首次渲染是否展开（默认 true，对齐原项目）；社区首屏卡片密集，传 false 避免压住内容 */
+export interface GlobalFloatBoxProps {
+  /** 首次渲染是否展开（默认 false 初始收起，与 RN 端同默认） */
   defaultOpen?: boolean
-  /** 分享按钮点击回调（默认提示） */
-  onShare?: () => void
-  /** 客服按钮点击回调（默认提示） */
-  onService?: () => void
-  /** 反馈按钮点击回调（默认跳转 /pages/feedback/index） */
+  /** 赚米按钮回调（默认提示；与 RN GlobalFloatBox 同名） */
+  onPromote?: () => void
+  /** 客服按钮回调（默认提示；与 RN GlobalFloatBox 同名） */
+  onConsult?: () => void
+  /** 反馈按钮点击回调（默认跳转 /pkg-user/user/feedback） */
   onFeedback?: () => void
 }
 
@@ -48,33 +60,31 @@ interface FloatBoxProps {
 
 /// 收起箭头仍取共享档 18px(36rpx),与 toast 状态图标同档
 const ARROW_GLYPH_SIZE = toUnit(FLOAT_BOX_ICON_SIZE_PX)
-/// 功能按钮已去掉文字标签(2026-11-23),图标单独承重:放大到 36px(72rpx),
-/// 与 RN GlobalFloatBox 的 ICON_SIZE=36dp 同物理尺寸;不再取 spec 的 18(那一档只喂箭头/toast)
-const ICON_SIZE = rpx(72)
-/// 纯图标按钮的可点区:图标 72rpx + 上下内衬 24rpx = 96rpx(48dp),对齐 RN 端同一档
-const ITEM_PADDING_Y = '12rpx'
-const ITEM_PADDING_X = '16rpx'
+/// 功能按钮已去掉文字标签(2026-11-23),图标单独承重:36px,与 RN 同取共享档。
+const ICON_SIZE = toUnit(FLOAT_BOX_ACTION_ICON_SIZE_PX)
+/// 底部偏移 + 安全区(独立成常量,避免样式解析器把模板里的 calc 误读成数字档)
+const BOTTOM_STYLE = `calc(${toUnit(FLOAT_BOX_BOTTOM_OFFSET_PX)} + env(safe-area-inset-bottom))`
 
-export default function FloatBox({
-  defaultOpen = true,
-  onShare,
-  onService,
+export default function GlobalFloatBox({
+  defaultOpen = false,
+  onPromote,
+  onConsult,
   onFeedback,
-}: FloatBoxProps) {
+}: GlobalFloatBoxProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const tt = useTt()
 
-  const handleShare = () => {
-    if (onShare) {
-      onShare()
+  const handlePromote = () => {
+    if (onPromote) {
+      onPromote()
     } else {
       onToast(tt('toastFallback.shareFeature', '分享功能'), { kind: 'info' })
     }
   }
 
-  const handleService = () => {
-    if (onService) {
-      onService()
+  const handleConsult = () => {
+    if (onConsult) {
+      onConsult()
     } else {
       onToast(tt('toastFallback.serviceUnavailable', '客服功能暂未开放'), { kind: 'error' })
     }
@@ -106,14 +116,14 @@ export default function FloatBox({
         />
       ) : null}
 
-      {/* FloatBox 主体 — 对齐原项目 float-box */}
+      {/* GlobalFloatBox 主体 — 对齐原项目 float-box */}
       <View
         style={{
           position: 'fixed',
-          right: isOpen ? '20rpx' : '-240rpx',
-          bottom: 'calc(110rpx + env(safe-area-inset-bottom))',
-          width: `${rpx(118)}`,
-          minHeight: `${rpx(340)}`,
+          right: toUnit(isOpen ? FLOAT_BOX_RIGHT_OFFSET_PX : FLOAT_BOX_COLLAPSED_OFFSET_PX),
+          bottom: BOTTOM_STYLE,
+          width: toUnit(FLOAT_BOX_WIDTH_PX),
+          minHeight: toUnit(FLOAT_BOX_MIN_HEIGHT_PX),
           backgroundColor: 'var(--color-card)',
           borderRadius: rnRadius['2xl'],
           boxShadow: '0 1px 3px var(--color-black-6)',
@@ -132,7 +142,7 @@ export default function FloatBox({
           ariaLabel={isOpen ? tt('a11y.collapse', '折叠') : tt('a11y.expand', '展开')}
           style={{
             position: 'absolute',
-            left: isOpen ? '-161rpx' : '-37rpx',
+            left: toUnit(isOpen ? FLOAT_BOX_ARROW_LEFT_OPEN_PX : FLOAT_BOX_ARROW_LEFT_COLLAPSED_PX),
             top: '50%',
             transform: 'translateY(-50%)',
             zIndex: 10000,
@@ -163,7 +173,7 @@ export default function FloatBox({
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              padding: `${rpx(14)} 0`,
+              padding: `${toUnit(FLOAT_BOX_CONTENT_PADDING_Y_PX)} 0`,
               boxSizing: 'border-box',
               justifyContent: 'center',
             }}
@@ -174,8 +184,8 @@ export default function FloatBox({
               variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.earnMoney')}
-              style={{ margin: `${rpx(5)} 0` }}
-              onClick={handleShare}
+              style={{ margin: `${toUnit(FLOAT_BOX_ITEM_MARGIN_Y_PX)} 0` }}
+              onClick={handlePromote}
               hoverClass="opacity-60"
             >
               <LineIcon name="wallet" size={ICON_SIZE} color="var(--color-destructive)" />
@@ -187,8 +197,8 @@ export default function FloatBox({
               variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.customerService')}
-              style={{ margin: `${rpx(5)} 0` }}
-              onClick={handleService}
+              style={{ margin: `${toUnit(FLOAT_BOX_ITEM_MARGIN_Y_PX)} 0` }}
+              onClick={handleConsult}
               hoverClass="opacity-60"
             >
               <LineIcon name="phone" size={ICON_SIZE} color="var(--color-foreground)" />
@@ -200,7 +210,7 @@ export default function FloatBox({
               variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.feedback')}
-              style={{ margin: `${rpx(5)} 0` }}
+              style={{ margin: `${toUnit(FLOAT_BOX_ITEM_MARGIN_Y_PX)} 0` }}
               onClick={handleFeedback}
               hoverClass="opacity-60"
             >

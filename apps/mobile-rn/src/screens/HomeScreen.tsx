@@ -513,6 +513,7 @@ export function HomeScreen() {
   const [modelsRefreshing, setModelsRefreshing] = useState(false)
   const modelConfigDefaults = useModelConfigStore((s) => s.defaults)
   const setModelConfigParam = useModelConfigStore((s) => s.setParam)
+  const resetModelConfigDefaults = useModelConfigStore((s) => s.resetDefaults)
   const selectedCatalogModel = selectedModel
     ? chatCatalog.find((m) => m.id === selectedModel.id)
     : undefined
@@ -1748,6 +1749,10 @@ export function HomeScreen() {
         config={modelConfig}
         onChange={setModelConfig}
         onClose={closeModelConfig}
+        onResetAll={() => {
+          resetModelConfigDefaults()
+          setModelConfig(DEFAULT_MODEL_CONFIG)
+        }}
       />
       {/* 二维码弹窗(对齐 Uniapp ai_index qr-code-modal:qewm.png 600rpx + 长按保存 + 关闭) */}
       <AppModal

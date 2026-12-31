@@ -894,6 +894,8 @@ export function ChatScreen() {
   const modelConfigByConversation = useModelConfigStore((s) => s.byConversation)
   const setModelConfigParam = useModelConfigStore((s) => s.setParam)
   const promoteModelConfigDefaults = useModelConfigStore((s) => s.promoteToDefaults)
+  const clearModelConfigConversation = useModelConfigStore((s) => s.clearConversation)
+  const resetModelConfigDefaults = useModelConfigStore((s) => s.resetDefaults)
   const modelConfig = useMemo(
     () =>
       resolveModelConfig(
@@ -4855,6 +4857,11 @@ export function ChatScreen() {
         onClose={() => setModelConfigVisible(false)}
         onPromoteToDefaults={
           conversationId ? () => promoteModelConfigDefaults(conversationId) : undefined
+        }
+        onResetAll={
+          conversationId
+            ? () => clearModelConfigConversation(conversationId)
+            : resetModelConfigDefaults
         }
       />
 

@@ -37,7 +37,10 @@ import {
   modelConfigLabelGapStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
-import { SAMPLING_NUMBER_INPUT_HEIGHT_PX } from '@ihui/shared/ui/sampling-params-spec'
+import {
+  SAMPLING_DIALOG_COPY,
+  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+} from '@ihui/shared/ui/sampling-params-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
@@ -48,7 +51,7 @@ const toUnit = (px: number) => px
 // 保留 ModelType 别名以维持本模块对外 API 向后兼容(虽然当前 mobile-rn 内部无外部引用,
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
-import type { ModelConfig } from '../lib/model-config'
+import { DEFAULT_MODEL_CONFIG, type ModelConfig } from '../lib/model-config'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export type { ModelConfig } from '../lib/model-config'
 /** 模型配置弹窗变体 */
@@ -72,6 +75,8 @@ interface ModelConfigDialogProps {
   onClose: () => void
   /** 把当前会话覆盖提升为全局默认（有会话级覆盖时由父组件传入） */
   onPromoteToDefaults?: () => void
+  /** 「全部重置」:会话态清本会话覆盖,无会话清全局默认;不传则逐键回退到默认值 */
+  onResetAll?: () => void
   /** 变体选择,默认 'index' */
   variant?: ModelConfigDialogVariant
   /** 模型名称(保留与小程序端同名键对账) */
@@ -607,6 +612,7 @@ function BasicModelConfigDialog({
   onChange,
   onClose,
   onPromoteToDefaults,
+  onResetAll,
   variables = [],
   systemVoices,
 }: ModelConfigDialogProps) {
@@ -616,6 +622,22 @@ function BasicModelConfigDialog({
     (patch: Partial<ModelConfig>) => onChange({ ...config, ...patch }),
     [config, onChange],
   )
+  const resetAll = useCallback(() => {
+    if (onResetAll) {
+      onResetAll()
+      return
+    }
+    onChange({
+      ...config,
+      temperature: DEFAULT_MODEL_CONFIG.temperature,
+      topP: DEFAULT_MODEL_CONFIG.topP,
+      maxTokens: DEFAULT_MODEL_CONFIG.maxTokens,
+      topK: undefined,
+      contextLimit: undefined,
+      reasoningEffort: undefined,
+      systemPrompt: '',
+    })
+  }, [onResetAll, onChange, config])
   const isImage = modelType === 'image' || modelType === 'multimodal'
   const isVideo = modelType === 'video'
   const isAudio = modelType === 'audio'
@@ -664,6 +686,9 @@ function BasicModelConfigDialog({
       </ScrollView>
       {/* page-gutter-exempt: 弹层底部按钮行 16dp 内距,非页面 gutter */}
       <View className="flex-row gap-2 px-4 pb-4 pt-2">
+        <Button variant="ghost" size="sm" onPress={resetAll}>
+          {SAMPLING_DIALOG_COPY.resetAll}
+        </Button>
         {onPromoteToDefaults ? (
           <Button variant="ghost" size="sm" onPress={onPromoteToDefaults}>
             {t('profile.cfgPromoteDefaults')}

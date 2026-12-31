@@ -9,7 +9,7 @@ export type { ModelItem } from './ModelList'
 
 export { default as DrawerComponent } from './DrawerComponent'
 
-export { default as FloatBox } from './FloatBox'
+export { default as GlobalFloatBox } from './GlobalFloatBox'
 
 export { default as EmptyState } from './EmptyState'
 
