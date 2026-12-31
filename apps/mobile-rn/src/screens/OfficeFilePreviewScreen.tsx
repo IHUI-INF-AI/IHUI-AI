@@ -16,6 +16,7 @@ import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import {
   addMindNoteChild,
+  addMindNoteSibling,
   flattenMindNoteOutline,
   indentMindNoteNode,
   mindNoteToMarkdown,
@@ -5034,6 +5035,19 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxRichRunEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxRichTextRunEdit>()
+      for (const [key, edit] of current) {
+        const [slideIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        const suffix = key.slice(key.indexOf(':') + 1)
+        next.set(`${mapped}:${suffix}`, { ...edit, slideIndex: mapped })
+      }
+      return next
+    })
     setPptxShapeColorEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<string, { fill?: string | null; line?: string | null }>()
@@ -5070,6 +5084,26 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxImageGeometryEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, { x?: number; y?: number; width?: number; height?: number }>()
+      for (const [key, geometry] of current) {
+        const [slideIndex, imageIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || imageIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${imageIndex}`, geometry)
+      }
+      return next
+    })
+    setPptxImageLifecycleOps((current) =>
+      current.length === 0
+        ? current
+        : current.map((op) => ({
+            ...op,
+            slideIndex: oldToNew.get(op.slideIndex) ?? op.slideIndex,
+          })),
+    )
     setPptxActiveImageKey(null)
     setPptxLayerEdits((current) => {
       if (current.size === 0) return current
@@ -5135,6 +5169,26 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxLayoutEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, string>()
+      for (const [slideIndex, layoutPath] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, layoutPath)
+      }
+      return next
+    })
+    setPptxAnimationEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, PptxAnimationEditItem[]>()
+      for (const [slideIndex, items] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, items)
+      }
+      return next
+    })
     setPptxChartEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<string, PptxChartData>()
@@ -5147,6 +5201,14 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxChartObjectOps((current) =>
+      current.length === 0
+        ? current
+        : current.map((op) => ({
+            ...op,
+            slideIndex: oldToNew.get(op.slideIndex) ?? op.slideIndex,
+          })),
+    )
     setPptxNotesEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<number, string>()
@@ -5540,6 +5602,19 @@ export function OfficeFilePreviewScreen() {
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
+                  setMindnote((current) =>
+                    current ? addMindNoteSibling(current, node.id, '新节点') : current,
+                  )
+                }}
+              >
+                <Text className="text-xs text-primary">同级</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
                   setSaveError('')
                   setMindnote((current) =>
                     current ? indentMindNoteNode(current, node.id) : current,
@@ -5626,57 +5701,66 @@ export function OfficeFilePreviewScreen() {
               setBoard((current) => (current ? renameBoardDoc(current, text) : current))
             }}
           />
-          <ScrollView horizontal>
-            <View
-              {...boardPanResponder.panHandlers}
-              style={{
-                width: Math.max(960, ...board.elements.map((el) => el.x + el.w + 40), 0),
-                height: Math.max(600, ...board.elements.map((el) => el.y + el.h + 40), 0),
-                transform: [{ scale: boardScale }],
-              }}
-            >
-              {(board.connectors ?? []).map((connector) => {
-                const points = boardConnectorEndpoints(board, connector)
-                if (!points) return null
-                const dx = points.x2 - points.x1
-                const dy = points.y2 - points.y1
-                const length = Math.sqrt(dx * dx + dy * dy)
-                const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-                return (
+          {board.elements.length === 0 ? (
+            <EmptyState
+              dense
+              title="画板还是空的"
+              aiPrompt="我在办公文件的画板里看到还没有任何元素，请告诉我怎样添加便签、文本或矩形。"
+              colorScheme={resolvedTheme}
+            />
+          ) : (
+            <ScrollView horizontal>
+              <View
+                {...boardPanResponder.panHandlers}
+                style={{
+                  width: Math.max(960, ...board.elements.map((el) => el.x + el.w + 40), 0),
+                  height: Math.max(600, ...board.elements.map((el) => el.y + el.h + 40), 0),
+                  transform: [{ scale: boardScale }],
+                }}
+              >
+                {(board.connectors ?? []).map((connector) => {
+                  const points = boardConnectorEndpoints(board, connector)
+                  if (!points) return null
+                  const dx = points.x2 - points.x1
+                  const dy = points.y2 - points.y1
+                  const length = Math.sqrt(dx * dx + dy * dy)
+                  const angle = (Math.atan2(dy, dx) * 180) / Math.PI
+                  return (
+                    <View
+                      key={connector.id}
+                      className="bg-muted-foreground"
+                      style={{
+                        position: 'absolute',
+                        left: (points.x1 + points.x2) / 2 - length / 2,
+                        top: (points.y1 + points.y2) / 2,
+                        width: length,
+                        height: rnSpacing['2xs'],
+                        transform: [{ rotate: `${angle}deg` }],
+                      }}
+                    />
+                  )
+                })}
+                {board.elements.map((el) => (
                   <View
-                    key={connector.id}
-                    className="bg-muted-foreground"
+                    key={el.id}
                     style={{
                       position: 'absolute',
-                      left: (points.x1 + points.x2) / 2 - length / 2,
-                      top: (points.y1 + points.y2) / 2,
-                      width: length,
-                      height: rnSpacing['2xs'],
-                      transform: [{ rotate: `${angle}deg` }],
+                      left: el.x,
+                      top: el.y,
+                      width: el.w,
+                      height: el.h,
+                      ...(el.color ? { backgroundColor: el.color } : {}),
                     }}
-                  />
-                )
-              })}
-              {board.elements.map((el) => (
-                <View
-                  key={el.id}
-                  style={{
-                    position: 'absolute',
-                    left: el.x,
-                    top: el.y,
-                    width: el.w,
-                    height: el.h,
-                    ...(el.color ? { backgroundColor: el.color } : {}),
-                  }}
-                  className="items-center justify-center overflow-hidden rounded-md border border-border p-1"
-                >
-                  <Text className="text-center text-sm text-foreground" numberOfLines={3}>
-                    {el.text || (el.type === 'rect' ? '' : el.type === 'note' ? '便签' : '文本')}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
+                    className="items-center justify-center overflow-hidden rounded-md border border-border p-1"
+                  >
+                    <Text className="text-center text-sm text-foreground" numberOfLines={3}>
+                      {el.text || (el.type === 'rect' ? '' : el.type === 'note' ? '便签' : '文本')}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          )}
           <View className="mt-4 gap-2">
             <Text className="text-xs font-medium text-muted-foreground">编辑元素</Text>
             {board.elements.map((el) => (
