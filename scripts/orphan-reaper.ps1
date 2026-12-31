@@ -87,7 +87,7 @@ if (-not $sweepRegex) {
 
 # ---- 1. 全机进程快照 ----
 $procs = @()
-try { $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop) } catch {
+try { $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop -OperationTimeoutSec 20) } catch {
     Write-ReaperLog "取不到进程表,本轮不判: $($_.Exception.Message)"
     exit 2
 }
@@ -106,11 +106,38 @@ for ($i = 0; $i -lt 32; $i++) {
     $cur = $pp
 }
 
+# ---- 2b. 清掉卡死的旧清道夫实例(自己人:同脚本名,存活 > 5 分钟,非本进程祖先链) ----
+#   任务以 IgnoreNew 串行;若某一 tick 因外部调用卡死,它会挡住后续所有 tick。
+#   这里由下一次成功启动的实例补刀,最多推迟 5 分钟,不会越积越多。
+$staleKill = 0
+$staleCut = (Get-Date).AddMinutes(-5)
+foreach ($p in $procs) {
+    $procId = [int]$p.ProcessId
+    if ($selfAnc.ContainsKey($procId)) { continue }
+    if ([string]$p.Name -notmatch '^(pwsh|powershell)\.exe$') { continue }
+    $cmd = [string]$p.CommandLine
+    if (-not $cmd -or $cmd -notmatch 'orphan-reaper\.ps1') { continue }
+    if (-not $p.CreationDate -or [datetime]$p.CreationDate -gt $staleCut) { continue }
+    try {
+        $tk = Join-Path $env:SystemRoot 'System32\taskkill.exe'
+        $null = & $tk /PID $procId /T /F 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0) { $staleKill++; Write-ReaperLog "清理卡死的旧清道夫实例 pid=$procId" }
+    } catch {}
+}
+
 # ---- 3. 在役监听端口(拥有任何 Listen 套接字的进程一律不碰) ----
+# 2027-01-01 实测:Get-NetTCPConnection 走 CIM,系统高负载时在 SYSTEM 账号下会卡到
+# 十几分钟不返回(4 个 tick 全被它拖死;任务 IgnoreNew 还会挡住后续 tick)。
+# 改用 netstat.exe -ano 直接解析 LISTENING 行:自带进程,毫秒级,无 WMI 依赖。
 $listening = @{}
 try {
-    foreach ($c in @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue)) {
-        if ($null -ne $c.OwningProcess) { $listening[[int]$c.OwningProcess] = $true }
+    $netstat = Join-Path $env:SystemRoot 'System32\netstat.exe'
+    if (Test-Path $netstat) {
+        foreach ($ln in @(& $netstat -ano 2>$null)) {
+            if ([string]$ln -match '^\s*TCP\s+\S+\s+\S+\s+LISTENING\s+(\d+)\s*$') {
+                $listening[[int]$Matches[1]] = $true
+            }
+        }
     }
 } catch {}
 
