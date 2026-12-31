@@ -144,6 +144,31 @@ export function addMindNoteChild(doc: MindNoteDoc, parentId: string, text = ''):
   return changed ? { ...doc, root } : doc
 }
 
+/** 在指定节点之后添加同级节点；根节点或节点不存在、达到上限时返回原文档。 */
+export function addMindNoteSibling(doc: MindNoteDoc, nodeId: string, text = ''): MindNoteDoc {
+  if (doc.root.id === nodeId) return doc
+  if (countMindNoteNodes(doc.root) >= MINDNOTE_MAX_NODES) return doc
+  let changed = false
+  const walk = (node: MindNoteNode): MindNoteNode => {
+    const index = node.children.findIndex((child) => child.id === nodeId)
+    if (index >= 0) {
+      changed = true
+      const children = [...node.children]
+      children.splice(index + 1, 0, createMindNoteNode(text))
+      return { ...node, children }
+    }
+    let childChanged = false
+    const children = node.children.map((child) => {
+      const next = walk(child)
+      if (next !== child) childChanged = true
+      return next
+    })
+    return childChanged ? { ...node, children } : node
+  }
+  const root = walk(doc.root)
+  return changed ? { ...doc, root } : doc
+}
+
 /** 修改节点文案；节点不存在或文案未变时返回原文档。 */
 export function updateMindNoteText(doc: MindNoteDoc, nodeId: string, text: string): MindNoteDoc {
   const safe = text.slice(0, MINDNOTE_MAX_TEXT)

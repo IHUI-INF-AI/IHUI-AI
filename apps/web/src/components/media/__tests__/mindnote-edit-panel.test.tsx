@@ -68,4 +68,17 @@ describe('MindNoteEditPanel 键盘大纲交互', () => {
     fireEvent.keyDown(screen.getByTestId('mindnote-edit-panel'), { key: 'y', ctrlKey: true })
     await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(2))
   })
+
+  it('Shift+Enter 在当前节点后添加同级节点并聚焦', async () => {
+    let doc = createMindNoteDoc('同级大纲')
+    doc = addMindNoteChild(doc, doc.root.id, '第一项')
+    const file = new File([serializeMindNote(doc)], '同级大纲.imind', { type: 'application/json' })
+    render(<MindNoteEditPanel file={file} name="同级大纲.imind" onClose={() => undefined} />)
+    const first = (await screen.findAllByLabelText('节点文案'))[1] as HTMLInputElement
+    fireEvent.keyDown(first, { key: 'Enter', shiftKey: true })
+    await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(3))
+    const inputs = screen.getAllByLabelText('节点文案') as HTMLInputElement[]
+    expect(inputs[2]!.value).toBe('新节点')
+    await waitFor(() => expect(document.activeElement).toBe(inputs[2]))
+  })
 })

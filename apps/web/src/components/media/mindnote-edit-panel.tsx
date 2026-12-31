@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/feedback'
 import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import {
   addMindNoteChild,
+  addMindNoteSibling,
   findMindNoteNode,
   flattenMindNoteOutline,
   indentMindNoteNode,
@@ -141,9 +142,23 @@ export function MindNoteEditPanel({
     if (!current) return
     const next = addMindNoteChild(current, parentId, '新节点')
     if (next === current) return
+    const knownIds = new Set(flattenMindNoteOutline(current).map(({ node }) => node.id))
     apply(() => next)
     const parent = findMindNoteNode(next.root, parentId)
     const added = parent?.children[parent.children.length - 1]
+    if (added && !knownIds.has(added.id)) setFocusNodeId(added.id)
+  }
+
+  const addSiblingAndFocus = (nodeId: string): void => {
+    const current = docRef.current
+    if (!current) return
+    const next = addMindNoteSibling(current, nodeId, '新节点')
+    if (next === current) return
+    const knownIds = new Set(flattenMindNoteOutline(current).map(({ node }) => node.id))
+    apply(() => next)
+    const added = flattenMindNoteOutline(next)
+      .map(({ node }) => node)
+      .find((node) => !knownIds.has(node.id))
     if (added) setFocusNodeId(added.id)
   }
 
@@ -333,7 +348,8 @@ export function MindNoteEditPanel({
                 if (event.nativeEvent.isComposing) return
                 if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
                   event.preventDefault()
-                  addChildAndFocus(node.id)
+                  if (event.shiftKey) addSiblingAndFocus(node.id)
+                  else addChildAndFocus(node.id)
                 } else if (event.key === 'Tab') {
                   event.preventDefault()
                   apply((current) =>
