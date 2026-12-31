@@ -278,6 +278,29 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("frame.shape[0] % 3 == 0", src)
         self.assertIn("_resize_rgb_split_into(", src)
 
+    def test_video_frame_wrap_prefers_zero_copy_buffer_and_has_copy_fallback(self) -> None:
+        class NewApi:
+            @staticmethod
+            def from_numpy_buffer(yuv, format="yuv420p"):
+                return ("buffer", yuv, format)
+
+            @staticmethod
+            def from_ndarray(yuv, format="yuv420p"):
+                return ("ndarray", yuv, format)
+
+        class OldApi:
+            @staticmethod
+            def from_ndarray(yuv, format="yuv420p"):
+                return ("ndarray", yuv, format)
+
+        with mock.patch.object(host, "av", mock.Mock(VideoFrame=NewApi)):
+            self.assertEqual(host._video_frame_from_yuv("yuv"), ("buffer", "yuv", "yuv420p"))
+        with mock.patch.object(host, "av", mock.Mock(VideoFrame=OldApi)):
+            self.assertEqual(host._video_frame_from_yuv("yuv"), ("ndarray", "yuv", "yuv420p"))
+        src = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("_video_frame_from_yuv(yuv)", src)
+        self.assertNotIn('av.VideoFrame.from_ndarray(yuv, format="yuv420p")', src)
+
     def test_yuv_buffer_pool_never_reuses_pinned_or_inflight_slot(self) -> None:
         try:
             import numpy as np_mod
