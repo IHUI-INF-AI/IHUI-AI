@@ -129,7 +129,7 @@ export function WallboardGridSecondary() {
                 {(biz?.topEndpoints ?? []).map((e, i) => (
                   <div
                     key={`${e.method}-${e.path}-${i}`}
-                    className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1"
+                    className="flex items-center gap-2 rounded-md bg-muted-soft px-2 py-1"
                   >
                     <span className="wb-num w-4 text-size-badge text-muted-foreground">
                       {i + 1}
@@ -351,7 +351,7 @@ export function WallboardGridSecondary() {
             ) : (
               <>
                 <div className="wb-cells grid gap-2">
-                  <div className="rounded-lg bg-muted/60 px-2.5 py-2">
+                  <div className="rounded-lg bg-muted-soft px-2.5 py-2">
                     <div className="text-size-badge tracking-[0.12em] text-muted-foreground">
                       {t('edgeHeadlineMs')}
                     </div>
@@ -375,7 +375,7 @@ export function WallboardGridSecondary() {
                       ) : null}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-muted/60 px-2.5 py-2">
+                  <div className="rounded-lg bg-muted-soft px-2.5 py-2">
                     <div className="text-size-badge tracking-[0.12em] text-muted-foreground">
                       {t('edgeHeadlineHit')}
                     </div>
@@ -414,7 +414,7 @@ export function WallboardGridSecondary() {
                   />
                   <StatCell label={t('edgeStatSamples')} value={fmtInt(edge.stats.samples)} />
                 </div>
-                <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-2.5 py-2">
+                <div className="flex items-center gap-2 rounded-lg bg-muted-soft px-2.5 py-2">
                   <Dot tone={edge.legs.originViaCf.ok ? 'ok' : 'bad'} />
                   <span className="text-size-badge tracking-[0.12em] text-muted-foreground">
                     {t('edgeControlLeg')}
@@ -447,7 +447,7 @@ export function WallboardGridSecondary() {
                       key={legKey}
                       content={`HTTP ${leg.status ?? '—'} · TTFB ${leg.ttfbMs ?? '—'}ms${leg.encoding ? ` · ${leg.encoding}` : ''}`}
                     >
-                      <div className="flex items-center gap-2 rounded-md bg-muted/60 px-2.5 py-1.5">
+                      <div className="flex items-center gap-2 rounded-md bg-muted-soft px-2.5 py-1.5">
                         <Dot tone={leg.ok ? 'ok' : 'bad'} />
                         <span className="text-size-badge tracking-[0.12em] text-muted-foreground">
                           {t(EDGE_LEG_LABEL[legKey])}

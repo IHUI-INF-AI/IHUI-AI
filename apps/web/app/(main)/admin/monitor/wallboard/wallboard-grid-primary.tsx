@@ -338,7 +338,7 @@ export function WallboardGridPrimary() {
                 {(alerts?.promActive ?? []).slice(0, 5).map((a, i) => (
                   <div
                     key={`${a.name}-${i}`}
-                    className="rounded-md bg-destructive/[0.08] px-2 py-1.5 transition-colors hover:bg-destructive/[0.12]"
+                    className="rounded-md bg-destructive-soft px-2 py-1.5 transition-colors hover:bg-destructive/[0.12]"
                   >
                     <div className="flex items-center gap-1.5">
                       <Dot tone={a.severity === 'critical' ? 'bad' : 'warn'} />
@@ -397,12 +397,12 @@ export function WallboardGridPrimary() {
                   </div>
                 ) : null}
                 {alerts?.promActiveCount === 0 ? (
-                  <div className="rounded-md bg-success/[0.06] px-2 py-3 text-center text-size-caption text-success-text/90">
+                  <div className="rounded-md bg-success-tint px-2 py-3 text-center text-size-caption text-success-text/90">
                     {t('noActiveAlerts')}
                   </div>
                 ) : null}
                 {alerts?.promActive === null || alerts?.promActive === undefined ? (
-                  <div className="rounded-md bg-warning/[0.06] px-2 py-3 text-center text-size-caption text-warning-text/90">
+                  <div className="rounded-md bg-warning-tint px-2 py-3 text-center text-size-caption text-warning-text/90">
                     {t('alertmanagerDown')}
                   </div>
                 ) : null}
@@ -459,7 +459,7 @@ export function WallboardGridPrimary() {
                   </div>
                 ) : null}
                 {alerts === null ? (
-                  <div className="flex justify-center rounded-md bg-muted/50 px-2 py-3">
+                  <div className="flex justify-center rounded-md bg-muted-soft px-2 py-3">
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : alerts.recent.length === 0 ? (
@@ -504,7 +504,7 @@ export function WallboardGridPrimary() {
                   </div>
                 ))}
                 {events === null ? (
-                  <div className="flex justify-center rounded-md bg-muted/50 px-2 py-3">
+                  <div className="flex justify-center rounded-md bg-muted-soft px-2 py-3">
                     <SourceGap text={t('sourceUnreachable')} />
                   </div>
                 ) : events.length === 0 ? (

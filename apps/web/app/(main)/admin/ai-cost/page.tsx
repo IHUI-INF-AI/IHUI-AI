@@ -406,7 +406,7 @@ export default function AiCostPage() {
                         <div
                           className={cn(
                             'h-full rounded-md',
-                            row.isOther ? 'bg-muted-foreground/40' : 'bg-primary/60',
+                            row.isOther ? 'bg-neutral-400 dark:bg-neutral-500' : 'bg-primary',
                           )}
                           style={{ width: `${(row.cost / maxModelCost) * 100}%` }}
                         />
@@ -449,7 +449,7 @@ export default function AiCostPage() {
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-xs bg-muted">
                         <div
-                          className="h-full rounded-md bg-emerald-500/60 dark:bg-emerald-400/60"
+                          className="h-full rounded-md bg-success dark:bg-success"
                           style={{ width: `${(toFiniteNumber(row.cost) / maxDayCost) * 100}%` }}
                         />
                       </div>

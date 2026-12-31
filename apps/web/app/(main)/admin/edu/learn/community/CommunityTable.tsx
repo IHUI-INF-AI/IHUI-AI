@@ -55,7 +55,7 @@ export function CommunityTable({
         <>
           <div className="flex items-center gap-2">
             {topic.isPinned && (
-              <span className="inline-flex items-center rounded bg-amber-500/10 px-1 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
+              <span className="inline-flex items-center rounded bg-warning-tint px-1 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
                 {t('pinned')}
               </span>
             )}

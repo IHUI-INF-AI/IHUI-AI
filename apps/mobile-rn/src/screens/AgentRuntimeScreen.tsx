@@ -318,7 +318,7 @@ export function AgentRuntimeScreen() {
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
-          <View className="mb-3 rounded-lg bg-destructive/10 p-3">
+          <View className="mb-3 rounded-lg bg-destructive-soft p-3">
             <Text className="mb-3 text-xs text-danger-text">{error}</Text>
             <Button size="sm" className="self-start" onPress={() => void load()}>
               {t('common.retry')}

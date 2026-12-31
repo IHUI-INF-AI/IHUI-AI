@@ -388,7 +388,7 @@ export function OrdersTab({
         </HasPermi>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-1">
         {ORDER_STATUS_TABS.map((tb) => (
           <TapTarget
             key={tb.value}

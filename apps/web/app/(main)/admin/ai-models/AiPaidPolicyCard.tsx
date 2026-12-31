@@ -173,7 +173,7 @@ export function AiPaidPolicyCard() {
         )}
 
         {expanded && (
-          <div className="mt-3 space-y-3 rounded-lg bg-muted/40 p-3">
+          <div className="mt-3 space-y-3 rounded-lg bg-muted-soft p-3">
             {isLoading ? (
               <div className="text-label text-muted-foreground">{t('loadingChannels')}</div>
             ) : isError ? (

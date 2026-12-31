@@ -407,7 +407,7 @@ export function WikiScreen() {
             <Tappable
               key={key}
               className={`rounded-md px-2 py-1 ${
-                newSpaceTemplate === key ? 'bg-primary/10' : 'bg-muted/40'
+                newSpaceTemplate === key ? 'bg-muted-soft' : 'bg-muted-soft'
               }`}
               onPress={() => setNewSpaceTemplate(key)}
             >
@@ -422,7 +422,7 @@ export function WikiScreen() {
           <Tappable
             key={space.id}
             className={`rounded-md px-3 py-2 ${
-              spaceId === space.id ? 'bg-primary/10' : 'bg-muted/40'
+              spaceId === space.id ? 'bg-muted-soft' : 'bg-muted-soft'
             }`}
             onPress={() => setSpaceId(space.id)}
           >
@@ -461,7 +461,7 @@ export function WikiScreen() {
               <Tappable
                 key={node.id}
                 className={`rounded-md py-2 pr-2 ${
-                  page?.id === node.id ? 'bg-primary/10' : 'bg-muted/30'
+                  page?.id === node.id ? 'bg-muted-soft' : 'bg-muted-soft'
                 }`}
                 style={{ paddingLeft: rnSpacing.sm + depth * rnSpacing.lg }}
                 onPress={() => void loadPage(node.id)}
@@ -513,7 +513,7 @@ export function WikiScreen() {
                     <Tappable
                       key={key}
                       className={`rounded-md px-2 py-1 ${
-                        visibility === key ? 'bg-primary/10' : 'bg-muted/40'
+                        visibility === key ? 'bg-muted-soft' : 'bg-muted-soft'
                       }`}
                       onPress={() => setVisibility(key)}
                     >
@@ -586,7 +586,7 @@ export function WikiScreen() {
                       />
                     ) : (
                       versions.map((v) => (
-                        <View key={v.id} className="gap-1 rounded-md bg-muted/30 px-3 py-2">
+                        <View key={v.id} className="gap-1 rounded-md bg-muted-soft px-3 py-2">
                           <View className="flex-row items-center justify-between">
                             <Tappable
                               className="flex-1"
@@ -637,7 +637,7 @@ export function WikiScreen() {
             </View>
 
             {overview !== null ? (
-              <View className="gap-1 rounded-md bg-muted/30 px-3 py-2">
+              <View className="gap-1 rounded-md bg-muted-soft px-3 py-2">
                 <Text className="text-sm text-foreground">
                   页面总数：{overview.pageCount} 篇 · 根页面：{overview.rootCount} 个
                 </Text>
@@ -663,7 +663,7 @@ export function WikiScreen() {
                   {trash.map((item) => (
                     <View
                       key={item.id}
-                      className="flex-row items-center justify-between rounded-md bg-muted/30 px-3 py-2"
+                      className="flex-row items-center justify-between rounded-md bg-muted-soft px-3 py-2"
                     >
                       <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
                         {item.title}

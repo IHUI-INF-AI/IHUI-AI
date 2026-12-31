@@ -109,7 +109,7 @@ export default function I18nMissingPage() {
           </p>
         </header>
 
-        <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
           {LOCALES.map((l) => (
             <TapTarget
               key={l.value}

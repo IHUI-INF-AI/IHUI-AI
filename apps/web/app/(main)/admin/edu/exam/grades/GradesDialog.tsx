@@ -96,7 +96,7 @@ export function GradesDialog({
                     {t('subjectiveInfo', { index: idx + 1, score: Number(q.score) })}
                   </div>
                   <div className="mt-1 text-body font-medium">{q.title}</div>
-                  <div className="mt-2 rounded-md bg-muted/50 p-2 text-body">
+                  <div className="mt-2 rounded-md bg-muted-soft p-2 text-body">
                     <div className="text-label text-muted-foreground">{t('studentAnswer')}</div>
                     <div className="mt-1 whitespace-pre-wrap break-words">
                       {answerText || t('noAnswer')}

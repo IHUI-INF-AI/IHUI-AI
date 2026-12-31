@@ -282,7 +282,7 @@ export default function BehaviorAnalyticsPage() {
                     </div>
                     <div className="h-2 overflow-hidden rounded-xs bg-muted">
                       <div
-                        className="h-full rounded bg-primary/70"
+                        className="h-full rounded bg-primary"
                         style={{ width: `${(r.count / maxRank) * 100}%` }}
                       />
                     </div>
@@ -308,7 +308,7 @@ export default function BehaviorAnalyticsPage() {
                 {pages.slice(0, 10).map((p, i) => (
                   <div
                     key={p.path}
-                    className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-body"
+                    className="flex items-center justify-between rounded-md bg-muted-soft px-3 py-2 text-body"
                   >
                     <span className="flex items-center gap-2 truncate">
                       <span className="text-label font-semibold text-muted-foreground">
@@ -354,7 +354,7 @@ export default function BehaviorAnalyticsPage() {
                           {count}
                         </span>
                         <div
-                          className="w-full rounded-t bg-primary/60 transition-colors hover:bg-primary"
+                          className="w-full rounded-t bg-primary transition-colors hover:bg-primary"
                           style={{ height: `${Math.max(4, (count / max) * 100)}%` }}
                         />
                         <span className="text-size-badge text-muted-foreground">

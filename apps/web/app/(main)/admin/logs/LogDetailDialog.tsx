@@ -65,7 +65,7 @@ export function LogDetailDialog({ selected, dateFmt, onClose }: Props) {
             </Row>
             {selected.error && (
               <Row label={t('error')}>
-                <pre className="max-h-40 overflow-auto rounded-md bg-red-500/10 p-2 text-label text-red-600 dark:text-red-400">
+                <pre className="max-h-40 overflow-auto rounded-md bg-danger-tint p-2 text-label text-red-600 dark:text-red-400">
                   {selected.error}
                 </pre>
               </Row>

@@ -221,11 +221,11 @@ export default function DownloadsPage() {
         return (
           <>
             {p.value ? (
-              <span className="rounded bg-emerald-600/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
+              <span className="rounded bg-success-tint px-1.5 py-0.5 text-label font-medium text-emerald-600">
                 {t('pendingConnected')}
               </span>
             ) : (
-              <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-label font-medium text-destructive">
+              <span className="rounded bg-destructive-soft px-1.5 py-0.5 text-label font-medium text-destructive">
                 {t('pendingNotConnected')}
               </span>
             )}
@@ -292,11 +292,11 @@ export default function DownloadsPage() {
           <Loading iconOnly size="md" className="h-5 w-5" />
         </div>
       ) : error ? (
-        <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md bg-destructive-soft p-3 text-body text-destructive">
           {toUserFriendlyMessage(error)}
         </div>
       ) : total === 0 ? (
-        <div className="rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-md bg-muted-soft p-3 text-center text-body text-muted-foreground">
           {t('noData')}
         </div>
       ) : (

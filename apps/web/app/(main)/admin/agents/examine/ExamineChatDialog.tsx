@@ -161,7 +161,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
               ) : (
                 chatMsgs.map((m, i) => (
                   <div key={i} className="space-y-1">
-                    <div className="rounded-lg bg-primary/10 px-3 py-2 text-body">{m.ques}</div>
+                    <div className="rounded-lg bg-muted-soft px-3 py-2 text-body">{m.ques}</div>
                     {m.content && (
                       <div className="rounded-lg bg-muted px-3 py-2 text-body">{m.content}</div>
                     )}

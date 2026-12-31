@@ -486,7 +486,7 @@ export default function AdminFiatAccountPage() {
               {tab === 'overview' && overview ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                   {cards.map(([label, value]) => (
-                    <div key={label} className="rounded-md bg-muted/40 p-3">
+                    <div key={label} className="rounded-md bg-muted-soft p-3">
                       <div className="text-label text-muted-foreground">{label}</div>
                       <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>
                     </div>

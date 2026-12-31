@@ -229,7 +229,7 @@ export default function BackendHealthPage() {
                         className={cn(
                           'h-full rounded-md',
                           s.latency === null
-                            ? 'bg-muted-foreground/30'
+                            ? 'bg-neutral-400 dark:bg-neutral-500'
                             : s.latency < 100
                               ? 'bg-emerald-500'
                               : s.latency < 500

@@ -104,7 +104,7 @@ export default function AdminMemberUnauditedPage() {
           <span
             className={cn(
               'inline-flex rounded px-1.5 py-0.5 text-label',
-              u.level >= 2 ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground',
+              u.level >= 2 ? 'bg-warning-tint text-amber-600' : 'bg-muted text-muted-foreground',
             )}
           >
             {levelLabel}

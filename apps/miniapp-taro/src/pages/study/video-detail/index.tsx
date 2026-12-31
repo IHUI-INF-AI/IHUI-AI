@@ -78,7 +78,7 @@ function Catalog({
           <View
             key={chapter.id}
             className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
-              active ? 'bg-primary/10' : 'bg-muted'
+              active ? 'bg-muted-soft' : 'bg-muted'
             } items-start justify-start`}
             onClick={() => onSelect?.(chapter)}
             hoverClass="opacity-60"

@@ -642,7 +642,7 @@ export default function A2APage() {
                   currentTask.result !== null && (
                     <div className="space-y-1">
                       <p className="text-label font-medium text-muted-foreground">{t('result')}</p>
-                      <pre className="overflow-x-auto rounded-md bg-muted/40 p-3 text-label whitespace-pre-wrap">
+                      <pre className="overflow-x-auto rounded-md bg-muted-soft p-3 text-label whitespace-pre-wrap">
                         {JSON.stringify(currentTask.result, null, 2)}
                       </pre>
                     </div>

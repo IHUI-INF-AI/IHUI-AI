@@ -39,7 +39,7 @@ export default function AdminNewsPage() {
         </Button>
       </div>
 
-      <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted-soft p-1">
         <Button
           variant={tab === 'articles' ? 'outline' : 'ghost'}
           size="sm"

@@ -442,7 +442,7 @@ export const SUBAGENT_ROLE_KEY: Readonly<Record<string, string>> = {
 /** 推理过程块 */
 function ReasoningBlockView({ block, t }: { block: ReasoningRenderBlock; t: Translate }) {
   return (
-    <div className="px-2 py-1.5 rounded-md bg-muted/40 text-xs">
+    <div className="px-2 py-1.5 rounded-md bg-muted-soft text-xs">
       <div className="text-size-badge text-muted-foreground mb-1">{t('chat.reasoning')}</div>
       <div className="whitespace-pre-wrap break-words text-muted-foreground leading-relaxed">
         {block.text}
@@ -970,7 +970,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.retryNotice ? (
         <div
           data-testid="retry-notice"
-          className="mt-1 rounded-md bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
+          className="mt-1 rounded-md bg-muted-soft px-2 py-1 text-size-caption text-muted-foreground"
         >
           {message.retryNotice.retryInMs > 0
             ? t('chat.retryScheduled', {
@@ -989,7 +989,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.steerNotices?.length ? (
         <div
           data-testid="steer-notice"
-          className="mt-1 rounded-md bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
+          className="mt-1 rounded-md bg-muted-soft px-2 py-1 text-size-caption text-muted-foreground"
         >
           <div className="font-medium">
             {t('chat.steerNoticeTitle', { count: message.steerNotices.length })}

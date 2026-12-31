@@ -145,7 +145,7 @@ export function HomeTickerPreview() {
             return (
               <div
                 key={item.id}
-                className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-md bg-muted-soft px-2.5 py-1.5"
               >
                 <span
                   className={cn(
@@ -191,7 +191,7 @@ export function HomeTickerPreview() {
             {hiddenItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-md bg-muted-soft px-2.5 py-1.5"
               >
                 <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label text-muted-foreground">
                   {item.text}

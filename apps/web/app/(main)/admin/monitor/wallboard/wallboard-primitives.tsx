@@ -204,7 +204,7 @@ export function StatCell({
   hint?: string
 }) {
   return (
-    <div className="rounded-lg bg-muted/60 px-2.5 py-2">
+    <div className="rounded-lg bg-muted-soft px-2.5 py-2">
       <div className="text-size-badge tracking-[0.12em] text-muted-foreground">{label}</div>
       <div
         className={cn(
@@ -250,7 +250,7 @@ export function MeterRow({
   tone?: StatusTone
 }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1">
+    <div className="flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1">
       <span className="min-w-0 truncate text-size-badge text-foreground">{label}</span>
       {note ? <span className="shrink-0 text-size-badge text-muted-foreground">{note}</span> : null}
       <span

@@ -237,7 +237,7 @@ export function AiModelsTable({
             <span>{item.providerCode}</span>
             {item.isRelayProvider && (
               <Tooltip content={t('providerRelayHint')}>
-                <span className="cursor-help whitespace-nowrap rounded-md bg-violet-50 px-1 py-0.5 font-sans text-size-badge font-medium leading-4 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                <span className="cursor-help whitespace-nowrap rounded-md bg-violet-50 px-1 py-0.5 font-sans text-size-badge font-medium leading-4 text-violet-700 dark:bg-muted-soft dark:text-violet-300">
                   {t('providerRelay')}
                 </span>
               </Tooltip>

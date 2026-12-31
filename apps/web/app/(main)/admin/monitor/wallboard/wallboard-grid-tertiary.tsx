@@ -85,7 +85,7 @@ export function WallboardGridTertiary() {
                 {(traffic?.families ?? []).slice(0, 6).map((f) => (
                   <div
                     key={f.family}
-                    className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1"
+                    className="flex items-center gap-2 rounded-md bg-muted-soft px-2 py-1"
                   >
                     <span className="truncate text-size-badge text-foreground">{f.family}</span>
                     <span className="wb-num ml-auto shrink-0 text-size-badge text-info-text">
@@ -182,7 +182,7 @@ export function WallboardGridTertiary() {
                   return (
                     <div
                       key={`${row.platform}:${row.url}`}
-                      className="rounded-md bg-muted/50 px-2 py-1"
+                      className="rounded-md bg-muted-soft px-2 py-1"
                     >
                       <div className="flex items-center gap-1.5">
                         {prefix ? (
@@ -204,7 +204,7 @@ export function WallboardGridTertiary() {
                           ) : (
                             <div className="h-1 flex-1 overflow-hidden rounded-xs bg-muted">
                               <div
-                                className="h-full rounded-xs bg-info/70"
+                                className="h-full rounded-xs bg-info"
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -562,7 +562,7 @@ export function WallboardGridTertiary() {
                   {(traffic.visitTransition.top ?? []).slice(0, 8).map((t2) => (
                     <div
                       key={`${t2.fromUrl}>${t2.toUrl}`}
-                      className="flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1"
+                      className="flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1"
                     >
                       <span className="min-w-0 truncate text-size-badge text-foreground">
                         {t2.fromUrl}
@@ -848,7 +848,7 @@ export function WallboardGridTertiary() {
                 {(http?.uptimeSeconds ?? []).map((u) => (
                   <div
                     key={u.job}
-                    className="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1"
+                    className="flex items-center justify-between rounded-md bg-muted-soft px-2 py-1"
                   >
                     <span className="wb-num truncate text-size-caption text-foreground">
                       {u.job}

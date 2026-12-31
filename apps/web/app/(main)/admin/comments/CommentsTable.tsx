@@ -206,7 +206,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="mb-2 flex items-center justify-between text-label text-muted-foreground">
                 <span>
                   <code className="rounded bg-muted px-1.5 py-0.5">{comment.resourceType}</code>
@@ -215,7 +215,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
                 <span>{formatTime(comment.createdAt)}</span>
               </div>
               <div className="flex items-start gap-2">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-body font-medium">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-body font-medium">
                   {initials(comment.userNickname)}
                 </span>
                 <div className="flex-1">

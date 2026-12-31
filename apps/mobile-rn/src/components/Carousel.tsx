@@ -413,7 +413,7 @@ export default function Carousel({
           <View
             key={index}
             style={carouselDotStyle(toUnit, index === activeIndex)}
-            className={index === activeIndex ? 'bg-white rounded-md' : 'bg-white/50 rounded-md'}
+            className={index === activeIndex ? 'bg-white rounded-md' : 'bg-neutral-600 rounded-md'}
           />
         ))}
       </View>

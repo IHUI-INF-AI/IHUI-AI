@@ -256,7 +256,7 @@ function PanelCard({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="h-3 w-[3px] shrink-0 rounded-xs bg-info/70" />
+          <span className="h-3 w-[3px] shrink-0 rounded-xs bg-info" />
           <h3 className="truncate text-size-body-sm font-medium text-foreground">{localizeMonitorLabel(panel.title)}</h3>
         </div>
         {errs.length > 0 && (
@@ -281,8 +281,8 @@ function PanelCard({
 
 function PanelPlaceholder({ text }: { text: string }) {
   return (
-    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted/30 text-size-caption text-muted-foreground">
-      <span className="h-1.5 w-1.5 rounded-xs bg-muted-foreground/40" />
+    <div className="flex h-[180px] flex-col items-center justify-center gap-2 rounded-md bg-muted-soft text-size-caption text-muted-foreground">
+      <span className="h-1.5 w-1.5 rounded-xs bg-neutral-400 dark:bg-neutral-500" />
       {text}
     </div>
   )
@@ -386,7 +386,7 @@ function StatBody({
     <div className="space-y-1.5">
       <div className={cn('grid gap-2', cols)}>
         {shown.map((s, i) => (
-          <div key={i} className="rounded-lg bg-muted/60 px-3 py-2">
+          <div key={i} className="rounded-lg bg-muted-soft px-3 py-2">
             <div className="truncate text-size-caption text-muted-foreground">{s.name}</div>
             <div className="mt-0.5 font-mono text-display font-semibold tabular-nums text-info-text">
               {fmtValue(s.value, unit, boolText)}

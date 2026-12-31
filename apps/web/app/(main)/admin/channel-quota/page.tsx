@@ -286,7 +286,7 @@ export default function AdminChannelQuotaPage() {
                 {fmt(c.dailyUsedTokens)} tok
                 {c.dailyTokenLimit !== null ? ' / ' + fmt(c.dailyTokenLimit) : ''}
               </div>
-              <div className="h-2 w-20 rounded-xs bg-primary/20">
+              <div className="h-2 w-20 rounded-xs bg-muted-soft">
                 <div className="h-2 rounded-xs bg-primary" style={{ width: dayCallRate + '%' }} />
               </div>
             </div>
@@ -310,7 +310,7 @@ export default function AdminChannelQuotaPage() {
                 {fmt(c.monthlyUsedTokens)} tok
                 {c.monthlyTokenLimit !== null ? ' / ' + fmt(c.monthlyTokenLimit) : ''}
               </div>
-              <div className="h-2 w-20 rounded-xs bg-primary/20">
+              <div className="h-2 w-20 rounded-xs bg-muted-soft">
                 <div className="h-2 rounded-xs bg-primary" style={{ width: monCallRate + '%' }} />
               </div>
             </div>

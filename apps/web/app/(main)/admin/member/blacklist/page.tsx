@@ -106,7 +106,7 @@ export default function AdminMemberBlacklistPage() {
           {b.identifier}
           {fingerprintVerdict(b).label ? (
             <div className="mt-1 max-w-[260px] font-sans">
-              <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-700">
+              <span className="inline-flex items-center rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge font-medium text-amber-700">
                 {fingerprintVerdict(b).label}
               </span>
               {fingerprintVerdict(b).note ? (

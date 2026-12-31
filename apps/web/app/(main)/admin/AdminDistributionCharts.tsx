@@ -65,7 +65,7 @@ export function AdminDistributionCharts({ stats, numFmt, curFmt }: Props) {
               </div>
               <div className="h-2 overflow-hidden rounded-xs bg-muted">
                 <div
-                  className="h-full rounded-md bg-primary/70 transition-colors hover:bg-primary"
+                  className="h-full rounded-md bg-primary transition-colors hover:bg-primary"
                   style={{ width: `${(f.value / fileMax) * 100}%` }}
                 />
               </div>

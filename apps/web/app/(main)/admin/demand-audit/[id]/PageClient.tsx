@@ -136,7 +136,7 @@ export default function DemandAuditDetailPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg bg-destructive/5 px-4 py-10 text-center text-destructive">
+        <div className="rounded-lg bg-destructive-soft px-4 py-10 text-center text-destructive">
           {toUserFriendlyMessage(error)}
         </div>
       ) : !row ? (

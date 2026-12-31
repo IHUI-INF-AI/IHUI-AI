@@ -199,7 +199,7 @@ export default function AdminMonitorFunnelPage() {
                             ? 'bg-primary text-primary-foreground' /* r5-cta-exempt: 漏斗首段进度条填充,非主按钮;品牌墨底+配对前景是该图表的既有形态 until 2026-12-20 */
                             : i === stages.length - 1
                               ? 'bg-success-tint-strong text-success-deep-text' /* 字压在 25% 同色浓底上 ⇒ 必须用 deep 档(实测 5.01/5.39);角色档在这一底上只有 3.53/3.80 */
-                              : 'bg-primary/70 text-primary-foreground',
+                              : 'bg-primary text-primary-foreground',
                         )}
                         style={{ width: `${Math.max(width, 15)}%` }}
                       >

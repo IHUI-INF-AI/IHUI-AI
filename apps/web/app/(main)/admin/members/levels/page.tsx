@@ -103,7 +103,7 @@ export default function VipLevelPage() {
         </AdminPageTitle>
       </div>
 
-      <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted-soft p-1">
         <Button
           variant={tab === 'level' ? 'outline' : 'ghost'}
           size="sm"
