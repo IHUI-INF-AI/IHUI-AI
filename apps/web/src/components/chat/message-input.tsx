@@ -739,8 +739,8 @@ function MessageInputImpl(props: MessageInputProps) {
                 {/* 引用当前页面：把用户正在看的业务页面标题、路径、筛选与可见文字一并交给 AI，
                     避免每个问题都要手工复述「我在哪一页、看到了什么」。 */}
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="icon-muted"
+                  size="icon"
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
@@ -764,7 +764,7 @@ function MessageInputImpl(props: MessageInputProps) {
                     // 禁止在 className 里写 /justify-start/px-0 抵消:twMerge 里它们会吃掉
                     // 档位的 h-8/justify-center,按钮塌成 32×16 扁条(2026-12-27 事故根因)
                     isStreaming && ICON_BUTTON_ACTION_DISABLED_CLASS,
-                    workspaceContext && 'bg-muted text-primary',
+                    workspaceContext && 'bg-muted text-primary hover:bg-muted hover:text-primary',
                   )}
                 >
                   <Monitor className="h-4 w-4" aria-hidden />

@@ -64,7 +64,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
   return (
     <>
       <Button
-        variant="bare"
+        variant="ghost"
         size="lg"
         ref={fabRef}
         type="button"
@@ -78,6 +78,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
           // 抬到 11rem(176px,高于输入框 160px 的顶边)+ z-50,保证浮在输入框之上。
           'group fixed bottom-[11rem] right-4 z-50 flex aspect-square',
           'min-[640px]:hidden',
+          'hover:bg-transparent',
           className,
         )}
       >

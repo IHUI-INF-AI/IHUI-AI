@@ -58,8 +58,8 @@ export function HtmlSourceEditor({
         <Tooltip content={t('design.undo')}>
           <span className="inline-flex" style={{ flex: 1 }}>
             <Button
-              variant="bare"
-              size="auto"
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
@@ -72,8 +72,8 @@ export function HtmlSourceEditor({
         <Tooltip content={t('design.redo')}>
           <span className="inline-flex" style={{ flex: 1 }}>
             <Button
-              variant="bare"
-              size="auto"
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={onRedo}
               disabled={!canRedo}
@@ -83,7 +83,7 @@ export function HtmlSourceEditor({
             </Button>
           </span>
         </Tooltip>
-        <Button variant="bare" size="auto" type="button" onClick={onRender} style={{ flex: 1 }}>
+        <Button variant="ghost" size="sm" type="button" onClick={onRender} style={{ flex: 1 }}>
           {t('design.render')}
         </Button>
       </div>

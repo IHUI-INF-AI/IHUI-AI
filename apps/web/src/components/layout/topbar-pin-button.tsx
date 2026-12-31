@@ -63,7 +63,7 @@ export function TopBarPinButton() {
     <Tooltip content={label} side="bottom">
       <span className="inline-flex">
         <Button
-          variant="bare"
+          variant="tertiary"
           size="icon-lg"
           type="button"
           data-testid="topbar-pin-button"

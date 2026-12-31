@@ -657,7 +657,7 @@ function EnvActionRow({
   }
   return (
     <Button
-      variant="bare"
+      variant="ghost"
       size="auto"
       type="button"
       onClick={onClick}

@@ -61,9 +61,10 @@ export default function GlobalError({
               请刷新页面或联系管理员
             </p>
           </div>
+          {/* 独立错误页不加载 globals，外观由内联样式兜底；档位只作语义归属（与描边次按钮同义） */}
           <Button
-            variant="bare"
-            size="auto"
+            variant="outline"
+            size="default"
             onClick={reset}
             style={{
               display: 'inline-flex',

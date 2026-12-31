@@ -98,7 +98,7 @@ export function CategoryTabBar({
         }
         return (
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             key={item.key}
             type="button"

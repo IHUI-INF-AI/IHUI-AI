@@ -164,7 +164,7 @@ function FeaturedPlatformButton({
   const isBusy = isLoading
   return (
     <Button
-      variant="bare"
+      variant="default"
       size="lg"
       disabled={disabled}
       onClick={() => !disabled && onLogin(provider.key)}

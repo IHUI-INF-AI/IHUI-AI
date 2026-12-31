@@ -157,14 +157,13 @@ export default function CourseRatePage() {
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     key={n}
                     type="button"
                     onClick={() => setRating(n)}
                     onMouseEnter={() => setHoverRating(n)}
                     onMouseLeave={() => setHoverRating(0)}
-                    className=""
                     aria-label={t('starAriaLabel', { n })}
                   >
                     <Star

@@ -810,7 +810,7 @@ export function GlobalTopBar() {
           <div ref={plusRef} className="relative h-full shrink-0">
             <Tooltip content={`${plusLabel} (${plusShortcut})`} side="bottom">
               <Button
-                variant="bare"
+                variant="tertiary"
                 size="icon-lg"
                 type="button"
                 onClick={() => setPlusOpen((o) => !o)}

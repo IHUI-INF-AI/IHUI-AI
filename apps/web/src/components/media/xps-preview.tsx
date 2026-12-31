@@ -154,7 +154,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label text-muted-foreground">
             <Button
               type="button"
-              variant="bare"
+              variant="ghost"
               size="sm"
               disabled={pageIndex <= 0}
               onClick={() => setPageIndex((index) => Math.max(0, index - 1))}
@@ -163,7 +163,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
             </Button>
             <Button
               type="button"
-              variant="bare"
+              variant="ghost"
               size="sm"
               disabled={pageIndex >= doc.pages.length - 1}
               onClick={() => setPageIndex((index) => Math.min(doc.pages.length - 1, index + 1))}

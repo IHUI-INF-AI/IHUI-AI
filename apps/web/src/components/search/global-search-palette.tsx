@@ -240,7 +240,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
           ) : (
             items.map((item, index) => (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 key={item.path}
                 type="button"
@@ -249,8 +249,8 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
                 tabIndex={-1}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => go(item)}
-                className={`${ROW_CLASS} w-full ${
-                  index === active ? 'bg-muted' : 'hover:bg-muted/60'
+                className={`${ROW_CLASS} w-full font-normal hover:text-inherit ${
+                  index === active ? 'bg-muted hover:bg-muted' : 'hover:bg-muted/60'
                 }`}
               >
                 <div className="flex items-baseline gap-2">

@@ -18,8 +18,12 @@ export const PAGE_TAB_BAR_CLASS =
 export const PAGE_TAB_ITEM_LAYOUT_CLASS =
   'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg py-2 text-body transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50'
 
-export const PAGE_TAB_ITEM_ACTIVE_CLASS = 'bg-card font-medium text-foreground'
-export const PAGE_TAB_ITEM_IDLE_CLASS = 'text-muted-foreground hover:text-foreground'
+// 悬停态显式钉住:分类项既可渲染成 <Link> 也可渲染成 <Button variant="ghost">,
+// ghost 自带 hover:bg-accent,若不给激活/未激活态补 hover 底色声明,
+// 选中白底会在悬停时被 accent 盖掉、未激活项会平白多出一块 hover 底。
+export const PAGE_TAB_ITEM_ACTIVE_CLASS = 'bg-card font-medium text-foreground hover:bg-card'
+export const PAGE_TAB_ITEM_IDLE_CLASS =
+  'font-normal text-muted-foreground hover:bg-transparent hover:text-foreground'
 
 export function pageTabItemClass(active: boolean): string {
   return cn(

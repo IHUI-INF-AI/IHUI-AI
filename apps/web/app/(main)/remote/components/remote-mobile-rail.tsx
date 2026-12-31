@@ -28,7 +28,7 @@ export function MobileDockTrigger({ onOpen }: MobileDockTriggerProps) {
   const t = useTranslations('remoteUi')
   return (
     <Button
-      variant="bare"
+      variant="tertiary"
       size="icon"
       type="button"
       aria-label={t('controlCenter')}
@@ -56,7 +56,7 @@ export function MobileKeyboardTrigger({
   const t = useTranslations('remoteUi')
   return (
     <Button
-      variant="bare"
+      variant="tertiary"
       size="icon"
       type="button"
       aria-label={active ? t('closeKeyboard') : t('keyboard')}

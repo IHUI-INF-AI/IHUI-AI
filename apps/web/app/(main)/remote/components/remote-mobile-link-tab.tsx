@@ -69,7 +69,7 @@ export function LinkTab({
 
       <Button
         size="sm"
-        variant="bare"
+        variant="tertiary"
         type="button"
         onClick={() => {
           if (!confirmOff) {
@@ -80,7 +80,7 @@ export function LinkTab({
           onPanelOpenChange(false)
         }}
         className={
-          'mt-auto flex w-full shrink-0 gap-2 px-3 text-size-body-sm font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
+          'mt-auto flex w-full shrink-0 gap-2 text-size-body-sm font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
           (confirmOff
             ? 'bg-red-600 text-white hover:bg-red-700'
             : 'bg-neutral-800 text-white/85 hover:bg-red-500/20 hover:text-red-200')

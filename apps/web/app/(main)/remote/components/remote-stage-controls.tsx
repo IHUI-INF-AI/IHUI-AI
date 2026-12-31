@@ -227,11 +227,11 @@ export function RemoteStageControls({
             />
             <Button
               size="sm"
-              variant="bare"
+              variant="tertiary"
               type="button"
               onClick={sendCompose}
               disabled={!compose.trim()}
-              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+              className="shrink-0 bg-white text-label font-semibold text-black hover:bg-white transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {tr('send')}

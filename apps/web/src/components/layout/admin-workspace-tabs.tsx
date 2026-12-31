@@ -77,7 +77,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 aria-label={t('moreAria', { count: hidden.length })}

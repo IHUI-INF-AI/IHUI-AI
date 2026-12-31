@@ -137,10 +137,11 @@ export function RemoteSessionPanel({
         <div className="flex flex-col gap-2">
           <span className="text-label text-white/70">{t('phonePcFiles')}</span>
           <Button
-            variant="bare"
+            variant="tertiary"
+            size="sm"
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="bg-white px-3 text-body font-medium text-black hover:bg-neutral-200"
+            className="bg-white text-body font-medium text-black hover:bg-neutral-200"
           >
             <FolderUp className="h-4 w-4" />
             {t('chooseFileToPc')}

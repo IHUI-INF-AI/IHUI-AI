@@ -619,7 +619,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
           {notice.path ? (
             <Button
               type="button"
-              variant="bare"
+              variant="ghost"
               size="sm"
               onClick={() => void copyNoticePath(notice.path ?? '')}
             >

@@ -36,7 +36,7 @@ export function StackTile({
   return (
     <Button
       size="sm"
-      variant="bare"
+      variant="tertiary"
       type="button"
       aria-label={ariaLabel ?? label}
       aria-pressed={active}
@@ -76,7 +76,7 @@ export function RowTile({
 }) {
   return (
     <Button
-      variant="bare"
+      variant="tertiary"
       size="auto"
       type="button"
       aria-label={ariaLabel ?? label}

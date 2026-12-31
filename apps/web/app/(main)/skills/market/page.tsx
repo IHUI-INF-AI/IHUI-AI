@@ -444,14 +444,13 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 key={i}
                 type="button"
                 aria-label={`评分 ${i + 1} 星`}
                 aria-pressed={score === i + 1}
                 onClick={() => setScore(i + 1)}
-                className=""
               >
                 <Star
                   className={cn(

@@ -82,7 +82,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
         <span className="inline-flex min-w-0">
           <DropdownMenuTrigger asChild>
             <Button
-              variant="bare"
+              variant={variant === 'row' ? 'ghost' : 'outline'}
               size="sm"
               type="button"
               disabled={isLoading}

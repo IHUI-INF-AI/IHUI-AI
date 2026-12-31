@@ -267,7 +267,7 @@ export function DebugPanel() {
     <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           onClick={onPlay}
           disabled={loading}

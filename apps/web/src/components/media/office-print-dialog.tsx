@@ -413,13 +413,13 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             <aside className="flex min-h-0 flex-col items-center overflow-y-auto border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[420px] sm:shrink-0 sm:border-b-0 sm:border-r">
               <div className="flex w-full flex-1 items-center justify-center">
                 <Button
-                  variant="bare"
+                  variant="secondary"
                   size="auto"
                   type="button"
                   aria-label={preview ? t('zoomPreview') : undefined}
                   disabled={!preview}
                   className={cn(
-                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg',
+                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg hover:bg-white',
                     preview && 'cursor-zoom-in',
                   )}
                   onClick={() => {

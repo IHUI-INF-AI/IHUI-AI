@@ -157,7 +157,7 @@ export function WindowControlButton({
 }) {
   return (
     <Button
-      variant="bare"
+      variant="tertiary"
       size="icon-lg"
       type="button"
       onClick={onClick}

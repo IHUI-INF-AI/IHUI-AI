@@ -48,7 +48,13 @@ export function ViewMoreLink({ label, href, onClick, className }: ViewMoreLinkPr
   }
 
   return (
-    <Button variant="bare" size="auto" type="button" onClick={onClick} className={classes}>
+    <Button
+      variant="ghost"
+      size="auto"
+      type="button"
+      onClick={onClick}
+      className={cn(classes, 'font-normal hover:bg-transparent')}
+    >
       {content}
     </Button>
   )

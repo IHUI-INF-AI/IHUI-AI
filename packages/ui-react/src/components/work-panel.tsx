@@ -848,8 +848,9 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                       {/* 激活钮:承载改造前外层 button 的 onClick + 标题,类名为原 pill 的内联布局子集,
                           pill 的背景/圆角/padding/hover/scale 仍留在外层容器上 → 视觉零变化 */}
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
+                        className="font-normal text-[length:inherit] hover:bg-transparent hover:text-inherit"
                         onClick={() => onTabChange(tab.id)}
                         >
                         <span className="max-w-[120px] truncate">{tab.title}</span>

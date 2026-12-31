@@ -103,7 +103,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLElement, SidebarMenuItemProp
           <Button
             asChild
             ref={ref as React.Ref<HTMLButtonElement>}
-            variant="bare"
+            variant="ghost"
             size="icon-lg"
             className={iconOnlyClassName}
             aria-label={linkProps['aria-label']}
@@ -116,7 +116,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLElement, SidebarMenuItemProp
         <Button
           asChild
           ref={ref as React.Ref<HTMLButtonElement>}
-          variant="bare"
+          variant="ghost"
           size="auto"
           className={rowClassName}
         >
@@ -139,7 +139,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLElement, SidebarMenuItemProp
         <Button
           {...buttonProps}
           ref={ref as React.Ref<HTMLButtonElement>}
-          variant="bare"
+          variant="ghost"
           size="icon-lg"
           className={iconOnlyClassName}
           aria-label={buttonProps['aria-label']}
@@ -152,7 +152,7 @@ export const SidebarMenuItem = React.forwardRef<HTMLElement, SidebarMenuItemProp
       <Button
         {...buttonProps}
         ref={ref as React.Ref<HTMLButtonElement>}
-        variant="bare"
+        variant="ghost"
         size="auto"
         className={rowClassName}
       >

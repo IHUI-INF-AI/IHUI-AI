@@ -61,7 +61,7 @@ export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
 
   return (
     <Button
-      variant="bare"
+      variant="ghost"
       size="auto"
       type="button"
       onClick={handleOpen}

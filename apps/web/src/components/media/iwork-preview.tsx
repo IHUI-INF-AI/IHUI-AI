@@ -247,7 +247,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
                 <Button type="button" size="sm" onClick={() => setRenderKey((value) => value + 1)}>
                   重试结构渲染
                 </Button>
-                <Button type="button" size="sm" variant="bare" onClick={() => setMode('archive')}>
+                <Button type="button" size="sm" variant="outline" onClick={() => setMode('archive')}>
                   查看归档目录
                 </Button>
                 <a
@@ -265,7 +265,7 @@ export function IworkPreview({ src, name, ext, className }: IworkPreviewProps) {
                 {renderState === 'ready' ? '已直接解析文档内部 IWA 结构并渲染。' : result.note}
               </p>
               <div className="flex items-center gap-2">
-                <Button type="button" size="sm" variant="bare" onClick={() => setMode('archive')}>
+                <Button type="button" size="sm" variant="outline" onClick={() => setMode('archive')}>
                   查看归档目录
                 </Button>
                 <a

@@ -889,7 +889,7 @@ function VisualSlideView({
           return (
             <Tooltip key={pin.id} content={pin.body}>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="xs"
                 type="button"
                 aria-label={`${pin.label}: ${pin.body}`}
@@ -904,8 +904,10 @@ function VisualSlideView({
                 className={cn(
                   '',
                   [
-                    'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 gap-1 px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
-                    pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
+                    'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 gap-1 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 hover:text-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+                    pin.status === 'resolved'
+                      ? 'bg-emerald-600 hover:bg-emerald-600'
+                      : 'bg-violet-600 hover:bg-violet-600',
                     focusedAnnotationId === pin.id ? 'ring-2 ring-line-selected' : '',
                   ].join(' '),
                 )}

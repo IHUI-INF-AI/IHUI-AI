@@ -57,7 +57,7 @@ export function ViewTab({
             return (
               <Button
                 size="auto"
-                variant="bare"
+                variant="tertiary"
                 key={key}
                 type="button"
                 aria-pressed={active}

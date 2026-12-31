@@ -64,7 +64,7 @@ export function UpdateReadyMini({
   const content = (
     <Tooltip content={t('readyRestart')}>
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         data-testid="update-ready-mini"
