@@ -13,10 +13,21 @@
  */
 
 import type JSZip from 'jszip'
-import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
+import { parseOfficeImageDataUrl } from './office-image'
 import { arrayBufferToBase64 } from './base64'
-import { parsePptxChartXml, buildPptxChartXml, patchPptxChartTypeXml, type PptxChartData, type PptxChartType } from './pptx-chart'
-import { extractPptxEditorSeed, patchPptxEdits, patchPptxText } from './pptx-revision'
+import {
+  buildPptxChartXml,
+  patchPptxChartTypeXml,
+  type PptxChartData,
+  type PptxChartType,
+} from './pptx-chart'
+import {
+  extractPptxEditorSeed,
+  patchPptxEdits,
+  patchPptxText,
+  type PptxDeckSlide,
+  type PptxTableCellStyle,
+} from './pptx-revision'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -72,10 +83,7 @@ export interface PptxTableCellEdit {
 }
 
 export type PptxCellPatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'table-missing'
-  | 'cell-missing'
+  PptxTextSeedReason | 'slide-missing' | 'table-missing' | 'cell-missing'
 
 export interface PptxCellPatchResult {
   readonly bytes: Uint8Array | null
@@ -84,6 +92,15 @@ export interface PptxCellPatchResult {
 }
 
 const P = '(?:[A-Za-z0-9_]+:)?'
+
+function toArrayBuffer(data: Uint8Array): ArrayBuffer {
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+}
+
+function editorSeedReason(reason: string | undefined): PptxTextSeedReason | undefined {
+  if (!reason) return undefined
+  return reason === 'zip-failed' ? 'not-pptx' : (reason as PptxTextSeedReason)
+}
 
 function decodeXmlText(value: string): string {
   return value
@@ -166,7 +183,10 @@ interface ShapeSpan {
 
 function listTagSpans(xml: string, tag: string): ShapeSpan[] {
   const spans: ShapeSpan[] = []
-  const re = new RegExp(`<${P}${tag}\\b[^>]*\\/>|<${P}${tag}\\b[^>]*>[\\s\\S]*?<\\/${P}${tag}>`, 'g')
+  const re = new RegExp(
+    `<${P}${tag}\\b[^>]*\\/>|<${P}${tag}\\b[^>]*>[\\s\\S]*?<\\/${P}${tag}>`,
+    'g',
+  )
   for (const match of xml.matchAll(re)) {
     if (match.index === undefined) continue
     spans.push({ start: match.index, end: match.index + match[0].length, block: match[0] })
@@ -209,21 +229,6 @@ function listParagraphs(body: string): string[] {
   return paragraphs
 }
 
-/** 提取 txBody 内容里各段落的文本（多段落以换行连接）。 */
-function txBodyParagraphText(body: string): string {
-  return listParagraphs(body)
-    .map((paragraph) => {
-      let text = ''
-      for (const match of paragraph.matchAll(
-        new RegExp(`<${P}t\\b[^>]*>([\\s\\S]*?)<\\/${P}t>`, 'g'),
-      )) {
-        text += decodeXmlText(match[1] ?? '')
-      }
-      return text
-    })
-    .join('\n')
-}
-
 interface ParagraphParts {
   readonly attrs: string
   readonly pPr: string
@@ -241,15 +246,17 @@ function paragraphParts(paragraphXml: string): ParagraphParts {
     if (closeStart > openEnd) inner = paragraphXml.slice(openEnd, closeStart)
   }
   const pPr =
-    new RegExp(`<${P}pPr\\b[^>]*\\/>|<${P}pPr\\b[^>]*>[\\s\\S]*?<\\/${P}pPr>`).exec(inner)?.[0] ?? ''
+    new RegExp(`<${P}pPr\\b[^>]*\\/>|<${P}pPr\\b[^>]*>[\\s\\S]*?<\\/${P}pPr>`).exec(inner)?.[0] ??
+    ''
   const endParaRPr =
-    new RegExp(`<${P}endParaRPr\\b[^>]*\\/>|<${P}endParaRPr\\b[^>]*>[\\s\\S]*?<\\/${P}endParaRPr>`).exec(
-      inner,
-    )?.[0] ?? ''
+    new RegExp(
+      `<${P}endParaRPr\\b[^>]*\\/>|<${P}endParaRPr\\b[^>]*>[\\s\\S]*?<\\/${P}endParaRPr>`,
+    ).exec(inner)?.[0] ?? ''
   const firstRun = new RegExp(`<${P}r\\b[^>]*>[\\s\\S]*?<\\/${P}r>`).exec(inner)?.[0] ?? ''
   const rPr = firstRun
-    ? (new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(firstRun)?.[0] ??
-      '')
+    ? (new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(
+        firstRun,
+      )?.[0] ?? '')
     : ''
   return { attrs, pPr, rPr, endParaRPr }
 }
@@ -273,17 +280,13 @@ function rewriteShapeBody(body: string, text: string): string {
   return prefix + output.join('')
 }
 
-function rewriteShapeTextBlock(block: string, text: string): string | null {
-  const tx = findTxBody(block)
-  if (!tx) return null
-  const nextBody = rewriteShapeBody(tx.body, text)
-  return block.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + block.slice(tx.index + tx.length)
-}
-
 /** 读取 PPTX 每页的可编辑文本块：直接复用共享 pptx-revision 引擎。 */
 export async function extractPptxTextSeed(data: Uint8Array): Promise<PptxTextSeed> {
   try {
-    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const buffer = data.buffer.slice(
+      data.byteOffset,
+      data.byteOffset + data.byteLength,
+    ) as ArrayBuffer
     const seed = await extractPptxEditorSeed(buffer)
     if (seed.reason) {
       return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
@@ -341,7 +344,10 @@ export async function patchPptxTextBlocks(
           : undefined
       if (!span) return { bytes: null, reason: 'shape-missing' }
     }
-    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const buffer = data.buffer.slice(
+      data.byteOffset,
+      data.byteOffset + data.byteLength,
+    ) as ArrayBuffer
     const result = await patchPptxText(
       buffer,
       edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
@@ -433,7 +439,10 @@ export async function patchPptxTableCells(
       const cells = rewriteTableCell(frame.block, edit.row, edit.col, edit.text)
       if (cells === null) return { bytes: null, reason: 'cell-missing' }
     }
-    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const buffer = data.buffer.slice(
+      data.byteOffset,
+      data.byteOffset + data.byteLength,
+    ) as ArrayBuffer
     const result = await patchPptxEdits(buffer, {
       cellEdits: edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
     })
@@ -473,97 +482,58 @@ export interface PptxTextBoxAppendResult {
   readonly addedBoxes?: number
 }
 
-function buildTextBoxShape(
-  id: number,
-  text: string,
-  position: { x: number; y: number; width: number; height: number },
-  fontSizePt: number,
-): string {
-  const size = Math.max(6, Math.min(96, Math.round(fontSizePt))) * 100
-  const runs = text
-    .split('\n')
-    .map((line) => {
-      const preserve = /^\s|\s$/.test(line) ? ' xml:space="preserve"' : ''
-      const run =
-        line.length > 0
-          ? `<a:r><a:rPr lang="zh-CN" sz="${size}"/><a:t${preserve}>${escapeXmlText(line)}</a:t></a:r>`
-          : ''
-      return `<a:p>${run}</a:p>`
-    })
-    .join('')
-  return (
-    '<p:sp><p:nvSpPr>' +
-    `<p:cNvPr id="${id}" name="文本框 ${id}"/>` +
-    '<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>' +
-    '<p:spPr><a:xfrm>' +
-    `<a:off x="${Math.round(position.x)}" y="${Math.round(position.y)}"/>` +
-    `<a:ext cx="${Math.round(position.width)}" cy="${Math.round(position.height)}"/>` +
-    '</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>' +
-    `<p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${runs}</p:txBody></p:sp>`
-  )
-}
-
-/** 在指定页追加文本框（纯字符串插入 `<p:sp>`，不改动既有内容）。 */
+/** 在指定页追加文本框：校验后委托共享引擎的整稿文本框追加计划。 */
 export async function appendPptxTextBoxes(
   data: Uint8Array,
   boxes: readonly PptxTextBoxAppend[],
 ): Promise<PptxTextBoxAppendResult> {
   if (boxes.length === 0) return { bytes: data, addedBoxes: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  let added = 0
-  try {
-    const closeSpTree = new RegExp(`</${P}spTree>`)
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
+    const bySlide = new Map<
+      number,
+      {
+        text: string
+        style: { fontSizePt: number }
+        box: { x: number; y: number; w: number; h: number }
+      }[]
+    >()
     for (const box of boxes) {
-      if (
-        !Number.isInteger(box.slideIndex) ||
-        box.slideIndex < 0 ||
-        box.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(box.slideIndex) || box.slideIndex < 0 || box.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[box.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const closeMatch = closeSpTree.exec(xml)
-      if (!closeMatch || closeMatch.index === undefined) {
-        return { bytes: null, reason: 'no-sp-tree' }
-      }
-      let maxId = 0
-      for (const match of xml.matchAll(/\bid="(\d+)"/g)) {
-        const value = Number(match[1])
-        if (Number.isFinite(value) && value > maxId) maxId = value
-      }
-      const id = maxId + 1
-      const shape = buildTextBoxShape(
-        id,
-        box.text,
-        {
-          x: box.x ?? 914400,
-          y: box.y ?? 914400,
-          width: box.width ?? 3657600,
-          height: box.height ?? 914400,
+      const fontSizePt = Math.max(6, Math.min(96, Math.round(box.fontSizePt ?? 18)))
+      const list = bySlide.get(box.slideIndex) ?? []
+      list.push({
+        text: box.text,
+        style: { fontSizePt },
+        box: {
+          x: (box.x ?? 914400) / cx,
+          y: (box.y ?? 914400) / cy,
+          w: (box.width ?? 3657600) / cx,
+          h: (box.height ?? 914400) / cy,
         },
-        box.fontSizePt ?? 18,
-      )
-      zip.file(path, xml.slice(0, closeMatch.index) + shape + xml.slice(closeMatch.index))
-      added += 1
+      })
+      bySlide.set(box.slideIndex, list)
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, addedBoxes: added }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { addedTextBoxes: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
+    }
+    return { bytes: result.bytes, addedBoxes: boxes.length }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -582,67 +552,62 @@ export interface PptxShapeRemoveResult {
   readonly removedShapes?: number
 }
 
-/** 按 slideIndex + sourceIndex 删除形状（`<p:sp>`，通常是文本块）；同页多个索引按种子里的原索引一起生效。 */
+/** 按 slideIndex + sourceIndex 删除形状：校验后委托共享引擎的整稿删除计划。 */
 export async function removePptxShapes(
   data: Uint8Array,
   edits: readonly PptxShapeRemoveEdit[],
 ): Promise<PptxShapeRemoveResult> {
   if (edits.length === 0) return { bytes: data, removedShapes: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  const byPath = new Map<string, Set<number>>()
-  for (const edit of edits) {
-    if (
-      !Number.isInteger(edit.slideIndex) ||
-      edit.slideIndex < 0 ||
-      edit.slideIndex >= slidePaths.length
-    ) {
-      return { bytes: null, reason: 'slide-missing' }
-    }
-    if (!Number.isInteger(edit.sourceIndex) || edit.sourceIndex < 0) {
-      return { bytes: null, reason: 'shape-missing' }
-    }
-    const path = slidePaths[edit.slideIndex]!
-    const set = byPath.get(path) ?? new Set<number>()
-    set.add(edit.sourceIndex)
-    byPath.set(path, set)
-  }
-  let removed = 0
-  try {
-    for (const [path, indexes] of Array.from(byPath.entries())) {
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
-      for (const index of Array.from(indexes)) {
-        if (!spans[index]) return { bytes: null, reason: 'shape-missing' }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const keys = new Set<string>()
+    const deletedTextBySlide = new Map<number, Set<number>>()
+    const deletedShapeBySlide = new Map<number, Set<number>>()
+    for (const edit of edits) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return { bytes: null, reason: 'slide-missing' }
       }
-      let nextXml = ''
-      let cursor = 0
-      for (let i = 0; i < spans.length; i += 1) {
-        if (!indexes.has(i)) continue
-        const span = spans[i]!
-        nextXml += xml.slice(cursor, span.start)
-        cursor = span.end
-        removed += 1
+      if (!Number.isInteger(edit.sourceIndex) || edit.sourceIndex < 0) {
+        return { bytes: null, reason: 'shape-missing' }
       }
-      nextXml += xml.slice(cursor)
-      zip.file(path, nextXml)
+      const slide = seed.slides[edit.slideIndex]!
+      const block = slide.blocks.find((item) => item.sourceIndex === edit.sourceIndex)
+      const shape = block
+        ? undefined
+        : slide.shapes.find((item) => item.sourceIndex === edit.sourceIndex)
+      if (!block && !shape) return { bytes: null, reason: 'shape-missing' }
+      keys.add(`${edit.slideIndex}:${edit.sourceIndex}`)
+      if (block) {
+        const set = deletedTextBySlide.get(edit.slideIndex) ?? new Set<number>()
+        set.add(edit.sourceIndex)
+        deletedTextBySlide.set(edit.slideIndex, set)
+      } else {
+        const set = deletedShapeBySlide.get(edit.slideIndex) ?? new Set<number>()
+        set.add(edit.sourceIndex)
+        deletedShapeBySlide.set(edit.slideIndex, set)
+      }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, removedShapes: removed }
+    const deck = seed.slides.map((slide, slideIndex) => {
+      const texts = deletedTextBySlide.get(slideIndex)
+      const shapes = deletedShapeBySlide.get(slideIndex)
+      return {
+        kind: 'keep' as const,
+        sourceIndex: slide.index,
+        ...(texts ? { deletedTextSources: Array.from(texts) } : {}),
+        ...(shapes ? { deletedShapeSources: Array.from(shapes) } : {}),
+      }
+    })
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
+    }
+    return { bytes: result.bytes, removedShapes: keys.size }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -664,34 +629,11 @@ export async function reorderPptxSlides(
   data: Uint8Array,
   order: readonly number[],
 ): Promise<PptxSlideReorderResult> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  const presentationEntry = zip.file('ppt/presentation.xml')
-  if (!presentationEntry) return { bytes: null, reason: 'no-slides' }
-  try {
-    const xml = await presentationEntry.async('string')
-    const listMatch =
-      /<(?:[A-Za-z0-9_]+:)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sldIdLst>/.exec(xml)
-    if (!listMatch || listMatch.index === undefined) return { bytes: null, reason: 'no-slides' }
-    const inner = listMatch[1] ?? ''
-    const tags: string[] = []
-    for (const match of inner.matchAll(/<(?:[A-Za-z0-9_]+:)?sldId\b[^>]*\/?>/g)) {
-      tags.push(match[0])
-    }
-    const count = tags.length
-    if (count !== slidePaths.length) return { bytes: null, reason: 'slide-missing' }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
     if (order.length !== count) return { bytes: null, reason: 'slide-missing' }
     const seen = new Set<number>()
     for (const index of order) {
@@ -700,22 +642,19 @@ export async function reorderPptxSlides(
       }
       seen.add(index)
     }
-    let changed = false
-    for (let i = 0; i < count; i += 1) {
-      if (order[i] !== i) {
-        changed = true
-        break
+    if (order.every((value, index) => value === index)) {
+      return { bytes: data, reordered: false }
+    }
+    const result = await patchPptxEdits(toArrayBuffer(data), {
+      deck: order.map((sourceIndex) => ({ kind: 'keep' as const, sourceIndex: sourceIndex + 1 })),
+    })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
       }
     }
-    if (!changed) return { bytes: data, reordered: false }
-    const nextInner = order.map((index) => tags[index]).join('')
-    const nextXml =
-      xml.slice(0, listMatch.index) +
-      listMatch[0].replace(inner, nextInner) +
-      xml.slice(listMatch.index + listMatch[0].length)
-    zip.file('ppt/presentation.xml', nextXml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, reordered: true }
+    return { bytes: result.bytes, reordered: true }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -735,133 +674,30 @@ export async function duplicatePptxSlide(
   data: Uint8Array,
   slideIndex: number,
 ): Promise<PptxSlideDuplicateResult> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    if (!Number.isInteger(slideIndex) || slideIndex < 0 || slideIndex >= count) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    const deck: PptxDeckSlide[] = seed.slides.map((slide) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+    }))
+    deck.push({ kind: 'copy', sourceIndex: slideIndex + 1 })
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
+    }
+    return { bytes: result.bytes, newSlideIndex: count }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  if (!Number.isInteger(slideIndex) || slideIndex < 0 || slideIndex >= slidePaths.length) {
-    return { bytes: null, reason: 'slide-missing' }
-  }
-  try {
-    const sourcePath = slidePaths[slideIndex]!
-    const sourceEntry = zip.file(sourcePath)
-    if (!sourceEntry) return { bytes: null, reason: 'slide-missing' }
-    const sourceXml = await sourceEntry.async('string')
-    let maxNumber = 0
-    for (const name of Object.keys(zip.files)) {
-      const m = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name)
-      if (m) {
-        const num = Number(m[1])
-        if (Number.isFinite(num) && num > maxNumber) maxNumber = num
-      }
-    }
-    const newNumber = maxNumber + 1
-    const newPath = `ppt/slides/slide${newNumber}.xml`
-    zip.file(newPath, sourceXml)
-    const relsMatch = /^(.*\/)([^/]+\.xml)$/.exec(sourcePath)
-    if (relsMatch) {
-      const sourceRels = zip.file(`${relsMatch[1]}_rels/${relsMatch[2]}.rels`)
-      if (sourceRels) {
-        zip.file(
-          `ppt/slides/_rels/slide${newNumber}.xml.rels`,
-          await sourceRels.async('string'),
-        )
-      }
-    }
-    const registered = await registerSlidePart(zip, newNumber)
-    if (!registered.ok) return { bytes: null, reason: registered.reason }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, newSlideIndex: slidePaths.length }
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-}
-
-async function registerSlidePart(
-  zip: JSZip,
-  slideNumber: number,
-): Promise<{ ok: true } | { ok: false; reason: PptxTextSeedReason | 'zip-failed' }> {
-  const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
-  const presentationEntry = zip.file('ppt/presentation.xml')
-  if (!relsEntry || !presentationEntry) return { ok: false, reason: 'no-slides' }
-  const relsXml = await relsEntry.async('string')
-  const presentationXml = await presentationEntry.async('string')
-  let maxRelId = 0
-  for (const m of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
-    const num = Number(m[1])
-    if (Number.isFinite(num) && num > maxRelId) maxRelId = num
-  }
-  const newRelId = `rId${maxRelId + 1}`
-  const relationship =
-    `<Relationship Id="${newRelId}" ` +
-    'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" ' +
-    `Target="slides/slide${slideNumber}.xml"/>`
-  let nextRelsXml: string
-  if (relsXml.includes('</Relationships>')) {
-    nextRelsXml = relsXml.replace('</Relationships>', `${relationship}</Relationships>`)
-  } else if (/<Relationships\b[^>]*\/>/.test(relsXml)) {
-    nextRelsXml = relsXml.replace(
-      /<Relationships\b([^>]*)\/>/,
-      `<Relationships$1>${relationship}</Relationships>`,
-    )
-  } else {
-    return { ok: false, reason: 'zip-failed' }
-  }
-  const listMatch =
-    /<(?:[A-Za-z0-9_]+:)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sldIdLst>/.exec(
-      presentationXml,
-    )
-  if (!listMatch || listMatch.index === undefined) return { ok: false, reason: 'no-slides' }
-  const inner = listMatch[1] ?? ''
-  let sldIdPrefix = ''
-  let relAttr = 'r:id'
-  let maxSldId = 255
-  let first = true
-  for (const m of inner.matchAll(/<([A-Za-z0-9_]+:)?sldId\b[^>]*\/?>/g)) {
-    const tag = m[0]
-    if (first) {
-      sldIdPrefix = m[1] ?? ''
-      const attrMatch = /\b([A-Za-z0-9_]+:id)="[^"]*"/.exec(tag)
-      if (attrMatch?.[1]) relAttr = attrMatch[1]
-      first = false
-    }
-    const idMatch = /\bid="(\d+)"/.exec(tag)
-    const num = Number(idMatch?.[1] ?? 0)
-    if (Number.isFinite(num) && num > maxSldId) maxSldId = num
-  }
-  const newSldId = `<${sldIdPrefix}sldId id="${maxSldId + 1}" ${relAttr}="${newRelId}"/>`
-  const closeTagMatch = /<\/([A-Za-z0-9_]+:)?sldIdLst>/.exec(listMatch[0])
-  const closeTag = closeTagMatch?.[0] ?? '</p:sldIdLst>'
-  const nextList =
-    listMatch[0].slice(0, listMatch[0].length - closeTag.length) + newSldId + closeTag
-  const nextPresentationXml =
-    presentationXml.slice(0, listMatch.index) +
-    nextList +
-    presentationXml.slice(listMatch.index + listMatch[0].length)
-  const ctEntry = zip.file('[Content_Types].xml')
-  if (ctEntry) {
-    const ctXml = await ctEntry.async('string')
-    const partName = `/ppt/slides/slide${slideNumber}.xml`
-    if (!ctXml.includes(`PartName="${partName}"`) && ctXml.includes('</Types>')) {
-      const override =
-        `<Override PartName="${partName}" ` +
-        'ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'
-      zip.file('[Content_Types].xml', ctXml.replace('</Types>', `${override}</Types>`))
-    }
-  }
-  zip.file('ppt/_rels/presentation.xml.rels', nextRelsXml)
-  zip.file('ppt/presentation.xml', nextPresentationXml)
-  return { ok: true }
 }
 
 export type PptxSlideRemoveReason = PptxTextSeedReason | 'slide-missing' | 'last-slide'
@@ -880,76 +716,26 @@ export async function removePptxSlide(
   data: Uint8Array,
   slideIndex: number,
 ): Promise<PptxSlideRemoveResult> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  if (!Number.isInteger(slideIndex) || slideIndex < 0 || slideIndex >= slidePaths.length) {
-    return { bytes: null, reason: 'slide-missing' }
-  }
-  if (slidePaths.length <= 1) return { bytes: null, reason: 'last-slide' }
-  try {
-    const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
-    const presentationEntry = zip.file('ppt/presentation.xml')
-    if (!relsEntry || !presentationEntry) return { bytes: null, reason: 'no-slides' }
-    const relsXml = await relsEntry.async('string')
-    const presentationXml = await presentationEntry.async('string')
-    const tagPattern = /<(?:(?:[A-Za-z0-9_]+):)?sldId\b[^>]*\/?>/g
-    let removeStart = -1
-    let removeEnd = -1
-    let targetRelId = ''
-    let count = 0
-    for (const match of presentationXml.matchAll(tagPattern)) {
-      if (count !== slideIndex) {
-        count += 1
-        continue
-      }
-      const tag = match[0]
-      const ridMatch = /\b[A-Za-z0-9_]+:id="(rId\d+)"/.exec(tag)
-      if (ridMatch?.[1]) {
-        targetRelId = ridMatch[1]
-        removeStart = match.index
-        removeEnd = match.index + tag.length
-      }
-      break
-    }
-    if (removeStart < 0 || removeEnd < 0 || !targetRelId) {
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    if (!Number.isInteger(slideIndex) || slideIndex < 0 || slideIndex >= count) {
       return { bytes: null, reason: 'slide-missing' }
     }
-    const nextPresentationXml =
-      presentationXml.slice(0, removeStart) + presentationXml.slice(removeEnd)
-    const relPattern = new RegExp(`<Relationship\\b[^>]*\\bId="${targetRelId}"[^>]*/>`)
-    if (!relPattern.test(relsXml)) return { bytes: null, reason: 'slide-missing' }
-    const nextRelsXml = relsXml.replace(relPattern, '')
-    const slidePath = slidePaths[slideIndex]!
-    zip.remove(slidePath)
-    const relsMatch = /^(.*\/)([^/]+\.xml)$/.exec(slidePath)
-    if (relsMatch) {
-      const slideRelsPath = `${relsMatch[1]}_rels/${relsMatch[2]}.rels`
-      if (zip.file(slideRelsPath)) zip.remove(slideRelsPath)
+    if (count <= 1) return { bytes: null, reason: 'last-slide' }
+    const deck = seed.slides
+      .filter((slide) => slide.index !== slideIndex + 1)
+      .map((slide) => ({ kind: 'keep' as const, sourceIndex: slide.index }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
     }
-    const ctEntry = zip.file('[Content_Types].xml')
-    if (ctEntry) {
-      const ctXml = await ctEntry.async('string')
-      const partName = `/${slidePath}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const overridePattern = new RegExp(`<Override\\b[^>]*PartName="${partName}"[^>]*/>`)
-      const nextCtXml = ctXml.replace(overridePattern, '')
-      if (nextCtXml !== ctXml) zip.file('[Content_Types].xml', nextCtXml)
-    }
-    zip.file('ppt/_rels/presentation.xml.rels', nextRelsXml)
-    zip.file('ppt/presentation.xml', nextPresentationXml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, removedSlideIndex: slideIndex }
+    return { bytes: result.bytes, removedSlideIndex: slideIndex }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -962,88 +748,31 @@ export interface PptxSlideAddResult {
   readonly newSlideIndex?: number
 }
 
-const PPTX_BLANK_SLIDE_XML =
-  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-  '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
-  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
-  'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
-  '<p:cSld><p:spTree>' +
-  '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
-  '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>' +
-  '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
-  '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'
-
-async function readSlideLayoutTarget(zip: JSZip): Promise<string | undefined> {
-  for (const name of Object.keys(zip.files)) {
-    if (!/^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(name)) continue
-    const entry = zip.file(name)
-    if (!entry) continue
-    const rels = await entry.async('string')
-    for (const match of rels.matchAll(/<Relationship\b[^>]*>/g)) {
-      const tag = match[0]
-      const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? ''
-      if (!type.endsWith('/slideLayout')) continue
-      const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
-      if (target) return target
-    }
-  }
-  return undefined
-}
-
 /**
- * 在演示文稿末尾新增一页空白幻灯片：写入最小空白页 XML，若现有页带版式关系则继承同一版式，
- * 并登记演示文稿关系、content-types 与 sldIdLst 条目。
+ * 在演示文稿末尾新增一页空白幻灯片：复用共享引擎的空白页结构计划，
+ * 沿用现有页的版式关系并登记演示文稿关系、content-types 与 sldIdLst 条目。
  */
 export async function addPptxBlankSlide(data: Uint8Array): Promise<PptxSlideAddResult> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let maxNumber = 0
-    for (const name of Object.keys(zip.files)) {
-      const m = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name)
-      if (m) {
-        const num = Number(m[1])
-        if (Number.isFinite(num) && num > maxNumber) maxNumber = num
-      }
-    }
-    const newNumber = maxNumber + 1
-    zip.file(`ppt/slides/slide${newNumber}.xml`, PPTX_BLANK_SLIDE_XML)
-    const layoutTarget = await readSlideLayoutTarget(zip)
-    if (layoutTarget) {
-      zip.file(
-        `ppt/slides/_rels/slide${newNumber}.xml.rels`,
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-          '<Relationship Id="rId1" ' +
-          'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" ' +
-          `Target="${layoutTarget}"/></Relationships>`,
-      )
-    }
-    const registered = await registerSlidePart(zip, newNumber)
-    if (!registered.ok) return { bytes: null, reason: registered.reason }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, newSlideIndex: slidePaths.length }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const deck: PptxDeckSlide[] = seed.slides.map((slide) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+    }))
+    deck.push({ kind: 'blank', title: '', body: '' })
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) return { bytes: null, reason: 'zip-failed' }
+    return { bytes: result.bytes, newSlideIndex: count }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxTextStylePatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'shape-missing'
-  | 'invalid-style'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'invalid-style'
 
 /** 单个文本形状首个文字 run 的文字格式摘要。 */
 export interface PptxTextStyleInfo {
@@ -1103,7 +832,9 @@ function shapeTextStyleOf(block: string): Omit<PptxTextStyleInfo, 'sourceIndex'>
     for (const run of paragraph.matchAll(new RegExp(`<${P}r\\b[^>]*>[\\s\\S]*?<\\/${P}r>`, 'g'))) {
       if (!/<[A-Za-z0-9_]+:t\b/.test(run[0])) continue
       const rPr =
-        new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(run[0])?.[0] ?? ''
+        new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(
+          run[0],
+        )?.[0] ?? ''
       return runRPrStyleOf(rPr)
     }
   }
@@ -1171,7 +902,10 @@ function rewritePptxRPr(rPrXml: string | null, edit: PptxTextStyleEdit): string 
     }
     if (edit.color !== undefined) {
       inner = inner.replace(
-        new RegExp(`<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}solidFill\\b[^>]*\\/>`, 'g'),
+        new RegExp(
+          `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}solidFill\\b[^>]*\\/>`,
+          'g',
+        ),
         '',
       )
       if (edit.color) inner += `<a:solidFill><a:srgbClr val="${edit.color}"/></a:solidFill>`
@@ -1214,7 +948,13 @@ function rewriteShapeTextStyles(block: string, edit: PptxTextStyleEdit): string 
       return run.replace(/^<[^>]+>/, (tag) => `${tag}${nextRPr}`)
     },
   )
-  return block.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + block.slice(tx.index + tx.length)
+  return (
+    block.slice(0, tx.index) +
+    tx.openTag +
+    nextBody +
+    tx.closeTag +
+    block.slice(tx.index + tx.length)
+  )
 }
 
 /** 改写指定文本形状内全部文字 run 的字号、加粗与颜色（无 DOM 环境）。 */
@@ -1331,11 +1071,7 @@ export interface PptxRichTextRunEdit {
 }
 
 export type PptxRichTextPatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'shape-missing'
-  | 'run-missing'
-  | 'invalid-style'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'run-missing' | 'invalid-style'
 
 export interface PptxRichTextPatchResult {
   readonly bytes: Uint8Array | null
@@ -1364,9 +1100,12 @@ function spansOf(xml: string, tag: 'p' | 'r'): ShapeSpan[] {
   return spans
 }
 
-function richRunStyleOf(runXml: string): Omit<PptxRichTextRunInfo, 'sourceIndex' | 'paragraphIndex' | 'runIndex' | 'text'> {
+function richRunStyleOf(
+  runXml: string,
+): Omit<PptxRichTextRunInfo, 'sourceIndex' | 'paragraphIndex' | 'runIndex' | 'text'> {
   const rPr =
-    new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(runXml)?.[0] ?? ''
+    new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(runXml)?.[0] ??
+    ''
   const open = /^<[^>]+>/.exec(rPr)?.[0] ?? ''
   const boolAttr = (name: string): boolean | undefined => {
     const raw = new RegExp(`\\b${name}="([^"]*)"`).exec(open)?.[1]
@@ -1376,8 +1115,7 @@ function richRunStyleOf(runXml: string): Omit<PptxRichTextRunInfo, 'sourceIndex'
   const uRaw = /\bu="([^"]*)"/.exec(open)?.[1]
   const szRaw = /\bsz="([0-9]+)"/.exec(open)?.[1]
   const color = new RegExp(`<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`).exec(rPr)?.[1]
-  const face =
-    new RegExp(`<${P}(?:latin|ea)\\b[^>]*\\btypeface="([^"]+)"`).exec(rPr)?.[1]
+  const face = new RegExp(`<${P}(?:latin|ea)\\b[^>]*\\btypeface="([^"]+)"`).exec(rPr)?.[1]
   const bold = boolAttr('b')
   const italic = boolAttr('i')
   const underline = uRaw === undefined ? undefined : uRaw !== 'none'
@@ -1467,14 +1205,20 @@ function rewriteRichRunRPr(rPrXml: string | null, edit: PptxRichTextRunEdit): st
   }
   if (edit.color !== undefined) {
     inner = inner.replace(
-      new RegExp(`<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}solidFill\\b[^>]*\\/>`, 'g'),
+      new RegExp(
+        `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}solidFill\\b[^>]*\\/>`,
+        'g',
+      ),
       '',
     )
     if (edit.color) inner += `<a:solidFill><a:srgbClr val="${edit.color}"/></a:solidFill>`
   }
   if (edit.fontFace !== undefined) {
     inner = inner.replace(
-      new RegExp(`<${P}(?:latin|ea|cs)\\b[^>]*\\/>|<${P}(?:latin|ea|cs)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:latin|ea|cs)>`, 'g'),
+      new RegExp(
+        `<${P}(?:latin|ea|cs)\\b[^>]*\\/>|<${P}(?:latin|ea|cs)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:latin|ea|cs)>`,
+        'g',
+      ),
       '',
     )
     if (edit.fontFace) {
@@ -1518,9 +1262,7 @@ export async function patchPptxRichTextRuns(
       (edit.fontSizePt !== undefined &&
         edit.fontSizePt !== null &&
         (!Number.isFinite(edit.fontSizePt) || edit.fontSizePt < 1 || edit.fontSizePt > 400)) ||
-      (edit.color !== undefined &&
-        edit.color !== null &&
-        !/^[0-9A-Fa-f]{6}$/.test(edit.color)) ||
+      (edit.color !== undefined && edit.color !== null && !/^[0-9A-Fa-f]{6}$/.test(edit.color)) ||
       (edit.fontFace !== undefined &&
         edit.fontFace !== null &&
         (!edit.fontFace.trim() || edit.fontFace.length > 80 || /[<>"]/.test(edit.fontFace)))
@@ -1529,7 +1271,9 @@ export async function patchPptxRichTextRuns(
     }
     normalized.push({
       ...edit,
-      ...(edit.color !== undefined && edit.color !== null ? { color: edit.color.toUpperCase() } : {}),
+      ...(edit.color !== undefined && edit.color !== null
+        ? { color: edit.color.toUpperCase() }
+        : {}),
     })
   }
   try {
@@ -1569,7 +1313,11 @@ export async function patchPptxRichTextRuns(
       const nextBody =
         tx.body.slice(0, paragraph.start) + nextParagraph + tx.body.slice(paragraph.end)
       const nextShapeBlock =
-        shape.block.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + shape.block.slice(tx.index + tx.length)
+        shape.block.slice(0, tx.index) +
+        tx.openTag +
+        nextBody +
+        tx.closeTag +
+        shape.block.slice(tx.index + tx.length)
       xml = xml.slice(0, shape.start) + nextShapeBlock + xml.slice(shape.end)
       xmlBySlide.set(edit.slideIndex, xml)
       changedRuns += 1
@@ -1583,9 +1331,7 @@ export async function patchPptxRichTextRuns(
 }
 
 export type PptxShapeGeometryPatchReason =
-  | PptxTextSeedReason  | 'slide-missing'
-  | 'shape-missing'
-  | 'invalid-geometry'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'invalid-geometry'
 
 /** 形状位置与尺寸（单位 EMU；1 英寸 = 914400 EMU）。 */
 export interface PptxShapeGeometry {
@@ -1628,6 +1374,12 @@ function parsePptxTagNumber(tag: string, name: string): number | undefined {
   return Number.isFinite(value) ? value : undefined
 }
 
+function setPptxAttrValue(openTag: string, name: string, value: string): string {
+  const self = openTag.endsWith('/>')
+  const base = openTag.replace(/\s*\/?>$/, '').replace(new RegExp(`\\s${name}="[^"]*"`), '')
+  return `${base} ${name}="${value}"${self ? '/>' : '>'}`
+}
+
 function readShapeGeometry(block: string): Omit<PptxShapeGeometry, 'sourceIndex'> | null {
   const spPr = new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0] ?? block
   const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(spPr)?.[0]
@@ -1643,143 +1395,155 @@ function readShapeGeometry(block: string): Omit<PptxShapeGeometry, 'sourceIndex'
   return { x, y, width, height }
 }
 
-/** 读取每页形状的位置与尺寸（无 DOM 环境）。 */
+/** 读取每页形状的位置与尺寸：直接复用共享引擎的文本框与基础形状几何。 */
 export async function extractPptxShapeGeometrySeed(
   data: Uint8Array,
 ): Promise<PptxShapeGeometrySeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxShapeGeometrySeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
-      const shapes: PptxShapeGeometry[] = []
-      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
-        const geometry = readShapeGeometry(spans[sourceIndex]!.block)
-        if (!geometry) continue
-        shapes.push({ sourceIndex, ...geometry })
-      }
-      slides.push({ slideIndex, shapes })
-    }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
+    const slides: PptxShapeGeometrySeedSlide[] = seed.slides.map((slide, slideIndex) => {
+      const entries = [
+        ...slide.blocks.map((block) => ({ sourceIndex: block.sourceIndex, box: block.box })),
+        ...slide.shapes.map((shape) => ({ sourceIndex: shape.sourceIndex, box: shape.box })),
+      ].sort((a, b) => a.sourceIndex - b.sourceIndex)
+      const shapes: PptxShapeGeometry[] = entries.map((entry) => ({
+        sourceIndex: entry.sourceIndex,
+        x: Math.round(entry.box.x * cx),
+        y: Math.round(entry.box.y * cy),
+        width: Math.round(entry.box.w * cx),
+        height: Math.round(entry.box.h * cy),
+      }))
+      return { slideIndex, shapes }
+    })
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-function setPptxAttrValue(openTag: string, name: string, value: string): string {
-  const self = openTag.endsWith('/>')
-  const base = openTag.replace(/\s*\/?>$/, '').replace(new RegExp(`\\s${name}="[^"]*"`), '')
-  return `${base} ${name}="${value}"${self ? '/>' : '>'}`
-}
-
-function rewriteShapeGeometry(block: string, edit: PptxShapeGeometryEdit): string | null {
-  const spPr = new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0]
-  const scope = spPr ?? block
-  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(scope)?.[0]
-  if (!xfrm) return null
-  const off = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrm)?.[0]
-  const ext = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrm)?.[0]
-  if (!off || !ext) return null
-  const curX = parsePptxTagNumber(off, 'x')
-  const curY = parsePptxTagNumber(off, 'y')
-  const curW = parsePptxTagNumber(ext, 'cx')
-  const curH = parsePptxTagNumber(ext, 'cy')
-  if (curX === undefined || curY === undefined || curW === undefined || curH === undefined) return null
-  const nextX = setPptxAttrValue(off, 'x', String(Math.round(edit.x ?? curX)))
-  const nextY = setPptxAttrValue(nextX, 'y', String(Math.round(edit.y ?? curY)))
-  const nextW = setPptxAttrValue(ext, 'cx', String(Math.round(edit.width ?? curW)))
-  const nextH = setPptxAttrValue(nextW, 'cy', String(Math.round(edit.height ?? curH)))
-  const nextXfrm = xfrm.replace(off, nextY).replace(ext, nextH)
-  const nextScope = scope.replace(xfrm, nextXfrm)
-  if (!spPr) return nextScope
-  return block.replace(spPr, nextScope)
-}
-
-/** 改写指定形状的位置与尺寸（单位 EMU，无 DOM 环境）。 */
+/** 改写指定形状的位置与尺寸：校验后委托共享引擎的整稿形状编辑计划。 */
 export async function patchPptxShapeGeometry(
   data: Uint8Array,
   edits: readonly PptxShapeGeometryEdit[],
 ): Promise<PptxShapeGeometryPatchResult> {
   if (edits.length === 0) return { bytes: data, changedShapes: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  for (const edit of edits) {
-    if (
-      !Number.isInteger(edit.slideIndex) ||
-      edit.slideIndex < 0 ||
-      edit.slideIndex >= slidePaths.length
-    ) {
-      return { bytes: null, reason: 'slide-missing' }
-    }
-    for (const key of ['x', 'y', 'width', 'height'] as const) {
-      const value = edit[key]
-      if (value === undefined) continue
-      const limit = 100000000
-      if (!Number.isFinite(value) || value < -limit || value > limit) {
-        return { bytes: null, reason: 'invalid-geometry' }
-      }
-      if ((key === 'width' || key === 'height') && value <= 0) {
-        return { bytes: null, reason: 'invalid-geometry' }
-      }
-    }
-  }
-  try {
-    const xmlBySlide = new Map<number, string>()
-    let changedShapes = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const limit = 100000000
     for (const edit of edits) {
-      let xml = xmlBySlide.get(edit.slideIndex)
-      if (xml === undefined) {
-        const entry = zip.file(slidePaths[edit.slideIndex]!)
-        if (!entry) return { bytes: null, reason: 'slide-missing' }
-        xml = await entry.async('string')
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return { bytes: null, reason: 'slide-missing' }
       }
-      const spans = listShapeSpans(xml)
-      const span = spans[edit.sourceIndex]
-      if (!span) return { bytes: null, reason: 'shape-missing' }
-      const nextBlock = rewriteShapeGeometry(span.block, edit)
-      if (nextBlock === null) return { bytes: null, reason: 'shape-missing' }
-      if (nextBlock !== span.block) {
-        changedShapes += 1
-        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        const value = edit[key]
+        if (value === undefined) continue
+        if (!Number.isFinite(value) || value < -limit || value > limit) {
+          return { bytes: null, reason: 'invalid-geometry' }
+        }
+        if ((key === 'width' || key === 'height') && value <= 0) {
+          return { bytes: null, reason: 'invalid-geometry' }
+        }
       }
-      xmlBySlide.set(edit.slideIndex, xml)
     }
-    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedShapes }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
+    const states = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        initial: { x: number; y: number; width: number; height: number }
+        current: { x: number; y: number; width: number; height: number }
+      }
+    >()
+    for (const edit of edits) {
+      const slide = seed.slides[edit.slideIndex]!
+      const block = slide.blocks.find((item) => item.sourceIndex === edit.sourceIndex)
+      const shape = block
+        ? undefined
+        : slide.shapes.find((item) => item.sourceIndex === edit.sourceIndex)
+      const box = block?.box ?? shape?.box
+      if (!box) return { bytes: null, reason: 'shape-missing' }
+      const key = `${edit.slideIndex}:${edit.sourceIndex}`
+      let state = states.get(key)
+      if (!state) {
+        const initial = {
+          x: Math.round(box.x * cx),
+          y: Math.round(box.y * cy),
+          width: Math.round(box.w * cx),
+          height: Math.round(box.h * cy),
+        }
+        state = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.sourceIndex,
+          initial,
+          current: { ...initial },
+        }
+        states.set(key, state)
+      }
+      if (edit.x !== undefined) state.current.x = Math.round(edit.x)
+      if (edit.y !== undefined) state.current.y = Math.round(edit.y)
+      if (edit.width !== undefined) state.current.width = Math.round(edit.width)
+      if (edit.height !== undefined) state.current.height = Math.round(edit.height)
+    }
+    let changedShapes = 0
+    const bySlide = new Map<
+      number,
+      {
+        sourceIndex: number
+        box: { x: number; y: number; w: number; h: number }
+      }[]
+    >()
+    for (const state of states.values()) {
+      if (
+        state.initial.x === state.current.x &&
+        state.initial.y === state.current.y &&
+        state.initial.width === state.current.width &&
+        state.initial.height === state.current.height
+      ) {
+        continue
+      }
+      changedShapes += 1
+      const list = bySlide.get(state.slideIndex) ?? []
+      list.push({
+        sourceIndex: state.sourceIndex,
+        box: {
+          x: state.current.x / cx,
+          y: state.current.y / cy,
+          w: state.current.width / cx,
+          h: state.current.height / cy,
+        },
+      })
+      bySlide.set(state.slideIndex, list)
+    }
+    if (changedShapes === 0) return { bytes: data, changedShapes: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { shapeEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
+    }
+    return { bytes: result.bytes, changedShapes }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxShapeColorPatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'shape-missing'
-  | 'invalid-color'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'invalid-color'
 
 /** 形状填充与轮廓颜色摘要（RGB 六位十六进制，不含 #）。 */
 export interface PptxShapeColorInfo {
@@ -1813,199 +1577,180 @@ export interface PptxShapeColorPatchResult {
   readonly changedShapes?: number
 }
 
-function shapeSpPrOf(block: string): string | null {
-  return new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0] ?? null
-}
-
-function readShapeColors(block: string): Omit<PptxShapeColorInfo, 'sourceIndex'> | null {
-  const spPr = shapeSpPrOf(block)
-  if (!spPr) return null
-  const openEnd = spPr.indexOf('>') + 1
-  const closeStart = spPr.lastIndexOf('</')
-  if (openEnd <= 0 || closeStart < openEnd) return null
-  let inner = spPr.slice(openEnd, closeStart)
-  const lnMatch = new RegExp(`<${P}ln\\b[^>]*>[\\s\\S]*?<\\/${P}ln>|<${P}ln\\b[^>]*\\/>`).exec(inner)
-  const ln = lnMatch?.[0] ?? ''
-  if (ln) inner = inner.replace(ln, '')
-  const fillMatch = new RegExp(
-    `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
-  ).exec(inner)?.[1]
-  const lineMatch = ln
-    ? new RegExp(
-        `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
-      ).exec(ln)?.[1]
-    : undefined
-  if (!fillMatch && !lineMatch) return {}
-  return {
-    ...(fillMatch ? { fill: fillMatch.toUpperCase() } : {}),
-    ...(lineMatch ? { line: lineMatch.toUpperCase() } : {}),
-  }
-}
-
-/** 读取每页形状的填充与轮廓颜色（仅返回显式设置了填充或轮廓的形状）。 */
+/** 读取每页形状的填充与轮廓颜色：直接复用共享引擎的文本框与基础形状颜色。 */
 export async function extractPptxShapeColorSeed(data: Uint8Array): Promise<PptxShapeColorSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxShapeColorSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxShapeColorSeedSlide[] = seed.slides.map((slide, slideIndex) => {
+      const entries = [
+        ...slide.blocks.map((block) => ({
+          sourceIndex: block.sourceIndex,
+          fill: block.fill ?? null,
+          line: block.line ?? null,
+        })),
+        ...slide.shapes.map((shape) => ({
+          sourceIndex: shape.sourceIndex,
+          fill: shape.fill ?? null,
+          line: shape.line ?? null,
+        })),
+      ].sort((a, b) => a.sourceIndex - b.sourceIndex)
       const shapes: PptxShapeColorInfo[] = []
-      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
-        const colors = readShapeColors(spans[sourceIndex]!.block)
-        if (!colors || (colors.fill === undefined && colors.line === undefined)) continue
-        shapes.push({ sourceIndex, ...colors })
+      for (const entry of entries) {
+        const fill =
+          entry.fill && /^#[0-9A-Fa-f]{6}$/.test(entry.fill)
+            ? entry.fill.slice(1).toUpperCase()
+            : undefined
+        const line =
+          entry.line && /^#[0-9A-Fa-f]{6}$/.test(entry.line)
+            ? entry.line.slice(1).toUpperCase()
+            : undefined
+        if (fill === undefined && line === undefined) continue
+        shapes.push({
+          sourceIndex: entry.sourceIndex,
+          ...(fill ? { fill } : {}),
+          ...(line ? { line } : {}),
+        })
       }
-      slides.push({ slideIndex, shapes })
-    }
+      return { slideIndex, shapes }
+    })
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-function rewriteShapeColors(block: string, edit: PptxShapeColorEdit): string | null {
-  const spPr = shapeSpPrOf(block)
-  if (!spPr) return null
-  const openEnd = spPr.indexOf('>') + 1
-  const closeStart = spPr.lastIndexOf('</')
-  if (openEnd <= 0 || closeStart < openEnd) return null
-  const openTag = spPr.slice(0, openEnd)
-  const closeTag = spPr.slice(closeStart)
-  let inner = spPr.slice(openEnd, closeStart)
-  const lnRe = new RegExp(`<${P}ln\\b[^>]*>[\\s\\S]*?<\\/${P}ln>|<${P}ln\\b[^>]*\\/>`)
-  const lnMatch = lnRe.exec(inner)
-  let lnXml = lnMatch?.[0] ?? ''
-  if (lnXml) inner = inner.replace(lnXml, '@@LN@@')
-  if (edit.fill !== undefined) {
-    const fillRe = new RegExp(
-      `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}noFill\\b[^>]*\\/>|<${P}gradFill\\b[^>]*>[\\s\\S]*?<\\/${P}gradFill>|<${P}pattFill\\b[^>]*>[\\s\\S]*?<\\/${P}pattFill>`,
-      'g',
-    )
-    inner = inner.replace(fillRe, '')
-    if (edit.fill) {
-      const fillXml = `<a:solidFill><a:srgbClr val="${edit.fill}"/></a:solidFill>`
-      if (inner.includes('@@LN@@')) inner = inner.replace('@@LN@@', `${fillXml}@@LN@@`)
-      else inner += fillXml
-    }
-  }
-  if (edit.line !== undefined) {
-    if (edit.line === null) {
-      lnXml = ''
-    } else {
-      if (!lnXml) lnXml = '<a:ln w="12700"></a:ln>'
-      const lnOpen = /^<[^>]+>/.exec(lnXml)?.[0] ?? ''
-      if (!lnOpen) lnXml = ''
-      else if (lnOpen.endsWith('/>')) {
-        lnXml = `${lnOpen.replace(/\/>$/, '>')}<a:solidFill><a:srgbClr val="${edit.line}"/></a:solidFill></a:ln>`
-      } else {
-        const body = lnXml.slice(lnOpen.length, lnXml.lastIndexOf('</'))
-        const cleaned = body.replace(
-          new RegExp(
-            `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}noFill\\b[^>]*\\/>`,
-            'g',
-          ),
-          '',
-        )
-        lnXml = `${lnOpen}<a:solidFill><a:srgbClr val="${edit.line}"/></a:solidFill>${cleaned}</a:ln>`
-      }
-    }
-  }
-  const hadLnPlaceholder = inner.includes('@@LN@@')
-  inner = inner.replace('@@LN@@', lnXml)
-  if (!hadLnPlaceholder && lnXml) inner += lnXml
-  return block.replace(spPr, `${openTag}${inner}${closeTag}`)
-}
-
-/** 改写指定形状的填充与轮廓颜色（无 DOM 环境）。 */
+/** 改写指定形状的填充与轮廓颜色：校验后委托共享引擎的整稿形状编辑计划。 */
 export async function patchPptxShapeColors(
   data: Uint8Array,
   edits: readonly PptxShapeColorEdit[],
 ): Promise<PptxShapeColorPatchResult> {
   if (edits.length === 0) return { bytes: data, changedShapes: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  const normalized: PptxShapeColorEdit[] = []
-  for (const edit of edits) {
-    if (
-      !Number.isInteger(edit.slideIndex) ||
-      edit.slideIndex < 0 ||
-      edit.slideIndex >= slidePaths.length
-    ) {
-      return { bytes: null, reason: 'slide-missing' }
-    }
-    const next: { slideIndex: number; sourceIndex: number; fill?: string | null; line?: string | null } = {
-      slideIndex: edit.slideIndex,
-      sourceIndex: edit.sourceIndex,
-    }
-    for (const key of ['fill', 'line'] as const) {
-      const value = edit[key]
-      if (value === undefined) continue
-      if (value === null) {
-        next[key] = null
-      } else {
-        if (!/^[0-9A-Fa-f]{6}$/.test(value)) return { bytes: null, reason: 'invalid-color' }
-        next[key] = value.toUpperCase()
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const normalized = edits.map((edit) => {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return null
+      }
+      let fill = edit.fill
+      let line = edit.line
+      if (fill !== undefined && fill !== null) {
+        if (!/^[0-9A-Fa-f]{6}$/.test(fill)) return null
+        fill = fill.toUpperCase()
+      }
+      if (line !== undefined && line !== null) {
+        if (!/^[0-9A-Fa-f]{6}$/.test(line)) return null
+        line = line.toUpperCase()
+      }
+      return { ...edit, fill, line }
+    })
+    for (let index = 0; index < edits.length; index += 1) {
+      const edit = edits[index]!
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      for (const key of ['fill', 'line'] as const) {
+        const value = edit[key]
+        if (value !== undefined && value !== null && !/^[0-9A-Fa-f]{6}$/.test(value)) {
+          return { bytes: null, reason: 'invalid-color' }
+        }
       }
     }
-    normalized.push(next)
-  }
-  try {
-    const xmlBySlide = new Map<number, string>()
-    let changedShapes = 0
+    const states = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        initialFill: string | null
+        initialLine: string | null
+        fill: string | null
+        line: string | null
+      }
+    >()
     for (const edit of normalized) {
-      let xml = xmlBySlide.get(edit.slideIndex)
-      if (xml === undefined) {
-        const entry = zip.file(slidePaths[edit.slideIndex]!)
-        if (!entry) return { bytes: null, reason: 'slide-missing' }
-        xml = await entry.async('string')
+      if (!edit) continue
+      const slide = seed.slides[edit.slideIndex]!
+      const block = slide.blocks.find((item) => item.sourceIndex === edit.sourceIndex)
+      const shape = block
+        ? undefined
+        : slide.shapes.find((item) => item.sourceIndex === edit.sourceIndex)
+      const source = block ?? shape
+      if (!source) return { bytes: null, reason: 'shape-missing' }
+      const key = `${edit.slideIndex}:${edit.sourceIndex}`
+      let state = states.get(key)
+      if (!state) {
+        const initialFill =
+          source.fill && /^#[0-9A-Fa-f]{6}$/.test(source.fill)
+            ? `#${source.fill.slice(1).toUpperCase()}`
+            : null
+        const initialLine =
+          source.line && /^#[0-9A-Fa-f]{6}$/.test(source.line)
+            ? `#${source.line.slice(1).toUpperCase()}`
+            : null
+        state = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.sourceIndex,
+          initialFill,
+          initialLine,
+          fill: initialFill,
+          line: initialLine,
+        }
+        states.set(key, state)
       }
-      const spans = listShapeSpans(xml)
-      const span = spans[edit.sourceIndex]
-      if (!span) return { bytes: null, reason: 'shape-missing' }
-      const nextBlock = rewriteShapeColors(span.block, edit)
-      if (nextBlock === null) return { bytes: null, reason: 'shape-missing' }
-      if (nextBlock !== span.block) {
-        changedShapes += 1
-        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      if (edit.fill !== undefined) {
+        state.fill = edit.fill === null ? null : `#${edit.fill}`
       }
-      xmlBySlide.set(edit.slideIndex, xml)
+      if (edit.line !== undefined) {
+        state.line = edit.line === null ? null : `#${edit.line}`
+      }
     }
-    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedShapes }
+    let changedShapes = 0
+    const bySlide = new Map<
+      number,
+      {
+        sourceIndex: number
+        fill?: string | null
+        line?: string | null
+      }[]
+    >()
+    for (const state of states.values()) {
+      const fillChanged = state.fill !== state.initialFill
+      const lineChanged = state.line !== state.initialLine
+      if (!fillChanged && !lineChanged) continue
+      changedShapes += 1
+      const list = bySlide.get(state.slideIndex) ?? []
+      list.push({
+        sourceIndex: state.sourceIndex,
+        ...(fillChanged ? { fill: state.fill } : {}),
+        ...(lineChanged ? { line: state.line } : {}),
+      })
+      bySlide.set(state.slideIndex, list)
+    }
+    if (changedShapes === 0) return { bytes: data, changedShapes: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { shapeEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
+      }
+    }
+    return { bytes: result.bytes, changedShapes }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxImagePatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'image-missing'
-  | 'invalid-image'
+  PptxTextSeedReason | 'slide-missing' | 'image-missing' | 'invalid-image'
 
 /** 图片裁剪比例（0..0.98，按边裁剪的比例）。 */
 export interface PptxImageCrop {
@@ -2082,10 +1827,7 @@ function relativeTargetFromSlide(slidePath: string, mediaPath: string): string {
   return [...Array(from.length - same).fill('..'), ...to.slice(same)].join('/')
 }
 
-async function readSlideRelTargets(
-  zip: JSZip,
-  slidePath: string,
-): Promise<Map<string, string>> {
+async function readSlideRelTargets(zip: JSZip, slidePath: string): Promise<Map<string, string>> {
   const map = new Map<string, string>()
   const file = zip.file(slideRelsPathOf(slidePath))
   if (!file) return map
@@ -2099,68 +1841,14 @@ async function readSlideRelTargets(
   return map
 }
 
-function listPictureSpans(xml: string): ShapeSpan[] {
-  return listTagSpans(xml, 'pic')
-}
-
-function readPictureName(block: string, imageIndex: number): string {
-  const cNvPr = /<[A-Za-z0-9_:]*cNvPr\b[^>]*>/.exec(block)?.[0] ?? ''
-  const name = /\bname="([^"]*)"/.exec(cNvPr)?.[1]
-  return name && name.trim() ? name : `图片 ${imageIndex + 1}`
-}
-
-function readPictureBlipTag(block: string): string | null {
-  return new RegExp(`<${P}blip\\b[^>]*\\/?>`).exec(block)?.[0] ?? null
-}
-
-function rewritePictureEmbed(block: string, rid: string): string | null {
-  const blip = readPictureBlipTag(block)
-  if (!blip) return null
-  const updated = /\br:embed="[^"]*"/.test(blip)
-    ? blip.replace(/\br:embed="[^"]*"/, `r:embed="${rid}"`)
-    : blip.replace(/\/?>$/, (end) => (end === '/>' ? ` r:embed="${rid}"/>` : ` r:embed="${rid}">`))
-  return block.replace(blip, updated)
-}
-
-function readPictureRotation(block: string): number | undefined {
-  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>`).exec(block)?.[0]
-  if (!xfrm) return undefined
-  const raw = parsePptxTagNumber(xfrm, 'rot')
-  if (raw === undefined || raw === 0) return undefined
-  const degrees = Math.round((raw / 60000) * 100) / 100
-  return degrees === 0 ? undefined : degrees
-}
-
-function readPictureCrop(block: string): PptxImageCrop | undefined {
-  const blipFill = new RegExp(`<${P}blipFill\\b[^>]*>[\\s\\S]*?<\\/${P}blipFill>`).exec(block)?.[0]
-  if (!blipFill) return undefined
-  const tag = new RegExp(`<${P}srcRect\\b[^>]*\\/?>`).exec(blipFill)?.[0]
-  if (!tag) return undefined
-  const side = (name: string): number => {
-    const value = parsePptxTagNumber(tag, name)
-    if (value === undefined || !Number.isFinite(value) || value === 0) return 0
-    return Math.round(Math.min(0.98, Math.max(0, value / 100000)) * 10000) / 10000
-  }
-  const crop = { left: side('l'), top: side('t'), right: side('r'), bottom: side('b') }
-  if (crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0) return undefined
-  return crop
-}
-
-/** 读取每页图片的元信息（名称、媒体路径、格式与位置尺寸）。 */
+/** 读取每页图片元信息：复用共享引擎的图片路径、几何、旋转与裁剪，并保留预览体积上限。 */
 export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxImageSeedSlide[] = []
-    const previewCache = new Map<string, string | undefined>()
-    let previewBudget = 8 * 1024 * 1024
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
     const previewMimeByFormat: Record<string, string> = {
       png: 'image/png',
       jpg: 'image/jpeg',
@@ -2169,147 +1857,96 @@ export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageS
       webp: 'image/webp',
       bmp: 'image/bmp',
     }
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const slidePath = slidePaths[slideIndex]!
-      const entry = zip.file(slidePath)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const spans = listPictureSpans(xml)
-      const targets = await readSlideRelTargets(zip, slidePath)
-      const images: PptxImageInfo[] = []
-      for (let imageIndex = 0; imageIndex < spans.length; imageIndex += 1) {
-        const block = spans[imageIndex]!.block
-        const blip = readPictureBlipTag(block) ?? ''
-        const rid = /\br:embed="([^"]+)"/.exec(blip)?.[1]
-        const mediaPath = rid ? (targets.get(rid) ?? '') : ''
+    const previewCache = new Map<string, string | undefined>()
+    let previewBudget = 8 * 1024 * 1024
+    const slides: PptxImageSeedSlide[] = seed.slides.map((slide, slideIndex) => {
+      const images: PptxImageInfo[] = slide.images.map((image) => {
+        const mediaPath = image.mediaPath ?? ''
         const format = mediaPath.includes('.')
           ? (mediaPath.split('.').pop() ?? '').toLowerCase()
           : 'unknown'
-        const geometry = readShapeGeometry(block)
-        const rotation = readPictureRotation(block)
-        const crop = readPictureCrop(block)
         let previewDataUrl = mediaPath ? previewCache.get(mediaPath) : undefined
         if (mediaPath && !previewCache.has(mediaPath)) {
           const mime = previewMimeByFormat[format]
-          const mediaFile = mime ? zip.file(mediaPath) : null
-          if (mime && mediaFile) {
-            const buffer = await mediaFile.async('arraybuffer')
-            if (buffer.byteLength <= 1.5 * 1024 * 1024 && buffer.byteLength <= previewBudget) {
-              previewBudget -= buffer.byteLength
-              previewDataUrl = `data:${mime};base64,${arrayBufferToBase64(buffer)}`
+          if (mime && image.src.startsWith(`data:${mime};base64,`)) {
+            const base64 = image.src.slice(image.src.indexOf(',') + 1)
+            const byteLength = Math.floor((base64.length * 3) / 4)
+            if (byteLength <= 1.5 * 1024 * 1024 && byteLength <= previewBudget) {
+              previewBudget -= byteLength
+              previewDataUrl = image.src
             }
           }
           previewCache.set(mediaPath, previewDataUrl)
         }
-        images.push({
-          imageIndex,
-          name: readPictureName(block, imageIndex),
+        const rotation = image.rotation !== 0 ? image.rotation : undefined
+        const crop = image.crop
+        const hasCrop = Boolean(
+          crop && (crop.left !== 0 || crop.top !== 0 || crop.right !== 0 || crop.bottom !== 0),
+        )
+        return {
+          imageIndex: image.sourceIndex,
+          name: image.name,
           mediaPath,
           format,
-          ...(geometry ?? {}),
+          x: Math.round(image.box.x * cx),
+          y: Math.round(image.box.y * cy),
+          width: Math.round(image.box.w * cx),
+          height: Math.round(image.box.h * cy),
           ...(rotation !== undefined ? { rotation } : {}),
-          ...(crop ? { crop } : {}),
+          ...(hasCrop && crop
+            ? { crop: { left: crop.left, top: crop.top, right: crop.right, bottom: crop.bottom } }
+            : {}),
           ...(previewDataUrl ? { previewDataUrl } : {}),
-        })
-      }
-      slides.push({ slideIndex, images })
-    }
+        }
+      })
+      return { slideIndex, images }
+    })
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-/** 替换指定图片：写入新媒体文件并为该图片新建独立关系（不影响共用同一媒体的其他图片）。 */
+/** 替换指定图片：校验后委托共享引擎的整稿图片替换计划。 */
 export async function patchPptxImages(
   data: Uint8Array,
   edits: readonly PptxImageReplaceEdit[],
 ): Promise<PptxImagePatchResult> {
   if (edits.length === 0) return { bytes: data, changedImages: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  const parsedEdits: {
-    slideIndex: number
-    imageIndex: number
-    image: ParsedOfficeImage
-  }[] = []
-  for (const edit of edits) {
-    if (
-      !Number.isInteger(edit.slideIndex) ||
-      edit.slideIndex < 0 ||
-      edit.slideIndex >= slidePaths.length
-    ) {
-      return { bytes: null, reason: 'slide-missing' }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    for (const edit of edits) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      if (!parseOfficeImageDataUrl(edit.dataUrl)) return { bytes: null, reason: 'invalid-image' }
     }
-    const image = parseOfficeImageDataUrl(edit.dataUrl)
-    if (!image) return { bytes: null, reason: 'invalid-image' }
-    parsedEdits.push({ slideIndex: edit.slideIndex, imageIndex: edit.imageIndex, image })
-  }
-  try {
-    let maxMedia = 0
-    for (const name of Object.keys(zip.files)) {
-      const match = /^ppt\/media\/image(\d+)\./.exec(name)
-      if (match) maxMedia = Math.max(maxMedia, Number(match[1]))
+    const bySlide = new Map<number, { sourceIndex: number; dataUrl: string }[]>()
+    for (const edit of edits) {
+      const slide = seed.slides[edit.slideIndex]!
+      const image = slide.images.find((item) => item.sourceIndex === edit.imageIndex)
+      if (!image) return { bytes: null, reason: 'image-missing' }
+      const list = bySlide.get(edit.slideIndex) ?? []
+      list.push({ sourceIndex: edit.imageIndex, dataUrl: edit.dataUrl })
+      bySlide.set(edit.slideIndex, list)
     }
-    const xmlBySlide = new Map<number, string>()
-    const relsBySlide = new Map<number, string>()
-    let changedImages = 0
-    for (const edit of parsedEdits) {
-      const slidePath = slidePaths[edit.slideIndex]!
-      let xml = xmlBySlide.get(edit.slideIndex)
-      if (xml === undefined) {
-        const entry = zip.file(slidePath)
-        if (!entry) return { bytes: null, reason: 'slide-missing' }
-        xml = await entry.async('string')
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { imageEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'image-missing' || reason === 'image-invalid') {
+        return { bytes: null, reason: reason === 'image-invalid' ? 'invalid-image' : reason }
       }
-      const spans = listPictureSpans(xml)
-      const span = spans[edit.imageIndex]
-      if (!span) return { bytes: null, reason: 'image-missing' }
-      maxMedia += 1
-      const mediaPath = `ppt/media/image${maxMedia}.${edit.image.ext}`
-      zip.file(mediaPath, edit.image.bytes)
-      const relsPath = slideRelsPathOf(slidePath)
-      let relsXml = relsBySlide.get(edit.slideIndex)
-      if (relsXml === undefined) {
-        relsXml =
-          (await zip.file(relsPath)?.async('string')) ??
-          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
-      }
-      let maxRid = 0
-      for (const match of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
-        maxRid = Math.max(maxRid, Number(match[1]))
-      }
-      const newRid = `rId${maxRid + 1}`
-      const target = relativeTargetFromSlide(slidePath, mediaPath)
-      const relation = `<Relationship Id="${newRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${target}"/>`
-      relsXml = relsXml.includes('</Relationships>')
-        ? relsXml.replace('</Relationships>', `${relation}</Relationships>`)
-        : `${relsXml}${relation}`
-      zip.file(relsPath, relsXml)
-      relsBySlide.set(edit.slideIndex, relsXml)
-      const nextBlock = rewritePictureEmbed(span.block, newRid)
-      if (nextBlock === null) return { bytes: null, reason: 'image-missing' }
-      if (nextBlock !== span.block) {
-        changedImages += 1
-        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
-      }
-      xmlBySlide.set(edit.slideIndex, xml)
+      return { bytes: null, reason: 'zip-failed' }
     }
-    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedImages }
+    return { bytes: result.bytes, changedImages: edits.length }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -2329,11 +1966,7 @@ export type PptxImageLifecycleOp =
   | { readonly kind: 'remove'; readonly slideIndex: number; readonly imageIndex: number }
 
 export type PptxImageLifecycleReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'image-missing'
-  | 'invalid-image'
-  | 'invalid-geometry'
+  PptxTextSeedReason | 'slide-missing' | 'image-missing' | 'invalid-image' | 'invalid-geometry'
 
 export interface PptxImageLifecycleResult {
   readonly bytes: Uint8Array | null
@@ -2341,122 +1974,88 @@ export interface PptxImageLifecycleResult {
   readonly changedImages?: number
 }
 
-const PPTX_IMAGE_CONTENT_TYPES: Record<string, string> = {
-  png: 'image/png',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  bmp: 'image/bmp',
-  tiff: 'image/tiff',
-  svg: 'image/svg+xml',
-}
-
-async function ensureDefaultContentType(zip: JSZip, ext: string): Promise<void> {
-  const contentType = PPTX_IMAGE_CONTENT_TYPES[ext]
-  if (!contentType) return
-  const entry = zip.file('[Content_Types].xml')
-  if (!entry) return
-  const xml = await entry.async('string')
-  if (new RegExp(`<Default\\b[^>]*Extension="${ext}"`, 'i').test(xml)) return
-  const def = `<Default Extension="${ext}" ContentType="${contentType}"/>`
-  const next = xml.includes('</Types>') ? xml.replace('</Types>', `${def}</Types>`) : `${xml}${def}`
-  zip.file('[Content_Types].xml', next)
-}
-
-/** 新增或删除幻灯片图片（新增写入独立媒体文件与关系，删除只移除图片节点）。 */
+/** 新增或删除幻灯片图片：校验后委托共享引擎的整稿图片生命周期计划。 */
 export async function patchPptxImageLifecycle(
   data: Uint8Array,
   ops: readonly PptxImageLifecycleOp[],
 ): Promise<PptxImageLifecycleResult> {
   if (ops.length === 0) return { bytes: data, changedImages: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  let maxMedia = 0
-  for (const name of Object.keys(zip.files)) {
-    const match = /^ppt\/media\/image(\d+)\./.exec(name)
-    if (match) maxMedia = Math.max(maxMedia, Number(match[1]))
-  }
-  try {
-    let changedImages = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
+    const addedBySlide = new Map<
+      number,
+      {
+        dataUrl: string
+        name?: string
+        box: { x: number; y: number; w: number; h: number }
+      }[]
+    >()
+    const deletedBySlide = new Map<number, number[]>()
     for (const op of ops) {
-      if (
-        !Number.isInteger(op.slideIndex) ||
-        op.slideIndex < 0 ||
-        op.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(op.slideIndex) || op.slideIndex < 0 || op.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const slidePath = slidePaths[op.slideIndex]!
-      const entry = zip.file(slidePath)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
       if (op.kind === 'remove') {
-        const spans = listPictureSpans(xml)
-        const span = spans[op.imageIndex]
-        if (!span) return { bytes: null, reason: 'image-missing' }
-        zip.file(slidePath, xml.slice(0, span.start) + xml.slice(span.end))
-        changedImages += 1
+        const slide = seed.slides[op.slideIndex]!
+        const image = slide.images.find((item) => item.sourceIndex === op.imageIndex)
+        if (!image) return { bytes: null, reason: 'image-missing' }
+        const list = deletedBySlide.get(op.slideIndex) ?? []
+        list.push(op.imageIndex)
+        deletedBySlide.set(op.slideIndex, list)
         continue
       }
       const image = parseOfficeImageDataUrl(op.dataUrl)
       if (!image) return { bytes: null, reason: 'invalid-image' }
-      maxMedia += 1
-      const mediaPath = `ppt/media/image${maxMedia}.${image.ext}`
-      zip.file(mediaPath, image.bytes)
-      await ensureDefaultContentType(zip, image.ext)
-      const relsPath = slideRelsPathOf(slidePath)
-      const relsXml =
-        (await zip.file(relsPath)?.async('string')) ??
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
-      const added = await addRelationshipToXml(
-        relsXml,
-        'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
-        relativeTargetFromSlide(slidePath, mediaPath),
-      )
-      zip.file(relsPath, added.relsXml)
-      let maxId = 1
-      for (const match of xml.matchAll(/<[A-Za-z0-9_:]*cNvPr\b[^>]*\bid="(\d+)"/g)) {
-        maxId = Math.max(maxId, Number(match[1]))
-      }
-      const pictureId = maxId + 1
       const x = op.x ?? 914400
       const y = op.y ?? 914400
       const width = op.width ?? Math.max(1, image.width * 9525)
       const height = op.height ?? Math.max(1, image.height * 9525)
-      if (![x, y, width, height].every((n) => Number.isFinite(n)) || width <= 0 || height <= 0) {
+      if (
+        ![x, y, width, height].every((value) => Number.isFinite(value)) ||
+        width <= 0 ||
+        height <= 0
+      ) {
         return { bytes: null, reason: 'invalid-geometry' }
       }
-      const name = escapePptxAttr(op.name?.trim() || `图片 ${pictureId}`)
-      const pic = `<p:pic><p:nvPicPr><p:cNvPr id="${pictureId}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${added.rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${Math.round(x)}" y="${Math.round(y)}"/><a:ext cx="${Math.round(width)}" cy="${Math.round(height)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
-      const close = new RegExp(`<\\/${P}spTree>`).exec(xml)
-      if (!close || close.index === undefined) return { bytes: null, reason: 'slide-missing' }
-      zip.file(slidePath, xml.slice(0, close.index) + pic + xml.slice(close.index))
-      changedImages += 1
+      const list = addedBySlide.get(op.slideIndex) ?? []
+      list.push({
+        dataUrl: op.dataUrl,
+        ...(op.name?.trim() ? { name: op.name.trim() } : {}),
+        box: { x: x / cx, y: y / cy, w: width / cx, h: height / cy },
+      })
+      addedBySlide.set(op.slideIndex, list)
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedImages }
+    const deck = seed.slides.map((slide, slideIndex) => {
+      const added = addedBySlide.get(slideIndex)
+      const deleted = deletedBySlide.get(slideIndex)
+      return {
+        kind: 'keep' as const,
+        sourceIndex: slide.index,
+        ...(added ? { addedImages: added } : {}),
+        ...(deleted ? { deletedImageSources: deleted } : {}),
+      }
+    })
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'image-missing' || reason === 'image-invalid') {
+        return { bytes: null, reason: reason === 'image-invalid' ? 'invalid-image' : reason }
+      }
+      return { bytes: null, reason: 'zip-failed' }
+    }
+    return { bytes: result.bytes, changedImages: ops.length }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxShapeLayerReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'shape-missing'
-  | 'shape-not-movable'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'shape-not-movable'
 
 export interface PptxShapeLayerEdit {
   readonly slideIndex: number
@@ -2601,11 +2200,7 @@ function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): str
   return reshuffleContainer(xml, openEnd, closeIndex, listShapeSpans(xml), edits)
 }
 
-function parentGroupSpanOf(
-  xml: string,
-  shapeStart: number,
-  shapeEnd: number,
-): ShapeSpan | null {
+function parentGroupSpanOf(xml: string, shapeStart: number, shapeEnd: number): ShapeSpan | null {
   const groups = listTagSpans(xml, 'grpSp')
     .filter((group) => group.start <= shapeStart && group.end >= shapeEnd)
     .sort((a, b) => a.block.length - b.block.length)
@@ -2637,7 +2232,8 @@ function isTopLevelShapeSpan(xml: string, shape: ShapeSpan): boolean {
   const info = spTreeInfoOf(xml)
   if (!info) return false
   return info.children.some(
-    (child) => localXmlName(child.name) === 'sp' && child.start === shape.start && child.end === shape.end,
+    (child) =>
+      localXmlName(child.name) === 'sp' && child.start === shape.start && child.end === shape.end,
   )
 }
 
@@ -2684,10 +2280,7 @@ export async function patchPptxShapeLayer(
       let nextXml = xml
       const initialSpans = listShapeSpans(nextXml)
       const topEdits: PptxShapeLayerEdit[] = []
-      const nestedGroups = new Map<
-        number,
-        { group: ShapeSpan; edits: PptxShapeLayerEdit[] }
-      >()
+      const nestedGroups = new Map<number, { group: ShapeSpan; edits: PptxShapeLayerEdit[] }>()
       for (const edit of slideEdits) {
         const span = initialSpans[edit.sourceIndex]
         if (!span) return { bytes: null, reason: 'shape-missing' }
@@ -2744,10 +2337,7 @@ export interface PptxSlideSizeSeed {
 }
 
 export type PptxSlideSizePatchReason =
-  | PptxTextSeedReason
-  | 'presentation-missing'
-  | 'slide-size-missing'
-  | 'invalid-size'
+  PptxTextSeedReason | 'presentation-missing' | 'slide-size-missing' | 'invalid-size'
 
 export interface PptxSlideSizePatchResult {
   readonly bytes: Uint8Array | null
@@ -2756,38 +2346,28 @@ export interface PptxSlideSizePatchResult {
 
 const PPTX_MAX_SLIDE_EMU = 51206400
 
-function readPresentationSlideSizeTag(xml: string): string | null {
-  return new RegExp(`<${P}sldSz\\b[^>]*\\/?>`).exec(xml)?.[0] ?? null
-}
-
-/** 读取演示文稿页面尺寸。 */
+/** 读取演示文稿页面尺寸：复用共享引擎的版式元数据。 */
 export async function extractPptxSlideSizeSeed(data: Uint8Array): Promise<PptxSlideSizeSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { size: null, reason: 'not-pptx' }
-  }
-  try {
-    const entry = zip.file('ppt/presentation.xml')
-    if (!entry) return { size: null, reason: 'presentation-missing' }
-    const xml = await entry.async('string')
-    const tag = readPresentationSlideSizeTag(xml)
-    if (!tag) return { size: null, reason: 'slide-size-missing' }
-    const cx = parsePptxTagNumber(tag, 'cx')
-    const cy = parsePptxTagNumber(tag, 'cy')
-    if (cx === undefined || cy === undefined || cx <= 0 || cy <= 0) {
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.presentationMissing) return { size: null, reason: 'presentation-missing' }
+    if (seed.reason) return { size: null, reason: editorSeedReason(seed.reason) }
+    if (seed.slideSizeMissing || seed.cx === undefined || seed.cy === undefined) {
       return { size: null, reason: 'slide-size-missing' }
     }
-    const type = /\btype="([^"]+)"/.exec(tag)?.[1]
-    return { size: { cx, cy, ...(type ? { type } : {}) } }
+    return {
+      size: {
+        cx: seed.cx,
+        cy: seed.cy,
+        ...(seed.slideSizeType ? { type: seed.slideSizeType } : {}),
+      },
+    }
   } catch {
     return { size: null, reason: 'zip-failed' }
   }
 }
 
-/** 改写幻灯片页面尺寸（只改 presentation.xml 的 sldSz，与 Web 端口径一致，不缩放已有形状）。 */
+/** 改写幻灯片页面尺寸：校验后委托共享引擎的整稿尺寸调整（按比例缩放页面内容）。 */
 export async function patchPptxSlideSize(
   data: Uint8Array,
   size: { cx: number; cy: number },
@@ -2804,42 +2384,14 @@ export async function patchPptxSlideSize(
   ) {
     return { bytes: null, reason: 'invalid-size' }
   }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  try {
-    const entry = zip.file('ppt/presentation.xml')
-    if (!entry) return { bytes: null, reason: 'presentation-missing' }
-    const xml = await entry.async('string')
-    const tag = readPresentationSlideSizeTag(xml)
-    let nextXml: string
-    if (tag) {
-      let nextTag = setPptxAttrValue(tag, 'cx', String(cx))
-      nextTag = setPptxAttrValue(nextTag, 'cy', String(cy))
-      nextXml = xml.replace(tag, nextTag)
-    } else {
-      const openMatch = new RegExp(`<${P}presentation\\b[^>]*>`).exec(xml)
-      if (!openMatch) return { bytes: null, reason: 'presentation-missing' }
-      const sldSz = `<p:sldSz cx="${cx}" cy="${cy}"/>`
-      const closeIndex = xml.lastIndexOf('</')
-      const notesIndex = xml.search(new RegExp(`<${P}notesSz\\b`))
-      const sldIdLstClose = new RegExp(`<\\/${P}sldIdLst>`).exec(xml)
-      if (sldIdLstClose && sldIdLstClose.index !== undefined) {
-        const insertAt = sldIdLstClose.index + sldIdLstClose[0].length
-        nextXml = `${xml.slice(0, insertAt)}${sldSz}${xml.slice(insertAt)}`
-      } else if (notesIndex >= 0) {
-        nextXml = `${xml.slice(0, notesIndex)}${sldSz}${xml.slice(notesIndex)}`
-      } else if (closeIndex > 0) {
-        nextXml = `${xml.slice(0, closeIndex)}${sldSz}${xml.slice(closeIndex)}`
-      } else return { bytes: null, reason: 'presentation-missing' }
-    }
-    zip.file('ppt/presentation.xml', nextXml)
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.presentationMissing) return { bytes: null, reason: 'presentation-missing' }
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { bytes: null, reason: 'no-slides' }
+    const result = await patchPptxEdits(toArrayBuffer(data), { slideSize: { cx, cy } })
+    if (!result.bytes) return { bytes: null, reason: 'zip-failed' }
+    return { bytes: result.bytes }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -2862,43 +2414,28 @@ export interface PptxChartSeed {
   readonly reason?: PptxTextSeedReason
 }
 
-/** 读取每页图表部件（经幻灯片关系解析图表路径）并解析其标题、分类与系列缓存。 */
+/** 读取每页图表部件（经共享引擎解析图表路径、标题、分类与系列缓存）。 */
 export async function extractPptxChartSeed(data: Uint8Array): Promise<PptxChartSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxChartSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const slidePath = slidePaths[slideIndex]!
-      const entry = zip.file(slidePath)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const targets = await readSlideRelTargets(zip, slidePath)
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const charts: PptxChartInfo[] = []
-      for (const frame of frames) {
-        const chartTag = new RegExp(`<${P}chart\\b[^>]*\\/?>`).exec(frame.block)?.[0]
-        if (!chartTag) continue
-        const rid = /\br:id="([^"]+)"/.exec(chartTag)?.[1]
-        if (!rid) continue
-        const chartPath = targets.get(rid)
-        if (!chartPath) continue
-        const chartFile = zip.file(chartPath)
-        if (!chartFile) continue
-        const chartXml = await chartFile.async('string')
-        const parsed = parsePptxChartXml(chartXml)
-        if (!parsed) continue
-        charts.push({ chartIndex: charts.length, chartPath, data: parsed })
-      }
-      slides.push({ slideIndex, charts })
-    }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxChartSeedSlide[] = seed.slides.map((slide, slideIndex) => ({
+      slideIndex,
+      charts: slide.charts.map((chart, chartIndex) => ({
+        chartIndex,
+        chartPath: chart.chartPath,
+        data: {
+          chartType: chart.data.chartType,
+          title: chart.data.title,
+          categories: [...chart.data.categories],
+          series: chart.data.series.map((series) => ({
+            name: series.name,
+            values: [...series.values],
+          })),
+        },
+      })),
+    }))
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
@@ -2924,11 +2461,7 @@ export type PptxChartObjectOp =
     }
 
 export type PptxChartObjectReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'chart-missing'
-  | 'invalid-data'
-  | 'invalid-geometry'
+  PptxTextSeedReason | 'slide-missing' | 'chart-missing' | 'invalid-data' | 'invalid-geometry'
 
 export interface PptxChartObjectPatchResult {
   readonly bytes: Uint8Array | null
@@ -3073,75 +2606,12 @@ export interface PptxSpeakerNotesEdit {
   readonly text: string
 }
 
-export type PptxSpeakerNotesPatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'notes-failed'
+export type PptxSpeakerNotesPatchReason = PptxTextSeedReason | 'slide-missing' | 'notes-failed'
 
 export interface PptxSpeakerNotesPatchResult {
   readonly bytes: Uint8Array | null
   readonly reason?: PptxSpeakerNotesPatchReason
   readonly changedNotes?: number
-}
-
-async function findSlideNotesRel(
-  zip: JSZip,
-  slidePath: string,
-): Promise<{ path: string; relsXml: string } | null> {
-  const relsFile = zip.file(slideRelsPathOf(slidePath))
-  if (!relsFile) return null
-  const relsXml = await relsFile.async('string')
-  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
-    const tag = match[0]
-    const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? ''
-    if (!type.endsWith('/notesSlide')) continue
-    const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
-    if (!target) continue
-    return { path: resolveRelTarget(slidePath, target.replace(/&amp;/g, '&')), relsXml }
-  }
-  return null
-}
-
-function notesBodyBlockOf(xml: string): ShapeSpan | null {
-  const spans = listShapeSpans(xml)
-  let fallback: ShapeSpan | null = null
-  for (const span of spans) {
-    if (!findTxBody(span.block)) continue
-    const phTag = new RegExp(`<${P}ph\\b[^>]*>`).exec(span.block)?.[0] ?? ''
-    const type = /\btype="([^"]+)"/.exec(phTag)?.[1] ?? ''
-    if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(type)) continue
-    if (type === 'body') return span
-    if (!fallback) fallback = span
-  }
-  return fallback
-}
-
-function notesShapeXml(id: number, text: string): string {
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="备注占位符 ${id - 1}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${rewriteShapeBody('', text)}</p:txBody></p:sp>`
-}
-
-function buildNotesSlideXml(text: string): string {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${notesShapeXml(2, text)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`
-}
-
-function buildNotesMasterXml(): string {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle/></p:notesMaster>`
-}
-
-function rewriteNotesXml(notesXml: string, text: string): string | null {
-  const span = notesBodyBlockOf(notesXml)
-  if (span) {
-    const nextBlock = rewriteShapeTextBlock(span.block, text)
-    if (nextBlock === null) return null
-    return notesXml.slice(0, span.start) + nextBlock + notesXml.slice(span.end)
-  }
-  const spTreeClose = new RegExp(`<\\/${P}spTree>`).exec(notesXml)
-  if (!spTreeClose || spTreeClose.index === undefined) return buildNotesSlideXml(text)
-  let maxId = 1
-  for (const match of notesXml.matchAll(/<[A-Za-z0-9_:]*cNvPr\b[^>]*\bid="(\d+)"/g)) {
-    maxId = Math.max(maxId, Number(match[1]))
-  }
-  return `${notesXml.slice(0, spTreeClose.index)}${notesShapeXml(maxId + 1, text)}${notesXml.slice(spTreeClose.index)}`
 }
 
 async function ensureContentTypeOverride(
@@ -3183,171 +2653,63 @@ async function addRelationshipToXml(
   return { relsXml: nextXml, rid }
 }
 
-async function ensureNotesMasterPath(zip: JSZip): Promise<{ path: string; created: boolean }> {
-  const existing = Object.keys(zip.files).find((path) =>
-    /^ppt\/notesMasters\/notesMaster\d+\.xml$/.test(path),
-  )
-  if (existing) return { path: existing, created: false }
-  const path = 'ppt/notesMasters/notesMaster1.xml'
-  zip.file(path, buildNotesMasterXml())
-  await ensureContentTypeOverride(
-    zip,
-    '/ppt/notesMasters/notesMaster1.xml',
-    'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml',
-  )
-  return { path, created: true }
-}
-
-async function registerNotesMasterInPresentation(zip: JSZip, masterPath: string): Promise<void> {
-  const presEntry = zip.file('ppt/presentation.xml')
-  const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
-  if (!presEntry || !relsEntry) return
-  const relsXml = await relsEntry.async('string')
-  if (relsXml.includes('notesMaster')) return
-  const target = relativeTargetFromSlide('ppt/presentation.xml', masterPath)
-  const added = await addRelationshipToXml(
-    relsXml,
-    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster',
-    target,
-  )
-  zip.file('ppt/_rels/presentation.xml.rels', added.relsXml)
-  const presXml = await presEntry.async('string')
-  if (presXml.includes('notesMasterIdLst')) return
-  const list = `<p:notesMasterIdLst><p:notesMasterId r:id="${added.rid}"/></p:notesMasterIdLst>`
-  const sldMasterClose = new RegExp(`<\\/${P}sldMasterIdLst>`).exec(presXml)
-  if (sldMasterClose && sldMasterClose.index !== undefined) {
-    const at = sldMasterClose.index + sldMasterClose[0].length
-    zip.file('ppt/presentation.xml', `${presXml.slice(0, at)}${list}${presXml.slice(at)}`)
-    return
-  }
-  const open = new RegExp(`<${P}presentation\\b[^>]*>`).exec(presXml)
-  if (!open || open.index === undefined) return
-  const at = open.index + open[0].length
-  zip.file('ppt/presentation.xml', `${presXml.slice(0, at)}${list}${presXml.slice(at)}`)
-}
-
-/** 读取每页演讲者备注文本（无备注页时返回空字符串）。 */
-export async function extractPptxSpeakerNotesSeed(
-  data: Uint8Array,
-): Promise<PptxSpeakerNotesSeed> {
-  let zip: JSZip
+/** 读取每页演讲者备注文本：直接复用共享引擎的备注路径与按段正文。 */
+export async function extractPptxSpeakerNotesSeed(data: Uint8Array): Promise<PptxSpeakerNotesSeed> {
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxSpeakerNotesSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const slidePath = slidePaths[slideIndex]!
-      const rel = await findSlideNotesRel(zip, slidePath)
-      let notesPath: string | null = null
-      let text = ''
-      if (rel) {
-        const notesFile = zip.file(rel.path)
-        if (notesFile) {
-          notesPath = rel.path
-          const notesXml = await notesFile.async('string')
-          const body = notesBodyBlockOf(notesXml)
-          if (body) {
-            const tx = findTxBody(body.block)
-            if (tx) text = txBodyParagraphText(tx.body)
-          }
-        }
-      }
-      slides.push({ slideIndex, notesPath, text })
-    }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxSpeakerNotesSlide[] = seed.slides.map((slide, slideIndex) => ({
+      slideIndex,
+      notesPath: slide.notesPath ?? null,
+      text: slide.notesText ?? slide.notes ?? '',
+    }))
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-/** 改写每页演讲者备注文本；无备注页时自动创建 notesSlide、relationships 与 notesMaster。 */
+/** 改写每页演讲者备注文本：校验后委托共享引擎的整稿备注写回。 */
 export async function patchPptxSpeakerNotes(
   data: Uint8Array,
   edits: readonly PptxSpeakerNotesEdit[],
 ): Promise<PptxSpeakerNotesPatchResult> {
   if (edits.length === 0) return { bytes: data, changedNotes: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  for (const edit of edits) {
-    if (
-      !Number.isInteger(edit.slideIndex) ||
-      edit.slideIndex < 0 ||
-      edit.slideIndex >= slidePaths.length
-    ) {
-      return { bytes: null, reason: 'slide-missing' }
-    }
-  }
-  try {
-    let changedNotes = 0
-    let nextNotesNum = 0
-    for (const name of Object.keys(zip.files)) {
-      const match = /^ppt\/notesSlides\/notesSlide(\d+)\.xml$/.exec(name)
-      if (match) nextNotesNum = Math.max(nextNotesNum, Number(match[1]))
-    }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const current = seed.slides.map((slide) => slide.notesText ?? slide.notes ?? '')
+    const hasNotes = seed.slides.map((slide) => Boolean(slide.notesPath))
+    const changedSlides = new Set<number>()
+    let changeCount = 0
     for (const edit of edits) {
-      const slidePath = slidePaths[edit.slideIndex]!
-      const rel = await findSlideNotesRel(zip, slidePath)
-      if (rel) {
-        const notesFile = zip.file(rel.path)
-        if (!notesFile) return { bytes: null, reason: 'notes-failed' }
-        const notesXml = await notesFile.async('string')
-        const nextXml = rewriteNotesXml(notesXml, edit.text)
-        if (nextXml === null) return { bytes: null, reason: 'notes-failed' }
-        if (nextXml !== notesXml) {
-          zip.file(rel.path, nextXml)
-          changedNotes += 1
-        }
-        continue
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
+        return { bytes: null, reason: 'slide-missing' }
       }
-      const master = await ensureNotesMasterPath(zip)
-      if (master.created) await registerNotesMasterInPresentation(zip, master.path)
-      nextNotesNum += 1
-      const notesPath = `ppt/notesSlides/notesSlide${nextNotesNum}.xml`
-      zip.file(notesPath, buildNotesSlideXml(edit.text))
-      await ensureContentTypeOverride(
-        zip,
-        `/${notesPath}`,
-        'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml',
-      )
-      const notesRelsPath = `ppt/notesSlides/_rels/notesSlide${nextNotesNum}.xml.rels`
-      const slideTarget = relativeTargetFromSlide(notesPath, slidePath)
-      const masterTarget = relativeTargetFromSlide(notesPath, master.path)
-      zip.file(
-        notesRelsPath,
-        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="${slideTarget}"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="${masterTarget}"/></Relationships>`,
-      )
-      const slideRelsPath = slideRelsPathOf(slidePath)
-      const slideRelsXml =
-        (await zip.file(slideRelsPath)?.async('string')) ??
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
-      const added = await addRelationshipToXml(
-        slideRelsXml,
-        'http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide',
-        relativeTargetFromSlide(slidePath, notesPath),
-      )
-      zip.file(slideRelsPath, added.relsXml)
-      changedNotes += 1
+      if (!hasNotes[edit.slideIndex] && edit.text === '') continue
+      if (hasNotes[edit.slideIndex] && current[edit.slideIndex] === edit.text) continue
+      current[edit.slideIndex] = edit.text
+      hasNotes[edit.slideIndex] = true
+      changedSlides.add(edit.slideIndex)
+      changeCount += 1
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedNotes }
+    if (changedSlides.size === 0) return { bytes: data, changedNotes: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(changedSlides.has(slideIndex) ? { notes: current[slideIndex] ?? '' } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'notes-failed',
+      }
+    }
+    return { bytes: result.bytes, changedNotes: changeCount }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -3368,10 +2730,7 @@ export interface PptxTableStructureEdit {
 }
 
 export type PptxTableStructureReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'table-missing'
-  | 'invalid-structure'
+  PptxTextSeedReason | 'slide-missing' | 'table-missing' | 'invalid-structure'
 
 export interface PptxTableStructurePatchResult {
   readonly bytes: Uint8Array | null
@@ -3379,184 +2738,58 @@ export interface PptxTableStructurePatchResult {
   readonly changedTables?: number
 }
 
-function findTableMatch(text: string): { index: number; length: number; table: string } | null {
-  const match = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(text)
-  if (!match || match.index === undefined) return null
-  return { index: match.index, length: match[0].length, table: match[0] }
-}
-
-function stripCellMergeAttrs(openTag: string): string {
-  return openTag
-    .replace(/\s(?:gridSpan|rowSpan|hMerge|vMerge)="[^"]*"/g, '')
-    .replace(/\s+/g, ' ')
-    .replace(' >', '>')
-}
-
-function clearTableCell(cellBlock: string): string {
-  const tx = findTxBody(cellBlock)
-  let next = cellBlock
-  if (tx) {
-    next =
-      cellBlock.slice(0, tx.index) +
-      tx.openTag +
-      rewriteShapeBody(tx.body, '') +
-      tx.closeTag +
-      cellBlock.slice(tx.index + tx.length)
-  }
-  const tcOpen = new RegExp(`<${P}tc\\b[^>]*>`).exec(next)?.[0]
-  if (tcOpen) next = next.replace(tcOpen, stripCellMergeAttrs(tcOpen))
-  return next
-}
-
-function clearTableRow(rowBlock: string): string {
-  const rowOpen = new RegExp(`<${P}tr\\b[^>]*>`).exec(rowBlock)?.[0]
-  let next = rowBlock
-  if (rowOpen) next = next.replace(rowOpen, stripCellMergeAttrs(rowOpen))
-  const cells = listTagSpans(next, 'tc')
-  for (let i = cells.length - 1; i >= 0; i -= 1) {
-    const cell = cells[i]!
-    const cleared = clearTableCell(cell.block)
-    next = next.slice(0, cell.start) + cleared + next.slice(cell.end)
-  }
-  return next
-}
-
-function rewriteTableStructure(
-  frameBlock: string,
-  ops: readonly PptxTableStructureOp[],
-): string | null {
-  let current = frameBlock
-  for (const op of ops) {
-    const found = findTableMatch(current)
-    if (!found) return null
-    const table = found.table
-    const rows = listTagSpans(table, 'tr')
-    if (rows.length === 0) return null
-    let nextTable: string | null = null
-    if (op.kind === 'insertRow') {
-      if (!Number.isInteger(op.index) || op.index < 0 || op.index > rows.length) return null
-      const template =
-        op.index < rows.length ? rows[op.index]!.block : rows[rows.length - 1]!.block
-      const inserted = clearTableRow(template)
-      const at = op.index < rows.length ? rows[op.index]!.start : rows[rows.length - 1]!.end
-      nextTable = table.slice(0, at) + inserted + table.slice(at)
-    } else if (op.kind === 'deleteRow') {
-      if (rows.length <= 1) return null
-      if (!Number.isInteger(op.index) || op.index < 0 || op.index >= rows.length) return null
-      const target = rows[op.index]!
-      nextTable = table.slice(0, target.start) + table.slice(target.end)
-    } else if (op.kind === 'insertCol') {
-      const gridMatch = new RegExp(`<${P}tblGrid\\b[^>]*>[\\s\\S]*?<\\/${P}tblGrid>`).exec(table)
-      if (!gridMatch) return null
-      const gridCols = listTagSpans(gridMatch[0], 'gridCol')
-      if (!Number.isInteger(op.index) || op.index < 0 || op.index > gridCols.length) return null
-      const width =
-        /\bw="([^"]+)"/.exec(
-          (op.index < gridCols.length ? gridCols[op.index] : gridCols[gridCols.length - 1])
-            ?.block ?? '',
-        )?.[1] ?? '1000000'
-      const newGridCol = `<a:gridCol w="${width}"/>`
-      const gridAt =
-        op.index < gridCols.length ? gridCols[op.index]!.start : gridCols[gridCols.length - 1]!.end
-      const nextGrid =
-        gridMatch[0].slice(0, gridAt) + newGridCol + gridMatch[0].slice(gridAt)
-      let modified = table.slice(0, gridMatch.index) + nextGrid + table.slice(gridMatch.index + gridMatch[0].length)
-      const rowCount = listTagSpans(modified, 'tr').length
-      for (let r = 0; r < rowCount; r += 1) {
-        const rowSpans = listTagSpans(modified, 'tr')
-        const row = rowSpans[r]
-        if (!row) return null
-        const cells = listTagSpans(row.block, 'tc')
-        if (cells.length === 0) continue
-        const cellAt =
-          op.index < cells.length ? op.index : cells.length
-        const templateCell = cells[Math.min(cellAt, cells.length - 1)]!.block
-        const insertedCell = clearTableCell(templateCell)
-        const at = cellAt < cells.length ? cells[cellAt]!.start : cells[cells.length - 1]!.end
-        const nextRow = row.block.slice(0, at) + insertedCell + row.block.slice(at)
-        modified = modified.slice(0, row.start) + nextRow + modified.slice(row.end)
-      }
-      nextTable = modified
-    } else if (op.kind === 'deleteCol') {
-      const gridMatch = new RegExp(`<${P}tblGrid\\b[^>]*>[\\s\\S]*?<\\/${P}tblGrid>`).exec(table)
-      if (!gridMatch) return null
-      const gridCols = listTagSpans(gridMatch[0], 'gridCol')
-      if (gridCols.length <= 1) return null
-      if (!Number.isInteger(op.index) || op.index < 0 || op.index >= gridCols.length) return null
-      const targetCol = gridCols[op.index]!
-      const nextGrid =
-        gridMatch[0].slice(0, targetCol.start) + gridMatch[0].slice(targetCol.end)
-      let modified = table.slice(0, gridMatch.index) + nextGrid + table.slice(gridMatch.index + gridMatch[0].length)
-      const rowCount = listTagSpans(modified, 'tr').length
-      for (let r = 0; r < rowCount; r += 1) {
-        const rowSpans = listTagSpans(modified, 'tr')
-        const row = rowSpans[r]
-        if (!row) return null
-        const cells = listTagSpans(row.block, 'tc')
-        if (op.index >= cells.length) return null
-        const target = cells[op.index]!
-        const nextRow = row.block.slice(0, target.start) + row.block.slice(target.end)
-        modified = modified.slice(0, row.start) + nextRow + modified.slice(row.end)
-      }
-      nextTable = modified
-    } else {
-      return null
-    }
-    current =
-      current.slice(0, found.index) + nextTable + current.slice(found.index + found.length)
-  }
-  return current
-}
-
-/** 增删表格行列；保留单元格/行模板样式并清空新单元格文字。 */
+/** 增删表格行列：校验后委托共享引擎的整稿表格结构计划。 */
 export async function patchPptxTableStructure(
   data: Uint8Array,
   edits: readonly PptxTableStructureEdit[],
 ): Promise<PptxTableStructurePatchResult> {
   if (edits.length === 0) return { bytes: data, changedTables: 0 }
-  let zip: JSZip
+  if (edits.every((edit) => edit.ops.length === 0)) return { bytes: data, changedTables: 0 }
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedTables = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const changedKeys = new Set<string>()
+    const bySlide = new Map<number, PptxTableStructureEdit[]>()
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const frame =
-        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
-          ? frames[edit.sourceIndex]
-          : undefined
-      if (!frame) return { bytes: null, reason: 'table-missing' }
-      const replaced = rewriteTableStructure(frame.block, edit.ops)
-      if (replaced === null) return { bytes: null, reason: 'invalid-structure' }
-      if (replaced !== frame.block) {
-        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
-        changedTables += 1
-      }
+      const slide = seed.slides[edit.slideIndex]!
+      const table = slide.tables.find((item) => item.sourceIndex === edit.sourceIndex)
+      if (!table) return { bytes: null, reason: 'table-missing' }
+      if (edit.ops.length === 0) continue
+      changedKeys.add(`${edit.slideIndex}:${edit.sourceIndex}`)
+      const list = bySlide.get(edit.slideIndex) ?? []
+      list.push(edit)
+      bySlide.set(edit.slideIndex, list)
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedTables }
+    if (bySlide.size === 0) return { bytes: data, changedTables: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex)
+        ? {
+            tableStructures: (bySlide.get(slideIndex) ?? []).map((edit) => ({
+              sourceIndex: edit.sourceIndex,
+              ops: edit.ops.map((op) => ({ kind: op.kind, index: op.index })),
+            })),
+          }
+        : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'table-missing') {
+        return { bytes: null, reason }
+      }
+      if (reason === 'cell-missing' || reason === 'table-last-cell') {
+        return { bytes: null, reason: 'invalid-structure' }
+      }
+      return { bytes: null, reason: 'zip-failed' }
+    }
+    return { bytes: result.bytes, changedTables: changedKeys.size }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -3598,11 +2831,7 @@ export interface PptxTableCellStyleEdit {
 }
 
 export type PptxTableCellStyleReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'table-missing'
-  | 'cell-missing'
-  | 'invalid-color'
+  PptxTextSeedReason | 'slide-missing' | 'table-missing' | 'cell-missing' | 'invalid-color'
 
 export interface PptxTableCellStylePatchResult {
   readonly bytes: Uint8Array | null
@@ -3610,261 +2839,154 @@ export interface PptxTableCellStylePatchResult {
   readonly changedCells?: number
 }
 
-function readTableCellStyle(cellBlock: string): { fill?: string; align?: 'center' | 'right' } {
-  const result: { fill?: string; align?: 'center' | 'right' } = {}
-  const tcPr = new RegExp(`<${P}tcPr\\b[^>]*>[\\s\\S]*?<\\/${P}tcPr>`).exec(cellBlock)?.[0]
-  if (tcPr) {
-    const openEnd = tcPr.indexOf('>') + 1
-    const closeStart = tcPr.lastIndexOf('</')
-    let inner = tcPr.slice(openEnd, closeStart)
-    inner = inner.replace(
-      new RegExp(
-        `<${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)>`,
-        'g',
-      ),
-      '',
-    )
-    const fill = new RegExp(
-      `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
-    ).exec(inner)?.[1]
-    if (fill) result.fill = fill.toUpperCase()
-  }
-  const tx = findTxBody(cellBlock)
-  if (tx) {
-    for (const paragraph of listParagraphs(tx.body)) {
-      const pPr = new RegExp(`<${P}pPr\\b[^>]*\\/?>`).exec(paragraph)?.[0]
-      if (!pPr) continue
-      const algn = /\balgn="([^"]+)"/.exec(pPr)?.[1]
-      if (algn === 'ctr') result.align = 'center'
-      else if (algn === 'r') result.align = 'right'
-      break
-    }
-  }
-  return result
-}
-
-function mapTableCell(
-  frameBlock: string,
-  row: number,
-  col: number,
-  transform: (cellBlock: string) => string | null,
-): string | null {
-  const found = findTableMatch(frameBlock)
-  if (!found) return null
-  const table = found.table
-  const rows = listTagSpans(table, 'tr')
-  const targetRow = Number.isInteger(row) && row >= 0 ? rows[row] : undefined
-  if (!targetRow) return null
-  const cols = listTagSpans(targetRow.block, 'tc')
-  const targetCell = Number.isInteger(col) && col >= 0 ? cols[col] : undefined
-  if (!targetCell) return null
-  const nextCell = transform(targetCell.block)
-  if (nextCell === null) return null
-  const nextRow =
-    targetRow.block.slice(0, targetCell.start) + nextCell + targetRow.block.slice(targetCell.end)
-  const nextTable = table.slice(0, targetRow.start) + nextRow + table.slice(targetRow.end)
-  return (
-    frameBlock.slice(0, found.index) + nextTable + frameBlock.slice(found.index + found.length)
-  )
-}
-
-function rewriteCellStyle(
-  cellBlock: string,
-  style: { fill?: string | null; align?: PptxTableCellAlign | null },
-): string | null {
-  let next = cellBlock
-  if (style.fill !== undefined) {
-    const tcPrMatch = new RegExp(`<${P}tcPr\\b[^>]*\\/>|<${P}tcPr\\b[^>]*>[\\s\\S]*?<\\/${P}tcPr>`).exec(
-      next,
-    )
-    const fillXml = `<a:solidFill><a:srgbClr val="${style.fill}"/></a:solidFill>`
-    if (!tcPrMatch) {
-      const close = next.lastIndexOf('</')
-      if (close < 0) return null
-      const tcPrXml = style.fill ? `<a:tcPr>${fillXml}</a:tcPr>` : `<a:tcPr/>`
-      next = `${next.slice(0, close)}${tcPrXml}${next.slice(close)}`
-    } else if (tcPrMatch[0].endsWith('/>')) {
-      if (style.fill) {
-        const open = tcPrMatch[0].replace(/\/>$/, '>')
-        next = next.replace(tcPrMatch[0], `${open}${fillXml}</a:tcPr>`)
-      }
-    } else {
-      const whole = tcPrMatch[0]
-      const openTag = whole.slice(0, whole.indexOf('>') + 1)
-      const closeTag = whole.slice(whole.lastIndexOf('</'))
-      let inner = whole.slice(openTag.length, whole.length - closeTag.length)
-      const borders: string[] = []
-      const borderRe = new RegExp(
-        `<${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:lnL|lnR|lnT|lnB|lnTlToBr|lnBlToTr)>`,
-        'g',
-      )
-      inner = inner.replace(borderRe, (border) => {
-        borders.push(border)
-        return `@@B${borders.length - 1}@@`
-      })
-      const fillRe = new RegExp(
-        `<${P}(?:solidFill|noFill|gradFill|pattFill|blipFill)\\b[^>]*\\/>|<${P}(?:solidFill|gradFill|pattFill|blipFill)\\b[^>]*>[\\s\\S]*?<\\/${P}(?:solidFill|gradFill|pattFill|blipFill)>`,
-        'g',
-      )
-      inner = inner.replace(fillRe, '')
-      if (style.fill) {
-        const ext = new RegExp(`<${P}extLst\\b`).exec(inner)
-        if (ext && ext.index !== undefined) inner = `${inner.slice(0, ext.index)}${fillXml}${inner.slice(ext.index)}`
-        else inner += fillXml
-      }
-      inner = inner.replace(/@@B(\d+)@@/g, (_, index: string) => borders[Number(index)] ?? '')
-      next = next.replace(whole, `${openTag}${inner}${closeTag}`)
-    }
-  }
-  if (style.align !== undefined) {
-    const tx = findTxBody(next)
-    if (!tx) return null
-    const raw = style.align === 'center' ? 'ctr' : style.align === 'right' ? 'r' : style.align === 'left' ? 'l' : null
-    const paragraphs = listParagraphs(tx.body)
-    let nextBody = tx.body
-    for (let i = paragraphs.length - 1; i >= 0; i -= 1) {
-      const paragraph = paragraphs[i]!
-      const matchIndex = nextBody.lastIndexOf(paragraph)
-      if (matchIndex < 0) continue
-      let nextParagraph = paragraph
-      const pPr = new RegExp(`<${P}pPr\\b[^>]*\\/?>`).exec(paragraph)?.[0]
-      if (pPr) {
-        if (raw === null) {
-          const stripped = pPr.replace(/\s+algn="[^"]*"/, '')
-          nextParagraph = paragraph.replace(pPr, stripped)
-        } else {
-          nextParagraph = paragraph.replace(pPr, setPptxAttrValue(pPr, 'algn', raw))
-        }
-      } else if (raw !== null) {
-        const openTag = new RegExp(`^<${P}p\\b[^>]*?(\\/?)>`).exec(paragraph)?.[0]
-        if (!openTag) continue
-        if (openTag.endsWith('/>')) {
-          const paired = openTag.replace(/\/>$/, '>')
-          nextParagraph = `${paired}<a:pPr algn="${raw}"/></a:p>`
-        } else {
-          nextParagraph = `${openTag}<a:pPr algn="${raw}"/>${paragraph.slice(openTag.length)}`
-        }
-      }
-      nextBody =
-        nextBody.slice(0, matchIndex) + nextParagraph + nextBody.slice(matchIndex + paragraph.length)
-    }
-    next =
-      next.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + next.slice(tx.index + tx.length)
-  }
-  return next
-}
-
-/** 读取每页表格单元格的填充色与水平对齐设置（仅返回显式设置过的单元格）。 */
+/** 读取每页表格单元格的填充色与水平对齐设置（复用共享引擎单元格样式）。 */
 export async function extractPptxTableCellStyleSeed(data: Uint8Array): Promise<PptxTableStyleSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxTableStyleSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const tables: PptxTableStyleSeedTable[] = []
-      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
-        const tableMatch = findTableMatch(frames[sourceIndex]!.block)
-        if (!tableMatch) continue
-        const rows = listTagSpans(tableMatch.table, 'tr')
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxTableStyleSeedSlide[] = seed.slides.map((slide, slideIndex) => ({
+      slideIndex,
+      tables: slide.tables.map((table) => {
         const cells: PptxTableCellStyleInfo[] = []
-        for (let row = 0; row < rows.length; row += 1) {
-          const cols = listTagSpans(rows[row]!.block, 'tc')
-          for (let col = 0; col < cols.length; col += 1) {
-            const style = readTableCellStyle(cols[col]!.block)
-            if (style.fill === undefined && style.align === undefined) continue
-            cells.push({ row, col, ...(style.fill ? { fill: style.fill } : {}), ...(style.align ? { align: style.align } : {}) })
-          }
+        for (const cell of table.cells) {
+          const fill = cell.style.fill ? cell.style.fill.replace(/^#/, '').toUpperCase() : undefined
+          const align =
+            cell.style.align === 'center' || cell.style.align === 'right'
+              ? cell.style.align
+              : undefined
+          if (fill === undefined && align === undefined) continue
+          cells.push({
+            row: cell.row,
+            col: cell.col,
+            ...(fill ? { fill } : {}),
+            ...(align ? { align } : {}),
+          })
         }
-        tables.push({ sourceIndex, cells })
-      }
-      slides.push({ slideIndex, tables })
-    }
+        return { sourceIndex: table.sourceIndex, cells }
+      }),
+    }))
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-/** 改写表格单元格填充色与水平对齐（无 DOM 环境）。 */
+/** 改写表格单元格填充色与水平对齐：校验后委托共享引擎的整稿表格样式计划。 */
 export async function patchPptxTableCellStyles(
   data: Uint8Array,
   edits: readonly PptxTableCellStyleEdit[],
 ): Promise<PptxTableCellStylePatchResult> {
   if (edits.length === 0) return { bytes: data, changedCells: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedCells = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const originals = new Map<string, { fill: string | null; align: PptxTableCellStyle['align'] }>()
+    const resolved = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        row: number
+        col: number
+        base: PptxTableCellStyle
+        fill: string | null
+        align: PptxTableCellStyle['align']
+      }
+    >()
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const frame =
-        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
-          ? frames[edit.sourceIndex]
-          : undefined
-      if (!frame) return { bytes: null, reason: 'table-missing' }
+      const slide = seed.slides[edit.slideIndex]!
+      const table = slide.tables.find((item) => item.sourceIndex === edit.sourceIndex)
+      if (!table) return { bytes: null, reason: 'table-missing' }
+      const cell = table.cells.find((item) => item.row === edit.row && item.col === edit.col)
+      if (!cell) return { bytes: null, reason: 'cell-missing' }
       let fill = edit.fill
       if (fill !== undefined && fill !== null) {
         if (!/^[0-9A-Fa-f]{6}$/.test(fill)) return { bytes: null, reason: 'invalid-color' }
         fill = fill.toUpperCase()
       }
-      const replaced = mapTableCell(frame.block, edit.row, edit.col, (cell) =>
-        rewriteCellStyle(cell, {
-          ...(edit.fill !== undefined ? { fill } : {}),
-          ...(edit.align !== undefined ? { align: edit.align } : {}),
-        }),
-      )
-      if (replaced === null) return { bytes: null, reason: 'cell-missing' }
-      if (replaced !== frame.block) {
-        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
-        changedCells += 1
+      const key = `${edit.slideIndex}:${edit.sourceIndex}:${edit.row}:${edit.col}`
+      if (!originals.has(key)) {
+        originals.set(key, {
+          fill: cell.style.fill ? cell.style.fill.replace(/^#/, '').toUpperCase() : null,
+          align: cell.style.align,
+        })
+      }
+      let entry = resolved.get(key)
+      if (!entry) {
+        entry = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.sourceIndex,
+          row: edit.row,
+          col: edit.col,
+          base: cell.style,
+          fill: cell.style.fill ? `#${cell.style.fill.replace(/^#/, '').toUpperCase()}` : null,
+          align: cell.style.align,
+        }
+        resolved.set(key, entry)
+      }
+      if (edit.fill !== undefined) {
+        entry.fill = fill === null || fill === undefined ? null : `#${fill}`
+      }
+      if (edit.align !== undefined) {
+        entry.align = edit.align === null ? 'left' : edit.align
       }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedCells }
+    let changedCells = 0
+    const bySlide = new Map<
+      number,
+      {
+        sourceIndex: number
+        row: number
+        col: number
+        style: PptxTableCellStyle
+      }[]
+    >()
+    for (const [key, entry] of resolved) {
+      const original = originals.get(key)!
+      const originalFill = original.fill
+      const nextFill = entry.fill ? entry.fill.replace(/^#/, '').toUpperCase() : null
+      const originalAlign =
+        original.align === 'left' || original.align === 'justify' ? 'left' : original.align
+      const nextAlign = entry.align === 'center' || entry.align === 'right' ? entry.align : 'left'
+      if (originalFill === nextFill && originalAlign === nextAlign) continue
+      changedCells += 1
+      const list = bySlide.get(entry.slideIndex) ?? []
+      list.push({
+        sourceIndex: entry.sourceIndex,
+        row: entry.row,
+        col: entry.col,
+        style: { ...entry.base, fill: entry.fill, align: entry.align },
+      })
+      bySlide.set(entry.slideIndex, list)
+    }
+    if (changedCells === 0) return { bytes: data, changedCells: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { cellStyleEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'table-missing' || reason === 'cell-missing') {
+        return { bytes: null, reason }
+      }
+      return { bytes: null, reason: 'zip-failed' }
+    }
+    return { bytes: result.bytes, changedCells }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxImageTransformReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'image-missing'
-  | 'invalid-transform'
+  PptxTextSeedReason | 'slide-missing' | 'image-missing' | 'invalid-transform'
 
 export interface PptxImageTransformEdit {
   readonly slideIndex: number
@@ -3885,7 +3007,10 @@ function normalizeImageRotation(value: number): number {
   return Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
 }
 
-function normalizeImageCrop(crop: Partial<PptxImageCrop> | null | undefined, base: PptxImageCrop): PptxImageCrop {
+function normalizeImageCrop(
+  crop: Partial<PptxImageCrop> | null | undefined,
+  base: PptxImageCrop,
+): PptxImageCrop {
   if (crop === null) return { left: 0, top: 0, right: 0, bottom: 0 }
   const side = (value: number | undefined, fallback: number): number => {
     if (value === undefined) return fallback
@@ -3901,128 +3026,114 @@ function normalizeImageCrop(crop: Partial<PptxImageCrop> | null | undefined, bas
   return { left, top, right: Math.max(0, right), bottom: Math.max(0, bottom) }
 }
 
-function rewritePictureTransform(
-  block: string,
-  edit: PptxImageTransformEdit,
-): string | null {
-  let next = block
-  if (edit.rotation !== undefined) {
-    if (!Number.isFinite(edit.rotation)) return null
-    const rotation = normalizeImageRotation(edit.rotation)
-    const spPrMatch = new RegExp(`<${P}spPr\\b[^>]*\\/>|<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(
-      next,
-    )
-    if (!spPrMatch) return null
-    const spPr = spPrMatch[0]
-    if (spPr.endsWith('/>')) {
-      if (rotation !== 0) {
-        const open = spPr.replace(/\/>$/, '>')
-        next = next.replace(spPr, `${open}<a:xfrm rot="${Math.round(rotation * 60000)}"/></p:spPr>`)
-      }
-    } else {
-      const xfrmTag = new RegExp(`<${P}xfrm\\b[^>]*>`).exec(spPr)?.[0]
-      if (xfrmTag) {
-        const updatedXfrm =
-          rotation === 0
-            ? xfrmTag.replace(/\s+rot="[^"]*"/, '')
-            : setPptxAttrValue(xfrmTag, 'rot', String(Math.round(rotation * 60000)))
-        next = next.replace(spPr, spPr.replace(xfrmTag, updatedXfrm))
-      } else if (rotation !== 0) {
-        const openEnd = spPr.indexOf('>') + 1
-        next = next.replace(
-          spPr,
-          `${spPr.slice(0, openEnd)}<a:xfrm rot="${Math.round(rotation * 60000)}"/>${spPr.slice(openEnd)}`,
-        )
-      }
-    }
-  }
-  if (edit.crop !== undefined) {
-    const blipFill = new RegExp(`<${P}blipFill\\b[^>]*>[\\s\\S]*?<\\/${P}blipFill>`).exec(next)?.[0]
-    if (!blipFill) return null
-    const current = readPictureCrop(next) ?? { left: 0, top: 0, right: 0, bottom: 0 }
-    const crop = normalizeImageCrop(edit.crop, current)
-    const empty = crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0
-    const existing = new RegExp(`<${P}srcRect\\b[^>]*\\/?>`).exec(blipFill)?.[0]
-    let nextFill = blipFill
-    if (empty) {
-      if (existing) nextFill = blipFill.replace(existing, '')
-    } else {
-      const tag = `<a:srcRect l="${Math.round(crop.left * 100000)}" t="${Math.round(crop.top * 100000)}" r="${Math.round(crop.right * 100000)}" b="${Math.round(crop.bottom * 100000)}"/>`
-      if (existing) {
-        nextFill = blipFill.replace(existing, tag)
-      } else {
-        const blip = new RegExp(`<${P}blip\\b[^>]*\\/?>`).exec(blipFill)?.[0]
-        if (blip) nextFill = blipFill.replace(blip, `${blip}${tag}`)
-        else {
-          const openEnd = blipFill.indexOf('>') + 1
-          nextFill = `${blipFill.slice(0, openEnd)}${tag}${blipFill.slice(openEnd)}`
-        }
-      }
-    }
-    if (nextFill !== blipFill) next = next.replace(blipFill, nextFill)
-  }
-  return next
-}
-
-/** 改写指定图片的旋转角度与裁剪范围（无 DOM 环境）。 */
+/** 改写指定图片的旋转角度与裁剪范围：校验后委托共享引擎的整稿图片调整计划。 */
 export async function patchPptxImageTransform(
   data: Uint8Array,
   edits: readonly PptxImageTransformEdit[],
 ): Promise<PptxImageTransformPatchResult> {
   if (edits.length === 0) return { bytes: data, changedImages: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedImages = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const states = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        initialRotation: number
+        rotation: number
+        initialCrop: PptxImageCrop
+        crop: PptxImageCrop
+      }
+    >()
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const spans = listPictureSpans(xml)
-      const span =
-        Number.isInteger(edit.imageIndex) && edit.imageIndex >= 0
-          ? spans[edit.imageIndex]
-          : undefined
-      if (!span) return { bytes: null, reason: 'image-missing' }
-      const replaced = rewritePictureTransform(span.block, edit)
-      if (replaced === null) return { bytes: null, reason: 'invalid-transform' }
-      if (replaced !== span.block) {
-        zip.file(path, xml.slice(0, span.start) + replaced + xml.slice(span.end))
-        changedImages += 1
+      const slide = seed.slides[edit.slideIndex]!
+      const image = slide.images.find((item) => item.sourceIndex === edit.imageIndex)
+      if (!image) return { bytes: null, reason: 'image-missing' }
+      if (edit.rotation !== undefined && !Number.isFinite(edit.rotation)) {
+        return { bytes: null, reason: 'invalid-transform' }
+      }
+      const key = `${edit.slideIndex}:${edit.imageIndex}`
+      let state = states.get(key)
+      if (!state) {
+        const crop = image.crop
+          ? {
+              left: image.crop.left,
+              top: image.crop.top,
+              right: image.crop.right,
+              bottom: image.crop.bottom,
+            }
+          : { left: 0, top: 0, right: 0, bottom: 0 }
+        state = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.imageIndex,
+          initialRotation: image.rotation,
+          rotation: image.rotation,
+          initialCrop: { ...crop },
+          crop: { ...crop },
+        }
+        states.set(key, state)
+      }
+      if (edit.rotation !== undefined) {
+        state.rotation = normalizeImageRotation(edit.rotation)
+      }
+      if (edit.crop !== undefined) {
+        state.crop = normalizeImageCrop(edit.crop, state.crop)
       }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedImages }
+    let changedImages = 0
+    const bySlide = new Map<
+      number,
+      {
+        sourceIndex: number
+        rotation?: number
+        crop?: PptxImageCrop
+      }[]
+    >()
+    for (const state of states.values()) {
+      const rotationChanged = state.rotation !== state.initialRotation
+      const cropChanged =
+        state.crop.left !== state.initialCrop.left ||
+        state.crop.top !== state.initialCrop.top ||
+        state.crop.right !== state.initialCrop.right ||
+        state.crop.bottom !== state.initialCrop.bottom
+      if (!rotationChanged && !cropChanged) continue
+      changedImages += 1
+      const list = bySlide.get(state.slideIndex) ?? []
+      list.push({
+        sourceIndex: state.sourceIndex,
+        ...(rotationChanged ? { rotation: state.rotation } : {}),
+        ...(cropChanged ? { crop: { ...state.crop } } : {}),
+      })
+      bySlide.set(state.slideIndex, list)
+    }
+    if (changedImages === 0) return { bytes: data, changedImages: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { imageBoxEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'image-missing') {
+        return { bytes: null, reason }
+      }
+      return { bytes: null, reason: 'invalid-transform' }
+    }
+    return { bytes: result.bytes, changedImages }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
 export type PptxImageGeometryReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'image-missing'
-  | 'invalid-geometry'
+  PptxTextSeedReason | 'slide-missing' | 'image-missing' | 'invalid-geometry'
 
 export interface PptxImageGeometryEdit {
   readonly slideIndex: number
@@ -4039,91 +3150,118 @@ export interface PptxImageGeometryPatchResult {
   readonly changedImages?: number
 }
 
-function rewritePictureGeometry(block: string, edit: PptxImageGeometryEdit): string | null {
-  if (
-    (edit.width !== undefined && (!Number.isFinite(edit.width) || edit.width <= 0 || edit.width > 100000000)) ||
-    (edit.height !== undefined && (!Number.isFinite(edit.height) || edit.height <= 0 || edit.height > 100000000)) ||
-    (edit.x !== undefined && (!Number.isFinite(edit.x) || Math.abs(edit.x) > 100000000)) ||
-    (edit.y !== undefined && (!Number.isFinite(edit.y) || Math.abs(edit.y) > 100000000))
-  ) {
-    return null
-  }
-  const xfrmMatch = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(block)?.[0]
-  if (!xfrmMatch) return null
-  const offTag = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrmMatch)?.[0]
-  const extTag = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrmMatch)?.[0]
-  if (!offTag || !extTag) return null
-  let nextXfrm = xfrmMatch
-  if (edit.x !== undefined || edit.y !== undefined) {
-    let updated = offTag
-    if (edit.x !== undefined) updated = setPptxAttrValue(updated, 'x', String(Math.round(edit.x)))
-    if (edit.y !== undefined) updated = setPptxAttrValue(updated, 'y', String(Math.round(edit.y)))
-    nextXfrm = nextXfrm.replace(offTag, updated)
-  }
-  if (edit.width !== undefined || edit.height !== undefined) {
-    let updated = extTag
-    if (edit.width !== undefined) updated = setPptxAttrValue(updated, 'cx', String(Math.round(edit.width)))
-    if (edit.height !== undefined) updated = setPptxAttrValue(updated, 'cy', String(Math.round(edit.height)))
-    nextXfrm = nextXfrm.replace(extTag, updated)
-  }
-  return nextXfrm === xfrmMatch ? block : block.replace(xfrmMatch, nextXfrm)
-}
-
-/** 改写指定图片的位置与尺寸（EMU），保留旋转角度与裁剪。 */
+/** 改写指定图片的位置与尺寸（EMU）：校验后委托共享引擎的整稿图片调整计划。 */
 export async function patchPptxImageGeometry(
   data: Uint8Array,
   edits: readonly PptxImageGeometryEdit[],
 ): Promise<PptxImageGeometryPatchResult> {
   if (edits.length === 0) return { bytes: data, changedImages: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedImages = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const cx = seed.cx ?? 12192000
+    const cy = seed.cy ?? 6858000
+    const states = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        initial: { x: number; y: number; width: number; height: number }
+        current: { x: number; y: number; width: number; height: number }
+      }
+    >()
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const spans = listPictureSpans(xml)
-      const span = Number.isInteger(edit.imageIndex) && edit.imageIndex >= 0 ? spans[edit.imageIndex] : undefined
-      if (!span) return { bytes: null, reason: 'image-missing' }
-      const replaced = rewritePictureGeometry(span.block, edit)
-      if (replaced === null) return { bytes: null, reason: 'invalid-geometry' }
-      if (replaced !== span.block) {
-        zip.file(path, xml.slice(0, span.start) + replaced + xml.slice(span.end))
-        changedImages += 1
+      const slide = seed.slides[edit.slideIndex]!
+      const image = slide.images.find((item) => item.sourceIndex === edit.imageIndex)
+      if (!image) return { bytes: null, reason: 'image-missing' }
+      if (
+        (edit.width !== undefined &&
+          (!Number.isFinite(edit.width) || edit.width <= 0 || edit.width > 100000000)) ||
+        (edit.height !== undefined &&
+          (!Number.isFinite(edit.height) || edit.height <= 0 || edit.height > 100000000)) ||
+        (edit.x !== undefined && (!Number.isFinite(edit.x) || Math.abs(edit.x) > 100000000)) ||
+        (edit.y !== undefined && (!Number.isFinite(edit.y) || Math.abs(edit.y) > 100000000))
+      ) {
+        return { bytes: null, reason: 'invalid-geometry' }
       }
+      const key = `${edit.slideIndex}:${edit.imageIndex}`
+      let state = states.get(key)
+      if (!state) {
+        const initial = {
+          x: Math.round(image.box.x * cx),
+          y: Math.round(image.box.y * cy),
+          width: Math.round(image.box.w * cx),
+          height: Math.round(image.box.h * cy),
+        }
+        state = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.imageIndex,
+          initial,
+          current: { ...initial },
+        }
+        states.set(key, state)
+      }
+      if (edit.x !== undefined) state.current.x = Math.round(edit.x)
+      if (edit.y !== undefined) state.current.y = Math.round(edit.y)
+      if (edit.width !== undefined) state.current.width = Math.round(edit.width)
+      if (edit.height !== undefined) state.current.height = Math.round(edit.height)
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedImages }
+    let changedImages = 0
+    const bySlide = new Map<
+      number,
+      {
+        sourceIndex: number
+        box: { x: number; y: number; w: number; h: number }
+      }[]
+    >()
+    for (const state of states.values()) {
+      if (
+        state.initial.x === state.current.x &&
+        state.initial.y === state.current.y &&
+        state.initial.width === state.current.width &&
+        state.initial.height === state.current.height
+      ) {
+        continue
+      }
+      changedImages += 1
+      const list = bySlide.get(state.slideIndex) ?? []
+      list.push({
+        sourceIndex: state.sourceIndex,
+        box: {
+          x: state.current.x / cx,
+          y: state.current.y / cy,
+          w: state.current.width / cx,
+          h: state.current.height / cy,
+        },
+      })
+      bySlide.set(state.slideIndex, list)
+    }
+    if (changedImages === 0) return { bytes: data, changedImages: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { imageBoxEdits: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'image-missing') {
+        return { bytes: null, reason }
+      }
+      return { bytes: null, reason: 'invalid-geometry' }
+    }
+    return { bytes: result.bytes, changedImages }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
-export type PptxShapeGroupReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'invalid-group'
+export type PptxShapeGroupReason = PptxTextSeedReason | 'slide-missing' | 'invalid-group'
 
 export type PptxShapeGroupOp =
   | { readonly kind: 'group'; readonly sourceIndexes: readonly number[] }
@@ -4197,7 +3335,10 @@ function rebuildSpTree(
 function topLevelShapeMap(
   xml: string,
   info: SpTreeInfo,
-): Map<number, { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }> {
+): Map<
+  number,
+  { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }
+> {
   const spans = listShapeSpans(xml)
   const map = new Map<
     number,
@@ -4223,7 +3364,11 @@ function groupShapesInXml(xml: string, sourceIndexes: readonly number[]): string
   const unique = Array.from(new Set(sourceIndexes))
   if (unique.length < 2) return null
   const shapeMap = topLevelShapeMap(xml, info)
-  const selected: { childIndex: number; block: string; geometry: Omit<PptxShapeGeometry, 'sourceIndex'> }[] = []
+  const selected: {
+    childIndex: number
+    block: string
+    geometry: Omit<PptxShapeGeometry, 'sourceIndex'>
+  }[] = []
   for (const sourceIndex of unique) {
     const item = shapeMap.get(sourceIndex)
     if (!item) return null
@@ -4470,9 +3615,7 @@ export interface PptxSlideTransitionEdit {
 }
 
 export type PptxSlideTransitionPatchReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'invalid-transition'
+  PptxTextSeedReason | 'slide-missing' | 'invalid-transition'
 
 export interface PptxSlideTransitionPatchResult {
   readonly bytes: Uint8Array | null
@@ -4487,97 +3630,43 @@ const PPTX_TRANSITION_EFFECTS: readonly PptxSlideTransitionEffect[] = [
   'cut',
 ]
 
-function readSlideTransition(xml: string): PptxSlideTransition | null {
-  const tag = new RegExp(
-    `<${P}transition\\b[^>]*>[\\s\\S]*?<\\/${P}transition>|<${P}transition\\b[^>]*\\/>`,
-  ).exec(xml)?.[0]
-  if (!tag) return null
-  const effectMatch = new RegExp(
-    `<${P}(fade|push|wipe|cut)\\b[^>]*\\/?>`,
-  ).exec(tag)?.[1] as PptxSlideTransitionEffect | undefined
-  if (!effectMatch) return null
-  const rawSpeed = /\bspd="([^"]+)"/.exec(tag)?.[1]
-  const speed: PptxSlideTransitionSpeed =
-    rawSpeed === 'slow' || rawSpeed === 'fast' ? rawSpeed : 'med'
-  const rawAdvance = /\badvTm="([^"]+)"/.exec(tag)?.[1]
-  const advance = rawAdvance !== undefined ? Number(rawAdvance) : undefined
-  return {
-    effect: effectMatch,
-    speed,
-    ...(advance !== undefined && Number.isFinite(advance) && advance > 0
-      ? { advanceMs: Math.round(advance) }
-      : {}),
-  }
-}
-
-function buildSlideTransitionXml(transition: PptxSlideTransition): string {
-  const speed: PptxSlideTransitionSpeed =
-    transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
-  const dir = transition.effect === 'push' || transition.effect === 'wipe' ? ' dir="l"' : ''
-  const advance =
-    typeof transition.advanceMs === 'number' &&
-    Number.isFinite(transition.advanceMs) &&
-    transition.advanceMs > 0
-      ? ` advTm="${Math.round(transition.advanceMs)}"`
-      : ''
-  return `<p:transition spd="${speed}"${advance}><p:${transition.effect}${dir}/></p:transition>`
-}
-
-/** 读取每页幻灯片切换效果（无 DOM 环境）。 */
+/** 读取每页幻灯片切换效果：直接复用共享 pptx-revision 引擎。 */
 export async function extractPptxSlideTransitionSeed(
   data: Uint8Array,
 ): Promise<PptxSlideTransitionSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxSlideTransitionSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      slides.push({ slideIndex, transition: readSlideTransition(xml) })
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    return {
+      slides: seed.slides.map((slide, slideIndex) => ({
+        slideIndex,
+        transition: slide.transition ? { ...slide.transition } : null,
+      })),
     }
-    return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-/** 写回或移除幻灯片切换效果（无 DOM 环境，与 Web 端 slideTransitionXml 口径一致）。 */
+/** 写回或移除幻灯片切换效果：校验后委托共享引擎的整稿结构计划。 */
 export async function patchPptxSlideTransitions(
   data: Uint8Array,
   edits: readonly PptxSlideTransitionEdit[],
 ): Promise<PptxSlideTransitionPatchResult> {
   if (edits.length === 0) return { bytes: data, changedSlides: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedSlides = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const current = new Map<number, PptxSlideTransition | null>(
+      seed.slides.map((slide, slideIndex) => [slideIndex, slide.transition]),
+    )
+    const changedSlides = new Set<number>()
+    let changeCount = 0
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
       if (
@@ -4586,42 +3675,63 @@ export async function patchPptxSlideTransitions(
       ) {
         return { bytes: null, reason: 'invalid-transition' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const existing = new RegExp(
-        `<${P}transition\\b[^>]*>[\\s\\S]*?<\\/${P}transition>|<${P}transition\\b[^>]*\\/>`,
-      ).exec(xml)?.[0]
-      let next: string
-      if (edit.transition === null) {
-        next = existing ? xml.replace(existing, '') : xml
-      } else {
-        const tag = buildSlideTransitionXml(edit.transition)
-        if (existing) {
-          next = xml.replace(existing, tag)
-        } else {
-          const clrMap = new RegExp(`<\\/${P}clrMapOvr>`).exec(xml)
-          if (clrMap && clrMap.index !== undefined) {
-            const at = clrMap.index + clrMap[0].length
-            next = `${xml.slice(0, at)}${tag}${xml.slice(at)}`
-          } else {
-            const closeRe = new RegExp(`<\\/${P}sld>`, 'g')
-            let closeIndex = -1
-            let match: RegExpExecArray | null
-            while ((match = closeRe.exec(xml)) !== null) closeIndex = match.index
-            if (closeIndex < 0) return { bytes: null, reason: 'slide-missing' }
-            next = `${xml.slice(0, closeIndex)}${tag}${xml.slice(closeIndex)}`
-          }
-        }
+      const previous = current.get(edit.slideIndex) ?? null
+      const next: PptxSlideTransition | null =
+        edit.transition === null
+          ? null
+          : {
+              effect: edit.transition.effect,
+              speed:
+                edit.transition.speed === 'slow' || edit.transition.speed === 'fast'
+                  ? edit.transition.speed
+                  : 'med',
+              ...(typeof edit.transition.advanceMs === 'number' &&
+              Number.isFinite(edit.transition.advanceMs) &&
+              edit.transition.advanceMs > 0
+                ? { advanceMs: Math.round(edit.transition.advanceMs) }
+                : {}),
+            }
+      const same =
+        previous === next ||
+        (previous !== null &&
+          next !== null &&
+          previous.effect === next.effect &&
+          previous.speed === next.speed &&
+          previous.advanceMs === next.advanceMs)
+      if (same) continue
+      current.set(edit.slideIndex, next)
+      changedSlides.add(edit.slideIndex)
+      changeCount += 1
+    }
+    if (changedSlides.size === 0) return { bytes: data, changedSlides: 0 }
+    const deck: PptxDeckSlide[] = seed.slides.map((slide, slideIndex) => {
+      const transition = current.get(slideIndex) ?? null
+      return {
+        kind: 'keep' as const,
+        sourceIndex: slide.index,
+        ...(changedSlides.has(slideIndex)
+          ? {
+              transition: transition
+                ? {
+                    effect: transition.effect,
+                    speed: transition.speed ?? 'med',
+                    ...(transition.advanceMs !== undefined
+                      ? { advanceMs: transition.advanceMs }
+                      : {}),
+                  }
+                : null,
+            }
+          : {}),
       }
-      if (next !== xml) {
-        zip.file(path, next)
-        changedSlides += 1
+    })
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
       }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedSlides }
+    return { bytes: result.bytes, changedSlides: changeCount }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -4651,10 +3761,7 @@ export interface PptxTableMergeEdit {
 }
 
 export type PptxTableMergeReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'table-missing'
-  | 'invalid-merge'
+  PptxTextSeedReason | 'slide-missing' | 'table-missing' | 'invalid-merge'
 
 export interface PptxTableMergePatchResult {
   readonly bytes: Uint8Array | null
@@ -4677,294 +3784,201 @@ export interface PptxTableMergeSeed {
   readonly reason?: PptxTextSeedReason
 }
 
-function setTableCellAttrs(
-  cellBlock: string,
-  attrs: ReadonlyArray<readonly [string, string | null]>,
-): string {
-  const open = new RegExp(`^<${P}tc\\b[^>]*>`).exec(cellBlock)?.[0]
-  if (!open) return cellBlock
-  let tag = open
-  for (const [name, value] of attrs) {
-    if (value === null) {
-      tag = tag.replace(new RegExp(`\\s${name}="[^"]*"`), '')
-    } else {
-      tag = setPptxAttrValue(tag, name, value)
-    }
-  }
-  return tag + cellBlock.slice(open.length)
-}
-
-function readTableCellSpan(cellBlock: string, name: string): number {
-  const open = new RegExp(`^<${P}tc\\b[^>]*>`).exec(cellBlock)?.[0] ?? ''
-  const raw = new RegExp(`\\s${name}="(\\d+)"`).exec(open)?.[1]
-  const value = raw !== undefined ? Number(raw) : 1
-  return Number.isFinite(value) && value >= 1 ? value : 1
-}
-
-function rewriteTableCells(
-  frameBlock: string,
-  mutate: (row: number, col: number, cellBlock: string) => string | null,
-): string | null {
-  const found = findTableMatch(frameBlock)
-  if (!found) return null
-  let table = found.table
-  const rows = listTagSpans(table, 'tr')
-  for (let r = rows.length - 1; r >= 0; r -= 1) {
-    const row = rows[r]!
-    const cells = listTagSpans(row.block, 'tc')
-    let nextRow = row.block
-    for (let c = cells.length - 1; c >= 0; c -= 1) {
-      const cell = cells[c]!
-      const next = mutate(r, c, cell.block)
-      if (next === null) return null
-      nextRow = nextRow.slice(0, cell.start) + next + nextRow.slice(cell.end)
-    }
-    table = table.slice(0, row.start) + nextRow + table.slice(row.end)
-  }
-  return (
-    frameBlock.slice(0, found.index) + table + frameBlock.slice(found.index + found.length)
-  )
-}
-
-function readTableMerges(table: string): PptxTableMergeInfo[] {
-  const merges: PptxTableMergeInfo[] = []
-  const rows = listTagSpans(table, 'tr')
-  for (let r = 0; r < rows.length; r += 1) {
-    const cells = listTagSpans(rows[r]!.block, 'tc')
-    for (let c = 0; c < cells.length; c += 1) {
-      const colSpan = readTableCellSpan(cells[c]!.block, 'gridSpan')
-      const rowSpan = readTableCellSpan(cells[c]!.block, 'rowSpan')
-      if (colSpan > 1 || rowSpan > 1) {
-        merges.push({ row: r, col: c, rowSpan, colSpan })
-      }
-    }
-  }
-  return merges
-}
-
-function applyTableMergeOps(frameBlock: string, ops: readonly PptxTableMergeOp[]): string | null {
-  let current = frameBlock
-  for (const op of ops) {
-    const found = findTableMatch(current)
-    if (!found) return null
-    const rows = listTagSpans(found.table, 'tr')
-    const rowCount = rows.length
-    const colCount = rows.reduce(
-      (max, row) => Math.max(max, listTagSpans(row.block, 'tc').length),
-      0,
-    )
-    let replaced: string | null = null
-    if (op.kind === 'merge') {
-      if (
-        !Number.isInteger(op.rowSpan) ||
-        !Number.isInteger(op.colSpan) ||
-        op.rowSpan < 1 ||
-        op.colSpan < 1 ||
-        (op.rowSpan === 1 && op.colSpan === 1) ||
-        op.rowSpan > rowCount ||
-        op.colSpan > colCount
-      ) {
-        return null
-      }
-      if (op.row < 0 || op.col < 0 || op.row + op.rowSpan > rowCount || op.col + op.colSpan > colCount) {
-        return null
-      }
-      replaced = rewriteTableCells(found.table, (r, c, cell) => {
-        if (r < op.row || r >= op.row + op.rowSpan || c < op.col || c >= op.col + op.colSpan) {
-          return cell
-        }
-        if (r === op.row && c === op.col) {
-          return setTableCellAttrs(cell, [
-            ['gridSpan', op.colSpan > 1 ? String(op.colSpan) : null],
-            ['rowSpan', op.rowSpan > 1 ? String(op.rowSpan) : null],
-            ['hMerge', null],
-            ['vMerge', null],
-          ])
-        }
-        const cleared = clearTableCell(cell)
-        return setTableCellAttrs(cleared, [
-          ['gridSpan', null],
-          ['rowSpan', null],
-          ['hMerge', c > op.col ? '1' : null],
-          ['vMerge', r > op.row ? '1' : null],
-        ])
-      })
-    } else {
-      const target = { row: op.row, col: op.col }
-      let origin: PptxTableMergeInfo | null = null
-      for (const merge of readTableMerges(found.table)) {
-        if (
-          target.row >= merge.row &&
-          target.row < merge.row + merge.rowSpan &&
-          target.col >= merge.col &&
-          target.col < merge.col + merge.colSpan
-        ) {
-          origin = merge
-          break
-        }
-      }
-      if (!origin) return null
-      const region = origin
-      replaced = rewriteTableCells(found.table, (r, c, cell) => {
-        if (
-          r < region.row ||
-          r >= region.row + region.rowSpan ||
-          c < region.col ||
-          c >= region.col + region.colSpan
-        ) {
-          return cell
-        }
-        return setTableCellAttrs(cell, [
-          ['gridSpan', null],
-          ['rowSpan', null],
-          ['hMerge', null],
-          ['vMerge', null],
-        ])
-      })
-    }
-    if (replaced === null) return null
-    current =
-      current.slice(0, found.index) + replaced + current.slice(found.index + found.length)
-  }
-  return current
-}
-
-/** 读取每页表格的合并单元格区域。 */
+/** 读取每页表格的合并单元格区域：直接复用共享引擎的表格种子。 */
 export async function extractPptxTableMergeSeed(data: Uint8Array): Promise<PptxTableMergeSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxTableMergeSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const tables: PptxTableMergeSeedTable[] = []
-      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
-        const found = findTableMatch(frames[sourceIndex]!.block)
-        if (!found) continue
-        const merges = readTableMerges(found.table)
-        if (merges.length > 0) tables.push({ sourceIndex, merges })
-      }
-      slides.push({ slideIndex, tables })
-    }
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { slides: [], reason: editorSeedReason(seed.reason) }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxTableMergeSeedSlide[] = seed.slides.map((slide, slideIndex) => ({
+      slideIndex,
+      tables: slide.tables
+        .filter((table) => table.merges.length > 0)
+        .map((table) => ({
+          sourceIndex: table.sourceIndex,
+          merges: table.merges.map((merge) => ({ ...merge })),
+        })),
+    }))
     return { slides }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
 }
 
-/** 合并或取消合并表格单元格（无 DOM 环境）。 */
+/** 合并或取消合并表格单元格：换算为最终合并区域后委托共享引擎整稿写回。 */
 export async function patchPptxTableMerges(
   data: Uint8Array,
   edits: readonly PptxTableMergeEdit[],
 ): Promise<PptxTableMergePatchResult> {
   if (edits.length === 0) return { bytes: data, changedTables: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedTables = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const states = new Map<
+      string,
+      {
+        slideIndex: number
+        sourceIndex: number
+        rowCount: number
+        colCount: number
+        initial: PptxTableMergeInfo[]
+        merges: PptxTableMergeInfo[]
+      }
+    >()
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const frame =
-        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
-          ? frames[edit.sourceIndex]
-          : undefined
-      if (!frame) return { bytes: null, reason: 'table-missing' }
-      const replaced = applyTableMergeOps(frame.block, edit.ops)
-      if (replaced === null) return { bytes: null, reason: 'invalid-merge' }
-      if (replaced !== frame.block) {
-        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
-        changedTables += 1
+      const slide = seed.slides[edit.slideIndex]!
+      const table = slide.tables.find((item) => item.sourceIndex === edit.sourceIndex)
+      if (!table) return { bytes: null, reason: 'table-missing' }
+      const key = `${edit.slideIndex}:${edit.sourceIndex}`
+      let state = states.get(key)
+      if (!state) {
+        const initial = table.merges.map((merge) => ({ ...merge }))
+        state = {
+          slideIndex: edit.slideIndex,
+          sourceIndex: edit.sourceIndex,
+          rowCount: table.rowCount,
+          colCount: table.colCount,
+          initial,
+          merges: initial.map((merge) => ({ ...merge })),
+        }
+        states.set(key, state)
+      }
+      for (const op of edit.ops) {
+        if (op.kind === 'merge') {
+          if (
+            !Number.isInteger(op.row) ||
+            !Number.isInteger(op.col) ||
+            !Number.isInteger(op.rowSpan) ||
+            !Number.isInteger(op.colSpan) ||
+            op.row < 0 ||
+            op.col < 0 ||
+            op.rowSpan < 1 ||
+            op.colSpan < 1 ||
+            (op.rowSpan === 1 && op.colSpan === 1) ||
+            op.row + op.rowSpan > state.rowCount ||
+            op.col + op.colSpan > state.colCount
+          ) {
+            return { bytes: null, reason: 'invalid-merge' }
+          }
+          const startRow = op.row
+          const endRow = op.row + op.rowSpan
+          const startCol = op.col
+          const endCol = op.col + op.colSpan
+          state.merges = state.merges.filter(
+            (merge) =>
+              merge.row + merge.rowSpan <= startRow ||
+              merge.row >= endRow ||
+              merge.col + merge.colSpan <= startCol ||
+              merge.col >= endCol,
+          )
+          state.merges.push({
+            row: op.row,
+            col: op.col,
+            rowSpan: op.rowSpan,
+            colSpan: op.colSpan,
+          })
+        } else {
+          if (!Number.isInteger(op.row) || !Number.isInteger(op.col)) {
+            return { bytes: null, reason: 'invalid-merge' }
+          }
+          const index = state.merges.findIndex(
+            (merge) =>
+              op.row >= merge.row &&
+              op.row < merge.row + merge.rowSpan &&
+              op.col >= merge.col &&
+              op.col < merge.col + merge.colSpan,
+          )
+          if (index < 0) return { bytes: null, reason: 'invalid-merge' }
+          state.merges.splice(index, 1)
+        }
       }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedTables }
+    const canonical = (merges: readonly PptxTableMergeInfo[]): string =>
+      JSON.stringify(
+        [...merges].sort(
+          (a, b) =>
+            a.row - b.row || a.col - b.col || a.rowSpan - b.rowSpan || a.colSpan - b.colSpan,
+        ),
+      )
+    let changedTables = 0
+    const bySlide = new Map<number, { sourceIndex: number; merges: PptxTableMergeInfo[] }[]>()
+    for (const state of states.values()) {
+      if (canonical(state.initial) === canonical(state.merges)) continue
+      changedTables += 1
+      const list = bySlide.get(state.slideIndex) ?? []
+      list.push({
+        sourceIndex: state.sourceIndex,
+        merges: state.merges.map((merge) => ({ ...merge })),
+      })
+      bySlide.set(state.slideIndex, list)
+    }
+    if (changedTables === 0) return { bytes: data, changedTables: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(bySlide.has(slideIndex) ? { tableMerges: bySlide.get(slideIndex) } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      const reason = result.reason
+      if (reason === 'slide-missing' || reason === 'table-missing') {
+        return { bytes: null, reason }
+      }
+      if (reason === 'cell-missing') return { bytes: null, reason: 'invalid-merge' }
+      return { bytes: null, reason: 'zip-failed' }
+    }
+    return { bytes: result.bytes, changedTables }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
 }
 
-/** 写回或清除幻灯片隐藏状态（sld@show="0" 表示隐藏）。 */
+/** 写回或清除幻灯片隐藏状态：校验后委托共享引擎的整稿结构计划。 */
 export async function patchPptxSlideHidden(
   data: Uint8Array,
   edits: readonly { readonly slideIndex: number; readonly hidden: boolean }[],
-): Promise<{ readonly bytes: Uint8Array | null; readonly reason?: PptxTextSeedReason | 'slide-missing'; readonly changedSlides?: number }> {
+): Promise<{
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTextSeedReason | 'slide-missing'
+  readonly changedSlides?: number
+}> {
   if (edits.length === 0) return { bytes: data, changedSlides: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    let changedSlides = 0
+    const seed = await extractPptxEditorSeed(toArrayBuffer(data))
+    if (seed.reason) return { bytes: null, reason: editorSeedReason(seed.reason) }
+    const count = seed.slides.length
+    if (count === 0) return { bytes: null, reason: 'no-slides' }
+    const current = seed.slides.map((slide) => slide.hidden)
+    const changedSlides = new Set<number>()
+    let changeCount = 0
     for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
+      if (!Number.isInteger(edit.slideIndex) || edit.slideIndex < 0 || edit.slideIndex >= count) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const open = new RegExp(`^<${P}sld\\b[^>]*>`).exec(xml)?.[0]
-      if (!open) return { bytes: null, reason: 'slide-missing' }
-      const nextOpen = edit.hidden
-        ? setPptxAttrValue(open, 'show', '0')
-        : setPptxAttrValue(open.replace(/\sshow="[^"]*"/, ''), 'show', '1')
-      const next = edit.hidden
-        ? xml.replace(open, nextOpen)
-        : xml.replace(open, open.replace(/\sshow="[^"]*"/, ''))
-      if (next !== xml) {
-        zip.file(path, next)
-        changedSlides += 1
+      if (current[edit.slideIndex] === edit.hidden) continue
+      current[edit.slideIndex] = edit.hidden
+      changedSlides.add(edit.slideIndex)
+      changeCount += 1
+    }
+    if (changedSlides.size === 0) return { bytes: data, changedSlides: 0 }
+    const deck = seed.slides.map((slide, slideIndex) => ({
+      kind: 'keep' as const,
+      sourceIndex: slide.index,
+      ...(changedSlides.has(slideIndex) ? { hidden: current[slideIndex] } : {}),
+    }))
+    const result = await patchPptxEdits(toArrayBuffer(data), { deck })
+    if (!result.bytes) {
+      return {
+        bytes: null,
+        reason: result.reason === 'slide-missing' ? 'slide-missing' : 'zip-failed',
       }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedSlides }
+    return { bytes: result.bytes, changedSlides: changeCount }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
@@ -4983,12 +3997,20 @@ export interface PptxSlideHiddenSeed {
 /** 读取每页幻灯片隐藏状态（p:sld show="0"）。 */
 export async function extractPptxSlideHiddenSeed(data: Uint8Array): Promise<PptxSlideHiddenSeed> {
   try {
-    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const buffer = data.buffer.slice(
+      data.byteOffset,
+      data.byteOffset + data.byteLength,
+    ) as ArrayBuffer
     const seed = await extractPptxEditorSeed(buffer)
-    if (seed.reason) return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
+    if (seed.reason)
+      return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
     if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
-    return { slides: seed.slides.map((slide, slideIndex) => ({ slideIndex, hidden: slide.hidden })) }
-  } catch { return { slides: [], reason: 'zip-failed' } }
+    return {
+      slides: seed.slides.map((slide, slideIndex) => ({ slideIndex, hidden: slide.hidden })),
+    }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
 }
 
 export interface PptxLayoutPlaceholderInfo {
@@ -5041,10 +4063,7 @@ export interface PptxSlideLayoutEdit {
 }
 
 export type PptxSlideLayoutReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'layout-missing'
-  | 'invalid-layout'
+  PptxTextSeedReason | 'slide-missing' | 'layout-missing' | 'invalid-layout'
 
 export interface PptxSlideLayoutPatchResult {
   readonly bytes: Uint8Array | null
@@ -5070,7 +4089,9 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
     if (slidePaths.length === 0) return { layouts: [], slides: [], reason: 'no-slides' }
     const layoutPaths = Object.keys(zip.files)
       .filter((name) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(name))
-      .sort((a, b) => Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0))
+      .sort(
+        (a, b) => Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0),
+      )
     const layouts: PptxLayoutInfo[] = []
     const themeByMaster = new Map<
       string,
@@ -5099,7 +4120,9 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
       webp: 'image/webp',
       bmp: 'image/bmp',
     }
-    const readBackgroundImageDataUrl = async (mediaPath: string | undefined): Promise<string | undefined> => {
+    const readBackgroundImageDataUrl = async (
+      mediaPath: string | undefined,
+    ): Promise<string | undefined> => {
       if (!mediaPath) return undefined
       if (backgroundImageCache.has(mediaPath)) return backgroundImageCache.get(mediaPath)
       const ext = mediaPath.includes('.') ? (mediaPath.split('.').pop() ?? '').toLowerCase() : ''
@@ -5154,7 +4177,15 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
       const scheme = /\bschemeClr\b[^>]*\bval="([A-Za-z0-9]+)"/.exec(bg)?.[1]
       if (!scheme || !colors) return undefined
       const key =
-        scheme === 'bg1' ? 'lt1' : scheme === 'tx1' ? 'dk1' : scheme === 'bg2' ? 'lt2' : scheme === 'tx2' ? 'dk2' : scheme
+        scheme === 'bg1'
+          ? 'lt1'
+          : scheme === 'tx1'
+            ? 'dk1'
+            : scheme === 'bg2'
+              ? 'lt2'
+              : scheme === 'tx2'
+                ? 'dk2'
+                : scheme
       return normalizeRgb(colors[key])
     }
     for (let index = 0; index < layoutPaths.length; index += 1) {
@@ -5204,24 +4235,36 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         }
         const themeXml = themePath ? ((await zip.file(themePath)?.async('string')) ?? '') : ''
         if (themeXml) {
-          const major = /<[A-Za-z0-9_:]*majorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(themeXml)?.[1]
-          const minor = /<[A-Za-z0-9_:]*minorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(themeXml)?.[1]
+          const major =
+            /<[A-Za-z0-9_:]*majorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(
+              themeXml,
+            )?.[1]
+          const minor =
+            /<[A-Za-z0-9_:]*minorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(
+              themeXml,
+            )?.[1]
           if (major) themeInfo.majorFont = decodeXmlText(major)
           if (minor) themeInfo.minorFont = decodeXmlText(minor)
-          const schemeBlock = /<[A-Za-z0-9_:]*clrScheme\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*clrScheme>/.exec(themeXml)?.[1] ?? ''
+          const schemeBlock =
+            /<[A-Za-z0-9_:]*clrScheme\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*clrScheme>/.exec(
+              themeXml,
+            )?.[1] ?? ''
           const colors: Record<string, string> = {}
           for (const entry of schemeBlock.matchAll(/<([A-Za-z0-9_:]+)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
             const tag = (entry[1]?.split(':').pop() ?? '').trim()
             const body = entry[2] ?? ''
             if (!tag || tag === 'extLst') continue
-            const hex = /<[A-Za-z0-9_:]*srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
-              ?? /<[A-Za-z0-9_:]*sysClr\b[^>]*\blastClr="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
+            const hex =
+              /<[A-Za-z0-9_:]*srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"/.exec(body)?.[1] ??
+              /<[A-Za-z0-9_:]*sysClr\b[^>]*\blastClr="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
             const rgb = normalizeRgb(hex)
             if (rgb) colors[tag] = rgb
           }
           if (Object.keys(colors).length > 0) themeInfo.colors = colors
           const effectBlock =
-            /<[A-Za-z0-9_:]*effectStyleLst\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*effectStyleLst>/.exec(themeXml)?.[1] ?? ''
+            /<[A-Za-z0-9_:]*effectStyleLst\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*effectStyleLst>/.exec(
+              themeXml,
+            )?.[1] ?? ''
           if (effectBlock) {
             const effects: string[] = []
             const tags: [RegExp, string][] = [
@@ -5247,8 +4290,10 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         }
         themeByMaster.set(masterPath, themeInfo)
       }
-      const layoutBackground = solidBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackground
-      const layoutGradient = gradientBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackgroundGradient
+      const layoutBackground =
+        solidBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackground
+      const layoutGradient =
+        gradientBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackgroundGradient
       const layoutBgRid = backgroundImageRelIdOf(xml)
       const layoutBgPath = layoutBgRid
         ? (await readSlideRelTargets(zip, layoutPath)).get(layoutBgRid)
@@ -5322,7 +4367,10 @@ export async function patchPptxSlideLayouts(
       ) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      if (!/^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(edit.layoutPath) || !zip.file(edit.layoutPath)) {
+      if (
+        !/^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(edit.layoutPath) ||
+        !zip.file(edit.layoutPath)
+      ) {
         return { bytes: null, reason: 'layout-missing' }
       }
       const slidePath = slidePaths[edit.slideIndex]!
@@ -5425,10 +4473,7 @@ export interface PptxAnimationEdit {
 }
 
 export type PptxAnimationReason =
-  | PptxTextSeedReason
-  | 'slide-missing'
-  | 'shape-missing'
-  | 'invalid-animation'
+  PptxTextSeedReason | 'slide-missing' | 'shape-missing' | 'invalid-animation'
 
 export interface PptxAnimationPatchResult {
   readonly bytes: Uint8Array | null
@@ -5474,7 +4519,11 @@ function triggerOfNodeType(nodeType: string): PptxAnimationTrigger {
 }
 
 function nodeTypeOfTrigger(trigger: PptxAnimationTrigger): string {
-  return trigger === 'withPrevious' ? 'withEffect' : trigger === 'afterPrevious' ? 'afterEffect' : 'clickEffect'
+  return trigger === 'withPrevious'
+    ? 'withEffect'
+    : trigger === 'afterPrevious'
+      ? 'afterEffect'
+      : 'clickEffect'
 }
 
 function buildAnimationTimingXml(
@@ -5557,7 +4606,8 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
         : 1
     const prefix = timing.slice(Math.max(0, current.index - 400), current.index)
     const delayMatches = [...prefix.matchAll(/<[A-Za-z0-9_:]*cond\b[^>]*\bdelay="(\d+)"[^>]*\/>/g)]
-    const outerDelayRaw = delayMatches.length > 0 ? delayMatches[delayMatches.length - 1]![1] : undefined
+    const outerDelayRaw =
+      delayMatches.length > 0 ? delayMatches[delayMatches.length - 1]![1] : undefined
     const baseDelay = trigger === 'afterPrevious' ? 0 : 200000
     const delayMs =
       outerDelayRaw && Number.isFinite(Number(outerDelayRaw))

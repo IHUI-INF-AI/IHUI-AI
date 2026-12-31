@@ -85,6 +85,8 @@ interface PptxImageShape extends PptxBox {
   /** 该图片在幻灯片 XML 中第几个 `<p:pic>`(0 基),用于替换、删除与调整图片时精确定位。 */
   readonly sourceIndex?: number
   readonly src: string
+  /** 图片媒体文件在 pptx 包内的路径（如 ppt/media/image1.png）。 */
+  readonly mediaPath?: string
   readonly crop?: PptxImageCrop
 }
 
@@ -280,11 +282,21 @@ export interface PptxVisualSlide {
   readonly animations?: readonly PptxAnimationGroup[]
   readonly shapes: readonly PptxVisualShape[]
   readonly notes: string | null
+  /** 备注页在 pptx 包内的 XML 路径；无备注页时为 null。 */
+  readonly notesPath?: string | null
+  /** 按段落保留换行的备注正文（优先取正文占位符）。 */
+  readonly notesText?: string
 }
 
 export interface PptxVisualDeck {
   readonly cx: number
   readonly cy: number
+  /** 演示文稿缺少可用的 sldSz 尺寸声明。 */
+  readonly slideSizeMissing?: boolean
+  /** sldSz 上的预设页面类型（如 screen4x3）。 */
+  readonly slideSizeType?: string
+  /** 压缩包内缺少 ppt/presentation.xml。 */
+  readonly presentationMissing?: boolean
   readonly slides: readonly PptxVisualSlide[]
 }
 
@@ -1106,6 +1118,7 @@ async function parsePictureShape(
     rotation: rotationOf(pic),
     ...(crop ? { crop } : {}),
     src: `data:${mimeOfPath(rel.target)};base64,${base64}`,
+    mediaPath: rel.target,
   }
 }
 
@@ -1503,10 +1516,14 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
   const sldSz = presDoc ? firstDesc(presDoc.documentElement, 'sldSz') : undefined
   const rawCx = numAttr(sldSz, 'cx')
   const rawCy = numAttr(sldSz, 'cy')
+  let slideSizeMissing = true
   if (rawCx && rawCy && rawCx > 0 && rawCy > 0) {
     cx = rawCx
     cy = rawCy
+    slideSizeMissing = false
   }
+  const slideSizeType = sldSz?.getAttribute('type') ?? undefined
+  const presentationMissing = !presFile
 
   const ordered: string[] = []
   const sldIds = presDoc ? descendants(presDoc.documentElement, 'sldId') : []
@@ -1676,10 +1693,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     }
 
     let notes: string | null = null
+    let notesText = ''
     if (notesPath) {
       const notesFile = zip.file(notesPath)
       if (notesFile) {
-        const notesDoc = parseXml(await notesFile.async('string'))
+        const notesFileXml = await notesFile.async('string')
+        const notesDoc = parseXml(notesFileXml)
         const texts: string[] = []
         if (notesDoc) {
           // 备注页里还有页码/页眉页脚等占位符，只取正文备注，避免把幻灯片编号拼进备注。
@@ -1690,6 +1709,29 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
               const text = (t.textContent ?? '').trim()
               if (text) texts.push(text)
             }
+          }
+          let bodyShape: Element | null = null
+          let fallbackShape: Element | null = null
+          for (const sp of descendants(notesDoc.documentElement, 'sp')) {
+            if (!firstKid(sp, 'txBody')) continue
+            const phType = descendants(sp, 'ph')[0]?.getAttribute('type') ?? ''
+            if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(phType)) continue
+            if (phType === 'body') {
+              bodyShape = sp
+              break
+            }
+            if (!fallbackShape) fallbackShape = sp
+          }
+          const targetShape = bodyShape ?? fallbackShape
+          const targetBody = targetShape ? firstKid(targetShape, 'txBody') : undefined
+          if (targetBody) {
+            notesText = kids(targetBody, 'p')
+              .map((paragraph) =>
+                descendants(paragraph, 't')
+                  .map((node) => node.textContent ?? '')
+                  .join(''),
+              )
+              .join('\n')
           }
         }
         if (texts.length > 0) notes = texts.join(' ')
@@ -1710,10 +1752,19 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       backgroundImage,
       shapes,
       notes,
+      notesPath: notesPath ?? null,
+      notesText,
     })
   }
 
-  return { cx, cy, slides }
+  return {
+    cx,
+    cy,
+    ...(slideSizeMissing ? { slideSizeMissing: true } : {}),
+    ...(slideSizeType ? { slideSizeType } : {}),
+    ...(presentationMissing ? { presentationMissing: true } : {}),
+    slides,
+  }
 }
 
 // ---------------------------------------------------------------- outline ----

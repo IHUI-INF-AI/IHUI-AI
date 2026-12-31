@@ -134,6 +134,8 @@ export interface PptxEditableTextBlock {
   readonly paragraphCount: number
   readonly style: PptxTextStyleState
   readonly box: PptxTextBoxGeometry
+  readonly fill?: string | null
+  readonly line?: string | null
   readonly hyperlink?: string
 }
 
@@ -175,6 +177,8 @@ export interface PptxEditableImage {
   readonly sourceIndex: number
   readonly name: string
   readonly src: string
+  /** 图片媒体文件在 pptx 包内的路径（如 ppt/media/image1.png）。 */
+  readonly mediaPath?: string
   readonly box: PptxTextBoxGeometry
   readonly rotation: number
   readonly crop: PptxImageCrop
@@ -270,6 +274,10 @@ export interface PptxEditableSlide {
   readonly charts: readonly PptxEditableChart[]
   readonly shapes: readonly PptxEditableShape[]
   readonly notes: string | null
+  /** 备注页在 pptx 包内的 XML 路径；无备注页时为 null。 */
+  readonly notesPath?: string | null
+  /** 按段落保留换行的备注正文。 */
+  readonly notesText?: string
   /** 幻灯片自身设置的背景色；null 表示沿用版式或母版背景。 */
   readonly background: string | null
   /** 解析后的有效背景色（已叠加版式与母版回退），用于编辑面板展示。 */
@@ -285,6 +293,12 @@ export interface PptxEditorSeed {
   readonly slides: readonly PptxEditableSlide[]
   readonly cx?: number
   readonly cy?: number
+  /** 演示文稿缺少可用的 sldSz 尺寸声明。 */
+  readonly slideSizeMissing?: boolean
+  /** sldSz 上的预设页面类型（如 screen4x3）。 */
+  readonly slideSizeType?: string
+  /** 压缩包内缺少 ppt/presentation.xml。 */
+  readonly presentationMissing?: boolean
   readonly reason?: PptxEditorReason
 }
 
@@ -770,10 +784,10 @@ function normalizeTextBoxGeometry(
   if (!values.every((value) => Number.isFinite(value))) return null
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
   return {
-    x: Math.round(clamp(box.x, 0, 1) * 10000) / 10000,
-    y: Math.round(clamp(box.y, 0, 1) * 10000) / 10000,
-    w: Math.round(clamp(box.w, 0.01, 1) * 10000) / 10000,
-    h: Math.round(clamp(box.h, 0.01, 1) * 10000) / 10000,
+    x: Math.round(clamp(box.x, 0, 1) * 1e8) / 1e8,
+    y: Math.round(clamp(box.y, 0, 1) * 1e8) / 1e8,
+    w: Math.round(clamp(box.w, 0.01, 1) * 1e8) / 1e8,
+    h: Math.round(clamp(box.h, 0.01, 1) * 1e8) / 1e8,
   }
 }
 
@@ -1368,6 +1382,10 @@ function rewriteParagraphTexts(doc: Document, txBody: Element, text: string): vo
  * 从 pptx 中提取可编辑的文本形状（每张幻灯片的 `<p:sp>` 文本与段落），
  * 与 `pptx-visual-parser` 共用同一份解析器，避免出现第二套演示文稿判型。
  */
+function seedFraction(value: number): number {
+  return Math.round(value * 1e8) / 1e8
+}
+
 export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEditorSeed> {
   let deck
   try {
@@ -1375,7 +1393,15 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
-  if (deck.slides.length === 0) return { slides: [], reason: 'no-slides' }
+  if (deck.slides.length === 0) {
+    return {
+      slides: [],
+      reason: 'no-slides',
+      ...(deck.slideSizeMissing ? { slideSizeMissing: true } : {}),
+      ...(deck.slideSizeType ? { slideSizeType: deck.slideSizeType } : {}),
+      ...(deck.presentationMissing ? { presentationMissing: true } : {}),
+    }
+  }
   const slides: PptxEditableSlide[] = deck.slides.map((slide) => {
     let textOrdinal = 0
     let tableOrdinal = 0
@@ -1400,11 +1426,13 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           paragraphCount: shape.paragraphs.length,
           style: blockStyle(shape),
           box: {
-            x: Math.round(shape.x * 10000) / 10000,
-            y: Math.round(shape.y * 10000) / 10000,
-            w: Math.round(shape.w * 10000) / 10000,
-            h: Math.round(shape.h * 10000) / 10000,
+            x: seedFraction(shape.x),
+            y: seedFraction(shape.y),
+            w: seedFraction(shape.w),
+            h: seedFraction(shape.h),
           },
+          fill: shape.fill ?? null,
+          line: shape.line ?? null,
           ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
         })
         continue
@@ -1418,11 +1446,12 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           sourceIndex: shape.sourceIndex,
           name: shape.name?.trim() || `图片 ${imageOrdinal}`,
           src: shape.src,
+          ...(shape.mediaPath ? { mediaPath: shape.mediaPath } : {}),
           box: {
-            x: Math.round(shape.x * 10000) / 10000,
-            y: Math.round(shape.y * 10000) / 10000,
-            w: Math.round(shape.w * 10000) / 10000,
-            h: Math.round(shape.h * 10000) / 10000,
+            x: seedFraction(shape.x),
+            y: seedFraction(shape.y),
+            w: seedFraction(shape.w),
+            h: seedFraction(shape.h),
           },
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           crop: normalizeImageCrop(shape.crop),
@@ -1453,10 +1482,10 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}),
           box: {
-            x: Math.round(shape.x * 10000) / 10000,
-            y: Math.round(shape.y * 10000) / 10000,
-            w: Math.round(shape.w * 10000) / 10000,
-            h: Math.round(shape.h * 10000) / 10000,
+            x: seedFraction(shape.x),
+            y: seedFraction(shape.y),
+            w: seedFraction(shape.w),
+            h: seedFraction(shape.h),
           },
         })
         continue
@@ -1544,6 +1573,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       charts,
       shapes,
       notes: slide.notes,
+      notesPath: slide.notesPath ?? null,
+      notesText: slide.notesText ?? '',
       background: slide.backgroundOverride ?? null,
       effectiveBackground: slide.background,
       transition: slide.transition ?? null,
@@ -1558,7 +1589,14 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       ).length,
     }
   })
-  return { slides, cx: deck.cx, cy: deck.cy }
+  return {
+    slides,
+    cx: deck.cx,
+    cy: deck.cy,
+    ...(deck.slideSizeMissing ? { slideSizeMissing: true } : {}),
+    ...(deck.slideSizeType ? { slideSizeType: deck.slideSizeType } : {}),
+    ...(deck.presentationMissing ? { presentationMissing: true } : {}),
+  }
 }
 
 function escapeXmlText(value: string): string {
@@ -1644,7 +1682,12 @@ function blankSlideXml(
   const titleH = Math.round(cy * 0.18)
   const bodyY = Math.round(cy * 0.32)
   const bodyH = Math.round(cy * 0.55)
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld${hidden ? ' show="0"' : ''} xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${slideTransitionXml(transition)}</p:sld>`
+  const shapes =
+    title === '' && body === ''
+      ? ''
+      : blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true) +
+        blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld${hidden ? ' show="0"' : ''} xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${slideTransitionXml(transition)}</p:sld>`
 }
 
 function nextTextBoxName(existing: ReadonlySet<string>): string {
@@ -1692,7 +1735,13 @@ function appendTextBoxes(
     if (!box) continue
     const id = ++maxId
     const requestedName = box.name?.trim()
-    const name = requestedName && !names.has(requestedName) ? requestedName : nextTextBoxName(names)
+    const fallbackName = `文本框 ${id}`
+    const name =
+      requestedName && !names.has(requestedName)
+        ? requestedName
+        : names.has(fallbackName)
+          ? nextTextBoxName(names)
+          : fallbackName
     names.add(name)
     const override = normalizeTextBoxGeometry(box.box)
     const x = override ? Math.round(override.x * cx) : marginX
@@ -2072,7 +2121,7 @@ function applyBasicShapeEdits(
   if (!edits || edits.length === 0) return null
   for (const edit of edits) {
     const sp = spElements[edit.sourceIndex]
-    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    if (!sp) return 'slide-missing'
     if (
       edit.hyperlink !== undefined &&
       !setShapeHyperlink(doc, sp, hyperlinkRids?.get(edit.sourceIndex) ?? null)
@@ -3798,6 +3847,18 @@ async function patchPptxDeck(
     : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
   const relsDoc = parseXml(relsRaw)
   if (!relsDoc) return { changed: 0, reason: 'xml-failed' }
+  const originalSlideRidByPath = new Map<string, string>()
+  for (const rel of descendants(relsDoc.documentElement, 'Relationship')) {
+    const type = rel.getAttribute('Type') ?? ''
+    if (!(type === SLIDE_REL_TYPE || /\/slide$/.test(type))) continue
+    const id = rel.getAttribute('Id')
+    const target = rel.getAttribute('Target')
+    if (!id || !target) continue
+    const path = target.startsWith('/')
+      ? resolvePartPath('', target)
+      : resolvePartPath('ppt', target)
+    if (!originalSlideRidByPath.has(path)) originalSlideRidByPath.set(path, id)
+  }
   const usedRids = new Set<string>()
   for (const rel of descendants(relsDoc.documentElement, 'Relationship')) {
     const type = rel.getAttribute('Type') ?? ''
@@ -3808,6 +3869,13 @@ async function patchPptxDeck(
     const id = rel.getAttribute('Id')
     if (id) usedRids.add(id)
   }
+  const reusedSlideRids = new Map<string, string>()
+  for (const item of prepared) {
+    const rid = originalSlideRidByPath.get(item.path)
+    if (!rid) continue
+    reusedSlideRids.set(item.path, rid)
+    usedRids.add(rid)
+  }
   let nextRidNum = 1
   const allocateRid = (): string => {
     while (usedRids.has(`rId${nextRidNum}`)) nextRidNum += 1
@@ -3817,7 +3885,7 @@ async function patchPptxDeck(
   }
   const outputRids: string[] = []
   for (const item of prepared) {
-    const rid = allocateRid()
+    const rid = reusedSlideRids.get(item.path) ?? allocateRid()
     outputRids.push(rid)
     const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
     rel.setAttribute('Id', rid)
