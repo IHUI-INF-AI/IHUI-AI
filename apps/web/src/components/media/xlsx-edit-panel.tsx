@@ -3866,7 +3866,7 @@ export function XlsxEditPanel({
                   <Button
                     size="icon-xs"
                     type="button"
-                    variant="bare"
+                    variant="icon-muted"
                     data-testid="xlsx-edit-sheet-hide"
                     aria-label={
                       sheet.hidden
@@ -3882,7 +3882,7 @@ export function XlsxEditPanel({
                       event.stopPropagation()
                       toggleSheetHidden(sheet.id)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                    className="shrink-0"
                   >
                     {sheet.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   </Button>
@@ -3891,7 +3891,7 @@ export function XlsxEditPanel({
                   <Button
                     size="icon-xs"
                     type="button"
-                    variant="bare"
+                    variant="icon-muted"
                     data-testid="xlsx-edit-sheet-move-left"
                     aria-label={t('moveSheetLeftAria', { name: sheet.name })}
                     disabled={sheetIndex === 0}
@@ -3899,7 +3899,7 @@ export function XlsxEditPanel({
                       event.stopPropagation()
                       moveSheet(sheet.id, -1)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
+                    className="shrink-0"
                   >
                     <ChevronLeft className="h-3 w-3" />
                   </Button>
@@ -3908,7 +3908,7 @@ export function XlsxEditPanel({
                   <Button
                     size="icon-xs"
                     type="button"
-                    variant="bare"
+                    variant="icon-muted"
                     data-testid="xlsx-edit-sheet-move-right"
                     aria-label={t('moveSheetRightAria', { name: sheet.name })}
                     disabled={sheetIndex === workbookState.sheets.length - 1}
@@ -3916,7 +3916,7 @@ export function XlsxEditPanel({
                       event.stopPropagation()
                       moveSheet(sheet.id, 1)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 disabled:pointer-events-auto [&_svg]:size-3"
+                    className="shrink-0"
                   >
                     <ChevronRight className="h-3 w-3" />
                   </Button>
@@ -3925,14 +3925,14 @@ export function XlsxEditPanel({
                   <Button
                     size="icon-xs"
                     type="button"
-                    variant="bare"
+                    variant="icon-muted"
                     data-testid="xlsx-edit-sheet-duplicate"
                     aria-label={t('duplicateSheetAria', { name: sheet.name })}
                     onClick={(event) => {
                       event.stopPropagation()
                       duplicateSheet(sheet.id)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                    className="shrink-0"
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
@@ -3941,13 +3941,13 @@ export function XlsxEditPanel({
                   <Button
                     size="icon-xs"
                     type="button"
-                    variant="bare"
+                    variant="icon-muted"
                     aria-label={t('deleteSheetAria', { name: sheet.name })}
                     onClick={(event) => {
                       event.stopPropagation()
                       deleteSheet(sheet.id)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-muted hover:text-destructive [&_svg]:size-3"
+                    className="shrink-0"
                   >
                     <X className="h-3 w-3" />
                   </Button>
@@ -5398,10 +5398,10 @@ export function XlsxEditPanel({
               <Button
                 size="icon-xs"
                 type="button"
-                variant="bare"
+                variant="icon-muted"
                 aria-label={t('closeFind')}
                 onClick={() => setLinkOpen(false)}
-                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-auto"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -5449,10 +5449,10 @@ export function XlsxEditPanel({
               <Button
                 size="icon-xs"
                 type="button"
-                variant="bare"
+                variant="icon-muted"
                 aria-label={t('closeFind')}
                 onClick={() => setCommentOpen(false)}
-                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-auto"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -5500,10 +5500,10 @@ export function XlsxEditPanel({
               <Button
                 size="icon-xs"
                 type="button"
-                variant="bare"
+                variant="icon-muted"
                 aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
-                className="ml-auto text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="ml-auto"
               >
                 <X className="h-3.5 w-3.5" />
               </Button>

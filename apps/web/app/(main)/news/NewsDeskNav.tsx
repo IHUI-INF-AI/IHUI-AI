@@ -82,13 +82,12 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
       {onRefresh ? (
         <Button
           size="icon"
-          variant="bare"
+          variant="icon-muted"
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
           aria-label={tf('refresh')}
           data-tooltip={tf('refresh')}
-          className="text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw
             className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')}

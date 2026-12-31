@@ -191,14 +191,14 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
       data-testid="review-stats-bar"
     >
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls="review-stats-history"
         aria-label={t('reviewStats.expandAria')}
-        className="flex w-full gap-1.5 text-left hover:bg-accent/30"
+        className="flex w-full gap-1.5 text-left"
         data-testid="review-stats-toggle"
       >
         <span className="font-medium text-foreground/80">{t('reviewStats.title')}</span>

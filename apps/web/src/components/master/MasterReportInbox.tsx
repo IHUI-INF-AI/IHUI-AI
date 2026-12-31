@@ -84,7 +84,7 @@ export function MasterReportInbox({
         />
       ) : null}
       <Button
-        variant="bare"
+        variant="ghost"
         size="xs"
         ref={triggerRef}
         type="button"
@@ -99,7 +99,7 @@ export function MasterReportInbox({
         aria-expanded={open && !guest}
         aria-controls={open && !guest ? 'master-report-inbox-panel' : undefined}
         aria-label={`${t('title')}${v.unread > 0 ? t('unreadSuffix', { count: v.unread }) : ''}${v.pendingCount > 0 ? t('pendingSuffix', { count: v.pendingCount }) : ''}`}
-        className="relative z-popover inline-flex gap-1 px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="gap-1 text-label"
       >
         <Inbox className="h-3.5 w-3.5" aria-hidden />
         <span>{t('title')}</span>
@@ -158,12 +158,12 @@ export function MasterReportInbox({
                 {t('markAllRead')}
               </Button>
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 aria-label={t('refreshAria')}
-                className="flex text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
+                className="flex"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${v.reportsQuery.isFetching ? 'animate-spin' : ''}`}

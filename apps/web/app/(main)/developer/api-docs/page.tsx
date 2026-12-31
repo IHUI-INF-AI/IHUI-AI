@@ -289,11 +289,10 @@ export default function ApiDocsPage() {
                   </span>
                   <code className="flex-1 min-w-0 text-body font-medium">{selected.path}</code>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     aria-label={`复制路径 ${selected.path}`}
                     onClick={() => copyPath(selected.path)}
-                    className="text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </Button>

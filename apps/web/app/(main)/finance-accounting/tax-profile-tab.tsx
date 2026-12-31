@@ -244,9 +244,9 @@ export function TaxProfileTab({
         p.status === 'active' ? (
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption underline"
+              className="text-size-caption"
               onClick={() =>
                 setEditing({
                   id: p.id,

@@ -433,11 +433,11 @@ export function ProviderFormDialog({
 
           <div className="rounded-md bg-muted/20">
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full justify-between px-3 py-2 text-left text-label font-medium text-foreground"
+              className="flex w-full justify-between px-3 py-2 text-left text-label"
               aria-expanded={advancedOpen}
             >
               {t('advancedSettings')}

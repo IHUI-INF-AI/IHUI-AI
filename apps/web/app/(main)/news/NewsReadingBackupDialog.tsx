@@ -22,12 +22,12 @@ export function NewsReadingBackupDialog() {
     <>
       <Button
         size="icon"
-        variant="bare"
+        variant="icon-muted"
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('newsDeskTools.backupAria')}
         data-tooltip={t('newsDeskTools.backup')}
-        className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="shrink-0"
       >
         <Archive className="h-3.5 w-3.5" aria-hidden />
       </Button>

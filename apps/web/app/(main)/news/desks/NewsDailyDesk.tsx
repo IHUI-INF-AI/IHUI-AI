@@ -496,10 +496,11 @@ export function NewsDailyDesk({
                 >
                   {olderEntry ? (
                     <Button
-                      variant="bare"
+                      size="auto"
+                      variant="outline"
                       type="button"
                       onClick={() => selectReport(kind, olderEntry.period)}
-                      className="bg-card p-3 text-left shadow-elevation-sm hover:bg-accent"
+                      className="p-3 text-left"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         ← {olderEntry.period}
@@ -515,10 +516,10 @@ export function NewsDailyDesk({
                   )}
                   {newerEntry ? (
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="outline"
                       type="button"
                       onClick={() => selectReport(kind, newerEntry.period)}
-                      className="bg-card p-3 text-right shadow-elevation-sm hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         {newerEntry.period} →
@@ -555,11 +556,12 @@ export function NewsDailyDesk({
                 return (
                   <div key={group.key}>
                     <Button
-                      variant="bare"
+                      size="auto"
+                      variant="ghost"
                       type="button"
                       onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       aria-expanded={open}
-                      className="flex w-full justify-between px-2.5 py-1.5 text-caption font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex w-full justify-between px-2.5 py-1.5 text-caption"
                     >
                       <span>{group.key}</span>
                       <span className="flex items-center gap-1 text-badge font-normal">

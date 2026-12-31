@@ -46,11 +46,11 @@ export function GlobalErrorBanner() {
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <span className="flex-1 break-words">{toUserFriendlyMessage(err)}</span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="icon-xs"
             type="button"
             onClick={() => clearError(err.id)}
-            className="flex-shrink-0 hover:bg-destructive/20"
+            className="flex-shrink-0 text-destructive hover:text-destructive"
             aria-label={t('dismiss')}
           >
             <X className="h-3.5 w-3.5" />

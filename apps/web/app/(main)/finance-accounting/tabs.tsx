@@ -268,17 +268,17 @@ export function VouchersTab({
           {v.status === 'draft' && (
             <>
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="text-size-caption underline"
+                className="text-size-caption"
                 onClick={() => act.mutate({ id: v.id, kind: 'submit' })}
               >
                 {t('submitReview')}
               </Button>
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="text-size-caption underline"
+                className="text-size-caption"
                 onClick={() => act.mutate({ id: v.id, kind: 'post' })}
               >
                 {t('post')}
@@ -705,9 +705,9 @@ export function TaxTab({
       render: (task) =>
         nextStatus[task.status] ? (
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-size-caption underline"
+            className="text-size-caption"
             onClick={() => advanceMut.mutate({ id: task.id, status: nextStatus[task.status]! })}
           >
             → {nextStatus[task.status]}

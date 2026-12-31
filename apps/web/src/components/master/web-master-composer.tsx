@@ -295,13 +295,12 @@ export function WebMasterComposer({
           </Button>
           <Button
             size="icon"
-            variant="bare"
+            variant="icon-muted"
             ref={voiceBtnRef}
             type="button"
             data-testid="master-composer-voice"
             aria-label={t('voiceRealtime')}
             onClick={() => setVoiceOpen(true)}
-            className="text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
           </Button>

@@ -436,7 +436,7 @@ export default function UserLlmConfigsPage() {
             className="w-52 overflow-hidden rounded-xl border border-line-container bg-card p-1 text-left shadow-elevation-xl"
           >
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"
@@ -444,7 +444,7 @@ export default function UserLlmConfigsPage() {
                 setMoreOpen(false)
                 setBulkOpen(true)
               }}
-              className="flex w-full gap-2 rounded-md px-2.5 py-2 text-left text-label text-foreground hover:bg-muted"
+              className="flex w-full gap-2 px-2.5 py-2 text-left text-label"
             >
               <PackagePlus className="h-4 w-4 shrink-0" />
               {tV2('bulk.title')}

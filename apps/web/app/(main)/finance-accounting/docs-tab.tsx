@@ -376,9 +376,9 @@ export function DocsTab({
         <div className="flex flex-wrap items-center gap-2">
           {r.status === 'unchecked' && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption underline"
+              className="text-size-caption"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'checked' })}
             >
               {t('invCheck')}
@@ -386,9 +386,9 @@ export function DocsTab({
           )}
           {r.status === 'checked' && r.direction === 'input' && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption underline"
+              className="text-size-caption"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'certified' })}
             >
               {t('invCertify')}
@@ -406,9 +406,9 @@ export function DocsTab({
           )}
           {r.status !== 'voided' && (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="gap-0.5 text-size-caption underline"
+              className="gap-0.5 text-size-caption"
               onClick={() => {
                 setLinkTarget({ kind: 'invoice', id: r.id })
                 setLinkVoucherId('')
@@ -474,9 +474,9 @@ export function DocsTab({
       render: (s) =>
         s.matchStatus === 'matched' ? (
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
-            className="text-size-caption underline"
+            className="text-size-caption"
             onClick={() => unmatchStatementMut.mutate(s.id)}
           >
             {t('unmatch')}
@@ -484,9 +484,9 @@ export function DocsTab({
         ) : s.matchStatus === 'ignored' ? null : (
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="gap-0.5 text-size-caption underline"
+              className="gap-0.5 text-size-caption"
               onClick={() => {
                 setLinkTarget({ kind: 'statement', id: s.id })
                 setLinkVoucherId('')
@@ -496,9 +496,9 @@ export function DocsTab({
               {t('match')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption underline"
+              className="text-size-caption"
               onClick={() => ignoreStatementMut.mutate(s.id)}
             >
               {t('ignore')}

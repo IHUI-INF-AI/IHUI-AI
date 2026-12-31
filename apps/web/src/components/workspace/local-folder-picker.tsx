@@ -671,11 +671,11 @@ export function LocalFolderPicker({
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{nativeHint}</span>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="icon-xs"
                   type="button"
                   onClick={() => setNativeHint(null)}
-                  className="shrink-0 text-amber-700/70 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"
+                  className="shrink-0 text-warning-text"
                   aria-label={t('cancel')}
                 >
                   <X className="h-3 w-3" />

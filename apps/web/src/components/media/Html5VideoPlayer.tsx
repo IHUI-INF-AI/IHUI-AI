@@ -184,38 +184,34 @@ export function Html5VideoPlayer({
           />
           <div className="flex items-center gap-2 text-white">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
-              className="hover:bg-white/20"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={() => skip(-10)}
               aria-label={t('seekBackward')}
-              className="hover:bg-white/20"
             >
               <SkipBack className="h-4 w-4" />
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={() => skip(10)}
               aria-label={t('seekForward')}
-              className="hover:bg-white/20"
             >
               <SkipForward className="h-4 w-4" />
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
-              className="hover:bg-white/20"
             >
               {mutedState ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
             </Button>
@@ -223,11 +219,11 @@ export function Html5VideoPlayer({
               {fmt((progress / 100) * duration)} / {fmt(duration)}
             </span>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={fullscreen}
               aria-label={t('fullscreen')}
-              className="ml-auto hover:bg-white/20"
+              className="ml-auto"
             >
               <Maximize className="h-4 w-4" />
             </Button>

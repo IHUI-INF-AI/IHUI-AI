@@ -353,12 +353,11 @@ export function NewsList({
                             {canExpand && item.storyPublicId && (
                               <Button
                                 size="icon-xs"
-                                variant="bare"
+                                variant="tertiary"
                                 type="button"
                                 aria-expanded={expanded}
                                 aria-label={expanded ? collapseLabel : expandLabel}
                                 onClick={() => setOpenStoryId(expanded ? null : item.id)}
-                                className="bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                               >
                                 <ChevronDown
                                   className={cn(

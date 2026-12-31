@@ -95,11 +95,10 @@ export function ActivityBar() {
           content={<ShortcutHint label={t('activityBar.settings')} shortcut="Ctrl+," />}
         >
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-lg"
             onClick={() => setActiveTopTab('settings')}
             aria-label={t('activityBar.settings')}
-            className="text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           >
             <Settings />
           </Button>

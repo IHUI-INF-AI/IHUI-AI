@@ -118,13 +118,12 @@ export function MasterAgentEditor({
             </p>
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onClose}
             disabled={saving}
             aria-label={t('closeAria')}
-            className="text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </Button>

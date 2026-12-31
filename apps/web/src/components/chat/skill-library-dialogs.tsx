@@ -83,22 +83,22 @@ export function CustomSkillItem({
       </TapTarget>
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
-          className="flex text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex"
         >
           {skill.enabled ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
         </Button>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
-          className="flex text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex"
         >
           <Pencil className="h-3 w-3" />
         </Button>
@@ -154,12 +154,12 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
           {skill ? t('editTitle') : t('createTitle')}
         </span>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onCancel}
           aria-label={t('cancel')}
-          className="flex text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex"
         >
           <X className="h-3 w-3" />
         </Button>

@@ -75,22 +75,22 @@ export function AgentChatDrawerHeader({
         <History className="h-4 w-4" />
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         type="button"
         onClick={onNewSession}
         aria-label={t('newChat')}
-        className="shrink-0 text-master-ink-muted transition hover:bg-master-soft-2"
+        className="shrink-0"
       >
         <MessageSquarePlus className="h-4 w-4" />
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         type="button"
         onClick={onClose}
         aria-label={t('close')}
-        className="shrink-0 text-master-ink-muted transition hover:bg-master-soft-2"
+        className="shrink-0"
       >
         <X className="h-4 w-4" />
       </Button>

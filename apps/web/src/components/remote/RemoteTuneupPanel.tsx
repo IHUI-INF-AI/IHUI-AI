@@ -82,11 +82,11 @@ export function RemoteTuneupPanel({
             ) : null}
           </span>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onClose}
-            className="flex rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex"
             aria-label={t('closeTuneupAria')}
           >
             <X className="h-3.5 w-3.5" />

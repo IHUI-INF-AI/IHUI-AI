@@ -124,11 +124,11 @@ export function MasterConversationArtifactsPanel({
             action={
               error ? (
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
                   type="button"
                   onClick={() => void load(false)}
-                  className="shrink-0 underline underline-offset-2"
+                  className="shrink-0"
                 >
                   {t('retry')}
                 </Button>

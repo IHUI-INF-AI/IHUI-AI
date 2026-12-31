@@ -703,7 +703,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
                 <span>· {formatPreviewBytes(selected.size)}</span>
                 <Button
                   type="button"
-                  variant="bare"
+                  variant="ghost"
                   size="sm"
                   className="ml-auto"
                   disabled={!selected.bytes || savingPath === selected.path}

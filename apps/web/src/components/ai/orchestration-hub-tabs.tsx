@@ -193,11 +193,11 @@ export function EventFeedTab() {
                   </span>
                   {e.payload !== null && e.payload !== undefined && (
                     <Button
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       type="button"
                       onClick={() => setExpanded((p) => ({ ...p, [id]: !p[id] }))}
-                      className="shrink-0 text-muted-foreground hover:bg-accent"
+                      className="shrink-0"
                       aria-label={t('events.payload')}
                     >
                       {isOpen ? (

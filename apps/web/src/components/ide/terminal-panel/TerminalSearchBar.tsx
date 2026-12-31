@@ -87,10 +87,10 @@ export function TerminalSearchBar({
         <Tooltip content={t('terminalPanel.prevMatchTitle')}>
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
-              className="flex text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+              className="flex"
               onClick={() => doSearch(false)}
               disabled={!searchTerm}
               aria-label={t('terminalPanel.prevMatchAria')}
@@ -102,10 +102,10 @@ export function TerminalSearchBar({
         <Tooltip content={t('terminalPanel.nextMatchTitle')}>
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
-              className="flex text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+              className="flex"
               onClick={() => doSearch(true)}
               disabled={!searchTerm}
               aria-label={t('terminalPanel.nextMatchAria')}
@@ -116,10 +116,10 @@ export function TerminalSearchBar({
         </Tooltip>
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex"
             onClick={handleClose}
             aria-label={t('terminalPanel.closeSearchAria')}
           >

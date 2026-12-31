@@ -85,7 +85,7 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
                   )}
                 >
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() => {

@@ -138,11 +138,10 @@ export function NewsSubscriptionsDesk() {
               </span>
               <Button
                 size="icon-xs"
-                variant="bare"
+                variant="icon-muted"
                 type="button"
                 onClick={refresh}
                 aria-label={t('subscriptionDesk.refreshAria')}
-                className="text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
               </Button>

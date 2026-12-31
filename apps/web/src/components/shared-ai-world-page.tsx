@@ -210,11 +210,11 @@ function EntryCard({
   if (!onOpen) return body
   return (
     <Button
-      variant="bare"
+      variant="ghost"
       size="auto"
       type="button"
       onClick={() => onOpen(item)}
-      className="block h-full w-full text-left"
+      className="w-full text-left"
     >
       {body}
     </Button>

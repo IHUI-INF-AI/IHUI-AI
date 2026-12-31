@@ -33,12 +33,12 @@ export function DiffCommentsBar() {
           {t('diffComment.pendingBanner', { count: comments.length })}
         </span>
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           type="button"
           onClick={clearDiffComments}
           aria-label={t('diffComment.remove')}
-          className="shrink-0 hover:bg-amber-500/15"
+          className="shrink-0 text-warning-text"
           data-testid="diff-comments-bar-clear"
         >
           <X className="h-3 w-3" />

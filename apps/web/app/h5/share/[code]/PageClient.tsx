@@ -203,10 +203,10 @@ export default function H5SharePage(): React.JSX.Element {
                   {answer.thinking ? (
                     <div className="rounded-xl bg-muted/50 p-3">
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
-                        className="flex w-full justify-between text-label text-muted-foreground"
+                        className="flex w-full justify-between text-label"
                         onClick={() => setThinkingOpen((open) => !open)}
                         aria-expanded={thinkingOpen}
                       >

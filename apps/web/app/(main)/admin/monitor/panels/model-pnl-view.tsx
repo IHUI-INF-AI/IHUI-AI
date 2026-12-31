@@ -2058,11 +2058,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <div className="overflow-hidden rounded-xl border border-line-container bg-shell-panel">
               <Button
-                variant="bare"
+                size="auto"
+                variant="ghost"
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
-                className="flex w-full flex-wrap px-3 text-left hover:bg-muted/20"
+                className="flex w-full flex-wrap px-3 text-left"
               >
                 <ChevronDown
                   className={cn(
@@ -2379,13 +2380,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         />
                                       </Button>
                                       <Button
-                                        variant="bare"
+                                        variant="link"
                                         size="auto"
                                         type="button"
                                         onClick={() =>
                                           setSelectedModel({ model: r.model, source: r.source })
                                         }
-                                        className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 hover:text-info-text hover:underline"
+                                        className="text-size-caption"
                                         data-tooltip={t('modelTitle', { model: r.model })}
                                       >
                                         {r.model}

@@ -164,25 +164,25 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
               queuedAts.length > 1 && (
                 <span className="flex shrink-0 items-center">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="icon-xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, -1)}
                     disabled={queuedAts.indexOf(n.queuedAt) <= 0}
                     aria-label={tp('moveUp')}
-                    className="text-amber-600 hover:underline disabled:opacity-40"
+                    className="text-warning-text"
                     data-testid={`steer-notice-moveup-${i}`}
                   >
                     <ChevronUp className="h-3 w-3" />
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="icon-xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, 1)}
                     disabled={queuedAts.indexOf(n.queuedAt) >= queuedAts.length - 1}
                     aria-label={tp('moveDown')}
-                    className="text-amber-600 hover:underline disabled:opacity-40"
+                    className="text-warning-text"
                     data-testid={`steer-notice-movedown-${i}`}
                   >
                     <ChevronDown className="h-3 w-3" />

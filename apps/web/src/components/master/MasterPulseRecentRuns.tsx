@@ -72,12 +72,11 @@ export function MasterPulseRecentRuns({
           {/* 正常态也要能手动拉一次：不想等 30 秒轮询，就点这枚。游客不轮询，不摆一个点了没用的刷新键。 */}
           {guest ? null : (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={refreshMasterRunPulse}
               aria-label={t('refreshAria')}
-              className="text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
             </Button>

@@ -82,10 +82,10 @@ export function MasterTeamsList({
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
             <Button size="auto"
-              variant="bare"
+              variant="link"
               type="button"
               onClick={() => void load()}
-              className="shrink-0 p-0 underline"
+              className="shrink-0"
             >
               {t('teamsRetry')}
             </Button>

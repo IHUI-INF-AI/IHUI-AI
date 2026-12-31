@@ -425,11 +425,10 @@ export default function MealPage() {
             <span className="text-label font-medium">{mtLabelKey ? t(mtLabelKey) : mealType}</span>
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             aria-label={t('aria.addMealType', { type: mtLabelKey ? t(mtLabelKey) : mealType })}
-            className="text-muted-foreground transition-colors hover:bg-accent"
             onClick={() => handleAddMeal(date, mealType)}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -705,11 +704,10 @@ export default function MealPage() {
                             >
                               <div className="flex items-center justify-end">
                                 <Button
-                                  variant="bare"
+                                  variant="icon-muted"
                                   size="icon-xs"
                                   type="button"
                                   aria-label={t('aria.addMealDate', { date: dateStr })}
-                                  className="text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
                                   onClick={() => handleAddMeal(dateStr, mt.value)}
                                 >
                                   <Plus className="h-3 w-3" />

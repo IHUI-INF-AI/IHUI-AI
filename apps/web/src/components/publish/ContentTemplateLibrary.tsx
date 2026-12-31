@@ -214,10 +214,10 @@ function TemplateRow({ tpl, labelKey, label, onApply, onRemove, t }: TemplateRow
     <div className="group flex items-center gap-2 rounded-md border border-transparent bg-muted/20 px-2 py-1.5 transition-colors hover:border-line-container hover:bg-accent/40">
       <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
-        className="font-[weight:inherit] min-w-0 flex-1 truncate text-left text-label hover:text-primary"
+        className="min-w-0 flex-1 truncate text-left text-label"
         onClick={onApply}
       >
         {labelKey ? t(labelKey as never) : (label ?? tpl.title)}

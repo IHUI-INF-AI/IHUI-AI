@@ -32,34 +32,34 @@ export function RegistryConsoleHeader({
     <header className="flex h-[60px] shrink-0 items-center gap-1 bg-master-soft-4 px-3 text-size-body text-master-ink-muted">
       <Button
         asChild
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         aria-label={t('backWorkspaceAria')}
-        className="mr-1 text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
+        className="mr-1"
       >
         <Link href="/workspace">
           <PanelLeft />
         </Link>
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         type="button"
         aria-label={t('menuAria')}
         aria-expanded={sidebarOpen}
         aria-controls="master-console-sidebar"
         onClick={onToggleSidebar}
-        className="flex text-master-ink-muted transition hover:bg-master-soft-4"
+        className="flex"
       >
         <Menu className="h-4 w-4" />
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         type="button"
         aria-label={t('searchAria')}
         onClick={onSearch ?? (() => ctx.setView('registry'))}
-        className="flex text-master-ink-muted transition hover:bg-master-soft-4"
+        className="flex"
       >
         <Search className="h-4 w-4" />
       </Button>

@@ -946,11 +946,10 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
             ))}
           </ul>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
             type="button"
             onClick={reload}
-            className="mt-1 underline"
           >
             {t('retry')}
           </Button>

@@ -71,12 +71,11 @@ export function AgentTaskHelpPanel(props: AgentTaskHelpPanelProps) {
           {t('helpPanelTitle')}
         </div>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onClose}
           aria-label={t('helpClose')}
-          className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           data-testid="pane-help-close"
         >
           <X className="h-2.5 w-2.5" />

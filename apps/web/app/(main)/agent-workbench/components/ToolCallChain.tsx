@@ -68,7 +68,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
       />
       <div className="rounded-md bg-background p-2">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => setExpanded((v) => !v)}

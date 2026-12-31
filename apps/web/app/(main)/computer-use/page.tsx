@@ -355,7 +355,7 @@ export default function ComputerUsePage() {
                 }`}
               >
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => selectRef(el.ref)}
@@ -365,7 +365,7 @@ export default function ComputerUsePage() {
                       selectRef(el.ref)
                     }
                   }}
-                  className="flex min-w-0 flex-1 cursor-pointer gap-2 text-left"
+                  className="flex min-w-0 flex-1 gap-2 text-left"
                 >
                   <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label">
                     {el.ref}

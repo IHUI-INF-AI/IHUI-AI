@@ -474,10 +474,9 @@ export function AiRevisionPanel({
         </div>
         {onClose ? (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('reviseClose')}
             onClick={onClose}
           >
@@ -614,13 +613,12 @@ export function AiRevisionPanel({
             {totalHunks > 0 ? (
               <span className="ml-auto flex items-center gap-0.5 text-muted-foreground">
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   aria-label={t('revisePrevHunk')}
                   disabled={activeHunkIndex <= 0}
                   onClick={() => setActiveHunkIndex((prev) => Math.max(0, prev - 1))}
-                  className="hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
                 </Button>
@@ -631,13 +629,12 @@ export function AiRevisionPanel({
                   })}
                 </span>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   aria-label={t('reviseNextHunk')}
                   disabled={activeHunkIndex >= totalHunks - 1}
                   onClick={() => setActiveHunkIndex((prev) => Math.min(totalHunks - 1, prev + 1))}
-                  className="hover:bg-muted disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
                 </Button>

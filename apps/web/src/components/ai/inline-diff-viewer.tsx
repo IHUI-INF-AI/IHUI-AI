@@ -113,12 +113,12 @@ function RowCommentButton({
 }): React.JSX.Element {
   return (
     <Button
-      variant="bare"
+      variant="icon-muted"
       size="icon-xs"
       type="button"
       onClick={() => onComment(lineNo, text)}
       aria-label={label}
-      className="ml-auto mr-1 shrink-0 self-center text-muted-foreground/60 opacity-0 transition-opacity hover:bg-muted/70 hover:text-foreground group-hover:opacity-100 touch-reveal focus-visible:opacity-100"
+      className="ml-auto mr-1 shrink-0"
       data-testid={`diff-row-comment-${lineNo}`}
     >
       <MessageSquarePlus className="h-3 w-3" aria-hidden />

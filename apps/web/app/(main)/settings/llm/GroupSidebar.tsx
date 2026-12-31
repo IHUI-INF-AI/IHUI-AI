@@ -222,7 +222,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
               }`}
             >
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => onChange(g.group)}

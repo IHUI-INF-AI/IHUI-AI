@@ -112,24 +112,22 @@ export function AiTerminalDock() {
           </Tooltip>
           <Tooltip content={t('terminalDock.newSession')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
-              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>
           <Tooltip content={t('terminalDock.collapse')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}
-              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>

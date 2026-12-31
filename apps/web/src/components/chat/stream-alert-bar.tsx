@@ -78,13 +78,13 @@ export function StreamAlertBar() {
             {t(`streamAlert.severity.${alert.severity}`)}
           </span>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             data-testid={`stream-alert-dismiss-${kind}`}
             aria-label={t('streamAlert.dismiss')}
             onClick={() => clearStreamAlert(kind)}
-            className="shrink-0 opacity-70 transition-opacity hover:opacity-100"
+            className="shrink-0"
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </Button>

@@ -52,7 +52,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
   return (
     <section className="rounded-xl bg-card">
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         className="flex w-full justify-between gap-2 px-4 py-3 text-left"

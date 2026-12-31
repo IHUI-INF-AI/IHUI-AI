@@ -89,14 +89,14 @@ function TreeNode({
       >
         {hasChildren ? (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={(e) => {
               e.stopPropagation()
               setExpanded((v) => !v)
             }}
-            className="flex shrink-0 text-muted-foreground hover:bg-accent-foreground/10"
+            className="flex shrink-0"
             aria-label={isOpen ? t('collapse') : t('expand')}
           >
             {isOpen ? (
@@ -109,7 +109,7 @@ function TreeNode({
           <span className="w-5 shrink-0" />
         )}
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => onSelect(idStr)}

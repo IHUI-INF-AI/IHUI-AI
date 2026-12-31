@@ -333,9 +333,9 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                     <span className="text-muted-foreground">{String(task.period)}</span>
                     <b>{num(task.taxAmount)}</b>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption underline disabled:opacity-50"
+                      className="text-size-caption"
                       disabled={deriveMut.isPending}
                       onClick={() => deriveMut.mutate(String(task.id))}
                     >

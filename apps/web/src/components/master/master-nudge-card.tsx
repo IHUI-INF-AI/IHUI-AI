@@ -60,12 +60,12 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
       </div>
       {onClose && (
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onClose}
           aria-label={t('closeAria')}
-          className="mt-0.5 shrink-0 text-master-ink-faint hover:bg-master-soft-2 hover:text-master-ink"
+          className="shrink-0"
         >
           <X className="mx-auto h-3 w-3" aria-hidden />
         </Button>

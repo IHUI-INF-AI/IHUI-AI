@@ -72,11 +72,11 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
         <div className="flex items-center gap-1">
           <Button
             size="icon"
-            variant="bare"
+            variant="tertiary"
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
-            className="flex bg-muted text-muted-foreground hover:text-foreground"
+            className="flex"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </Button>
@@ -85,11 +85,11 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
           </span>
           <Button
             size="icon"
-            variant="bare"
+            variant="tertiary"
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
-            className="flex bg-muted text-muted-foreground hover:text-foreground"
+            className="flex"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
           </Button>

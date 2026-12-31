@@ -306,11 +306,11 @@ export default function PageClient({
         <section className={`${CARD_CLASS} gap-3 p-4`}>
           <div className="flex flex-col gap-2 rounded-md bg-muted/30 p-3">
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               onClick={() => setFoldersOpen((value) => !value)}
-              className="flex justify-between section-title-sm text-foreground hover:text-foreground/80"
+              className="flex justify-between"
             >
               <span>{t('foldersTitle')}</span>
               <span className="rounded bg-muted px-1.5 py-0.5 text-label font-normal text-muted-foreground">

@@ -287,7 +287,7 @@ function DataTable<TData>({
                         <div className={canFilter ? 'flex flex-col gap-1' : undefined}>
                           {canSort ? (
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onClick={header.column.getToggleSortingHandler()}
                               aria-label={fillTemplate(labels.sortAriaLabel, {
@@ -298,7 +298,7 @@ function DataTable<TData>({
                                       ? labels.sortDirections.desc
                                       : labels.sortDirections.none,
                               })}
-                              className="gap-1 text-left font-medium hover:text-foreground"
+                              className="gap-1 text-left"
                             >
                               <span>
                                 {flexRender(header.column.columnDef.header, header.getContext())}

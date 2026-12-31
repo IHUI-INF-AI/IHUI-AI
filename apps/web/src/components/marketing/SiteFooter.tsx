@@ -420,11 +420,11 @@ export function SiteFooter({ className }: { className?: string }) {
                   <code className="min-w-0 truncate font-mono">{repo.display}</code>
                   <Tooltip content={t('copyRepoUrl')}>
                     <Button
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       type="button"
                       onClick={() => handleCopyUrl(repo.url)}
-                      className="flex-shrink-0 hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                      className="flex-shrink-0"
                       aria-label={t('copyRepoUrl')}
                     >
                       <Copy className="h-2.5 w-2.5" />
@@ -433,10 +433,10 @@ export function SiteFooter({ className }: { className?: string }) {
                   <Tooltip content={t(repo.openKey)}>
                     <Button
                       asChild
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       aria-label={t(repo.openKey)}
-                      className="flex-shrink-0 hover:bg-muted hover:text-foreground [&_svg]:size-3"
+                      className="flex-shrink-0"
                     >
                       <a href={repo.url} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="h-2.5 w-2.5" />

@@ -271,7 +271,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     className="flex flex-1 gap-2 text-left"

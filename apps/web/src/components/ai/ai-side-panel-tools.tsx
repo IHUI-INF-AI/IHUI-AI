@@ -277,13 +277,12 @@ function TaskCenterOverlay() {
       <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2">
         <span className="section-title-sm">{tCenter('panelTitle')}</span>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           data-testid="task-center-close"
           aria-label={tCenter('close')}
           onClick={() => toolsPanelStore.getState().closePanel()}
-          className="text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </Button>

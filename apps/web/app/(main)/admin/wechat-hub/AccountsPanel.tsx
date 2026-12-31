@@ -133,12 +133,12 @@ export default function AccountsPanel({
                   )}
                 >
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(account.id)}
-                    className="flex min-w-0 flex-1 gap-3 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                    className="flex min-w-0 flex-1 gap-3 text-left"
                   >
                     <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-card text-muted-foreground">
                       <MessageSquare className="h-5 w-5" aria-hidden />

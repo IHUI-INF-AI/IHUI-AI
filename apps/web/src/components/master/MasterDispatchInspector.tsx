@@ -98,12 +98,11 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
           <div className="flex min-w-0 items-center gap-2">
             {selected && (
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon"
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t('backToListAria')}
-                className="text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -153,11 +152,10 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               tone="error"
               action={
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
                   type="button"
                   onClick={() => void loadList(false)}
-                  className="underline underline-offset-2"
                 >
                   {t('retry')}
                 </Button>

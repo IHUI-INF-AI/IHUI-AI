@@ -164,10 +164,10 @@ export function MasterMemoryItemRow({
       </span>
       {onEdit ? (
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
-          className="shrink-0 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0"
           aria-label={t('editAria', { text: item.text.slice(0, 24) })}
           onClick={onEdit}
         >

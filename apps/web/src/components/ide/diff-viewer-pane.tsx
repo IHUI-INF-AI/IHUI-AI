@@ -564,12 +564,12 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-1 px-2 py-1 text-label">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               aria-label={t('diffReview.toggleFileList')}
               aria-expanded={showFileList}
               onClick={() => setShowFileList(!showFileList)}
-              className="flex text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              className="flex"
             >
               {showFileList ? (
                 <ChevronDown className="h-3 w-3" aria-hidden="true" />
@@ -583,22 +583,20 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             {activeDiff && (
               <div className="flex items-center gap-0.5">
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   aria-label={t('diffReview.prevFile')}
                   onClick={goPrev}
                   disabled={activeIdx <= 0}
-                  className="text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronUp className="h-3 w-3" />
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   aria-label={t('diffReview.nextFile')}
                   onClick={goNext}
                   disabled={activeIdx >= diffFiles.length - 1}
-                  className="text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
                 >
                   <ChevronDown className="h-3 w-3" />
                 </Button>
@@ -608,12 +606,12 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               </div>
             )}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               aria-label={t('diffReview.toggleFullscreen')}
               aria-pressed={isFullscreen}
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="ml-auto text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              className="ml-auto"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-3 w-3" aria-hidden="true" />

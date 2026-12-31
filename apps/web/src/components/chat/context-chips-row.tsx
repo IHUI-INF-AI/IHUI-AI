@@ -150,12 +150,12 @@ export function ContextChipsRow({
           {onClearWorkspaceContext ? (
             <Button
               size="icon-xs"
-              variant="bare"
+              variant="icon-muted"
               type="button"
               onClick={onClearWorkspaceContext}
               data-testid="workspace-context-clear"
               aria-label={t('workspaceContextRemoveAria')}
-              className="shrink-0 text-muted-foreground hover:text-foreground"
+              className="shrink-0"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </Button>
@@ -177,12 +177,12 @@ export function ContextChipsRow({
           </div>
           <Button
             size="icon-xs"
-            variant="bare"
+            variant="icon-muted"
             type="button"
             onClick={onClearQuoted}
             data-testid="quoted-reply-clear"
             aria-label={t('cancel')}
-            className="shrink-0 text-muted-foreground hover:text-foreground"
+            className="shrink-0"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
           </Button>
@@ -203,13 +203,14 @@ export function ContextChipsRow({
           className="flex flex-col overflow-hidden rounded-xl border border-line-container bg-background"
         >
           <Button
-            variant="bare"
+            size="auto"
+            variant="ghost"
             type="button"
             data-testid="input-queue-title"
             aria-expanded={queueExpanded}
             aria-label={tq(queueExpanded ? 'collapseQueue' : 'expandQueue')}
             onClick={() => setQueueExpanded((prev) => !prev)}
-            className="flex w-full px-3 text-left text-size-caption text-muted-foreground hover:bg-muted/40"
+            className="flex w-full px-3 text-left text-size-caption"
           >
             <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 truncate">
@@ -249,7 +250,7 @@ export function ContextChipsRow({
                   {onQueueReorder && queueItems.length > 1 ? (
                     <>
                       <Button
-                        variant="bare"
+                        variant="icon-muted"
                         size="icon-xs"
                         type="button"
                         data-testid={`input-queue-moveup-${i}`}
@@ -259,12 +260,12 @@ export function ContextChipsRow({
                           if (i <= 0) return
                           onQueueReorder(i, i - 1)
                         }}
-                        className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="shrink-0"
                       >
                         <ChevronUp aria-hidden />
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="icon-muted"
                         size="icon-xs"
                         type="button"
                         data-testid={`input-queue-movedown-${i}`}
@@ -274,7 +275,7 @@ export function ContextChipsRow({
                           if (i >= queueItems.length - 1) return
                           onQueueReorder(i, i + 1)
                         }}
-                        className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                        className="shrink-0"
                       >
                         <ChevronDown aria-hidden />
                       </Button>
@@ -282,13 +283,13 @@ export function ContextChipsRow({
                   ) : null}
                   <Tooltip content={tq('undo')}>
                     <Button
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       type="button"
                       data-testid={`input-queue-remove-${i}`}
                       aria-label={tq('undo')}
                       onClick={() => onQueueRemove(i)}
-                      className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="shrink-0"
                     >
                       <Undo2 aria-hidden />
                     </Button>

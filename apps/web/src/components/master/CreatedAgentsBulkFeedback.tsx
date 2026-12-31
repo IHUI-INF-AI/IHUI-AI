@@ -112,12 +112,12 @@ export function CreatedAgentsBulkReceipt({ ctx, t }: { ctx: CreatedAgentsCtx; t:
             {t('receiptTotal', { total: receipt.total })}
           </p>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             aria-label={t('closeReceipt')}
             onClick={() => ctx.setBulkReceipt(null)}
-            className="-mr-1 shrink-0 text-master-ink-faint transition hover:bg-master-soft-2 hover:text-master-ink"
+            className="shrink-0"
           >
             <X className="h-3.5 w-3.5" />
           </Button>

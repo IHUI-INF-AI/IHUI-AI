@@ -127,11 +127,10 @@ export function NewsAlertRuleForm({
           {editingId ? t('formEditTitle') : t('formNewTitle')}
         </h3>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onCancel}
-          className="text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label={t('closeFormAria')}
         >
           <X className="h-4 w-4" aria-hidden />

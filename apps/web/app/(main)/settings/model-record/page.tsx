@@ -355,10 +355,9 @@ export default function ModelRecordPage() {
                             {item.sourceUrl && (
                               <Button
                                 asChild
-                                variant="bare"
+                                variant="icon-muted"
                                 size="icon-xs"
                                 aria-label={t('modelRecordSource')}
-                                className="text-muted-foreground hover:bg-accent hover:text-primary"
                               >
                                 <a
                                   href={item.sourceUrl}

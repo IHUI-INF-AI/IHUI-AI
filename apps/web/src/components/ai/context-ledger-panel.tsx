@@ -204,11 +204,11 @@ export function ContextLedgerPanel({
         {t('unavailable')}
         {error ? t('errorSilent') : ''}
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
           type="button"
           onClick={refresh}
-          className="ml-1 underline decoration-dotted underline-offset-2"
+          className="ml-1"
         >
           {t('retry')}
         </Button>
@@ -222,11 +222,10 @@ export function ContextLedgerPanel({
         <div className="mt-2 flex items-center justify-between text-size-badge text-muted-foreground">
           <span>{t('reviewing', { n: selected.turnIndex })}</span>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
             type="button"
             onClick={() => select(null)}
-            className="underline decoration-dotted underline-offset-2"
             data-testid="context-ledger-back-to-latest"
           >
             {t('backLatest')}

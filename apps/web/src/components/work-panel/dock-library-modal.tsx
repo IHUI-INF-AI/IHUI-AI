@@ -425,14 +425,14 @@ export function DockLibraryModal({
                         <>
                           <Tooltip content={b.title || b.url}>
                             <Button
-                              variant="bare"
+                              variant="link"
                               size="auto"
                               type="button"
                               onClick={() => {
                                 onOpen(b.url)
                                 onClose()
                               }}
-                              className="font-[weight:inherit] block w-full truncate text-left text-label text-foreground hover:underline"
+                              className="text-label"
                             >
                               {b.title || b.url}
                             </Button>
@@ -491,7 +491,7 @@ export function DockLibraryModal({
                   className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50"
                 >
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() => {

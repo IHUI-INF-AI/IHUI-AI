@@ -56,12 +56,12 @@ export function MasterInlineNotice({
       {action ? <div className="flex shrink-0 items-center gap-1">{action}</div> : null}
       {onDismiss ? (
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           aria-label={dismissLabel ?? inlineNoticeDismissLabel()}
           onClick={onDismiss}
-          className="-mr-1 shrink-0 opacity-70 transition hover:bg-master-soft-2 hover:opacity-100"
+          className="shrink-0"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </Button>

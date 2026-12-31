@@ -192,7 +192,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     <div className="relative shrink-0" ref={rootRef}>
       <Button
         size="sm"
-        variant="bare"
+        variant="ghost"
         type="button"
         data-testid="master-tier-picker-trigger"
         aria-label={t('triggerAria', { label: modelTierLabel(tier) })}
@@ -200,7 +200,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         aria-expanded={open}
         disabled={blocked}
         onClick={() => (open ? close() : setOpen(true))}
-        className="min-w-0 gap-1 px-2 text-title font-medium text-foreground hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-w-0 gap-1"
       >
         <Gauge className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="max-w-40 truncate">
@@ -244,13 +244,13 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                       )}
                     >
                       <Button size="auto"
-                        variant="bare"
+                        variant="ghost"
                         type="button"
                         role="option"
                         aria-selected={active}
                         disabled={blocked}
                         onClick={() => void choose(option.value)}
-                        className="flex w-full flex-col items-start justify-start gap-0.5 px-2.5 pb-1 pt-2 text-left"
+                        className="flex w-full flex-col items-start justify-start gap-0.5 px-2.5 text-left"
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="text-body font-medium">{option.label}</span>
@@ -263,12 +263,12 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                         </span>
                       </Button>
                       <Button size="auto"
-                        variant="bare"
+                        variant="ghost"
                         type="button"
                         aria-label={t('chooseModel', { label: option.label })}
                         disabled={blocked}
                         onClick={() => openModelChooser(option.value)}
-                        className="flex w-full justify-between gap-2 px-2.5 pb-2 pt-1 text-left text-label text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        className="flex w-full justify-between gap-2 px-2.5 text-left text-label"
                       >
                         <Tooltip content={tierModels[option.value] ?? ''}>
                           <span className="min-w-0 truncate">

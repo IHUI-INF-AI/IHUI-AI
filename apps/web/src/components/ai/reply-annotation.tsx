@@ -298,7 +298,7 @@ export function ReplyAnnotationLayer({
                       {ann.comment}
                     </span>
                     <Button
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       type="button"
                       onClick={() => {
@@ -306,7 +306,7 @@ export function ReplyAnnotationLayer({
                         setEditDraft(ann.comment)
                       }}
                       aria-label={t('edit')}
-                      className="shrink-0 text-muted-foreground/50 hover:bg-primary/10 hover:text-primary"
+                      className="shrink-0"
                       data-testid={`annotation-edit-${ann.id}`}
                     >
                       <Pencil className="h-2.5 w-2.5" />

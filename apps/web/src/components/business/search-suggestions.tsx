@@ -90,13 +90,13 @@ export function HistorySection({
   const clearButton =
     onClear !== undefined ? (
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="xs"
         type="button"
         onClick={onClear}
         // 「清空」是不可撤销的破坏动作:热区放大到 24 高(p-1 配 -m-1 不挪位置),
         // hover 变红与左侧「全部 N 条」拉开,别让两个灰字挨着看不清点的是哪个。
-        className="-m-1 p-1 text-size-caption text-muted-foreground hover:text-destructive"
+        className="text-size-caption"
       >
         {t('clear')}
       </Button>

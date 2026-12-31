@@ -270,14 +270,14 @@ export function AttachmentsUpload({
                 {(item.size / 1024).toFixed(1)} KB
               </span>
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
                 onClick={(e) => {
                   e.preventDefault()
                   handleRemove(idx)
                 }}
-                className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="shrink-0"
                 aria-label={t('remove')}
               >
                 <X className="h-3.5 w-3.5" />

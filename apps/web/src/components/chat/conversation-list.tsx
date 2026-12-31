@@ -444,7 +444,7 @@ export function ConversationList({
               />
               <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => {

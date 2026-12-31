@@ -672,13 +672,13 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           onClick={() => {
                             onSelectFromList?.(item.url)
                             setDropdownOpen(false)
                           }}
-                          className="flex-1 truncate text-left text-xs text-foreground"
+                          className="flex-1 truncate text-left"
                         >
                           {item.title || item.url}
                         </Button>

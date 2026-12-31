@@ -43,10 +43,9 @@ export function WatchSection() {
           className="flex-1 rounded-md border border-line-container bg-background px-1.5 py-0.5 text-label h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={addWatch}
-          className="text-muted-foreground hover:bg-muted/50"
           aria-label={t('debug.add')}
         >
           <Plus className="h-3 w-3" />

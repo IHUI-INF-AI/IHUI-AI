@@ -76,13 +76,12 @@ export function ContextLimitAxis({ value, capacity, onChange, disabled }: Contex
         </span>
         <Button
           type="button"
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-label={t('contextLimitLabel')}
           data-testid="context-limit-toggle"
-          className="text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronDown
             className={cn('transition-transform duration-200', expanded && 'rotate-180')}

@@ -298,38 +298,34 @@ export function SourceControlPanel() {
         </div>
         <div className="ml-auto flex gap-1">
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={handlePull}
             disabled={pulling}
-            className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.pull')}
           >
             <Download className={cn('h-3.5 w-3.5', pulling && 'animate-spin')} />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={handlePush}
             disabled={pushing}
-            className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
             aria-label={t('sourceControl.push')}
           >
             <Upload className={cn('h-3.5 w-3.5', pushing && 'animate-spin')} />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={handleRefresh}
-            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.refresh')}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
-            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.more')}
           >
             <MoreHorizontal className="h-3.5 w-3.5" />
@@ -346,12 +342,12 @@ export function SourceControlPanel() {
           className="w-full resize-none rounded-md border border-line-container bg-background px-2 py-1 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
         <Button size="auto"
-          variant="bare"
+          variant="default"
           onClick={handleCommit}
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="mt-1 flex w-full gap-1 bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="mt-1 flex w-full gap-1 py-1 text-label"
         >
           {committing ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

@@ -86,11 +86,11 @@ export function IDETopBar() {
           <Icon className="h-3.5 w-3.5" />
           <span>{configLabel}</span>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={() => setActiveTopTab('editor')}
             aria-label={t('topBar.close')}
-            className="ml-1 flex text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="ml-1 flex"
           >
             <X className="h-3 w-3" />
           </Button>

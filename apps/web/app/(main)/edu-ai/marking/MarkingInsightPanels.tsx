@@ -217,7 +217,7 @@ export function MarkingHistoryPanel() {
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => void toggleDetail(rec.id)}
@@ -254,13 +254,12 @@ export function MarkingHistoryPanel() {
                   </span>
                 </span>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   onClick={() => void handleDelete(rec.id)}
                   disabled={deletingId === rec.id}
                   aria-label={t('historyDelete')}
-                  className="text-muted-foreground transition-colors hover:text-rose-600 disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

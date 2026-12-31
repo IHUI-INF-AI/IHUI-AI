@@ -89,8 +89,8 @@ export function MenuTable({
       title: t('colVisible'),
       render: (m) => (
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           onClick={() => onToggleVisible(m)}
           className="gap-1"
         >

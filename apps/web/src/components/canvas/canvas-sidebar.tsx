@@ -256,13 +256,13 @@ export function CanvasSidebar({
                   <div className="flex items-center gap-1 px-1">
                     <Button
                       type="button"
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       aria-expanded={expanded}
                       onClick={() =>
                         setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
                       }
-                      className="flex min-w-0 flex-1 gap-1.5 px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
+                      className="flex min-w-0 flex-1 gap-1.5 px-1 py-1.5 text-left text-size-caption"
                     >
                       <ChevronDown
                         aria-hidden="true"

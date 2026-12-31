@@ -316,14 +316,13 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       className="inline-flex items-center gap-0.5 rounded-md bg-muted/30 px-1 py-0.5"
     >
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         data-testid="artifact-step-back"
         aria-label={t('stepBack')}
         disabled={!canBack}
         onClick={stepBack}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
       </Button>
@@ -334,14 +333,13 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
         {Math.min(activeIndex + 1, Math.max(count, 0))}/{count}
       </span>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         data-testid="artifact-step-forward"
         aria-label={t('stepForward')}
         disabled={!canForward}
         onClick={stepForward}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronRight className="h-3.5 w-3.5" />
       </Button>

@@ -266,10 +266,10 @@ export default function RelayAuthSessionsPage() {
                 )}
                 {s.accountId && (
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-label underline"
+                    className="text-label"
                     onClick={() => copy(s.accountId ?? '')}
                   >
                     {t('poolRowId')}

@@ -97,13 +97,13 @@ export function MasterPulseHeader({
             </TooltipProvider>
           ) : null}
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={() => void onToggleNotify()}
             aria-pressed={notifyOn}
             aria-label={notifyOn ? t('notifyOffAria') : t('notifyOnAria')}
-            className="flex text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            className="flex"
           >
             {notifyOn ? (
               <Bell className="h-3.5 w-3.5" aria-hidden />

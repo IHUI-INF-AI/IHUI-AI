@@ -40,10 +40,11 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
         {overview.timeline.slice(0, 12).map((item) => (
           <li key={`${item.provider}-${item.eventId}`}>
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               onClick={() => onSwitchProvider(item.provider)}
-              className="flex w-full px-2 py-1.5 text-left hover:bg-muted"
+              className="flex w-full px-2 py-1.5 text-left"
             >
               <span className="w-16 shrink-0 text-caption tabular-nums text-muted-foreground">
                 {dayLabel(item.day, locale, t('resetMonitor.timeTbd'))}

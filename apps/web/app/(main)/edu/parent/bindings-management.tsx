@@ -211,13 +211,13 @@ export function BindingsManagement() {
                         <Tooltip content={t('actionConfirm')}>
                           <span className="inline-flex">
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="icon"
                               type="button"
                               aria-label={t('actionConfirm')}
                               disabled={actionPending}
                               onClick={() => confirmMutation.mutate(b.id)}
-                              className="text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
+                              className="text-success-text"
                             >
                               <CheckCircle2 className="h-4 w-4" />
                             </Button>
@@ -226,13 +226,13 @@ export function BindingsManagement() {
                         <Tooltip content={t('actionReject')}>
                           <span className="inline-flex">
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="icon"
                               type="button"
                               aria-label={t('actionReject')}
                               disabled={actionPending}
                               onClick={() => rejectMutation.mutate(b.id)}
-                              className="text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                              className="text-destructive hover:text-destructive"
                             >
                               <XCircle className="h-4 w-4" />
                             </Button>

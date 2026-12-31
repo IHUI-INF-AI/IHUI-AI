@@ -100,14 +100,14 @@ export function ViewTab({
           />
           <Button
             size="sm"
-            variant="bare"
+            variant="immersive"
             type="button"
             aria-label={t('reset')}
             onClick={() => {
               onResetView()
               flashHint(t('reset'))
             }}
-            className="flex flex-col items-center justify-center gap-0.5 bg-neutral-800 px-1 text-white/85 hover:bg-neutral-700 active:scale-[0.97] active:bg-neutral-600"
+            className="flex flex-col items-center justify-center gap-0.5"
           >
             <span className="text-label font-semibold leading-tight">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />

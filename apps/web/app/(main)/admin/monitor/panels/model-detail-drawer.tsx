@@ -247,12 +247,12 @@ export function ModelDetailDrawer({
             </div>
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="relative text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="relative"
           >
             <X className="h-4 w-4" />
           </Button>

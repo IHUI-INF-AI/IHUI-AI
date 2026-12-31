@@ -63,11 +63,11 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-body font-medium text-foreground">{t('commonCommands')}</span>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onClose}
-          className="flex rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex"
           aria-label={t('closeCommandsAria')}
         >
           <X className="h-3.5 w-3.5" />

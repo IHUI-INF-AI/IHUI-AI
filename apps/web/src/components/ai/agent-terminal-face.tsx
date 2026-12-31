@@ -46,11 +46,11 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
         </span>
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="icon-muted"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="shrink-0 text-label text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="shrink-0"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
@@ -89,12 +89,12 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           )
         })}
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="ml-auto text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          className="ml-auto"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
         </Button>

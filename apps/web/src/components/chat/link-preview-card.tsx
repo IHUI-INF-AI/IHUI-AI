@@ -190,12 +190,12 @@ export function LinkPreviewCard({
         </span>
         <div className="min-w-0 flex-1">{body}</div>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('dismiss')}
-          className="-mr-0.5 grid shrink-0 place-items-center text-muted-foreground/50 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+          className="shrink-0"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </Button>

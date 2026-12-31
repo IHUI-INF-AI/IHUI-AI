@@ -199,55 +199,55 @@ export function RemoteHeaderBar({
             <span className="max-md:hidden">{t('window')}</span>
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label={t('volumeDown')}
-            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
           >
             <Volume1 className="h-4 w-4" />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label={t('mute')}
-            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
           >
             <VolumeX className="h-4 w-4" />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label={t('volumeUp')}
-            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
           >
             <Volume2 className="h-4 w-4" />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? t('closePrivacy') : t('openPrivacy')}
             aria-pressed={privacyOn}
-            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
           >
             {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
           </Button>
           {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onToggleRotate}
             aria-label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
             aria-pressed={cssRotate}
-            className="hidden max-md:inline-flex border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
           >
             <RotateCw className="h-4 w-4" />
           </Button>

@@ -156,12 +156,11 @@ export function MasterAgentBriefDrawer({
             </p>
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             aria-label={t('close')}
             onClick={onClose}
-            className="text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
           >
             <X className="h-4 w-4" />
           </Button>

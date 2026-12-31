@@ -66,10 +66,10 @@ export function RemoteHostForm({
           {t('title')}
         </div>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
-          className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="flex"
           onClick={onClose}
           aria-label={t('close')}
         >

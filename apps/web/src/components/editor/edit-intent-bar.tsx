@@ -100,12 +100,12 @@ export function EditIntentBar({
           {t('predictiveEditApplySelected')}
         </TapTarget>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           aria-label={t('cancel')}
           onClick={onDismiss}
-          className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="shrink-0"
         >
           <X className="size-3" aria-hidden="true" />
         </Button>

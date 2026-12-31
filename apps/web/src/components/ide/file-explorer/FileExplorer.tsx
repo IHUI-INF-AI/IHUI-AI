@@ -292,7 +292,7 @@ export function FileExplorer() {
           <Tooltip content={t('fileExplorer.newFile')}>
             <span className="inline-flex">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 onClick={() => {
                   setCreating('file')
@@ -300,7 +300,6 @@ export function FileExplorer() {
                 }}
                 disabled={!workspacePath}
                 aria-label={t('fileExplorer.newFile')}
-                className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
               >
                 <FilePlus className="h-3.5 w-3.5" />
               </Button>
@@ -309,7 +308,7 @@ export function FileExplorer() {
           <Tooltip content={t('fileExplorer.newFolder')}>
             <span className="inline-flex">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 onClick={() => {
                   setCreating('folder')
@@ -317,7 +316,6 @@ export function FileExplorer() {
                 }}
                 disabled={!workspacePath}
                 aria-label={t('fileExplorer.newFolder')}
-                className="text-muted-foreground hover:bg-muted/50 disabled:opacity-40"
               >
                 <FolderPlus className="h-3.5 w-3.5" />
               </Button>
@@ -325,11 +323,10 @@ export function FileExplorer() {
           </Tooltip>
           <Tooltip content={t('fileExplorer.refresh')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={() => void fetchFileTree()}
               aria-label={t('fileExplorer.refresh')}
-              className="text-muted-foreground hover:bg-muted/50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>

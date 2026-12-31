@@ -239,10 +239,10 @@ export function HubInboxPanel(): React.ReactElement {
                       </span>
                       {item.unread ? (
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
                           type="button"
-                          className="ml-auto shrink-0 text-caption underline underline-offset-2 disabled:opacity-50"
+                          className="ml-auto shrink-0 text-caption"
                           onClick={() => markRead.mutate(item.id)}
                           disabled={markRead.isPending}
                           data-testid="hub-mark-read"

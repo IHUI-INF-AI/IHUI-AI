@@ -230,7 +230,7 @@ export function TaskStatusBar() {
         )}
       >
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => setUserOpen(!open)}

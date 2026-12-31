@@ -59,23 +59,23 @@ function SessionRenameEditor({
         className={`font-[weight:inherit] w-full rounded-md border border-line-container bg-master-surface px-1.5 py-0.5 text-label text-master-ink ${MASTER_FOCUS_RING} h-auto focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus`}
       />
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         disabled={busy}
         onClick={() => onSave(sessionId, value)}
         aria-label={t('sessionSaveNameAria')}
-        className="shrink-0 text-master-green hover:bg-master-green-soft disabled:opacity-50"
+        className="shrink-0"
       >
         <Check className="h-3.5 w-3.5" aria-hidden />
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         onClick={onCancel}
         aria-label={t('sessionCancelRenameAria')}
-        className="shrink-0 text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
+        className="shrink-0"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </Button>

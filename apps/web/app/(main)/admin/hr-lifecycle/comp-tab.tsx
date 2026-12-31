@@ -264,9 +264,9 @@ export function CompTab() {
                 <span className="text-muted-foreground">{String(c.effectiveMonth)}</span>
                 <Badge status={String(c.status)} />
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-size-caption underline"
+                  className="text-size-caption"
                   onClick={() => setRefRow(String(c.id))}
                 >
                   {t('selectForBackfill')}
@@ -391,9 +391,9 @@ export function CompTab() {
                 {String(p.status) === 'calculated' && (
                   <>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption underline"
+                      className="text-size-caption"
                       onClick={() => submitMut.mutate(String(p.periodMonth))}
                     >
                       {t('submitReview')}

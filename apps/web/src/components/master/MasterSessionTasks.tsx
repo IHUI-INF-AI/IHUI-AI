@@ -88,11 +88,11 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
       <div className="flex items-center justify-between gap-2 rounded-lg bg-master-canvas px-2.5 py-1.5">
         <Button
           type="button"
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="min-w-0 gap-1.5 text-size-caption text-master-ink-muted hover:text-master-ink [&_svg]:size-3"
+          className="min-w-0 gap-1.5 text-size-caption"
         >
           <Activity className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
           <span className="truncate">{t('taskCount', { count: runs.length })}</span>

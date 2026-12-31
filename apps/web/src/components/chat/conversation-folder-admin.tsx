@@ -145,24 +145,24 @@ export function ConversationFolderAdmin() {
                     className="h-7 min-w-0 flex-1 text-label"
                   />
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
                     aria-label={t('confirmRenameAria')}
                     data-testid={`org-admin-rename-save-${f.id}`}
                     onClick={() => commitRename(f)}
-                    className="shrink-0 hover:bg-accent"
+                    className="shrink-0"
                   >
                     <Check />
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
                     aria-label={t('cancelRenameAria')}
                     data-testid={`org-admin-rename-cancel-${f.id}`}
                     onClick={() => setEditingId(null)}
-                    className="shrink-0 hover:bg-accent"
+                    className="shrink-0"
                   >
                     <X />
                   </Button>
@@ -189,7 +189,7 @@ export function ConversationFolderAdmin() {
                     <Pin />
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
                     aria-label={t('renameAria')}
@@ -200,7 +200,7 @@ export function ConversationFolderAdmin() {
                       setDraft(f.name)
                       clearRow(f.id)
                     }}
-                    className="shrink-0 text-muted-foreground hover:bg-accent"
+                    className="shrink-0"
                   >
                     <Pencil />
                   </Button>

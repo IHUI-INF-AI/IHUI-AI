@@ -69,13 +69,13 @@ export function SamplingNumberField({
         <div className="flex items-center gap-1">
           {value !== undefined && (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               aria-label={t('clearParam', { name: label })}
               data-testid={`${testId}-clear`}
               onClick={() => onChange(undefined)}
-              className="flex text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              className="flex"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </Button>

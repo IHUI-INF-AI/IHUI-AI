@@ -172,11 +172,11 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
         {onBack ? (
           <Button
             size="icon"
-            variant="bare"
+            variant="icon-muted"
             type="button"
             onClick={onBack}
             aria-label={tc('back')}
-            className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+            className="shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>

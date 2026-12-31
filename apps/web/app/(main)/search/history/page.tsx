@@ -149,7 +149,7 @@ export default function HistoryPage() {
             >
               <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onClick={() => router.push(`/search?q=${encodeURIComponent(item.query)}`)}
                 className="min-w-0 flex-1 text-left"

@@ -66,7 +66,7 @@ function FolderTreeItem({
       >
         {hasChildren ? (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={handleToggle}

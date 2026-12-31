@@ -358,11 +358,11 @@ export function GenAppWorkspaceHost() {
                 )}
               >
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="xs"
                   type="button"
                   onClick={() => router.push(tabHref(tab))}
-                  className="text-inherit min-w-0 gap-1.5 [&_svg]:size-3.5"
+                  className="min-w-0 gap-1.5"
                 >
                   {tab.mode === 'public' ? (
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -377,12 +377,11 @@ export function GenAppWorkspaceHost() {
                   )}
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   aria-label={t('closeTab')}
                   onClick={() => closeTabAndNavigate(tab.key)}
-                  className="opacity-40 hover:bg-slate-200 hover:opacity-100"
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -556,12 +555,11 @@ export function GenAppWorkspaceHost() {
                 </p>
               </div>
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 aria-label="关闭标签页上限提示"
                 type="button"
                 onClick={() => setLimitOpen(false)}
-                className="text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </Button>

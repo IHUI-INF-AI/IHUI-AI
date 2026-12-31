@@ -236,10 +236,10 @@ export function McpPane() {
           <Tooltip content={t('mcpPane.refresh')}>
             <span className="inline-flex">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
-                className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="flex"
                 onClick={() => void load(activeTab)}
                 disabled={loading}
                 aria-label={t('mcpPane.refresh')}
@@ -337,10 +337,10 @@ export function McpPane() {
                   </span>
                   <Tooltip content={t('mcpPane.copy')}>
                     <Button
-                      variant="bare"
+                      variant="icon-muted"
                       size="icon-xs"
                       type="button"
-                      className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex"
                       onClick={() => handleCopy(result)}
                       aria-label={t('mcpPane.copy')}
                     >

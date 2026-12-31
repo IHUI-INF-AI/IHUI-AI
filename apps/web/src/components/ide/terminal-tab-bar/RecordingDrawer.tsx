@@ -78,10 +78,10 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
             {t('terminalTabBar.recordingListWithCount', { count: recordings.length })}
           </span>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex"
             onClick={() => setOpen(false)}
             aria-label={t('terminalPanel.close')}
           >
@@ -115,10 +115,10 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                 </div>
                 <Tooltip content={t('terminalTabBar.play')}>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
-                    className="flex shrink-0 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+                    className="flex shrink-0"
                     onClick={(e) => {
                       e.stopPropagation()
                       onPlay(rec.id)

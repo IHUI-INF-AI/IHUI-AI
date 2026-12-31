@@ -109,12 +109,11 @@ export function InlineEditDialog() {
         />
         {isStreaming ? (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={() => {
               closeInlineEdit()
             }}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('stopAriaLabel')}
           >
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

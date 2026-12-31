@@ -197,11 +197,11 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           <div className="shrink-0 px-2 pb-1.5 pt-0.5">
             <Button
               size="sm"
-              variant="bare"
+              variant="outline"
               type="button"
               data-testid="remote-exit-button"
               onClick={onExitRemote}
-              className="flex w-full items-center justify-center gap-2 bg-red-950 px-3 text-size-body-sm font-semibold text-red-300 transition-[background-color,transform] duration-150 hover:bg-red-900 active:scale-[0.98] active:bg-red-900"
+              className="flex w-full items-center justify-center gap-2 text-size-body-sm text-destructive hover:text-destructive"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span className="truncate">{t('exitRemote')}</span>

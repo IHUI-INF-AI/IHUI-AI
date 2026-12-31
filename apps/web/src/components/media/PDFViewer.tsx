@@ -350,12 +350,11 @@ export function PDFViewer({
           <Tooltip content={t('prevPage')}>
             <span className="inline-flex">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
                 aria-label={t('previous')}
-                className="text-muted-foreground hover:bg-accent disabled:opacity-30"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -367,12 +366,11 @@ export function PDFViewer({
           <Tooltip content={t('nextPage')}>
             <span className="inline-flex">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 onClick={() => setPage((p) => Math.min(numPages, p + 1))}
                 disabled={page >= numPages}
                 aria-label={t('next')}
-                className="text-muted-foreground hover:bg-accent disabled:opacity-30"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -382,11 +380,10 @@ export function PDFViewer({
         <div className="flex items-center gap-1">
           <Tooltip content={t('zoomOut')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
               aria-label={t('zoomOut')}
-              className="text-muted-foreground hover:bg-accent"
             >
               <ZoomOut className="h-4 w-4" />
             </Button>
@@ -394,11 +391,10 @@ export function PDFViewer({
           <span className="w-12 text-center text-label">{Math.round(scale * 100)}%</span>
           <Tooltip content={t('zoomIn')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={() => setScale((s) => Math.min(3, s + 0.2))}
               aria-label={t('zoomIn')}
-              className="text-muted-foreground hover:bg-accent"
             >
               <ZoomIn className="h-4 w-4" />
             </Button>

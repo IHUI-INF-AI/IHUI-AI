@@ -794,11 +794,10 @@ export function Leaderboard({ entries }: Props) {
                     {/* 收藏 */}
                     <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                       <Button
-                        variant="bare"
+                        variant="icon-muted"
                         size="icon-xs"
                         type="button"
                         onClick={() => toggleFav(entry)}
-                        className="hover:bg-accent"
                         aria-label={t('leaderboard.favToggle')}
                       >
                         <Star
@@ -899,10 +898,9 @@ export function Leaderboard({ entries }: Props) {
                     <td className="px-3 py-2.5">
                       <Button
                         asChild
-                        variant="bare"
+                        variant="icon-muted"
                         size="icon-xs"
                         aria-label={t('modelPage.detailLink')}
-                        className="text-muted-foreground/60 hover:bg-accent hover:text-foreground"
                       >
                         <Link
                           href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}

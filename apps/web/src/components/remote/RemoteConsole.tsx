@@ -528,24 +528,24 @@ export function RemoteConsole() {
               </div>
               <div className="flex items-center gap-0.5">
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   onClick={() => void refresh()}
-                  className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex"
                   aria-label={t('refreshHostsAria')}
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5', hostsLoading && 'animate-spin')} />
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   onClick={() => {
                     setLocalError(null)
                     setDraft(createDraft())
                   }}
-                  className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex"
                   aria-label={t('newRemoteAria')}
                 >
                   <Plus className="h-4 w-4" />
@@ -589,7 +589,7 @@ export function RemoteConsole() {
                         />
                       </div>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
                         className="flex min-w-0 flex-1 flex-col items-stretch justify-start gap-0 p-0 text-left"

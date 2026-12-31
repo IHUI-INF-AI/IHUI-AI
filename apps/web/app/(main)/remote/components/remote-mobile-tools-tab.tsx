@@ -114,11 +114,11 @@ export function ToolsTab({
         <SectionTitle>{t('clipboard')}</SectionTitle>
         <Button
           size="sm"
-          variant="bare"
+          variant="immersive"
           type="button"
           disabled={!streaming}
           onClick={onPushClipboard}
-          className="flex w-full gap-1.5 bg-neutral-800 px-3 text-label font-medium text-white/85 hover:bg-neutral-700 active:scale-[0.98] active:bg-neutral-600 disabled:pointer-events-none disabled:opacity-35"
+          className="flex w-full gap-1.5 text-label"
         >
           <Send className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('pushClipboardShort')}</span>

@@ -157,10 +157,9 @@ export function AiModelsTable({
         <>
           <Tooltip content={t('table.openTelemetryTip')}>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
-              className="text-left font-medium text-foreground underline-offset-2 hover:underline"
               onClick={() => onInspect(item.id)}
             >
               {item.name}

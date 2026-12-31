@@ -179,12 +179,11 @@ function NextStepsCardBase({
           {title}
         </span>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={handleDismiss}
           aria-label={dismissLabel}
-          className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           data-testid={`${testId}-dismiss`}
         >
           <X className="h-3 w-3" />

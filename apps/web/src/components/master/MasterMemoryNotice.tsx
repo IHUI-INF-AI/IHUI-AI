@@ -83,12 +83,12 @@ export function MasterMemoryNotice({
           </Button>
         ) : null}
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('collapseAria')}
-          className="shrink-0 text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          className="shrink-0"
         >
           <X className="h-3 w-3" aria-hidden />
         </Button>

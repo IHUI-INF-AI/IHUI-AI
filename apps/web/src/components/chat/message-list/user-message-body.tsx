@@ -122,13 +122,13 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
         // 可点开:行为走唯一出口 `openImageSource`(与助手侧同一份判断),来源档位自带 'user-attachment-image'。
         // 无障碍名交给内层 <img alt>(不新增文案,也不在端内硬编码中文)。
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           key={`${im.url}-${i}`}
           type="button"
           data-testid="user-message-image-button"
           onClick={() => openImageSource(im.url, 'user-attachment-image')}
-          className="block max-w-full overflow-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="max-w-full"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- 用户附件图是任意来源 URL(点开走 openImageSource 看原图),next/image 需要逐 host 配远程域名白名单,不属本处范围 */}
           <img

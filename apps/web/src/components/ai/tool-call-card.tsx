@@ -860,12 +860,11 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                         Chrome 禁止顶层导航到 data: URL,点击时先转 blob URL 再开新窗(用完释放)。 */}
                     {status === 'success' && imagePreview && (
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         aria-label={rowTitle}
                         data-testid="tool-call-image-preview"
-                        className="w-fit overflow-hidden"
                         onClick={() => {
                           try {
                             const base64 = imagePreview.slice(imagePreview.indexOf(',') + 1)

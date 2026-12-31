@@ -3809,10 +3809,9 @@ export function BitableGrid({
                   最近提醒 {doc.subscriptionNotices?.length ?? 0} 条
                 </span>
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
                   type="button"
-                  className="underline underline-offset-2"
                   onClick={() => patch((current) => clearBitableSubscriptionNotices(current))}
                 >
                   清空提醒
@@ -3833,10 +3832,9 @@ export function BitableGrid({
             <span className="text-muted-foreground">{t('bitableEditHistoryHint')}</span>
             {(doc.editHistory?.length ?? 0) > 0 ? (
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
-                className="underline underline-offset-2"
                 data-testid="bitable-edit-history-clear"
                 onClick={() => patch((current) => clearBitableEditHistory(current))}
               >
@@ -4942,13 +4940,13 @@ export function BitableGrid({
                           className="border-b border-line-container px-2 py-1.5"
                         >
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             type="button"
                             data-testid="bitable-group-toggle"
                             aria-expanded={!collapsed}
                             onClick={() => toggleGridGroupValue(groupKey)}
-                            className="flex w-full gap-1.5 text-left text-body font-medium"
+                            className="flex w-full gap-1.5 text-left text-body"
                           >
                             <span className="text-label text-muted-foreground">
                               {collapsed ? (

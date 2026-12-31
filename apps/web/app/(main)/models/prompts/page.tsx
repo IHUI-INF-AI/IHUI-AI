@@ -390,10 +390,9 @@ export default function PromptsPage() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  variant="bare"
+                                  variant="icon-muted"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openView(p.name)}
                                 >
                                   <Eye className="h-4 w-4" />
@@ -404,10 +403,9 @@ export default function PromptsPage() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  variant="bare"
+                                  variant="icon-muted"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openEdit(p)}
                                 >
                                   <Edit3 className="h-4 w-4" />
@@ -418,10 +416,9 @@ export default function PromptsPage() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  variant="bare"
+                                  variant="icon-muted"
                                   size="icon-xs"
                                   type="button"
-                                  className="text-muted-foreground hover:text-foreground"
                                   onClick={() => openHistory(p.name)}
                                 >
                                   <History className="h-4 w-4" />

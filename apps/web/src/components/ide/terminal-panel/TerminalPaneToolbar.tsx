@@ -43,11 +43,11 @@ export function TerminalPaneToolbar({
             content={t(terminalDark ? 'terminalPanel.switchToLight' : 'terminalPanel.switchToDark')}
           >
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               data-testid="terminal-toggle-theme"
-              className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="flex"
               onClick={onToggleTheme}
               aria-label={t(
                 terminalDark ? 'terminalPanel.switchToLight' : 'terminalPanel.switchToDark',
@@ -74,10 +74,10 @@ export function TerminalPaneToolbar({
         )}
         <Tooltip content={t('terminalPanel.splitVerticalTitle')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex"
             onClick={() => onSplitRequest('vertical')}
             aria-label={t('terminalPanel.splitVerticalAria')}
           >
@@ -86,10 +86,10 @@ export function TerminalPaneToolbar({
         </Tooltip>
         <Tooltip content={t('terminalPanel.splitHorizontalTitle')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex"
             onClick={() => onSplitRequest('horizontal')}
             aria-label={t('terminalPanel.splitHorizontalAria')}
           >
@@ -99,10 +99,10 @@ export function TerminalPaneToolbar({
         {canClosePane && (
           <Tooltip content={t('terminalPanel.closePane')}>
             <Button
-              variant="bare"
+              variant="ghost"
               size="icon-xs"
               type="button"
-              className="flex text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+              className="flex text-destructive hover:text-destructive"
               onClick={onClosePane}
               aria-label={t('terminalPanel.closePane')}
             >

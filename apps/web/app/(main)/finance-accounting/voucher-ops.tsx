@@ -183,9 +183,9 @@ export function VoucherOpsTab({
           ) : (
             <>
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="text-size-caption underline"
+                className="text-size-caption"
                 onClick={() =>
                   setEditing({ id: v.id, summary: v.summary ?? '', date: v.voucherDate })
                 }
@@ -193,9 +193,9 @@ export function VoucherOpsTab({
                 {t('edit')}
               </Button>
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="gap-0.5 text-size-caption underline"
+                className="gap-0.5 text-size-caption"
                 onClick={() => setActing({ kind: 'reverse', id: v.id })}
               >
                 <RotateCcw className="h-3 w-3" />

@@ -136,12 +136,12 @@ export function AnnouncementBar() {
           )}
           {noticeItem ? (
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               data-tooltip={noticeItem.text}
               onClick={() => setOpenNotice(noticeItem)}
-              className="min-w-0 flex-1 truncate text-left text-body-sm text-foreground/80 hover:text-primary"
+              className="min-w-0 flex-1 truncate text-left text-body-sm"
             >
               {noticeItem.text}
             </Button>

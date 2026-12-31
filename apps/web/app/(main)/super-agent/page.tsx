@@ -225,10 +225,10 @@ export default function SuperAgentPanelPage() {
                       >
                         <td className="max-w-[280px] px-3 py-2 align-top">
                           <Button
-                            variant="bare"
+                            variant="link"
                             size="auto"
                             type="button"
-                            className="block text-left font-mono text-caption underline-offset-2 hover:underline"
+                            className="text-caption"
                             data-testid="open-ticket"
                             onClick={() => setSelectedId(ticket.ticketId)}
                             aria-pressed={selectedId === ticket.ticketId}

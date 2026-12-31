@@ -135,39 +135,35 @@ export function ImageViewer({
   const controls = (
     <div className="flex items-center gap-1 rounded-md bg-black/60 p-1">
       <Button
-        variant="bare"
+        variant="immersive"
         size="icon-xs"
         onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
         aria-label={t('zoomOut')}
-        className="text-white hover:bg-white/20"
       >
         <ZoomOut className="h-4 w-4" />
       </Button>
       <span className="px-1 text-label text-white">{Math.round(zoom * 100)}%</span>
       <Button
-        variant="bare"
+        variant="immersive"
         size="icon-xs"
         onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
         aria-label={t('zoomIn')}
-        className="text-white hover:bg-white/20"
       >
         <ZoomIn className="h-4 w-4" />
       </Button>
       <Button
-        variant="bare"
+        variant="immersive"
         size="icon-xs"
         onClick={() => setRotation((r) => r + 90)}
         aria-label={t('rotate')}
-        className="text-white hover:bg-white/20"
       >
         <RotateCw className="h-4 w-4" />
       </Button>
       <Button
-        variant="bare"
+        variant="immersive"
         size="icon-xs"
         onClick={() => openFullscreen()}
         aria-label={t('fullscreen')}
-        className="text-white hover:bg-white/20"
       >
         <Maximize className="h-4 w-4" />
       </Button>

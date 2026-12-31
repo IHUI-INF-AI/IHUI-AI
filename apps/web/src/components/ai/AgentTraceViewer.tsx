@@ -123,7 +123,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
           return (
             <div key={idx} className={cn('rounded-lg bg-card', hasErrorInIter && '')}>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => toggleIteration(idx)}

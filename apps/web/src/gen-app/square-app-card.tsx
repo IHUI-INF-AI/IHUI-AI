@@ -94,12 +94,12 @@ export function SquareAppCard({
           {onReport && (
             <Tooltip content="举报应用">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
                 onClick={() => onReport(item)}
                 aria-label="举报应用"
-                className="shrink-0 text-slate-300 transition hover:text-amber-500"
+                className="shrink-0"
               >
                 <Flag className="h-4 w-4" />
               </Button>

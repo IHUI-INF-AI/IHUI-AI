@@ -130,12 +130,12 @@ export function MasterQuickAsk({
         />
         {value ? (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             aria-label={t('quickAskClearAria')}
             onClick={() => setValue('')}
-            className="shrink-0 text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
+            className="shrink-0"
           >
             <X aria-hidden />
           </Button>

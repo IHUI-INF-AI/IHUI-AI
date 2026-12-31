@@ -536,11 +536,11 @@ export function PermissionModePopover({
               {currentMode === 'bypass-permissions' && onExplainMode && (
                 <Tooltip content={t('infoButtonTitle')} className={NESTED_FLOATING_Z_CLASS}>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="icon-xs"
                     type="button"
                     onClick={() => onExplainMode('bypass-permissions')}
-                    className="text-amber-700 hover:bg-amber-500/15 dark:text-amber-400"
+                    className="text-warning-text"
                     aria-label={t('infoButtonLabel')}
                     data-testid="permission-mode-info-button"
                   >

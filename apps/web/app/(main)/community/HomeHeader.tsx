@@ -50,23 +50,23 @@ export function HomeHeader({
             <span className="flex items-center gap-0.5">
               <Button
                 size="icon"
-                variant="bare"
+                variant="icon-muted"
                 type="button"
                 onClick={() => toast.info(t('voiceHint'))}
                 data-tooltip={t('voiceHint')}
                 aria-label={t('voiceHint')}
-                className="flex text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="flex"
               >
                 <Mic className="h-4 w-4" />
               </Button>
               <Button
                 size="icon"
-                variant="bare"
+                variant="icon-muted"
                 type="button"
                 onClick={() => toast.info(t('imageHint'))}
                 data-tooltip={t('imageHint')}
                 aria-label={t('imageHint')}
-                className="flex text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="flex"
               >
                 <ImageIcon className="h-4 w-4" />
               </Button>
@@ -75,11 +75,11 @@ export function HomeHeader({
         />
         <Button
           size="icon-xl"
-          variant="bare"
+          variant="default"
           type="button"
           onClick={onSearchSubmit}
           aria-label={t('searchPlaceholder')}
-          className="ui-control flex shrink-0 bg-foreground text-background transition-opacity hover:opacity-90"
+          className="flex shrink-0"
         >
           <Search className="h-4 w-4" />
         </Button>

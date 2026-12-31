@@ -119,8 +119,8 @@ function SortableUserRow({
       </td>
       <td className="px-4 py-2.5">
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           className="flex gap-2"
           onClick={() => onQuickView(user)}
         >

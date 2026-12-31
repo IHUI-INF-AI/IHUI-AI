@@ -174,11 +174,10 @@ export function ChildDetailView({
       {/* Header */}
       <div className="flex items-center gap-3">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           aria-label={t('backAria')}
           onClick={onBack}
-          className="text-muted-foreground transition-colors hover:bg-accent"
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>

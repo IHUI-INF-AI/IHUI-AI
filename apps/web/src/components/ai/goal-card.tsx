@@ -270,25 +270,25 @@ export function GoalCard() {
         ) : (
           <>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               data-testid="goal-edit"
               aria-label={t('editAriaLabel')}
               onClick={startEditing}
-              className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="shrink-0"
             >
               <Pencil className="h-3.5 w-3.5" />
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               data-testid="goal-collapse-toggle"
               aria-label={expanded ? t('collapse') : t('expand')}
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
-              className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="shrink-0"
             >
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" />
@@ -376,13 +376,13 @@ export function GoalCard() {
               >
                 <span className="min-w-0 flex-1 break-words text-destructive">{b}</span>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   data-testid={`goal-blocker-remove-${i}`}
                   aria-label={t('blockerRemove')}
                   onClick={() => removeBlocker(i)}
-                  className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="shrink-0"
                 >
                   <X className="h-3 w-3" />
                 </Button>

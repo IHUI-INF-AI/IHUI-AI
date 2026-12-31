@@ -84,11 +84,10 @@ export function ViewSwitcher() {
   return (
     <div ref={ref} className="relative">
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         aria-label={t('topBar.plus')}
         onClick={() => setOpen(!open)}
-        className="gap-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground [&_svg]:size-3.5"
       >
         <Plus className="h-3.5 w-3.5" />
         <ChevronDown className="h-3 w-3" />

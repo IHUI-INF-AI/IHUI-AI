@@ -162,37 +162,34 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           {/* 控制行 */}
           <div className="mt-1 flex items-center justify-end gap-1.5">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={handlePlay}
               disabled={total === 0}
               aria-label={pb.playing ? t('pause') : pb.finished ? t('replay') : t('play')}
               data-testid="trace-replay-play"
-              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
             >
               {pb.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={handleStep}
               disabled={pb.finished}
               aria-label={t('stepForward')}
               data-testid="trace-replay-step"
-              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
             >
               <SkipForward className="h-3.5 w-3.5" />
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={handleReset}
               aria-label={t('reset')}
               data-testid="trace-replay-reset"
-              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>

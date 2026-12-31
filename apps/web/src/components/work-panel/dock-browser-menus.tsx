@@ -845,7 +845,7 @@ export function DockContainersMenu({
                 ) : (
                   <>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       type="button"
                       className="flex min-w-0 flex-1 gap-1.5 text-left"
@@ -2048,7 +2048,7 @@ export function DockTabSearchMenu({
                 }
               >
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   className="min-w-0 flex-1 text-left"

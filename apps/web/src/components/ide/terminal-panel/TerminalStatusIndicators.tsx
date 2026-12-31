@@ -78,11 +78,11 @@ export function TerminalStatusIndicators({
       {wsError && onDismissError && (
         <Tooltip content={t('terminalPanel.dismissErrorTitle')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onDismissError}
-            className="pointer-events-auto shrink-0 text-label leading-none text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="shrink-0"
             aria-label={t('terminalPanel.dismissErrorTitle')}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />

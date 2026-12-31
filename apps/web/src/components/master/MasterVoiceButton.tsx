@@ -20,7 +20,7 @@ export function MasterVoiceButton() {
   const t = useTranslations('masterVoice')
   return (
     <Button
-      variant="bare"
+      variant="icon-muted"
       size="icon-xs"
       type="button"
       data-testid="master-voice-button"
@@ -28,7 +28,7 @@ export function MasterVoiceButton() {
       onClick={() => {
         window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
       }}
-      className="shrink-0 text-master-ink-faint hover:bg-master-soft hover:text-master-gold"
+      className="shrink-0"
     >
       <Mic className="h-3.5 w-3.5" aria-hidden />
     </Button>

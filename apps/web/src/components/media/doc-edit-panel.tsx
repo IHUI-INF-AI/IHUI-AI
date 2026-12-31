@@ -3543,7 +3543,7 @@ export function DocEditPanel({
                                 {activeStyle?.color ? (
                                   <Button
                                     type="button"
-                                    variant="bare"
+                                    variant="icon-muted"
                                     size="icon-xs"
                                     onClick={() =>
                                       setTableCellColor(
@@ -3556,7 +3556,6 @@ export function DocEditPanel({
                                     data-tooltip={t('colorDefault')}
                                     aria-label={t('colorDefault')}
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
-                                    className="text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
                                     <X className="h-4 w-4" aria-hidden="true" />
                                   </Button>

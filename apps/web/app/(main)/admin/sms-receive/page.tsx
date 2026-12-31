@@ -853,7 +853,7 @@ export default function SmsReceivePage() {
           <CardHeader>
             <Button
               type="button"
-              variant="bare"
+              variant="ghost"
               size="auto"
               onClick={() => setToolsOpen((o) => !o)}
               aria-expanded={toolsOpen}

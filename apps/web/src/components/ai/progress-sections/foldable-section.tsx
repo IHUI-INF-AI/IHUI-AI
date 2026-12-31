@@ -145,14 +145,14 @@ export function FoldableSection({
   return (
     <div className="mt-1.5 rounded-md transition-colors" data-testid={testId}>
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-label={ariaLabel ?? title}
         data-section-header="true"
-        className="flex w-full gap-1.5 py-1 text-left text-body-sm font-medium text-muted-foreground/80 hover:text-foreground/90 focus-visible:outline-none"
+        className="flex w-full gap-1.5 py-1 text-left text-body-sm"
       >
         <ChevronRight
           className={cn(

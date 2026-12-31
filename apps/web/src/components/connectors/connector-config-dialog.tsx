@@ -587,10 +587,10 @@ export function ConnectorConfigDialog({
                         className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1"
                       >
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           type="button"
-                          className="min-w-0 flex-1 truncate text-left text-label hover:text-primary"
+                          className="min-w-0 flex-1 truncate text-left text-label"
                           onClick={() => openEditOperation(op)}
                         >
                           {op.name || op.id}

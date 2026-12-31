@@ -310,7 +310,8 @@ export default function PaperTradingView() {
                 </Tooltip>
                 <div className="absolute right-0 z-popover mt-1 w-36 rounded-lg border border-line-inverse bg-[#0b1727] p-1 shadow-elevation-xl">
                   <Button
-                    variant="bare"
+                    size="auto"
+                    variant="outline"
                     type="button"
                     disabled={busy === 'reset'}
                     onClick={(event) => {
@@ -318,7 +319,7 @@ export default function PaperTradingView() {
                       if (details) details.open = false
                       void reset()
                     }}
-                    className="flex w-full px-2.5 py-1.5 text-label text-rose-300 hover:bg-slate-800 disabled:opacity-50"
+                    className="flex w-full px-2.5 py-1.5 text-label text-destructive hover:text-destructive"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     重置模拟盘

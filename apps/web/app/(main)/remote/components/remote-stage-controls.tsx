@@ -238,11 +238,11 @@ export function RemoteStageControls({
             </Button>
             <Button
               size="icon"
-              variant="bare"
+              variant="immersive"
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 items-center justify-center rounded-md bg-neutral-800 text-white/65 transition-colors hover:bg-neutral-700 hover:text-white active:scale-95"
+              className="flex shrink-0"
             >
               <X className="h-4 w-4" />
             </Button>

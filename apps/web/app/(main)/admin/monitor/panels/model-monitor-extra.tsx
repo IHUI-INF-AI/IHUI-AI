@@ -2353,11 +2353,12 @@ export function ConnectivityAnalysisPanel({
         <div className="px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               onClick={() => setTrendOpen((v) => !v)}
               aria-expanded={trendOpen}
-              className="flex min-w-0 flex-1 gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted/40"
+              className="flex min-w-0 flex-1 gap-1.5 px-1 py-0.5 text-left"
             >
               <ChevronDown
                 className={cn(
@@ -2544,11 +2545,11 @@ export function ConnectivityAnalysisPanel({
                                 <div className="flex items-start gap-1">
                                   {onSelectModel ? (
                                     <Button
-                                      variant="bare"
+                                      variant="link"
                                       size="auto"
                                       type="button"
                                       onClick={() => onSelectModel(r.model)}
-                                      className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 hover:text-info-text hover:underline"
+                                      className="text-size-caption"
                                       data-tooltip={t('modelDetailTitle', { model: r.model })}
                                     >
                                       {r.model}
@@ -2681,7 +2682,7 @@ export function ConnectivityAnalysisPanel({
                               </td>
                               <td className="px-1 py-1 align-top">
                                 <Button
-                                  variant="bare"
+                                  variant="icon-muted"
                                   size="icon-xs"
                                   type="button"
                                   onClick={() => setExpandedRow(expanded ? null : rowKey)}
@@ -2690,7 +2691,6 @@ export function ConnectivityAnalysisPanel({
                                     action: expanded ? t('collapse') : t('expand'),
                                     model: r.model,
                                   })}
-                                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
                                 >
                                   <ChevronDown
                                     className={cn('transition-transform', expanded && 'rotate-180')}

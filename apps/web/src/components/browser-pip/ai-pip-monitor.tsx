@@ -804,53 +804,49 @@ export function AiPipMonitor({
           </span>
           {tauriHost && (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onMinimize}
               aria-label={collapsed ? labels.expandWindow : labels.minimize}
               data-tooltip={collapsed ? labels.expandWindow : labels.minimize}
-              className="text-slate-400 hover:bg-white/10 hover:text-slate-200"
             >
               {collapsed ? <Maximize2 /> : <Minus />}
             </Button>
           )}
           {tauriHost && !collapsed && (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onToggleMaximize}
               disabled={maxBusy}
               aria-label={maximized ? labels.restore : labels.maximize}
               data-tooltip={maximized ? labels.restore : labels.maximize}
-              className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
             </Button>
           )}
           {tauriHost && (
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => void togglePin()}
               disabled={pinBusy}
               aria-label={pinned ? labels.unpin : labels.pin}
               data-tooltip={pinned ? labels.unpin : labels.pin}
-              className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {pinned ? <Pin className="h-3 w-3" /> : <PinOff className="h-3 w-3" />}
             </Button>
           )}
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={reconnect}
             aria-label={labels.reconnect}
             data-tooltip={labels.reconnect}
-            className="grid place-items-center text-slate-400 hover:bg-white/10 hover:text-slate-200"
           >
             <RefreshCw
               className={`h-3 w-3 ${status.kind === 'connecting' ? 'animate-spin' : ''}`}
@@ -858,13 +854,13 @@ export function AiPipMonitor({
           </Button>
           {!embedded && (
             <Button
-              variant="bare"
+              variant="ghost"
               size="icon-xs"
               type="button"
               onClick={onClose}
               aria-label={labels.close}
               data-tooltip={labels.close}
-              className="grid place-items-center text-slate-400 hover:bg-red-500/20 hover:text-red-300"
+              className="text-destructive hover:text-destructive"
             >
               <X className="h-3 w-3" />
             </Button>
@@ -920,14 +916,14 @@ export function AiPipMonitor({
                   {labels.checkpointProgress(taskView.done, taskView.total)}
                 </span>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   onClick={() => setTaskExpanded(false)}
                   aria-expanded
                   aria-label={labels.collapseTask}
                   data-tooltip={labels.collapseTask}
-                  className="flex-none text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                  className="flex-none"
                 >
                   <ChevronUp className="h-3 w-3" />
                 </Button>

@@ -203,19 +203,19 @@ export function ApplicationsPanel() {
               </div>
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="icon-xs"
                   onClick={() => runConfig(config)}
-                  className="text-green-600 hover:bg-muted/50"
+                  className="text-success-text"
                   aria-label={t('applications.run')}
                 >
                   <Play className="h-3.5 w-3.5" />
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="icon-xs"
                   onClick={() => runConfig(config)}
-                  className="text-amber-600 hover:bg-muted/50"
+                  className="text-warning-text"
                   aria-label={t('applications.debug')}
                 >
                   <Bug className="h-3.5 w-3.5" />

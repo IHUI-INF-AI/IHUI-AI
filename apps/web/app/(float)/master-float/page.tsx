@@ -111,22 +111,20 @@ export default function MasterFloatPage() {
         {isDesktop ? (
           <div className="flex items-center gap-0.5">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => void minimizeWindow()}
               aria-label="最小化悬浮窗"
-              className="text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden />
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => void hideWindow()}
               aria-label="关闭悬浮窗"
-              className="text-master-ink-faint hover:bg-master-red-soft hover:text-master-red"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </Button>

@@ -44,7 +44,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => onToggle(task.id)}

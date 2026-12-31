@@ -281,13 +281,13 @@ export default function ParentBindPage() {
                         <Tooltip content={t('bind.confirm')}>
                           <span className="inline-flex">
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="icon"
                               type="button"
                               aria-label={t('bind.confirm')}
                               disabled={actionPending}
                               onClick={() => confirmMutation.mutate(b.id)}
-                              className="text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
+                              className="text-success-text"
                             >
                               <CheckCircle2 className="h-4 w-4" />
                             </Button>
@@ -296,13 +296,13 @@ export default function ParentBindPage() {
                         <Tooltip content={t('bind.reject')}>
                           <span className="inline-flex">
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="icon"
                               type="button"
                               aria-label={t('bind.reject')}
                               disabled={actionPending}
                               onClick={() => rejectMutation.mutate(b.id)}
-                              className="text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                              className="text-destructive hover:text-destructive"
                             >
                               <XCircle className="h-4 w-4" />
                             </Button>

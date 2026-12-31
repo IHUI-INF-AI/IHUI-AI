@@ -109,12 +109,11 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           <div className="flex-1" />
           <Tooltip content={expandAll === true ? t('collapseAll') : t('expandAll')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => setExpandAll(expandAll === true ? false : true)}
               aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
-              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               data-testid="pane-expand-all"
             >
               {expandAll === true ? (
@@ -159,12 +158,11 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           </Tooltip>
           <Tooltip content={`${t('minimize')}(${t('minimizeHint')})`}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => setIsMinimized(true)}
               aria-label={t('minimize')}
-              className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               data-testid="pane-minimize"
             >
               <Minimize2 />

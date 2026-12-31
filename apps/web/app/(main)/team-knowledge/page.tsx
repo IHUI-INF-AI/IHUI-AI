@@ -159,7 +159,7 @@ export default function TeamKnowledgePage() {
                 className={space.id === selectedId ? 'border-line-selected' : undefined}
               >
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   className="w-full text-left"

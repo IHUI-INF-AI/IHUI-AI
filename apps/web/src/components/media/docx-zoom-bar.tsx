@@ -43,7 +43,6 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
-    if (event.button !== 0) return
     event.preventDefault()
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -90,12 +89,11 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
     >
       <Tooltip content={t('zoomOut')}>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           aria-label={t('zoomOut')}
           disabled={clamped <= DOCX_ZOOM_MIN}
           onClick={() => onZoomChange(clampDocxZoom(clamped - DOCX_ZOOM_STEP))}
-          className="text-muted-foreground hover:bg-accent disabled:opacity-30"
         >
           <ZoomOut className="h-4 w-4" />
         </Button>
@@ -138,12 +136,11 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
       </div>
       <Tooltip content={t('zoomIn')}>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           aria-label={t('zoomIn')}
           disabled={clamped >= DOCX_ZOOM_MAX}
           onClick={() => onZoomChange(clampDocxZoom(clamped + DOCX_ZOOM_STEP))}
-          className="text-muted-foreground hover:bg-accent disabled:opacity-30"
         >
           <ZoomIn className="h-4 w-4" />
         </Button>

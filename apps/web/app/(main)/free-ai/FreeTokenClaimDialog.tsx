@@ -153,12 +153,11 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             </Tooltip>
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('claimAgentClose')}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </Button>

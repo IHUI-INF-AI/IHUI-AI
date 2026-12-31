@@ -277,20 +277,18 @@ export function LivePlayer({
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <div className="flex items-center gap-2 text-white">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
-              className="hover:bg-white/20"
             >
               {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             </Button>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
-              className="hover:bg-white/20"
             >
               {mutedState ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
             </Button>
@@ -298,11 +296,11 @@ export function LivePlayer({
               {isHlsStream(src) ? t('hlsLiveLabel') : t('onDemandLabel')}
             </span>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               onClick={fullscreen}
               aria-label={t('fullscreen')}
-              className="ml-auto hover:bg-white/20"
+              className="ml-auto"
             >
               <Maximize className="h-4 w-4" />
             </Button>

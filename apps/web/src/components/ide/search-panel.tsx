@@ -181,10 +181,9 @@ export function SearchPanel() {
     <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => setShowReplace(!showReplace)}
-          className="text-muted-foreground hover:bg-muted/50"
           aria-label={t('searchPanel.toggleReplace')}
         >
           <ChevronRight
@@ -245,17 +244,15 @@ export function SearchPanel() {
             />
           </div>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
-            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replace')}
           >
             <Replace className="h-3.5 w-3.5" />
           </Button>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
-            className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replaceAll')}
           >
             <ReplaceAll className="h-3.5 w-3.5" />
@@ -361,7 +358,7 @@ export function SearchPanel() {
               >
                 <Search className="h-3 w-3 text-muted-foreground" />
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onClick={() => setQuery(h)}
                   className="flex-1 truncate text-left"

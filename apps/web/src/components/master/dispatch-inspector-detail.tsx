@@ -153,11 +153,11 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             tone="error"
             action={
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => void load()}
-                className="shrink-0 underline underline-offset-2"
+                className="shrink-0"
               >
                 {t('reload')}
               </Button>
@@ -184,11 +184,11 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             tone="error"
             action={
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => void load()}
-                className="shrink-0 underline underline-offset-2"
+                className="shrink-0"
               >
                 {t('reload')}
               </Button>
@@ -272,11 +272,11 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             tone="error"
             action={
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => void retryMessages()}
-                className="shrink-0 underline underline-offset-2"
+                className="shrink-0"
               >
                 {t('reload')}
               </Button>

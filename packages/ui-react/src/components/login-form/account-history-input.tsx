@@ -204,7 +204,7 @@ export function AccountHistoryInput({
                   )}
                 >
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onClick={() => selectAccount(account)}
                     className="min-w-0 flex-1 justify-start truncate text-left"

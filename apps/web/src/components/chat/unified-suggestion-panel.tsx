@@ -416,12 +416,12 @@ export function UnifiedPasteReferencePreview({
             {tc('referencePreview.available')}
           </span>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onDismiss}
             aria-label={t('pastePreviewDismiss')}
-            className="ml-auto text-muted-foreground hover:text-foreground"
+            className="ml-auto"
           >
             <X className="h-3 w-3" />
           </Button>
@@ -538,12 +538,12 @@ export function UnifiedPasteReferencePreview({
         </span>
       ))}
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         onClick={onDismiss}
         aria-label={t('pastePreviewDismiss')}
-        className="ml-auto text-muted-foreground hover:text-foreground"
+        className="ml-auto"
       >
         <X className="h-3 w-3" />
       </Button>

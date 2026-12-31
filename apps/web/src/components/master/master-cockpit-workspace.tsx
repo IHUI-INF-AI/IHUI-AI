@@ -63,12 +63,12 @@ export function MasterCockpitWorkspace({
             {t('backToWorkspace')}
           </Link>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('collapseWorkspaceAria')}
-            className="flex text-master-ink-muted hover:bg-master-soft"
+            className="flex"
           >
             <X className="h-4 w-4" aria-hidden />
           </Button>
