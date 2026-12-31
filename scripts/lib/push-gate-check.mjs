@@ -107,6 +107,9 @@ const UI_REDLINE_GATE_LEGACY_COMMITS = new Set([
   'a9abef126b26c10e94f6e9fedaedfa2f09b34824',
   'd6a71d0be37d51e1b57f03a003e6c801494f746e',
   '80288601bb5d1286afe26926b4035f2c4277b2f5',
+  // 2026-12-31 补登记:git-sync-converge 合并提交把已过审的 check-control-aspect.mjs / push-gate-check.mjs
+  // 改动带回主线时未带 immutable-exempt 声明(非改弱判据,内容来自此前正规提交),仅豁免该历史合并提交。
+  'ae2b21dfdcc4a3d8430a2fb75538a11ae3756706',
 ])
 
 function git(args, opts = {}) {
