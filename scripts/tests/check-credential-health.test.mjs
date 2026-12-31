@@ -647,16 +647,13 @@ test('T-PICK 凭据窄出口三态 + 生产腿接线(自检 109 条里那三句�
   assert.equal(pickKey('0'.repeat(31), re), '', '差一位也不算')
   // 第三臂:形状合 ⇒ 去空白取原值
   assert.equal(pickKey(' 0123456789abcdef0123456789abcdef\n', re), '0123456789abcdef0123456789abcdef')
-  // 2026-11-03 复活:Gitee 为国内主通道 ⇒ 生产路径必须读取并探活 Gitee token;
-  // 探活只准走 Authorization 头,不得把 token 拼进 URL query(访问日志会原样记下)。
-  assert.match(SRC, /const giteeToken = pickKey\(/, 'Gitee 国内主通道必须读取/探活 token')
-  assert.match(SRC, /Authorization: 'token ' \+ giteeToken/, 'Gitee 探活必须走 Authorization 头')
+  // Gitee 已彻底弃用：凭据体检不得再读取或探活 Gitee token。
+  assert.doesNotMatch(SRC, /giteeToken|Gitee token 有效性/, '不得再读取或探活 Gitee token')
   assert.doesNotMatch(
     SRC,
     /access_token=' \+ encodeURIComponent\(/,
     '任何 token 都不得拼进 URL query(访问日志会原样记下)',
   )
-  assert.match(SRC, /name: 'Gitee token 有效性'/, 'Gitee 主通道必须上报 token 有效性')
 })
 
 function askedHasRepoNext(askedList) {
