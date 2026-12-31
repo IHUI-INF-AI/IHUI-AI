@@ -63,6 +63,7 @@ export function RowTile({
   disabled = false,
   onClick,
   ariaLabel,
+  showCheck = false,
 }: {
   icon: React.ReactNode
   label: string
@@ -71,6 +72,7 @@ export function RowTile({
   disabled?: boolean
   onClick: () => void
   ariaLabel?: string
+  showCheck?: boolean
 }) {
   return (
     <Button
@@ -82,7 +84,7 @@ export function RowTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-8 gap-2 px-2 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex min-h-8 gap-1.5 px-1.5 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black'
           : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')
@@ -90,7 +92,7 @@ export function RowTile({
     >
       <span
         className={
-          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5 ' +
+          'flex h-5 w-5 shrink-0 items-center justify-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5 ' +
           (active ? 'bg-black/10 text-black' : 'bg-white/[0.07] text-white/85')
         }
       >
@@ -109,7 +111,7 @@ export function RowTile({
           </span>
         )}
       </span>
-      {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+      {showCheck && active && <Check className="h-3.5 w-3.5 shrink-0" />}
     </Button>
   )
 }

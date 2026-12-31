@@ -61,7 +61,7 @@ export function ToolsTab({
     <div className="flex flex-col gap-2.5">
       <div>
         <SectionTitle>{t('toolsSection')}</SectionTitle>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           <RowTile
             icon={<Keyboard />}
             label={t('keyboard')}
@@ -151,7 +151,7 @@ export function ToolsTab({
 
       <div>
         <SectionTitle>{t('fileTransfer')}</SectionTitle>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           <RowTile
             icon={<FolderUp />}
             label={t('sendFile')}

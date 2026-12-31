@@ -56,7 +56,7 @@ export function ViewTab({
             const active = quality === key
             return (
               <Button
-                size="sm"
+                size="auto"
                 variant="bare"
                 key={key}
                 type="button"
@@ -66,7 +66,7 @@ export function ViewTab({
                   flashHint(t(preset.labelKey))
                 }}
                 className={
-                  'flex flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
+                  'flex min-h-14 flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' +
                   (active
                     ? 'bg-white text-black shadow-elevation-sm'
                     : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -161,6 +161,7 @@ export function ViewTab({
                   icon={<MonitorPlay />}
                   label={label}
                   active={monitor === m.index}
+                  showCheck
                   onClick={() => {
                     onApplyMonitor(m.index)
                     flashHint(label)
