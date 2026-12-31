@@ -12,7 +12,6 @@ import { useCountdown } from '@ihui/shared'
 import { sendSmsCode, post } from '@/api'
 import PhoneAreaCodePicker from '@/components/PhoneAreaCodePicker'
 import PasswordVisibilityToggle from '@/components/PasswordVisibilityToggle'
-import AuthButton from '@/components/AuthButton'
 import ThemeRoot from '@/components/ThemeRoot'
 import BackChevron from '@/components/BackChevron'
 import './index.css'
@@ -227,16 +226,19 @@ export default function ForgotPassword() {
             </>
           )}
 
-          {/* 主按钮(对齐 RN submitBtn:brand 底) */}
-          {step === 1 ? (
-            <AuthButton onClick={goStep2} disabled={submitting}>
-              {t('forgot.next')}
-            </AuthButton>
-          ) : (
-            <AuthButton onClick={submitReset} disabled={submitting}>
-              {submitting ? t('forgot.resetting') : t('forgot.submit')}
-            </AuthButton>
-          )}
+          {/* 主按钮(对齐 RN submitBtn:brand 底):直接使用唯一按钮基座 @ihui/ui-native Button */}
+          <View className="login-btn">
+            <Button
+              size="lg"
+              variant="default"
+              className="w-full"
+              disabled={submitting}
+              onClick={step === 1 ? goStep2 : submitReset}
+              hoverClass="opacity-60"
+            >
+              {step === 1 ? t('forgot.next') : submitting ? t('forgot.resetting') : t('forgot.submit')}
+            </Button>
+          </View>
 
           {/* 返回链接(端内 2 步流程步骤回退 / 回登录) */}
           <View className="back-row">

@@ -103,7 +103,7 @@
   gap: var(--spacing-sm);
 }
 
-/* ===== 主按钮(AuthButton 组件用,对齐 RN submitBtn:brand 底 + 圆角 12 + 高 40 + mt 8) ===== */
+/* ===== 主按钮(直接使用 @ihui/ui-native Button,对齐 RN submitBtn:brand 底 + 圆角 12 + 高 40 + mt 8) ===== */
 .login-btn {
   width: 100%;
   margin-top: var(--spacing-sm);

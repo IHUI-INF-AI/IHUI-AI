@@ -29,9 +29,9 @@ describe('loading-spec 加载态跨端唯一规格', () => {
     })
   })
 
-  it('RN 区块级 Loading 与小程序 PageLoading 都消费同一份规格', () => {
+  it('RN 区块级 Loading 与小程序鉴权就绪加载态都消费同一份规格', () => {
     const rn = readFileSync(repo('apps/mobile-rn/src/components/common/Loading.tsx'), 'utf8')
-    const taro = readFileSync(repo('apps/miniapp-taro/src/components/PageLoading.tsx'), 'utf8')
+    const taro = readFileSync(repo('apps/miniapp-taro/src/components/AuthReadyGate.tsx'), 'utf8')
     for (const key of [
       'LOADING_INLINE_PADDING_X_PX',
       'LOADING_INLINE_PADDING_Y_PX',

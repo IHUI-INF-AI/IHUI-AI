@@ -18373,3 +18373,6 @@
 {"path":"deploy/win/public-edge/css-bundles/css-68932ee9fb8a.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
 {"path":"deploy/win/public-edge/css-bundles/css-c7a49b5b77f7.css","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
 {"path":"deploy/win/public-edge/css-bundles/css-c7a49b5b77f7.css.br","reason":"旧边缘CSS构建产物未被manifest引用且含背景模糊,清理防回潮"}
+{"path":"apps/miniapp-taro/src/components/AuthButton.tsx","reason":"仅被找回密码页使用的认证按钮包装组件；包装体只转调全项目唯一按钮基座 @ihui/ui-native Button，页面直接使用共享 Button 后删除"}
+{"path":"apps/miniapp-taro/src/components/PageLoading.tsx","reason":"仅被 AuthReadyGate 使用的加载态平台组件；实现并入 AuthReadyGate 并继续消费 @ihui/shared/ui/loading-spec 单一规格，删除独立包装文件"}
+{"path":"apps/miniapp-taro/src/components/legacy-redirect-page.tsx","reason":"仅被两个旧路由兼容页使用的跳转包装组件；两页改为直接调用唯一跳转钩子 useLegacyRedirect，删除额外组件文件"}

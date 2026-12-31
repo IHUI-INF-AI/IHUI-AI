@@ -6,9 +6,39 @@
 
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-
-import PageLoading from '@/components/PageLoading'
+import { View, Text } from '@tarojs/components'
+import { t } from '@/i18n'
+import { toUnit } from '@/utils/rpx'
+import {
+  LOADING_INLINE_PADDING_X_PX,
+  LOADING_INLINE_PADDING_Y_PX,
+  LOADING_LABEL_FONT_PX,
+  LOADING_LABEL_GAP_PX,
+  loadingSpinnerBoxStyle,
+} from '@ihui/shared/ui/loading-spec'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
+
+/** 鉴权就绪前的加载态:直角几何全部消费 @ihui/shared/ui/loading-spec,与 RN 区块级 Loading 同源。 */
+function GateLoading() {
+  return (
+    <View
+      className="flex flex-col items-center justify-center"
+      style={{
+        paddingTop: toUnit(LOADING_INLINE_PADDING_Y_PX),
+        paddingBottom: toUnit(LOADING_INLINE_PADDING_Y_PX),
+        paddingLeft: toUnit(LOADING_INLINE_PADDING_X_PX),
+        paddingRight: toUnit(LOADING_INLINE_PADDING_X_PX),
+      }}
+    >
+      <View style={{ ...loadingSpinnerBoxStyle(toUnit), marginBottom: toUnit(LOADING_LABEL_GAP_PX) }}>
+        <View className="w-3xl h-3xl rounded-full border-2 border-line-container border-t-line-selected animate-spin" />
+      </View>
+      <Text className="text-muted-foreground" style={{ fontSize: toUnit(LOADING_LABEL_FONT_PX) }}>
+        {t('tail.8')}
+      </Text>
+    </View>
+  )
+}
 
 /**
  * 鉴权就绪门 —— 壳承载页的通用外罩(2026-10-27 立)。
@@ -34,7 +64,7 @@ export default function AuthReadyGate({ children }: { children: ReactNode }) {
     }
     return waitUntilReady(() => setReady(true))
   }, [gateReady, waitUntilReady])
-  if (!ready) return <PageLoading />
+  if (!ready) return <GateLoading />
   return <>{children}</>
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
