@@ -23,8 +23,13 @@ import type { ModelListItem } from '../components/ModelList'
 export function buildRnModelPickerItems(
   catalog: ReadonlyArray<LlmModel>,
   scope: ModelPoolScope,
+  includeAllRoutes = false,
 ): ModelListItem[] {
-  const options = buildModelPickerOptions(catalog as ReadonlyArray<ModelPickerCatalogModel>, scope)
+  const options = buildModelPickerOptions(
+    catalog as ReadonlyArray<ModelPickerCatalogModel>,
+    scope,
+    includeAllRoutes,
+  )
   return options.map((opt) => ({
     id: opt.id,
     name: opt.label,

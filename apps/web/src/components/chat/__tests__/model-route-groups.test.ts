@@ -86,6 +86,19 @@ describe('filterRoutesByScope', () => {
       'workbuddy/deepseek-v4-flash',
     ])
   })
+
+  it('管理员全量视图:个人与平台运维都保留平台+个人+运营池全部通道', () => {
+    expect(filterRoutesByScope(all, 'personal', true).map((o) => o.value)).toEqual([
+      'deepseek/deepseek-v4-flash',
+      'workbuddy/deepseek-v4-flash',
+      'trae/gpt-5.4',
+    ])
+    expect(filterRoutesByScope(all, 'ops', true).map((o) => o.value)).toEqual([
+      'deepseek/deepseek-v4-flash',
+      'workbuddy/deepseek-v4-flash',
+      'trae/gpt-5.4',
+    ])
+  })
 })
 
 describe('groupModelRoutes', () => {
@@ -186,6 +199,19 @@ describe('groupModelRoutes', () => {
     expect(rows[0]?.value).toBe('workbuddy/deepseek-v4-flash')
     expect(rows[0]?.channel).toBe('pool')
     expect(rows[0]?.vendor).toBe(POOL_SCOPE_GROUP_VENDOR.ops)
+  })
+
+  it('管理员个人档全量视图:平台优先且运营池行保留真实 poolScope(不误标 personal)', () => {
+    const merged = groupModelRoutes([opsRow, platformRow], 'personal', true)
+    expect(merged).toHaveLength(1)
+    expect(merged[0]?.value).toBe('deepseek/deepseek-v4-flash')
+    expect(merged[0]?.channel).toBe('platform')
+
+    const opsOnly = groupModelRoutes([opsRow], 'personal', true)
+    expect(opsOnly).toHaveLength(1)
+    expect(opsOnly[0]?.channel).toBe('pool')
+    expect(opsOnly[0]?.poolScope).toBe('ops')
+    expect(opsOnly[0]?.vendor).toBe(POOL_SCOPE_GROUP_VENDOR.ops)
   })
 })
 

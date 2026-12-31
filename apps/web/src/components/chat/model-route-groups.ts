@@ -43,16 +43,28 @@ function routeOf(opt: ModelOption): ModelRouteOption {
   }
 }
 
-/** 当前切换键下可见的路线:我的号池只看 personal;平台+运营池看 platform + ops。 */
-export function filterRoutesByScope(options: ModelOption[], scope: ModelPoolScope): ModelOption[] {
+/**
+ * 当前切换键下可见的路线:我的号池只看 personal;平台+运营池看 platform + ops。
+ * 管理员（isAdmin）的全部模型都归本人调度：切换键不再裁掉任何通道，个人/平台运维两档均见全量。
+ */
+export function filterRoutesByScope(
+  options: ModelOption[],
+  scope: ModelPoolScope,
+  includeAllRoutes = false,
+): ModelOption[] {
+  if (includeAllRoutes) return options
   return options.filter((opt) => {
     if (opt.channel !== 'pool') return scope === 'ops'
     return opt.poolScope === scope
   })
 }
 
-function routeRank(route: ModelRouteOption, scope: ModelPoolScope): number {
-  if (route.channel === 'platform') return scope === 'ops' ? 0 : 10
+function routeRank(
+  route: ModelRouteOption,
+  scope: ModelPoolScope,
+  includeAllRoutes: boolean,
+): number {
+  if (route.channel === 'platform') return scope === 'ops' || includeAllRoutes ? 0 : 10
   return route.poolScope === 'personal' ? 1 : 2
 }
 
@@ -69,9 +81,9 @@ function isRouteUsable(opt: ModelOption): boolean {
  * 平台腿被判额度/密钥/下线时,同行的运营池腿应顶上 —— 否则聚合行会被平台腿拖死,
  * 用户明明有号也点不了。
  */
-function selectionRank(opt: ModelOption, scope: ModelPoolScope): number {
+function selectionRank(opt: ModelOption, scope: ModelPoolScope, includeAllRoutes: boolean): number {
   if (opt.channel === 'platform') {
-    if (scope !== 'ops') return 10
+    if (scope !== 'ops' && !includeAllRoutes) return 10
     return isRouteUsable(opt) ? 0 : 4
   }
   return opt.poolScope === 'personal' ? 1 : 2
@@ -83,7 +95,11 @@ function selectionRank(opt: ModelOption, scope: ModelPoolScope): number {
  * - 平台+运营池:优先平台句柄(官方链路优先,平台没有才走运营池);
  * - 我的号池:优先本人号池句柄;同档多端口时用裸名,服务端跨端口选号。
  */
-export function groupModelRoutes(options: ModelOption[], scope: ModelPoolScope): ModelOption[] {
+export function groupModelRoutes(
+  options: ModelOption[],
+  scope: ModelPoolScope,
+  includeAllRoutes = false,
+): ModelOption[] {
   const groups = new Map<string, ModelOption[]>()
   for (const opt of options) {
     const key = opt.modelKey ?? `${opt.channel ?? 'platform'}|${opt.value.toLowerCase()}`
@@ -94,9 +110,12 @@ export function groupModelRoutes(options: ModelOption[], scope: ModelPoolScope):
 
   const out: ModelOption[] = []
   for (const [key, list] of groups) {
-    const routes = list.map(routeOf).sort((a, b) => routeRank(a, scope) - routeRank(b, scope))
+    const routes = list
+      .map(routeOf)
+      .sort((a, b) => routeRank(a, scope, includeAllRoutes) - routeRank(b, scope, includeAllRoutes))
     const preferred = [...list].sort(
-      (a, b) => selectionRank(a, scope) - selectionRank(b, scope),
+      (a, b) =>
+        selectionRank(a, scope, includeAllRoutes) - selectionRank(b, scope, includeAllRoutes),
     )[0]!
     const poolRoutes = list.filter((opt) => opt.channel === 'pool')
     // 跨端口发送的前提:各端口的上游真实名必须指向同一个模型。大小写差异
@@ -120,7 +139,7 @@ export function groupModelRoutes(options: ModelOption[], scope: ModelPoolScope):
       // 由目录快照回查端口;名称不一致时退回首选句柄,宁可不跨端口也不猜错名。
       value: multiPoolPort ? sharedBareModel! : preferred.value,
       channel: preferred.channel,
-      poolScope: preferred.channel === 'pool' ? scope : undefined,
+      poolScope: preferred.channel === 'pool' ? (preferred.poolScope ?? scope) : undefined,
       modelKey: key,
       provider: preferred.provider ?? preferred.vendor,
       accountCount: poolRoutes.length > 0 ? accountCount : undefined,
@@ -130,7 +149,7 @@ export function groupModelRoutes(options: ModelOption[], scope: ModelPoolScope):
       vendor:
         preferred.channel === 'platform'
           ? (preferred.vendor ?? preferred.provider)
-          : POOL_SCOPE_GROUP_VENDOR[scope],
+          : POOL_SCOPE_GROUP_VENDOR[preferred.poolScope ?? scope],
     })
   }
   return out

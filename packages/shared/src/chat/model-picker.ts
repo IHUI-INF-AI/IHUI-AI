@@ -388,16 +388,24 @@ function isUsableRoute(opt: ModelPickerOption): boolean {
   return !reason || !BLOCKING_HEALTH_REASONS.has(reason)
 }
 
-function selectionRank(opt: ModelPickerOption, scope: ModelPoolScope): number {
+function selectionRank(
+  opt: ModelPickerOption,
+  scope: ModelPoolScope,
+  includeAllRoutes = false,
+): number {
   if (opt.channel === 'platform') {
-    if (scope !== 'ops') return 10
+    if (scope !== 'ops' && !includeAllRoutes) return 10
     return isUsableRoute(opt) ? 0 : 4
   }
   return opt.poolScope === 'personal' ? 1 : 2
 }
 
-function routeRank(opt: ModelPickerOption, scope: ModelPoolScope): number {
-  if (opt.channel === 'platform') return scope === 'ops' ? 0 : 10
+function routeRank(
+  opt: ModelPickerOption,
+  scope: ModelPoolScope,
+  includeAllRoutes = false,
+): number {
+  if (opt.channel === 'platform') return scope === 'ops' || includeAllRoutes ? 0 : 10
   return opt.poolScope === 'personal' ? 1 : 2
 }
 
@@ -410,6 +418,7 @@ function routeRank(opt: ModelPickerOption, scope: ModelPoolScope): number {
 export function buildModelPickerOptions(
   models: ReadonlyArray<ModelPickerCatalogModel>,
   scope: ModelPoolScope,
+  includeAllRoutes = false,
 ): ModelPickerOption[] {
   const expanded: ModelPickerOption[] = []
   const routeSeen = new Set<string>()
@@ -445,8 +454,10 @@ export function buildModelPickerOptions(
     for (const route of routes) {
       const channel = route.channel ?? m.channel ?? 'platform'
       const poolScope = channel === 'pool' ? (route.pool_scope ?? m.pool_scope) : undefined
-      if (channel === 'platform' && scope !== 'ops') continue
-      if (channel === 'pool' && poolScope !== scope) continue
+      if (!includeAllRoutes) {
+        if (channel === 'platform' && scope !== 'ops') continue
+        if (channel === 'pool' && poolScope !== scope) continue
+      }
       const healthStatus = route.health_status ?? m.health_status
       if (healthStatus === 'down') continue
       const provider = route.provider ?? m.provider ?? ''
@@ -472,8 +483,8 @@ export function buildModelPickerOptions(
       const healthError = route.health_error ?? m.health_error
       const category = normalizeCategory(m.category)
       const tier = normalizeTier(m.model_tier)
-      const aliasIds = [m.id, route.id, route.bare_model, m.bare_model].filter(
-        (id): id is string => Boolean(id && id.trim()),
+      const aliasIds = [m.id, route.id, route.bare_model, m.bare_model].filter((id): id is string =>
+        Boolean(id && id.trim()),
       )
       expanded.push({
         value: route.id,
@@ -532,9 +543,12 @@ export function buildModelPickerOptions(
   const aggregated: ModelPickerOption[] = []
   for (const [key, list] of groups) {
     const preferred = [...list].sort(
-      (a, b) => selectionRank(a, scope) - selectionRank(b, scope),
+      (a, b) =>
+        selectionRank(a, scope, includeAllRoutes) - selectionRank(b, scope, includeAllRoutes),
     )[0]!
-    const orderedRoutes = [...list].sort((a, b) => routeRank(a, scope) - routeRank(b, scope))
+    const orderedRoutes = [...list].sort(
+      (a, b) => routeRank(a, scope, includeAllRoutes) - routeRank(b, scope, includeAllRoutes),
+    )
     const poolRoutes = list.filter((opt) => opt.channel === 'pool')
     const bareModels = new Map<string, string>()
     for (const opt of poolRoutes) {
@@ -560,7 +574,7 @@ export function buildModelPickerOptions(
       id: multiPoolPort ? sharedBare! : preferred.value,
       modelKey: key,
       channel: preferred.channel,
-      poolScope: preferred.channel === 'pool' ? scope : undefined,
+      poolScope: preferred.channel === 'pool' ? (preferred.poolScope ?? scope) : undefined,
       accountCount: poolRoutes.length > 0 ? accountCount : undefined,
       routeCount: orderedRoutes.length,
       matchIds,
@@ -637,10 +651,12 @@ export function buildMasterTierModelOptions(
     out.push({ value, label: opt.label, provider: opt.provider })
   }
   // 与 Web/RN 现有模型目录顺序一致：先按用途(chat/vision)再按代次与名称。
-  return out.sort((a, b) => a.label.localeCompare(b.label, 'zh-Hans-CN', {
-    sensitivity: 'base',
-    numeric: true,
-  }))
+  return out.sort((a, b) =>
+    a.label.localeCompare(b.label, 'zh-Hans-CN', {
+      sensitivity: 'base',
+      numeric: true,
+    }),
+  )
 }
 
 /** 按用途分类组装(组名走各端 i18n:传入 category → label),组内已按代次+名称排序 */

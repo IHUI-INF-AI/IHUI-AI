@@ -79,6 +79,29 @@ describe('groupChatModelsByScope', () => {
     expect(rows[0]?.pool_scope).toBe('personal')
   })
 
+  it('管理员全量视图:个人档也返回平台+个人+运营池全部模型,平台优先且保留真实通道', () => {
+    const opsOnly = model({
+      id: 'workbuddy/ops-only',
+      name: 'Ops Only',
+      channel: 'pool',
+      pool_scope: 'ops',
+      provider: 'workbuddy',
+      model_key: '|ops-only',
+      bare_model: 'ops-only',
+    })
+    const rows = groupChatModelsByScope([aggregate, personalOnly, opsOnly], 'personal', true)
+    expect(rows.map((m) => m.id)).toEqual([
+      'deepseek/deepseek-v4-flash',
+      'trae/gpt-5.4',
+      'workbuddy/ops-only',
+    ])
+    expect(rows[0]?.channel).toBe('platform')
+    expect(rows[1]?.channel).toBe('pool')
+    expect(rows[1]?.pool_scope).toBe('personal')
+    expect(rows[2]?.channel).toBe('pool')
+    expect(rows[2]?.pool_scope).toBe('ops')
+  })
+
   it('同档多端口且上游名一致 ⇒ 发送裸名,交给服务端跨端口选号', () => {
     const a = model({
       id: 'trae/gpt-5.4',
@@ -127,9 +150,7 @@ describe('来源档工具', () => {
   })
 
   it('poolScopeForModelId 按真实句柄反推档位', () => {
-    expect(poolScopeForModelId([aggregate, personalOnly], 'deepseek/deepseek-v4-flash')).toBe(
-      'ops',
-    )
+    expect(poolScopeForModelId([aggregate, personalOnly], 'deepseek/deepseek-v4-flash')).toBe('ops')
     expect(poolScopeForModelId([aggregate, personalOnly], 'trae/gpt-5.4')).toBe('personal')
     expect(poolScopeForModelId([aggregate, personalOnly], 'unknown/model')).toBe('ops')
   })

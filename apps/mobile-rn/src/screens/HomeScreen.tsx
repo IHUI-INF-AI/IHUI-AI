@@ -803,14 +803,13 @@ export function HomeScreen() {
   const effectiveModelScope: 'personal' | 'ops' = isAdmin ? modelPoolScope : 'ops'
   const hasPersonalModels = useMemo(() => hasPersonalPoolModels(chatCatalog), [chatCatalog])
   const allPickerItems = useMemo(
-    () => buildRnModelPickerItems(chatCatalog, effectiveModelScope),
-    [chatCatalog, effectiveModelScope],
+    () => buildRnModelPickerItems(chatCatalog, effectiveModelScope, isAdmin),
+    [chatCatalog, effectiveModelScope, isAdmin],
   )
-  /** 切换来源档:尽量留住当前模型;没有则选新档第一项(与 ChatScreen 同口径) */
+  /** 切换来源档:尽量留住当前模型;没有则选新档第一项(与 ChatScreen 同口径)。管理员两档均全量可见。 */
   const handleModelScopeChange = (scope: 'personal' | 'ops'): void => {
     if (!isAdmin) return
-    if (scope === 'personal' && !hasPersonalModels) return
-    const next = buildRnModelPickerItems(chatCatalog, scope)
+    const next = buildRnModelPickerItems(chatCatalog, scope, isAdmin)
     const keep = selectedModel
       ? next.find((m) => m.id === selectedModel.id || m.name === selectedModel.name)
       : undefined
@@ -1646,7 +1645,7 @@ export function HomeScreen() {
               <ModelScopeSwitch
                 value={effectiveModelScope}
                 onChange={handleModelScopeChange}
-                personalAvailable={hasPersonalModels}
+                personalAvailable={isAdmin || hasPersonalModels}
               />
             ) : null}
             <ReasoningEffortAxis

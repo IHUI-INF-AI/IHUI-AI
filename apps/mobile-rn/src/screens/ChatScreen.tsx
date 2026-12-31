@@ -1001,8 +1001,8 @@ export function ChatScreen() {
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const effectivePoolScope: 'personal' | 'ops' = isAdmin ? poolScope : 'ops'
   const models = useMemo(
-    () => groupChatModelsByScope(modelsRaw, effectivePoolScope),
-    [modelsRaw, effectivePoolScope],
+    () => groupChatModelsByScope(modelsRaw, effectivePoolScope, isAdmin),
+    [modelsRaw, effectivePoolScope, isAdmin],
   )
   const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
   // 2026-12-06:Android 键盘完整高度(含 IME 候选词条)。系统只按键区让位,
@@ -4157,22 +4157,21 @@ export function ChatScreen() {
   // 其余(历史版本 + embedding/rerank/TTS/ASR/图像等非对话模型)收进「历史模型」折叠区。
   // 字段缺失(老后端/降级 FALLBACK_MODELS)时由共享层兜底为 latest+chat,不会误藏模型。
   const modelPickerItems: ModelListItem[] = useMemo(
-    () => buildRnModelPickerItems(modelsRaw, effectivePoolScope),
-    [modelsRaw, effectivePoolScope],
+    () => buildRnModelPickerItems(modelsRaw, effectivePoolScope, isAdmin),
+    [modelsRaw, effectivePoolScope, isAdmin],
   )
 
-  /** 来源档切换:尽量按 model_key 留住当前模型;没有则选新档第一项。 */
+  /** 来源档切换:尽量按 model_key 留住当前模型;没有则选新档第一项。管理员两档均全量可见。 */
   const handleModelScopeChange = useCallback(
     (nextScope: 'personal' | 'ops') => {
       if (!isAdmin) return
-      if (nextScope === 'personal' && !hasPersonalModels) return
       const active = models.find(
         (m) =>
           m.id === model ||
           m.bare_model === model ||
           m.routes?.some((route) => route.id === model || route.bare_model === model),
       )
-      const nextModels = groupChatModelsByScope(modelsRaw, nextScope)
+      const nextModels = groupChatModelsByScope(modelsRaw, nextScope, isAdmin)
       const keep = active ? nextModels.find((m) => m.model_key === active.model_key) : undefined
       const fallback = keep ?? nextModels[0]
       setPoolScope(nextScope)
@@ -4182,7 +4181,7 @@ export function ChatScreen() {
         setModelPoolScope(fallback.pool_scope ?? nextScope)
       }
     },
-    [models, model, modelsRaw, hasPersonalModels, isAdmin],
+    [models, model, modelsRaw, isAdmin],
   )
 
   // ── AgentList items(由 agents 派生,对齐 Uniapp getAgentApiList → AgentList) ──
@@ -4877,7 +4876,7 @@ export function ChatScreen() {
               <ModelScopeSwitch
                 value={effectivePoolScope}
                 onChange={handleModelScopeChange}
-                personalAvailable={hasPersonalModels}
+                personalAvailable={isAdmin || hasPersonalModels}
               />
             ) : null}
             <ReasoningEffortAxis

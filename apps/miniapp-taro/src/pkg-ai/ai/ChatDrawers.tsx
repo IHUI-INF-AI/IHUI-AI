@@ -77,11 +77,11 @@ export function ModelDrawer({
   // 平台名与号池来源只属于管理员：普通用户强制运营档，并整块隐藏来源切换。
   const isAdmin = (getUserInfo()?.roleId ?? 0) >= 1
   const effectiveScope: ChatModelPoolScope = isAdmin ? poolScope : 'ops'
-  const personalAvailable = useMemo(() => hasPersonalPoolModels(models), [models])
-  // 只显示当前档能走的通道;个人档绝不放平台/运营池行,运营档也绝不放个人号。
+  const personalAvailable = isAdmin || hasPersonalPoolModels(models)
+  // 管理员:所有模型都归本人调度,个人/平台运维两档均展示全量目录（含 SwiftAPI 等平台通道）。
   const visibleModels = useMemo(
-    () => groupChatModelsByScope(models, effectiveScope),
-    [models, effectiveScope],
+    () => groupChatModelsByScope(models, effectiveScope, isAdmin),
+    [models, effectiveScope, isAdmin],
   )
   return (
     <DrawerComponent visible={visible} onClose={onClose} height="60vh">

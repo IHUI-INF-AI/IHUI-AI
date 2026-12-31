@@ -107,6 +107,39 @@ describe('model-picker shared core', () => {
     })
   })
 
+  it('管理员全量视图:个人档也保留平台+个人+运营池全部模型,不丢 SwiftAPI 等平台通道', () => {
+    const catalog: ModelPickerCatalogModel[] = [
+      catalogModel({
+        id: 'swiftapi/claude-sonnet',
+        name: 'Claude Sonnet Swift',
+        provider: 'swiftapi',
+        channel: 'platform',
+      }),
+      catalogModel({
+        id: 'trae/gpt-5.4',
+        name: 'GPT 5.4 Personal',
+        provider: 'trae',
+        channel: 'pool',
+        pool_scope: 'personal',
+      }),
+      catalogModel({
+        id: 'workbuddy/ops-model',
+        name: 'Ops Model',
+        provider: 'workbuddy',
+        channel: 'pool',
+        pool_scope: 'ops',
+      }),
+    ]
+    const options = buildModelPickerOptions(catalog, 'personal', true)
+    expect(options.map((item) => item.id).sort()).toEqual([
+      'swiftapi/claude-sonnet',
+      'trae/gpt-5.4',
+      'workbuddy/ops-model',
+    ])
+    expect(options.find((item) => item.id === 'swiftapi/claude-sonnet')?.channel).toBe('platform')
+    expect(options.find((item) => item.id === 'workbuddy/ops-model')?.poolScope).toBe('ops')
+  })
+
   it('总管档位模型只留平台/运营号池通道，并把号池裸 id 转成提供方句柄', () => {
     const catalog: ModelPickerCatalogModel[] = [
       catalogModel({

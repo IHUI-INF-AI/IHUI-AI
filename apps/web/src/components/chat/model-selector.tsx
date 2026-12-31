@@ -323,19 +323,21 @@ export function ModelSelector({
   React.useEffect(() => {
     if (!isAdmin && storedPoolScope !== 'ops') useChatStore.getState().setPoolScope('ops')
   }, [isAdmin, storedPoolScope])
+  // 管理员：所有模型通道均归本人调度，个人/平台运维两档都展示全量目录（含平台 SwiftAPI 等）。
   const scopeRoutes = React.useMemo(
-    () => filterRoutesByScope(options, poolScope),
-    [options, poolScope],
+    () => filterRoutesByScope(options, poolScope, isAdmin),
+    [options, poolScope, isAdmin],
   )
   const displayOptions = React.useMemo(
-    () => groupModelRoutes(scopeRoutes, poolScope),
-    [scopeRoutes, poolScope],
+    () => groupModelRoutes(scopeRoutes, poolScope, isAdmin),
+    [scopeRoutes, poolScope, isAdmin],
   )
   // 持久化的「我的号池」可能在换账号/号池掉线后已无任何个人通道;不能把选择器
   // 停在个人档后只剩空表 —— 自动收回运营档,并把当前模型按身份迁到运营档首项。
   React.useEffect(() => {
     // 只对真实 API 目录做收档;首帧 fallback 列表没有号池通道,不能据此把持久化个人档清掉。
-    if (!useApiOnly || poolScope !== 'personal' || hasPersonalPoolRoutes(options)) return
+    // 管理员个人档是全量视图，不存在空档，永不自动收回。
+    if (!useApiOnly || poolScope !== 'personal' || isAdmin || hasPersonalPoolRoutes(options)) return
     useChatStore.getState().setPoolScope('ops')
     if (value === AUTO_OPTION.value) {
       onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
@@ -349,7 +351,7 @@ export function ModelSelector({
       nextGroups[0]
     if (keep) onChangeRef.current(keep.value, keep.channel, 'ops')
     else onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
-  }, [options, poolScope, value, useApiOnly])
+  }, [options, poolScope, value, useApiOnly, isAdmin])
   const current = React.useMemo(
     () =>
       isAuto
@@ -393,12 +395,12 @@ export function ModelSelector({
     [scopeRoutes],
   )
   const primary = React.useMemo(
-    () => groupModelRoutes(primaryRoutes, poolScope),
-    [primaryRoutes, poolScope],
+    () => groupModelRoutes(primaryRoutes, poolScope, isAdmin),
+    [primaryRoutes, poolScope, isAdmin],
   )
   const archived = React.useMemo(
-    () => groupModelRoutes(archivedRoutes, poolScope),
-    [archivedRoutes, poolScope],
+    () => groupModelRoutes(archivedRoutes, poolScope, isAdmin),
+    [archivedRoutes, poolScope, isAdmin],
   )
   const [showHistory, setShowHistory] = React.useState(false)
   const [historyQuery, setHistoryQuery] = React.useState('')
@@ -725,7 +727,8 @@ export function ModelSelector({
               ] as const
             ).map((item) => {
               const active = poolScope === item.value
-              const disabled = item.value === 'personal' && !hasPersonalPoolRoutes(options)
+              const disabled =
+                item.value === 'personal' && !isAdmin && !hasPersonalPoolRoutes(options)
               return (
                 <TapTarget
                   key={item.value}
@@ -736,8 +739,8 @@ export function ModelSelector({
                   data-tooltip={disabled ? t('modelScopePersonalEmpty') : undefined}
                   onClick={() => {
                     if (disabled || active) return
-                    const nextRoutes = filterRoutesByScope(options, item.value)
-                    const nextGroups = groupModelRoutes(nextRoutes, item.value)
+                    const nextRoutes = filterRoutesByScope(options, item.value, isAdmin)
+                    const nextGroups = groupModelRoutes(nextRoutes, item.value, isAdmin)
                     // 先按模型身份(modelKey)保留当前选中的模型 —— 切档后真实句柄会变
                     // (平台句柄 ↔ 号池句柄 ↔ 裸名),不能只按 value 字面比对。
                     const activeModel = isAuto

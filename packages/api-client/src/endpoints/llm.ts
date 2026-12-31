@@ -2,9 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '../client.js';
+import { fetchApi } from '../client.js'
 
-import type { ApiResult, ModelCapabilities, ModelUsageCategory, ModelTier, ReasoningEffort } from '@ihui/types';
+import type {
+  ApiResult,
+  ModelCapabilities,
+  ModelUsageCategory,
+  ModelTier,
+  ReasoningEffort,
+} from '@ihui/types'
 
 /** 模型能力位(Phase C+D:后端 /llm/models 返回的 caps 字段,可选,旧端点无此字段时缺失) */
 interface LlmModelCaps {
@@ -138,12 +144,14 @@ export interface LlmModel {
  *
  * - personal:只留「我的号池」通道;
  * - ops:留平台通道 + 运营池通道,绝不动个人号;
+ * - includeAllRoutes=true(管理员全量视图):个人/平台运维两档都不裁通道,平台优先、号池行保留真实 pool_scope;
  * - 同一模型多端口时,若各端口真实上游名一致,发送值用裸名让服务端跨端口选号;
  * - 平台腿额度/密钥/下线时,同行的运营池腿顶上,整行不跟着平台判死。
  */
 export function groupChatModelsByScope(
   models: ReadonlyArray<LlmModel>,
   scope: ChatModelPoolScope,
+  includeAllRoutes = false,
 ): LlmModel[] {
   const expanded: LlmModel[] = []
   for (const model of models) {
@@ -163,7 +171,7 @@ export function groupChatModelsByScope(
           } satisfies LlmModelRoute,
         ]
     for (const route of routes) {
-      if (!routeVisibleInScope(route, scope)) continue
+      if (!routeVisibleInScope(route, scope, includeAllRoutes)) continue
       expanded.push({
         ...model,
         id: route.id,
@@ -197,11 +205,14 @@ export function groupChatModelsByScope(
     const personal = list.find((m) => m.channel === 'pool' && m.pool_scope === 'personal')
     const ops = list.find((m) => m.channel === 'pool' && m.pool_scope === 'ops')
     let preferred: LlmModel
-    if (scope === 'personal') {
+    if (scope === 'personal' && !includeAllRoutes) {
       preferred = personal ?? list[0]!
     } else {
       preferred =
-        (platform && routeUsable(platform) ? platform : undefined) ?? ops ?? platform ?? list[0]!
+        (platform && routeUsable(platform) ? platform : undefined) ??
+        (scope === 'personal' ? (personal ?? ops) : (ops ?? personal)) ??
+        platform ??
+        list[0]!
     }
 
     const poolRoutes = list.filter((m) => m.channel === 'pool')
@@ -237,7 +248,12 @@ export function groupChatModelsByScope(
 
 const BLOCKING_MODEL_HEALTH_REASONS = new Set(['quota', 'auth', 'model_missing'])
 
-function routeVisibleInScope(route: LlmModelRoute, scope: ChatModelPoolScope): boolean {
+function routeVisibleInScope(
+  route: LlmModelRoute,
+  scope: ChatModelPoolScope,
+  includeAllRoutes: boolean,
+): boolean {
+  if (includeAllRoutes) return true
   if (route.channel === 'platform') return scope === 'ops'
   return route.pool_scope === scope
 }

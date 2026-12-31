@@ -185,8 +185,12 @@ export default function ChatPage() {
   // 普通用户没有号池来源概念：强制运营档，并隐藏「我的号池 / 智汇AI」切换。
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const poolScope: ChatModelPoolScope = isAdmin ? storedPoolScope : 'ops'
-  const models = useMemo(() => groupChatModelsByScope(modelsRaw, poolScope), [modelsRaw, poolScope])
+  const models = useMemo(
+    () => groupChatModelsByScope(modelsRaw, poolScope, isAdmin),
+    [modelsRaw, poolScope, isAdmin],
+  )
   const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
+  const personalAvailable = isAdmin || hasPersonalModels
   // 2026-12-03 统一目录:扩展端也必须跟随模型行的 channel,不再只当平台模型发。
   const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
   const [notice, setNotice] = useState('')
@@ -352,8 +356,8 @@ export default function ChatPage() {
 
   /** 来源档切换:按 model_key 保留当前模型,当前模型在新档不可走时退到该档首项。 */
   const handlePoolScopeChange = (next: ChatModelPoolScope) => {
-    if (next === 'personal' && !hasPersonalModels) return
-    const scoped = groupChatModelsByScope(modelsRaw, next)
+    if (next === 'personal' && !personalAvailable) return
+    const scoped = groupChatModelsByScope(modelsRaw, next, isAdmin)
     const active = modelsRaw.find(
       (m) =>
         m.id === model ||
@@ -1348,6 +1352,7 @@ export default function ChatPage() {
             const picked = models.find((m) => m.id === next)
             setModel(next)
             setModelChannel(picked?.channel === 'pool' ? 'pool' : 'platform')
+            if (picked?.channel === 'pool' && picked.pool_scope) setPoolScope(picked.pool_scope)
           }}
           aria-label={t('chat.selectModel')}
         >
@@ -1382,13 +1387,13 @@ export default function ChatPage() {
             type="button"
             role="radio"
             aria-checked={poolScope === 'personal'}
-            disabled={!hasPersonalModels}
+            disabled={!personalAvailable}
             onClick={() => handlePoolScopeChange('personal')}
             className={`${
               poolScope === 'personal'
                 ? 'bg-card text-foreground font-medium hover:bg-card hover:text-foreground'
                 : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
-            } ${hasPersonalModels ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
+            } ${personalAvailable ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
           >
             {t('chat.poolScopePersonal')}
           </Button>
