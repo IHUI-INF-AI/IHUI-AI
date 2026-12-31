@@ -625,17 +625,12 @@ export function ContextUsageRing({
                 <p className="text-size-caption text-muted-foreground">{t('noConversation')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
-                  <Button size="auto"
-                    variant="bare"
+                  <Button size="sm"
+                    variant="outline"
                     type="button"
                     onClick={() => handleCompress(200000)}
                     disabled={compressDisabled}
-                    className={cn('gap-1 border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium',
-                      'hover:bg-accent hover:text-accent-foreground',
-                      'disabled:cursor-not-allowed disabled:opacity-50',
-                      // 2026-07-19 中文 + 图标垂直对齐
-                      '[&>span]:translate-y-[var(--text-vcenter-offset)]',
-                    )}
+                    className="gap-1 text-size-caption disabled:cursor-not-allowed disabled:opacity-50 [&>span]:translate-y-[var(--text-vcenter-offset)]"
                   >
                     {compressing ? (
                       <Loading iconOnly size="md" className="h-3 w-3" />
@@ -644,16 +639,12 @@ export function ContextUsageRing({
                     )}
                     <span>{t('compressTo200k')}</span>
                   </Button>
-                  <Button size="auto"
-                    variant="bare"
+                  <Button size="sm"
+                    variant="outline"
                     type="button"
                     onClick={() => handleCompress(1000000)}
                     disabled={compressDisabled}
-                    className={cn('gap-1 border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium',
-                      'hover:bg-accent hover:text-accent-foreground',
-                      'disabled:cursor-not-allowed disabled:opacity-50',
-                      '[&>span]:translate-y-[var(--text-vcenter-offset)]',
-                    )}
+                    className="gap-1 text-size-caption disabled:cursor-not-allowed disabled:opacity-50 [&>span]:translate-y-[var(--text-vcenter-offset)]"
                   >
                     {compressing ? (
                       <Loading iconOnly size="md" className="h-3 w-3" />

@@ -157,16 +157,12 @@ export function AuthoritativeBenchmark({
               const Icon = v.icon
               const active = view === v.key
               return (
-                <Button size="auto"
-                  variant="bare"
+                <Button size="sm"
+                  variant={active ? 'secondary' : 'ghost'}
                   key={v.key}
                   type="button"
                   onClick={() => setView(v.key)}
-                  className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label transition-colors ${
-                    active
-                      ? 'bg-accent text-accent-foreground'
-                      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                  }`}
+                  className="font-[weight:inherit] inline-flex items-center gap-1.5 text-label transition-colors"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{t(v.labelKey)}</span>

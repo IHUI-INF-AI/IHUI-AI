@@ -910,18 +910,14 @@ export function ScanLoginDialog({
                     {commonPlatforms.map((p) => {
                       const active = platform === p.platform
                       return (
-                        <Button size="auto"
-                          variant="bare"
+                        <Button size="default"
+                          variant={active ? 'secondary' : 'ghost'}
                           key={p.platform}
                           type="button"
                           onClick={() => setPlatform(p.platform)}
                           disabled={isBusy}
                           aria-pressed={active}
-                          className={`flex items-center justify-center gap-2 rounded-md border border-line-container px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                            active
-                              ? 'border-line-selected bg-primary/10 text-primary'
-                              : 'border-line-container bg-background text-foreground hover:border-line-container-strong hover:bg-muted'
-                          }`}
+                          className="flex items-center justify-center gap-2 text-body transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <PlatformIcon
                             platform={p.platform}

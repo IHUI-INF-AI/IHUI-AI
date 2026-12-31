@@ -352,13 +352,11 @@ export default function AgentPlanProgressPage() {
           ) : (
             <div className="flex flex-wrap gap-2">
               {versionsData?.versions.map((v) => (
-                <Button size="auto"
-                  variant="bare"
+                <Button size="sm"
+                  variant={v.version === selectedVersion ? 'secondary' : 'ghost'}
                   key={v.version}
                   onClick={() => void selectVersion(v.version)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted ${
-                    v.version === selectedVersion ? 'border-line-selected bg-primary/10' : ''
-                  }`}
+                  className="inline-flex items-center gap-1.5 text-body transition"
                 >
                   v{v.version}
                   {v.version === versionsData.current_version && (

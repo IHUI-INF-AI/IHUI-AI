@@ -383,19 +383,15 @@ export function FileMentionPopover({
           const DimIcon = View.icon
           const active = dim.id === activeDim.id
           return (
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant={active ? 'secondary' : 'ghost'}
               key={dim.id}
               type="button"
               role="tab"
               aria-selected={active}
               data-testid={'mention-dimension-tab-' + dim.labelNs + '.' + dim.labelKey}
               onClick={() => setActiveDimension(dim.id)}
-              className={cn('gap-1 px-1.5 py-1 text-label',
-                active
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50',
-              )}
+              className="gap-1 text-label"
             >
               <DimIcon className={cn('h-3.5 w-3.5 shrink-0', View.colorClass)} />
               <span>{tm(dim.labelNs, dim.labelKey)}</span>

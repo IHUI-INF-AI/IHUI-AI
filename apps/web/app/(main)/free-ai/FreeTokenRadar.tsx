@@ -711,16 +711,12 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                         {t('claimAgentOpen')}
                       </Button>
                     )}
-                    <Button size="auto"
-                      variant="bare"
+                    <Button size="xs"
+                      variant={offer.claimed ? 'outline' : 'default'}
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
-                      className={cn('gap-1 px-2 py-1 text-size-badge disabled:opacity-50',
-                        offer.claimed
-                          ? 'border border-line-container text-muted-foreground hover:text-foreground'
-                          : 'bg-cta text-cta-foreground hover:bg-cta/90',
-                      )}
+                      className="gap-1 text-size-badge disabled:opacity-50"
                     >
                       {busyId === offer.id ? (
                         <Loading iconOnly size="md" className="h-3 w-3" />

@@ -140,18 +140,14 @@ export function HealthViewer({
             const active = visibleLayers.includes(layer.id)
             return (
               <Button
-                variant="bare"
+                size="xs"
+                variant={active ? 'secondary' : 'ghost'}
                 key={layer.id}
                 type="button"
                 aria-pressed={active}
                 data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
-                className={cn(
-                  'font-[weight:inherit] gap-1.5 border px-2.5 py-1 text-label',
-                  active
-                    ? 'border-line-selected bg-primary/10 text-foreground'
-                    : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
-                )}
+                className="font-[weight:inherit] gap-1.5 text-label"
               >
                 <span
                   className="inline-block h-2 w-2 rounded-full"
@@ -214,17 +210,13 @@ export function HealthViewer({
                 const active = fasciaCategory === cat
                 return (
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant={active ? 'secondary' : 'ghost'}
                     key={cat}
                     type="button"
                     aria-pressed={active}
                     onClick={() => setFasciaCategory(cat)}
-                    className={cn(
-                      'font-[weight:inherit] border px-2 py-0.5 text-label',
-                      active
-                        ? 'border-line-selected bg-primary/10 text-foreground'
-                        : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
-                    )}
+                    className="font-[weight:inherit] text-label"
                   >
                     {cat === 'all'
                       ? t('fasciaAll')

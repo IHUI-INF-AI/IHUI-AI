@@ -382,17 +382,13 @@ export function ToolApprovalDialog() {
       footer={
         <>
           <Button
-            variant="bare"
+            variant="outline"
             size="default"
             type="button"
             onClick={() => void handleDecision('reject', scope, reason)}
             disabled={state.sending}
             data-testid="tool-approval-reject"
-            className={cn(
-              '', // 与 ui-react Button default 定稿同档(/px-4/rounded-md);门的 panel 类别来自
-              // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'gap-1.5 border border-line-container bg-background text-body font-medium hover:bg-accent disabled:opacity-50',
-            )}
+            className="gap-1.5 text-body disabled:opacity-50"
           >
             <AlertTriangle className="h-4 w-4" />
             {t('reject')}
