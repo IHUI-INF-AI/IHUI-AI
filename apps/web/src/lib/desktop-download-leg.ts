@@ -15,8 +15,9 @@
  *   · 失败方向照该文件的原口径:**量不到字节 ⇒ 不选国内腿**(慢而正确 > 快而验不过);
  *   · 只有 `CN` 才走 Gitee,HK/MO/TW 与其它一律 GitHub —— 地域不是"我猜它在国内"的理由。
  */
-import type { GiteeParity } from '../config/desktop-feed-live'
 import { isMainDomainHost } from './auth-domains'
+
+type GiteeParity = 'same' | 'different' | 'undetermined'
 
 type DesktopLeg = 'cn' | 'origin'
 
