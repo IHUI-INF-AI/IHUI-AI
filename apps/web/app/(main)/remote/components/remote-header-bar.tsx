@@ -204,7 +204,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label={t('volumeDown')}
-            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex border-line-inverse max-md:border max-md:text-white max-md:hover:bg-neutral-800"
           >
             <Volume1 className="h-4 w-4" />
           </Button>
@@ -214,7 +214,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label={t('mute')}
-            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex border-line-inverse max-md:border max-md:text-white max-md:hover:bg-neutral-800"
           >
             <VolumeX className="h-4 w-4" />
           </Button>
@@ -224,7 +224,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label={t('volumeUp')}
-            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex border-line-inverse max-md:border max-md:text-white max-md:hover:bg-neutral-800"
           >
             <Volume2 className="h-4 w-4" />
           </Button>
@@ -235,7 +235,7 @@ export function RemoteHeaderBar({
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? t('closePrivacy') : t('openPrivacy')}
             aria-pressed={privacyOn}
-            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex border-line-inverse max-md:border max-md:text-white max-md:hover:bg-neutral-800"
           >
             {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
           </Button>
@@ -247,7 +247,7 @@ export function RemoteHeaderBar({
             onClick={onToggleRotate}
             aria-label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
             aria-pressed={cssRotate}
-            className="hidden max-md:inline-flex max-md:border max-md:border-line-inverse max-md:text-white max-md:hover:bg-neutral-800"
+            className="hidden max-md:inline-flex border-line-inverse max-md:border max-md:text-white max-md:hover:bg-neutral-800"
           >
             <RotateCw className="h-4 w-4" />
           </Button>
