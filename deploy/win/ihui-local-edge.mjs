@@ -10124,7 +10124,7 @@ function warmAll() {
   return core
 }
 
-// 桌面安装包下载分流入口：上游每次都要读 live feed 并做 Gitee 字节等值探测（实测 250~1200ms）。
+// 桌面安装包下载分流入口：上游每次都要读 live feed 解析落点（Gitee 已弃用，只保留镜像/GitHub 两腿）。
 // 本机边缘按「路径+查询+国家头+主机」在内存里缓存 302，既保留上游按地域分流语义，也不把不同国家混用。
 const DESKTOP_LEG_REDIRECT_PATH = '/dl/desktop'
 const DESKTOP_LEG_REDIRECT_TTL_MS = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_MS || 300000) || 300000)

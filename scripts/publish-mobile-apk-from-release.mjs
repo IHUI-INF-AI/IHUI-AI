@@ -17,9 +17,9 @@
  *   2. 本脚本读取该 release,与站点腿指针 `ihui-ai-latest.apk.redirect.json` 对账:
  *      同版本同构建号 ⇒ noop(exit 0);
  *   3. 否则下载 APK 并按 size/sha256 对账(账实不符立即删除、不发布);
- *   4. 依次发布:① npm 国内镜像腿 `@ihui-ai/mobile-apk@<version>` ② Gitee 国内腿
- *      (含 16 分片) ③ 站点腿版本副本 + 指针 + app_versions latest 登记
- *      (③ 就是 `publish-mobile-apk.mjs`,它自己会校验 npm 腿已就绪并对站点腿回读自证)。
+ *   4. 依次发布:① npm 国内镜像腿 `@ihui-ai/mobile-apk@<version>` ② 站点/OSS 快腿
+ *      ③ 站点腿版本副本 + 指针 + app_versions latest 登记
+ *      (③ 就是 `publish-mobile-apk.mjs`,它自己会校验 npm 腿已就绪并对站点腿回读自证；Gitee 已彻底弃用)。
  *
  * 退出码(与 iOS 中继同语义,守护按此分档):
  *   0 = 已发布 / 同版本 noop

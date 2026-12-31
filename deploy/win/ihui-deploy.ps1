@@ -5638,7 +5638,7 @@ function Invoke-GitWithTimeout {
     return @{ ExitCode = $proc.ExitCode; Output = $text; TimedOut = $false }
 }
 
-# 2026-12-18 根治取源卡顿: 本机 origin(gitee) 直连实测 2-4 秒可达,而 Clash 代理取源
+# 2026-12-18 根治取源卡顿: 本机 origin(GitHub) 直连实测 2-4 秒可达,而 Clash 代理取源
 # 反复 25 秒超时→退回旧镜像导致本轮目标 SHA 漂移;先实测直连 ls-remote,可达就不绕代理。
 # 2026-12-19 再提速: 未探测到代理时($gitNet 为空)本来就直连,再跑一次 8s ls-remote 只会白等;
 # 仅在确有代理候选命中时才需要这次直连可达性探测。
@@ -5724,7 +5724,7 @@ if (Test-Path -LiteralPath $localHotFile) {
 }
 if (-not $fetchSource) {
 try {
-    # 2026-12-19 实测直连 Gitee ls-remote 约 2-3 秒,旧 2 秒墙钟必超时并落到陈旧离线源;放宽到 20 秒。
+    # 2026-12-19 实测直连 origin(GitHub) ls-remote 约 2-3 秒,旧 2 秒墙钟必超时并落到陈旧离线源;放宽到 20 秒。
     $lsp = Invoke-GitWithTimeout -GitArgs (@($gitNet) + @('-C', $Root, 'ls-remote', 'origin', 'refs/heads/main')) -TimeoutSec 20
     if ($lsp.ExitCode -eq 0 -and -not $lsp.TimedOut -and $lsp.Output -match '(?m)^([0-9a-f]{40})\s+refs/heads/main\s*$') {
         $lsProbeGot = $true
