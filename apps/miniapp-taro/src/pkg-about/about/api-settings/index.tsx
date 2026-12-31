@@ -11,7 +11,7 @@
  */
 // 镜像 packages/app/src/features/api-settings/ApiSettingsScreen.tsx
 import { ApiSettingsScreen as Shell } from '@rn-shells/ApiSettingsScreen'
-import { withThemeRoot } from '@/components/themed-shell'
+import { withThemeRoot } from '@/components/ThemeRoot'
 
 const IndexPage = withThemeRoot(Shell)
 export default IndexPage

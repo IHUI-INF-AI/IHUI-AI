@@ -11,7 +11,7 @@
  */
 // 镜像 packages/app/src/features/feedback/FeedbackScreen.tsx
 import { FeedbackScreen as Shell } from '@rn-shells/FeedbackScreen'
-import { withThemeRoot } from '@/components/themed-shell'
+import { withThemeRoot } from '@/components/ThemeRoot'
 
 const FeedbackPage = withThemeRoot(Shell)
 export default FeedbackPage

@@ -11,7 +11,7 @@
  */
 // 镜像 packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx
 import Shell from '@rn-shells/WrongQuestionsScreen'
-import { withThemeRoot } from '@/components/themed-shell'
+import { withThemeRoot } from '@/components/ThemeRoot'
 
 const IndexPage = withThemeRoot(Shell)
 export default IndexPage

@@ -18376,3 +18376,5 @@
 {"path":"apps/miniapp-taro/src/components/AuthButton.tsx","reason":"仅被找回密码页使用的认证按钮包装组件；包装体只转调全项目唯一按钮基座 @ihui/ui-native Button，页面直接使用共享 Button 后删除"}
 {"path":"apps/miniapp-taro/src/components/PageLoading.tsx","reason":"仅被 AuthReadyGate 使用的加载态平台组件；实现并入 AuthReadyGate 并继续消费 @ihui/shared/ui/loading-spec 单一规格，删除独立包装文件"}
 {"path":"apps/miniapp-taro/src/components/legacy-redirect-page.tsx","reason":"仅被两个旧路由兼容页使用的跳转包装组件；两页改为直接调用唯一跳转钩子 useLegacyRedirect，删除额外组件文件"}
+{"path":"apps/miniapp-taro/src/components/themed-shell.tsx","reason":"仅被4个页面使用的主题根包装辅助组件；withThemeRoot 并入 ThemeRoot 组件模块统一导出，页面改从 @/components/ThemeRoot 取用后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/CanvasFloatingEntry.tsx","reason":"仅被智能体市场页单点使用的无限画布悬浮按钮包装组件；按钮本体继续复用 @ihui/ui-native Button，实现并入唯一消费页后删除独立文件"}

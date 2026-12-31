@@ -22,10 +22,25 @@ import { fetchApi } from '@ihui/api-client'
 import { AgentMarketScreen as SharedAgentMarketScreen } from '@ihui/rn-app/features/agent-market/AgentMarketScreen'
 import { apiFailureToText } from '@ihui/shared/utils'
 
+import { Button } from '@ihui/ui-native'
 import ThemeRoot from '@/components/ThemeRoot'
-import CanvasFloatingEntry from '@/components/CanvasFloatingEntry'
 import { useTt } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
+
+/** 页面右下角的无限画布悬浮入口：按钮本体统一走 @ihui/ui-native 的 Button。 */
+function CanvasFloatingEntry() {
+  return (
+    <Button
+      variant="default"
+      size="lg"
+      ariaLabel="无限画布"
+      className="fixed right-xl bottom-[372rpx] z-50 shadow-elevation-md"
+      onClick={() => void Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
+    >
+      无限画布
+    </Button>
+  )
+}
 
 type ScreenProps = Parameters<typeof SharedAgentMarketScreen>[0]
 type MarketItem = ScreenProps['items'][number]
