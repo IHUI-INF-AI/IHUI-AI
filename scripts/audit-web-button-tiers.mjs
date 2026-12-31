@@ -17,6 +17,8 @@
  *        `buttonVariants({ variant: 'bare' })`。
  *     P. 内边距覆盖 —— `<Button>` 静态 className 含 `px-` / `py-` 前缀 词元(排除 bare + 描边结构例外),
  *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
+ *     R. RN/小程序 bare —— apps/mobile-rn、apps/miniapp-taro、packages/ui-native/src、packages/app
+ *        里的 Button bare 存量(RN_BARE,目标 0;2026-12-31 三端归零,只计 bare 不套 Web padding 口径)。
  *
  * 判定面(AGENTS §0.4 同名约定):
  *   缺省判 HEAD blob;`--staged` 判索引 blob;`--worktree` 判工作区磁盘(仅人工逃生舱)。
@@ -25,7 +27,7 @@
  *   node scripts/audit-web-button-tiers.mjs            # 摘要 + bare / 未登记明细
  *   node scripts/audit-web-button-tiers.mjs --list     # 追加列出全部内边距覆盖行
  *   node scripts/audit-web-button-tiers.mjs --json     # 机器可读
- *   node scripts/audit-web-button-tiers.mjs --check    # bare>0 或出现未登记内边距覆盖时 exit 1
+ *   node scripts/audit-web-button-tiers.mjs --check    # bare>0、未登记内边距覆盖或 RN_BARE>0 时 exit 1
  *   node scripts/audit-web-button-tiers.mjs --self-test
  *
  * 退出码:0 通过/仅报告;1 `--check` 命中;2 未判定(取不到被审面)。
@@ -49,6 +51,11 @@ const TARGETS = [
 ]
 const EXCLUDE_RE = /(\.test\.|\.spec\.|__tests__[/\\]|\.stories\.)/
 const EXEMPTIONS_REL = 'scripts/data/button-padding-auto-exemptions.json'
+/**
+ * RN / 小程序 / 共享层也清了 Button 的 bare(2026-12-31 三端归零,RN 288 处分三批收编为 ghost)。
+ * 这些目录只计 bare 存量(RN_BARE,目标 0),不套 Web 的 className 内边距豁免对账口径。
+ */
+const RN_TARGETS = ['apps/mobile-rn', 'apps/miniapp-taro', 'packages/ui-native/src', 'packages/app']
 /** 与历史口径一致:className 里出现 `px-` / `py-` 词元(含 `max-md:px-2` 这类带变体前缀的)即视为内边距覆盖。 */
 const PAD_TOKEN_RE = /\b(px|py)-/
 
@@ -315,6 +322,35 @@ function main() {
     console.error(`WEB_BUTTON_TIERS=UNDETERMINED (${unreadable} files unreadable, face=${face})`)
     process.exit(2)
   }
+  // RN / 小程序 / 共享层:只统计 Button 的 bare 存量(三端已归零,防回潮)。
+  let rnList
+  try {
+    rnList = listFaceFiles(ROOT, face, { paths: RN_TARGETS })
+  } catch (e) {
+    if (e instanceof Undetermined) {
+      console.error(`WEB_BUTTON_TIERS=UNDETERMINED 枚举 RN 面失败(face=${face}):${e.message}`)
+      process.exit(2)
+    }
+    throw e
+  }
+  const rnFiles = rnList.filter((p) => /\.(tsx|jsx)$/.test(p) && !EXCLUDE_RE.test(p))
+  const rnTexts = faceTextMap(face, rnFiles)
+  const rnBare = []
+  let rnUnreadable = 0
+  for (const rel of rnFiles) {
+    const text = rnTexts.get(specOf(face, rel))
+    if (text === null || text === undefined) {
+      rnUnreadable++
+      continue
+    }
+    rnBare.push(...scanButtonTiers(rel, text).bare)
+  }
+  if (rnUnreadable > 0) {
+    console.error(
+      `WEB_BUTTON_TIERS=UNDETERMINED (${rnUnreadable} RN files unreadable, face=${face})`,
+    )
+    process.exit(2)
+  }
   const { items, missing } = loadExemptions()
   const { unregistered, stale } = reconcileExemptions(padding, items)
   const summary = {
@@ -325,6 +361,8 @@ function main() {
     registered: items.length,
     unregistered: unregistered.length,
     stale: stale.length,
+    rnFilesScanned: rnFiles.length,
+    rnBare: rnBare.length,
     exemptionsFileMissing: missing,
   }
   if (hasFlag('--json')) {
@@ -336,6 +374,7 @@ function main() {
           paddingItems: padding,
           unregisteredItems: unregistered,
           staleItems: stale,
+          rnBareItems: rnBare,
         },
         null,
         2,
@@ -343,10 +382,12 @@ function main() {
     )
   } else {
     console.log(
-      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length}${missing ? ' (豁免清单缺失)' : ''}`,
+      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}`,
     )
     for (const x of bare)
       console.log(`  BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
+    for (const x of rnBare)
+      console.log(`  RN_BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
     for (const x of unregistered) {
       console.log(
         `  UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
@@ -361,7 +402,8 @@ function main() {
       for (const x of stale) console.log(`  STALE-EXEMPTION ${x.file} ${x.className}`)
     }
   }
-  if (hasFlag('--check') && (bare.length > 0 || unregistered.length > 0)) process.exit(1)
+  if (hasFlag('--check') && (bare.length > 0 || unregistered.length > 0 || rnBare.length > 0))
+    process.exit(1)
 }
 
 if (
