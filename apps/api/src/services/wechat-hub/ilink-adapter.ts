@@ -47,6 +47,18 @@ const QR_REFRESH_LIMIT = 3
 const POLL_TIMEOUT_MS = 65_000
 const TYPING_TICKET_TTL_MS = 9 * 60 * 1000
 
+/**
+ * iLink 一轮互动（两条入站消息之间）最多约 10 条主动消息：2026-12-29 实测 18:47 入站后
+ * 连续成功 10 条，第 11 条（04:04:54）起平台回 prepare failed。此前这一个「额度用满」
+ * 会被当成「上下文过期」写死 pushHealth.ready=false ⇒ 触发「总管推送通道中断」告警邮件，
+ * 并一直等到用户手工发一句话才恢复。
+ * 本地自留 2 条余量：发满 8 条就不再打平台接口，让这条通知走留底（下次互动后合并补发），
+ * 主动推送健康度保持可用，通道告警只留给真正的通道故障。
+ */
+export const ILINK_PROACTIVE_ROUND_BUDGET = 8
+export const ILINK_ROUND_BUDGET_REASON =
+  '本轮互动主动消息额度已用满（自留 2 条余量），这条通知已留底，下次您在微信里发消息后自动合并补发'
+
 /** 长轮询超时是正常边界，不应写账号错误态；单独导出便于钉住判定。 */
 export function isIlinkPollTimeoutError(message: string): boolean {
   return /aborted|timeout/i.test(message)
@@ -114,12 +126,15 @@ export class IlinkAdapter implements WechatAdapter {
   private cursor = ''
   private contacts: Record<string, ContactEntry> = {}
   private pushHealth: JsonRecord = {}
+  /** 本轮互动（自最近一条带 context_token 的入站起）已成功发出的主动消息条数。 */
+  private roundSent = 0
   private baseUrl = DEFAULT_BASE_URL
 
   async connect(ctx: WechatAdapterContext): Promise<void> {
     this.ctx = ctx
     this.contacts = this.readContacts()
     this.pushHealth = asRecord(ctx.account.metadata.pushHealth) ?? {}
+    this.roundSent = Math.max(0, asNumber(ctx.account.metadata.pushRoundSent) ?? 0)
     this.baseUrl =
       asString(ctx.account.credentials.baseUrl) ??
       asString(ctx.account.metadata.baseUrl) ??
@@ -184,6 +199,28 @@ export class IlinkAdapter implements WechatAdapter {
     }
   }
 
+  /** 本轮额度是否已到自留上限：到线后本地拦下，绝不再打平台接口去撞 prepare failed。 */
+  private roundBudgetExhausted(): boolean {
+    return this.roundSent >= ILINK_PROACTIVE_ROUND_BUDGET
+  }
+
+  /** 一次主动发送成功：计数 +1 并落库（重启后仍记得本轮已发几条）。 */
+  private noteRoundSend(): void {
+    this.roundSent += 1
+    void this.ctx?.onMetadata({ pushRoundSent: this.roundSent }).catch(() => undefined)
+  }
+
+  private roundBudgetRejected(): WechatSendResult {
+    return {
+      ok: false,
+      status: 'business-rejected',
+      platformMessageId: null,
+      reason: ILINK_ROUND_BUDGET_REASON,
+      attempts: 0,
+      rejectedBy: 'ilink-round-budget',
+    }
+  }
+
   async sendText(
     target: string,
     text: string,
@@ -196,6 +233,7 @@ export class IlinkAdapter implements WechatAdapter {
       await this.persistPushHealth(false, reason)
       return localRejected(reason, 'ilink-context-token-missing')
     }
+    if (this.roundBudgetExhausted()) return this.roundBudgetRejected()
     const clientId = options?.idempotencyKey ?? `ihui-${randomUUID()}`
     const body: JsonRecord = {
       msg: {
@@ -219,6 +257,7 @@ export class IlinkAdapter implements WechatAdapter {
     options?: WechatSendOptions,
   ): Promise<WechatSendResult> {
     if (!this.token) return localRejected('iLink 尚未登录，请先扫码', 'ilink-not-logged-in')
+    if (this.roundBudgetExhausted()) return this.roundBudgetRejected()
     try {
       const raw = await this.downloadMedia(media.url)
       const uploaded = await this.uploadMedia(target, raw, media)
@@ -521,7 +560,9 @@ export class IlinkAdapter implements WechatAdapter {
         contextToken,
         updatedAt: Date.now(),
       }
-      const patch: JsonRecord = { contacts: this.contacts }
+      // 用户发来消息 ⇒ 新一轮互动开始，主动消息额度重新计满。
+      this.roundSent = 0
+      const patch: JsonRecord = { contacts: this.contacts, pushRoundSent: 0 }
       if (this.pushHealth.ready !== true || this.pushHealth.reason !== null) {
         const next = this.nextPushHealth(true, null)
         this.pushHealth = next
@@ -614,6 +655,7 @@ export class IlinkAdapter implements WechatAdapter {
           }
         }
         await this.persistPushHealth(true, null)
+        this.noteRoundSend()
         return {
           ok: true,
           status: 'delivered',

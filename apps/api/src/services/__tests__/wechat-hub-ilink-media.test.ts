@@ -10,7 +10,11 @@
 
 import { createDecipheriv } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { IlinkAdapter, isIlinkPollTimeoutError } from '../wechat-hub/ilink-adapter'
+import {
+  ILINK_PROACTIVE_ROUND_BUDGET,
+  IlinkAdapter,
+  isIlinkPollTimeoutError,
+} from '../wechat-hub/ilink-adapter'
 
 const MEDIA_BYTES = Buffer.from('fake-image-bytes-1234567890')
 
@@ -249,7 +253,95 @@ describe('IlinkAdapter 主动推送健康度', () => {
     const result = await adapter.sendText('wxid-target', '恢复了')
 
     expect(result.status).toBe('delivered')
-    expect(patches.at(-1)?.pushHealth).toMatchObject({ ready: true, reason: null })
+    // 成功后会再落一次本轮计数(pushRoundSent)，所以按字段找最近一次健康度回写而不是取最后一条。
+    const healthPatches = patches.filter((patch) => 'pushHealth' in patch)
+    expect(healthPatches.at(-1)?.pushHealth).toMatchObject({ ready: true, reason: null })
+  })
+})
+
+describe('IlinkAdapter 主动消息轮次额度守卫', () => {
+  function makeAdapter(roundSent: number) {
+    const patches: Array<Record<string, unknown>> = []
+    const adapter = new IlinkAdapter()
+    const internal = adapter as unknown as {
+      token: string
+      roundSent: number
+      contacts: Record<string, { contextToken: string }>
+      ctx: Record<string, unknown>
+      parseInbound: (message: Record<string, unknown>) => unknown
+    }
+    internal.token = 'bot-token'
+    internal.roundSent = roundSent
+    internal.contacts['wxid-target'] = { contextToken: 'ctx-token' }
+    internal.ctx = {
+      account: {
+        id: 'acc-ilink',
+        userId: 'user-1',
+        label: 'iLink',
+        backend: 'ilink',
+        status: 'online',
+        credentials: { token: 'bot-token' },
+        cursor: null,
+        metadata: {},
+        allowlistEnabled: false,
+      },
+      onEvent: async () => {},
+      onStatus: async () => {},
+      onCursor: async () => {},
+      onCredentials: async () => {},
+      onMetadata: async (patch: Record<string, unknown>) => {
+        patches.push(patch)
+      },
+      logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+    }
+    return { adapter, internal, patches }
+  }
+
+  it('发满自留额度后本地拦下，不打平台接口也不把推送健康度判死', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const { adapter, patches } = makeAdapter(ILINK_PROACTIVE_ROUND_BUDGET)
+
+    const result = await adapter.sendText('wxid-target', '通知正文')
+
+    expect(result.ok).toBe(false)
+    expect(result.status).toBe('business-rejected')
+    expect(result.rejectedBy).toBe('ilink-round-budget')
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(patches.some((patch) => 'pushHealth' in patch)).toBe(false)
+  })
+
+  it('发送成功后本轮计数 +1 并落库，下一次到线即拦', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ ret: 0, code: 0, message_id: 7540283586558291080 }), {
+            status: 200,
+          }),
+      ),
+    )
+    const { adapter, internal, patches } = makeAdapter(ILINK_PROACTIVE_ROUND_BUDGET - 1)
+
+    const result = await adapter.sendText('wxid-target', '本轮第 8 条')
+
+    expect(result.ok).toBe(true)
+    expect(internal.roundSent).toBe(ILINK_PROACTIVE_ROUND_BUDGET)
+    expect(patches.at(-1)?.pushRoundSent).toBe(ILINK_PROACTIVE_ROUND_BUDGET)
+  })
+
+  it('收到带上下文令牌的入站消息后本轮计数清零并落库', () => {
+    const { internal, patches } = makeAdapter(ILINK_PROACTIVE_ROUND_BUDGET)
+
+    internal.parseInbound({
+      message_id: '7540283586558291081',
+      from_user_id: 'wxid-target',
+      context_token: 'ctx-new',
+      item_list: [{ type: 1, text_item: { text: '1' } }],
+    })
+
+    expect(internal.roundSent).toBe(0)
+    expect(patches.at(-1)?.pushRoundSent).toBe(0)
   })
 })
 
