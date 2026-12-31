@@ -402,7 +402,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         }}
       >
         <DialogContent
-          className="flex max-h-[calc(100dvh-24px)] max-w-5xl min-h-0 flex-col gap-0 overflow-hidden p-0"
+          className="flex max-h-[calc(100dvh-88px)] max-w-5xl min-h-0 flex-col gap-0 overflow-hidden p-0"
           data-ihui-print-dialog=""
           data-testid={
             source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
