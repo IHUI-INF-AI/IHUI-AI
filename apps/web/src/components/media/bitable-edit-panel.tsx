@@ -186,13 +186,13 @@ export function BitableEditPanel({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+Z/Y/S 等)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden bg-shell-panel p-4"
       data-testid="bitable-edit-panel"
       aria-busy={!doc && !error}
       onKeyDown={handleKeyDown}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-medium">{doc?.name || name}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 flex-1 truncate text-body font-medium">{doc?.name || name}</span>
         {dirty ? (
           <StatusPill className="bg-primary/10 text-foreground">{t('bitableUnsaved')}</StatusPill>
         ) : null}

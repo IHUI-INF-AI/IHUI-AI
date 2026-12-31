@@ -230,19 +230,19 @@ export function MindNoteEditPanel({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级保存快捷键(Ctrl+S)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden bg-shell-panel p-4"
       data-testid="mindnote-edit-panel"
       onKeyDown={handleSaveShortcut}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-medium">{doc.title || name}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.title || name}</span>
         {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content="撤销 · Ctrl+Z">
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-xs"
                 data-testid="mindnote-undo"
                 aria-label="撤销"
                 disabled={!doc || history.past.length === 0}
@@ -256,7 +256,7 @@ export function MindNoteEditPanel({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-xs"
                 data-testid="mindnote-redo"
                 aria-label="重做"
                 disabled={!doc || history.future.length === 0}
