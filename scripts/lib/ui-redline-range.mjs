@@ -12,18 +12,19 @@
 //   2. scripts/object-space-land.mjs(commit-tree 旁路落地前)
 //   3. scripts/web-prebuild.mjs(生产净面构建前,直接读 git 对象库审计目标 SHA)
 //   4. scripts/check-ui-redlines-range.mjs(命令行/CI/人工复验)
-// 判据本体仍只来自各门单一真相源(checkNoDividerRange / checkButtonHeightRange),
-// 本模块不做第二份规则复刻。
+// 判据本体仍只来自各门单一真相源(checkNoDividerRange / checkButtonHeightRange /
+// checkControlAspectRange),本模块不做第二份规则复刻。
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { checkNoDividerRange } from '../check-no-divider.mjs'
 import { checkButtonHeightRange } from '../check-button-height.mjs'
+import { checkControlAspectRange } from '../check-control-aspect.mjs'
 
 export const UI_REDLINE_EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
 /**
- * 同时跑分割线 + Button 高度档两条改动区间红线。
+ * 同时跑分割线 + Button 高度档 + 控件长宽比三条改动区间红线。
  * 返回 { ok, undetermined, errors, stats }——任何一条门未判定/判红都 ok=false。
  */
 export function runUiRedlineRange({ root, base, target, only = null, env = process.env } = {}) {
@@ -48,7 +49,21 @@ export function runUiRedlineRange({ root, base, target, only = null, env = proce
     }
   }
   const undetermined = Boolean(divider.error || buttons.error)
-  return { ok: errors.length === 0, undetermined, errors, stats }
+  const aspect = checkControlAspectRange({ root, base, target, only, env })
+  stats.controlAspect = aspect.scanned || 0
+  if (aspect.error) {
+    errors.push(`控件长宽比守门未判定:${aspect.error}`)
+  } else {
+    for (const v of aspect.violations) {
+      errors.push(`控件长宽比红线 ${v.file}:${v.line} [${v.rule}] ${v.detail}`)
+    }
+  }
+  return {
+    ok: errors.length === 0,
+    undetermined: Boolean(undetermined || aspect.error),
+    errors,
+    stats,
+  }
 }
 
 function git(root, args, env) {

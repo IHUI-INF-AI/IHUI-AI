@@ -665,6 +665,7 @@ export function UserCard() {
 - **防矮胖按高度守底线（最小高宽比 1:2.5）**：容器高度不得低于按钮标准档（最低 32px），且高度不得低于宽度的五分之二；宽度自然超过高度的 2.5 倍时，必须提高按钮高度档、减少同排项或拆成多行，不得靠压矮高度或锁死宽度解决。
 - **例外**：整行操作按钮（提交/退出等通栏 CTA）与输入框不受本比例限制；页签/分段控件的共用外底条同样按本比例判。
 - 当前落地：手机远控控制中心四个页签用四列网格，按钮取 `sm` 32px 标准高度、图标与文字横排铺满列宽（约 59×32px，约 1.84:1）；操作页三列宫格 80×32px（正好 2.5:1）；工具页两组两列按钮改三列（80×32px）；画面页四个带两行说明的画质卡片保持两列、高度提到 56px（约 123×56px，约 2.2:1），背景均完整包住图标和文字。
+- **守门（2026-12-31 接入）**：`scripts/check-control-aspect.mjs` 导出 `checkControlAspectRange` / `collectControlAspectViolations`，已接入 `scripts/lib/ui-redline-range.mjs`（本地区间、`scripts/check-ui-redlines-range.mjs` 命令行、生产净面构建 `scripts/web-prebuild.mjs`）与 `scripts/lib/push-gate-check.mjs` 推送中继（`--no-verify` / `commit-tree` 绕不过；判据文件列入 `UI_REDLINE_GATE_FILES`，改动须在提交信息写 `immutable-exempt: <≥10 字理由>`）。判据：① `grid-cols-N`（N≥2）等宽网格内直接子控件（`Button` / `StackTile` / `KeyTile` / `RowTile` / `TabsTrigger`）按「单格宽 ÷ 高度」计算，超过 2.5:1 判红；② 控件自身同时写死固定宽度与高度且超过 2.5:1 判红；③ 网格宽度或控件高度无法解析时（如 `RowTile` 进未知宽度多列网格、`size="auto"` 且缺 `min-h-*`）不能证明达标，同样判红并给出反推最小高度；④ 带 `data-remote-tab` 的远控页签必须位于 `grid-cols-4` 等宽网格。单列通栏 CTA 与输入框按本节例外跳过；只拦本次新增/扩大的违规，存量与单纯挪行不误伤。
 
 ## 相关文档
 
