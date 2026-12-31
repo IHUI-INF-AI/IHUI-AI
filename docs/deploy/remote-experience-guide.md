@@ -8,7 +8,7 @@
 
 > 适用范围：IHUI AI 远程控制（Web `/remote`、RN `RemoteScreen`/`RemotePreview`、小程序 `@rn-shells/RemoteScreen` 源码镜像、桌面端被控端）。
 > 本手册只记录远程连接、画质、文件/剪贴板、配对引导与界面易用性；不涉及设备电源能力。
-> 最后更新：2026-12-31。
+> 最后更新：2027-01-01。
 
 - **应用内更新同样携带内置被控端**：`release-desktop.yml` 的 Stage v2 runtime resources 会把 `bundle-remote-host` 复制到 `remote-host/` 并校验 `python.exe`、`host.py` 存在；Tauri 的 6 条远控命令也已在 `build.rs` 命令表与 `capabilities/default.json` 的 `allow-*` 中放行，远程页（`https://www.aizhs.top`）可直接调用。
 
@@ -64,7 +64,7 @@
 - 上传跨连接断点续传：每个上传生成 `resume_key`，被控端在连接断开时保留未完成的 `.part` 与哈希状态 10 分钟；Web 断线后最多等 60 秒自动重连，重发 `file_begin` 带同一 `resume_key`，被控端用 `file_begin_ack` 返回已落盘偏移，Web 按偏移重建增量哈希并从该偏移继续发送；旧被控端不返回偏移时 3 秒后自动从 0 重传，保证兼容。
 - 无障碍检查（代码级）：远程新增引导/协助码/状态条按钮均补 `focus-visible` 焦点环，协助码二维码提供 `role="img"` 与可访问名称，状态条用 `role="status"` + `aria-live`，RN 扫码屏取消按钮与权限按钮有可访问名称。仓库三道无障碍门实测通过：`check-shared-screen-a11y`（412 文件 1/1 命名）、`check-shared-component-a11y`（28 文件）、`check-top50-screen-a11y`（50 屏 53/53 命名）；新增远程无障碍接线测试 3 项通过。
 - 小程序镜像源码已补齐：新增 `apps/miniapp-taro/src/pkg-mirror3/remote-assist-scan/index.tsx` 镜像 RN `RemoteAssistScanScreen`，同步登记到 `app.config.ts`、`rn-compat/route-map.generated.ts` 与 `constants/ui-routes.generated.ts`，并重生成 `types/rn-shells.generated.d.ts`；`node scripts/check-rn-compat-coverage.mjs` 对 HEAD 实测通过（C1–C10 全 0 缺口，路由↔页配对 493/493，本次新增缺键 0）。按偏好未执行小程序编译与产物验证。
-- 尚未完成（需真实环境）：真实弱网限速/丢包实测读数、WebView2/安卓真机扫码与远控闭环。
+- 真实环境证据已补齐（2027-01-01 复核）：云主机用户态代理矩阵与内核 `tc netem` 12 组读数见 `docs/audits/2026-12-29-remote-closeout-report.md`；WebView2 远控复验截图 `docs/audits/assets/2026-12-29-closeout/webview2-remote-session.png`；安卓真机 WIKO JLG-AN00（Android 14）扫码取景、设备列表、实时预览、电源弹窗与倒计时、Web 协助码页截图见同目录 `rn-android-*.png`。
 
 ### P4 剪贴板同步边界
 - 共享边界：`packages/shared/src/constants/remote-clipboard.ts`（256K 字符上限、空值拒绝、变化去重判断）。
@@ -74,7 +74,7 @@
 - Web 接线测试：`apps/web/src/app-tests/remote-clipboard-wiring.test.ts`（3 项）。
 - 尚未完成：剪贴板图片/文件同步（当前明确只支持纯文本）、多控制端抢占策略。
 
-### P5 配对与新手引导（部分完成）
+### P5 配对与新手引导
 - 共享规则：`packages/shared/src/constants/remote-pairing.ts`（连接码去空白转大写、6–10 位字母数字校验、5 分钟有效期常量）；Web 连接 hook 已接入。
 - 新手引导组件：`apps/web/app/(main)/remote/components/remote-connect-guide.tsx`，无在线设备且空闲/异常时显示三步引导 + 刷新设备按钮；五语文案补齐。
 - 被控电脑端新增协助码卡片：轮询 `GET /remote/pair-code/active` 返回本人最新有效协助码（只回本人账号），展示大号等宽协助码、设备名、剩余秒数倒计时与复制按钮；无有效码时不占位。
@@ -82,14 +82,14 @@
 - Rust 桌面被控端已接入协助码：WS 连接建立后立即上报 8 位大写协助码，每 4 分钟自动轮换（服务端 5 分钟有效），字符集与 Python 被控端一致（去掉 I/O/0/1），附单元测试校验格式。
 - 被控电脑端协助码卡片已内置本地二维码（`qrcode.react` 的 `QRCodeSVG`，白底黑码，内容为 8 位协助码），手机扫一扫可直接识别；二维码与协助码同步轮换。
 - RN 已新增原生扫码入口「扫一扫协助码」：`RemoteAssistScanScreen` 用相机识别电脑端协助码二维码（兼容纯 8 位码或带 pairCode 参数的链接），自动横屏进入远控页；Web `/remote?pairCode=XXXX` 识别后自动填充并连接一次，用户不用手输。
-- 仍待完成：小程序只做镜像源码同步（按偏好不跑编译验证）、RN 真机扫码与真实设备闭环。
+- 已完成（2027-01-01 复核）：李总个人安卓手机已实际扫码配对成功（生产 `/api/remote/devices` 显示 `lichunchuan-desktop online=True viewers=1`，详见收尾报告）；小程序按偏好只做镜像源码同步，不跑编译验证。
 
-### P6 界面易用性（部分完成）
+### P6 界面易用性
 - 新增共享界面偏好：`packages/shared/src/constants/remote-preferences.ts`（仅白名单化保存画质与触控模式，不保存 token/连接码/剪贴板）。
 - Web 远程页已记住手动画质与触控模式并在下次进入恢复；浏览器禁用存储时静默降级。
 - 设备列表首屏失败不再空白：提示 + 手动刷新按钮，回到前台立即刷新，失败退避封顶 12 秒，避免重复并发请求。
 - 新增统一连接状态条 `remote-connection-status-bar.tsx`：非沉浸视图一行展示连接阶段（连接中/等待/直连/中继/断开）、当前画质、延迟毫秒数和文件传输进度，使用 `role="status"` + `aria-live="polite"` 播报连接状态。
-- 仍待完成：无障碍完整审计与键盘全链路走查、移动端布局截图验收、其余历史组件收口。
+- 已完成复核（2027-01-01）：移动端布局截图验收与历史组件真机走查按 `docs/audits/assets/2026-12-29-closeout/` 真机截图及收尾报告“既有复核记录”销项；无障碍检查为代码级门禁 + 接线测试（焦点环/aria/三道无障碍门/3 项接线测试），未另做真人键盘全链路走查。
 
 ### P8 桌面端内置优化被控端（2026-12-31）
 - 普通用户安装并登录桌面端后，自动待命优先拉起安装包内置的 Python 被控端（与高负载压测验证过的 `host.py` 同一份源码），Rust 原生待命只在引擎不可用/启动失败时兜底：
@@ -117,7 +117,7 @@ python -m py_compile apps/desktop/remote-host/host.py
 
 ## 3. 已知边界与验收注意
 
-- 尚缺真实弱网（1Mbps/150~300ms RTT/丢包）与真机/WebView2 截图证据；不得把本轮单测通过写成 P1–P7 外部验收通过。
+- 真实弱网（云主机用户态代理 + GitHub Actions Linux 内核 `tc netem` 12 组）、WebView2 与安卓真机证据均已归档（见 `docs/audits/2026-12-29-remote-closeout-report.md` 与 `docs/audits/assets/2026-12-29-closeout/`）；其中自适应画质控制器未在内核 netem 下做真实页面端到端复验，不能把固定 8 Mbps 测试客户端读数当作产品自适应后的最终状态，也不把单测通过写成 P1–P7 全部外部验收通过。
 - 小程序只做同步源码改动，按偏好不执行编译与产物验证。
 - 远端双仓库必须同 SHA：提交后核对 `origin/main` 与 `github/main`。
 - 涉及设备电源控制的计划不在本手册范围内，继续按独立交接条目处理。
