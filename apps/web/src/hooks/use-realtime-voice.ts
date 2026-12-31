@@ -1080,8 +1080,8 @@ function useRealtimeVoiceController(
     } catch (e) {
       setErrorText(
         e instanceof Error && e.name === 'NotAllowedError'
-          ? '麦克风权限被拒绝,可用「用音频文件测试」验证链路'
-          : '麦克风不可用,可用「用音频文件测试」验证链路',
+          ? '麦克风权限被拒绝，请在系统或浏览器设置里允许后重试'
+          : '没有检测到可用的麦克风，请检查设备后重试',
       )
       // 连接还在,允许走 feedAudioBlob 自测
       setState(speakingRef.current ? 'speaking' : 'listening')

@@ -364,17 +364,30 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     expect(root2.style.bottom).toBe(`${Math.max(12, vh - 8 + 8)}px`)
   })
 
-  it('开麦失败退回可自测会话时,标题不谎报「我在听」而是提示出了问题', () => {
+  it('开麦失败退回可自测会话时,标题与提示不谎报「我在听」,并给重试与音频文件测试入口', () => {
     voiceMock.state = 'listening'
-    voiceMock.errorText = '麦克风不可用,可用「用音频文件测试」验证链路'
+    voiceMock.errorText = '麦克风权限被拒绝，请在系统或浏览器设置里允许后重试'
     const host = makeContainerHost()
     const { unmount } = render(<RealtimeVoiceDialog open autoStart onClose={vi.fn()} />, {
       container: host,
     })
     const region = document.querySelector('[role="region"]') as HTMLElement
     expect(region.textContent).toContain('出了点问题')
-    expect(region.textContent).toContain('麦克风不可用')
+    expect(region.textContent).toContain('检查一下麦克风或网络')
     expect(region.textContent).not.toContain('我在听')
+    const alert = region.querySelector('[data-testid="realtime-voice-mic-error"]') as HTMLElement
+    expect(alert.textContent).toContain('麦克风权限被拒绝，请在系统或浏览器设置里允许后重试')
+    expect(region.querySelector('button[aria-label="打断"]')).toBeNull()
+    expect(region.querySelector('button[aria-label="静音"]')).toBeNull()
+    expect(region.querySelectorAll('button[aria-label="用音频文件测试"]').length).toBe(0)
+    const buttons = Array.from(region.querySelectorAll('button'))
+    const retry = buttons.find((b) => b.textContent?.trim() === '重试')
+    const fileTest = buttons.find((b) => b.textContent?.trim() === '用音频文件测试')
+    expect(retry).toBeTruthy()
+    expect(fileTest).toBeTruthy()
+    fireEvent.click(retry!)
+    expect(voiceMock.stop).toHaveBeenCalledTimes(1)
+    expect(voiceMock.start).toHaveBeenCalledTimes(1)
     unmount()
   })
 
