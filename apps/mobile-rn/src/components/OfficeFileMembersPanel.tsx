@@ -149,7 +149,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
               {ROLE_LABELS[member.role ?? 'viewer'] ?? member.role}
             </Text>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               disabled={busy}
               onPress={() => void changeRole(member)}
@@ -157,7 +157,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
               <Text className="text-xs text-primary">改角色</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               disabled={busy}
               onPress={() => void removeMember(member.id)}
@@ -176,7 +176,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
           onChangeText={setUsername}
         />
         {ROLE_ORDER.map((item) => (
-          <Button key={item} variant="bare" size="auto" onPress={() => setRole(item)}>
+          <Button key={item} variant="ghost" size="auto" onPress={() => setRole(item)}>
             <Text
               className={
                 item === role
@@ -189,7 +189,7 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
           </Button>
         ))}
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           disabled={!username.trim() || busy}
           onPress={() => void addMember()}
