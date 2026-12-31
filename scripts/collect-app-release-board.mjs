@@ -23,10 +23,11 @@ import { readAppVersion, versionToCode } from './app-version-code.mjs'
 
 const execFileAsync = promisify(execFile)
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const TMP_STATUS_DIR = join(ROOT, '.ihui-agent', 'tmp', 'store-status-20261231')
-const OUT_LOCAL = join(ROOT, '.ihui-agent', 'tmp', 'app-release-board', 'snapshot.json')
+const TMP_STATUS_DIR = process.env.IHUI_APP_RELEASE_WECHAT_DIR || join(ROOT, '.ihui-agent', 'tmp', 'store-status-20261231')
+const OUT_LOCAL = process.env.IHUI_APP_RELEASE_OUT || join(ROOT, '.ihui-agent', 'tmp', 'app-release-board', 'snapshot.json')
 const DEFAULT_API_BASE = 'https://www.aizhs.top'
-const ADMIN_IDENTITY_FILE = 'D:/DevEnv/secrets/ihui-admin-session.prod.bak.json'
+const ADMIN_IDENTITY_FILE =
+  process.env.IHUI_APP_RELEASE_IDENTITY_FILE || 'D:/DevEnv/secrets/ihui-admin-session.prod.bak.json'
 
 const args = process.argv.slice(2)
 const argv = new Map()
@@ -353,6 +354,104 @@ function parseWechatState(html) {
   return { experience: parseBasic('experience_info'), online: parseBasic('online_info') }
 }
 
+function cookieHeaderFromList(cookies, url) {
+  const u = new URL(url)
+  return (Array.isArray(cookies) ? cookies : [])
+    .filter((c) => /^[\x20-\x7e]*$/.test(String(c.value ?? '')))
+    .filter((c) => {
+      const domain = String(c.domain || '').replace(/^\./, '')
+      const path = c.path || '/'
+      const domOk = u.hostname === domain || u.hostname.endsWith(`.${domain}`)
+      const pathOk =
+        path === '/' || u.pathname === path || u.pathname.startsWith(path.endsWith('/') ? path : `${path}/`)
+      return domain && domOk && pathOk
+    })
+    .map((c) => `${c.name}=${c.value}`)
+    .join('; ')
+}
+
+function applySetCookies(cookies, res, url) {
+  const list = Array.isArray(cookies) ? cookies.slice() : []
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : []
+  const host = new URL(url).hostname.replace(/^\./, '')
+  for (const line of setCookies) {
+    const [pair, ...attrs] = line.split(';')
+    const i = pair.indexOf('=')
+    if (i < 0) continue
+    const name = pair.slice(0, i).trim()
+    const value = pair.slice(i + 1).trim()
+    let domain = host
+    let path = '/'
+    for (const a of attrs) {
+      const [k, ...v] = a.trim().split('=')
+      const key = k.toLowerCase()
+      if (key === 'domain') domain = v.join('=').replace(/^\./, '')
+      else if (key === 'path') path = v.join('=') || '/'
+    }
+    for (let idx = list.length - 1; idx >= 0; idx -= 1) {
+      const c = list[idx]
+      if (
+        c.name === name &&
+        String(c.domain || '').replace(/^\./, '') === domain &&
+        (c.path || '/') === path
+      ) {
+        list.splice(idx, 1)
+      }
+    }
+    list.push({ name, value, domain: `.${domain}`, path })
+  }
+  return list
+}
+
+async function refreshWechatSession(cookies) {
+  const base = 'https://mp.weixin.qq.com/'
+  const r = await fetchWithTimeout(
+    base,
+    {
+      headers: {
+        cookie: cookieHeaderFromList(cookies, base),
+        'user-agent': 'Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36',
+      },
+      redirect: 'follow',
+    },
+    30000,
+  )
+  const html = await r.text()
+  const nextCookies = applySetCookies(cookies, r, r.url || base)
+  let token = ''
+  const fromUrl = String(r.url || '').match(/[?&]token=(\d+)/)
+  if (fromUrl) token = fromUrl[1]
+  if (!token) {
+    const m = html.match(/param:\s*\["&token=(\d+)"/) || html.match(/[?&]token=(\d+)/)
+    if (m) token = m[1]
+  }
+  return { token, cookies: nextCookies }
+}
+
+function persistWechatSession(cookies, token) {
+  try {
+    mkdirSync(TMP_STATUS_DIR, { recursive: true })
+    writeFileSync(join(TMP_STATUS_DIR, 'wechat-miniapp-cookies.json'), JSON.stringify(cookies), 'utf8')
+    writeFileSync(join(TMP_STATUS_DIR, 'wechat-miniapp-token.txt'), token, 'utf8')
+  } catch {
+    // 会话落盘失败不阻断本次读取
+  }
+}
+
+async function fetchWechatAudit(cookies, token) {
+  const url = `https://mp.weixin.qq.com/wxopen/wacodepage?action=getcodepage&token=${encodeURIComponent(token)}&lang=zh_CN`
+  const cookie = cookieHeaderFromList(cookies, url)
+  const r = await fetchWithTimeout(url, {
+    headers: {
+      cookie,
+      'user-agent': 'Mozilla/5.0 Chrome/131.0',
+      referer: `https://mp.weixin.qq.com/wxamp/wadevelopcode/get_class?token=${token}&lang=zh_CN`,
+    },
+  })
+  const html = await r.text()
+  return { r, html, expired: !r.ok || /请重新登录|扫码登录/.test(html) }
+}
+
 async function collectWechatMiniapp(sessions) {
   const base = { id: 'wechat-miniapp', category: 'miniapp', name: '微信小程序' }
   let cookies = []
@@ -371,25 +470,25 @@ async function collectWechatMiniapp(sessions) {
     token = ''
   }
   if (!cookies.length) return unjudged(base, '微信小程序网页会话不存在，无法读取审核状态')
-  if (!token) return unjudged(base, '微信公众平台 token 缺失（会话文件需重新登录刷新）')
-  const url = `https://mp.weixin.qq.com/wxopen/wacodepage?action=getcodepage&token=${encodeURIComponent(token)}&lang=zh_CN`
-  const cookie = cookies
-    .filter((c) => /^[\x20-\x7e]*$/.test(String(c.value ?? '')))
-    .map((c) => `${c.name}=${c.value}`)
-    .join('; ')
   try {
-    const r = await fetchWithTimeout(url, {
-      headers: {
-        cookie,
-        'user-agent': 'Mozilla/5.0 Chrome/131.0',
-        referer: `https://mp.weixin.qq.com/wxamp/wadevelopcode/get_class?token=${token}&lang=zh_CN`,
-      },
-    })
-    const html = await r.text()
-    if (!r.ok || /请重新登录|扫码登录/.test(html)) {
-      return unjudged(base, `微信公众平台会话失效（HTTP ${r.status}）`)
+    let result = null
+    if (token) result = await fetchWechatAudit(cookies, token)
+    if (!token || result?.expired) {
+      try {
+        const refreshed = await refreshWechatSession(cookies)
+        if (refreshed.token) {
+          cookies = refreshed.cookies
+          token = refreshed.token
+          persistWechatSession(cookies, token)
+          result = await fetchWechatAudit(cookies, token)
+        }
+      } catch {
+        // 刷新失败沿用旧 token 的结果，下面按会话失效返回
+      }
     }
-    const { experience, online } = parseWechatState(html)
+    if (!result) return unjudged(base, '微信公众平台 token 缺失（会话文件需重新登录刷新）')
+    if (result.expired) return unjudged(base, `微信公众平台会话失效（HTTP ${result.r.status}）`)
+    const { experience, online } = parseWechatState(result.html)
     const exp = experience || online
     if (!exp?.version) return unjudged(base, '微信审核页未解析到版本信息')
     const version = String(exp.version)
