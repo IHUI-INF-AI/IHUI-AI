@@ -14,7 +14,6 @@ import { Loading, Button, Card, CardContent, Input, Textarea } from '@ihui/ui-re
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 
 interface LeadReceipt {

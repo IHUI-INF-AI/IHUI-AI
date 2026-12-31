@@ -15,7 +15,6 @@
 import { useTranslations } from 'next-intl'
 import { Clock, Zap } from 'lucide-react'
 import { Card, CardContent, Label, Input, Button } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 export type ScheduleMode = 'now' | 'schedule'
 

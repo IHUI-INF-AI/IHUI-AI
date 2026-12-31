@@ -17,7 +17,6 @@ import {
   type CategoryBarItem,
   Button,
 } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 import { STATUS_TABS, TYPE_TABS, selectClass } from './helpers'
 
 interface Props {

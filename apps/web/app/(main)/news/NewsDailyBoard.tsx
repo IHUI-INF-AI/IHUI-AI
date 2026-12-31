@@ -16,7 +16,6 @@ import {
   type NewsReportItem,
 } from '@ihui/shared/news'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { cn } from '@/lib/utils'
 import { formatNewsDateTime as formatDateTime } from './helpers'
 import { Button } from '@ihui/ui-react'
 

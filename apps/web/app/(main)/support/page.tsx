@@ -5,7 +5,6 @@
 'use client'
 
 import * as React from 'react'
-import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 import { TicketList } from './TicketList'
 import { NewTicketForm } from './NewTicketForm'

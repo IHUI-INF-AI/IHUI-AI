@@ -24,7 +24,6 @@ import { AccountStatusCard } from './AccountStatusCard'
 import { VideoCard } from './VideoCard'
 import { useDouyinWorkspace } from './useDouyinWorkspace'
 import type { DouyinVideo } from './types'
-import { cn } from '@/lib/utils'
 
 function csvCell(value: string | number | null): string {
   const raw = value === null ? '' : String(value)

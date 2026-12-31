@@ -17,7 +17,6 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { cn } from '@/lib/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
 type TargetType = 'user' | 'project' | 'tag' | 'category'
