@@ -243,6 +243,22 @@ export function BoardEditPanel({
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
+    const target = event.target as HTMLElement | null
+    const editingText =
+      !!target &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+    if (!editingText && selectedId && (event.key === 'Delete' || event.key === 'Backspace')) {
+      event.preventDefault()
+      event.stopPropagation()
+      apply((current) => removeBoardElement(current, selectedId))
+      setSelectedId(null)
+      return
+    }
+    if (event.key === 'Escape' && selectedId) {
+      event.preventDefault()
+      setSelectedId(null)
+      return
+    }
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
     const key = event.key.toLowerCase()

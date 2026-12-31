@@ -68,4 +68,26 @@ describe('BoardEditPanel 导出 SVG', () => {
       expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(1),
     )
   })
+
+  it('选中元素后按 Delete 删除，按 Escape 取消选中', async () => {
+    const doc = createBoardDoc('键盘操作画板')
+    const file = new File([serializeBoard(doc)], '键盘操作画板.iboard', {
+      type: 'application/json',
+    })
+    render(<BoardEditPanel file={file} name="键盘操作画板.iboard" onClose={() => undefined} />)
+    fireEvent.click(await screen.findByTestId('board-add-note'))
+    const panel = screen.getByTestId('board-edit-panel')
+    fireEvent.keyDown(panel, { key: 'Escape' })
+    expect(screen.queryByTestId('board-resize-handle')).toBeNull()
+    fireEvent.pointerDown(document.querySelector('[data-testid^="board-canvas-element-"]')!, {
+      pointerId: 1,
+      clientX: 0,
+      clientY: 0,
+    })
+    expect(screen.getByTestId('board-resize-handle')).toBeTruthy()
+    fireEvent.keyDown(panel, { key: 'Delete' })
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(0),
+    )
+  })
 })
