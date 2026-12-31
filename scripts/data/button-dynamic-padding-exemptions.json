@@ -1,0 +1,338 @@
+{
+  "schema": "button-dynamic-padding-exemptions/v1",
+  "generatedAt": "2027-01-01",
+  "baselineCommit": "0ef3960caee8838e3377f1088a80aadd9101958f",
+  "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 动态 className 表达式内字符串字面量含 px- / py- 词元的行，即 DYN_PAD；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
+  "rule": "动态 className 剩余项均为徽章级/远程深色域/登录表单压窄/可换行高行等场景例外，登记在案防漏；新增动态内边距命中须先收编为 xs/sm/default/lg 标准档，确属结构场景才可在此登记原因。",
+  "count": 41,
+  "items": [
+    {
+      "file": "apps/web/app/(main)/admin/articles/ArticleTable.tsx",
+      "line": 83,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"gap-1 px-2 py-0.5 text-label\", published ? 'bg-success-tint text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20' : 'bg-muted text-muted-foreground hover:bg-muted/70')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/app/(main)/admin/monitor/panels/page.tsx",
+      "line": 617,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"px-2 text-size-caption\", rangeSec === r.seconds ? 'bg-info-tint text-info-text' : 'text-muted-foreground hover:text-foreground')",
+      "reason": "时间范围切换 chip（仅横向 px-2、无纵向内边距，text-size-caption 11px）"
+    },
+    {
+      "file": "apps/web/app/(main)/news/desks/NewsModelCopyButton.tsx",
+      "line": 51,
+      "size": "xs",
+      "variant": "ghost",
+      "className": "cn(\"shrink-0 gap-1.5 text-size-badge\", !compact && 'px-2.5 py-1.5', tone === 'dark' ? 'bg-neutral-700 text-slate-300 hover:bg-white/[0.12] hover:text-white' : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground', className)",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/app/(main)/news/desks/NewsStoriesDesk.tsx",
+      "line": 201,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn( 'gap-1 px-2 py-0.5 text-caption', active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground', )",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-floating-panel.tsx",
+      "line": 164,
+      "size": "sm",
+      "variant": "immersive",
+      "className": "'flex items-center justify-center gap-1 border-0 px-1 text-size-caption font-medium transition-colors duration-150 ' + (active ? 'bg-white text-black shadow-elevation-sm' : 'bg-neutral-800 text-white/65 hover:bg-neutral-700 hover:text-white')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-game-panel.tsx",
+      "line": 47,
+      "size": "auto",
+      "variant": "immersive",
+      "className": "'flex w-full justify-between gap-0 border border-line-container px-2 py-1.5' + (padOn ? 'border-transparent bg-cta text-cta-foreground' : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-game-panel.tsx",
+      "line": 69,
+      "size": "auto",
+      "variant": "immersive",
+      "className": "'mt-2 flex w-full justify-between gap-0 border border-line-container px-2 py-1.5' + (gameKeys ? 'border-transparent bg-cta text-cta-foreground' : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-header-bar.tsx",
+      "line": 145,
+      "size": "-",
+      "variant": "immersive",
+      "className": "'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-neutral-800 ' + (immersive ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-neutral-800 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-neutral-800' : 'text-foreground')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-header-bar.tsx",
+      "line": 288,
+      "size": "-",
+      "variant": "immersive",
+      "className": "'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' + (clipboardOn ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white' : 'border-line-inverse dark:border-line-container-strong text-white')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-header-bar.tsx",
+      "line": 306,
+      "size": "-",
+      "variant": "immersive",
+      "className": "'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-neutral-800 ' + (audioOn ? 'border-line-inverse dark:border-line-container bg-neutral-700 text-white' : 'border-line-inverse dark:border-line-container-strong text-white')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-mobile-ui.tsx",
+      "line": 37,
+      "size": "sm",
+      "variant": "tertiary",
+      "className": "'flex flex-col gap-0.5 px-1 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' + (active ? 'bg-white text-black shadow-elevation-sm' : 'bg-neutral-800 text-white/80 hover:bg-neutral-700 active:bg-neutral-600')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-mobile-ui.tsx",
+      "line": 78,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "'flex min-h-8 gap-1.5 px-1.5 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' + (active ? 'bg-white text-black' : 'bg-neutral-800 text-white/85 hover:bg-neutral-700 active:bg-neutral-600')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-mobile-view-tab.tsx",
+      "line": 58,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "'flex min-h-14 flex-col items-start justify-center gap-0.5 px-2.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] ' + (active ? 'bg-white text-black shadow-elevation-sm' : 'bg-neutral-800 text-white/80 hover:bg-neutral-700 active:bg-neutral-600')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-session-panel.tsx",
+      "line": 102,
+      "size": "auto",
+      "variant": "immersive",
+      "className": "'flex flex-col items-start justify-start gap-0.5 border border-line-container px-2.5 py-2 text-left text-body hover:bg-neutral-800' + (active ? 'border-line-inverse dark:border-line-container bg-neutral-700' : 'border-line-inverse dark:border-line-container')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-session-panel.tsx",
+      "line": 215,
+      "size": "auto",
+      "variant": "immersive",
+      "className": "'flex flex-col gap-1 border border-line-container px-2 py-2 text-label hover:bg-neutral-800' + (item.active ? 'border-line-inverse dark:border-line-container bg-neutral-700' : 'border-line-inverse dark:border-line-container-strong')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-session-panel.tsx",
+      "line": 235,
+      "size": "-",
+      "variant": "immersive",
+      "className": "'justify-between gap-2 border border-line-container px-2.5 text-body hover:bg-neutral-800 disabled:opacity-40' + (privacyOn ? 'border-line-inverse dark:border-line-container bg-neutral-700' : 'border-line-inverse dark:border-line-container')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/remote/components/remote-session-panel.tsx",
+      "line": 265,
+      "size": "sm",
+      "variant": "immersive",
+      "className": "'gap-1.5 border border-line-container px-2 text-label hover:bg-neutral-800 [&_svg]:size-3.5' + (monitor === m.index ? 'border-line-inverse dark:border-line-container bg-neutral-700' : 'border-line-inverse dark:border-line-container')",
+      "reason": "远程控制深色域控件（immersive/tertiary 密集工具条）：沿用远程域约定，内边距随控件密度自适应"
+    },
+    {
+      "file": "apps/web/app/(main)/settings/model-record/page.tsx",
+      "line": 340,
+      "size": "-",
+      "variant": "ghost",
+      "className": "copied ? 'ml-0.5 gap-1 px-1.5 text-size-caption font-normal text-emerald-600 transition-colors hover:bg-transparent hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400' : 'ml-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'",
+      "reason": "复制成功态反馈样式（条件类切换，仅横向 px-1.5）"
+    },
+    {
+      "file": "apps/web/src/components/ai/agent-task-subagent-batch.tsx",
+      "line": 147,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "cn(\"shrink-0 px-1 py-0.5 tabular-nums\", meta.tone)",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ai/agent-task-subagent-batch.tsx",
+      "line": 182,
+      "size": "auto",
+      "variant": "outline",
+      "className": "cn(\"shrink-0 px-1 py-0.5 tabular-nums\", sourceMeta.tone)",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ai/diff-hunk-controls.tsx",
+      "line": 149,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"gap-1.5 px-2.5 py-1 text-size-badge\", canApply ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-muted text-muted-foreground/60')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ai/inline-diff-card.tsx",
+      "line": 384,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"gap-1 px-1.5 py-0.5 text-size-badge\", mode === 'unified' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ai/inline-diff-card.tsx",
+      "line": 397,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"gap-1 px-1.5 py-0.5 text-size-badge\", mode === 'split' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ai/progress-sections/timeline-tab.tsx",
+      "line": 288,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"shrink-0 gap-1 whitespace-nowrap px-2 py-0.5 text-size-badge\", active ? 'bg-background text-foreground shadow-elevation-sm' : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/chat/agent-picker.tsx",
+      "line": 84,
+      "size": "sm",
+      "variant": "-",
+      "className": "cn( '', variant === 'row' ? COMPOSER_MENU_ROW_CLASS : cn( 'min-w-0 gap-1 border border-line-container bg-card px-2 text-body font-medium', 'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60', // 选中专家时主色描边,让\"当前不是默认助手\"在底栏一眼可见 selectedAgentId && 'border-line-selected text-primary', ), )",
+      "reason": "菜单行/胶囊两形态复用同一按钮（嵌套条件类，padding 随形态）"
+    },
+    {
+      "file": "apps/web/src/components/chat/mcp-status-notice.tsx",
+      "line": 108,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "cn(\"shrink-0 gap-0.5 px-1.5 py-0.5 text-size-caption\", pending && 'opacity-60')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/chat/workbench/workbench-welcome.tsx",
+      "line": 75,
+      "size": "auto",
+      "variant": "outline",
+      "className": "cn(\"flex items-start gap-2.5 px-3 py-2.5 text-left\", SHARED_QUICK_ACTION_BORDER_CLASS)",
+      "reason": "工作台欢迎页快捷动作多行卡片（items-start 可换行高行）"
+    },
+    {
+      "file": "apps/web/src/components/ide/applications-panel.tsx",
+      "line": 147,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex gap-1 px-1.5 py-0.5 text-label\", form.type === typeKey ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ide/code-editor-pane.tsx",
+      "line": 376,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex gap-0.5 px-1 py-0.5 text-label\", attributionEnabled ? 'text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ide/diff-stats-bar.tsx",
+      "line": 39,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex gap-1 px-1.5 py-0.5\", diffViewMode === 'split' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ide/diff-stats-bar.tsx",
+      "line": 49,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex gap-1 px-1.5 py-0.5\", diffViewMode === 'unified' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/ide/search-panel.tsx",
+      "line": 264,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex gap-1 px-1.5 py-0.5 text-label\", fileType === f.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/media/ai-revision-panel.tsx",
+      "line": 641,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn( 'gap-1 px-2 py-0.5 text-size-caption', viewMode === 'split' ? 'bg-violet-600 text-white' : 'text-muted-foreground', )",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/media/ai-revision-panel.tsx",
+      "line": 655,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn( 'gap-1 px-2 py-0.5 text-size-caption', viewMode === 'unified' ? 'bg-violet-600 text-white' : 'text-muted-foreground', )",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/media/artifact-turn-badge.tsx",
+      "line": 232,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "cn('shrink-0 gap-1 px-1.5 py-0.5 text-size-badge', className)",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "apps/web/src/components/media/epub-preview.tsx",
+      "line": 261,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"flex w-full items-start px-2 py-1.5 text-left text-label\", index === chapterIndex && 'bg-muted font-medium text-primary')",
+      "reason": "电子书目录章节行（可换行标题，items-start 高行）"
+    },
+    {
+      "file": "apps/web/src/components/media/xlsx-edit-panel.tsx",
+      "line": 3897,
+      "size": "auto",
+      "variant": "ghost",
+      "className": "cn(\"gap-1 px-2 py-0.5 text-size-badge\", sheet.id === activeSheet?.id ? 'bg-muted-soft font-medium text-foreground' : 'text-muted-foreground hover:bg-muted', sheet.hidden && 'italic opacity-60')",
+      "reason": "内容自适应微型徽章/标签（动态 className）：尺寸小于 xs(28) 档，属徽章级几何，内边距留在调用点"
+    },
+    {
+      "file": "packages/ui-react/src/components/login-form/code-login-form.tsx",
+      "line": 331,
+      "size": "lg",
+      "variant": "outline",
+      "className": "cn('shrink-0 px-3 px-4', buttonClassName)",
+      "reason": "登录表单整宽按钮在 lg 档上刻意用 px-4 压窄（业务场景保留）"
+    },
+    {
+      "file": "packages/ui-react/src/components/login-form/code-login-form.tsx",
+      "line": 357,
+      "size": "lg",
+      "variant": "-",
+      "className": "cn('w-full px-4', buttonClassName)",
+      "reason": "登录表单整宽按钮在 lg 档上刻意用 px-4 压窄（业务场景保留）"
+    },
+    {
+      "file": "packages/ui-react/src/components/login-form/password-login-form.tsx",
+      "line": 598,
+      "size": "lg",
+      "variant": "-",
+      "className": "cn('w-full px-4', buttonClassName)",
+      "reason": "登录表单整宽按钮在 lg 档上刻意用 px-4 压窄（业务场景保留）"
+    },
+    {
+      "file": "packages/ui-react/src/components/login-form/third-party-login-buttons.tsx",
+      "line": 228,
+      "size": "-",
+      "variant": "outline",
+      "className": "cn( // 暗色模式 hover:纯黑底 + 纯白字,高对比高亮突出 // (覆盖 outline variant 默认的 hover:bg-accent 灰底,不够醒目) 'dark:hover:bg-black dark:hover:text-white', // w-full:让按钮撑满 grid cell(grid-cols-3 等分列宽,span 已被 // justify-items: stretch 拉伸到列宽,但内层 inline-flex 按钮默认 // 不自动 grow,文本长短不一导致按钮宽度不一致) 'w-full', // 多列窄格(2026-09-19 紧凑化):size=sm 已含 h-8+text-xs,此处仅补 // px-2 再压缩水平留白,\"企业微信\"等 4 字标签在窄列内不溢出 columns > 3 && 'px-1 gap-1 text-size-caption', p.forceDisabled && 'grayscale opacity-50', )",
+      "reason": "登录表单整宽按钮在 lg 档上刻意用 px-4 压窄（业务场景保留）"
+    }
+  ]
+}

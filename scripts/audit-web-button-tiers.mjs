@@ -19,8 +19,9 @@
  *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
  *     R. RN/小程序 bare —— apps/mobile-rn、apps/miniapp-taro、packages/ui-native/src、packages/app
  *        里的 Button bare 存量(RN_BARE,目标 0;2026-12-31 三端归零,只计 bare 不套 Web padding 口径)。
- *     D. DYN_PAD(信息指标,不参与 --check) —— 动态 className(如 cn("px-2 py-1 ...", 条件))
- *        的字符串字面量里带 px-/py- 词元的命中,只报数排队,供后续逐条收编或登记。
+ *     D. DYN_PAD —— 动态 className(如 cn("px-2 py-1 ...", 条件))的字符串字面量里带 px-/py- 词元的命中,
+ *        逐条与 `scripts/data/button-dynamic-padding-exemptions.json` 登记清单对账;
+ *        未登记的动态命中计入 --check(2027-01-01 第十七轮:剩余项逐条登记原因后收口,与静态口径同法)。
  *
  * 判定面(AGENTS §0.4 同名约定):
  *   缺省判 HEAD blob;`--staged` 判索引 blob;`--worktree` 判工作区磁盘(仅人工逃生舱)。
@@ -29,7 +30,7 @@
  *   node scripts/audit-web-button-tiers.mjs            # 摘要 + bare / 未登记明细
  *   node scripts/audit-web-button-tiers.mjs --list     # 追加列出全部内边距覆盖行
  *   node scripts/audit-web-button-tiers.mjs --json     # 机器可读
- *   node scripts/audit-web-button-tiers.mjs --check    # bare>0、未登记内边距覆盖或 RN_BARE>0 时 exit 1
+ *   node scripts/audit-web-button-tiers.mjs --check    # bare>0、未登记内边距覆盖(含动态 DYN)或 RN_BARE>0 时 exit 1
  *   node scripts/audit-web-button-tiers.mjs --self-test
  *
  * 退出码:0 通过/仅报告;1 `--check` 命中;2 未判定(取不到被审面)。
@@ -53,6 +54,7 @@ const TARGETS = [
 ]
 const EXCLUDE_RE = /(\.test\.|\.spec\.|__tests__[/\\]|\.stories\.)/
 const EXEMPTIONS_REL = 'scripts/data/button-padding-auto-exemptions.json'
+const DYN_EXEMPTIONS_REL = 'scripts/data/button-dynamic-padding-exemptions.json'
 /**
  * RN / 小程序 / 共享层也清了 Button 的 bare(2026-12-31 三端归零,RN 288 处分三批收编为 ghost)。
  * 这些目录只计 bare 存量(RN_BARE,目标 0),不套 Web 的 className 内边距豁免对账口径。
@@ -219,6 +221,13 @@ export function reconcileExemptions(findings, items) {
 
 export function loadExemptions(root = ROOT) {
   const p = resolve(root, EXEMPTIONS_REL)
+  if (!existsSync(p)) return { items: [], missing: true }
+  const json = JSON.parse(readFileSync(p, 'utf8'))
+  return { items: Array.isArray(json.items) ? json.items : [], missing: false }
+}
+
+export function loadDynamicExemptions(root = ROOT) {
+  const p = resolve(root, DYN_EXEMPTIONS_REL)
   if (!existsSync(p)) return { items: [], missing: true }
   const json = JSON.parse(readFileSync(p, 'utf8'))
   return { items: Array.isArray(json.items) ? json.items : [], missing: false }
@@ -403,6 +412,11 @@ function main() {
   }
   const { items, missing } = loadExemptions()
   const { unregistered, stale } = reconcileExemptions(padding, items)
+  const { items: dynItems, missing: dynMissing } = loadDynamicExemptions()
+  const { unregistered: dynUnregistered, stale: dynStale } = reconcileExemptions(
+    dynPadding,
+    dynItems,
+  )
   const summary = {
     face,
     filesScanned: files.length,
@@ -414,7 +428,11 @@ function main() {
     rnFilesScanned: rnFiles.length,
     rnBare: rnBare.length,
     dynamicPadding: dynPadding.length,
+    dynamicRegistered: dynItems.length,
+    dynamicUnregistered: dynUnregistered.length,
+    dynamicStale: dynStale.length,
     exemptionsFileMissing: missing,
+    dynamicExemptionsFileMissing: dynMissing,
   }
   if (hasFlag('--json')) {
     console.log(
@@ -427,6 +445,8 @@ function main() {
           staleItems: stale,
           rnBareItems: rnBare,
           dynamicPaddingItems: dynPadding,
+          dynamicUnregisteredItems: dynUnregistered,
+          dynamicStaleItems: dynStale,
         },
         null,
         2,
@@ -434,7 +454,7 @@ function main() {
     )
   } else {
     console.log(
-      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} DYN_PAD=${dynPadding.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}`,
+      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} DYN_PAD=${dynPadding.length} DYN_REG=${dynItems.length} DYN_UNREG=${dynUnregistered.length} DYN_STALE=${dynStale.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}${dynMissing ? ' (动态豁免清单缺失)' : ''}`,
     )
     for (const x of bare)
       console.log(`  BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
@@ -443,6 +463,11 @@ function main() {
     for (const x of unregistered) {
       console.log(
         `  UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+      )
+    }
+    for (const x of dynUnregistered) {
+      console.log(
+        `  DYN_UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
       )
     }
     if (hasFlag('--list')) {
@@ -457,9 +482,13 @@ function main() {
         )
       }
       for (const x of stale) console.log(`  STALE-EXEMPTION ${x.file} ${x.className}`)
+      for (const x of dynStale) console.log(`  DYN_STALE-EXEMPTION ${x.file} ${x.className}`)
     }
   }
-  if (hasFlag('--check') && (bare.length > 0 || unregistered.length > 0 || rnBare.length > 0))
+  if (
+    hasFlag('--check') &&
+    (bare.length > 0 || unregistered.length > 0 || rnBare.length > 0 || dynUnregistered.length > 0)
+  )
     process.exit(1)
 }
 
