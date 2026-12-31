@@ -115,7 +115,7 @@ test('T3 判据不得有第二份:测试与门体都不得自行定义镜像模�
   assert.doesNotMatch(TEST_SRC, /const\s+SCOPE_FILES\s*=/, '测试不得自定义射程清单(只许 import __test__;等号形态 = 真定义)')
   // 门体侧:四条判据的正则/射程只能各有一处定义
   assert.equal(GATE_SRC.match(/gitcode\\\.com\\\/IHUI-AI/g)?.length ?? 0, 1, 'M1 正则只许一处定义')
-  assert.equal(GATE_SRC.match(/JLSLSSZWHYXGS_0\\\/IHUI-AI/g)?.length ?? 0, 1, 'M2 正则只许一处定义')
+  assert.equal(GATE_SRC.split(String.raw`/gitee\.com\/[A-Za-z0-9_.-]+\/IHUI-AI(?!\/releases)/i`).length - 1, 1, 'M2 正则只许一处定义')
   assert.equal(GATE_SRC.match(/export const SCOPE_FILES/g)?.length ?? 0, 1, 'SCOPE_FILES 只许一处定义')
 })
 
@@ -188,7 +188,7 @@ const RESURGE_AGENTS =
   '- **git 网络与推送**:Gitee/GitCode 由 `mirror-to-cn.yml` CI 镜像,本地手推 = 违反架构。\n' +
   '- 这条没有禁止内容,写回出口必须原样留着。\n'
 const RESURGE_README =
-  '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI)\n' +
+  '[![Gitee](https://img.shields.io/badge/国内镜像-Gitee-red)](https://gitee.com/example-owner/IHUI-AI)\n' +
   '[![GitCode](https://img.shields.io/badge/国内镜像-GitCode-blue)](https://gitcode.com/IHUI-AI/IHUI-AI)\n' +
   '- 正常段落,不许被裁。\n'
 
@@ -297,4 +297,3 @@ test('T16 真仓反向对照(干跑,零写盘):HEAD 面现读干净 ⇒ --fix 0 
   }
   for (const [rel, text] of before) assert.equal(readWorktreeFile(ROOT, rel), text, `干跑绝不动磁盘上的 ${rel}`)
 })
-
