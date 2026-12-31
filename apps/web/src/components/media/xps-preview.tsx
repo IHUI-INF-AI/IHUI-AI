@@ -108,7 +108,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
           <Button
             type="button"
             size="sm"
-            variant={mode === 'document' ? undefined : 'bare'}
+            variant={mode === 'document' ? 'default' : 'ghost'}
             onClick={() => setMode('document')}
           >
             文档预览
@@ -116,7 +116,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
           <Button
             type="button"
             size="sm"
-            variant={mode === 'archive' ? undefined : 'bare'}
+            variant={mode === 'archive' ? 'default' : 'ghost'}
             onClick={() => setMode('archive')}
           >
             归档目录

@@ -12,6 +12,9 @@
  *   两件事长期靠 %TEMP% 里的临时探针脚本复算,口径散落在会话里、换台机器就复现不了。
  *   本脚本把两条口径固化为仓库内唯一可重复执行的只读尺子:
  *     B. `variant="bare"` —— 全仓 Web 生产 TSX 的 bare 存量(目标 0,新增即需收编)。
+ *        三种写法都算:字面量 `variant="bare"`;表达式 variant 里出现 `'bare'` 字面量
+ *        (如 `variant={mode === 'preview' ? undefined : 'bare'}`);动态 DOM 直调
+ *        `buttonVariants({ variant: 'bare' })`。
  *     P. 内边距覆盖 —— `<Button>` 静态 className 含 `px-` / `py-` 前缀 词元(排除 bare + 描边结构例外),
  *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
  *
@@ -58,7 +61,7 @@ const PAD_TOKEN_RE = /\b(px|py)-/
 export function scanButtonTiers(rel, src) {
   const bare = []
   const padding = []
-  if (!src.includes('<Button')) return { bare, padding }
+  if (!src.includes('<Button') && !src.includes('buttonVariants')) return { bare, padding }
   const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const attr = (el, name) =>
     el.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === name) || null
@@ -71,20 +74,68 @@ export function scanButtonTiers(rel, src) {
     }
     return null
   }
+  /** 表达式形式的取值(如 variant={cond ? undefined : 'bare'})里出现 bare 字符串字面量即视为命中。 */
+  const hasBareLiteral = (text) => /(['"`])bare\1/.test(text)
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       if (node.tagName.getText() === 'Button') {
-        const variant = literal(attr(node, 'variant'))
+        const variantAttr = attr(node, 'variant')
+        const variant = literal(variantAttr)
         const size = literal(attr(node, 'size'))
         const cls = literal(attr(node, 'className'))
         const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
-        if (variant === 'bare') bare.push({ file: rel, line, size, variant, className: cls || '' })
+        let isBare = variant === 'bare'
+        if (
+          !isBare &&
+          variantAttr &&
+          variantAttr.initializer &&
+          ts.isJsxExpression(variantAttr.initializer)
+        ) {
+          const expr = variantAttr.initializer.expression
+          if (expr && hasBareLiteral(expr.getText(sf))) isBare = true
+        }
+        if (isBare)
+          bare.push({
+            file: rel,
+            line,
+            size,
+            variant: variant || 'bare(表达式)',
+            className: cls || '',
+          })
         if (cls) {
           const tokens = cls.split(/\s+/).filter(Boolean)
           const hasPad = tokens.some((t) => PAD_TOKEN_RE.test(t))
           const bordered = tokens.includes('border') && tokens.includes('border-line-container')
-          if (hasPad && !(variant === 'bare' && bordered)) {
+          if (hasPad && !(isBare && bordered)) {
             padding.push({ file: rel, line, size, variant, className: cls })
+          }
+        }
+      }
+    }
+    if (ts.isCallExpression(node)) {
+      // 直接调 buttonVariants({ variant: 'bare' }) 的动态 DOM 按钮(不走 JSX <Button>)同样计入。
+      const callee = node.expression.getText(sf)
+      if (callee === 'buttonVariants' || callee.endsWith('.buttonVariants')) {
+        const arg = node.arguments[0]
+        if (arg && ts.isObjectLiteralExpression(arg)) {
+          for (const prop of arg.properties) {
+            if (!ts.isPropertyAssignment(prop)) continue
+            const name = prop.name.getText(sf).replace(/^['"]|['"]$/g, '')
+            if (name !== 'variant') continue
+            const init = prop.initializer
+            const hit =
+              (ts.isStringLiteral(init) && init.text === 'bare') ||
+              hasBareLiteral(prop.initializer.getText(sf))
+            if (hit) {
+              const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
+              bare.push({
+                file: rel,
+                line,
+                size: null,
+                variant: 'bare(buttonVariants)',
+                className: '',
+              })
+            }
           }
         }
       }
@@ -160,6 +211,18 @@ function selfTest() {
       `<Button size="auto" className="max-md:px-2 py-1 text-body">x</Button>`,
       0,
       1,
+    ],
+    [
+      '表达式 variant 含 bare 也计入',
+      `<Button size="sm" variant={mode === 'preview' ? undefined : 'bare'}>x</Button>`,
+      1,
+      0,
+    ],
+    [
+      'buttonVariants 调用的 bare 也计入',
+      `const c = buttonVariants({ variant: 'bare', size: 'auto' })`,
+      1,
+      0,
     ],
   ]
   let fail = 0
