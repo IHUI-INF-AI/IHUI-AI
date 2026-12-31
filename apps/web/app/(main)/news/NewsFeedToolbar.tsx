@@ -95,13 +95,13 @@ export function NewsFeedToolbar({
             className="flex items-center gap-1 text-caption"
           >
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               type="button"
               aria-pressed={sort === 'latest'}
               onClick={() => onSortChange('latest')}
               className={cn(
-                'px-2 py-1',
+                'text-sm',
                 sort === 'latest'
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -110,13 +110,13 @@ export function NewsFeedToolbar({
               {t('sortLatest')}
             </Button>
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               type="button"
               aria-pressed={sort === 'score'}
               onClick={() => onSortChange('score')}
               className={cn(
-                'px-2 py-1',
+                'text-sm',
                 sort === 'score'
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground',

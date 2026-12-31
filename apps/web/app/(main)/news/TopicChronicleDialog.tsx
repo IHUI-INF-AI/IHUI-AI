@@ -231,14 +231,14 @@ export function TopicChronicleDialog({
             >
               {SORT_OPTIONS.map((option) => (
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="ghost"
                   key={option.value}
                   type="button"
                   aria-pressed={sort === option.value}
                   onClick={() => setSort(option.value)}
                   className={cn(
-                    'px-2 py-1',
+                    'text-sm',
                     sort === option.value
                       ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',

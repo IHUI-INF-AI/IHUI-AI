@@ -1559,8 +1559,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
           <span className="inline-block h-2 w-2 rounded-xs bg-info" /> {t('rtPerMinute')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-xs bg-destructive" />{' '}
-          {t('rtMinuteFailed')}
+          <span className="inline-block h-2 w-2 rounded-xs bg-destructive" /> {t('rtMinuteFailed')}
         </span>
         <span className="ml-auto">
           {t('rtSummary', {
@@ -1840,7 +1839,8 @@ export function ConnectivityAnalysisPanel({
             role="group"
             aria-label={t('scopeSwitchAria')}
           >
-            <Button size="xs"
+            <Button
+              size="xs"
               variant={dataScope === 'all' ? 'secondary' : 'ghost'}
               type="button"
               onClick={() => setDataScope('all')}
@@ -1848,7 +1848,8 @@ export function ConnectivityAnalysisPanel({
             >
               {t('scopeAllCalls')}
             </Button>
-            <Button size="xs"
+            <Button
+              size="xs"
               variant={dataScope === 'external' ? 'secondary' : 'ghost'}
               type="button"
               onClick={() => setDataScope('external')}
@@ -2309,24 +2310,30 @@ export function ConnectivityAnalysisPanel({
             {trendOpen ? (
               <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted-soft p-0.5 text-size-badge">
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="ghost"
                   type="button"
                   onClick={() => setChartMode('realtime')}
-                  className={cn("px-2 py-0.5", chartMode === 'realtime'
+                  className={cn(
+                    'text-sm',
+                    chartMode === 'realtime'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground')}
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
                   {t('tabRealtime')}
                 </Button>
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="ghost"
                   type="button"
                   onClick={() => setChartMode('window')}
-                  className={cn("px-2 py-0.5", chartMode === 'window'
+                  className={cn(
+                    'text-sm',
+                    chartMode === 'window'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground')}
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
                   {t('tabWindow')}
                 </Button>
