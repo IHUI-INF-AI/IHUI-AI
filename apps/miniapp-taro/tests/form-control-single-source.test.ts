@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 const SRC = resolve(__dirname, '../src')
 const HOST_COMPAT = 'rn-compat/primitives.tsx'
 const HOST_CAPABILITY_SHELLS: Record<string, string> = {
-  Button: 'components/OpenTypeButton.tsx',
+  Button: 'components/FocusField.tsx',
   Picker: 'components/FormPicker.tsx',
 }
 
@@ -61,6 +61,26 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     }
   })
 
+  it('原生 openType 按钮收在 FocusField 宿主适配壳，复用共享 buttonVariants，业务不再引第二套按钮壳', () => {
+    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    expect(focusField).toContain('Button as TaroButton')
+    expect(focusField).toContain('buttonVariants')
+    expect(focusField).toContain('export function OpenTypeButton')
+    for (const rel of [
+      'app.tsx',
+      'components/LoginPopUp.tsx',
+      'pages/distribution/host-overlays.tsx',
+      'pkg-ai/ai/ChatMessageItem.tsx',
+      'pkg-ai/ai/image.tsx',
+      'pkg-ai/ai/video.tsx',
+      'pkg-ai/business-card/index.tsx',
+    ]) {
+      const page = readFileSync(resolve(SRC, rel), 'utf8')
+      expect(page, rel).not.toContain('components/OpenTypeButton')
+      expect(page, rel).toMatch(/from ['"](?:@\/|\.\/)components\/FocusField['"]/)
+    }
+  })
+
   it('FocusField 作为小程序表单唯一适配壳，内部渲染共享 Input 而不是第二套 Taro 输入', () => {
     const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
     expect(focusField).toContain('import { Input as SharedInput')
@@ -77,7 +97,7 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     expect(agree).not.toContain('<LineIcon')
 
     const login = readFileSync(resolve(SRC, 'components/LoginPopUp.tsx'), 'utf8')
-    expect(login).toContain('Checkbox } from \'@ihui/ui-native\'')
+    expect(login).toContain("Checkbox } from '@ihui/ui-native'")
     expect(login).toMatch(/<Checkbox\s+checked=\{agreeChecked\}/)
     expect(login).not.toContain('rounded-md border border-line-container border-solid')
 

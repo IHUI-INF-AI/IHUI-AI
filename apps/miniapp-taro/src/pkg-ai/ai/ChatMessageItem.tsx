@@ -5,7 +5,7 @@
 import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n } from '@/i18n'
 import { Image, Text, Video, View } from '@tarojs/components'
-import OpenTypeButton from '@/components/OpenTypeButton'
+import { OpenTypeButton } from '@/components/FocusField'
 import type { ReactNode } from 'react'
 import LineIcon, { isIconName } from '@/components/LineIcon'
 import { isErrorTurn } from '@ihui/shared/chat'
@@ -282,7 +282,13 @@ export default function ChatMessageItem({
       }
       shareSlot={
         <View className="share-btn">
-          <OpenTypeButton openType="share" size="icon-xs" variant="ghost" className="share-button" hoverClass="share-btn-hover">
+          <OpenTypeButton
+            openType="share"
+            size="icon-xs"
+            variant="ghost"
+            className="share-button"
+            hoverClass="share-btn-hover"
+          >
             {t('ai.chatMessageItem.share')}
           </OpenTypeButton>
           <Image className="share-icon" src={agentsharePng} mode="widthFix" />

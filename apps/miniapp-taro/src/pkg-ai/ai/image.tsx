@@ -6,8 +6,7 @@ import { rpx } from '@/utils/rpx'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { View, Text, Image } from '@tarojs/components'
-import OpenTypeButton from '@/components/OpenTypeButton'
-import { FocusTextarea } from '@/components/FocusField'
+import { FocusTextarea, OpenTypeButton } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -173,20 +172,10 @@ export default function ImagePage() {
       )}
       {result ? (
         <View className="flex gap-[16rpx] px-[32rpx] pb-[16rpx]">
-          <OpenTypeButton
-            size="lg"
-            variant="outline"
-            className="flex-1"
-            onClick={onDownload}
-          >
+          <OpenTypeButton size="lg" variant="outline" className="flex-1" onClick={onDownload}>
             {t('ai.image.download')}
           </OpenTypeButton>
-          <OpenTypeButton
-            size="lg"
-            variant="outline"
-            className="flex-1"
-            openType="share"
-          >
+          <OpenTypeButton size="lg" variant="outline" className="flex-1" openType="share">
             {t('ai.image.share')}
           </OpenTypeButton>
           <SharedButton

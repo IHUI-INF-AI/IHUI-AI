@@ -18398,3 +18398,4 @@
 {"path":"apps/miniapp-taro/src/components/AigcVideoInline.tsx","reason":"仅被 AIGC 列表页注入的视频内联渲染器，迁至页面包内作页面私有平台适配器（aigc-video-inline.tsx），列表页与壳页源码测试同步改引用，删除全局组件文件"}
 {"path":"apps/miniapp-taro/src/components/RnShellPage.tsx","reason":"其全部实现只是 ThemeRoot + 状态栏安全区 + 可选视口壳；已并入 ThemeRoot safeArea/viewport 两档，19 个壳页与安全区测试同步迁移，删除第二层包装组件"}
 {"path":"apps/miniapp-taro/src/components/AuthReadyGate.tsx","reason":"其逻辑只是鉴权就绪前加载态 + 放行子屏；已并入 ThemeRoot authGate 档，26 个页面与壳渲染/加载态测试同步迁移，删除第二层页面包装组件"}
+{"path":"apps/miniapp-taro/src/components/OpenTypeButton.tsx","reason":"其唯一实现是 Taro 原生 openType 按钮 + 共享 buttonVariants 档位；已并入小程序唯一控件适配壳 FocusField，7 个消费方与表单控件单源测试同步迁移，删除独立包装文件"}

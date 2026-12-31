@@ -4,8 +4,7 @@
 
 import { useI18n } from '@/i18n'
 import { View, Text, ScrollView } from '@tarojs/components'
-import OpenTypeButton from '@/components/OpenTypeButton'
-import { FocusTextarea } from '@/components/FocusField'
+import { FocusTextarea, OpenTypeButton } from '@/components/FocusField'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback, useMemo } from 'react'
 import {
@@ -314,12 +313,7 @@ export default function VideoPage() {
             )}
             {resultUrl ? (
               <View className="flex gap-[16rpx] mt-[24rpx]">
-                <OpenTypeButton
-                  size="lg"
-                  variant="outline"
-                  className="flex-1"
-                  onClick={onDownload}
-                >
+                <OpenTypeButton size="lg" variant="outline" className="flex-1" onClick={onDownload}>
                   {t('ai.video.download')}
                 </OpenTypeButton>
                 <OpenTypeButton

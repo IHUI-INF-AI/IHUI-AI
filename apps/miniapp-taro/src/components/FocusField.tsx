@@ -2,9 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Input as SharedInput, type InputProps as SharedInputProps } from '@ihui/ui-native'
-import { View, Text, ScrollView, type InputProps, type TextareaProps } from '@tarojs/components'
-import { useState, type CSSProperties, type ReactElement } from 'react'
+import {
+  Input as SharedInput,
+  buttonVariants,
+  type InputProps as SharedInputProps,
+} from '@ihui/ui-native'
+import {
+  Button as TaroButton,
+  View,
+  Text,
+  ScrollView,
+  type InputProps,
+  type TextareaProps,
+} from '@tarojs/components'
+import { useState, type ComponentProps, type CSSProperties, type ReactElement } from 'react'
 import { useFieldFocus } from '@/hooks/use-field-focus'
 import { useTt, type TtFn } from '@/i18n'
 import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
@@ -239,6 +250,41 @@ export function PhoneAreaCodePicker({
         </View>
       ) : null}
     </>
+  )
+}
+
+type ButtonVariantProps = NonNullable<Parameters<typeof buttonVariants>[0]>
+type OpenTypeButtonProps = ComponentProps<typeof TaroButton> & {
+  size?: ButtonVariantProps['size']
+  variant?: ButtonVariantProps['variant']
+}
+
+/**
+ * 小程序原生 openType 能力按钮统一出口(客服/分享/头像/手机号授权等必须走微信原生 Button)。
+ * 传入 size/variant 时复用 @ihui/ui-native 的同一张按钮档位表;不传时保留宿主原样(头像等非按钮壳)。
+ */
+export function OpenTypeButton({
+  size,
+  variant,
+  className,
+  hoverClass,
+  ...props
+}: OpenTypeButtonProps) {
+  const styled = size !== undefined || variant !== undefined
+  const cls = styled
+    ? buttonVariants({
+        size,
+        variant,
+        className: ['ui-opentype-btn', className].filter(Boolean).join(' '),
+      })
+    : className
+  const resolvedHoverClass = hoverClass ?? (styled ? 'opacity-60' : undefined)
+  return (
+    <TaroButton
+      {...props}
+      className={cls}
+      {...(resolvedHoverClass ? { hoverClass: resolvedHoverClass } : {})}
+    />
   )
 }
 

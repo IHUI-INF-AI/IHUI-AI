@@ -50,10 +50,15 @@ import { warmUpDirectReachability } from './utils/direct-route'
 import { taroDeviceFingerprintCollector } from './lib/device-fingerprint'
 import { initTheme } from './lib/theme'
 import { taroType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
-import { applyAppUpdate, dismissAppUpdate, initAppUpdateManager, useAppUpdateReady } from './lib/app-update'
+import {
+  applyAppUpdate,
+  dismissAppUpdate,
+  initAppUpdateManager,
+  useAppUpdateReady,
+} from './lib/app-update'
 import LineIcon from './components/LineIcon'
 import { Button } from '@ihui/ui-native'
-import OpenTypeButton from './components/OpenTypeButton'
+import { OpenTypeButton } from './components/FocusField'
 import { getSystemInfoCompat } from './utils/system-info'
 import { initCrashReport, reportCrash } from './utils/crash-report'
 import { startPageViewTracking, settlePageTime } from './utils/visit-tracker'
@@ -629,8 +634,10 @@ function CustomerServiceFloat({
   if (!draggable && variant === 'default') {
     return (
       <View className="cs-float">
-        <OpenTypeButton size="icon-xl" variant="default"
-          
+        <OpenTypeButton
+          size="icon-xl"
+          variant="default"
+
           openType="contact"
           sessionFrom="global_float"
           showMessageCard
@@ -752,8 +759,10 @@ function CustomerServiceFloat({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      <OpenTypeButton size="icon-xl" variant="default"
-        
+      <OpenTypeButton
+        size="icon-xl"
+        variant="default"
+
         openType="contact"
         sessionFrom="global_float"
         showMessageCard

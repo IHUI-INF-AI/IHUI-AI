@@ -14,17 +14,13 @@ import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { View, Text, Image, ScrollView } from '@tarojs/components'
-import OpenTypeButton from '@/components/OpenTypeButton'
 
-import { FocusInput } from '@/components/FocusField'
+import { FocusInput, OpenTypeButton } from '@/components/FocusField'
 
 import LineIcon from '@/components/LineIcon'
 import { Button as SharedButton, Checkbox, CloseButton } from '@ihui/ui-native'
 
-import {
-  FONT_WEIGHTS,
-  taroControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, taroControlHeight } from '@ihui/design-tokens'
 
 import { rpx, toUnit } from '@/utils/rpx'
 
@@ -449,12 +445,7 @@ export default function LoginPopUp({
               {roleText}
             </Text>
             {showUpgrade ? (
-              <SharedButton
-                size="xs"
-                variant="warning"
-                onClick={onUpgrade}
-                hoverClass="opacity-60"
-              >
+              <SharedButton size="xs" variant="warning" onClick={onUpgrade} hoverClass="opacity-60">
                 {tt('vip.upgradeNow', '立即升级')}
               </SharedButton>
             ) : null}

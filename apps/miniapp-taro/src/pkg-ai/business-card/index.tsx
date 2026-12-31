@@ -5,7 +5,7 @@
 // 独立业务页：小程序名片图片上传/保存/分享，与 RN 电子名片展示屏不是同一业务对象，不做共享屏镜像。
 import { useTt } from '@/i18n'
 import { View, Text, Image } from '@tarojs/components'
-import OpenTypeButton from '@/components/OpenTypeButton'
+import { OpenTypeButton } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -137,23 +137,29 @@ export default function BusinessCardIndex() {
                 >
                   {tt('businessCardEditor.reupload', '重新上传')}
                 </OpenTypeButton>
-                <OpenTypeButton size="lg" variant="outline" className="w-full" onClick={onSaveAlbum}>
+                <OpenTypeButton
+                  size="lg"
+                  variant="outline"
+                  className="w-full"
+                  onClick={onSaveAlbum}
+                >
                   {tt('businessCardEditor.saveToAlbum', '保存到相册')}
                 </OpenTypeButton>
                 <OpenTypeButton size="lg" variant="outline" className="w-full" openType="share">
                   {tt('businessCardEditor.shareWx', '分享给好友')}
                 </OpenTypeButton>
-                <OpenTypeButton size="lg" variant="outline" className="w-full" openType={'shareTimeline' as 'share'}>
+                <OpenTypeButton
+                  size="lg"
+                  variant="outline"
+                  className="w-full"
+                  openType={'shareTimeline' as 'share'}
+                >
                   {tt('businessCardEditor.sharePyq', '分享到朋友圈')}
                 </OpenTypeButton>
               </View>
             </View>
           ) : (
-            <View
-              className="upload-placeholder"
-              onClick={onUploadClick}
-              hoverClass="opacity-85"
-            >
+            <View className="upload-placeholder" onClick={onUploadClick} hoverClass="opacity-85">
               <Text className="upload-icon">+</Text>
               <Text className="upload-text">
                 {uploading
