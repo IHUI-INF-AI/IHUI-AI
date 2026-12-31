@@ -1,10 +1,10 @@
 {
   "schema": "button-padding-auto-exemptions/v1",
   "generatedAt": "2027-01-01",
-  "baselineCommit": "c6a1fb69e440ace1142fffd44041ad21d632c079",
+  "baselineCommit": "d653954698dc4a03384ef8c3681e1507a7f07db3",
   "caliber": "node audit-padding.cjs <sha>（<Button> className 含 px-*/py-* 且非 bare/非描边结构例外的行）",
   "rule": "按钮统一收编以 bare 归零为第一阶段目标；本清单登记 size=auto 内容自适应行/深色域控件的行内边距覆盖。新增同类条目须在本清单登记原因，禁止直接套固定档位破坏行高。",
-  "count": 33,
+  "count": 34,
   "items": [
     {
       "file": "apps/web/app/(main)/admin/monitor/panels/model-pnl-view.tsx",
@@ -13,6 +13,14 @@
       "variant": "ghost",
       "className": "flex w-full flex-wrap px-3 text-left",
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
+    },
+    {
+      "file": "apps/web/app/(main)/admin/monitor/wallboard/app-release-card.tsx",
+      "line": 168,
+      "size": "auto",
+      "variant": "tertiary",
+      "className": "flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge font-normal transition-colors hover:bg-secondary",
+      "reason": "内容自适应微型徽章/标签（size=auto）：尺寸小于 xs(28) 档，属徽章级几何"
     },
     {
       "file": "apps/web/app/(main)/admin/wechat-hub/ConversationsPanel.tsx",
