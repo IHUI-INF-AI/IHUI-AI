@@ -101,7 +101,7 @@ function SortableCustomItem({
         </Tooltip>
         <Tooltip content={removeLabel}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={(e) => {
               e.preventDefault()
@@ -110,7 +110,7 @@ function SortableCustomItem({
             }}
             aria-label={removeLabel}
             data-testid={`nav-custom-remove-${item.href}`}
-            className={SIDEBAR_ICON_ACTION_CLASS}
+            
           >
             <X />
           </Button>

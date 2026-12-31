@@ -252,12 +252,12 @@ const CustomNavSection = React.memo(function CustomNavSection({
         </SidebarMenuItem>
         <Tooltip content={t('customAddTitle')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"
-            className={SIDEBAR_ICON_ACTION_CLASS}
+            
           >
             <Plus />
           </Button>
