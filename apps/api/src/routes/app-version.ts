@@ -63,7 +63,7 @@ function headerFirst(value: unknown): string {
  * 2. 存量旧客户端(只会单 URL + 16 路 Range)同样被 416 立刻送进原生单流，
  *    再由 302 拿到 DB 登记的自有域/自建镜像直链，不再把 16 路 Range 打进
  *    Cloudflare 隧道退化成 0.1MB/s + 524。
- * Gitee 已彻底弃用，不再作为下载腿。
+ * 旧平台 已彻底弃用，不再作为下载腿。
  * 只对 Android 改写;iOS/CLI 等保持原下发值不变。
  */
 export function resolvePublicApiBase(headers: Record<string, unknown>): string {

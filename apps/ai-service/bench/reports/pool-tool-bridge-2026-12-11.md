@@ -982,6 +982,6 @@ return list(_LAST_RESORT_CHAIN)
 ### 18.6 最终 git 状态（实测）
 
 - 本地提交 `fd52bc81f`（1 file changed, 11 insertions, 6 deletions）
-- **origin/main 与 gitee/main 均含该提交**：`git merge-base --is-ancestor fd52bc81f origin/main` = 0，同命令对 gitee/main = 0
+- **origin/main 与 旧平台/main 均含该提交**：`git merge-base --is-ancestor fd52bc81f origin/main` = 0，同命令对 旧平台/main = 0
 - 双远端同源 sha：`aa76fe6bd`
 - 期间并发提交由其他席位产生，本地 HEAD 随后超前（`2f5eddbe3`），属正常多席位状态

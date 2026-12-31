@@ -18,7 +18,7 @@ desktop（Tauri 2）**不独立构建前端**，也**不再内嵌 web 静态导�
 
 ```bash
 # 本机一键发版（仅 Windows 通道）：bump 版本 → tauri build（薄壳 + 签名）→ 产物留本机 → 版本 bump 提交推送 → 本机静默自装
-# Gitee 已彻底弃用，本机脚本不向任何平台上传产物。
+# 旧平台 已彻底弃用，本机脚本不向任何平台上传产物。
 node scripts/release-desktop-local.mjs            # 可选参数 --no-install / --no-push / --no-upload / --minor / --major
 
 # 注意：本机脚本只做 Tauri 更新签名，不做 Windows Authenticode；公开 Windows 发布请走下方 CI

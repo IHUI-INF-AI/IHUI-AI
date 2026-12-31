@@ -185,7 +185,7 @@ logging.basicConfig(
 
 # 2026-11-01 安全强化:凭据进日志的收口闸(判据单源 = output_cleaning.redact_secrets)。
 # 逐调用点堵不成立:仓里若干外网点的凭据**协议上只能**放在 URL 查询串(Etherscan
-# &apikey=、Gitee ?access_token=、下载签名链 ?token=),而"URL 进日志"的入口有无数个
+# &apikey=、旧平台 ?access_token=、下载签名链 ?token=),而"URL 进日志"的入口有无数个
 # (httpx 逐请求行、uvicorn.access、异常文本里的 request.url、我们自己写的 f-string)。
 # structlog 那一半走 PrintLoggerFactory 直写 stderr,不经 stdlib handler,由
 # app/core/logging.py 的处理器链接同一条尺子 —— 只装这里会假绿。
