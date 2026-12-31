@@ -2203,6 +2203,23 @@ export function collect(
         }
       }
     }
+    // 2026-12-31:根槽位维要沿被导入根组件追到宿主根（Drawer→AppModal、LoginPopUp→BottomPops→Sheet→AppModal、ModelConfigDialog→Sheet）。
+    // 只读配对腿的兄弟件不够：@ihui/ui-native 在 packages/ 下，不在组件清单里；固定补读该包唯一入口及其根链文件，
+    // 文件不存在（夹具/旧基线）时 catBatch 取不到会跳过，不改变任何旧维度读数（额外键不进其它维）。
+    if (
+      pairs.pairs.some((p) =>
+        [p.miniapp, p.rn].some((leg) => /from\s+['"]@ihui\/ui-native['"]/.test(text[leg] ?? '')),
+      )
+    ) {
+      for (const dep of [
+        'packages/ui-native/src/index.ts',
+        'packages/ui-native/src/sheet.tsx',
+        'packages/ui-native/src/app-modal.tsx',
+        'packages/ui-native/src/press-scale.tsx',
+        'packages/ui-native/src/rn.ts',
+      ])
+        sibSpecs.add(dep)
+    }
     if (sibSpecs.size) {
       const pre = face === 'staged' ? ':' : 'HEAD:'
       const gotS = catBatch(
@@ -3156,6 +3173,22 @@ export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = nu
    */
   const tagEnd = findJsxOpenTagEnd(code, exprAt)
   if (tagEnd < 0) return { anchored: true, indirect: true, tiers: null }
+  /**
+   * 2026-12-31:根是 JSX 片段 `<>…</>` 时没有自己的盒，更没有根槽位圆角可读（BottomFadeMask RN、
+   * GlobalFloatBox 小程序都是这型）。片段是确定性的"根上无档"，不是"没看"；按 [] 记，
+   * 与另一侧直接根元素读出的 [] 对账，避免整族卡在未判定。
+   */
+  const openTagHead = code.slice(exprAt, tagEnd + 1)
+  if (openTagHead === '<>' || /^<\s*(?:React\.)?Fragment(?:\s|>|\/)/.test(openTagHead)) {
+    return {
+      anchored: true,
+      indirect: false,
+      tiers: [],
+      rootTag: 'Fragment',
+      rootTagText: openTagHead,
+      rootImportSrc: null,
+    }
+  }
   const tagName = /^<\s*([A-Za-z_$][\w$.]*)/.exec(code.slice(exprAt, tagEnd))?.[1] ?? ''
   if (!tagName) return { anchored: true, indirect: true, tiers: null }
   /**
@@ -3183,14 +3216,38 @@ export function rootSlotRadiiOf(src, table, name = null, hop = 0, ancestors = nu
     const dm = new RegExp(
       `\\b(?:export\\s+)?(?:async\\s+)?function\\s+${tagName}\\b|\\b(?:export\\s+)?const\\s+${tagName}\\s*=`,
     ).exec(code)
-    if (!dm)
+    if (!dm) {
+      const rootImportSrc = importSourceOf(src, tagName)
+      const callTagText = mat.slice(exprAt, tagEnd + 1)
+      /**
+       * 2026-12-31:调用点给被导入组件根传了圆角样式键时（ScreenStates#PressableCard 的
+       * `<PressScale style={[styles.pressCard, style]}>`），根盒圆角定义在**调用点**而不是
+       * 被导入组件内部。只在 opts.resolveImportedRoot 打开时读取调用点自身样式，保留旧自检
+       * 「业务 import 根一律间接」的无 opts 语义（KX 反例仍绿）。
+       */
+      if (opts.resolveImportedRoot && table) {
+        const ownPx = rootTagRadii(callTagText, mat, table, opts).filter(
+          (p) => Number.isFinite(p) && p > 0,
+        )
+        if (ownPx.length)
+          return {
+            anchored: true,
+            indirect: false,
+            tiers: [...new Set(ownPx)].sort((x, y) => x - y),
+            rootTag: tagName,
+            rootTagText: callTagText,
+            rootImportSrc,
+          }
+      }
       return {
         anchored: true,
         indirect: true,
         tiers: null,
         rootTag: tagName,
-        rootImportSrc: importSourceOf(src, tagName),
+        rootImportSrc,
+        rootTagText: callTagText,
       }
+    }
     // **matchAll** 不是 match:`.match(/g/)` 返回字符串数组,m[0]/m[2] 会退化成**字符索引**
     // (实测 import 区被拼成 "i\ni"),必须用 matchAll 拿捕获组。
     const importBlock = [...stripComments(String(src ?? '')).matchAll(IMPORT_STMT_RE)]
@@ -3373,6 +3430,99 @@ function rootRefMayHideRadius(res, fullSrc) {
 }
 
 /**
+ * 2026-12-31:根槽位跨文件追根的最小解析器（只在 rootSlotAudit 打开 resolveImportedRoot 时用）。
+ * 目前只需覆盖两类真实形态：
+ *  ① 端内相对导入的根组件（Drawer→./common/AppModal→@ihui/ui-native、LoginPopUp→./BottomPops→Sheet）；
+ *  ② 包入口 @ihui/ui-native 的桶文件（index → sheet / app-modal），以及它唯一的宿主入口 rn.ts。
+ * 找不到就不下结论（返回 null，维持"未判定"），绝不把解析失败当成"根上无档"。
+ */
+const ROOT_SLOT_PKG_ENTRIES = { '@ihui/ui-native': 'packages/ui-native/src/index.ts' }
+const ROOT_SLOT_HOST_ADAPTERS = new Set(['packages/ui-native/src/rn.ts'])
+function rootSlotModuleFile(fromFile, spec, text) {
+  if (HOST_PKG_RE.test(spec)) return { kind: 'host', path: null }
+  if (Object.prototype.hasOwnProperty.call(ROOT_SLOT_PKG_ENTRIES, spec)) {
+    const p = ROOT_SLOT_PKG_ENTRIES[spec]
+    return typeof text[p] === 'string' ? { kind: 'file', path: p } : null
+  }
+  if (!spec.startsWith('.')) return null
+  const dir = String(fromFile).replace(/[^/]*$/, '')
+  const segs = []
+  for (const s of `${dir}${spec}`.split('/')) {
+    if (s === '..') segs.pop()
+    else if (s !== '.') segs.push(s)
+  }
+  const base = segs.join('/')
+  const cands = /\.[jt]sx?$/.test(base)
+    ? [base]
+    : [
+        `${base}.tsx`,
+        `${base}.ts`,
+        `${base}.jsx`,
+        `${base}.js`,
+        `${base}/index.tsx`,
+        `${base}/index.ts`,
+      ]
+  for (const c of cands) if (typeof text[c] === 'string') return { kind: 'file', path: c }
+  return null
+}
+function rootSlotImportedBindingName(src, localTag, spec) {
+  const raw = stripComments(String(src ?? ''), true)
+  for (const m of raw.matchAll(IMPORT_STMT_RE)) {
+    if (m[2] !== spec) continue
+    const clause = m[1]
+    const d = /^\s*([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(clause)
+    if (d && d[1] === localTag) return 'default'
+    const brace = /\{([^}]*)\}/.exec(clause)
+    if (!brace) continue
+    for (const part of brace[1].split(',')) {
+      const bits = part.trim().split(/\s+as\s+/)
+      const orig = bits[0].trim()
+      const alias = (bits[1] ?? bits[0]).trim()
+      if (orig && alias === localTag) return orig
+    }
+  }
+  return null
+}
+function resolveRootSlotExport(text, path, exportName, depth = 0, seen = new Set()) {
+  if (depth > 10) return null
+  const key = `${path}#${exportName}`
+  if (seen.has(key)) return null
+  seen.add(key)
+  if (ROOT_SLOT_HOST_ADAPTERS.has(path)) return { kind: 'host', path }
+  const src = text[path]
+  if (typeof src !== 'string') return null
+  const code = stripComments(src, true)
+  if (exportName === 'default') {
+    if (/\bexport\s+default\s+/.test(code)) return { kind: 'definition', path, name: null }
+  } else {
+    const decl = new RegExp(
+      `\\bexport\\s+(?:async\\s+)?(?:function\\s+${exportName}\\b|class\\s+${exportName}\\b|(?:const|let|var)\\s+${exportName}\\s*=)`,
+    )
+    if (decl.test(code)) return { kind: 'definition', path, name: exportName }
+  }
+  for (const m of code.matchAll(/export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
+    for (const part of m[1].split(',')) {
+      const bits = part.trim().split(/\s+as\s+/)
+      const orig = bits[0].trim()
+      const alias = (bits[1] ?? bits[0]).trim()
+      if (!orig || alias !== exportName) continue
+      const mod = rootSlotModuleFile(path, m[2], text)
+      if (!mod) return null
+      if (mod.kind === 'host') return { kind: 'host', path: null }
+      return resolveRootSlotExport(text, mod.path, orig, depth + 1, seen)
+    }
+  }
+  for (const m of code.matchAll(/export\s*\*\s*from\s*['"]([^'"]+)['"]/g)) {
+    const mod = rootSlotModuleFile(path, m[1], text)
+    if (!mod) continue
+    if (mod.kind === 'host') return { kind: 'host', path: null }
+    const found = resolveRootSlotExport(text, mod.path, exportName, depth + 1, seen)
+    if (found) return found
+  }
+  return null
+}
+
+/**
  * RS 逐对比对:两端**根槽位**上的圆角档是否逐字相同。
  *
  * 三态与 `rootSlotRadiiOf` 一一对应,**在配对层就要分开** ——
@@ -3392,13 +3542,64 @@ export function rootSlotAudit(pairs, text, table, styles = {}) {
    * 判据必须覆盖它自己产出的那种配对形态，否则别名腿永远在报告里显示为未判定。
    * 刻意只在**第一次锚不到**才试第二次，且第二次用的是 stem 而不是"文件里第一个 export"。
    */
+  const radiiResolved = (src, file, name, opts = { resolveImportedRoot: true }) => {
+    const seen = new Set()
+    let curSrc = src
+    let curFile = file
+    let curName = name
+    for (let depth = 0; depth < 10; depth++) {
+      const res = rootSlotRadiiOf(curSrc, table, curName, 0, null, opts)
+      if (
+        !(
+          opts.resolveImportedRoot &&
+          res.anchored &&
+          res.indirect &&
+          res.tiers === null &&
+          res.rootTag &&
+          res.rootImportSrc
+        )
+      )
+        return res
+      const importedName = rootSlotImportedBindingName(curSrc, res.rootTag, res.rootImportSrc)
+      if (!importedName) return res
+      const mod = rootSlotModuleFile(curFile, res.rootImportSrc, text)
+      if (!mod) return res
+      if (mod.kind === 'host')
+        return {
+          anchored: true,
+          indirect: false,
+          tiers: [],
+          rootTag: res.rootTag,
+          rootTagText: res.rootTagText ?? '',
+          rootImportSrc: res.rootImportSrc,
+        }
+      const key = `${mod.path}#${importedName}`
+      if (seen.has(key)) return res
+      seen.add(key)
+      const target = resolveRootSlotExport(text, mod.path, importedName)
+      if (!target) return res
+      if (target.kind === 'host')
+        return {
+          anchored: true,
+          indirect: false,
+          tiers: [],
+          rootTag: res.rootTag,
+          rootTagText: res.rootTagText ?? '',
+          rootImportSrc: res.rootImportSrc,
+        }
+      curFile = target.path
+      curSrc = text[target.path]
+      curName = target.name === 'default' ? null : target.name
+    }
+    return { anchored: true, indirect: true, tiers: null }
+  }
   const anchor = (src, file, familyName) => {
-    const first = rootSlotRadiiOf(src, table, familyName)
+    const first = radiiResolved(src, file, familyName)
     if (first.anchored) return first
     // stem 用 baseName():平台后缀必须随扩展名一起去("ScreenStates.taro.tsx" 的 stem 是
     // "ScreenStates",不是手工剥 .tsx 得到的 "ScreenStates.taro" —— 那个名字永远锚不中)。
     const stem = baseName(String(file))
-    return stem === familyName ? first : rootSlotRadiiOf(src, table, stem)
+    return stem === familyName ? first : radiiResolved(src, file, stem)
   }
   for (const p of pairs?.pairs ?? []) {
     const a = withLocalStyles(text, styles, p.miniapp)
@@ -3418,13 +3619,15 @@ export function rootSlotAudit(pairs, text, table, styles = {}) {
       if (members.length) {
         for (const m of members) {
           const key = `${p.name}#${m}`
-          const ma = rootSlotRadiiOf(a, table, m, 0, null, {
+          const ma = radiiResolved(a, p.miniapp, m, {
             resolveHidden: true,
             followAnimatedWrapper: true,
+            resolveImportedRoot: true,
           })
-          const mb = rootSlotRadiiOf(b, table, m, 0, null, {
+          const mb = radiiResolved(b, p.rn, m, {
             resolveHidden: true,
             followAnimatedWrapper: true,
+            resolveImportedRoot: true,
           })
           if (!ma.anchored || !mb.anchored) {
             undetermined.push({
