@@ -24,10 +24,10 @@ export const STATUS_LABEL_KEY: Record<ScheduleStatus, string> = {
 }
 
 export const STATUS_TONE: Record<ScheduleStatus, string> = {
-  scheduled: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  ongoing: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  scheduled: 'bg-info-tint text-sky-600 dark:text-sky-400',
+  ongoing: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   completed: 'bg-muted text-muted-foreground',
-  cancelled: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  cancelled: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 
 export function toLocalInput(iso: string): string {

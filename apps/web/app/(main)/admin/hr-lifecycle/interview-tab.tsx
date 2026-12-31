@@ -271,7 +271,7 @@ export function InterviewTab() {
           rowKey={(r) => r.id}
           loading={interviewsQ.isLoading}
           emptyState={<Empty text={t('noInterviews')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
           maxHeight={288}
         />
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -327,7 +327,7 @@ export function InterviewTab() {
           rowKey={(r) => r.id}
           loading={reviewsQ.isLoading}
           emptyState={<Empty text={t('noReviews')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
           maxHeight={256}
         />
         <div className="mt-2 flex flex-wrap items-center gap-1">

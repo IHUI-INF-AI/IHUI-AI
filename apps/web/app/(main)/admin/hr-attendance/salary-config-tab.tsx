@@ -518,7 +518,7 @@ function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
       ]}
       data={data}
       rowKey={(r) => r.id}
-      rowClassName="even:bg-muted/30"
+      rowClassName="even:bg-muted-soft"
     />
   )
 }
@@ -575,7 +575,7 @@ function InsRateList({
       ]}
       data={data}
       rowKey={(r) => r.id}
-      rowClassName="even:bg-muted/30"
+      rowClassName="even:bg-muted-soft"
     />
   )
 }

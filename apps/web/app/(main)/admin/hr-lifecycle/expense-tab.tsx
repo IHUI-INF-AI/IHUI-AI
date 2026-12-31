@@ -245,7 +245,7 @@ export function ExpenseTab() {
           rowKey={(r) => String(r.id)}
           loading={listQ.isLoading}
           emptyState={<Empty text={t('noData')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
           expandedKeys={expanded ? new Set([expanded]) : undefined}
           renderExpanded={(r) => (
             <>

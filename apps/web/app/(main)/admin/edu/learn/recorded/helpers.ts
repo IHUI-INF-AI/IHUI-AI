@@ -65,7 +65,7 @@ export const TEXT_FIELDS: { key: keyof CForm; label: string; maxLength?: number 
 
 export const badgeToneCls = (ok: boolean) =>
   ok
-    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
     : 'bg-muted text-muted-foreground'
 
 const formText = (v: unknown) => (v === null || v === undefined ? '' : String(v))

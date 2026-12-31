@@ -66,10 +66,10 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         variant={priorityVariant(rule.priority)}
         className={cn(
           'shrink-0 px-2 py-1 text-size-badge',
-          rule.priority >= 70 && 'border-transparent bg-green-500/10 text-green-600',
+          rule.priority >= 70 && 'border-transparent bg-success-tint text-green-600',
           rule.priority >= 30 &&
             rule.priority < 70 &&
-            'border-transparent bg-yellow-500/10 text-yellow-600',
+            'border-transparent bg-warning-tint text-yellow-600',
           rule.priority < 30 && 'border-transparent bg-muted text-muted-foreground',
         )}
       >
@@ -113,7 +113,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
               setConfirmDel(false)
             }}
             aria-label={t('confirmDelete')}
-            className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
+            className="bg-destructive-soft text-destructive hover:bg-destructive/20 hover:text-destructive"
             variant="icon-muted"
             tone="default"
             iconClassName={null}

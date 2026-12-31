@@ -41,12 +41,12 @@ interface ListData {
 const PAGE_SIZE = 20
 
 const STATUS_CLS: Record<string, string> = {
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  processing: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  settled: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  approved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  failed: 'bg-red-500/10 text-red-600 dark:text-red-500',
-  rejected: 'bg-red-500/10 text-red-600 dark:text-red-500',
+  pending: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  processing: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  settled: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  approved: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  failed: 'bg-danger-tint text-red-600 dark:text-red-500',
+  rejected: 'bg-danger-tint text-red-600 dark:text-red-500',
 }
 
 export default function AdminDistributionSettlementsPage() {

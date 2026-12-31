@@ -34,9 +34,9 @@ interface CredentialGuideProps {
 }
 
 const AUTH_BADGE_STYLE: Readonly<Record<CredentialAuthType, string>> = {
-  api_key: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  oauth: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  browser_cookie: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+  api_key: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  oauth: 'bg-muted-soft text-purple-600 dark:text-purple-400',
+  browser_cookie: 'bg-warning-tint text-orange-600 dark:text-orange-400',
   none: 'bg-muted text-muted-foreground',
 } as const
 

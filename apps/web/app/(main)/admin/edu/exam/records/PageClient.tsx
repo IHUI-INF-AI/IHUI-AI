@@ -54,9 +54,9 @@ interface Paper {
 const PAGE_SIZE = 10
 
 const STATUS_CLS: Record<string, string> = {
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  submitted: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  graded: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  pending: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  submitted: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  graded: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
 }
 
 /** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */
@@ -149,8 +149,8 @@ function RecordsContent() {
               cn(
                 '',
                 r.isPassed
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+                  : 'bg-danger-tint text-rose-600 dark:text-rose-500',
               ),
             )}
           >

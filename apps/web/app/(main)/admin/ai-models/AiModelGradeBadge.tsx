@@ -34,11 +34,11 @@ const TIER_LETTER: Record<RuntimeGradeTier, string> = {
 
 const TIER_STYLE: Record<RuntimeGradeTier, string> = {
   excellent:
-    'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
-  good: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
-  fair: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
-  poor: 'border-line-danger bg-red-50 text-red-700 dark:border-line-danger dark:bg-red-950/50 dark:text-red-300',
-  insufficient: 'border-line-divider bg-muted/40 text-muted-foreground',
+    'bg-emerald-50 text-emerald-700 dark:bg-success dark:text-emerald-300',
+  good: 'bg-sky-50 text-sky-700 dark:bg-info dark:text-sky-300',
+  fair: 'bg-amber-50 text-amber-700 dark:bg-warning dark:text-amber-300',
+  poor: 'border-line-danger bg-red-50 text-red-700 dark:border-line-danger dark:bg-danger dark:text-red-300',
+  insufficient: 'border-line-divider bg-muted-soft text-muted-foreground',
 }
 
 export function GradeBadge({

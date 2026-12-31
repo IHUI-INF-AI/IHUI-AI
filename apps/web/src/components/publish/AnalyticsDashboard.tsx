@@ -356,7 +356,7 @@ export function AnalyticsDashboard({
                     return (
                       <tr
                         key={a.accountId}
-                        className={cn('bg-card', idx % 2 === 1 && 'bg-muted/20')}
+                        className={cn('bg-card', idx % 2 === 1 && 'bg-muted-soft')}
                       >
                         <td className="py-2 pr-3">
                           <div className="font-medium">

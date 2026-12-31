@@ -87,7 +87,7 @@ export default function BehaviorPage() {
       key: 'topicType',
       title: t('topicType'),
       render: (w) => (
-        <StatusPill className="bg-primary/10 text-primary">
+        <StatusPill className="bg-muted-soft text-primary">
           {w.topicType}
         </StatusPill>
       ),

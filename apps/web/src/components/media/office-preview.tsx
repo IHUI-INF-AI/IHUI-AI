@@ -581,7 +581,7 @@ function XlsxGrid({
 
   return (
     <div ref={gridRef} className="max-h-[420px] overflow-auto" data-testid="xlsx-grid">
-      <div className="flex flex-wrap items-center gap-1 bg-muted/30 px-2 py-1">
+      <div className="flex flex-wrap items-center gap-1 bg-muted-soft px-2 py-1">
         {state.book.SheetNames.map((name) => (
           <TapTarget
             key={name}
@@ -645,7 +645,7 @@ function XlsxGrid({
                   rowSpan={span?.rowSpan}
                   style={{ ...xlsxCellCss(cell), width: columnWidths[i] }}
                   className={cn(
-                    'border border-line-container bg-muted/50 px-2 py-1 text-left font-medium',
+                    'border border-line-container bg-muted-soft px-2 py-1 text-left font-medium',
                     cellPins.some((pin) => pin.id === focusedAnnotationId) &&
                       'ring-2 ring-inset ring-line-selected',
                   )}
@@ -683,7 +683,7 @@ function XlsxGrid({
                     className={cn(
                       'cursor-pointer border border-line-container px-2 py-1 hover:bg-muted/50',
                       cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                        'bg-violet-50 ring-2 ring-inset ring-line-selected dark:bg-violet-950/20',
+                        'bg-violet-50 ring-2 ring-inset ring-line-selected dark:bg-muted-soft',
                     )}
                   >
                     {c}
@@ -1006,7 +1006,7 @@ export function OfficePreview({
       data-artifact-preview-kind={kind}
     >
       {chrome === 'bar' ? (
-        <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
+        <div className="flex items-center justify-between gap-2 bg-muted-soft px-2 py-1">
           <span className="truncate text-size-badge font-medium text-muted-foreground">
             {kind.toUpperCase()}
           </span>

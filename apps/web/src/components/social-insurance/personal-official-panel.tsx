@@ -892,10 +892,10 @@ export function PersonalOfficialPanel({
             const loggedIn = state?.loggedIn === true
             const loginPage = available && state?.loggedIn === false
             const tone = loggedIn
-              ? 'bg-success/10'
+              ? 'bg-success-tint'
               : loginPage || available
-                ? 'bg-warning/10'
-                : 'bg-warning/10'
+                ? 'bg-warning-tint'
+                : 'bg-warning-tint'
             return (
               <div key={portal.key} className={`rounded-md p-2.5 text-label ${tone}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 font-medium">

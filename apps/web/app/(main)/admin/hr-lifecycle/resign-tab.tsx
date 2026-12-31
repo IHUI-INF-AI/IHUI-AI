@@ -242,7 +242,7 @@ export function ResignTab() {
           rowKey={(r) => r.id}
           loading={listQ.isLoading}
           emptyState={<Empty text={t('noResignations')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
 
         {settleFor && (

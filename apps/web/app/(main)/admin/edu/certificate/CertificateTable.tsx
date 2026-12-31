@@ -95,8 +95,8 @@ export function CertificateTable({
                 cn(
                   '',
                   valid
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+                    : 'bg-danger-tint text-rose-600 dark:text-rose-500',
                 ),
               )}
             >

@@ -685,7 +685,7 @@ export function LocalFolderPicker({
           </div>
 
           {/* Footer(背景对比,无 border) */}
-          <div className="bg-muted/30 px-5 py-3">
+          <div className="bg-muted-soft px-5 py-3">
             <div className="flex items-center gap-3">
               {/* 选中信息 */}
               <div className="flex min-w-0 flex-1 items-center gap-2">

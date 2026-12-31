@@ -164,7 +164,7 @@ export default function I18nComparePage() {
                 columns={columns}
                 data={entries}
                 rowKey={(e) => `${e.namespace}-${e.key}`}
-                rowClassName={(e) => (!e.left || !e.right ? 'bg-amber-500/5' : undefined)}
+                rowClassName={(e) => (!e.left || !e.right ? 'bg-warning-tint' : undefined)}
                 emptyState={<span className="text-muted-foreground">{t('compareNoData')}</span>}
               />
             </CardContent>

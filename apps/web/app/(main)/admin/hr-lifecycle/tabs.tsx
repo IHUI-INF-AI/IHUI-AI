@@ -101,7 +101,7 @@ export function BoardTab() {
           data={ov.probationDue.employees}
           rowKey={(p) => p.contractId}
           emptyState={<Empty text={t('probationNone')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
     </div>
@@ -356,7 +356,7 @@ export function ContractsTab() {
           data={contracts}
           rowKey={(c) => c.id}
           emptyState={<Empty text={t('noContracts')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -381,7 +381,7 @@ export function ContractsTab() {
           data={due}
           rowKey={(p) => p.contractId}
           emptyState={<Empty text={t('probationNone')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
     </div>
@@ -604,7 +604,7 @@ export function RecruitTab() {
           data={openings}
           rowKey={(o) => o.id}
           emptyState={<Empty text={t('noOpenings')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -642,7 +642,7 @@ export function RecruitTab() {
           data={cands}
           rowKey={(c) => c.id}
           emptyState={<Empty text={t('noCandidates')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
     </div>

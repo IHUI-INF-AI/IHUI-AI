@@ -161,7 +161,7 @@ export function IntegrationsPanel() {
                     <StatusPill
                       className={
                         connected
-                          ? 'bg-primary/10 text-primary'
+                          ? 'bg-muted-soft text-primary'
                           : 'bg-muted text-muted-foreground'
                       }
                     >

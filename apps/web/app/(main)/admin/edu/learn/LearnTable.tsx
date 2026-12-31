@@ -76,7 +76,7 @@ export function LearnTable({
                 cn(
                   'w-fit',
                   l.isPublished
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                     : 'bg-muted text-muted-foreground',
                 ),
               )}
@@ -95,8 +95,8 @@ export function LearnTable({
                 cn(
                   'w-fit',
                   l.isFree
-                    ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                    ? 'bg-info-tint text-sky-600 dark:text-sky-400'
+                    : 'bg-warning-tint text-amber-600 dark:text-amber-400',
                 ),
               )}
             >

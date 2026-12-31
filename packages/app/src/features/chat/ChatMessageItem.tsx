@@ -301,7 +301,7 @@ export function ChatMessageItemView({
           {/* 失败轮 → 错误卡片(警示头 + 正文 + 重试出口),整块替换正文:失败不产出内容。 */}
           {isFailed ? (
             <V className="w-full overflow-hidden rounded-lg bg-destructive-soft">
-              <V className="flex items-center bg-destructive/10 px-md py-sm">
+              <V className="flex items-center bg-destructive-soft px-md py-sm">
                 {renderIcon({
                   name: 'triangle-alert',
                   size: ICON_SIZES['3xl'],

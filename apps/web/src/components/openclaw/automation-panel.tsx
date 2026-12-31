@@ -163,7 +163,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                   </p>
                 </div>
                 {c.enabled && (
-                  <StatusPill className="bg-primary/10 text-primary">
+                  <StatusPill className="bg-muted-soft text-primary">
                     {t('enabled')}
                   </StatusPill>
                 )}

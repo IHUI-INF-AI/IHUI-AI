@@ -323,7 +323,7 @@ export function TrainingTab() {
           rowKey={(c) => String(c.id)}
           loading={coursesQ.isLoading}
           emptyState={<Empty text={t('noData')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -362,7 +362,7 @@ export function TrainingTab() {
           rowKey={(p) => String(p.id)}
           loading={plansQ.isLoading}
           emptyState={<Empty text={t('noData')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -415,7 +415,7 @@ export function TrainingTab() {
               rowKey={(e) => String(e.id)}
               loading={enrQ.isLoading}
               emptyState={<Empty text={t('noData')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
           </Card>
         </>

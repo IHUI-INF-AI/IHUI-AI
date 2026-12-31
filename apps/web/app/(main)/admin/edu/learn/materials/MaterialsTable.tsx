@@ -76,7 +76,7 @@ export function MaterialsTable({
             className={cn(
               '',
               cn(
-                'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+                'bg-info-tint text-sky-600 dark:text-sky-400',
               ),
             )}
           >

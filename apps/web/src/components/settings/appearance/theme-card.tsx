@@ -26,7 +26,7 @@ import { Button, SettingsSectionCard } from '@ihui/ui-react'
 
 /** 选中/未选中按钮的同一套外观(与设置页其他单选组一致) */
 const BTN = {
-  active: 'border-line-selected bg-primary/5 text-primary hover:bg-primary/5 hover:text-primary',
+  active: 'border-line-selected bg-muted-soft text-primary hover:bg-primary/5 hover:text-primary',
   idle: 'hover:bg-accent hover:text-accent-foreground',
 } as const
 
@@ -161,7 +161,7 @@ export function ThemeCard() {
         />
         <div className="flex justify-center rounded-xs bg-muted-soft p-2">
           <div
-            className="h-10 w-24 bg-primary/15 ring-1 ring-line-selected"
+            className="h-10 w-24 bg-muted-soft ring-1 ring-line-selected"
             style={{ borderRadius: 'var(--radius-lg)' }}
             aria-hidden="true"
           />

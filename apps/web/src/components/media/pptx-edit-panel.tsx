@@ -778,7 +778,7 @@ function sameBox(a: PptxTextBoxGeometry, b: PptxTextBoxGeometry): boolean {
 }
 
 function toggleButtonClass(active: boolean): string {
-  return active ? 'bg-primary/10 text-foreground' : ''
+  return active ? 'bg-muted-soft text-foreground' : ''
 }
 
 function alignIconOf(align: PptxTextAlign) {
@@ -6681,11 +6681,11 @@ export function PptxEditPanel({
                               <table className="w-full table-fixed border-collapse">
                                 <thead>
                                   <tr>
-                                    <th className="w-8 border border-line-container bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground" />
+                                    <th className="w-8 border border-line-container bg-muted-soft px-2 py-1 text-size-badge font-normal text-muted-foreground" />
                                     {Array.from({ length: table.colCount }, (_, col) => (
                                       <th
                                         key={col}
-                                        className="border border-line-container bg-muted/40 px-2 py-1 text-size-badge font-normal text-muted-foreground"
+                                        className="border border-line-container bg-muted-soft px-2 py-1 text-size-badge font-normal text-muted-foreground"
                                       >
                                         {col + 1}
                                       </th>
@@ -6695,7 +6695,7 @@ export function PptxEditPanel({
                                 <tbody>
                                   {Array.from({ length: table.rowCount }, (_, row) => (
                                     <tr key={row}>
-                                      <td className="border border-line-container bg-muted/40 px-2 py-1 text-center text-size-badge text-muted-foreground">
+                                      <td className="border border-line-container bg-muted-soft px-2 py-1 text-center text-size-badge text-muted-foreground">
                                         {row + 1}
                                       </td>
                                       {table.cells
@@ -6724,9 +6724,9 @@ export function PptxEditPanel({
                                               }
                                               className={
                                                 modified
-                                                  ? 'border border-line-selected bg-primary/5 p-1 align-top'
+                                                  ? 'border border-line-selected bg-muted-soft p-1 align-top'
                                                   : selected
-                                                    ? 'border border-line-container bg-primary/5 p-1 align-top ring-1 ring-inset ring-line-selected'
+                                                    ? 'border border-line-container bg-muted-soft p-1 align-top ring-1 ring-inset ring-line-selected'
                                                     : 'border border-line-container p-1 align-top'
                                               }
                                             >
@@ -6856,13 +6856,13 @@ export function PptxEditPanel({
                                   <table className="w-full border-collapse text-size-badge">
                                     <thead>
                                       <tr>
-                                        <th className="border border-line-container bg-muted/40 px-2 py-1 text-left font-normal text-muted-foreground">
+                                        <th className="border border-line-container bg-muted-soft px-2 py-1 text-left font-normal text-muted-foreground">
                                           {t('chartSeries')}
                                         </th>
                                         {draft.categories.map((_, categoryIndex) => (
                                           <th
                                             key={categoryIndex}
-                                            className="min-w-[88px] border border-line-container bg-muted/40 p-1 font-normal"
+                                            className="min-w-[88px] border border-line-container bg-muted-soft p-1 font-normal"
                                           >
                                             <Input
                                               type="text"

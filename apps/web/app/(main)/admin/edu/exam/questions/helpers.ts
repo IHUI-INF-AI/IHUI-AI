@@ -5,11 +5,11 @@
 import type { QForm, QType } from './types'
 
 export const TYPE_BADGE: Record<string, string> = {
-  single_choice: 'bg-primary/10 text-primary',
-  multi_choice: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  judgment: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  fill_blank: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  subjective: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  single_choice: 'bg-muted-soft text-primary',
+  multi_choice: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  judgment: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  fill_blank: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  subjective: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 
 export const TYPE_KEY: Record<string, string> = {

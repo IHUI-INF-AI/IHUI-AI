@@ -130,7 +130,7 @@ export default function EduTeacherDetailPage() {
                 className={cn(
                   '  ',
                   data.status === 1
-                    ? 'bg-emerald-500/10 text-emerald-600'
+                    ? 'bg-success-tint text-emerald-600'
                     : 'bg-muted text-muted-foreground',
                 )}
               >

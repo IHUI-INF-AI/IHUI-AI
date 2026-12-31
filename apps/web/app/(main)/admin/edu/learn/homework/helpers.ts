@@ -18,10 +18,10 @@ export const PAGE_SIZE = 10
 export const STATUS_MAP: Record<string, { labelKey: string; cls: string }> = {
   active: {
     labelKey: 'statusActive',
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
   closed: { labelKey: 'statusClosed', cls: 'bg-muted text-muted-foreground' },
-  draft: { labelKey: 'statusDraft', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  draft: { labelKey: 'statusDraft', cls: 'bg-warning-tint text-amber-600 dark:text-amber-400' },
 }
 
 export function homeworkToForm(h: Homework): HForm {

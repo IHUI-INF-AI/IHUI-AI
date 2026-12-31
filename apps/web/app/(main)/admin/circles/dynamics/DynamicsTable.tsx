@@ -28,9 +28,9 @@ interface Props {
 const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
 const STATUS_STYLE: Record<CirclePostStatus, string> = {
-  published: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  rejected: 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+  published: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  pending: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  rejected: 'bg-danger-tint text-rose-600 dark:text-rose-500',
   deleted: 'bg-muted text-muted-foreground',
 }
 
@@ -38,7 +38,7 @@ const STATUS_DOT: Record<CirclePostStatus, string> = {
   published: 'bg-emerald-500',
   pending: 'bg-amber-500',
   rejected: 'bg-rose-500',
-  deleted: 'bg-muted-foreground/50',
+  deleted: 'bg-muted-foreground',
 }
 
 const STATUS_LABEL: Record<CirclePostStatus, string> = {

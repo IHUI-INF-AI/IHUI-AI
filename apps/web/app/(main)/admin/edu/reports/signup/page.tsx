@@ -77,25 +77,25 @@ export default function EduReportsSignupPage() {
       label: t('totalSignups'),
       value: data?.totalSignups ?? 0,
       icon: Users,
-      color: 'bg-primary/10 text-primary',
+      color: 'bg-muted-soft text-primary',
     },
     {
       label: t('completed'),
       value: data?.completed ?? 0,
       icon: CheckCircle,
-      color: 'bg-emerald-500/10 text-emerald-600',
+      color: 'bg-success-tint text-emerald-600',
     },
     {
       label: t('active'),
       value: data?.active ?? 0,
       icon: BookOpen,
-      color: 'bg-sky-500/10 text-sky-600',
+      color: 'bg-info-tint text-sky-600',
     },
     {
       label: t('refunded'),
       value: data?.refunded ?? 0,
       icon: RotateCcw,
-      color: 'bg-rose-500/10 text-rose-600',
+      color: 'bg-danger-tint text-rose-600',
     },
   ]
 

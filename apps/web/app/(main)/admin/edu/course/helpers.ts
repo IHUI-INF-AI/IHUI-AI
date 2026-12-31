@@ -39,7 +39,7 @@ export const AUDIT_KEY: Record<number, string> = {
 
 export const badgeToneCls = (ok: boolean) =>
   ok
-    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
     : 'bg-muted text-muted-foreground'
 
 export const EXPORT_COLS: ExportColumn[] = [

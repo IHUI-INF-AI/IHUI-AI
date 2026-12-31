@@ -32,7 +32,7 @@ export const EMPTY_FORM: RuleForm = {
 
 export const badgeToneCls = (ok: boolean) =>
   ok
-    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
     : 'bg-muted text-muted-foreground'
 
 export function dotCls(enabled: boolean) {

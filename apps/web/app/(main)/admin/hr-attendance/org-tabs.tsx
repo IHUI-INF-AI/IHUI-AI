@@ -71,7 +71,7 @@ export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> })
         rowKey={(d) => d.id}
         loading={isLoading}
         emptyState={t('noData')}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
       />
     </Section>
   )
@@ -153,7 +153,7 @@ export function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         rowKey={(e) => e.id}
         loading={isLoading}
         emptyState={t('noData')}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
       />
     </Section>
   )

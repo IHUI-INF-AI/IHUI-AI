@@ -54,11 +54,11 @@ function buildStatusViews(
 const STATE_BADGE: Record<PlatformStatusView['state'], { labelKey: string; className: string }> = {
   enabled: {
     labelKey: 'enabled',
-    className: 'bg-green-500/10 text-green-700 dark:text-green-400',
+    className: 'bg-success-tint text-green-700 dark:text-green-400',
   },
   configured: {
     labelKey: 'configured',
-    className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    className: 'bg-warning-tint text-amber-700 dark:text-amber-400',
   },
   none: {
     labelKey: 'none',

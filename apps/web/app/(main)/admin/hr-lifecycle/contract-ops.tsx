@@ -360,7 +360,7 @@ export function ContractOps() {
           rowKey={(r) => r.id}
           loading={expQ.isLoading}
           emptyState={<Empty text={t('noExpiring')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
 
         {action && (
