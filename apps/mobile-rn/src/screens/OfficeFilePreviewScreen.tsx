@@ -644,6 +644,7 @@ export function OfficeFilePreviewScreen() {
   const pinchRef = useRef<number | null>(null)
   const pptxBoxKeyRef = useRef(1)
   const pptxDupKeyRef = useRef(1)
+  const pptxImageDragBaseRef = useRef<{ key: string; x: number; y: number } | null>(null)
   const { resolvedTheme } = useTheme()
   const tk = getTokens(resolvedTheme)
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
@@ -8389,6 +8390,88 @@ export function OfficeFilePreviewScreen() {
                                       style={{ width: 120, height: 90, borderRadius: 6 }}
                                     />
                                   ) : null
+                                })()}
+                                {(() => {
+                                  const slideWidth =
+                                    pptxSlideSizeEdit?.cx ?? pptxSlideSizeSeed?.cx ?? 12192000
+                                  const slideHeight =
+                                    pptxSlideSizeEdit?.cy ?? pptxSlideSizeSeed?.cy ?? 6858000
+                                  const padWidth = 120
+                                  const padHeight = Math.max(
+                                    48,
+                                    Math.round((padWidth * slideHeight) / slideWidth),
+                                  )
+                                  const thumbWidth = Math.max(
+                                    10,
+                                    (geometry.width / slideWidth) * padWidth,
+                                  )
+                                  const thumbHeight = Math.max(
+                                    10,
+                                    (geometry.height / slideHeight) * padHeight,
+                                  )
+                                  const dragResponder = PanResponder.create({
+                                    onStartShouldSetPanResponder: () => true,
+                                    onMoveShouldSetPanResponder: () => true,
+                                    onPanResponderGrant: () => {
+                                      pptxImageDragBaseRef.current = {
+                                        key: imageKey,
+                                        x: geometry.x,
+                                        y: geometry.y,
+                                      }
+                                    },
+                                    onPanResponderMove: (_evt, gesture) => {
+                                      const base = pptxImageDragBaseRef.current
+                                      if (!base || base.key !== imageKey) return
+                                      const maxX = Math.max(0, slideWidth - geometry.width)
+                                      const maxY = Math.max(0, slideHeight - geometry.height)
+                                      const nextX = Math.max(
+                                        0,
+                                        Math.min(maxX, base.x + gesture.dx * (slideWidth / padWidth)),
+                                      )
+                                      const nextY = Math.max(
+                                        0,
+                                        Math.min(maxY, base.y + gesture.dy * (slideHeight / padHeight)),
+                                      )
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        x: Math.round(nextX),
+                                        y: Math.round(nextY),
+                                      })
+                                    },
+                                    onPanResponderRelease: () => {
+                                      pptxImageDragBaseRef.current = null
+                                    },
+                                    onPanResponderTerminate: () => {
+                                      pptxImageDragBaseRef.current = null
+                                    },
+                                  })
+                                  return (
+                                    <View className="gap-1">
+                                      <Text className="text-xs text-muted-foreground">
+                                        拖动小画布调整图片位置
+                                      </Text>
+                                      <View
+                                        className="overflow-hidden rounded border border-border bg-muted"
+                                        style={{ width: padWidth, height: padHeight }}
+                                        {...dragResponder.panHandlers}
+                                      >
+                                        <View
+                                          className="absolute rounded border border-primary bg-background"
+                                          style={{
+                                            left: Math.max(
+                                              0,
+                                              (geometry.x / slideWidth) * padWidth,
+                                            ),
+                                            top: Math.max(
+                                              0,
+                                              (geometry.y / slideHeight) * padHeight,
+                                            ),
+                                            width: thumbWidth,
+                                            height: thumbHeight,
+                                          }}
+                                        />
+                                      </View>
+                                    </View>
+                                  )
                                 })()}
                                 <View className="flex-row flex-wrap items-center gap-1">
                                   <Text className="text-xs text-muted-foreground">
