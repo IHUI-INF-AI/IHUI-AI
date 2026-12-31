@@ -2897,6 +2897,37 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
             ? (scaled >= 0 ? Math.ceil(scaled) : Math.floor(scaled)) / factor
             : (scaled >= 0 ? Math.floor(scaled) : Math.ceil(scaled)) / factor
       }
+      case 'CEILING':
+      case 'FLOOR': {
+        const n = xlsxToNumber(scalar(args, 0))
+        const significance = Math.abs(xlsxToNumber(scalar(args, 1)) ?? 1)
+        if (n === null || significance === 0) return n === null ? '#VALUE!' : 0
+        const ratio = n / significance
+        return (name === 'CEILING' ? Math.ceil(ratio) : Math.floor(ratio)) * significance
+      }
+      case 'MROUND': {
+        const n = xlsxToNumber(scalar(args, 0))
+        const multiple = xlsxToNumber(scalar(args, 1))
+        if (n === null || multiple === null || multiple === 0) return '#VALUE!'
+        return Math.round(n / multiple) * multiple
+      }
+      case 'EVEN':
+      case 'ODD': {
+        const n = xlsxToNumber(scalar(args, 0))
+        if (n === null) return '#VALUE!'
+        const sign = n < 0 ? -1 : 1
+        let result = Math.ceil(Math.abs(n))
+        if (name === 'EVEN' ? result % 2 !== 0 : result % 2 === 0) result += 1
+        return sign * result
+      }
+      case 'LN': { const n = xlsxToNumber(scalar(args, 0)); return n === null ? '#VALUE!' : n <= 0 ? '#NUM!' : Math.log(n) }
+      case 'LOG': {
+        const n = xlsxToNumber(scalar(args, 0))
+        const base = xlsxToNumber(scalar(args, 1)) ?? 10
+        if (n === null || base === null) return '#VALUE!'
+        return n <= 0 || base <= 0 || base === 1 ? '#NUM!' : Math.log(n) / Math.log(base)
+      }
+      case 'EXP': { const n = xlsxToNumber(scalar(args, 0)); return n === null ? '#VALUE!' : Math.exp(n) }
       case 'LEN': return xlsxToString(scalar(args, 0)).length
       case 'LEFT': return xlsxToString(scalar(args, 0)).slice(0, Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1)))
       case 'RIGHT': {
@@ -2914,6 +2945,66 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
       case 'LOWER': return xlsxToString(scalar(args, 0)).toLowerCase()
       case 'TRIM': return xlsxToString(scalar(args, 0)).trim().replace(/\s+/g, ' ')
       case 'CONCAT': case 'CONCATENATE': return flat.map(xlsxToString).join('')
+      case 'TEXTJOIN': {
+        const delimiter = xlsxToString(scalar(args, 0))
+        const ignoreEmpty = scalar(args, 1) === true || (typeof scalar(args, 1) === 'number' && scalar(args, 1) !== 0)
+        const values = args
+          .slice(2)
+          .flatMap((arg, index) => (isRangeValue(arg) ? arg.values : [scalar(args, index + 2)]))
+        return values
+          .map(xlsxToString)
+          .filter((value) => !ignoreEmpty || value !== '')
+          .join(delimiter)
+      }
+      case 'EXACT': return xlsxToString(scalar(args, 0)) === xlsxToString(scalar(args, 1))
+      case 'FIND':
+      case 'SEARCH': {
+        const needle = xlsxToString(scalar(args, 0))
+        const haystack = xlsxToString(scalar(args, 1))
+        const start = Math.max(1, Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 1)) - 1
+        const source = name === 'SEARCH' ? haystack.toLowerCase() : haystack
+        const target = name === 'SEARCH' ? needle.toLowerCase() : needle
+        const index = source.indexOf(target, start)
+        return index < 0 ? '#VALUE!' : index + 1
+      }
+      case 'SUBSTITUTE': {
+        const text = xlsxToString(scalar(args, 0))
+        const oldText = xlsxToString(scalar(args, 1))
+        const newText = xlsxToString(scalar(args, 2))
+        if (oldText === '') return text
+        const instanceRaw = xlsxToNumber(scalar(args, 3))
+        if (instanceRaw === null || args.length < 4) return text.split(oldText).join(newText)
+        let seen = 0
+        return text.replaceAll(oldText, (match) => {
+          seen += 1
+          return seen === Math.trunc(instanceRaw) ? newText : match
+        })
+      }
+      case 'REPLACE': {
+        const text = xlsxToString(scalar(args, 0))
+        const start = Math.max(1, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1)) - 1
+        const count = Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0))
+        const replacement = xlsxToString(scalar(args, 3))
+        return text.slice(0, start) + replacement + text.slice(start + count)
+      }
+      case 'TEXT': {
+        const value = scalar(args, 0)
+        const format = xlsxToString(scalar(args, 1))
+        const n = xlsxToNumber(value)
+        if (n === null) return xlsxToString(value)
+        const decimals = (format.split('.')[1] ?? '').replace(/[^0#]/g, '').length
+        if (format.endsWith('%')) return `${(n * 100).toFixed(decimals)}%`
+        if (format.includes(',')) {
+          return n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+        }
+        if (/^0(\.0+)?$/.test(format)) return n.toFixed(decimals)
+        return String(n)
+      }
+      case 'COUNTBLANK': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        return range.values.filter((value) => value === null || value === '').length
+      }
       case 'ISNUMBER': return typeof scalar(args, 0) === 'number'
       case 'ISTEXT': { const value = scalar(args, 0); return typeof value === 'string' && !isXlsxError(value) }
       case 'COUNTIF': {
@@ -2947,11 +3038,14 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         return count > 0 ? total / count : '#DIV/0!'
       }
       case 'SUMIFS':
-      case 'AVERAGEIFS': {
+      case 'AVERAGEIFS':
+      case 'MAXIFS':
+      case 'MINIFS': {
         const target = args[0]
         if (!target || !isRangeValue(target)) return '#VALUE!'
         let total = 0
         let count = 0
+        let extreme: number | null = null
         for (let index = 0; index < target.values.length; index += 1) {
           let matched = true
           for (let argIndex = 1; argIndex + 1 < args.length; argIndex += 2) {
@@ -2961,8 +3055,14 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
           }
           if (!matched) continue
           const n = xlsxToNumber(target.values[index] ?? null)
-          if (n !== null) { total += n; count += 1 }
+          if (n !== null) {
+            total += n
+            count += 1
+            if (extreme === null) extreme = n
+            else extreme = name === 'MAXIFS' ? Math.max(extreme, n) : Math.min(extreme, n)
+          }
         }
+        if (name === 'MAXIFS' || name === 'MINIFS') return extreme === null ? 0 : extreme
         return name === 'AVERAGEIFS' ? (count > 0 ? total / count : '#DIV/0!') : total
       }
       case 'COUNTIFS': {

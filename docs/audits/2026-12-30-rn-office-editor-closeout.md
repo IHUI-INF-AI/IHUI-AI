@@ -73,6 +73,10 @@
 - **PPTX 动画时间轴增强**：共享动画对象新增 `delayMs`（0–60 秒，叠加触发基准延迟）与 `repeatCount`（1–10 次），写入 OOXML 的 `cond delay` 与 `repeatCount` 并可回读；RN 动画列表新增「延迟 X 秒」「重复 X 次」循环控件。
 - 复跑：`pptx-text-model.test.ts` **41/41 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
 
+### 第十一轮补齐
+- **XLSX 公式库继续扩展**：新增 CEILING/FLOOR/MROUND/EVEN/ODD/LN/LOG/EXP、TEXTJOIN/EXACT/FIND/SEARCH/SUBSTITUTE/REPLACE/TEXT/COUNTBLANK 与 MAXIFS/MINIFS 求值及测试断言。
+- 复跑：`xlsx-revision.test.ts` **50/50 通过**。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。
