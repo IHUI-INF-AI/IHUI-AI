@@ -9,6 +9,7 @@ import { Braces, Globe2, Send, Terminal } from 'lucide-react'
 import type { NewsEngineSourceTypeMeta } from '@ihui/shared/news'
 
 import { cn } from '@/lib/utils'
+import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 
 const CURL_TEMPLATE = (sourceName: string, title: string, summary: string) =>
   `curl -X POST https://www.aizhs.top/api/news/engine/ingest \\
@@ -105,11 +106,7 @@ export function NewsEngineCapabilities({
               </h3>
             </div>
             <p className="mt-1 max-w-2xl text-caption leading-relaxed text-muted-foreground">
-              {t.rich('newsEngine.capIngestDesc', {
-                code: (chunks) => (
-                  <code className="rounded-md bg-muted px-1 py-0.5 text-badge">{chunks}</code>
-                ),
-              })}
+              {t.rich('newsEngine.capIngestDesc', { code: richAnchorRenderer('code') })}
             </p>
           </div>
           <div className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption text-muted-foreground">
