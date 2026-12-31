@@ -23,8 +23,20 @@ vi.mock('@/lib/api', () => ({
 }))
 
 vi.mock('./universal-file-preview', () => ({
-  UniversalFilePreview: ({ name }: { name: string }) => (
-    <div data-testid="universal-preview">
+  UniversalFilePreview: ({
+    name,
+    officeChrome,
+    officeView,
+  }: {
+    name: string
+    officeChrome?: string
+    officeView?: string
+  }) => (
+    <div
+      data-testid="universal-preview"
+      data-office-chrome={officeChrome ?? ''}
+      data-office-view={officeView ?? ''}
+    >
       {name}
       {name.endsWith('.docx') ? (
         <div data-testid="docx-body">
@@ -396,6 +408,28 @@ describe('FileViewerDialog', () => {
     })
     expect(screen.getByTestId('universal-preview')).toBeTruthy()
   })
+  it('Office 文档预览不再自带占行工具条：标题栏接管「源码/预览」切换，并给预览传 chrome=none', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/files/docx-office-chrome' }}
+        onClose={() => {}}
+      />,
+    )
+
+    const preview = await screen.findByTestId('universal-preview')
+    expect(preview.getAttribute('data-office-chrome')).toBe('none')
+    expect(preview.getAttribute('data-office-view')).toBe('preview')
+    fireEvent.click(screen.getByTestId('file-viewer-source-toggle'))
+    await waitFor(() => expect(preview.getAttribute('data-office-view')).toBe('source'))
+    fireEvent.click(screen.getByTestId('file-viewer-source-toggle'))
+    await waitFor(() => expect(preview.getAttribute('data-office-view')).toBe('preview'))
+  })
+
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {
     vi.mocked(fetchRaw).mockResolvedValue(new Blob(['audio'], { type: 'audio/mp4' }))
 

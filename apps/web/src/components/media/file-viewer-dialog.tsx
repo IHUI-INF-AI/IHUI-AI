@@ -7,7 +7,17 @@
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import { Download, FileText, History, MessageSquare, Pencil, Printer, Sparkles } from 'lucide-react'
+import {
+  Code,
+  Download,
+  Eye,
+  FileText,
+  History,
+  MessageSquare,
+  Pencil,
+  Printer,
+  Sparkles,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import {
@@ -26,6 +36,7 @@ import {
   isPrintableExt,
   isSpreadsheetEditExt,
   OFFICE_CONVERT_EXTS,
+  OFFICE_RENDER_EXTS,
   previewExtOf,
 } from '@/lib/file-preview-kind'
 import { fetchApi, fetchRaw } from '@/lib/api'
@@ -203,6 +214,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const t = useTranslations('docs.projectFiles')
   const collabT = useTranslations('officeCollab')
   const printT = useTranslations('officePrint')
+  /** 复用既有「预览 / 源码」词条(与 PreviewViewSwitch 同一份五语言文案)。 */
+  const chatT = useTranslations('chat')
   const [url, setUrl] = React.useState<string | null>(null)
   const [blob, setBlob] = React.useState<Blob | null>(null)
   const [size, setSize] = React.useState(0)
@@ -218,6 +231,15 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [printOpen, setPrintOpen] = React.useState(false)
   const [printPreparing, setPrintPreparing] = React.useState(false)
   const [printSource, setPrintSource] = React.useState<OfficePrintSource | null>(null)
+  /**
+   * Office 预览的「渲染视图 ↔ 源码视图」开关上移到标题栏(2026-12-31)：
+   * OfficePreview 自带的工具条不再单独占一行(李总：绝不允许)，同款能力以标题栏图标按钮承载。
+   */
+  const [officeSourceView, setOfficeSourceView] = React.useState(false)
+  const [officeChromeHost, setOfficeChromeHost] = React.useState<HTMLElement | null>(null)
+  const handleOfficeViewChange = React.useCallback((mode: 'preview' | 'source') => {
+    setOfficeSourceView(mode === 'source')
+  }, [])
   /** 最近一次预览字节(含编辑稿保存后同步替换的那份):刚 setBlob 后立刻读取也能拿到新字节。 */
   const latestBlobRef = React.useRef<Blob | null>(null)
   /** 编辑面板注册的「是否有未保存修改 / 保存」句柄:点打印前先自动保存改稿再切回预览。 */
@@ -256,6 +278,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     setPrintOpen(false)
     setPrintSource(null)
     setPrintPreparing(false)
+    setOfficeSourceView(false)
     if (!target) {
       setUrl(null)
       setBlob(null)
@@ -403,6 +426,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     editableExt === 'iboard' ||
     isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
+  /** Office 真渲染档(不含转 PDF 的旧格式)：预览工具条由标题栏接管，不再自带一行。 */
+  const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
@@ -728,6 +753,25 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 />
               ) : null}
               <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-line-divider" />
+              {isOfficeRenderFile ? (
+                <span ref={setOfficeChromeHost} className="inline-flex shrink-0 items-center" />
+              ) : null}
+              {isOfficeRenderFile ? (
+                <ViewerHeaderAction
+                  icon={
+                    officeSourceView ? <Eye className="h-4 w-4" /> : <Code className="h-4 w-4" />
+                  }
+                  label={
+                    officeSourceView ? chatT('previewViewPreview') : chatT('previewViewSource')
+                  }
+                  text={officeSourceView ? chatT('previewViewPreview') : chatT('previewViewSource')}
+                  textClassName="@[560px]:inline"
+                  active={officeSourceView}
+                  disabled={!blob}
+                  onClick={() => setOfficeSourceView((v) => !v)}
+                  testId="file-viewer-source-toggle"
+                />
+              ) : null}
               {target?.fileId ? (
                 <ViewerHeaderAction
                   icon={<ShareGlyph className="h-4 w-4" aria-hidden />}
@@ -894,6 +938,12 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     documentId={annotations?.documentId}
                     documentName={target.name}
                     onAnnotationsMutated={annotations?.onMutated}
+                    officeChrome={isOfficeRenderFile ? 'none' : undefined}
+                    officeView={
+                      isOfficeRenderFile ? (officeSourceView ? 'source' : 'preview') : undefined
+                    }
+                    onOfficeViewChange={handleOfficeViewChange}
+                    officeChromeHost={officeChromeHost}
                   />
                 ) : null}
               </div>

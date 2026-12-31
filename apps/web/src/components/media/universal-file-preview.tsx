@@ -79,6 +79,11 @@ interface UniversalFilePreviewProps {
   /** 受控画廊下标;不传由 FilePreview 内部维护。 */
   readonly galleryIndex?: number
   readonly onGalleryIndexChange?: (index: number) => void
+  /** Office 预览自带工具条形态（'none' = 不占行，由文件查看器标题栏统一承载） */
+  readonly officeChrome?: 'bar' | 'none'
+  readonly officeView?: 'preview' | 'source'
+  readonly onOfficeViewChange?: (mode: 'preview' | 'source') => void
+  readonly officeChromeHost?: HTMLElement | null
 }
 
 export function UniversalFilePreview({
@@ -95,6 +100,10 @@ export function UniversalFilePreview({
   gallery,
   galleryIndex,
   onGalleryIndexChange,
+  officeChrome,
+  officeView,
+  onOfficeViewChange,
+  officeChromeHost,
 }: UniversalFilePreviewProps) {
   // FileViewerDialog / 文档集市把带鉴权的原始地址先取成 blob:,地址本身没有后缀;
   // 此时必须以调用方给的展示文件名作为第二判据,否则所有 blob 预览都会误判 download。
@@ -172,6 +181,10 @@ export function UniversalFilePreview({
           documentId={documentId}
           documentName={documentName || displayName}
           onAnnotationsMutated={onAnnotationsMutated}
+          officeChrome={officeChrome}
+          officeView={officeView}
+          onOfficeViewChange={onOfficeViewChange}
+          officeChromeHost={officeChromeHost}
         />
       )
     case 'delimited':

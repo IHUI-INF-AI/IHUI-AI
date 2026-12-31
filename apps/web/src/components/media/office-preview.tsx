@@ -538,7 +538,8 @@ function XlsxGrid({
     })
   const pinButton = (pin: PreviewAnnotationPin): React.ReactNode => (
     <Tooltip key={pin.id} content={`${pin.label} · ${pin.body}`}>
-      <Button size="auto"
+      <Button
+        size="auto"
         variant="bare"
         type="button"
         data-testid="xlsx-annotation-pin"
@@ -707,6 +708,16 @@ interface OfficePreviewProps {
   readonly documentId?: string
   readonly documentName?: string
   readonly onAnnotationsMutated?: () => void
+  /**
+   * 'bar' = 自带顶部工具条(默认，产物预览等场景保留)；
+   * 'none' = 不渲染工具条行(统一文件查看器由标题栏统一承载操作，2026-12-31 李总：下面不允许再占一行)。
+   */
+  readonly chrome?: 'bar' | 'none'
+  /** 受控视图(查看器场景由标题栏的「源码/预览」开关驱动)；缺省组件内部状态。 */
+  readonly view?: PreviewViewMode
+  readonly onViewChange?: (mode: PreviewViewMode) => void
+  /** chrome='none' 时 AI 全文审阅入口的挂载点(文件查看器标题栏动作区)；不传则不渲染该入口。 */
+  readonly chromeHost?: HTMLElement | null
 }
 
 /** 源码文本的解析进度形态:idle = 还没开始(只有切到源码档才解析)。
@@ -733,6 +744,10 @@ export function OfficePreview({
   documentId,
   documentName,
   onAnnotationsMutated,
+  chrome = 'bar',
+  view: controlledView,
+  onViewChange,
+  chromeHost,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
   const tv = useTranslations('documentViewer')
@@ -742,7 +757,16 @@ export function OfficePreview({
     SUPPORTED_EXTS.has(kind) ? 'probing' : 'unsupported',
   )
   const [data, setData] = React.useState<ArrayBuffer | null>(null)
-  const [view, setView] = React.useState<PreviewViewMode>('preview')
+  const [innerView, setInnerView] = React.useState<PreviewViewMode>('preview')
+  const view = controlledView ?? innerView
+  /** 受控时转交宿主(需为稳定引用，避免 data 复位 effect 反复触发)，否则用内部状态。 */
+  const setView = React.useCallback(
+    (mode: PreviewViewMode) => {
+      if (onViewChange) onViewChange(mode)
+      else setInnerView(mode)
+    },
+    [onViewChange],
+  )
   const [source, setSource] = React.useState<OfficeSourceState>(IDLE_OFFICE_SOURCE)
   const [docxParagraphs, setDocxParagraphs] = React.useState<readonly string[]>([])
   const [xlsxSheets, setXlsxSheets] = React.useState<readonly XlsxReviewSheet[]>([])
@@ -820,7 +844,7 @@ export function OfficePreview({
     setDocxParagraphs([])
     setXlsxSheets([])
     extractedFor.current = null
-  }, [data])
+  }, [data, setView])
 
   // 源码档的文本只在①已切到源码 ②状态 ready ③手里有字节 ④这份字节还没解析过 时派生一次。
   // 依赖刻意不含 source.status,也不带 cleanup 的 cancelled 旗:含它会让本 effect 在置 extracting
@@ -919,6 +943,39 @@ export function OfficePreview({
     tv,
   ])
 
+  /**
+   * AI 全文审阅入口：默认挂在自带工具条左侧动作区；查看器场景(chrome='none')时经 portal
+   * 挂进文件查看器标题栏动作区，功能不丢、也不再单独占一行。
+   */
+  const aiFullReviewButton =
+    documentId && (kind === 'docx' || isSheetKind) ? (
+      <Tooltip
+        content={
+          reviewPayload.truncated ? tv('officeFullTooltipTruncated') : tv('officeFullTooltip')
+        }
+      >
+        <span className="inline-flex">
+          <Button
+            size="auto"
+            variant="bare"
+            type="button"
+            data-testid="office-ai-full-review"
+            onClick={() => void runOfficeFullReview()}
+            disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
+            aria-label={tv('aiReviewFullBtn')}
+            className="flex gap-1 px-2 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+          >
+            {aiReviewBusy ? (
+              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            <span>{tv('aiReviewFullBtn')}</span>
+          </Button>
+        </span>
+      </Tooltip>
+    ) : null
+
   return (
     <div
       className={cn('my-0 overflow-hidden rounded-md', className)}
@@ -927,50 +984,29 @@ export function OfficePreview({
       data-preview-view={view}
       data-artifact-preview-kind={kind}
     >
-      <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
-        <span className="truncate text-size-badge font-medium text-muted-foreground">
-          {kind.toUpperCase()}
-        </span>
-        <span className="flex shrink-0 items-center gap-2">
-          {documentId && (kind === 'docx' || isSheetKind) ? (
-            <Tooltip
-              content={
-                reviewPayload.truncated ? tv('officeFullTooltipTruncated') : tv('officeFullTooltip')
-              }
+      {chrome === 'bar' ? (
+        <div className="flex items-center justify-between gap-2 bg-muted/40 px-2 py-1">
+          <span className="truncate text-size-badge font-medium text-muted-foreground">
+            {kind.toUpperCase()}
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {aiFullReviewButton}
+            <PreviewViewSwitch mode={view} onModeChange={setView} source={sourceAvailability} />
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="office-download"
+              className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
             >
-              <span className="inline-flex">
-                <Button size="auto"
-                  variant="bare"
-                  type="button"
-                  data-testid="office-ai-full-review"
-                  onClick={() => void runOfficeFullReview()}
-                  disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
-                  aria-label={tv('aiReviewFullBtn')}
-                  className="flex gap-1 px-2 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
-                >
-                  {aiReviewBusy ? (
-                    <Loading iconOnly size="md" className="h-3.5 w-3.5" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  <span>{tv('aiReviewFullBtn')}</span>
-                </Button>
-              </span>
-            </Tooltip>
-          ) : null}
-          <PreviewViewSwitch mode={view} onModeChange={setView} source={sourceAvailability} />
-          <a
-            href={src}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="office-download"
-            className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ExternalLink className="h-3 w-3" />
-            <span>{t('officeDownload')}</span>
-          </a>
-        </span>
-      </div>
+              <ExternalLink className="h-3 w-3" />
+              <span>{t('officeDownload')}</span>
+            </a>
+          </span>
+        </div>
+      ) : chromeHost && aiFullReviewButton ? (
+        createPortal(aiFullReviewButton, chromeHost)
+      ) : null}
       {view === 'source' && status === 'ready' ? (
         <PreviewSourceText
           status={source.status === 'idle' ? 'extracting' : source.status}
@@ -997,7 +1033,8 @@ export function OfficePreview({
           )}
           {status === 'lazy' && (
             <div className="flex items-center justify-center p-6">
-              <Button size="auto"
+              <Button
+                size="auto"
                 variant="bare"
                 type="button"
                 data-testid="office-lazy-btn"

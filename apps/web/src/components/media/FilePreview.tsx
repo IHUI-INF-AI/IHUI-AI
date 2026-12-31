@@ -106,6 +106,11 @@ interface FilePreviewProps {
   documentId?: string
   documentName?: string
   onAnnotationsMutated?: () => void
+  /** Office 预览自带工具条形态（'none' = 不占行，由文件查看器标题栏统一承载） */
+  officeChrome?: 'bar' | 'none'
+  officeView?: 'preview' | 'source'
+  onOfficeViewChange?: (mode: 'preview' | 'source') => void
+  officeChromeHost?: HTMLElement | null
 }
 
 export function FilePreview({
@@ -123,6 +128,10 @@ export function FilePreview({
   documentId,
   documentName,
   onAnnotationsMutated,
+  officeChrome,
+  officeView,
+  onOfficeViewChange,
+  officeChromeHost,
 }: FilePreviewProps) {
   const normalizedExt = ext?.replace(/^\./, '').toLowerCase() ?? ''
   const detectedType = React.useMemo(() => {
@@ -183,6 +192,10 @@ export function FilePreview({
         documentId={documentId}
         documentName={documentName}
         onAnnotationsMutated={onAnnotationsMutated}
+        chrome={officeChrome}
+        view={officeView}
+        onViewChange={onOfficeViewChange}
+        chromeHost={officeChromeHost}
       />
     )
   }
