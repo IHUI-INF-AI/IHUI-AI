@@ -305,7 +305,8 @@ export function GlobalStockRadar() {
               const active = item.key === activeMarket && !searchingActive
               return (
                 <Button
-                  variant="bare"
+                  variant="tertiary"
+                  size="auto"
                   key={item.key}
                   type="button"
                   onClick={() => {
@@ -314,7 +315,7 @@ export function GlobalStockRadar() {
                   }}
                   className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors ${
                     active
-                      ? 'quant-stock-tab-active bg-cyan-400/20 font-semibold text-cyan-100'
+                      ? 'quant-stock-tab-active bg-cyan-400/20 font-semibold text-cyan-100 hover:bg-cyan-400/20 hover:text-cyan-100'
                       : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
                   }`}
                 >

@@ -26,7 +26,7 @@ import { Button, SettingsSectionCard } from '@ihui/ui-react'
 
 /** 选中/未选中按钮的同一套外观(与设置页其他单选组一致) */
 const BTN = {
-  active: 'border-line-selected bg-primary/5 text-primary',
+  active: 'border-line-selected bg-primary/5 text-primary hover:bg-primary/5 hover:text-primary',
   idle: 'hover:bg-accent hover:text-accent-foreground',
 } as const
 
@@ -122,7 +122,7 @@ export function ThemeCard() {
         <div role="radiogroup" aria-label={t('themeSkinLabel')} className="grid grid-cols-2 gap-2">
           {skins.map((skin) => (
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               key={skin.id}
               type="button"

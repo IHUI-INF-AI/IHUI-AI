@@ -64,7 +64,7 @@ const MODES: {
 ]
 
 const SUBJECT_CHIP =
-  'rounded-md border border-line-container px-2.5 py-1 text-xs leading-none transition-colors hover:bg-accent'
+  'rounded-md border border-line-container px-2.5 py-1 text-xs leading-none transition-colors hover:bg-accent hover:text-foreground'
 
 export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProps) {
   const t = useTranslations('learn.tutor')
@@ -141,14 +141,14 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
           <div className="flex flex-wrap gap-1.5">
             {SUBJECTS.map((item) => (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 key={item.value}
                 type="button"
                 onClick={() => setSubject(item.value)}
                 className={
                   item.value === subject
-                    ? `${SUBJECT_CHIP} bg-primary/10 border-line-selected text-primary`
+                    ? `${SUBJECT_CHIP} bg-primary/10 border-line-selected text-primary hover:text-primary`
                     : SUBJECT_CHIP
                 }
               >

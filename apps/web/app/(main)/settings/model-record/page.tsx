@@ -338,14 +338,14 @@ export default function ModelRecordPage() {
                           <span className="inline-flex items-center gap-1 font-mono">
                             {item.recordNo}
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size={copied ? 'xs' : 'icon-xs'}
                               type="button"
                               onClick={() => void copyRecordNo(item.recordNo)}
                               aria-label={copied ? t('modelRecordCopied') : t('modelRecordCopy')}
                               className={
                                 copied
-                                  ? 'ml-0.5 gap-1 px-1.5 text-size-caption font-normal text-emerald-600 transition-colors dark:text-emerald-400'
+                                  ? 'ml-0.5 gap-1 px-1.5 text-size-caption font-normal text-emerald-600 transition-colors hover:bg-transparent hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400'
                                   : 'ml-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
                               }
                             >

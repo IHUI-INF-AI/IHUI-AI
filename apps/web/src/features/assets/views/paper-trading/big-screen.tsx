@@ -255,7 +255,8 @@ export function QuantBigScreen({
     <>
       {expanded ? (
         <Button
-          variant="bare"
+          variant="tertiary"
+          size="auto"
           type="button"
           onClick={onToggleExpanded}
           className="fixed right-4 top-4 z-popover flex gap-1.5 bg-slate-900 px-3 py-1.5 text-label text-slate-100 hover:bg-slate-800"

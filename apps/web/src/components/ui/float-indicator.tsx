@@ -89,7 +89,7 @@ export const FloatIndicatorDot = React.forwardRef<HTMLButtonElement, FloatIndica
   ) {
     return (
       <Button
-        variant="bare"
+        variant="link"
         size="auto"
         ref={ref}
         type="button"

@@ -322,12 +322,12 @@ export function GenAppWorkspaceHost() {
           且必须低于工作区文件预览(z-overlay 1000)，否则预览打开时热区会压在预览上(原 9999)。 */}
       {isFullscreen && (
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
-          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
+          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 hover:text-inherit [&_svg]:size-3"
         >
           <span
             className={cn(

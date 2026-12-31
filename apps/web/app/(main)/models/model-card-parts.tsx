@@ -597,7 +597,7 @@ function ConfiguredBadge({
     }
     return (
       <Tooltip content={t('market.configureKey')}>
-        <Button variant="bare" size="auto" type="button" className={baseCls} onClick={onConfigure}>
+        <Button variant="ghost" size="xs" type="button" className={baseCls} onClick={onConfigure}>
           <TriangleAlert className="h-2.5 w-2.5" />
           {t('quickKey.notConfigured')}
         </Button>
