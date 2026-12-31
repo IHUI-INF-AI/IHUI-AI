@@ -13,7 +13,7 @@ name: Build Official Android APK
 #                                 出固定 GitHub Release `android-nightly` 的
 #                                 `ihui-ai-latest.apk` + `android-version.json`)
 #   · 本机守护 `git-guardian.mjs` 的安卓中继(`scripts/publish-mobile-apk-from-release.mjs`)
-#     随后把它发布到 npm 国内镜像腿 → Gitee 国内腿 → 站点腿 → app_versions 登记,
+#     随后把它发布到 npm 国内镜像腿 → 站点腿 → app_versions 登记,
 #     下载栏(`/downloads.json` → 侧栏/详情页)随之自动切到新版本。
 #
 # 触发与节流:

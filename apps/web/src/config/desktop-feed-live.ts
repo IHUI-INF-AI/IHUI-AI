@@ -468,17 +468,12 @@ export async function resolveLiveDesktopFeed(): Promise<LiveDesktopResolution> {
     : null
   const usable =
     payload && typeof payload.version === 'string' && payload.platforms ? payload : null
-  // 2026-11-03:Gitee 为国内主通道 —— 所有平台(Windows/macOS/Linux)都按**字节对账**
-  // 决定是否改写;Gitee 资产不存在或字节不等 ⇒ 保持 GitHub 并告警,绝不"未对账就改写"。
-  // 权威字节数取 GitHub API 的资产元数据(资产名 → size),不探国内直连不通的资产域名。
-  const sizes = assetSizeMap(pick.downloadAssets)
-  const preferred = usable ? await preferGiteePlatforms(usable, pick.tag, sizes) : null
-  const base = buildLiveSource(pick, preferred, repo)
+  // Gitee 已彻底弃用：更新器 feed 直接使用 GitHub Releases 权威产物，不再改写为 Gitee 直链。
+  const base = buildLiveSource(pick, usable, repo)
   return {
     source: 'live',
     data: {
       ...base,
-      assets: await preferGiteeInAssets(base.assets, pick.tag, sizes),
       scan: summarizeScan(scan),
     },
   }

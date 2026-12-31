@@ -331,20 +331,16 @@ function writeBaked(out, data) {
 
 /** --all-platforms 主流程:逐平台对账后决定 Gitee 直链归属(国内主通道)。 */
 async function bakeAllPlatforms({ args, latest, version, tag, out, existing }) {
-  const owner =
-    takeFlag(args, '--gitee-owner', 'owner') || process.env.GITEE_OWNER || detectGiteeRepo(existing)?.owner || ''
-  const repo = takeFlag(args, '--gitee-repo', 'repo') || process.env.GITEE_REPO || 'IHUI-AI'
+  // Gitee 已彻底弃用：烘焙桌面 feed 时始终保留 GitHub 直链，不再改写为 Gitee。
+  const owner = ''
+  const repo = 'IHUI-AI'
   const notes = []
-  if (!owner) notes.push('Gitee owner:未给出(--gitee-owner / GITEE_OWNER)且旧文件派不出 ⇒ 全部平台保留 GitHub')
   const gh = await fetchGithubAssetSizes({ tag })
   if (gh.reason) notes.push(`GitHub size 表:${gh.reason}`)
   const platformUrls = Object.values(latest?.platforms ?? {})
     .map((p) => p?.url)
     .filter((u) => typeof u === 'string' && u)
-  const giteeUrls = owner
-    ? platformUrls.map((u) => buildGiteeUrl({ owner, repo, tag, assetName: assetNameOf(u) })).filter(Boolean)
-    : []
-  const ge = giteeUrls.length ? await fetchGiteeSizes(giteeUrls) : { sizes: new Map(), notes: [] }
+  const ge = { sizes: new Map(), notes: [] }; void platformUrls
   for (const n of ge.notes) notes.push(`Gitee size:${n}`)
   const baked = bakeDesktopPlatforms({ latest, tag, githubSizes: gh.sizes, giteeSizes: ge.sizes, owner, repo })
   for (const n of notes) console.log(`⚠️ ${n}`)
@@ -407,24 +403,14 @@ async function main() {
     process.exit(2)
   }
   const assetName = decodeURIComponent(new URL(winUrl).pathname.split('/').pop() || '')
-  const giteeUrl =
-    takeFlag(args, '--gitee-url', 'URL') || deriveGiteeUrl({ existingUrl: existing?.platforms?.[PLATFORM]?.url, tag, assetName })
+  const giteeUrl = ''
   let githubSize = Number(takeFlag(args, '--github-size', '字节数') || 0) || null
-  let giteeSize = Number(takeFlag(args, '--gitee-size', '字节数') || 0) || null
+  let giteeSize = null
   const notes = []
   if (!githubSize) {
     const r = await fetchGithubAssetSize({ tag, assetName })
     githubSize = r.size
     if (r.reason) notes.push(`GitHub size:${r.reason}`)
-  }
-  if (!giteeSize) {
-    if (giteeUrl) {
-      const r = await fetchGiteeSize(giteeUrl)
-      giteeSize = r.size
-      if (r.reason) notes.push(`Gitee size:${r.reason}`)
-    } else {
-      notes.push('Gitee URL:未给出且现有文件派生不出(旧文件不是 Gitee 直链)')
-    }
   }
   const baked = bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl })
   for (const n of notes) console.log(`⚠️ ${n}`)

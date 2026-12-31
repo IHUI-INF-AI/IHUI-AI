@@ -411,35 +411,7 @@ export async function runChecks() {
       out.push({ name: 'GitHub token 可写仓库', level: rp.sc === 200 ? (push ? 'ok' : 'fail') : classifyHttpStatus(rp.sc), detail: `http=${rp.sc} push 权限=${push}` })
     }
   }
-  // ④ Gitee token —— 2026-11-03 复活:Gitee 为国内主通道(仓库浏览 + 发布包下载),
-  //    该 token 是初始化/发版/补传的唯一凭据,失效会让资产上传静默失败 ⇒ 必须探活。
-  //    探活只走 Authorization 头,不把 token 拼进 URL query(访问日志会原样记下)。
-  const giteePath = join(GIT_KEY_DIR, 'gitee apikey.txt')
-  const giteeRaw = readFileSyncOr(giteePath)
-  const giteeToken = pickKey(giteeRaw, /^[0-9a-f]{32}$/)
-  if (giteeRaw && !giteeToken) {
-    // 取到了东西但形状不合 ⇒ 点名,不静默当成"没有这条凭据"(§0.3「没判」绝不写成「判过」),
-    // 更不把它拼进 GET 的 query(访问日志会原样记下)。
-    out.push({
-      name: 'Gitee 令牌形态不合(疑同步盘冲突副本)',
-      level: 'fail',
-      detail: `文件 ${giteePath} len=${giteeRaw.length} 非 32 位十六进制(疑同步盘 _冲突文件_ 副本/含杂散字符)⇒ 不发探测`,
-    })
-  }
-  if (giteeToken) {
-    const p = await probeHttps('gitee.com', '/api/v5/user', { Authorization: 'token ' + giteeToken })
-    let login = ''
-    try {
-      login = JSON.parse(p.body).login || ''
-    } catch {
-      login = ''
-    }
-    out.push({
-      name: 'Gitee token 有效性',
-      level: p.sc === 200 && login ? 'ok' : classifyHttpStatus(p.sc),
-      detail: `http=${p.sc} login=${login || '-'}`,
-    })
-  }
+  // ④ Gitee 凭据探活已随 Gitee 彻底弃用而移除（不再读取或上报 gitee apikey）。
   // ⑤ 部署停摆(测结果,不猜原因):线上构建 sha 落后 origin/main 且超过阈值即红。
   //    为什么测结果而不是查 ff/凭据/构建:今天停摆有两层原因(口令过期 + 脏树挡 ff),
   //    任何一种都可能再变出第三种;只有"线上产物是否等于当前 tip"是不会骗人的判据。

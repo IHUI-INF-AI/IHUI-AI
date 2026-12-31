@@ -18330,3 +18330,9 @@
 {"path":"scripts/tests/gitee-backfill-daemon-wiring.test.mjs","reason":"Gitee 彻底弃用：删除同步/发布/回填脚本与过时测试，主链改走 GitHub+本机热源+npm镜像"}
 {"path":"scripts/tests/mobile-download-leg-cn-gate.test.mjs","reason":"Gitee 彻底弃用：删除同步/发布/回填脚本与过时测试，主链改走 GitHub+本机热源+npm镜像"}
 {"path":"scripts/tests/mobile-download-leg-cn.test.mjs","reason":"Gitee 彻底弃用：删除同步/发布/回填脚本与过时测试，主链改走 GitHub+本机热源+npm镜像"}
+{"path":".github/workflows/backfill-gitee-assets.yml","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":".github/workflows/snapshot-to-cn.yml","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":".github/scripts/backfill-gitee-assets.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":".github/scripts/gitee-release-attach.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":".github/scripts/gitee-snapshot.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":".github/scripts/sync-gitee.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}

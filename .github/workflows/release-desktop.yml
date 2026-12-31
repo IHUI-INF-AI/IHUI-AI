@@ -108,7 +108,7 @@ jobs:
       matrix:
         # 2026-12-24:默认只发 Windows。macOS/Linux 源文件大量直接引用 Windows 专属模块
         # 且未做 cfg 隔离,当前版本无法编译;继续放在默认矩阵里会让整个 build 失败并连带跳过
-        # latest.json/下载页/Gitee 同步(2026-12-16 起连续失败实锤)。需要恢复三平台时用
+        # latest.json/下载页/Gitee 同步已彻底弃用。需要恢复三平台时用
         # workflow_dispatch 勾选 all_platforms=true;编译修好后再把默认矩阵改回三平台。
         include: ${{ fromJSON(inputs.all_platforms == true && '[{"label":"windows-x64","runner":"windows-latest"},{"label":"macos-universal","runner":"macos-latest"},{"label":"linux-x64","runner":"ubuntu-latest"}]' || '[{"label":"windows-x64","runner":"windows-latest"}]') }}
     steps:
@@ -1527,87 +1527,12 @@ jobs:
           echo "产物已同步到 apps/web/public/downloads/(desktop + extension)" >> $GITHUB_STEP_SUMMARY
           echo "下载页/更新器版本号:站点运行期直读发布源,发版即生效(无需快照入库)" >> $GITHUB_STEP_SUMMARY
 
-  # ── 2026-11-03 复活:Gitee 为**国内主通道**(仓库浏览 + 发布包下载),GitHub 为境外/兜底 ──
-  # 当日早些时候的"下线"判定已撤回,原因与处置:
-  #   ① 原判定的前提是 Gitee 空仓(无 main/tag/release)⇒ target_commitish=main 建不出 tag
-  #      (每次发版 400「创建标签失败」)。该前提已由「仓库初始化 + 推 main 快照」消除;
-  #      2026-11-04 补根因:即使已有 main,Gitee v5 也**没有建 tag 的 API**
-  #      (POST /git/tags=405、GET /git/refs*=404,当日匿名实测)⇒ POST /releases
-  #      内部那条建 tag 腿仍然必 400(desktop-v0.1.77 实锤「创建标签失败」)。
-  #      sync-gitee.py 已改为「先 git push refs/tags/<tag>(指向 Gitee 快照 main 提交),
-  #      再 POST /releases」;顺序不可颠倒,tag 已存在由复查按幂等继续。
-  #      ⚠️ 不要改成推 GitHub 的真实发版 tag:那会把整条历史带上 Gitee(1024MB 配额)。
-  #   ② 新语义:本 job 默认执行、Gitee Release 首发;资产逐件上传并按字节+SHA256 与 GitHub 对账;
-  #      下载面只在「Gitee 资产存在且字节与 GitHub 原件一致」时改写直链,否则回落 GitHub + 告警。
-  #   ③ 显式关闭开关:仓库 Settings → Variables 设 `GITEE_SYNC_ENABLED=false` 即跳过本 job
-  #      (未设置时默认开启,避免"以为在同步其实没跑")。
-  # 初始化/恢复前置(本任务已执行):
-  #   a) Gitee 仓已有 main(逐字等于 origin/main 树的快照提交),不再是空仓;
-  #   b) GITEE_TOKEN / GITEE_OWNER secrets 在位(见 .github/SECRETS.md);
-  #   c) 已手动 dispatch backfill-gitee-assets.yml 验证 Release/上传链路;
-  #   d) 之后随每次 desktop-v* 发版自动同步。
-  # 以下 2026-09-17 / 2026-10-17 的历史说明原样保留,便于恢复时理解原设计。
-  #
-  # 2026-09-17 立 / 2026-10-17 校正:国内发行(Gitee)自动化——安装包+更新签名
-  # 尽力镜像到 Gitee release。**Gitee 侧不是更新器端点**:客户端只认
-  # aizhs.top 单端点(见 sync-gitee.py 末尾第 5 节),此处为国内主下载通道。
-  #
-  # 2026-10-17 修掉"Windows 包永远传不上"的结构性缺口(用户报「Gitee 怎么能从来不工作」):
-  #   实测链条 —— 0.1.74 的 Gitee release 里 mac/linux 资产齐全,但 **只有
-  #   `AI_0.1.74_x64-setup.exe.sig`,没有 `.exe` 本体**。原因是 2026-10-16 把
-  #   webviewInstallMode 改成 offlineInstaller,把完整 WebView2 运行时(本机实测缓存
-  #   `MicrosoftEdgeWebView2RuntimeInstallerX64.exe` = 214,131,448 字节 ≈205MB)
-  #   整个打进安装包 ⇒ exe 从 ~8MB 涨到 225,269,867 字节 ⇒ **结构性超过 Gitee
-  #   单文件 100MB 硬上限**(超限直接 400),而 Windows 是国内主力平台。
-  #   ⇒ 已把档位改为 embedBootstrapper(只内嵌 ≈1,867,984 字节的引导器,缺运行时才联网装,
-  #     且 Win11/绝大多数 Win10 本就预装 WebView2)⇒ 安装包回到 10MB 量级,Gitee 可传。
-  #   ⚠️ 不许把档位改回 offlineInstaller 了事 —— 那等于用"国内用户下载不了"换"离线可装";
-  #     真要恢复完全离线,必须先另解决分发通道。守门 scripts/check-version-drift.mjs 的
-  #     H 判据会在 offlineInstaller 回归时判红(需显式豁免并写明分发方案)。
-  sync-gitee:
-    name: Sync release to Gitee (国内主通道)
-    needs: [build, publish-updater-json]
-    # 默认开启;显式关闭:仓库 Settings → Variables → GITEE_SYNC_ENABLED=false
-    if: ${{ vars.GITEE_SYNC_ENABLED != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - name: Setup Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.12'
-
-      - name: Sync bundles + updater feed to Gitee
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-          GITEE_OWNER: ${{ secrets.GITEE_OWNER }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # 2026-09-18(实测):workflow_dispatch 手动重跑时 github.ref_name 是分支名
-          # (main),sync-gitee.py 会去请求 /releases/tags/main → 必然 404 整步失败。
-          # 必须与 build job 的 tagName 一致:inputs.tag 优先。
-          TAG: ${{ inputs.tag || github.ref_name }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 .github/scripts/sync-gitee.py
-
-      - name: Summary
-        run: |
-          echo "### Gitee 国内发行同步完成" >> $GITHUB_STEP_SUMMARY
-          echo "tag: ${{ inputs.tag || github.ref_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "安装包+签名已尽力镜像 Gitee release(超 Gitee 单文件 100MB 上限的资产,如 Windows exe,自动跳过)" >> $GITHUB_STEP_SUMMARY
-          echo "注:Gitee 侧仅为附件存档,**不是**更新器端点;客户端只认 https://aizhs.top/desktop-feed.json" >> $GITHUB_STEP_SUMMARY
-
   # ── 发版更新通知(2026-11-17 加):发布链成功后自动推送给用户/管理员 ──
   # 定位:这是「发版成功的产品通知」,不是故障告警 —— 与 notify-deploy-failure.ts
   #   那条运维告警唯一出口边界不同,故用独立脚本,避免把产品更新混进故障告警台账。
   # 通道:管理员邮件(SMTP_*)/站内公告/用户邮件群发(RELEASE_NOTIFY_*)/IM webhook,
   #   凭据缺哪个就 warn 跳过哪个,整体 exit 0 —— 通知失败绝不把一个成功发版判红。
   # depends:只锚 publish-updater-json(latest.json 上传成功=更新链真正闭环);
-  #   Gitee 同步是附件存档、非更新器端点,失败不影响「用户能收到更新」,故不 needs。
   notify-release:
     name: 发版更新通知(邮件/站内公告/群发/IM)
     needs: [build, publish-updater-json]
@@ -1653,34 +1578,5 @@ jobs:
           node .github/scripts/notify-desktop-release.mjs \
             --tag "$TAG" --version "$VERSION" --run-url "$RUN_URL" \
             --channels "admin-email,inapp,broadcast,im,serverchan"
-
-  # ── 方案 c(2026-11-04):Gitee 源码只读快照,发版即刷新 ──
-  # 与 .github/workflows/snapshot-to-cn.yml(周更)共用 .github/scripts/gitee-snapshot.py:
-  # 只生成「当前 origin/main 的树 + 一个无父提交」并 force 到 Gitee refs/heads/main;
-  # 不携带历史/LFS、不碰 GitHub 历史、不碰任何 tag(1024MB 配额)。
-  snapshot-gitee:
-    name: Refresh Gitee source snapshot (国内只读快照)
-    needs: [sync-gitee]
-    # sync-gitee 失败也要刷新快照(源码通道与附件通道解耦);取消则不再跑
-    if: ${{ !cancelled() && vars.GITEE_SYNC_ENABLED != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - name: Setup Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.12'
-
-      - name: Snapshot + verify
-        env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
-          GITEE_OWNER: ${{ secrets.GITEE_OWNER }}
-          GITEE_REPO: IHUI-AI
-        run: python3 .github/scripts/gitee-snapshot.py
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

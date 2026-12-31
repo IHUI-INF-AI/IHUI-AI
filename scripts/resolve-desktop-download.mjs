@@ -617,104 +617,10 @@ function withUpdaterPlatforms(data) {
 }
 
 async function resolveOnline() {
-  const fromGitee = await resolveFromGitee()
-  let fromGithub = null
-  try {
-    fromGithub = await resolveFromGithub()
-  } catch (err) {
-    if (!fromGitee) throw err
-    console.warn(
-      `[resolve] GitHub 源解析失败(${err instanceof Error ? err.message : String(err)}),仅用 Gitee 源 ${fromGitee.resolvedFromTag}(${fromGitee.assets.length} 个资产)`,
-    )
-    // GitHub 不可达时 darwin/linux 无可靠直链(Gitee 侧实测 404),updaterPlatforms
-    // 只会剩 windows 键 —— 空签名/被拒 host 不出键,行为与旧版站点 feed 等价。
-    return withUpdaterPlatforms({
-      ...fromGitee,
-      resolvedAt: new Date().toISOString(),
-      githubReleasesUrl: fromGitee.giteeReleasesUrl,
-    })
-  }
-  if (!fromGitee) {
-    console.log(
-      `[resolve] Gitee 源未命中,使用 GitHub 源: ${fromGithub.resolvedFromTag}(${fromGithub.assets.length} 个资产)`,
-    )
-    return withUpdaterPlatforms(fromGithub)
-  }
-  if (fromGitee.version !== fromGithub.version) {
-    console.warn(
-      `[resolve] 两源版本不一致:Gitee=${fromGitee.version} / GitHub=${fromGithub.version},合并将混入 GitHub 旧版资产(发版窗口期正常,CI 完成后自动归一)`,
-    )
-  }
-
-  console.log(
-    `[resolve] Gitee 源命中: ${fromGitee.resolvedFromTag}(${fromGitee.assets.length} 个资产),与 GitHub 源按平台合并`,
-  )
-  const keyOf = (a) => `${a.format}|${a.arch || ''}`
-  const giteeMap = new Map(fromGitee.assets.map((a) => [keyOf(a), a]))
-  // 2026-10-18:assets 侧此前**完全没有**字节对账(updater 侧有),Gitee 同名条目是无条件
-  // 采纳的 ⇒ 与下面 updater 侧会得出不同 host,两形态并读靠盲钉硬凑。现在两侧同一把尺子:
-  // 只有量过且等长才改用 Gitee,否则保持 GitHub 条目。
-  const merged = fromGithub.assets.map((a) => {
-    const g = giteeMap.get(keyOf(a))
-    if (!g) return a
-    const verdict = giteeBytesVerdict(a.sizeBytes, g.sizeBytes)
-    if (verdict !== 'same') {
-      console.warn(
-        `[resolve] Gitee 同名资产未采用(${a.format}|${a.arch || '-'}) 字节对账=${verdict}` +
-          `:GH=${a.sizeBytes} / Gitee=${g.sizeBytes} ⇒ 保持 GitHub 直链`,
-      )
-      return a
-    }
-    giteeMap.delete(keyOf(a))
-    return { ...g, signature: g.signature || a.signature }
-  })
-  for (const g of giteeMap.values()) merged.push(g)
-
-  // updater 候选按资产名合并,Gitee 优先(2026-10-12:Gitee 资产已由
-  // backfill-gitee-assets.py 补齐,mac/linux 平台键应走国内直链);Gitee 条目
-  // 签名为空(sig 抓取失败)时回退 GitHub 条目,避免整平台被空签名过滤掉。
-  // 2026-10-12 加 size 对账:Gitee 同名直链永取第一个附件且附件不可删——历史上
-  // 曾有旧版包体冒名占用无版本号资产名(AI_universal.app.tar.gz 实锤,size
-  // 11425039 ≠ GH 0.1.51 的 13126884)。同名且 size 不符的 Gitee 条目一律弃用
-  // (GH 条目兜底);GH 无同名(带版本号新名直链)才直接采信。
-  // 2026-10-18 改判方向:旧口径"任一侧量不到 size ⇒ 采信"把**未判定**当成了**已核对**。
-  // desktop-v0.1.75 实锤就是这条:Gitee 那份同名 exe 与 CI 签名的字节差 4173 字节,
-  // 采信即等于把签名配到别人的字节上 ⇒ 客户端下载成功、验签必失败、自动更新静默失效。
-  // 所以量不到现在也回 GitHub(慢而正确),并吼出是"未判定"而不是"对上了"。
-  const ghByName = new Map((fromGithub.updaterEntries || []).map((e) => [e.name, e]))
-  const giteeTrustable = (g) => {
-    const gh = ghByName.get(g.name)
-    if (!gh) return true
-    const verdict = giteeBytesVerdict(gh.size, g.size)
-    if (verdict !== 'same') {
-      console.warn(
-        `[resolve] Gitee updater 条目 ${g.name} 未采用:字节对账=${verdict}` +
-          `(GH=${gh.size} / Gitee=${g.size})⇒ 保持 GitHub`,
-      )
-      return false
-    }
-    return true
-  }
-  const mergedUpdaterEntries = [
-    ...(fromGitee.updaterEntries || [])
-      .filter((g) => g.signature && giteeTrustable(g))
-      .map((g) => ({ name: g.name, url: g.url, signature: g.signature })),
-    ...(fromGithub.updaterEntries || []).filter(
-      (e) => !(fromGitee.updaterEntries || []).some(
-        (g) => g.name === e.name && g.signature && giteeTrustable(g),
-      ),
-    ),
-  ]
-  return withUpdaterPlatforms({
-    version: fromGitee.version,
-    releaseDate: fromGitee.releaseDate,
-    githubReleasesUrl: fromGitee.giteeReleasesUrl,
-    resolvedFromTag: fromGitee.resolvedFromTag,
-    resolvedAt: new Date().toISOString(),
-    assets: sortAssets(merged),
-    // 与 assets 重名者由 withUpdaterPlatforms 去重
-    updaterEntries: mergedUpdaterEntries,
-  })
+  // Gitee 已彻底弃用：桌面下载快照只解析 GitHub Releases 权威源。
+  const fromGithub = await resolveFromGithub()
+  console.log(`[resolve] 使用 GitHub 源: ${fromGithub.resolvedFromTag}(${fromGithub.assets.length} 个资产)`)
+  return withUpdaterPlatforms(fromGithub)
 }
 
 /** 序列化快照为 TS 文件内容(prettier 兼容格式:单引号 + 2 空格 + 尾逗号) */

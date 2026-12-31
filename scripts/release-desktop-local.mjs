@@ -274,40 +274,8 @@ console.log(`\n=== 产物: ${exeName} (${exeSize}MB) + sig ===`);
   )
 }
 
-// ── 3. Gitee 直传(python 实现:undici multipart 对 Gitee 报 401,urllib 实证可行)──
-if (NO_UPLOAD) {
-  console.log('\n=== --no-upload:跳过 Gitee 直传,产物仅在本机 ===');
-} else {
-const giteeScript = path.join(ROOT, '.github/scripts/gitee-release-attach.py');
-// 2026-09-17:git credential 里的 gitee 凭证对 API 无效(31 位,实证 401)——
-// 优先用密钥目录的 apikey(32 位,实证有效),回退环境变量
-const GITEE_KEY_FILE = 'F:/BaiduSyncdisk/密钥/git仓库/gitee apikey.txt';
-const giteeTok = existsSync(GITEE_KEY_FILE)
-  ? readFileSync(GITEE_KEY_FILE, 'utf8').trim()
-  : process.env.GITEE_TOKEN;
-if (!giteeTok) { console.error('ERROR: 无法获取 gitee.com token(密钥文件与环境变量均无)'); process.exit(1); }
-const gr = spawnSync(pythonBin, [giteeScript, '--tag', `desktop-v${version}`, '--exe', exePath, '--sig', sigPath, '--version', version], {
-  stdio: 'inherit',
-  env: { ...process.env, GITEE_TOKEN: giteeTok }, timeout: 120000, windowsHide: true,
-});
-if (gr.status !== 0) { console.error('ERROR: Gitee 发行阶段失败'); process.exit(1); }
-// feed 三条链路的**真实归属**(2026-09-22 逐行核对后更正,原注释把 CI 的活记到了本机头上;
-// 2026-10-05 再更正:机主拍板更新源定稿为**单端点**,GitHub feed 路径整条删除;
-// 2026-10-20 再更正:更新器第一数据源是入库烘焙快照,不是运行期解析):
-//   ① 客户端唯一更新器端点 https://aizhs.top/desktop-feed.json
-//      —— 第一数据源是 apps/web/src/config/desktop-latest.generated.ts(发版后人工烘焙并提交);
-//         本机发版脚本**不刷它**。运行期解析与 desktop-feed.generated.ts 只是损坏/缺键时的兜底。
-//   ② Gitee release 附件(安装包直链):2026-10-18~2026-11-03 曾把 Windows 主包直指这里,
-//      2026-11-03 一度切 GitHub;同日复活后重新成为国内主通道(字节对账一致才改写直链)。
-//      本机上传的包没有 Authenticode,默认拒绝(见顶部 --allow-unsigned-upload 守卫);
-//      公开发布走 CI 的 SignPath 签名腿。
-//   ③ (已删除,2026-10-05)原 GitHub `desktop-updater-feed/latest.json` 兜底端点:它只由 CI 的
-//      generate-latest-json.mjs 维护,而本机通道无 GH_TOKEN ⇒ 本机发版后它原地不动,
-//      是一个"看似有兜底、实际随发布路径分叉"的假能力。CI 侧维护逻辑(generate-latest-json.mjs
-//      的 ensureFeedRelease/step5、gitee-release-attach.py 的 replace_github_feed)已同批删除。
-//   曾额外传过一个 DESKTOP_FEED_OUT 环境变量,但 gitee-release-attach.py 全文不读它(死变量,已删)。
-//   不再需要任何 desktop-feed 分支 git 操作(该分支会被仓库单分支守门删除)。
-}
+// ── 3. Gitee 已彻底弃用：本机发版不再上传 Gitee，也不再读取 GITEE_TOKEN。──
+console.log(NO_UPLOAD ? '\n=== --no-upload:产物仅在本机 ===' : '\n=== Gitee 已弃用：本机产物已完成，正式发布请通过 GitHub Actions tag 触发 ===');
 
 // ── 4. 版本 bump 落地(2026-10-12 提速:默认对象空间,秒级)──
 // 旧路径 safe-commit 两个实测病灶:① agent/automation 会话被沙箱程序黑名单拦
@@ -334,11 +302,8 @@ if (!NO_PUSH) {
 }
 
 console.log(`\n=== ✅ desktop v${version} 本机发版完成(Windows) ===`);
-if (NO_UPLOAD) {
-  console.log(`    本地产物(未上传): ${exePath}`);
-} else {
-  console.log(`    Gitee 直链(国内主通道): https://gitee.com/${GITEE_OWNER}/${GITEE_REPO}/releases/download/desktop-v${version}/${exeName}`);
-}
+console.log(`    本地产物: ${exePath}`);
+console.log('    Gitee 已彻底弃用：请通过 GitHub Actions 触发全平台发布');
 console.log(`    全平台(macos/linux)如需发布: git tag desktop-v${version} && git push origin desktop-v${version} 触发 CI`);
 
 // ── 5. 本机静默自装 ──

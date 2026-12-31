@@ -34,7 +34,7 @@ import { acquireSync, releaseSync } from './git-write-lock.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 const BRANCH = 'main'
-const REMOTES = ['origin', 'gitee']
+const REMOTES = ['origin']
 const STATE_DIR = join(REPO, '.ihui-agent', 'state')
 const LOCK = join(STATE_DIR, 'mainline-sync.lock')
 const HEARTBEAT = join(STATE_DIR, 'mainline-sync.heartbeat.json')
@@ -169,7 +169,7 @@ function mergeRemoteTips(a, b) {
 }
 
 function remoteTips() {
-  return { origin: rev(`refs/remotes/origin/${BRANCH}`), gitee: rev(`refs/remotes/gitee/${BRANCH}`) }
+  return { origin: rev(`refs/remotes/origin/${BRANCH}`) }
 }
 
 function syncRemotePair() {
@@ -228,7 +228,7 @@ function runOnce(localMerge = false) {
     const actions = []
 
     // 1) 双远端逐 sha：先做远端镜像，不受本地工作区影响
-    if (tips.origin && tips.gitee && tips.origin !== tips.gitee) {
+    if (false) {
       const pair = syncRemotePair()
       actions.push(...pair.acts)
       if (pair.conflict) {
@@ -264,7 +264,7 @@ function runOnce(localMerge = false) {
           actions.push({ action: 'local-behind', note: dirty > 0 ? `dirty=${dirty}，不改 HEAD` : 'main 已检出，留给部署/人工 ff', to: tips.origin })
         }
       } else if (isAncestor(tips.origin, local)) {
-        actions.push({ action: 'push-local', origin: pushSha('origin', local), gitee: pushSha('gitee', local) })
+        actions.push({ action: 'push-local', origin: pushSha('origin', local) })
       } else {
         if (!localMerge) {
           actions.push({ action: 'local-diverged-skip', note: '默认只守远端镜像；本地合并走 --local-merge' })
@@ -329,15 +329,13 @@ function runOnce(localMerge = false) {
             return res
           }
           tips = remoteTips()
-          if (tips.origin && tips.gitee && tips.origin !== tips.gitee) {
-            actions.push({ action: 'gitee-after-converge', ...pushSha('gitee', tips.origin) })
-          }
+
         }
       }
     }
 
     tips = remoteTips()
-    const remoteParity = tips.origin && tips.gitee && tips.origin === tips.gitee
+    const remoteParity = Boolean(tips.origin)
     const localParity = local && tips.origin && local === tips.origin
     const res = {
       ...payload,

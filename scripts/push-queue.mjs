@@ -201,17 +201,12 @@ function pushBoth(sha) {
     log('origin 推送失败:', r1.out.split('\n').slice(-2).join(' | ').slice(0, 200))
     return { ok: false, where: 'origin' }
   }
-  const r2 = tryGit(['push', '--no-verify', 'gitee', `${head}:main`], { timeout: 180_000 })
-  if (!r2.ok) log('gitee 推送失败(origin 已落地):', r2.out.split('\n').slice(-2).join(' | ').slice(0, 160))
   const ls1 = tryGit(['ls-remote', '--heads', 'origin', 'main'], { timeout: 60_000 })
-  const ls2 = tryGit(['ls-remote', '--heads', 'gitee', 'main'], { timeout: 60_000 })
   const o = ls1.ok ? ls1.out.split(/\s+/)[0] : ''
-  const g = ls2.ok ? ls2.out.split(/\s+/)[0] : ''
-  const ok = o === head && g === head
-  log(`回读 origin=${o.slice(0, 10)} gitee=${g.slice(0, 10)} 本地=${head.slice(0, 10)} ⇒ ${ok ? '双远端一致' : '不一致'}`)
-  return { ok, where: 'verify', remote: o, gitee: g, head }
+  const ok = o === head
+  log(`回读 origin=${o.slice(0, 10)} 本地=${head.slice(0, 10)} ⇒ ${ok ? '远端一致' : '不一致'}`)
+  return { ok, where: 'verify', remote: o, head }
 }
-
 function once(gateTimeoutSec) {
   writeFileSync(HEARTBEAT, `${new Date().toISOString()} pid=${process.pid}\n`)
   if (!fetchOrigin()) {

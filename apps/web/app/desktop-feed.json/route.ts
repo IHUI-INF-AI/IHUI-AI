@@ -132,7 +132,8 @@ export async function GET() {
 
   // 优先:部署时烘焙进仓库的发布源快照 —— 生产机本地直读,零运行时外部依赖。
   if (isValidPayload(DESKTOP_LATEST)) {
-    const served = await giteePreferredBaked(DESKTOP_LATEST)
+    // Gitee 已彻底弃用：直接返回烘焙快照，不再请求 Gitee 做对账或改写直链。
+    const served = DESKTOP_LATEST
     return Response.json(served, {
       headers: {
         'Cache-Control': 'public, max-age=300',
