@@ -11,7 +11,7 @@
  * 适用场景:多子页面模块(settings/user/developer/models/docs 等),左侧分组导航 + 右侧内容区
  *
  * 视觉系统(2026-11-16 起与域入口页 DomainHub 同一套语言,共享 workspace-tokens.ts):
- *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 柔光 + 主色图标砖),与各域首页头卡同族;
+ *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 主色图标砖),与各域首页头卡同族;
  *   - 侧栏整体收进边框容器,分组标题「主色圆点 + SECTION_TITLE」与 hub 分组头同式;
  *   - 导航项图标统一 16×16(ICON_GLYPH)、圆角 lg、text-body 字号 —— 域卡片怎么排,这里就怎么排;
  *   - 激活态仍走品牌 CTA 同源令牌(bg-cta + text-cta-foreground,AGENTS.md §4),不引新色;
@@ -47,7 +47,6 @@ import { Button, Sheet, SheetContent, SheetTrigger } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useMounted } from '@/hooks/use-mounted'
 import {
-  HERO_GLOW,
   HERO_SURFACE,
   ICON_BRICK,
   ICON_GLYPH,
@@ -129,7 +128,6 @@ export const SHELL_TOKENS = {
   head: 'shrink-0 px-4 pt-3',
   /** 页头卡:与域头卡同一表面(hub 全页 hero 的紧凑内边距变体) */
   headCard: `${HERO_SURFACE} px-3 py-2.5`,
-  headGlow: HERO_GLOW,
   headRow: 'relative flex items-center gap-2.5',
   /** 页头图标砖:几何与域卡片同档(36×36),皮肤与 hub 头卡同色 */
   headIcon: `${ICON_BRICK} ${ICON_TILE_TONE_PRIMARY}`,
@@ -325,7 +323,6 @@ export function CategoryShell({
       {!hideHead && (
         <div className={SHELL_TOKENS.head}>
           <div className={SHELL_TOKENS.headCard}>
-            <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />
             <div className={SHELL_TOKENS.headRow}>
               {/* 移动端抽屉触发器(<640px 显示;客户端挂载后才渲染,见上方 mounted 注释) */}
               {renderMobileNav()}

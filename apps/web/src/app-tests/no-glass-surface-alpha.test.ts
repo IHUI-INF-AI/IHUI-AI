@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
-import { scanNoGlass, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
+import { scanLargeFilterBlur, scanNoGlass, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
@@ -787,6 +787,50 @@ describe('结构面不允许半透明玻璃底', () => {
         'packages/app/src/A.tsx:3 [动态色底半透明] backgroundColor: withAlpha(tk.vip.gold, 0.16)',
         'packages/app/src/A.tsx:2 [动态色底半透明] backgroundColor: `${tk.success.DEFAULT}1A`',
       ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('大半径 filter 模糊与 blur-xl 以上装饰光斑必须清零(round25)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round25-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        ['.ok { filter: blur(8px); }', '.bad { filter: blur(32px); }'].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/BlurFixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <span className="absolute h-44 w-44 rounded-2xl bg-indigo-500/20 blur-3xl" />',
+          '      <span className="blur-xl" />',
+          '      <span className="blur-lg" />',
+          '      <span className="blur-[32px]" />',
+          '      <span className="blur-[16px]" />',
+          "      <span style={{ filter: 'blur(40px)' }} />",
+          "      <span style={{ filter: 'blur(8px)' }} />",
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/ExemptFixture.tsx'),
+        ['// 豁免类别:局部效果光已人工核对', "const css = '.x { filter: blur(40px) }'"].join('\n'),
+      )
+      expect(scanLargeFilterBlur(fixture)).toEqual([
+        'apps/web/app/fixture.css:2 [大半径滤镜模糊] filter: blur(32px)',
+        'apps/web/src/BlurFixture.tsx:4 [大半径滤镜模糊] blur-3xl',
+        'apps/web/src/BlurFixture.tsx:5 [大半径滤镜模糊] blur-xl',
+        'apps/web/src/BlurFixture.tsx:7 [大半径滤镜模糊] blur-[32px]',
+        "apps/web/src/BlurFixture.tsx:9 [大半径滤镜模糊] filter: 'blur(40px)'",
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('大半径滤镜模糊'))).toHaveLength(5)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

@@ -36,10 +36,6 @@ export const ICON_GLYPH = 'h-4 w-4'
 export const HERO_SURFACE =
   'relative overflow-hidden rounded-2xl border border-line-container bg-gradient-to-br from-primary/10 via-card to-card'
 
-/** 页头卡右上角柔光(纯装饰,pointer-events-none) */
-export const HERO_GLOW =
-  'pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-2xl bg-primary/10 blur-3xl'
-
 /**
  * 头卡图标砖的「主色皮肤」:描边 + 淡主色底 + 主色字形。
  * 与任意图标砖几何(ICON_BRICK / 44 档)组合使用,颜色只在这里定义一档。

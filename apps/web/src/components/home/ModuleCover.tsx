@@ -25,7 +25,6 @@ type CoverIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | '
 interface CoverThemeConfig {
   icon: CoverIcon
   palettes: readonly string[]
-  glow: string
   monogram: string
 }
 
@@ -37,7 +36,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-blue-950 to-indigo-800',
       'from-slate-950 via-teal-950 to-emerald-800',
     ],
-    glow: 'bg-sky-400/25',
     monogram: 'text-sky-100',
   },
   recommend: {
@@ -47,7 +45,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-purple-950 to-fuchsia-900',
       'from-slate-950 via-blue-950 to-sky-800',
     ],
-    glow: 'bg-violet-400/25',
     monogram: 'text-violet-100',
   },
   hot: {
@@ -57,7 +54,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-orange-950 to-amber-900',
       'from-slate-950 via-red-950 to-rose-900',
     ],
-    glow: 'bg-orange-400/25',
     monogram: 'text-amber-100',
   },
   live: {
@@ -67,7 +63,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-rose-950 to-pink-900',
       'from-slate-950 via-fuchsia-950 to-purple-900',
     ],
-    glow: 'bg-rose-400/25',
     monogram: 'text-rose-100',
   },
   news: {
@@ -77,7 +72,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-cyan-950 to-blue-900',
       'from-slate-950 via-slate-800 to-indigo-900',
     ],
-    glow: 'bg-cyan-300/20',
     monogram: 'text-cyan-100',
   },
   community: {
@@ -87,7 +81,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-teal-950 to-cyan-900',
       'from-slate-950 via-green-950 to-emerald-900',
     ],
-    glow: 'bg-emerald-400/25',
     monogram: 'text-emerald-100',
   },
   knowledge: {
@@ -97,7 +90,6 @@ const COVER_THEMES: Record<CoverTheme, CoverThemeConfig> = {
       'from-slate-950 via-indigo-950 to-slate-800',
       'from-slate-950 via-blue-950 to-cyan-900',
     ],
-    glow: 'bg-sky-300/20',
     monogram: 'text-sky-100',
   },
 }
@@ -143,14 +135,6 @@ function GeneratedCover({ title, theme }: { title: string; theme: CoverTheme }) 
           backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
           backgroundSize: '14px 14px',
         }}
-        aria-hidden="true"
-      />
-      <div
-        className={`absolute -right-8 -top-10 h-28 w-28 rotate-12 rounded-2xl blur-2xl ${config.glow}`}
-        aria-hidden="true"
-      />
-      <div
-        className={`absolute -bottom-10 -left-8 h-24 w-24 -rotate-12 rounded-2xl blur-2xl ${config.glow}`}
         aria-hidden="true"
       />
       <div

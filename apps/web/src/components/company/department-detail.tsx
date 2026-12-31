@@ -10,7 +10,6 @@ import { ArrowLeft, ArrowRight, LayoutGrid, Sparkles } from 'lucide-react'
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import {
-  HERO_GLOW,
   HERO_ICON_GLYPH,
   HERO_ICON_TILE,
   HERO_SURFACE,
@@ -70,7 +69,6 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
       </nav>
 
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
-        <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-start min-[768px]:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <span className={HERO_ICON_TILE}>

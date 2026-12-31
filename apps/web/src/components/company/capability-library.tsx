@@ -11,7 +11,6 @@ import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react'
 
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import {
-  HERO_GLOW,
   HERO_SURFACE,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
@@ -144,7 +143,6 @@ export function CapabilityLibrary() {
       <PageIndexSwitcher active="company" />
 
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
-        <div className={HERO_GLOW} aria-hidden />
         <div className="relative flex flex-col gap-5 min-[768px]:flex-row min-[768px]:items-end min-[768px]:justify-between">
           <div>
             <StatusPill

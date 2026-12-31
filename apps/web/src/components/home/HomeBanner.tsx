@@ -16,7 +16,6 @@ interface Slide {
   ctaKey: string
   href: string
   gradient: string
-  glow: string
   icon: LucideIcon
 }
 
@@ -27,7 +26,6 @@ const SLIDES: Slide[] = [
     ctaKey: 'slide1Cta',
     href: '/learn',
     gradient: 'from-slate-950 via-sky-900 to-indigo-900',
-    glow: 'bg-sky-400/25',
     icon: BookOpen,
   },
   {
@@ -36,7 +34,6 @@ const SLIDES: Slide[] = [
     ctaKey: 'slide2Cta',
     href: '/live',
     gradient: 'from-slate-950 via-teal-900 to-emerald-900',
-    glow: 'bg-emerald-400/25',
     icon: MonitorPlay,
   },
   {
@@ -45,7 +42,6 @@ const SLIDES: Slide[] = [
     ctaKey: 'slide3Cta',
     href: '/exam',
     gradient: 'from-slate-950 via-violet-900 to-indigo-900',
-    glow: 'bg-violet-400/25',
     icon: ClipboardCheck,
   },
 ]
@@ -90,14 +86,6 @@ export function HomeBanner() {
                 backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
                 backgroundSize: '16px 16px',
               }}
-              aria-hidden="true"
-            />
-            <div
-              className={`pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-2xl blur-3xl ${slide.glow}`}
-              aria-hidden="true"
-            />
-            <div
-              className={`pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-2xl opacity-70 blur-3xl ${slide.glow}`}
               aria-hidden="true"
             />
             <div className="relative z-10 flex h-full items-center gap-4 px-5 py-4 min-[640px]:gap-8 min-[640px]:px-8 min-[640px]:py-5">

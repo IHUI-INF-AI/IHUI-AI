@@ -707,6 +707,56 @@ export function scanSemanticStructuralBackdrops(repoRoot, entries) {
   return violations
 }
 
+const GENERATED_TAILWIND_BLUR_FILES = new Set([
+  'apps/desktop/src-tauri/offline/index.html',
+  'apps/desktop/src-tauri/offline/source/shell.css',
+])
+const LARGE_BLUR_UTILITY_RE = /\bblur-(?:xl|2xl|3xl|4xl)\b/g
+const LARGE_BLUR_ARBITRARY_RE = /\bblur-\[(\d+(?:\.\d+)?)px\]/g
+const LARGE_FILTER_BLUR_DECL_RE = /(?:-webkit-)?filter\s*:\s*['"\x60]?blur\(\s*(\d+(?:\.\d+)?)px\s*\)['"\x60]?/gi
+
+/**
+ * 大半径装饰性 filter 模糊(2027-01-01 round25 补口):
+ * backdrop-filter 之外,blur-xl(24px) 以上和 CSS filter: blur(≥24px) 同样会形成光斑/雾化玻璃观感。
+ * 扫描器覆盖全产品源码(含已编译离线 Tailwind 产物跳过类名定义,避免误报未使用工具类),
+ * 仅允许带“豁免类别”/glass-scan-allow 批注的刻意效果。
+ */
+export function scanLargeFilterBlur(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (GENERATED_TAILWIND_BLUR_FILES.has(rel)) continue
+    const lines = raw.split('\n')
+    let offset = 0
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      if (!isCodeComment(line)) {
+        const hits = []
+        for (const re of [LARGE_BLUR_UTILITY_RE, LARGE_BLUR_ARBITRARY_RE]) {
+          re.lastIndex = 0
+          let match
+          while ((match = re.exec(line))) {
+            if (re === LARGE_BLUR_ARBITRARY_RE && parseFloat(match[1]) < 24) continue
+            hits.push({ index: match.index, text: match[0] })
+          }
+        }
+        LARGE_FILTER_BLUR_DECL_RE.lastIndex = 0
+        let decl
+        while ((decl = LARGE_FILTER_BLUR_DECL_RE.exec(line))) {
+          if (parseFloat(decl[1]) >= 24) hits.push({ index: decl.index, text: decl[0].trim() })
+        }
+        hits.sort((a, b) => a.index - b.index)
+        for (const hit of hits) {
+          if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, offset + hit.index))) continue
+          violations.push(`${rel}:${index + 1} [大半径滤镜模糊] ${hit.text}`)
+        }
+      }
+      offset += line.length + 1
+    }
+  }
+  return violations
+}
+
 const CSS_STRUCTURAL_SELECTOR_RE =
   /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud|form-error|form-error-box)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b|tbody\s+tr\b)/
 
@@ -1017,6 +1067,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanRemoteTranslucentBackdrops(repoRoot, entries),
     scanAiServiceFlatBackdrops(repoRoot),
     scanDynamicAlphaBackdrops(repoRoot, entries),
+    scanLargeFilterBlur(repoRoot, entries),
     scanRnHueTints(repoRoot)
   )
 }

@@ -69,14 +69,6 @@ export function NewsModelHero({
           backgroundSize: '36px 36px',
         }}
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-24 -top-28 h-72 w-72 rounded-2xl bg-cyan-500/20 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-2xl bg-indigo-500/25 blur-3xl"
-      />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent"

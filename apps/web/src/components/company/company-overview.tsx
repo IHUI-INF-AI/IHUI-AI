@@ -12,7 +12,6 @@ import { ArrowRight, Building2, Sparkles } from 'lucide-react'
 import { Button, StatusPill } from '@ihui/ui-react'
 
 import {
-  HERO_GLOW,
   HERO_SURFACE,
   ICON_BRICK,
   ICON_GLYPH,
@@ -47,7 +46,6 @@ export function CompanyOverview() {
   return (
     <div className="space-y-6 px-4 py-6 min-[768px]:px-6 min-[768px]:py-8">
       <section className={`${HERO_SURFACE} p-6 min-[768px]:p-8`}>
-        <div className={HERO_GLOW} aria-hidden />
         <div className="relative">
           <StatusPill
             toneClassName="border border-line-container bg-background text-muted-foreground"

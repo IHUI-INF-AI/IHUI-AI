@@ -9,7 +9,7 @@
  *
  * 定位:从各域首页入口卡片点进去的**内容页**用 —— 与模块导航页(CategoryShell)
  * 同一套视觉语言(共享 workspace-tokens.ts 单一真相源):
- *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 柔光 + 主色图标砖 44 档),与域头卡同族;
+ *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 主色图标砖 44 档),与域头卡同族;
  *   - 自动解析当前页所属域(resolveDomainSlugForPath),在页头渲一条面包屑:
  *     「域名 chip(可点返回所属域首页入口) › 当前页」,把"我从哪来、怎么回去"钉死;
  *   - 标题档位 PAGE_TITLE / PAGE_DESCRIPTION,与模块页同档;
@@ -34,7 +34,6 @@ import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common/PageShell'
 import {
-  HERO_GLOW,
   HERO_ICON_TILE,
   HERO_ICON_GLYPH,
   HERO_SURFACE,
@@ -76,7 +75,6 @@ export const SHELL_TOKENS = {
   root: 'mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6',
   /** 页头卡:与各域首页头卡同一表面(HERO_SURFACE 已含 rounded-2xl + 主色渐变) */
   headCard: HERO_SURFACE,
-  headGlow: HERO_GLOW,
   /** 页头内层:面包屑行 + 主标题行,两行 */
   headInner: 'relative flex flex-col gap-3 px-4 py-4 sm:px-5 sm:py-5',
   /** 面包屑行:域返回 chip + 分隔箭头 + 当前页名 */
@@ -171,7 +169,6 @@ export function FeaturePageShell({
     >
       {/* 页头卡:域返回面包屑 + 标题/描述 + 操作区 */}
       <div className={SHELL_TOKENS.headCard}>
-        <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />
         <div className={SHELL_TOKENS.headInner}>
           {domainMeta && domainLabel && (
             <nav aria-label={tA11y('breadcrumb')} className={SHELL_TOKENS.crumbRow}>
