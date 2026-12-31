@@ -618,12 +618,12 @@ export function AgentTaskCenter({
               <p className="text-label font-medium">{t('examplesLabel')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {[t('example1'), t('example2'), t('example3')].map((example) => (
-                  <Button size="auto"
+                  <Button size="xs"
                     variant="bare"
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="border border-line-container bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-line-container-strong hover:text-foreground"
+                    className="border border-line-container bg-muted/30 text-caption text-muted-foreground hover:border-line-container-strong hover:text-foreground"
                   >
                     {example}
                   </Button>

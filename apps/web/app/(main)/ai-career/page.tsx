@@ -139,15 +139,12 @@ export default function AICareerPage() {
     <div className="flex flex-wrap gap-2">
       {options.map((opt) => (
         <Button
-          variant="bare"
+          size="sm"
+          variant={value === opt ? 'default' : 'outline'}
           key={opt}
           type="button"
           onClick={() => onChange(opt)}
-          className={`rounded-md border px-3 py-1.5 text-body transition-colors ${
-            value === opt
-              ? 'border-line-selected bg-cta text-cta-foreground'
-              : 'border-line-container hover:bg-muted'
-          }`}
+          className="text-body transition-colors"
         >
           {opt}
         </Button>

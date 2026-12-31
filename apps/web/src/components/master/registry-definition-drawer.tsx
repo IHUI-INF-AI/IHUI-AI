@@ -26,10 +26,10 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
               {selected.displayName || t('untitledAgent')}
             </h2>
           </div>
-          <Button size="auto"
+          <Button size="xs"
             variant="bare"
             type="button"
-            className="border border-line-container px-2.5 py-1 text-size-caption text-master-ink-muted"
+            className="border border-line-container text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
             {t('close')}

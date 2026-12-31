@@ -111,16 +111,13 @@ export function LeaderboardSliceBar({
             const primaryCategory = row.categories[0] ?? null
             return (
               <Button
-                variant="bare"
+                size="xs"
+                variant={selected ? 'default' : 'secondary'}
                 key={row.vendor}
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onVendorSelect(row.vendor, primaryCategory)}
-                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge transition-colors ${
-                  selected
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground'
-                }`}
+                className="inline-flex items-center gap-1 text-size-badge transition-colors"
               >
                 <span className="font-medium">{row.vendor}</span>
                 <span className="tabular-nums opacity-80">{row.count}</span>

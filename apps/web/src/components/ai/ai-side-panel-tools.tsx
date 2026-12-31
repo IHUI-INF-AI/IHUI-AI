@@ -146,17 +146,13 @@ function WorkspacePanelTab() {
         onSelect={setSelected}
       />
       <Button
+        variant={selectedNode ? 'default' : 'secondary'}
         type="button"
         size="sm"
         data-testid="workspace-folder-apply"
         disabled={!selectedNode}
         onClick={handleApply}
-        className={cn(
-          'text-label',
-          selectedNode
-            ? 'bg-cta text-cta-foreground hover:bg-cta/90'
-            : 'cursor-not-allowed bg-muted text-muted-foreground/50',
-        )}
+        className="text-label"
       >
         {t('apply')}
       </Button>

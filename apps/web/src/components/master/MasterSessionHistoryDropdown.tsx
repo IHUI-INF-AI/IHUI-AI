@@ -89,11 +89,11 @@ export function MasterSessionHistoryDropdown({
         <p className="font-[weight:inherit] text-label text-master-ink-muted">
           {t('sessionListFailed')}
         </p>
-        <Button size="auto"
+        <Button size="xs"
           variant="bare"
           type="button"
           onClick={onRetry}
-          className="mt-1.5 border border-line-container px-2.5 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="mt-1.5 border border-line-container text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
           {t('sessionRetry')}
         </Button>

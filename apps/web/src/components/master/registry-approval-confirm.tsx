@@ -119,7 +119,7 @@ function ApprovalConfirmDialogBody({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="border border-line-container bg-foreground/5 px-3 text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="border border-line-container bg-foreground/5 text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {t('handleLater')}
           </Button>
@@ -129,7 +129,7 @@ function ApprovalConfirmDialogBody({
             type="button"
             onClick={onReject}
             disabled={busy}
-            className="border border-line-container bg-master-canvas px-3 text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="border border-line-container bg-master-canvas text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {deciding === 'reject' ? t('rejecting') : t('rejectDelete')}
           </Button>

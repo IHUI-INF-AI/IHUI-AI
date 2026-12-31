@@ -121,11 +121,11 @@ export function FullAccessConfirmDialog({
       description={t('firstTimeConfirmDesc')}
       footer={
         <>
-          <Button size="auto"
+          <Button size="default"
             variant="bare"
             type="button"
             onClick={onCancel}
-            className="border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+            className="border border-line-container bg-foreground/5 text-body font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
           </Button>

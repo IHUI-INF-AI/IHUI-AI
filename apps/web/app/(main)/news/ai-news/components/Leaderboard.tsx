@@ -520,17 +520,13 @@ export function Leaderboard({ entries }: Props) {
             className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5"
           >
             {(['table', 'frontier'] as const).map((mode) => (
-              <Button size="auto"
+              <Button size="xs"
                 key={mode}
-                variant="bare"
+                variant={viewMode === mode ? 'default' : 'ghost'}
                 type="button"
                 aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
-                className={`rounded-md px-2.5 py-1 text-size-caption font-medium transition-colors ${
-                  viewMode === mode
-                    ? 'bg-cta text-cta-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                }`}
+                className="text-size-caption font-medium transition-colors"
               >
                 {t(mode === 'table' ? 'leaderboard.viewTable' : 'leaderboard.viewFrontier')}
               </Button>
@@ -543,19 +539,15 @@ export function Leaderboard({ entries }: Props) {
       {/* 分类 Tab */}
       <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-3 py-2">
         {CATEGORY_TABS.map((tab) => (
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant={activeCategory === tab.key ? 'default' : 'ghost'}
             key={tab.key}
             type="button"
             onClick={() => {
               setActiveVendor(null)
               setActiveCategory(tab.key)
             }}
-            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors ${
-              activeCategory === tab.key
-                ? 'bg-cta text-cta-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-            }`}
+            className="inline-flex items-center gap-1 text-label font-medium transition-colors"
           >
             <tab.icon className="h-3.5 w-3.5" />
             {t(tab.labelKey)}

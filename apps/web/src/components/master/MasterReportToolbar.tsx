@@ -76,7 +76,7 @@ export function MasterReportToolbar({
                   v.requestingId !== null
                 }
                 onClick={() => void b.handleAllPending()}
-                className="gap-1 border border-line-container bg-master-soft-3 px-2 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
+                className="gap-1 border border-line-container bg-master-soft-3 text-size-caption text-master-ink hover:bg-master-soft disabled:opacity-45"
               >
                 {b.autoHandling ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {b.autoHandling
@@ -93,7 +93,7 @@ export function MasterReportToolbar({
                 size="xs"
                 disabled={b.batchExecuting || b.autoHandling}
                 onClick={() => void b.executeBatch()}
-                className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchExecuting ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {b.batchExecuting
@@ -108,7 +108,7 @@ export function MasterReportToolbar({
                 size="xs"
                 disabled={b.batchFollowupExecuting || v.requestingId !== null || b.autoHandling}
                 onClick={() => void b.executeBatchFollowup()}
-                className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchFollowupExecuting ? (
                   <Loading iconOnly size="md" className="h-3 w-3" />

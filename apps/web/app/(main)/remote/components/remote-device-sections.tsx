@@ -219,7 +219,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                           type="button"
                           disabled={busy || Boolean(active)}
                           onClick={() => openConfirm(d.deviceId, action)}
-                          className="gap-1 border border-line-container px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                          className="gap-1 border border-line-container text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                         >
                           {actionIcon(action)}
                           {tr(POWER_ACTION_KEYS[action])}

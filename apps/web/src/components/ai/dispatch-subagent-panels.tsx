@@ -359,10 +359,10 @@ export function CustomRolesPanel() {
                   </Button>
                   <Button
                     variant="bare"
-                    size="auto"
+                    size="xs"
                     type="button"
                     onClick={() => handleDelete(role.id)}
-                    className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-red-500 hover:bg-red-500/10"
+                    className="whitespace-nowrap border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
                   >
                     {tcommon('delete')}
                   </Button>

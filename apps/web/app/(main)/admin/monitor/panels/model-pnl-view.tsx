@@ -1789,11 +1789,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
             </span>
-            <Button size="auto"
+            <Button size="xs"
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/15"
+              className="ml-auto border border-line-container text-size-badge text-warning-text hover:bg-warning/15"
             >
               {t('retryNow')}
             </Button>

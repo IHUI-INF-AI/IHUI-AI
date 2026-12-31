@@ -858,17 +858,13 @@ export function CdpBrowserView({
         {t('devTools')}
       </Button>
       {/* D42 点选元素开关:开启后注入采集脚本,点中元素 → 样式面板 */}
-      <Button size="auto"
-        variant="bare"
+      <Button size="xs"
+        variant={pickMode ? 'default' : 'outline'}
         type="button"
         onClick={() => setPickMode((o) => !o)}
         aria-pressed={pickMode}
         data-testid="pick-element-toggle"
-        className={`absolute right-2 top-9 z-20 inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
-          pickMode
-            ? 'border-line-selected bg-cta text-cta-foreground'
-            : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-        }`}
+        className="absolute right-2 top-9 z-20 inline-flex items-center gap-1 text-size-badge transition-colors"
       >
         <MousePointerClick className="h-3 w-3 shrink-0" />
         {tv('pickElement')}
@@ -876,17 +872,14 @@ export function CdpBrowserView({
       {/* 2026-11-24:画中画监看 —— 浮窗只读,点「接管」回主面板操作 */}
       {pipSupported && (
         <Button
+          variant={pipOn ? 'default' : 'outline'}
           type="button"
           size="xs"
           onClick={handleTogglePip}
           aria-pressed={pipActive}
           aria-label={pipActive ? t('pipMonitorActive') : t('pipMonitor')}
           data-testid="cdp-pip-toggle"
-          className={`absolute right-2 top-[68px] z-20 inline-flex items-center rounded-md border border-line-container text-size-badge shadow-elevation-sm transition-colors ${
-            pipOn
-              ? 'border-line-selected bg-cta text-cta-foreground'
-              : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-          }`}
+          className="absolute right-2 top-[68px] z-20 inline-flex items-center text-size-badge transition-colors"
         >
           <PictureInPicture2 className="h-3 w-3 shrink-0" />
           {pipActive ? t('pipMonitorActive') : t('pipMonitor')}

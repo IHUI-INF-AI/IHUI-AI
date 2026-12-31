@@ -115,7 +115,7 @@ export function MasterTeamMembersCard({ team }: { team: MasterTeamsController })
             size="sm"
             disabled={!agentPick || memberBusy}
             onClick={() => void addMember()}
-            className="shrink-0 gap-1 border border-line-container bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
+            className="shrink-0 gap-1 border border-line-container bg-master-canvas text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
           >
             <UserPlus className="h-3.5 w-3.5" />
             {t('teamsAddBtn')}

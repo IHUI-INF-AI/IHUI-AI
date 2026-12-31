@@ -105,7 +105,7 @@ export function ReportItemRow({
             size="xs"
             disabled={running || executed}
             onClick={() => onExecute(item)}
-            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {running ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {executing
@@ -160,7 +160,7 @@ export function ReportItemRow({
             onClick={() => {
               if (!suggested && !liveSuggestingRunning) onRequestFollowup(item)
             }}
-            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
             {followupRunning ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
             {followupRunning ? t('suggestRunning') : suggested ? t('suggestDone') : t('suggestAsk')}
@@ -179,7 +179,7 @@ export function ReportItemRow({
             type="button"
             size="xs"
             onClick={() => onCopyReport(item)}
-            className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 gap-1 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('copyThis')}
           </Button>

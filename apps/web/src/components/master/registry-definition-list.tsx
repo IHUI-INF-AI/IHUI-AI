@@ -84,11 +84,11 @@ export function RegistryDefinitionList({
           <option value="deleted">{t('statusDeleted')}</option>
           <option value="">{t('statusAll')}</option>
         </NativeSelect>
-        <Button size="auto"
+        <Button size="default"
           variant="bare"
           type="button"
           onClick={() => void ctx.reload()}
-          className="border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+          className="border border-line-container bg-master-surface text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
           {t('refresh')}
         </Button>

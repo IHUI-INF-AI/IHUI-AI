@@ -49,7 +49,7 @@ export function MasterReportGroups({
               v.setSearch('')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('clearSearch')}
           </Button>
@@ -62,7 +62,7 @@ export function MasterReportGroups({
               v.setFilter('all')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             {t('backToAll')}
           </Button>
