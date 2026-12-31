@@ -4,6 +4,7 @@
 
 export { cn } from './cn.js'
 export { REMOTE_HUD_COLORS, type RemoteHudColors } from './remote-hud.js'
+export { OFFICE_PREVIEW_COLORS, type OfficePreviewColors } from './office-preview-colors.js'
 
 // 更新提示卡的跨端视觉契约（桌面 DOM / 移动 RN 共用几何与辉光，不复制样式数字）。
 export { UPDATE_PROMPT, type UpdatePromptSpec } from './update-prompt.js'

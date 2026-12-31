@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { OFFICE_PREVIEW_COLORS } from '@ihui/design-tokens'
 import type { XlsxPreviewSheet } from './office-preview-model'
 import { splitTextByHighlights, type XlsxFindMatch } from './office-preview-find'
 
@@ -89,7 +90,7 @@ export function XlsxSheetPage({
                       fontSize,
                       lineHeight: fontSize * 1.3,
                       // color-literal-exempt: 单元格默认墨色(文档内容，不随应用主题)
-                      color: style?.color ? `#${style.color}` : '#111827',
+                      color: style?.color ? `#${style.color}` : OFFICE_PREVIEW_COLORS.ink,
                       textAlign: style?.align === 'center' || style?.align === 'right' ? style.align : 'left',
                       ...(style?.bold ? { fontWeight: '700' as const } : {}),
                       ...(style?.italic ? { fontStyle: 'italic' as const } : {}),
