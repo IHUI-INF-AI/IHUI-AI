@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 85c374b051959f00edf9fab777622fc3ac0fb474422aac136ce1e6d80325689e
+// inputsSha256: 795fc361ba9cbebbde92669b33c53042b2348236552cf8e50a9954ca2fed2ba0
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -37,7 +37,7 @@
 // input: apps/miniapp-taro/src/components/OpenTypeButton.tsx f2dc41bfb6471c9462be82e02a7f346c108f581c9574edf6c849803e45893c70
 // input: apps/miniapp-taro/src/components/RnShellPage.tsx 55d0db76d94ee2df76e7735ecaa466c1c72481e9667f9ddf367188a730633344
 // input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 70651e469a009c600038b2cc41822d001f07a871cbcd08c1d1dfc4479120e121
-// input: apps/miniapp-taro/src/components/SearchBar.tsx 3c79feabef5fe1f25951d2bee25fa4ce384c2954d7a1fb37351161281a40ef94
+// input: apps/miniapp-taro/src/components/SearchBar.tsx 643b1bb1d32654e298248b163e4872a61796780b4b63c600fdeb471e05f9f45c
 // input: apps/miniapp-taro/src/components/ThemeRoot.tsx b71e367b4fa18b5003c615b96e0db4f17ae25066f651a9378070f75796e725b3
 // input: apps/miniapp-taro/src/components/VideoPlayer.tsx f26b4657742acb964a2940f293311bb9fea55c2c13c8dcb2a7b118ae535cd7d0
 // input: apps/miniapp-taro/src/components/index.ts 3f2f1c39440dd18c209573c541404bf16a8b02db505c1ab5421340d695a0674a

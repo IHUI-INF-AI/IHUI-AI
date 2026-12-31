@@ -3,18 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { t } from '@/i18n'
-import { View, Text, type InputProps } from '@tarojs/components'
-import { FocusInput as Input } from '@/components/FocusField'
+import { View, Text } from '@tarojs/components'
 import { useState } from 'react'
-import { taroGeometry } from '@ihui/design-tokens'
-import LineIcon from '@/components/LineIcon'
+import { SearchInput } from '@ihui/rn-app/components/SearchInput'
 import { useUiField } from '@/lib/ui-field-registry'
 import { useSearchHistory } from '@/hooks/use-search-history'
-// 聚焦态描边走本端唯一实现(墨档 var(--color-primary),只换色不换宽 ⇒ 零布局跳动)
-import { useFieldFocus } from '@/hooks/use-field-focus'
 import { Button } from '@ihui/ui-native'
-
-type ConfirmType = NonNullable<InputProps['confirmType']>
 
 interface SearchBarProps {
   value?: string
@@ -22,37 +16,34 @@ interface SearchBarProps {
   onInput?: (value: string) => void
   onSearch?: () => void
   onClear?: () => void
-  /** 键盘确认键类型,默认 'search' */
-  confirmType?: ConfirmType
+  /** 键盘确认键类型，保留兼容位；共享 SearchInput 固定使用 search 确认键 */
+  confirmType?: 'search' | 'send' | 'next' | 'go' | 'done'
   /**
-   * 外层容器附加类。圆角输入井本体(bg-muted rounded-md border + 聚焦变色)始终保留;
-   * 提供本属性时不再追加默认外边距 mx-3 my-2,用于嵌入 flex 行(如 flex-1 / mx-0)。
+   * 外层容器附加类。圆角输入井本体（bg-muted rounded-md border + 聚焦变色）始终保留；
+   * 提供本属性时不再追加默认外边距 mx-3 my-2，用于嵌入 flex 行（如 flex-1 / mx-0）。
    */
   className?: string
 }
 
-/** 圆角输入井本体样式(不含外边距与边框色,边框色由聚焦态决定) */
-// 角色档 control(=sm,4px):输入框与 web 的 searchInputWellClassName 同档,ui-control 是身份声明。
-const searchBarWellClassName =
-  'ui-control flex items-center gap-sm px-md py-sm bg-muted rounded-md border border-line-container transition-colors'
-
+/**
+ * 小程序页内搜索栏：输入井、清除钮与聚焦态全部委托全端唯一 SearchInput（inline 档），
+ * 本文件只保留页面级搜索历史下拉这段业务交互。
+ */
 export default function SearchBar({
   value = '',
   placeholder = t('course.list.search'),
   onInput,
   onSearch,
   onClear,
-  confirmType = 'search',
   className,
 }: SearchBarProps) {
-  const ff = useFieldFocus()
   const { history, addHistory, clearHistory } = useSearchHistory()
   const [historyOpen, setHistoryOpen] = useState(false)
-  /** 历史点击后面板先关;延迟 180ms 让输入框 blur 不抢在点击事件前把面板拆掉 */
+  /** 历史点击后面板先关；延迟 180ms 让输入框 blur 不抢在点击事件前把面板拆掉 */
   const closeHistorySoon = (): void => {
     setTimeout(() => setHistoryOpen(false), 180)
   }
-  /** 提交:先落一次历史(本地 + 后端),再交给页面执行搜索 */
+  /** 提交：先落一次历史（本地 + 后端），再交给页面执行搜索 */
   const submit = (): void => {
     const query = value.trim()
     if (query) addHistory(query)
@@ -63,11 +54,11 @@ export default function SearchBar({
     onInput?.(query)
     addHistory(query)
     setHistoryOpen(false)
-    // 受控 value 的 state 更新在下一拍生效,等一拍再触发页面搜索。
+    // 受控 value 的 state 更新在下一拍生效，等一拍再触发页面搜索。
     setTimeout(() => onSearch?.(), 80)
   }
-  // AI 操控通道:只有父组件真的给了 onInput 才登记写通道 —— 没有 onInput 时"填进去"
-  // 改变不了任何状态,登记了就是假成功。onConfirm(键盘搜索键)作为 onPress 一并交出。
+  // AI 操控通道：只有父组件真的给了 onInput 才登记写通道 —— 没有 onInput 时"填进去"
+  // 改变不了任何状态，登记了就是假成功。onConfirm（键盘搜索键）作为 onPress 一并交出。
   useUiField(
     onInput
       ? {
@@ -82,33 +73,18 @@ export default function SearchBar({
   )
   return (
     <View className={`relative ${className ?? 'mx-md my-sm'}`}>
-      <View
-        className={`${searchBarWellClassName} w-full border-line-container`}
-        style={ff.focusStyle}
-      >
-        <LineIcon name="search" size={24} color="var(--color-muted-foreground)" />
-        <Input
-          className="flex-1 text-body"
-          {...ff.spread}
-          placeholder={placeholder}
-          value={value}
-          confirmType={confirmType}
-          onFocus={() => setHistoryOpen(true)}
-          onBlur={closeHistorySoon}
-          onInput={(e) => onInput?.(e.detail.value)}
-          onConfirm={submit}
-        />
-        {value && (
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            hoverClass="opacity-60"
-            onClick={onClear}
-          >
-            <LineIcon name="x" size={taroGeometry.glyphSm} color="var(--color-muted-foreground)" />
-          </Button>
-        )}
-      </View>
+      <SearchInput
+        inline
+        value={value}
+        onChangeText={(text) => {
+          onInput?.(text)
+          if (text === '') onClear?.()
+        }}
+        placeholder={placeholder}
+        onSubmit={submit}
+        onFocus={() => setHistoryOpen(true)}
+        onBlur={closeHistorySoon}
+      />
       {historyOpen && !value.trim() && history.length > 0 ? (
         <View
           className="bg-card border border-line-container ui-panel rounded-xl p-md"
@@ -142,4 +118,3 @@ export default function SearchBar({
     </View>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
