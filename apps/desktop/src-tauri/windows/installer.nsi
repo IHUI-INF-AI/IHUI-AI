@@ -47,6 +47,10 @@ ManifestDPIAwareness PerMonitorV2
 ${StrCase}
 ${StrLoc}
 
+; IHUI P8: 插件目录声明必须早于 installer_hooks 包含 —— 页面/钩子实现会调用 nsis_tauri_utils 插件;
+; 未签名本地构建没有 signed_plugins_path,若沿用上游"到后面才 !addplugindir"的顺序会报 Plugin not found。
+!addplugindir "${ADDITIONALPLUGINSPATH}"
+
 {{#if installer_hooks}}
 !include "{{installer_hooks}}"
 {{/if}}
@@ -171,9 +175,6 @@ VIAddVersionKey "FileDescription" "${PRODUCTNAME}"
 VIAddVersionKey "LegalCopyright" "${COPYRIGHT}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-
-# additional plugins
-!addplugindir "${ADDITIONALPLUGINSPATH}"
 
 ; Uninstaller signing command
 !if "${UNINSTALLERSIGNCOMMAND}" != ""
