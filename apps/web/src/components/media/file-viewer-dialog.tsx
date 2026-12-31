@@ -340,6 +340,61 @@ export function FileViewerDialog({
   }, [docxZoom])
   const [docxPageCount, setDocxPageCount] = React.useState(0)
   const [docxCurrentPage, setDocxCurrentPage] = React.useState(1)
+  /** PPTX / XLSX 预览整体缩放：与 DOCX 共用规范缩放档位与记忆能力。 */
+  const isOfficeZoomable = (() => {
+    if (!target || officeSourceView) return false
+    const ext = previewExtOf(target.name)
+    return ext === 'pptx' || isSpreadsheetEditExt(ext)
+  })()
+  const officeZoomKey = target
+    ? `ihui:file-viewer:office-zoom:${target.fileId || target.name}`
+    : ''
+  const [officeZoom, setOfficeZoomState] = React.useState(1)
+  const officeZoomRef = React.useRef(1)
+  const setOfficeZoom = React.useCallback(
+    (value: number | ((current: number) => number)) => {
+      setOfficeZoomState((current) => {
+        const next = clampDocxZoom(typeof value === 'function' ? value(current) : value)
+        officeZoomRef.current = next
+        try {
+          if (officeZoomKey) window.localStorage.setItem(officeZoomKey, String(next))
+        } catch {
+          /* 隐私模式忽略 */
+        }
+        return next
+      })
+    },
+    [officeZoomKey],
+  )
+  React.useEffect(() => {
+    let next = 1
+    try {
+      const raw = officeZoomKey ? window.localStorage.getItem(officeZoomKey) : null
+      const saved = raw === null ? Number.NaN : Number(raw)
+      if (Number.isFinite(saved)) next = clampDocxZoom(saved)
+    } catch {
+      next = 1
+    }
+    officeZoomRef.current = next
+    setOfficeZoomState(next)
+  }, [officeZoomKey])
+  React.useEffect(() => {
+    officeZoomRef.current = officeZoom
+  }, [officeZoom])
+  React.useEffect(() => {
+    const node = contentRef.current
+    if (!node || !isOfficeZoomable || panel || loading || failed || printOpen) return
+    const onWheel = (event: WheelEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      event.preventDefault()
+      const current = officeZoomRef.current
+      setOfficeZoom(
+        clampDocxZoom(current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP)),
+      )
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
+  }, [isOfficeZoomable, panel, loading, failed, url, printOpen, setOfficeZoom])
   const [findOpen, setFindOpen] = React.useState(false)
   const [findQuery, setFindQuery] = React.useState('')
   const [findCount, setFindCount] = React.useState(0)
@@ -1551,7 +1606,7 @@ export function FileViewerDialog({
                 ref={contentRef}
                 data-file-viewer-content=""
                 className={cn(
-                  'min-h-0 overflow-y-auto',
+                  'min-h-0 overflow-auto',
                   isWorkspace && (isDocxFile ? 'p-0' : 'px-3 pt-3 pb-16 !bg-muted'),
                   (panel === 'ai' || panel === 'minutes') &&
                     'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
@@ -1560,9 +1615,10 @@ export function FileViewerDialog({
               <div
                 data-file-viewer-preview=""
                 className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}
+                style={isOfficeZoomable ? { zoom: officeZoom } : undefined}
               >
                 {annotations?.error ? (
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
                     <span className="min-w-0 break-words">
                       {t('annotationLoadFailed', { error: annotations.error })}
                     </span>
@@ -1659,6 +1715,21 @@ export function FileViewerDialog({
                   findInputRef.current?.select()
                 })
               }}
+              className={
+                panel === 'ai' || panel === 'minutes'
+                  ? 'max-lg:right-4 lg:right-[368px]'
+                  : undefined
+              }
+            />
+          ) : isOfficeZoomable &&
+            !loading &&
+            !failed &&
+            (!panel || panel === 'ai' || panel === 'minutes') &&
+            url &&
+            target ? (
+            <DocxZoomBar
+              zoom={officeZoom}
+              onZoomChange={setOfficeZoom}
               className={
                 panel === 'ai' || panel === 'minutes'
                   ? 'max-lg:right-4 lg:right-[368px]'
