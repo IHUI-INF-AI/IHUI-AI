@@ -1126,7 +1126,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-brand: #ffffff;
   --color-brand-accent-grad-from: #a3c4d6;
   --color-brand-accent-grad-to: #a3c4d6;
-  --color-notification-bg: rgba(245, 158, 11, 0.15);
+  --color-notification-bg: #451a03;
   --color-notification-text: #f4c471;
   --color-gold: #e6c986;
   --color-gold-muted: rgba(230, 201, 134, 0.14);

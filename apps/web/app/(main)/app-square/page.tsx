@@ -138,7 +138,7 @@ export default function AppSquarePage() {
           </div>
           <Link
             href="/apps"
-            className="inline-flex shrink-0 items-center rounded-lg border border-line-inverse bg-white/10 px-3 py-1.5 text-label font-medium text-white transition hover:bg-white/20"
+            className="inline-flex shrink-0 items-center rounded-lg border border-line-inverse bg-slate-900 px-3 py-1.5 text-label font-medium text-white transition hover:bg-slate-950"
           >
             {tn('myApps')}
           </Link>

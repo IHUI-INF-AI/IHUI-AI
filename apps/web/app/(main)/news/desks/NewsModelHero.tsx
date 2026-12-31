@@ -15,12 +15,6 @@ import { NewsModelCopyButton } from './NewsModelCopyButton'
 import { StatusPill } from '@ihui/ui-react'
 
 const CORNER_COLOR = '1px solid rgba(103,232,249,0.38)'
-const TILE_STYLE = {
-  background: 'rgba(255,255,255,0.045)',
-  // 豁免类别：卡片内描边效果光,不是层级投影
-  boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)',
-} as const
-
 function vendorInitials(vendor: string): string {
   const cleaned = vendor.replace(/[^A-Za-z0-9\u4e00-\u9fff]/g, '').trim()
   return cleaned ? cleaned.slice(0, 2).toUpperCase() : 'AI'
@@ -36,7 +30,7 @@ function MetricTile({
   hint?: ReactNode
 }) {
   return (
-    <div className="min-w-0 rounded-xl px-3 py-2.5" style={TILE_STYLE}>
+    <div className="min-w-0 rounded-xl bg-slate-900 px-3 py-2.5 ring-1 ring-inset ring-slate-800">
       <dt className="truncate text-size-badge text-slate-400">{label}</dt>
       <dd className="mt-1 font-mono text-title-3 font-semibold tracking-tight tabular-nums text-white">
         {children}
@@ -115,7 +109,7 @@ export function NewsModelHero({
               className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-bold tracking-tight text-cyan-100"
               style={{
                 background:
-                  'linear-gradient(145deg, rgba(34,211,238,0.22), rgba(99,102,241,0.2) 55%, rgba(15,23,42,0.6))',
+                  'linear-gradient(145deg, #164e63, #312e81 55%, #0f172a)',
                 // 豁免类别：模型徽标光晕效果光,不是层级投影
                 boxShadow:
                   'inset 0 0 0 1px rgba(103,232,249,0.28), 0 0 28px -8px rgba(34,211,238,0.65)',
@@ -129,21 +123,21 @@ export function NewsModelHero({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <StatusPill toneClassName="gap-1.5 bg-cyan-400/10 text-size-badge font-semibold tracking-wide text-cyan-200 whitespace-normal">
+                <StatusPill toneClassName="gap-1.5 bg-cyan-950 text-size-badge font-semibold tracking-wide text-cyan-200 whitespace-normal">
                   <span className="relative flex h-1.5 w-1.5" aria-hidden>
                     <span className="absolute h-1.5 w-1.5 rounded-full bg-cyan-300/60 motion-safe:animate-ping" />
                     <span className="relative h-1.5 w-1.5 rounded-full bg-cyan-200" />
                   </span>
                   {t('eyebrow')}
                 </StatusPill>
-                <StatusPill toneClassName="bg-white/[0.08] text-size-badge text-slate-200 whitespace-normal">
+                <StatusPill toneClassName="bg-slate-800 text-size-badge text-slate-200 whitespace-normal">
                   {entry.vendor}
                 </StatusPill>
-                <StatusPill toneClassName="bg-white/[0.05] text-size-badge text-slate-300 font-normal whitespace-normal">
+                <StatusPill toneClassName="bg-slate-800 text-size-badge text-slate-300 font-normal whitespace-normal">
                   {categoryLabel}
                 </StatusPill>
                 {subcategoryLabel ? (
-                  <StatusPill toneClassName="bg-white/[0.05] text-size-badge text-slate-300 font-normal whitespace-normal">
+                  <StatusPill toneClassName="bg-slate-800 text-size-badge text-slate-300 font-normal whitespace-normal">
                     {subcategoryLabel}
                   </StatusPill>
                 ) : null}
@@ -185,7 +179,7 @@ export function NewsModelHero({
             {/* 豁免类别：次按钮内描边效果光 */}
             <Link
               href="/news/leaderboard"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-4 py-2.5 text-body-sm font-medium text-slate-200 transition-colors hover:bg-white/[0.12] hover:text-white"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2.5 text-body-sm font-medium text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
               style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' }}
             >
               {t('viewAll')}

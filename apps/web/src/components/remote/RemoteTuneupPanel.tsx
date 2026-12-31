@@ -95,13 +95,13 @@ export function RemoteTuneupPanel({
         <p className="mb-2 text-size-caption leading-4 text-muted-foreground">{t('tuneupDesc')}</p>
 
         {error && (
-          <p className="mb-2 rounded-md bg-destructive/10 px-2 py-1.5 text-size-caption text-destructive">
+          <p className="mb-2 rounded-md bg-red-50 dark:bg-red-950 px-2 py-1.5 text-size-caption text-destructive">
             {error}
           </p>
         )}
 
         {loading && !state && (
-          <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground">
+          <p className="mb-2 rounded-md bg-muted px-2 py-1.5 text-size-caption text-muted-foreground">
             {t('tuneupLoading')}
           </p>
         )}
@@ -111,7 +111,7 @@ export function RemoteTuneupPanel({
             {state.items.map((it) => (
               <div
                 key={it.id}
-                className="flex items-start gap-2 rounded-md bg-muted/40 px-2 py-1.5"
+                className="flex items-start gap-2 rounded-md bg-muted px-2 py-1.5"
               >
                 <span
                   className={cn(
@@ -127,7 +127,7 @@ export function RemoteTuneupPanel({
                   <div className="font-[weight:inherit] flex items-center gap-1.5 text-label text-foreground">
                     {it.label}
                     {it.fixable && it.level !== 'ok' && (
-                      <span className="rounded-md bg-amber-500/10 px-1 text-size-badge text-amber-600">
+                      <span className="rounded-md bg-amber-50 dark:bg-amber-950 px-1 text-size-badge text-amber-600">
                         {t('fixable')}
                       </span>
                     )}

@@ -182,7 +182,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     onClick={() => void connect(d.deviceId)}
                     className="font-[weight:inherit] flex w-full gap-3 p-2 text-left text-body hover:bg-black/5 dark:hover:bg-white/5"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
                       <MonitorSmartphone className="h-5 w-5" />
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">
@@ -234,7 +234,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   </div>
 
                   {active && active.cancellable && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-black/5 px-2 py-1.5 text-label dark:bg-white/10">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-2 py-1.5 text-label">
                       <span className="font-[weight:inherit]">
                         {tr('powerCountdown', {
                           seconds: remaining,
@@ -349,7 +349,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
               return (
                 <div key={k.deviceId} className="flex min-w-[240px] flex-col gap-1 rounded-md p-3">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
                       <Power className="h-5 w-5" />
                     </span>
                     <span className="flex min-w-0 flex-col gap-0.5">

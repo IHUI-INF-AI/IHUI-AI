@@ -78,7 +78,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
       {commands.length > 0 ? (
         <div className="mb-2 max-h-36 space-y-1 overflow-y-auto">
           {commands.map((c) => (
-            <div key={c.id} className="flex items-center gap-2 rounded-md bg-muted/40 px-2 py-1">
+            <div key={c.id} className="flex items-center gap-2 rounded-md bg-muted px-2 py-1">
               <span
                 className={cn(
                   'font-[weight:inherit] shrink-0 text-label',
@@ -102,7 +102,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           ))}
         </div>
       ) : (
-        <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground">
+        <p className="mb-2 rounded-md bg-muted px-2 py-1.5 text-size-caption text-muted-foreground">
           {t('noCustomCommands')}
         </p>
       )}

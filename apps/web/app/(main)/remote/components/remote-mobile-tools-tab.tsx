@@ -118,7 +118,7 @@ export function ToolsTab({
           type="button"
           disabled={!streaming}
           onClick={onPushClipboard}
-          className="flex w-full gap-1.5 bg-white/[0.06] px-3 text-label font-medium text-white/85 hover:bg-white/[0.12] active:scale-[0.98] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+          className="flex w-full gap-1.5 bg-neutral-800 px-3 text-label font-medium text-white/85 hover:bg-neutral-700 active:scale-[0.98] active:bg-neutral-600 disabled:pointer-events-none disabled:opacity-35"
         >
           <Send className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('pushClipboardShort')}</span>
@@ -172,15 +172,15 @@ export function ToolsTab({
           }}
           placeholder={t('pcPathPlaceholder')}
           aria-label={t('retrieveFromPc')}
-          className="font-[weight:inherit] mt-1.5 h-8 w-full rounded-md border-0 bg-white/[0.06] px-2.5 py-0 text-label text-white shadow-none outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+          className="font-[weight:inherit] mt-1.5 h-8 w-full rounded-md border-0 bg-neutral-800 px-2.5 py-0 text-label text-white shadow-none outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-neutral-700 focus:ring-line-inverse dark:focus:ring-line-container-strong"
         />
         {transfer && (
-          <div className="mt-1.5 rounded-xl bg-white/[0.06] px-3 py-2">
+          <div className="mt-1.5 rounded-xl bg-neutral-800 px-3 py-2">
             <div className="flex items-center justify-between gap-2 text-size-caption">
               <span className="truncate text-white/80">{transfer.name}</span>
               <span className="shrink-0 text-white/45">{Math.round(transfer.pct)}%</span>
             </div>
-            <div className="mt-1.5 h-1 overflow-hidden rounded-md bg-white/10">
+            <div className="mt-1.5 h-1 overflow-hidden rounded-md bg-neutral-700">
               <div
                 className="h-full rounded-md bg-white transition-[width] duration-200"
                 style={{ width: `${Math.max(0, Math.min(100, transfer.pct))}%` }}

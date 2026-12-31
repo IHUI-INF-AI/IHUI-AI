@@ -87,7 +87,7 @@ export function RemoteStageControls({
       key={key.label}
       type="button"
       onClick={key.run}
-      className="flex min-w-10 shrink-0 items-center justify-center text-label text-white/85 active:scale-95 active:bg-white/25"
+      className="flex min-w-10 shrink-0 items-center justify-center text-label text-white/85 active:scale-95 active:bg-neutral-600"
     >
       {key.label}
     </Button>
@@ -223,7 +223,7 @@ export function RemoteStageControls({
               onChange={(e) => setCompose(e.target.value)}
               rows={1}
               placeholder={tr('composePlaceholder')}
-              className="font-[weight:inherit] min-h-8 flex-1 resize-none rounded-md bg-white/[0.06] px-3 py-1.5 text-size-body-sm leading-tight text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+              className="font-[weight:inherit] min-h-8 flex-1 resize-none rounded-md bg-neutral-800 px-3 py-1.5 text-size-body-sm leading-tight text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-neutral-700 focus:ring-line-inverse dark:focus:ring-line-container-strong"
             />
             <Button
               size="sm"
@@ -242,7 +242,7 @@ export function RemoteStageControls({
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex shrink-0 items-center justify-center rounded-md bg-neutral-800 text-white/65 transition-colors hover:bg-neutral-700 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>

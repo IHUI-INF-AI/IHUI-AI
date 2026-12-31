@@ -46,7 +46,7 @@ export function StackTile({
         'flex flex-col gap-0.5 px-1 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
-          : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
+          : 'bg-neutral-800 text-white/80 hover:bg-neutral-700 active:bg-neutral-600')
       }
     >
       {icon && <span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>}
@@ -87,13 +87,13 @@ export function RowTile({
         'flex min-h-8 gap-1.5 px-1.5 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black'
-          : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')
+          : 'bg-neutral-800 text-white/85 hover:bg-neutral-700 active:bg-neutral-600')
       }
     >
       <span
         className={
           'flex h-5 w-5 shrink-0 items-center justify-center rounded-md [&>svg]:h-3.5 [&>svg]:w-3.5 ' +
-          (active ? 'bg-black/10 text-black' : 'bg-white/[0.07] text-white/85')
+          (active ? 'bg-neutral-200 text-black' : 'bg-neutral-700 text-white/85')
         }
       >
         {icon}

@@ -47,11 +47,21 @@ interface BusinessCard {
   template?: string
 }
 
-const TPL_STYLES: Record<string, string> = {
-  minimal: 'bg-card',
-  business: 'bg-gradient-to-br from-slate-700 to-slate-900 text-white',
-  creative: 'bg-gradient-to-br from-purple-500 to-pink-500 text-white',
-}
+const TPL_STYLES = {
+  minimal: { card: 'bg-card', chip: 'bg-muted', chipHover: 'hover:bg-secondary', avatar: 'bg-muted' },
+  business: {
+    card: 'bg-gradient-to-br from-slate-700 to-slate-900 text-white',
+    chip: 'bg-slate-800',
+    chipHover: 'hover:bg-slate-700',
+    avatar: 'bg-slate-800',
+  },
+  creative: {
+    card: 'bg-gradient-to-br from-purple-500 to-pink-500 text-white',
+    chip: 'bg-purple-800',
+    chipHover: 'hover:bg-purple-900',
+    avatar: 'bg-purple-800',
+  },
+} as const
 
 export default function CardSharePage() {
   const { id } = useParams<{ id: string }>()
@@ -139,6 +149,7 @@ export default function CardSharePage() {
     )
 
   const tpl = card.template ?? 'minimal'
+  const tplStyle = TPL_STYLES[tpl as keyof typeof TPL_STYLES] ?? TPL_STYLES.minimal
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
@@ -151,14 +162,14 @@ export default function CardSharePage() {
       </Link>
 
       <div
-        className={cn('rounded-xl p-3 shadow-elevation-sm', TPL_STYLES[tpl] ?? TPL_STYLES.minimal)}
+        className={cn('rounded-xl p-3 shadow-elevation-sm', tplStyle.card)}
       >
         <div className="flex items-start gap-4">
           <Avatar
             src={card.avatar ?? undefined}
             name={card.name}
             size="xl"
-            className="shrink-0 bg-white/20 font-bold"
+            className={cn('shrink-0 font-bold', tplStyle.avatar)}
           />
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="text-heading font-bold">{card.name}</h2>
@@ -171,7 +182,7 @@ export default function CardSharePage() {
           {card.phone && (
             <a
               href={`tel:${card.phone}`}
-              className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5 transition-colors hover:bg-white/20"
+              className={cn('inline-flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors', tplStyle.chip, tplStyle.chipHover)}
             >
               <Phone className="h-4 w-4" />
               {card.phone}
@@ -180,20 +191,20 @@ export default function CardSharePage() {
           {card.email && (
             <a
               href={`mailto:${card.email}`}
-              className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5 transition-colors hover:bg-white/20"
+              className={cn('inline-flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors', tplStyle.chip, tplStyle.chipHover)}
             >
               <Mail className="h-4 w-4" />
               <span className="truncate">{card.email}</span>
             </a>
           )}
           {card.wechat && (
-            <span className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5">
+            <span className={cn('inline-flex items-center gap-2 rounded-md px-3 py-1.5', tplStyle.chip)}>
               <MessageCircle className="h-4 w-4" />
               {card.wechat}
             </span>
           )}
           {card.address && (
-            <span className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5">
+            <span className={cn('inline-flex items-center gap-2 rounded-md px-3 py-1.5', tplStyle.chip)}>
               <MapPin className="h-4 w-4" />
               <span className="truncate">{card.address}</span>
             </span>

@@ -49,10 +49,10 @@ const buttonVariants = cva(
         // 只有「外观确实自成一派」时才用本档,并在调用点写清为什么。
         bare: 'bg-transparent text-foreground font-normal text-[length:inherit] whitespace-normal',
         // 2026-12-28 立档:远程控制台沉浸黑底视觉域按钮档 —— 浮在实时画面/深色浮层上的按钮
-        // 共用「半透明白描边 + 字重继承 + 半透明悬停 + 允许换行」这一组外观，结束该域文件级豁免。
+        // 共用「实色暗面底 + 实色描边 + 实色悬停 + 允许换行」这一组外观，结束该域文件级豁免。
         // 调用方仍可叠加选中态/危险态/尺寸类(className 在 cn 中后写胜出)，但不再各自手写底层描边。
         immersive:
-          'border border-line-inverse bg-transparent text-white font-[weight:inherit] whitespace-normal hover:bg-white/10 dark:border-line-container-strong',
+          'border border-line-inverse bg-neutral-900 text-white font-[weight:inherit] whitespace-normal hover:bg-neutral-800 dark:border-line-container-strong',
         // 2026-12-13 立档:图标钮「弱化字色」档 —— 收编 IconButton 基座的视觉。
         // 背景:全项目图标按钮长期有两条出口 —— <Button size="icon-*">(181 处) 与
         // 历史双出口(本档与 IconButton),视觉差异只有「字色降一档 + hover accent」。

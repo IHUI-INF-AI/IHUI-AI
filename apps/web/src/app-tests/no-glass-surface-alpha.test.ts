@@ -395,5 +395,60 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('通知底色令牌、远控浮层低透明度底与 oneclick 静态页背景一律锁实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round8-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/web/app/(main)/remote/components'), { recursive: true })
+      mkdirSync(path.join(fixture, 'deploy/oneclick'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          ':root { --color-notification-bg: #fff8e1; }',
+          'html.dark { --color-notification-bg: rgba(245, 158, 11, 0.15); }',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'deploy/oneclick/connect.html'),
+        [
+          '<style>',
+          '.tag{background:rgba(79,140,255,.14)}',
+          '.btn.ghost{background:rgba(255,255,255,.02)}',
+          '.btn.primary{background:linear-gradient(180deg,#5b96ff,#3f78e6)}',
+          '.btn.primary:hover{background:rgba(79,140,255,.3)}',
+          '</style>',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/(main)/remote/components/fixture.tsx'),
+        [
+          'export const okSolid = <button className="bg-neutral-800" />',
+          'export const badTile = <Button className="bg-white/[0.06]" />',
+          'export const badDark = <div className="dark:bg-amber-500/10" />',
+          'export const badRed = <button className="bg-red-500/15" />',
+          'export const okHover = <Button className="hover:bg-white/10 active:bg-white/20" />',
+          'export const okOverlay = <div className="fixed inset-0 bg-black/40" />',
+          '/* 豁免类别：测试用遮罩内元素,非浮层结构面 */',
+          'export const okAnnotated = <Button className="bg-white/[0.06]" />',
+        ].join('\n'),
+      )
+      const surface = scanSurfaceAlpha(fixture)
+      expect(surface.filter((item: string) => item.includes('结构面令牌半透明'))).toEqual([
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-notification-bg: rgba(245, 158, 11, 0.15)',
+      ])
+      expect(surface.filter((item: string) => item.includes('CSS 结构面半透明底'))).toEqual([
+        'deploy/oneclick/connect.html:2 [CSS 结构面半透明底] <style> .tag { background:rgba(79,140,255,.14) }',
+        'deploy/oneclick/connect.html:3 [CSS 结构面半透明底] .btn.ghost { background:rgba(255,255,255,.02) }',
+      ])
+      expect(surface.filter((item: string) => item.includes('远控浮层半透明底'))).toEqual([
+        'apps/web/app/(main)/remote/components/fixture.tsx:2 [远控浮层半透明底] bg-white/[0.06]',
+        'apps/web/app/(main)/remote/components/fixture.tsx:3 [远控浮层半透明底] dark:bg-amber-500/10',
+        'apps/web/app/(main)/remote/components/fixture.tsx:4 [远控浮层半透明底] bg-red-500/15',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

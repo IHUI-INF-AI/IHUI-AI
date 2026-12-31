@@ -52,7 +52,7 @@ const SURFACE_ALPHA_PATTERNS = [
   /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
 const SURFACE_TOKEN_RE =
-  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas)|--(?:panel|surface)(?:-\d+)?)\s*:\s*([^;}\n]+)/g
+  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas|notification-bg)|--(?:panel|surface)(?:-\d+)?)\s*:\s*([^;}\n]+)/g
 const COLOR_FN_RE = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)/gi
 
 /** 结构面 CSS 令牌取值是否带透明度(transparent / rgba alpha<1 / hex4|8)。 */
@@ -721,7 +721,8 @@ export function scanCssStructuralBackdrops(repoRoot, entries) {
     let match
     while ((match = ruleRe.exec(raw))) {
       const selector = match[1].trim()
-      if (!selector || selector.startsWith('@') || !CSS_STRUCTURAL_SELECTOR_RE.test(selector)) continue
+      const isOneclickPage = rel.startsWith('deploy/oneclick/')
+      if (!selector || selector.startsWith('@') || (!CSS_STRUCTURAL_SELECTOR_RE.test(selector) && !isOneclickPage)) continue
       const lastCompound = selector.replace(/\s+/g, ' ').split(/[>,+~]|\s+(?![^[\]]*\])/).pop() || ''
       if (
         /^(?:a|button|input|textarea|select)\b|:(?:hover|focus|focus-visible|active|disabled)|::?(?:before|after)\b|\.(?:active|is-active)\b|aria-selected|data-state/.test(
@@ -746,6 +747,42 @@ function exemptNearOpaque(source, raw, index) {
   const nextNl = raw.indexOf('\n', index)
   const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
   return isCodeComment(lineText) || /豁免类别/.test(sourceContextAt(source, raw, index))
+}
+
+const REMOTE_OVERLAY_ROOT_RE = /^(?:apps\/web\/app\/\(main\)\/remote|apps\/web\/src\/components\/remote)\//
+const REMOTE_BG_ALPHA_RE =
+  /((?:[a-z0-9-]+:)*)bg-(?:[a-z0-9][a-z0-9.-]*|\[[^\]]+\]|\([^)]*\))\/([0-9]{1,3}|[0-9.]+%|\[[0-9.]+%?\])/g
+
+/**
+ * 远控台与手机远控域的静止态背景一律实色(2026-12-31 round8 补口):
+ * 暗色沉浸浮层里的 bg-white/[0.06]、bg-red-500/15 等低透明度假按钮底不属于结构语义标签,
+ * 之前的通用扫描器扫不到;同目录普通页面的状态提示底色也统一锁实色。
+ * 只豁免 hover/focus 等交互态、全屏遮罩与显式豁免标注。
+ */
+export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!REMOTE_OVERLAY_ROOT_RE.test(rel) || !/bg-/.test(raw)) continue
+    REMOTE_BG_ALPHA_RE.lastIndex = 0
+    let match
+    while ((match = REMOTE_BG_ALPHA_RE.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || OVERLAY_LINE.test(lineText)) continue
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const rawToken = match[2].replace(/^\[|\]$/g, '')
+      const pct = parseAlphaValue(rawToken)
+      const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
+      if (!Number.isFinite(percent) || percent <= 0 || percent >= 100) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [远控浮层半透明底] ${match[0]}`)
+    }
+  }
+  return violations
 }
 
 /**
@@ -784,7 +821,8 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueCanvasFills(repoRoot, entries),
     scanStickyTranslucentBackdrops(repoRoot, entries),
     scanSemanticStructuralBackdrops(repoRoot, entries),
-    scanCssStructuralBackdrops(repoRoot, entries)
+    scanCssStructuralBackdrops(repoRoot, entries),
+    scanRemoteTranslucentBackdrops(repoRoot, entries)
   )
 }
 

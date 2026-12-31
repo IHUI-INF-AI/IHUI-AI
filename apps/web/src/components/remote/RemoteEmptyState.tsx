@@ -37,7 +37,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             <Zap className="h-4 w-4 text-emerald-500" />
             {t('suggestedServer')}
           </div>
-          <div className="w-full max-w-[520px] rounded-xl bg-muted/20 px-4 py-3 text-left">
+          <div className="w-full max-w-[520px] rounded-xl bg-muted px-4 py-3 text-left">
             <div className="font-[weight:inherit] text-body text-foreground">{suggestion.name}</div>
             <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label leading-5 text-muted-foreground">
               <div>

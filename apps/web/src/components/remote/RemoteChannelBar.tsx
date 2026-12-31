@@ -41,7 +41,7 @@ export function StatusDot({ tone }: { tone: 'online' | 'offline' | 'idle' | 'bus
         'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
         tone === 'online' && 'bg-emerald-500',
         tone === 'offline' && 'bg-destructive',
-        tone === 'idle' && 'bg-muted-foreground/50',
+        tone === 'idle' && 'bg-muted-foreground',
         tone === 'busy' && 'animate-pulse bg-amber-500',
       )}
     />

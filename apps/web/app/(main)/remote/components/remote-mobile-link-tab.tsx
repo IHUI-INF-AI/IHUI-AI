@@ -13,7 +13,7 @@ import { Button } from '@ihui/ui-react'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/[0.06] px-1 py-2.5">
+    <div className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-neutral-800 px-1 py-2.5">
       <span className="text-size-badge leading-none text-white/45">{label}</span>
       <span className="max-w-full truncate text-size-body-sm font-semibold">{value}</span>
     </div>
@@ -53,7 +53,7 @@ export function LinkTab({
         <Metric label={t('linkShort')} value={linkLabel} />
       </div>
 
-      <div className="rounded-xl bg-white/[0.06] px-3 py-2.5 text-size-caption leading-relaxed text-white/55">
+      <div className="rounded-xl bg-neutral-800 px-3 py-2.5 text-size-caption leading-relaxed text-white/55">
         <div>{t('currentQuality', { quality: qualityLabel })}</div>
         {stats.width > 0 && (
           <div className="mt-0.5">
@@ -82,8 +82,8 @@ export function LinkTab({
         className={
           'mt-auto flex w-full shrink-0 gap-2 px-3 text-size-body-sm font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ' +
           (confirmOff
-            ? 'bg-red-500 text-white hover:bg-red-500/90'
-            : 'bg-white/[0.06] text-white/85 hover:bg-red-500/20 hover:text-red-200')
+            ? 'bg-red-600 text-white hover:bg-red-700'
+            : 'bg-neutral-800 text-white/85 hover:bg-red-500/20 hover:text-red-200')
         }
       >
         <Power className="h-4 w-4 shrink-0" />

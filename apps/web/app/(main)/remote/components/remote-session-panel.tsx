@@ -107,9 +107,9 @@ export function RemoteSessionPanel({
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start justify-start gap-0.5 border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10' +
+                    'flex flex-col items-start justify-start gap-0.5 border border-line-container px-2.5 py-2 text-left text-body hover:bg-neutral-800' +
                     (active
-                      ? 'border-line-inverse dark:border-line-container bg-white/20'
+                      ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                       : 'border-line-inverse dark:border-line-container')
                   }
                 >
@@ -140,7 +140,7 @@ export function RemoteSessionPanel({
             variant="bare"
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+            className="bg-white px-3 text-body font-medium text-black hover:bg-neutral-200"
           >
             <FolderUp className="h-4 w-4" />
             {t('chooseFileToPc')}
@@ -153,13 +153,13 @@ export function RemoteSessionPanel({
                 value={downloadPath}
                 onChange={(e) => onDownloadPathChange(e.target.value)}
                 placeholder="C:/Users/Public/Desktop/example.zip"
-                className="h-9 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-neutral-800 px-2.5 text-body text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
               />
               <Button
                 variant="outline"
                 type="button"
                 onClick={onDownloadFile}
-                className="shrink-0 border border-line-inverse dark:border-line-container-strong hover:bg-white/10"
+                className="shrink-0 border border-line-inverse dark:border-line-container-strong hover:bg-neutral-800"
               >
                 {t('retrieve')}
               </Button>
@@ -171,7 +171,7 @@ export function RemoteSessionPanel({
                 <span className="truncate text-white/80">{transfer.name}</span>
                 <span className="tabular-nums text-white/60">{transfer.pct}%</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-xs bg-white/15">
+              <div className="h-1.5 overflow-hidden rounded-xs bg-neutral-700">
                 <div
                   className="h-full bg-white transition-all"
                   style={{ width: `${transfer.pct}%` }}
@@ -219,9 +219,9 @@ export function RemoteSessionPanel({
                 onClick={item.onClick}
                 aria-pressed={item.active}
                 className={
-                  'flex flex-col gap-1 border border-line-container px-2 py-2 text-label hover:bg-white/10' +
+                  'flex flex-col gap-1 border border-line-container px-2 py-2 text-label hover:bg-neutral-800' +
                   (item.active
-                    ? 'border-line-inverse dark:border-line-container bg-white/20'
+                    ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                     : 'border-line-inverse dark:border-line-container-strong')
                 }
               >
@@ -238,9 +238,9 @@ export function RemoteSessionPanel({
             disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'justify-between gap-2 border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40' +
+              'justify-between gap-2 border border-line-container px-2.5 text-body hover:bg-neutral-800 disabled:opacity-40' +
               (privacyOn
-                ? 'border-line-inverse dark:border-line-container bg-white/20'
+                ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                 : 'border-line-inverse dark:border-line-container')
             }
           >
@@ -269,9 +269,9 @@ export function RemoteSessionPanel({
                     onClick={() => onApplyMonitor(m.index)}
                     aria-pressed={monitor === m.index}
                     className={
-                      'gap-1.5 border border-line-container px-2 text-label hover:bg-white/10 [&_svg]:size-3.5' +
+                      'gap-1.5 border border-line-container px-2 text-label hover:bg-neutral-800 [&_svg]:size-3.5' +
                       (monitor === m.index
-                        ? 'border-line-inverse dark:border-line-container bg-white/20'
+                        ? 'border-line-inverse dark:border-line-container bg-neutral-700'
                         : 'border-line-inverse dark:border-line-container')
                     }
                   >
@@ -289,7 +289,7 @@ export function RemoteSessionPanel({
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
+            className="border border-line-inverse px-0 text-body hover:bg-neutral-800 disabled:opacity-40 dark:border-line-container"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}

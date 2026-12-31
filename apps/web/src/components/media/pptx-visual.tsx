@@ -1367,7 +1367,7 @@ export function PptxPreview({
           {t('pptxSlideshow')}
         </Button>
       </div>
-      <div className="max-h-[480px] space-y-4 overflow-auto bg-muted/30 p-3">
+      <div className="max-h-[480px] space-y-4 overflow-auto bg-muted p-3">
         {deck.slides.map((slide) => (
           <VisualSlideView
             key={slide.index}
@@ -1483,7 +1483,7 @@ export function PptxPreview({
                       </span>
                       <StatusPill
                         data-testid="pptx-presenter-timer"
-                        className="bg-white/10 tabular-nums"
+                        className="bg-neutral-800 tabular-nums"
                       >
                         {t('pptxPresenterElapsed', {
                           time: formatPresenterElapsed(presenterElapsed),

@@ -41,7 +41,7 @@ const STATUS_DOT: Record<string, string> = {
   waiting: 'bg-amber-400 animate-pulse',
   connecting: 'bg-sky-400 animate-pulse',
   error: 'bg-red-500',
-  idle: 'bg-white/30',
+  idle: 'bg-neutral-500',
 }
 
 /**
@@ -131,7 +131,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-1.5 right-2 top-1.5 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-white/10"
+          className="pointer-events-auto absolute bottom-1.5 right-2 top-1.5 z-[81] flex w-[min(17rem,calc(100vw-3.5rem))] flex-col overflow-hidden rounded-2xl bg-[#0b0e14] text-white shadow-elevation-xl ring-1 ring-neutral-800"
         >
           <div className="flex h-10 shrink-0 items-center gap-2 pl-3.5 pr-2">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
@@ -173,7 +173,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                     'flex items-center justify-center gap-1 border-0 px-1 text-size-caption font-medium transition-colors duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-elevation-sm'
-                      : 'bg-white/[0.06] text-white/65 hover:bg-white/[0.1] hover:text-white')
+                      : 'bg-neutral-800 text-white/65 hover:bg-neutral-700 hover:text-white')
                   }
                 >
                   <span className="shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
@@ -201,7 +201,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
               type="button"
               data-testid="remote-exit-button"
               onClick={onExitRemote}
-              className="flex w-full items-center justify-center gap-2 bg-red-500/[0.12] px-3 text-size-body-sm font-semibold text-red-300 transition-[background-color,transform] duration-150 hover:bg-red-500/20 active:scale-[0.98] active:bg-red-500/25"
+              className="flex w-full items-center justify-center gap-2 bg-red-950 px-3 text-size-body-sm font-semibold text-red-300 transition-[background-color,transform] duration-150 hover:bg-red-900 active:scale-[0.98] active:bg-red-900"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span className="truncate">{t('exitRemote')}</span>

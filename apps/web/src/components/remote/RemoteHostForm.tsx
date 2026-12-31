@@ -122,7 +122,7 @@ export function RemoteHostForm({
       </Field>
 
       {/* 远端系统:决定连上后是否自动切 UTF-8 代码页(治中文 cmd 乱码) */}
-      <div className="flex gap-1 rounded-lg bg-muted/40 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted p-1">
         {(
           [
             ['windows', t('osWindows')],
@@ -145,7 +145,7 @@ export function RemoteHostForm({
         ))}
       </div>
 
-      <div className="flex gap-1 rounded-lg bg-muted/40 p-1">
+      <div className="flex gap-1 rounded-lg bg-muted p-1">
         {(
           [
             ['keyPath', t('authKeyPath')],
@@ -219,7 +219,7 @@ export function RemoteHostForm({
       </Field>
 
       {errorText && (
-        <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+        <div className="font-[weight:inherit] rounded-md bg-red-50 dark:bg-red-950 px-3 py-2 text-label text-destructive">
           {errorText}
         </div>
       )}

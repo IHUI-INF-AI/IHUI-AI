@@ -478,7 +478,7 @@ export function RemoteConsole() {
   return (
     <div className="flex h-full flex-col gap-2">
       {!accessChecked && (
-        <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg bg-amber-50 px-3 py-2 text-label leading-5 text-amber-700 dark:bg-amber-950 dark:text-amber-200">
           {accessError ? (
             <>
               {t('accessReadFailedWarning', { error: accessError })}
@@ -510,7 +510,7 @@ export function RemoteConsole() {
       )}
 
       {accessChecked && access && !access.enabled && (
-        <div className="font-[weight:inherit] rounded-lg bg-amber-500/10 px-3 py-2 text-label leading-5 text-amber-700">
+        <div className="font-[weight:inherit] rounded-lg bg-amber-50 px-3 py-2 text-label leading-5 text-amber-700 dark:bg-amber-950 dark:text-amber-200">
           {t('accessDisabledNotice')}
         </div>
       )}
@@ -555,7 +555,7 @@ export function RemoteConsole() {
 
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-2">
               {hosts.length === 0 && !hostsLoading && (
-                <div className="font-[weight:inherit] rounded-lg bg-muted/40 px-3 py-6 text-center text-label leading-5 text-muted-foreground">
+                <div className="font-[weight:inherit] rounded-lg bg-muted px-3 py-6 text-center text-label leading-5 text-muted-foreground">
                   {t('noHosts')}
                   <br />
                   {t('noHostsHint')}
@@ -686,7 +686,7 @@ export function RemoteConsole() {
                         className={cn(
                           'ml-auto text-muted-foreground transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100',
                           pendingDeleteId === h.id &&
-                            'bg-destructive/10 text-destructive opacity-100',
+                            'bg-red-50 text-destructive opacity-100 dark:bg-red-950',
                         )}
                         aria-label={
                           pendingDeleteId === h.id ? t('confirmDeleteAgain') : t('delete')
@@ -760,7 +760,7 @@ export function RemoteConsole() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-2 py-1">
+                <div className="flex flex-wrap items-center gap-1 bg-muted px-2 py-1">
                   <div className="contents">
                     {quickCommands.map((q) => (
                       <Tooltip key={q.id} content={q.command}>
@@ -772,9 +772,9 @@ export function RemoteConsole() {
                           className={cn(
                             'flex gap-1 px-2 py-1 text-size-caption [&_svg]:size-3.5',
                             q.danger
-                              ? 'text-destructive hover:bg-destructive/10'
+                              ? 'text-destructive hover:bg-red-50 dark:hover:bg-red-950'
                               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                            pendingCommandId === q.id && 'bg-destructive/15 text-destructive',
+                            pendingCommandId === q.id && 'bg-red-100 text-destructive dark:bg-red-950',
                           )}
                         >
                           {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
@@ -807,7 +807,7 @@ export function RemoteConsole() {
                 </div>
 
                 {(localError ?? error) && (
-                  <div className="font-[weight:inherit] bg-destructive/10 px-3 py-1.5 text-label text-destructive">
+                  <div className="font-[weight:inherit] bg-red-50 dark:bg-red-950 px-3 py-1.5 text-label text-destructive">
                     {humanizeError(localError ?? error, translateError)}
                   </div>
                 )}

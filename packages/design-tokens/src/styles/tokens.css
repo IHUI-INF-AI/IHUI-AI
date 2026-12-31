@@ -952,7 +952,7 @@ select:-webkit-autofill:focus {
   /* 品牌灰蓝渐变暗色覆盖(值中性化,无消费者) */
   --color-brand-accent-grad-from: #a3c4d6;
   --color-brand-accent-grad-to: #a3c4d6;
-  --color-notification-bg: rgba(245, 158, 11, 0.15);
+  --color-notification-bg: #451a03;
   --color-notification-text: #f4c471;
   /* 暗色自适应:金/浅金/浅绿标签提亮(深色背景可读) */
   --color-gold: #e6c986;
