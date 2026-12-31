@@ -37,6 +37,7 @@ import { RealtimeVoiceDialog } from '../realtime-voice-dialog'
 const voiceMock = vi.hoisted(() => ({
   state: 'idle' as 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error',
   transcript: '',
+  errorText: '',
   muted: false,
   start: vi.fn(),
   stop: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock('@/hooks/use-realtime-voice', () => ({
     state: voiceMock.state,
     volume: 0,
     transcript: voiceMock.transcript,
+    errorText: voiceMock.errorText,
     speakingText: '',
     reply: '',
     metrics: null,
@@ -68,6 +70,7 @@ const hosts: HTMLElement[] = []
 beforeEach(() => {
   voiceMock.state = 'idle'
   voiceMock.transcript = ''
+  voiceMock.errorText = ''
   voiceMock.muted = false
   voiceMock.start.mockClear()
   voiceMock.stop.mockClear()
@@ -359,6 +362,20 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     const root2 = document.querySelector('[data-testid="realtime-voice-root"]') as HTMLElement
     expect(root2.style.top).toBe('')
     expect(root2.style.bottom).toBe(`${Math.max(12, vh - 8 + 8)}px`)
+  })
+
+  it('开麦失败退回可自测会话时,标题不谎报「我在听」而是提示出了问题', () => {
+    voiceMock.state = 'listening'
+    voiceMock.errorText = '麦克风不可用,可用「用音频文件测试」验证链路'
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open autoStart onClose={vi.fn()} />, {
+      container: host,
+    })
+    const region = document.querySelector('[role="region"]') as HTMLElement
+    expect(region.textContent).toContain('出了点问题')
+    expect(region.textContent).toContain('麦克风不可用')
+    expect(region.textContent).not.toContain('我在听')
+    unmount()
   })
 
   it('拉出/收回有 200ms 进出场动画,退场播完才卸载并回调 onExitComplete', async () => {
