@@ -603,7 +603,7 @@ export function PermissionModePopover({
                         {tierText.title}
                       </span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-warning-tint px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}

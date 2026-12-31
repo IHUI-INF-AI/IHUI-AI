@@ -71,8 +71,8 @@ export function ContextBudgetBar() {
       className={cn(
         'mx-4 mb-2 ui-card rounded-lg px-3 py-2 text-label',
         critical
-          ? 'bg-red-500/10 text-red-700 dark:text-red-400'
-          : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+          ? 'bg-danger-tint text-red-700 dark:text-red-400'
+          : 'bg-warning-tint text-amber-700 dark:text-amber-400',
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -95,8 +95,8 @@ export function ContextBudgetBar() {
           className={cn(
             'ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded px-1 text-size-badge font-semibold leading-none tabular-nums',
             critical
-              ? 'bg-red-500/20 text-red-700 dark:text-red-300'
-              : 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+              ? 'bg-danger-tint text-red-700 dark:text-red-300'
+              : 'bg-warning-tint text-amber-700 dark:text-amber-300',
           )}
         >
           {percent}%

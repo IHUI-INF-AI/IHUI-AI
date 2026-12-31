@@ -220,7 +220,7 @@ export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAcc
               不冒充未启用。配色按档位查表(七档穷举,漏一档即编译期红)。 */}
       {isDoubao ? (
         <div
-          className="mt-2 rounded-md bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground"
+          className="mt-2 rounded-md bg-muted-soft px-2 py-1.5 text-size-caption text-muted-foreground"
           data-testid="doubao-task-sweep-status"
           data-tone={sweep === undefined ? 'loading' : sweep?.doubao_tasks?.enabled ? 'on' : 'off'}
         >
@@ -360,7 +360,7 @@ export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAcc
       {error && (
         <p
           data-testid="wb-task-error"
-          className="mt-3 rounded-md bg-destructive/10 px-2 py-1.5 text-label text-destructive"
+          className="mt-3 rounded-md bg-destructive-soft px-2 py-1.5 text-label text-destructive"
         >
           {error}
         </p>

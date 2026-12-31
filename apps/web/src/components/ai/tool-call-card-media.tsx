@@ -38,7 +38,7 @@ const UniversalFilePreview = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-48 items-center justify-center rounded-md bg-muted/30">
+      <div className="flex h-48 items-center justify-center rounded-md bg-muted-soft">
         <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
       </div>
     ),
@@ -114,7 +114,7 @@ function ArtifactPathCard({
       <p className="mb-0.5 text-size-badge font-medium text-muted-foreground/70">
         {t('chartGenerated')}
       </p>
-      <div className="rounded-md bg-muted/30 p-2">
+      <div className="rounded-md bg-muted-soft p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 text-size-badge font-medium text-foreground/80">
             <BarChart3 className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -518,7 +518,7 @@ export function ImageResultBlock({
           onGalleryIndexChange={onGalleryIndexChange}
         />
       ) : (
-        <div className="relative overflow-hidden rounded-md bg-muted/30">
+        <div className="relative overflow-hidden rounded-md bg-muted-soft">
           {!loaded && !errored && (
             <div className="flex h-48 items-center justify-center">
               <Loading iconOnly size="md" className="h-5 w-5 text-muted-foreground" />
@@ -705,7 +705,7 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
         controls
         src={streamUrl}
         preload="metadata"
-        className="w-full rounded-md bg-muted/30"
+        className="w-full rounded-md bg-muted-soft"
         data-testid="tool-media-video"
       >
         {/* AI 生成视频无字幕轨,空 track 满足 jsx-a11y/media-has-caption */}

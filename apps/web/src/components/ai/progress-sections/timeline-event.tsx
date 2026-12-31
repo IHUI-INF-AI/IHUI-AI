@@ -609,8 +609,8 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       className={cn(
                         'rounded-md px-1',
                         evidence!.test.exit_code === 0
-                          ? 'bg-emerald-500/10 text-emerald-600'
-                          : 'bg-destructive/10 text-destructive',
+                          ? 'bg-success-tint text-emerald-600'
+                          : 'bg-destructive-soft text-destructive',
                       )}
                     >
                       exit {evidence!.test.exit_code}
@@ -659,7 +659,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.conflict && (
                 <div
-                  className="rounded-md bg-destructive/5 px-1.5 py-1 text-size-badge"
+                  className="rounded-md bg-destructive-soft px-1.5 py-1 text-size-badge"
                   data-testid="timeline-evidence-conflict"
                 >
                   <div className="font-medium text-destructive">

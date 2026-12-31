@@ -460,7 +460,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         <div
           role="alert"
           data-testid="skill-library-reload-error"
-          className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive"
+          className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive"
         >
           {t('reloadSkillsFailed')}: {reloadError}
         </div>
@@ -468,7 +468,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {reloadResult && (
         <div
           data-testid="skill-library-reload-result"
-          className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground"
+          className="rounded-md bg-muted-soft px-2 py-1.5 text-size-caption text-muted-foreground"
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="font-medium text-foreground">{t('reloadSkillsSuccess')}</span>
@@ -511,7 +511,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
         <div
           role="alert"
           data-testid="skill-library-reload-plugins-error"
-          className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive"
+          className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive"
         >
           {t('reloadPluginsFailed')}: {pluginsReloadError}
         </div>
@@ -519,7 +519,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       {pluginsReloadResult && (
         <div
           data-testid="skill-library-reload-plugins-result"
-          className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground"
+          className="rounded-md bg-muted-soft px-2 py-1.5 text-size-caption text-muted-foreground"
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="font-medium text-foreground">{t('reloadPluginsSuccess')}</span>
@@ -573,7 +573,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       )}
 
       {/* Tab 栏 */}
-      <div className="flex items-center gap-0.5 overflow-x-auto rounded-md bg-muted/50 p-0.5">
+      <div className="flex items-center gap-0.5 overflow-x-auto rounded-md bg-muted-soft p-0.5">
         {TABS.map((tab) => (
           <TapTarget
             key={tab.key}
@@ -602,7 +602,7 @@ export function SkillLibrary({ onSelect, onClose, onSendToChat }: SkillLibraryPr
       />
 
       {error && (
-        <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+        <div className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive">
           {error}
         </div>
       )}

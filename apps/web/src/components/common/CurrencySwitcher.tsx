@@ -64,7 +64,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
         role="group"
         aria-label={t('aria')}
         className={cn(
-          'flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-muted/40 p-0.5',
+          'flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-muted-soft p-0.5',
           className,
         )}
       >

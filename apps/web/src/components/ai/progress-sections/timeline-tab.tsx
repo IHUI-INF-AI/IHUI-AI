@@ -252,7 +252,7 @@ export const TimelineTab = React.memo(function TimelineTab({
           data-testid={testId ?? 'timeline-events'}
         >
           <div className="flex flex-col items-center gap-2" data-testid="timeline-empty-state">
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <Inbox className="h-6 w-6 text-muted-foreground/40" aria-hidden />
             </div>
             <p className="text-label text-muted-foreground">
@@ -340,7 +340,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                   className={cn(
                     'shrink-0 rounded-md px-0.5 text-size-badge',
                     active
-                      ? 'bg-accent/40 text-foreground/80'
+                      ? 'bg-secondary text-foreground/80'
                       : 'bg-muted text-muted-foreground/70',
                   )}
                 >
@@ -447,7 +447,7 @@ export const TimelineTab = React.memo(function TimelineTab({
             data-testid="timeline-empty"
           >
             <div className="flex flex-col items-center gap-2" data-testid="timeline-empty-state">
-              <div className="rounded-md bg-muted/30 p-3">
+              <div className="rounded-md bg-muted-soft p-3">
                 <Inbox className="h-6 w-6 text-muted-foreground/40" aria-hidden />
               </div>
               <p className="text-label text-muted-foreground">

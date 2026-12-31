@@ -1212,7 +1212,7 @@ export function InfiniteCanvasWorkbench() {
                         key={entry.id}
                         className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
                       >
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted" />
                         <span className="min-w-0 flex-1 break-words">{entry.text}</span>
                         <span className="shrink-0 tabular-nums opacity-70">
                           {AI_LOG_TIME_FORMAT.format(entry.time)}
@@ -1223,10 +1223,10 @@ export function InfiniteCanvasWorkbench() {
                 )}
                 {activeLabel && (
                   <div
-                    className="mt-2 h-0.5 overflow-hidden rounded-xs bg-muted-foreground/20"
+                    className="mt-2 h-0.5 overflow-hidden rounded-xs bg-muted-soft"
                     aria-hidden="true"
                   >
-                    <div className="h-full w-1/2 rounded-xs bg-muted-foreground/60 motion-safe:animate-pulse" />
+                    <div className="h-full w-1/2 rounded-xs bg-muted motion-safe:animate-pulse" />
                   </div>
                 )}
               </div>

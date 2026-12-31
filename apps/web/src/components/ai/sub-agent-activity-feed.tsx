@@ -269,7 +269,7 @@ export function SubAgentActivityFeed({
     <span
       role="radiogroup"
       aria-label={t('viewToggle')}
-      className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted/50 p-0.5"
+      className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft p-0.5"
     >
       <Button
         variant={view === 'canvas' ? 'secondary' : 'ghost'}

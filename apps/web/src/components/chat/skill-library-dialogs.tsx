@@ -260,7 +260,7 @@ export function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
         'hover:bg-accent hover:text-accent-foreground',
       )}
     >
-      <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-cta/10 text-size-badge font-bold text-primary">
+      <div className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-muted-soft text-size-badge font-bold text-primary">
         AI
       </div>
       <div className="flex-1 min-w-0 space-y-0.5">
@@ -273,7 +273,7 @@ export function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
             className={cn(
               'rounded-md px-1 text-size-badge',
               skill.available
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                 : 'bg-muted text-muted-foreground',
             )}
           >
@@ -340,7 +340,7 @@ export function AiSkillInvokeDialog({
           <CloseButton aria-label={t('invokeClose')} onClick={onCancel} />
         </div>
         <div className="text-size-caption text-muted-foreground">{skill.description}</div>
-        <div className="rounded-md bg-muted/50 px-2 py-1.5 text-size-caption text-muted-foreground">
+        <div className="rounded-md bg-muted-soft px-2 py-1.5 text-size-caption text-muted-foreground">
           {t('comingSoonHint')}
         </div>
         {skill.sourceUrl && (
@@ -402,7 +402,7 @@ export function AiSkillInvokeDialog({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
-          <span className="rounded-md bg-emerald-500/10 px-1 text-size-badge text-emerald-600 dark:text-emerald-400">
+          <span className="rounded-md bg-success-tint px-1 text-size-badge text-emerald-600 dark:text-emerald-400">
             {t('statusAvailable')}
           </span>
         </div>
@@ -493,7 +493,7 @@ export function AiSkillInvokeDialog({
         )
       })}
       {error && (
-        <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+        <div className="rounded-md bg-destructive-soft px-2 py-1 text-size-caption text-destructive">
           {error}
         </div>
       )}
@@ -564,7 +564,7 @@ export function AiSkillResultDialog({
           className="thin-scroll h-[180px] w-full rounded-md bg-background"
         />
       ) : result.contentType === 'json' ? (
-        <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted/50 p-2 text-size-badge leading-snug">
+        <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted-soft p-2 text-size-badge leading-snug">
           {(() => {
             try {
               return JSON.stringify(JSON.parse(result.content), null, 2)
@@ -574,7 +574,7 @@ export function AiSkillResultDialog({
           })()}
         </pre>
       ) : (
-        <div className="thin-scroll max-h-[180px] overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 text-size-caption leading-snug">
+        <div className="thin-scroll max-h-[180px] overflow-auto whitespace-pre-wrap rounded-md bg-muted-soft p-2 text-size-caption leading-snug">
           {result.content}
         </div>
       )}

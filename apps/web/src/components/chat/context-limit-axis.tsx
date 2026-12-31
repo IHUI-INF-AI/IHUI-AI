@@ -65,7 +65,7 @@ export function ContextLimitAxis({ value, capacity, onChange, disabled }: Contex
           className={cn(
             'shrink-0 rounded-md px-2 py-1 text-body-sm font-semibold leading-none transition-colors',
             selectedTier !== undefined
-              ? 'bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300'
+              ? 'bg-muted-soft text-violet-600 dark:bg-muted-soft dark:text-violet-300'
               : 'bg-muted text-muted-foreground',
           )}
           data-testid="context-limit-current"

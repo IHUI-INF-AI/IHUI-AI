@@ -174,7 +174,7 @@ export const BatchHeader = React.memo(function BatchHeader({
           </div>
         )}
         {!collapsed && progress > 0 && (
-          <div className="h-0.5 overflow-hidden rounded-b-md bg-muted/40">
+          <div className="h-0.5 overflow-hidden rounded-b-md bg-muted-soft">
             <div
               className={cn('h-full transition-all duration-300', toneCls.bar)}
               style={{ width: `${progress}%` }}

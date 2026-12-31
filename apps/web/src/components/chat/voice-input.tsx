@@ -444,7 +444,7 @@ function VoiceInputBase(
               recording
                 ? 'bg-red-500 text-white hover:bg-red-500/90'
                 : error
-                  ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+                  ? 'bg-destructive-soft text-destructive hover:bg-destructive/20'
                   : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               'disabled:cursor-not-allowed disabled:opacity-50',
             )}

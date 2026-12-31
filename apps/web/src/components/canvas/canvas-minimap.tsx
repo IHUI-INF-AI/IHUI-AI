@@ -215,7 +215,7 @@ export function CanvasMinimap() {
               aria-hidden="true"
               className={cn(
                 'block h-2 w-2 rounded-full transition-colors group-hover:bg-muted-foreground/55',
-                open ? 'bg-muted-foreground/45' : 'bg-muted-foreground/25',
+                open ? 'bg-muted' : 'bg-muted-soft',
               )}
             />
           </Button>

@@ -90,7 +90,7 @@ export function FeedbackSurveyCard({
     <div
       role="group"
       aria-label={t(FEEDBACK_SURVEY_STATE.questionKey)}
-      className={cn('flex flex-col gap-2 rounded-lg bg-muted/30 p-3', className)}
+      className={cn('flex flex-col gap-2 rounded-lg bg-muted-soft p-3', className)}
       data-testid={testId}
       data-feedback-survey="open"
     >
@@ -114,8 +114,8 @@ export function FeedbackSurveyCard({
             className={cn(
               'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
               answer === option
-                ? 'bg-primary/15 text-primary'
-                : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'bg-muted-soft text-primary'
+                : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
             {t(surveyAnswerKey(option))}
@@ -142,8 +142,8 @@ export function FeedbackSurveyCard({
           className={cn(
             'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
             answer === null
-              ? 'cursor-not-allowed bg-muted/40 text-muted-foreground/50'
-              : 'bg-primary/15 text-primary hover:bg-primary/25',
+              ? 'cursor-not-allowed bg-muted-soft text-muted-foreground/50'
+              : 'bg-muted-soft text-primary hover:bg-primary/25',
           )}
         >
           {t(FEEDBACK_SURVEY_STATE.submitKey)}

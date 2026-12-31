@@ -198,7 +198,7 @@ export function PlanReviewPanel({
         ) : (
           <>
             {plan.summary && (
-              <p className="rounded-md bg-muted/40 px-3 py-2 text-body text-muted-foreground">
+              <p className="rounded-md bg-muted-soft px-3 py-2 text-body text-muted-foreground">
                 {plan.summary}
               </p>
             )}
@@ -209,7 +209,7 @@ export function PlanReviewPanel({
                   className="rounded-lg border border-line-container bg-background p-3"
                 >
                   <div className="flex gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-cta/10 text-label font-medium text-primary">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-label font-medium text-primary">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">

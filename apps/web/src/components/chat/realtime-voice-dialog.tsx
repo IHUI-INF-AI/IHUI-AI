@@ -311,7 +311,7 @@ export function RealtimeVoiceDialog({
         )}
       >
         <div className="flex w-full items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-line-inverse/20 text-emerald-400">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-neutral-800 dark:bg-neutral-200 text-emerald-400">
             <AudioLines className="h-4 w-4" aria-hidden />
           </span>
 

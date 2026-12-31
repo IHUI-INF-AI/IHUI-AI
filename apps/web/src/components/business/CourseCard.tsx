@@ -69,7 +69,7 @@ function CourseCardImpl({
         {tags && tags.length > 0 && (
           <div className="absolute top-2 left-2 flex gap-1">
             {tags.map((tag) => (
-              <span key={tag} className="rounded bg-black/60 px-2 py-0.5 text-label text-white">
+              <span key={tag} className="rounded bg-neutral-900 px-2 py-0.5 text-label text-white">
                 {tag}
               </span>
             ))}

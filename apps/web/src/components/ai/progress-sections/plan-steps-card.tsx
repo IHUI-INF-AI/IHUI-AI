@@ -250,7 +250,7 @@ function SegmentedProgressBar({
       data-testid={`${rootTestId}-segmented-progress`}
     >
       <div
-        className="flex h-1 flex-1 gap-0.5 overflow-hidden rounded-xs bg-muted/40"
+        className="flex h-1 flex-1 gap-0.5 overflow-hidden rounded-xs bg-muted-soft"
         role="img"
         aria-hidden
       >
@@ -284,7 +284,7 @@ function SegmentedProgressBar({
               <div
                 className={cn(
                   'h-full flex-1 rounded-md transition-all duration-300 cursor-help',
-                  s.error ? 'bg-red-500/70' : STATUS_BAR_CLS[s.status],
+                  s.error ? 'bg-danger' : STATUS_BAR_CLS[s.status],
                 )}
                 data-testid={`${rootTestId}-segment-${s.id}`}
               />
@@ -435,7 +435,7 @@ function PlanStepItem({
         // 组间分隔(空隙,非分割线)
         isGroupBoundary && 'mt-1.5',
         // 被对应消息 hover 时反向高亮
-        isHighlightedByHover && 'bg-accent/20 ring-1 ring-line-selected',
+        isHighlightedByHover && 'bg-secondary ring-1 ring-line-selected',
       )}
       aria-label={rowAriaLabel}
       data-status={s.status}

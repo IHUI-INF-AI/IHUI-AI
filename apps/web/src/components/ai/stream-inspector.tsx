@@ -126,7 +126,7 @@ export function StreamInspector() {
           {visible.map((f) => {
             const isOpen = expandedSeq === f.seq
             return (
-              <li key={f.seq} className="rounded-xs bg-muted/40">
+              <li key={f.seq} className="rounded-xs bg-muted-soft">
                 <TapTarget
                   type="button"
                   className="flex w-full items-center gap-2 px-1.5 py-0.5 text-left hover:bg-accent/50"

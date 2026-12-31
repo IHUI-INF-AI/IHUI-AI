@@ -60,7 +60,7 @@ function FolderTreeItem({
         }}
         className={cn(
           'flex cursor-pointer items-center gap-1 rounded-md py-1 pr-2 text-body transition-colors',
-          isSel ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+          isSel ? 'bg-muted-soft text-primary' : 'hover:bg-muted/50',
         )}
         style={{ paddingLeft: `${depth * 16 + 4}px` }}
       >

@@ -317,14 +317,14 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
         <span className="shrink-0 text-size-badge text-muted-foreground/60">{subagent.handle}</span>
         {/* 深化C:角色徽章 —— 子代理类型/职责一眼可辨(mcp 层只给角色名时尤其有用) */}
         {subagent.role && (
-          <span className="shrink-0 rounded-md bg-muted/60 px-1 py-0.5 text-size-badge text-muted-foreground/70">
+          <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground/70">
             {subagent.role}
           </span>
         )}
         {/* 深化C:待审批高亮 —— 子代理卡在等人工批准时,折叠行立刻显性提示,不用展开才发现。
             2026-11-21 定档:徽章不给 opacity 呼吸,amber 底色已足够显性(状态不得用透明度表达) */}
         {subagent.pendingApproval && (
-          <span className="shrink-0 rounded-md bg-amber-500/15 px-1 py-0.5 text-size-badge text-amber-600">
+          <span className="shrink-0 rounded-md bg-warning-tint px-1 py-0.5 text-size-badge text-amber-600">
             {t('subagent.pendingApproval')}
           </span>
         )}
@@ -338,7 +338,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             多子代理并行时扫一眼即知各自进度;与折叠区内的详细进度行同源(PHASE_LABEL),不重复造文案。
             progressPhase 缺席(后端未发 progress 帧)时不造残标。 */}
         {isRunning && subagent.progressPhase && (
-          <span className="shrink-0 rounded-md bg-primary/10 px-1 py-0.5 text-size-badge font-medium text-primary/90">
+          <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 text-size-badge font-medium text-primary/90">
             {PHASE_LABEL[subagent.progressPhase]}
           </span>
         )}
@@ -367,7 +367,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             用户扫一眼折叠列表就知道哪个子代理的工具调用大面积出错。仅 error>0 时造标。 */}
         {toolStats !== null && toolStats.error > 0 && (
           <span
-            className="shrink-0 rounded-md bg-red-500/10 px-1 py-0.5 text-size-badge font-medium tabular-nums text-red-500/90"
+            className="shrink-0 rounded-md bg-danger-tint px-1 py-0.5 text-size-badge font-medium tabular-nums text-red-500/90"
             data-testid={`subagent-tool-fail-flag-${subagent.id}`}
           >
             {t('subagentUi.toolFailedSummary', { error: toolStats.error, total: toolStats.total })}
@@ -395,7 +395,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
               )}
               <span
                 className={cn(
-                  'shrink-0 rounded-md bg-muted/60 px-1 py-0.5 font-medium',
+                  'shrink-0 rounded-md bg-muted-soft px-1 py-0.5 font-medium',
                   failureMeta.tone,
                 )}
               >
@@ -423,8 +423,8 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
                 className={cn(
                   'shrink-0 rounded-md px-1 py-0.5 font-medium tabular-nums',
                   toolStats.error > 0
-                    ? 'bg-red-500/10 text-red-500/90'
-                    : 'bg-emerald-500/10 text-emerald-600',
+                    ? 'bg-danger-tint text-red-500/90'
+                    : 'bg-success-tint text-emerald-600',
                 )}
                 data-testid={`subagent-tool-success-rate-${subagent.id}`}
               >

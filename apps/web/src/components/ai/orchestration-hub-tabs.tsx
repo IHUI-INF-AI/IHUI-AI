@@ -96,7 +96,7 @@ export function EventFeedTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* 顶部统计条 */}
-      <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/30 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted-soft px-3 py-2">
         <div className="flex items-center gap-1.5 text-label">
           <Zap className="h-3.5 w-3.5 text-amber-400" />
           <span className="text-muted-foreground">{t('events.events24h')}</span>
@@ -209,7 +209,7 @@ export function EventFeedTab() {
                   )}
                 </div>
                 {isOpen && e.payload !== null && e.payload !== undefined && (
-                  <pre className="mt-1.5 overflow-x-auto rounded-md bg-muted/50 p-2 text-size-badge leading-relaxed text-muted-foreground">
+                  <pre className="mt-1.5 overflow-x-auto rounded-md bg-muted-soft p-2 text-size-badge leading-relaxed text-muted-foreground">
                     {JSON.stringify(e.payload, null, 2)}
                   </pre>
                 )}
@@ -295,7 +295,7 @@ export function DecisionsTab() {
                   {d.playbook && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
+                      <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-violet-400">
                         {d.playbook}
                       </span>
                     </>
@@ -603,7 +603,7 @@ function BreakdownColumn({ title, entries }: { title: string; entries: Array<[st
                 <span className="shrink-0 tabular-nums text-foreground">${val.toFixed(4)}</span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-xs bg-muted">
-                <div className="h-full rounded bg-cyan-500/60" style={{ width: `${pct}%` }} />
+                <div className="h-full rounded bg-info" style={{ width: `${pct}%` }} />
               </div>
             </div>
           )

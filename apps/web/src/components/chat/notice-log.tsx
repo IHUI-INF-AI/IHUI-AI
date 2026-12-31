@@ -72,7 +72,7 @@ function ChatNoticeEntriesImpl({
         return (
           <div
             key={n.id}
-            className="flex max-w-[80%] items-start gap-1.5 rounded-md bg-muted/60 px-3 py-1.5"
+            className="flex max-w-[80%] items-start gap-1.5 rounded-md bg-muted-soft px-3 py-1.5"
             data-notice-kind={n.kind}
           >
             <Icon className={`mt-0.5 h-3 w-3 shrink-0 ${COLORS[n.kind]}`} aria-hidden />

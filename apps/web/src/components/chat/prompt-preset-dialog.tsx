@@ -445,7 +445,7 @@ export function PromptPresetDialog({
             ) : null}
             {error ? <p className="text-caption text-destructive">{error}</p> : null}
             <div
-              className="space-y-1.5 rounded-md bg-muted/40 p-2.5"
+              className="space-y-1.5 rounded-md bg-muted-soft p-2.5"
               data-testid="prompt-preset-other-apps"
             >
               <div className="flex items-center gap-1.5 text-caption font-medium">

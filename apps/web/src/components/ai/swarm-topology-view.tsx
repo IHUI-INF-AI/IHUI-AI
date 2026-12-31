@@ -564,12 +564,12 @@ export function SwarmTopologyView({
           <div className="mb-1 flex items-center gap-1 font-medium text-foreground">
             <span>{selectedNode.label}</span>
             {selectedNode.isArbiter && (
-              <span className="rounded-md bg-purple-500/10 px-1 text-size-badge text-purple-600">
+              <span className="rounded-md bg-muted-soft px-1 text-size-badge text-purple-600">
                 {t('arbiterBadge')}
               </span>
             )}
             {selectedNode.isDagNode && (
-              <span className="rounded-md bg-cyan-500/10 px-1 text-size-badge text-cyan-600">
+              <span className="rounded-md bg-info-tint px-1 text-size-badge text-cyan-600">
                 {t('dagBadge')}
               </span>
             )}

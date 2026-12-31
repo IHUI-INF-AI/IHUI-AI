@@ -317,7 +317,7 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-2">
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-3 py-3 text-center">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-muted-soft px-3 py-3 text-center">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-line-container bg-card text-muted-foreground">
               <FileKindIcon filename={fileName} />
             </div>

@@ -183,7 +183,7 @@ export function AnnotationAnchorCapture({
     <div
       role="group"
       aria-label={t('ariaLabel')}
-      className={cn('flex flex-col gap-1 rounded-md bg-muted/30 p-2', className)}
+      className={cn('flex flex-col gap-1 rounded-md bg-muted-soft p-2', className)}
       data-testid={testId}
       data-anchor-kind={anchor.kind}
       data-anchor-state={state}

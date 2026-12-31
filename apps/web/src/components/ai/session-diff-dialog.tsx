@@ -97,7 +97,7 @@ export function SessionDiffDialog() {
                           <p className="mb-1 text-label font-medium text-muted-foreground">
                             {t('before')}
                           </p>
-                          <pre className="max-h-40 overflow-auto rounded-xs bg-muted/50 p-2 text-label leading-relaxed">
+                          <pre className="max-h-40 overflow-auto rounded-xs bg-muted-soft p-2 text-label leading-relaxed">
                             <code>{c.oldContent}</code>
                           </pre>
                         </div>
@@ -106,7 +106,7 @@ export function SessionDiffDialog() {
                         <p className="mb-1 text-label font-medium text-muted-foreground">
                           {t('after')}
                         </p>
-                        <pre className="max-h-40 overflow-auto rounded-xs bg-muted/50 p-2 text-label leading-relaxed">
+                        <pre className="max-h-40 overflow-auto rounded-xs bg-muted-soft p-2 text-label leading-relaxed">
                           <code>{c.newContent}</code>
                         </pre>
                       </div>

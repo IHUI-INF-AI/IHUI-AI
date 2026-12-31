@@ -84,9 +84,9 @@ function CheckSquare({ state = 'idle' }: { state?: CheckState }) {
 
 function ProgressLine({ value }: { value: number }) {
   return (
-    <span className="block h-1 overflow-hidden rounded-xs bg-muted-foreground/15">
+    <span className="block h-1 overflow-hidden rounded-xs bg-muted-soft">
       <span
-        className="block h-full rounded-xs bg-muted-foreground/40"
+        className="block h-full rounded-xs bg-muted"
         style={{ width: `${value}%` }}
       />
     </span>
@@ -383,7 +383,7 @@ function DocsPreview({ tab }: { tab: string }) {
           <div className={TITLE_CLASS}>发布流程</div>
           {WIKI_ITEMS.map((item) => (
             <div key={item} className="flex min-w-0 items-center gap-1.5">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-xs bg-muted-foreground/45" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-xs bg-muted" />
               <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{item}</span>
             </div>
           ))}
@@ -438,7 +438,7 @@ function DocsPreview({ tab }: { tab: string }) {
                 <span
                   className={cn(
                     'h-1.5 w-1.5 shrink-0 rounded-xs',
-                    row.linked ? 'bg-muted-foreground/50' : 'bg-muted-foreground/25',
+                    row.linked ? 'bg-muted' : 'bg-muted-soft',
                   )}
                 />
                 {row.state}
@@ -623,7 +623,7 @@ function TeamPreview({ tab }: { tab: string }) {
                 <span
                   className={cn(
                     'h-1.5 w-1.5 shrink-0 rounded-xs',
-                    agent.online ? 'bg-muted-foreground/50' : 'bg-muted-foreground/25',
+                    agent.online ? 'bg-muted' : 'bg-muted-soft',
                   )}
                 />
                 {agent.online ? '在线' : '离线'}
@@ -1107,7 +1107,7 @@ function BarsPreview() {
           <div key={bar.day} className="flex min-h-0 flex-1 flex-col justify-end gap-1">
             <div className="flex min-h-0 flex-1 items-end">
               <span
-                className="w-full rounded-xs bg-muted-foreground/35"
+                className="w-full rounded-xs bg-muted"
                 style={{ height: `${bar.value}%` }}
               />
             </div>

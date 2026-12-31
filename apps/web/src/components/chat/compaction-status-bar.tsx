@@ -104,8 +104,8 @@ export function CompactionStatusBar() {
         className={cn(
           'relative mx-4 mb-2 flex items-center gap-2 overflow-hidden rounded-lg px-3 py-2 text-label',
           isCompacting
-            ? 'bg-primary/10 text-primary'
-            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+            ? 'bg-muted-soft text-primary'
+            : 'bg-success-tint text-emerald-600 dark:text-emerald-400',
         )}
         onMouseEnter={() => {
           // hover 暂停自动隐藏,给用户时间点击"查看原始消息"入口

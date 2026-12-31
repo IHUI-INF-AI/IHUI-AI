@@ -105,7 +105,7 @@ export function CreditsHeatmapCard({
               onClick={() => setMode(m)}
               className={cn(
                 'rounded-md px-1.5 py-0.5 text-size-caption transition-colors',
-                mode === m ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-muted',
+                mode === m ? 'bg-muted-soft text-primary' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               {t(m === 'heatmap' ? 'tab.heatmap' : 'tab.sessions')}
@@ -152,7 +152,7 @@ export function CreditsHeatmapCard({
           </div>
           {detail ? (
             <div
-              className="rounded-md bg-muted/40 px-2 py-1.5 text-size-caption"
+              className="rounded-md bg-muted-soft px-2 py-1.5 text-size-caption"
               data-day-detail={detail.dateKey}
               data-day-bucket={detail.bucket}
             >
@@ -171,7 +171,7 @@ export function CreditsHeatmapCard({
               <div
                 key={key}
                 data-session-row={key}
-                className="flex items-center justify-between rounded-md bg-muted/30 px-2 py-1 text-size-caption"
+                className="flex items-center justify-between rounded-md bg-muted-soft px-2 py-1 text-size-caption"
               >
                 <span className="min-w-0 truncate">{key}</span>
                 <span className="tabular-nums text-muted-foreground">{count}</span>

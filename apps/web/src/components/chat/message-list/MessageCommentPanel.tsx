@@ -116,7 +116,7 @@ export function MessageCommentPanel({
 
   return (
     <div
-      className="mt-2 rounded-xl bg-muted/30 p-3 text-body"
+      className="mt-2 rounded-xl bg-muted-soft p-3 text-body"
       data-testid={`message-comment-panel-${messageId}`}
     >
       <CollabInvitationInbox />

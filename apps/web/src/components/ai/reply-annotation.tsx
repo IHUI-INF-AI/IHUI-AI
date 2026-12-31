@@ -260,7 +260,7 @@ export function ReplyAnnotationLayer({
       {/* 删除失败反馈(非静默) */}
       {deleteError && (
         <div
-          className="mt-1 rounded-md bg-destructive/10 px-2 py-1 text-size-badge text-destructive"
+          className="mt-1 rounded-md bg-destructive-soft px-2 py-1 text-size-badge text-destructive"
           data-testid="annotation-delete-error"
         >
           {t('deleteFailed')}
@@ -280,7 +280,7 @@ export function ReplyAnnotationLayer({
               return (
                 <li
                   key={ann.id}
-                  className="group rounded-md bg-muted/40 px-1.5 py-1 text-size-badge"
+                  className="group rounded-md bg-muted-soft px-1.5 py-1 text-size-badge"
                   data-testid={`annotation-item-${ann.id}`}
                 >
                   <div className="flex items-start gap-1.5">

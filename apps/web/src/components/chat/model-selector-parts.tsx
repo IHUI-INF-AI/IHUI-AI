@@ -162,7 +162,7 @@ export function ProviderHealthDot({ health, count }: { health: ProviderHealth; c
           'inline-block h-1.5 w-1.5 shrink-0 cursor-default rounded-full',
           health.status === 'ok' && 'bg-green-500',
           health.status === 'invalid_key' && 'bg-red-500',
-          health.status === 'unreachable' && 'bg-muted-foreground/40',
+          health.status === 'unreachable' && 'bg-neutral-400 dark:bg-neutral-500',
         )}
       />
     </Tooltip>

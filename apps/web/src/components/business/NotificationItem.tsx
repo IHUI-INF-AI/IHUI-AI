@@ -57,7 +57,7 @@ export function NotificationItem({
         <div
           className={cn(
             'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
-            iconTone ?? 'bg-primary/10 text-primary',
+            iconTone ?? 'bg-muted-soft text-primary',
           )}
         >
           <Icon className="h-3.5 w-3.5" />

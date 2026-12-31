@@ -407,11 +407,11 @@ export function PaidConsentDialog() {
           </div>
 
           {isLoading ? (
-            <div className="rounded-md bg-muted/40 p-4 text-label text-muted-foreground">
+            <div className="rounded-md bg-muted-soft p-4 text-label text-muted-foreground">
               {t('loadingCatalog')}
             </div>
           ) : isError ? (
-            <div className="space-y-2 rounded-md bg-destructive/5 p-3 text-label text-destructive">
+            <div className="space-y-2 rounded-md bg-destructive-soft p-3 text-label text-destructive">
               <div>{loadErrorText || t('loadFailed')}</div>
               <div className="flex flex-wrap items-center gap-3">
                 {needsTotp && (
@@ -435,7 +435,7 @@ export function PaidConsentDialog() {
           ) : (
             <>
               {requestedMissing && (
-                <div className="rounded-md bg-amber-500/10 p-2.5 text-label text-amber-800 dark:text-amber-300">
+                <div className="rounded-md bg-warning-tint p-2.5 text-label text-amber-800 dark:text-amber-300">
                   {t('requestedMissing')}
                 </div>
               )}
@@ -454,7 +454,7 @@ export function PaidConsentDialog() {
               </div>
 
               {data && requestedEntry && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-size-caption text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft px-2.5 py-1.5 text-size-caption text-muted-foreground">
                   <span>
                     {keyword
                       ? t('searchingAll')
@@ -488,7 +488,7 @@ export function PaidConsentDialog() {
 
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {channels.length === 0 ? (
-                  <div className="rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
+                  <div className="rounded-md bg-muted-soft p-3 text-label text-muted-foreground">
                     {t('noMatch')}
                   </div>
                 ) : (

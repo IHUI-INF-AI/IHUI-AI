@@ -546,7 +546,7 @@ function formatCell(value: unknown): string {
 function CodeBlock({ block }: BlockProps) {
   if (block.kind !== 'code') return null
   return (
-    <div className="overflow-hidden rounded-lg bg-muted/40">
+    <div className="overflow-hidden rounded-lg bg-muted-soft">
       {block.language ? (
         <div className="px-3 py-1 text-size-caption uppercase tracking-wide text-muted-foreground">
           {block.language}

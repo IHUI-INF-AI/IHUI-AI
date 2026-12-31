@@ -127,7 +127,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
                       <kbd
                         className={cn(
                           'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                          'bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
+                          'bg-muted-soft px-2 py-0.5 font-mono text-size-caption text-foreground',
                         )}
                       >
                         {Icon ? <Icon className="h-3 w-3" aria-hidden="true" /> : null}
@@ -143,14 +143,14 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
 
           {/* 交叉指引:完整键位清单(含 ChatMode 切换)统一由全局 Ctrl+/ 面板承载,此处不重复列 */}
           <div
-            className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1.5"
+            className="flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2 py-1.5"
             data-testid="permission-shortcuts-see-all"
           >
             <span className="text-label text-muted-foreground">{t('shortcutsSeeAllKbd')}</span>
             <kbd
               className={cn(
                 'inline-flex min-w-[88px] items-center justify-center gap-1 rounded-md',
-                'bg-muted/40 px-2 py-0.5 font-mono text-size-caption text-foreground',
+                'bg-muted-soft px-2 py-0.5 font-mono text-size-caption text-foreground',
               )}
             >
               Ctrl+/

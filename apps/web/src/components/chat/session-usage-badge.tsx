@@ -277,7 +277,7 @@ export function SessionUsageBadge({
                     </span>
                     {ratio !== null && percent !== null && (
                       <span className="flex items-center gap-1">
-                        <span className="h-1.5 w-full overflow-hidden rounded-xs bg-muted-foreground/20">
+                        <span className="h-1.5 w-full overflow-hidden rounded-xs bg-neutral-300 dark:bg-neutral-700">
                           <span
                             className="block h-full rounded-md bg-primary transition-all"
                             style={{ width: `${Math.max(2, percent)}%` }}
@@ -285,7 +285,7 @@ export function SessionUsageBadge({
                         </span>
                         <CountBadge
                           data-testid={`session-usage-enterprise-percent-${slice.key}`}
-                          toneClassName="bg-primary/10 text-foreground"
+                          toneClassName="bg-muted-soft text-foreground"
                         >
                           <span>{percent}%</span>
                         </CountBadge>
@@ -328,7 +328,7 @@ export function SessionUsageBadge({
         {isExpressLane && (
           <span
             data-testid="session-usage-express"
-            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none tabular-nums text-amber-600 dark:text-amber-400"
+            className="inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md bg-warning-tint px-1 text-size-badge font-semibold leading-none tabular-nums text-amber-600 dark:text-amber-400"
           >
             <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{expressLabel}</span>

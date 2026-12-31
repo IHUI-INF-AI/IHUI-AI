@@ -264,7 +264,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
         {stepLabel && (
           <Tooltip content={stepLabel}>
             <span
-              className="max-w-28 shrink-0 truncate rounded-md bg-primary/5 px-1 text-size-badge text-primary/80"
+              className="max-w-28 shrink-0 truncate rounded-md bg-muted-soft px-1 text-size-badge text-primary/80"
               data-testid={`tool-step-${tool.id}`}
             >
               {stepLabel}
@@ -311,7 +311,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                       data-testid={`tool-copy-args-${tool.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-size-caption text-muted-foreground/90">
+                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted-soft p-1 font-mono text-size-caption text-muted-foreground/90">
                     {truncateForDisplay(formatArgsJson(tool.args), 500, (total) =>
                       t('terminal.truncated', { total }),
                     )}
@@ -334,8 +334,8 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                     className={cn(
                       'mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md p-1 font-mono text-size-caption',
                       tool.status === 'error'
-                        ? 'bg-red-500/10 text-red-500/90'
-                        : 'bg-muted/60 text-muted-foreground/90',
+                        ? 'bg-danger-tint text-red-500/90'
+                        : 'bg-muted-soft text-muted-foreground/90',
                     )}
                   >
                     {truncateForDisplay(resultText, 500, (total) =>
@@ -354,7 +354,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
                       data-testid={`tool-copy-error-${tool.id}`}
                     />
                   </div>
-                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-red-500/10 p-1 font-mono text-size-caption text-red-500/90">
+                  <pre className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-danger-tint p-1 font-mono text-size-caption text-red-500/90">
                     {tool.error}
                   </pre>
                 </div>
@@ -514,7 +514,7 @@ export const ToolCallsSection = React.memo(function ToolCallsSection({
                   className={cn(
                     'rounded-md px-1 py-0.5 text-size-caption transition-colors',
                     statusFilter === f
-                      ? 'bg-primary/10 text-primary'
+                      ? 'bg-muted-soft text-primary'
                       : 'text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground',
                   )}
                   data-testid={`tool-filter-${f}`}

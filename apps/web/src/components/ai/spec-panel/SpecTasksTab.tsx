@@ -52,7 +52,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
       {p.tasksResult?.tasks.length ? (
         <div className="max-h-[50vh] space-y-1 overflow-auto rounded-md bg-background p-2">
           {p.tasksResult.tasks.map((task, idx) => (
-            <div key={idx} className="rounded-md bg-muted/40 p-2">
+            <div key={idx} className="rounded-md bg-muted-soft p-2">
               <div className="flex items-center gap-2">
                 <span
                   className={cn(

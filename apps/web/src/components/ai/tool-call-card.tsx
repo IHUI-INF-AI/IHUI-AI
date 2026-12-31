@@ -214,7 +214,7 @@ function PendingTaskBlock({
         {t('pendingTaskSubmitted', { tool: toolLabel })}
       </p>
       <div className="flex items-center gap-1.5">
-        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted/40 px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
+        <code className="block min-w-0 flex-1 truncate rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-size-caption text-muted-foreground">
           {taskId}
         </code>
         <Button

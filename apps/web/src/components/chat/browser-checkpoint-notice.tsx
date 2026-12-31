@@ -174,7 +174,7 @@ export function BrowserCheckpointNotice() {
     <div
       data-testid="browser-checkpoint-notice"
       role="status"
-      className="mx-3 mb-2 flex items-start gap-2 rounded-xl bg-amber-500/[0.08] px-3 py-2 text-amber-950 dark:text-amber-100"
+      className="mx-3 mb-2 flex items-start gap-2 rounded-xl bg-warning-tint px-3 py-2 text-amber-950 dark:text-amber-100"
     >
       <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-amber-500" />
       <div className="min-w-0 flex-1">

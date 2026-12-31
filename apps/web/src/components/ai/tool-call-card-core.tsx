@@ -412,7 +412,7 @@ export function ToolArtifactMountBlock({
   const expanded = preview.length > 0
 
   return (
-    <div className="rounded-md bg-muted/20 px-2 py-1.5">
+    <div className="rounded-md bg-muted-soft px-2 py-1.5">
       <div className="flex items-center gap-1.5">
         <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span className="text-size-badge font-medium text-muted-foreground">

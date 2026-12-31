@@ -157,7 +157,7 @@ function useNodeField(node: CanvasNode, field: 'text' | 'prompt' | 'url') {
 
 function MediaPlaceholder({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-md bg-muted/50 px-2 text-center text-size-caption text-muted-foreground">
+    <div className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-md bg-muted-soft px-2 text-center text-size-caption text-muted-foreground">
       {icon}
       <span>{text}</span>
     </div>
@@ -378,7 +378,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
 
   return (
     <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-1.5">
-      <div className="relative flex min-h-16 flex-1 overflow-hidden rounded-md bg-muted/40">
+      <div className="relative flex min-h-16 flex-1 overflow-hidden rounded-md bg-muted-soft">
         {isImage &&
           (displayUrl ? (
             // eslint-disable-next-line @next/next/no-img-element

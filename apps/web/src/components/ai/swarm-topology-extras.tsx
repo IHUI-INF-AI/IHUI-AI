@@ -243,7 +243,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
       </div>
       {/* 关系图摘要 */}
       {record.relations.length > 0 && (
-        <div className="space-y-0.5 rounded-md bg-muted/30 px-2 py-1">
+        <div className="space-y-0.5 rounded-md bg-muted-soft px-2 py-1">
           <div className="text-size-badge font-medium text-muted-foreground">
             {t('relationsTitle')}
           </div>
@@ -379,7 +379,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       </div>
 
       {/* 推理 */}
-      <div className="rounded-md bg-muted/30 px-2 py-1 text-size-caption text-muted-foreground">
+      <div className="rounded-md bg-muted-soft px-2 py-1 text-size-caption text-muted-foreground">
         <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
         {plan.reasoning}
       </div>
@@ -496,7 +496,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       </div>
 
       {/* 当前 prompt */}
-      <div className="rounded-md bg-muted/30 px-2 py-1">
+      <div className="rounded-md bg-muted-soft px-2 py-1">
         <div className="text-size-badge font-medium text-muted-foreground">
           {t('currentPromptTitle', {
             version: history.versions[history.versions.length - 1]!.version,
@@ -534,7 +534,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       {/* 最新版本的变更详情 */}
       {history.versions.length > 0 &&
         history.versions[history.versions.length - 1]!.changes.length > 0 && (
-          <div className="space-y-0.5 rounded-md bg-amber-500/5 px-2 py-1">
+          <div className="space-y-0.5 rounded-md bg-warning-tint px-2 py-1">
             <div className="text-size-badge font-medium text-amber-700 dark:text-amber-400">
               {t('latestPatches', {
                 version: history.versions[history.versions.length - 1]!.version,

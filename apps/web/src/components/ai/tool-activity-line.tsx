@@ -43,7 +43,7 @@ export function ActivityCodeBlock({
       <pre
         data-testid={testId}
         className={cn(
-          'overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-1 font-mono text-size-caption text-muted-foreground/90',
+          'overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted-soft p-1 font-mono text-size-caption text-muted-foreground/90',
           !expanded && isLong && 'max-h-24',
         )}
       >

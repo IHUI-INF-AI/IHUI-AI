@@ -411,14 +411,14 @@ export default function SelfMediaAutomationPanel() {
                 {/* 当前配置展示 */}
                 {!isEditing && (
                   <div className="space-y-2 text-label">
-                    <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                    <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                       <span className="text-muted-foreground">{t('executionTime')}</span>
                       <code className="font-mono">
                         {String(task.config.hour).padStart(2, '0')}:
                         {String(task.config.minute).padStart(2, '0')}
                       </code>
                     </div>
-                    <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                    <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                       <span className="text-muted-foreground">{t('runMode')}</span>
                       <span>
                         {task.config.dryRun ? (
@@ -429,14 +429,14 @@ export default function SelfMediaAutomationPanel() {
                       </span>
                     </div>
                     {task.id === 'wechat_daily' && (
-                      <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                      <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                         <span className="text-muted-foreground">{t('titleTemplate')}</span>
                         <code className="max-w-[60%] truncate font-mono">
                           {task.config.titleTemplate || t('notConfigured')}
                         </code>
                       </div>
                     )}
-                    <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                    <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                       <span className="text-muted-foreground">{t('status')}</span>
                       <span
                         className={
@@ -449,7 +449,7 @@ export default function SelfMediaAutomationPanel() {
                       </span>
                     </div>
                     {task.lastRun && (
-                      <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                      <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                         <span className="text-muted-foreground">{t('lastRun')}</span>
                         <span className="flex items-center gap-1.5">
                           {task.lastRun.status === 'success' ? (
@@ -502,7 +502,7 @@ export default function SelfMediaAutomationPanel() {
                         />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-1.5">
+                    <div className="flex items-center justify-between rounded-md bg-muted-soft px-2.5 py-1.5">
                       <Label htmlFor={`dryrun-${task.id}`} className="text-label">
                         {t('dryRunLabel')}
                       </Label>
@@ -595,7 +595,7 @@ export default function SelfMediaAutomationPanel() {
       {/* 全局开关说明 */}
       <Card>
         <CardContent className="min-[640px]:p-3 p-3">
-          <div className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-label text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+          <div className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-label text-amber-800 dark:bg-warning-tint dark:text-amber-300">
             <Clock className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
               <p className="font-semibold">{t('schedulerNoteTitle')}</p>
@@ -654,7 +654,7 @@ export default function SelfMediaAutomationPanel() {
                       </div>
                     </div>
                     {h.error && (
-                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded-md bg-rose-50 p-1.5 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                      <pre className="thin-scroll mt-1 max-h-20 overflow-auto rounded-md bg-rose-50 p-1.5 text-size-badge text-rose-700 dark:bg-danger-tint dark:text-rose-300">
                         {h.error}
                       </pre>
                     )}

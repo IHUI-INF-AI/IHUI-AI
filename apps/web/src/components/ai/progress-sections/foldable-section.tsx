@@ -200,14 +200,14 @@ export function FoldableSection({
           精美化(2026-07-31):圆角 + 渐变色 + 更明显的高度 */}
       {hasProgress && (
         <div
-          className="mx-2 h-0.5 -mt-0.5 overflow-hidden rounded-md bg-muted/40"
+          className="mx-2 h-0.5 -mt-0.5 overflow-hidden rounded-md bg-muted-soft"
           aria-hidden
           data-testid={`${testId ?? 'foldable'}-progress-bar`}
         >
           <div
             className={cn(
               'h-full rounded-md transition-all duration-300 ease-out',
-              allDone ? 'bg-emerald-500/70' : 'bg-primary/60',
+              allDone ? 'bg-success' : 'bg-primary',
             )}
             style={{ width: `${progressPct}%` }}
           />

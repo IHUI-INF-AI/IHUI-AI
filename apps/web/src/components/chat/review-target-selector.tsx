@@ -116,7 +116,7 @@ export function ReviewTargetSelector({
       role="group"
       aria-label={t('reviewTargetGroupLabel')}
       data-testid={testId}
-      className={cn('flex flex-col gap-1.5 rounded-md bg-muted/40 p-1.5', className)}
+      className={cn('flex flex-col gap-1.5 rounded-md bg-muted-soft p-1.5', className)}
     >
       <div className="flex flex-wrap items-center gap-1">
         <span className="px-1 text-label text-muted-foreground">{t('reviewTargetLabel')}</span>

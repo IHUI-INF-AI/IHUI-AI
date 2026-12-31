@@ -691,7 +691,7 @@ const MessageItem = React.memo(function MessageItem({
   if (isSystem) {
     return (
       <div
-        className="mx-auto my-1 max-w-[80%] rounded-md bg-muted/60 px-3 py-1.5 text-center text-label text-muted-foreground"
+        className="mx-auto my-1 max-w-[80%] rounded-md bg-muted-soft px-3 py-1.5 text-center text-label text-muted-foreground"
         data-message-id={m.id}
         data-role="system"
         data-testid={`message-system-${m.id}`}

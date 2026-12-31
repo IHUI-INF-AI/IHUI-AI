@@ -99,7 +99,7 @@ export function PermissionConfirmDialog({
               <span
                 className={cn(
                   'flex h-10 w-10 items-center justify-center rounded-lg',
-                  'bg-amber-500/10 text-amber-600',
+                  'bg-warning-tint text-amber-600',
                 )}
               >
                 {getToolIcon(toolCall.name)}
@@ -160,7 +160,7 @@ export function PermissionConfirmDialog({
                 </div>
               ) : (
                 // 反例验收:全维空 ⇒ 明确"无可预览内容"(复用既有 common.noData),而不是渲染空白标题。
-                <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+                <p className="rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                   {tCommon('noData')}
                 </p>
               )}
@@ -171,7 +171,7 @@ export function PermissionConfirmDialog({
                 <div className="mb-1 text-label font-medium text-muted-foreground">
                   {t('confirmReason')}
                 </div>
-                <p className="rounded-md bg-muted/40 p-2 text-body">{toolCall.reason}</p>
+                <p className="rounded-md bg-muted-soft p-2 text-body">{toolCall.reason}</p>
               </div>
             )}
 

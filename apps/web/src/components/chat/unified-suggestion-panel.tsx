@@ -403,7 +403,7 @@ export function UnifiedPasteReferencePreview({
     return (
       <div
         data-testid="unified-paste-reference-editor"
-        className="rounded-md bg-muted/40 px-3 py-2"
+        className="rounded-md bg-muted-soft px-3 py-2"
       >
         <div className="flex items-center gap-1.5">
           <span className="text-size-badge font-medium text-muted-foreground">
@@ -434,7 +434,7 @@ export function UnifiedPasteReferencePreview({
               data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
               className={cn(
                 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge',
-                p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
+                p.recognized ? 'bg-success-tint text-success-text' : 'bg-muted text-muted-foreground',
               )}
             >
               <span className="truncate">{p.raw}</span>
@@ -519,7 +519,7 @@ export function UnifiedPasteReferencePreview({
     <div
       data-testid="unified-paste-reference-preview"
       // E 节(2026-09-30 深度对齐二轮):限高 4.5rem 滚动,粘贴预览再多也不顶高输入区
-      className="flex max-h-[4.5rem] flex-wrap items-center gap-1.5 overflow-y-auto rounded-md bg-muted/40 px-3 py-1.5"
+      className="flex max-h-[4.5rem] flex-wrap items-center gap-1.5 overflow-y-auto rounded-md bg-muted-soft px-3 py-1.5"
     >
       <span className="text-size-badge font-medium text-muted-foreground">
         {t('pastePreviewTitle')}
@@ -530,7 +530,7 @@ export function UnifiedPasteReferencePreview({
           data-testid={`unified-paste-ref-${p.recognized ? 'valid' : 'unknown'}`}
           className={cn(
             'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-size-badge',
-            p.recognized ? 'bg-success/10 text-success-text' : 'bg-muted text-muted-foreground',
+            p.recognized ? 'bg-success-tint text-success-text' : 'bg-muted text-muted-foreground',
           )}
         >
           <span className="truncate">{p.raw}</span>

@@ -164,12 +164,12 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                   >
                     <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
                   </span>
-                  <span className="h-1.5 w-14 rounded-xs bg-muted-foreground/25" />
+                  <span className="h-1.5 w-14 rounded-xs bg-muted-soft" />
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col justify-center gap-2">
-                  <span className="h-1.5 w-full rounded-xs bg-muted-foreground/20" />
-                  <span className="h-1.5 w-4/5 rounded-xs bg-muted-foreground/15" />
-                  <span className="h-1.5 w-3/5 rounded-xs bg-muted-foreground/15" />
+                  <span className="h-1.5 w-full rounded-xs bg-muted-soft" />
+                  <span className="h-1.5 w-4/5 rounded-xs bg-muted-soft" />
+                  <span className="h-1.5 w-3/5 rounded-xs bg-muted-soft" />
                 </div>
               </div>
             )

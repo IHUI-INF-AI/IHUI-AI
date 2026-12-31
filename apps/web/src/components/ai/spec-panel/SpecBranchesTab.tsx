@@ -135,7 +135,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
       {p.branchesResult?.branches.length ? (
         <div className="max-h-[35vh] space-y-1 overflow-auto rounded-md bg-background p-2">
           {p.branchesResult.branches.map((b, idx) => (
-            <div key={`${b.specId}-${b.name}-${idx}`} className="rounded-md bg-muted/40 p-2">
+            <div key={`${b.specId}-${b.name}-${idx}`} className="rounded-md bg-muted-soft p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <GitBranch className="h-3 w-3 text-muted-foreground" />
                 <span className="text-label font-medium text-foreground">{b.name}</span>
@@ -214,7 +214,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
 
       {/* 合并冲突提示 */}
       {p.mergeConflicts && p.mergeConflicts.length > 0 && (
-        <div className="rounded-md bg-amber-500/5 p-2">
+        <div className="rounded-md bg-warning-tint p-2">
           <p className="text-label font-medium text-amber-700 dark:text-amber-400">
             {t('mergeConflictsSummary', { count: p.mergeConflicts.length })}
           </p>

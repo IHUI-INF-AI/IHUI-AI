@@ -140,7 +140,7 @@ export function CloudRunsView() {
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('task')}
           </h2>
-          <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-body">
+          <p className="whitespace-pre-wrap rounded-lg bg-muted-soft p-3 text-body">
             {selected.task || '-'}
           </p>
         </div>
@@ -150,7 +150,7 @@ export function CloudRunsView() {
             <FileText className="h-4 w-4" /> {t('output')}
           </h2>
           {selected.output ? (
-            <pre className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-body">
+            <pre className="whitespace-pre-wrap rounded-lg bg-muted-soft p-3 text-body">
               {selected.output}
             </pre>
           ) : (
@@ -159,7 +159,7 @@ export function CloudRunsView() {
             </p>
           )}
           {selected.error && (
-            <p className="mt-3 rounded-lg bg-destructive/10 p-3 text-body text-destructive">
+            <p className="mt-3 rounded-lg bg-destructive-soft p-3 text-body text-destructive">
               {selected.error}
             </p>
           )}
@@ -196,7 +196,7 @@ export function CloudRunsView() {
       <p className="mb-4 text-body text-muted-foreground">{t('subtitle')}</p>
 
       {error && (
-        <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-body text-destructive">{error}</p>
+        <p className="mb-4 rounded-lg bg-destructive-soft p-3 text-body text-destructive">{error}</p>
       )}
 
       {loading && !data ? (

@@ -386,7 +386,7 @@ export function NotificationFeed({
   if (rows.length === 0) {
     return (
       <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted/60">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted-soft">
           <Bell className="h-6 w-6 opacity-50" />
         </div>
         <p className="text-body font-medium">{q ? t('searchNoResults') : t('noData')}</p>

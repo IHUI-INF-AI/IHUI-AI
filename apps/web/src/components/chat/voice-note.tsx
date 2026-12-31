@@ -524,7 +524,7 @@ export function VoiceNote({
             {/* 错误文案(权限拒绝/无设备/启动失败/保存失败/识别中断) */}
             {errorCode && (
               <div
-                className="mb-2 rounded-md bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mb-2 rounded-md bg-destructive-soft px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-error"
               >
                 {t(`errors.${errorCode}`)}
@@ -534,7 +534,7 @@ export function VoiceNote({
             {/* 转写结果 */}
             {phase === 'completed' && transcript && !emptyResult && (
               <div
-                className="mb-2 max-h-32 overflow-auto rounded-md bg-muted/30 px-2 py-1 text-label"
+                className="mb-2 max-h-32 overflow-auto rounded-md bg-muted-soft px-2 py-1 text-label"
                 data-testid="voice-note-transcript"
               >
                 {transcript}
@@ -678,7 +678,7 @@ export function VoiceNote({
             {/* 归档列表(服务端事实源:新建→落库→插入对话→删除) */}
             {listError && (
               <div
-                className="mt-3 rounded-md bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mt-3 rounded-md bg-destructive-soft px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-list-error"
               >
                 {t('errors.loadFailed')}

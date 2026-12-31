@@ -165,8 +165,8 @@ export function DailyCheckInPrompt() {
           <span
             className={
               successInfo
-                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success'
-                : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'
+                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success-tint text-success'
+                : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted-soft text-primary'
             }
             aria-hidden
           >
@@ -198,7 +198,7 @@ export function DailyCheckInPrompt() {
         {successInfo ? (
           <>
             <div
-              className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5"
+              className="flex items-center justify-between rounded-xl bg-muted-soft px-3 py-2.5"
               data-testid="daily-checkin-success"
             >
               <span className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
@@ -217,7 +217,7 @@ export function DailyCheckInPrompt() {
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-xl bg-muted-soft px-3 py-2.5">
               <span className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Gift className="h-4 w-4 shrink-0 text-primary" />
                 {t('rewardLabel')}
