@@ -270,14 +270,21 @@ export function RealtimeVoiceDialog({
     setDraftNotice(t('realtimeVoiceDraftSent'))
   }
   const saidText = voice.speakingText || voice.reply
+  const liveText = saidText || heardText
+  /** 会话出错时错误原因优先;麦克风失败自测(文件音频)期间已出现的转写/回复不能被旧麦克风错误盖住。 */
+  const showErrorAsSecondary =
+    Boolean(voice.errorText) && !micUnavailable && (voice.state === 'error' || !liveText)
+  /** 转写/回复较长:单独占一整行展示,顶行只留状态标题与简短提示,不被右侧按钮挤成一个字。 */
+  const hasLiveText = Boolean(liveText) && !micUnavailable && !showErrorAsSecondary
   const secondary = micUnavailable
     ? t('realtimeVoiceHintError')
-    : voice.errorText ||
-      saidText ||
-      heardText ||
-      (firstAudio !== null && firstAudio !== undefined
-        ? t('realtimeVoiceFirstAudio', { ms: firstAudio })
-        : t(STATE_HINT_KEY[voice.state]))
+    : showErrorAsSecondary
+      ? voice.errorText
+      : hasLiveText
+        ? ''
+        : firstAudio !== null && firstAudio !== undefined
+          ? t('realtimeVoiceFirstAudio', { ms: firstAudio })
+          : t(STATE_HINT_KEY[voice.state])
 
   return createPortal(
     <div
@@ -328,14 +335,16 @@ export function RealtimeVoiceDialog({
               <span className="shrink-0 text-size-label font-semibold text-background">
                 {stateTitle}
               </span>
-              <span
-                className={cn(
-                  'truncate text-size-caption',
-                  voice.errorText && !micUnavailable ? 'text-red-400' : 'text-background/65',
-                )}
-              >
-                {secondary}
-              </span>
+              {secondary ? (
+                <span
+                  className={cn(
+                    'truncate text-size-caption',
+                    showErrorAsSecondary ? 'text-red-400' : 'text-background/65',
+                  )}
+                >
+                  {secondary}
+                </span>
+              ) : null}
             </div>
             <div
               className="mt-1 flex h-4 items-center gap-[calc(var(--spacing-2xs)_+_1px)]"
@@ -449,7 +458,7 @@ export function RealtimeVoiceDialog({
 
           {active ? (
             <>
-              {!micUnavailable ? (
+              {!micUnavailable && voice.state === 'listening' ? (
                 <Button
                   size="icon"
                   variant="icon-muted"
@@ -493,6 +502,15 @@ export function RealtimeVoiceDialog({
           </Button>
         </div>
 
+        {hasLiveText ? (
+          <div
+            data-testid="realtime-voice-live-text"
+            className="line-clamp-2 w-full break-words px-1 text-size-caption leading-snug text-background/85"
+          >
+            {liveText}
+          </div>
+        ) : null}
+
         {micUnavailable && voice.errorText ? (
           <div
             role="alert"
@@ -514,7 +532,8 @@ export function RealtimeVoiceDialog({
                 size="xs"
                 variant="ghost"
                 type="button"
-                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10"
+                disabled={busy}
+                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10 disabled:opacity-40"
                 onClick={() => fileRef.current?.click()}
               >
                 {t('realtimeVoiceFileTest')}
