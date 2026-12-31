@@ -315,5 +315,47 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     expect(document.querySelector('[data-testid="realtime-voice-root"]')).not.toBeNull()
     expect(document.querySelector('[data-testid="realtime-voice-background-watch"]')).toBeNull()
   })
+
+  it('顶栏入口传 anchorPlacement="below" 时贴在锚点下方 8px、左缘对齐入口,默认仍贴着入口向上弹', () => {
+    const anchor = document.createElement('button')
+    anchor.getBoundingClientRect = () =>
+      ({
+        x: 454,
+        y: 8,
+        left: 454,
+        top: 8,
+        right: 490,
+        bottom: 44,
+        width: 36,
+        height: 36,
+        toJSON: () => ({}),
+      }) as DOMRect
+    document.body.appendChild(anchor)
+    const anchorRef = { current: anchor }
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const width = Math.min(Math.max(vw - 24, 240), 416)
+    const half = width / 2
+    const expectedCenter = Math.min(Math.max(454 + half, half + 12), vw - half - 12)
+
+    const host = makeContainerHost()
+    const { unmount } = render(
+      <RealtimeVoiceDialog open onClose={vi.fn()} anchorRef={anchorRef} anchorPlacement="below" />,
+      { container: host },
+    )
+    const root = document.querySelector('[data-testid="realtime-voice-root"]') as HTMLElement
+    expect(root.style.left).toBe(`${expectedCenter}px`)
+    expect(root.style.top).toBe('52px')
+    expect(root.style.bottom).toBe('')
+    unmount()
+
+    const host2 = makeContainerHost()
+    render(<RealtimeVoiceDialog open onClose={vi.fn()} anchorRef={anchorRef} />, {
+      container: host2,
+    })
+    const root2 = document.querySelector('[data-testid="realtime-voice-root"]') as HTMLElement
+    expect(root2.style.top).toBe('')
+    expect(root2.style.bottom).toBe(`${Math.max(12, vh - 8 + 8)}px`)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
