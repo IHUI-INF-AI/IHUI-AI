@@ -427,6 +427,40 @@ describe('结构面不允许半透明玻璃底', () => {
     }
   })
 
+  it('公开静态页扁平 rgba 背景与 .htm 文件纳入扫描', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-public-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/public/downloads'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/public/downloads/fast.html'),
+        [
+          '<style>',
+          '.chip { background: rgba(53, 208, 160, 0.1); }',
+          '.bar { background: rgba(120, 160, 200, 0.16); }',
+          '.btn:hover { background: rgba(0, 0, 0, 0.2); }',
+          '/* 豁免类别：测试装饰叠层,非结构底色 */',
+          '.fx { background: rgba(0, 0, 0, 0.1); }',
+          '</style>',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/public/verify-code.htm'),
+        ['.code:hover { background: rgba(180, 255, 0, 0.07); }'].join('\n'),
+      )
+      const publicViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[静态页半透明底]'),
+      )
+      expect(publicViolations).toEqual([
+        'apps/web/public/downloads/fast.html:2 [静态页半透明底] background: rgba(53, 208, 160, 0.1)',
+        'apps/web/public/downloads/fast.html:3 [静态页半透明底] background: rgba(120, 160, 200, 0.16)',
+        'apps/web/public/downloads/fast.html:4 [静态页半透明底] background: rgba(0, 0, 0, 0.2)',
+        'apps/web/public/verify-code.htm:1 [静态页半透明底] background: rgba(180, 255, 0, 0.07)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
   it('通知底色令牌、远控浮层低透明度底与 oneclick 静态页背景一律锁实色', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round8-'))
     try {
