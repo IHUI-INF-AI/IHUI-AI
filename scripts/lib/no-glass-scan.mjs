@@ -802,6 +802,21 @@ export function scanDesktopShellFlatBackdrops(repoRoot, entries) {
       const line = raw.slice(0, match.index).split('\n').length
       violations.push(`${rel}:${line} [桌面壳半透明底] ${match[0].trim()}`)
     }
+    // 桌面壳变量定义成 rgba 且被 background: var(--x) 直接当静态背景使用时同样锁实色(round20)
+    const rgbaVars = new Set()
+    const varDefRe = /(--[a-z0-9-]+)\s*:\s*rgba\(/g
+    while ((match = varDefRe.exec(raw))) rgbaVars.add(match[1])
+    for (const name of rgbaVars) {
+      const usedAsBg = new RegExp(`background(?:-color)?\\s*:\\s*var\\(${name.replace(/-/g, '\\-')}\\)`)
+      if (!usedAsBg.test(raw)) continue
+      const defRe = new RegExp(`${name.replace(/-/g, '\\-')}\\s*:\\s*rgba\\([^)]*\\)`, 'g')
+      let defMatch
+      while ((defMatch = defRe.exec(raw))) {
+        if (/豁免类别/.test(sourceContextAt(source, raw, defMatch.index))) continue
+        const line = raw.slice(0, defMatch.index).split('\n').length
+        violations.push(`${rel}:${line} [桌面壳半透明变量底] ${defMatch[0].trim()}`)
+      }
+    }
   }
   return violations
 }

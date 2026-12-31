@@ -649,5 +649,31 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('桌面壳里直接当静态背景使用的 rgba 变量定义同样锁成实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round20-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/shell'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/shell/desktop-hud.html'),
+        [
+          '<style>',
+          ':root { --accent-soft: rgba(89, 183, 255, 0.22); --glow-only: rgba(1, 2, 3, 0.2); }',
+          '.mode-chip { background: var(--accent-soft); }',
+          '.orb { box-shadow: 0 0 18px var(--glow-only); }',
+          '.ok { --accent-soft: #2c445b; }',
+          '</style>',
+        ].join('\n'),
+      )
+      const violations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('桌面壳半透明变量底'),
+      )
+      expect(violations).toEqual([
+        'apps/desktop/src-tauri/shell/desktop-hud.html:2 [桌面壳半透明变量底] --accent-soft: rgba(89, 183, 255, 0.22)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
