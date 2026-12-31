@@ -477,6 +477,36 @@ describe('FileViewerDialog', () => {
     expect(screen.getByTestId('docx-zoom-bar')).toBeTruthy()
   })
 
+  it('工作区全屏按钮真实铺满窗口，Esc 先退出全屏而不关闭文件查看器', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    const onClose = vi.fn()
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.docx', src: '/api/files/docx-fullscreen' }}
+        onClose={onClose}
+      />,
+    )
+
+    const dialog = await screen.findByTestId('desktop-file-workspace')
+    await screen.findByTestId('universal-preview')
+    expect(dialog.getAttribute('data-workspace-fullscreen')).toBeNull()
+    fireEvent.click(screen.getByTestId('file-viewer-fullscreen'))
+    await waitFor(() => expect(dialog.getAttribute('data-workspace-fullscreen')).toBe('1'))
+    expect(dialog.style.zIndex).toBe('1200')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(dialog.getAttribute('data-workspace-fullscreen')).toBeNull())
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('file-viewer-fullscreen'))
+    await waitFor(() => expect(dialog.getAttribute('data-workspace-fullscreen')).toBe('1'))
+    fireEvent.click(screen.getByTestId('file-viewer-fullscreen'))
+    await waitFor(() => expect(dialog.getAttribute('data-workspace-fullscreen')).toBeNull())
+  })
+
   it('工作区 DOCX 缩放条可拖动整体同比例缩放，并支持加减与点击百分比复位', async () => {
     vi.mocked(fetchRaw).mockResolvedValue(
       new Blob(['docx'], {

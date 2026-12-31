@@ -19,13 +19,15 @@ export function clampDocxZoom(value: number): number {
 export interface DocxZoomBarProps {
   readonly zoom: number
   readonly onZoomChange: (value: number) => void
+  /** 追加定位类：右侧同时打开 AI 解读/会议纪要时，把缩放条收回预览列右下角。 */
+  readonly className?: string
 }
 
 /**
  * 工作区 DOCX 悬浮缩放条：拖动滑轨/滑块整体同比例放大缩小纸张，也支持加减按钮、方向键与点击百分比复位。
  * 滑轨是自绘 role=slider 指针控件(不走原生 input，遵守 Web 表单控件单源红线)。
  */
-export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
+export function DocxZoomBar({ zoom, onZoomChange, className }: DocxZoomBarProps) {
   const t = useTranslations('a11y')
   const trackRef = React.useRef<HTMLDivElement | null>(null)
   const [dragging, setDragging] = React.useState(false)
@@ -86,7 +88,10 @@ export function DocxZoomBar({ zoom, onZoomChange }: DocxZoomBarProps) {
       data-testid="docx-zoom-bar"
       role="toolbar"
       aria-label={t('mermaidZoomLevel')}
-      className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md"
+      className={cn(
+        'absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md',
+        className,
+      )}
     >
       <Tooltip content={t('zoomOut')}>
         <Button
