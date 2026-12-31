@@ -5,42 +5,23 @@
 
 /* eslint-disable no-console -- CLI 工具需要输出诊断信息 */
 /**
- * 远端仓库体积报告。
- *
- * 背景:
- *   GitHub API 直接返回 size(KB);Gitee 个人仓库 OpenAPI 没有 size 字段,
- *   企业版 API 的 repoSize 只对企业命名空间生效,个人命名空间会 404/401。
- *   因此 Gitee 侧只能通过一次 bare clone 实测可达对象的 pack 体积。
+ * 远端仓库体积报告（Gitee 已彻底弃用，仅统计 GitHub 与本地仓库）。
  *
  * 用法:
  *   node scripts/report-repo-size.mjs
  *   node scripts/report-repo-size.mjs --json
- *   node scripts/report-repo-size.mjs --gitee-only
- *   node scripts/report-repo-size.mjs --keep        (保留临时 bare 仓库)
  *
  * 环境变量:
  *   REPO_SIZE_GITHUB_REPO  默认 IHUI-INF-AI/IHUI-AI
- *   REPO_SIZE_GITEE_URL    默认 https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI.git
- *
- * 说明:
- *   Gitee 的实测值只统计 main 可达对象,不包含服务端历史 force-push 留下的
- *   不可达对象;后者没有公开 API 可读。
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
 import { get } from 'node:https'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
 const argv = process.argv.slice(2)
 const asJson = argv.includes('--json')
-const keepTemp = argv.includes('--keep')
-const githubOnly = argv.includes('--github-only')
-const giteeOnly = argv.includes('--gitee-only')
 const help = argv.includes('--help') || argv.includes('-h')
 
 const GITHUB_REPO = process.env.REPO_SIZE_GITHUB_REPO || 'IHUI-INF-AI/IHUI-AI'
-const GITEE_URL = process.env.REPO_SIZE_GITEE_URL || 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI.git'
 
 function git(args, cwd) {
   // 显式 store 助手,避免 Windows Git 的 credential-manager 路径损坏时无法读取
@@ -92,34 +73,6 @@ function githubSize() {
   })
 }
 
-function giteeSize() {
-  const temp = mkdtempSync(join(tmpdir(), 'ihui-gitee-size-'))
-  try {
-    git(['clone', '--bare', '--single-branch', '--branch', 'main', '--no-tags', GITEE_URL, temp], process.cwd())
-    const head = git(['--git-dir', temp, 'rev-parse', '--short', 'HEAD'], process.cwd())
-    const raw = git(['--git-dir', temp, 'count-objects', '-v'], process.cwd())
-    const m = raw.match(/^size-pack:\s*(\d+)$/m)
-    if (!m) throw new Error('git count-objects 未返回 size-pack')
-    const sizeKiB = Number(m[1])
-    return {
-      repo: GITEE_URL,
-      head,
-      scope: 'reachable-main',
-      pack_kib: sizeKiB,
-      pack_mib: Number((sizeKiB / 1024).toFixed(2)),
-      note: 'bare clone 只含 main 可达对象;服务端不可达对象不在内',
-    }
-  } finally {
-    if (!keepTemp) {
-      try {
-        rmSync(temp, { recursive: true, force: true })
-      } catch {
-        // Windows 上 git 进程刚退出时偶发占用,留给系统临时目录清理
-      }
-    }
-  }
-}
-
 function localSize() {
   const head = git(['rev-parse', '--short', 'HEAD'], process.cwd())
   const raw = git(['count-objects', '-v'], process.cwd())
@@ -146,15 +99,14 @@ function localSize() {
 }
 
 if (help) {
-  console.log(`用法: node scripts/report-repo-size.mjs [--json] [--github-only|--gitee-only] [--keep]`)
+  console.log(`用法: node scripts/report-repo-size.mjs [--json]`)
   process.exit(0)
 }
 
 const result = { generated_at: new Date().toISOString() }
 try {
-  if (!giteeOnly) result.github = await githubSize()
-  if (!githubOnly) result.gitee = giteeSize()
-  if (!githubOnly && !giteeOnly) result.local = localSize()
+  result.github = await githubSize()
+  result.local = localSize()
 } catch (e) {
   console.error(`[repo-size] ${e.message}`)
   process.exit(1)
@@ -164,11 +116,6 @@ if (asJson) {
   console.log(JSON.stringify(result, null, 2))
 } else {
   if (result.github) console.log(`GitHub ${result.github.repo}: ${result.github.size_mib} MiB (API size)`)
-  if (result.gitee) {
-    console.log(`Gitee ${result.gitee.repo}: ${result.gitee.pack_mib} MiB (可达 main pack)`)
-    console.log(`  head=${result.gitee.head}`)
-    console.log(`  口径=${result.gitee.scope}; ${result.gitee.note}`)
-  }
   if (result.local) {
     console.log(`Local HEAD ${result.local.head}: pack=${result.local.pack_mib} MiB + loose=${result.local.loose_mib} MiB (全部本地 refs)`)
     console.log(`  HEAD 树=${result.local.tree_mib} MiB; ${result.local.tracked_files} 个文件`)
