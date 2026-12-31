@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Dot, Square, X } from 'lucide-react-native'
-import { OfficePreviewZoomBar } from '../components/OfficePreviewZoomBar'
+import { OfficeReadOnlyPreview } from '../components/office-preview/OfficeReadOnlyPreview'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as ImagePicker from '@/platform/image-picker'
@@ -874,6 +874,14 @@ type OfficeFilePreviewParams = {
 export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
+  const lowerFileName = name.toLowerCase()
+  const officeReadOnlyKind: 'docx' | 'pptx' | 'xlsx' | null = lowerFileName.endsWith('.docx')
+    ? 'docx'
+    : lowerFileName.endsWith('.pptx')
+      ? 'pptx'
+      : lowerFileName.endsWith('.xlsx')
+        ? 'xlsx'
+        : null
   const share = useShare()
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
   const pinchRef = useRef<number | null>(null)
@@ -1066,7 +1074,8 @@ export function OfficeFilePreviewScreen() {
   const [pptxRemovedSlides, setPptxRemovedSlides] = useState<number[]>([])
   const [pptxAddedBlankSlides, setPptxAddedBlankSlides] = useState(0)
   const [tableIndex, setTableIndex] = useState(0)
-  const [docxPreviewZoom, setDocxPreviewZoom] = useState(1)
+  /** 办公文件默认进入独立只读预览（与 Web 查看器一致）；点「编辑」再切回编辑态。 */
+  const [officeEditMode, setOfficeEditMode] = useState(false)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
@@ -1080,6 +1089,7 @@ export function OfficeFilePreviewScreen() {
   const load = useCallback(async () => {
     setStatus('loading')
     setError('')
+    setOfficeEditMode(false)
     setMindnote(null)
     setBoard(null)
     setBitable(null)
@@ -5510,6 +5520,16 @@ export function OfficeFilePreviewScreen() {
         className="flex-row justify-end gap-4 px-2"
         style={{ paddingTop: rnSpacingFor.pagePadTop }}
       >
+        {officeReadOnlyKind && officeBytes && officeEditMode ? (
+          <Button
+            variant="ghost"
+            size="auto"
+            testID="office-preview-back"
+            onPress={() => setOfficeEditMode(false)}
+          >
+            <Text className="text-xs text-primary">阅读预览</Text>
+          </Button>
+        ) : null}
         <Button variant="ghost" size="auto" onPress={() => setShowVersions((v) => !v)}>
           <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
         </Button>
@@ -5538,6 +5558,14 @@ export function OfficeFilePreviewScreen() {
             <Text className="text-center text-sm text-primary">点击重试</Text>
           </Button>
         </View>
+      ) : status === 'done' && officeReadOnlyKind && officeBytes && !officeEditMode ? (
+        <OfficeReadOnlyPreview
+          fileId={fileId}
+          fileName={name}
+          kind={officeReadOnlyKind}
+          bytes={officeBytes}
+          onRequestEdit={() => setOfficeEditMode(true)}
+        />
       ) : mindnote ? (
         <ScrollView
           className="flex-1"
@@ -6152,7 +6180,6 @@ export function OfficeFilePreviewScreen() {
           </View>
         </ScrollView>
       ) : docxSeed ? (
-        <View style={{ flex: 1 }}>
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
@@ -6160,8 +6187,6 @@ export function OfficeFilePreviewScreen() {
             paddingHorizontal: rnSpacingFor.pagePadX,
             paddingBottom: rnSpacingFor.pageBottom,
             gap: rnSpacing.sm,
-            transform: [{ scale: docxPreviewZoom }],
-            width: `${100 / docxPreviewZoom}%`,
           }}
         >
           <View className="flex-row items-center justify-between">
@@ -6806,8 +6831,6 @@ export function OfficeFilePreviewScreen() {
             </View>
           ))}
         </ScrollView>
-          <OfficePreviewZoomBar zoom={docxPreviewZoom} onZoomChange={setDocxPreviewZoom} />
-        </View>
       ) : xlsxSeed ? (
         <ScrollView
           className="flex-1"

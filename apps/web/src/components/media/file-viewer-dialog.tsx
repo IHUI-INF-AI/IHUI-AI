@@ -70,6 +70,10 @@ import {
 import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import {
+  officePreviewScrollStorageKey,
+  officePreviewZoomStorageKey,
+} from '@ihui/shared/utils/office-preview-zoom'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
 const DocEditPanel = dynamic(() => import('./doc-edit-panel').then((m) => m.DocEditPanel), {
@@ -299,11 +303,9 @@ export function FileViewerDialog({
   const [docxZoom, setDocxZoomState] = React.useState(1)
   const docxZoomRef = React.useRef(1)
   const docxStorageKey = target
-    ? `ihui:file-viewer:docx-zoom:${target.fileId || target.name}`
+    ? officePreviewZoomStorageKey('docx', target.fileId || target.name)
     : ''
-  const docxScrollKey = target
-    ? `ihui:file-viewer:docx-scroll:${target.fileId || target.name}`
-    : ''
+  const docxScrollKey = target ? officePreviewScrollStorageKey(target.fileId || target.name) : ''
   const docxScrollRestoredKeyRef = React.useRef('')
   const setDocxZoom = React.useCallback(
     (value: number | ((current: number) => number)) => {
@@ -344,7 +346,7 @@ export function FileViewerDialog({
     return ext === 'pptx' || isSpreadsheetEditExt(ext)
   })()
   const officeZoomKey = target
-    ? `ihui:file-viewer:office-zoom:${target.fileId || target.name}`
+    ? officePreviewZoomStorageKey('office', target.fileId || target.name)
     : ''
   const [officeZoom, setOfficeZoomState] = React.useState(1)
   const officeZoomRef = React.useRef(1)

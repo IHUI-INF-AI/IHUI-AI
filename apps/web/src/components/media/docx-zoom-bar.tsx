@@ -6,44 +6,32 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
+import {
+  OFFICE_PREVIEW_ZOOM_MAX,
+  OFFICE_PREVIEW_ZOOM_MIN,
+  OFFICE_PREVIEW_ZOOM_STEP,
+  clampOfficePreviewZoom,
+  computeOfficePreviewPresetZoom,
+  type OfficePreviewZoomMetrics,
+  type OfficePreviewZoomPreset,
+} from '@ihui/shared/utils/office-preview-zoom'
 
-/** 工作区 DOCX 纸张整体缩放范围与步进(1 = 适应宽度；下限 40% 可整页看到四边悬浮)。 */
-export const DOCX_ZOOM_MIN = 0.4
-export const DOCX_ZOOM_MAX = 2
-export const DOCX_ZOOM_STEP = 0.1
+/** 工作区 DOCX 纸张整体缩放范围与步进(1 = 适应宽度；下限 40% 可整页看到四边悬浮)。单一来源:@ihui/shared/utils/office-preview-zoom(与 RN 共用) */
+export const DOCX_ZOOM_MIN = OFFICE_PREVIEW_ZOOM_MIN
+export const DOCX_ZOOM_MAX = OFFICE_PREVIEW_ZOOM_MAX
+export const DOCX_ZOOM_STEP = OFFICE_PREVIEW_ZOOM_STEP
 
-export function clampDocxZoom(value: number): number {
-  return Math.min(DOCX_ZOOM_MAX, Math.max(DOCX_ZOOM_MIN, Math.round(value * 100) / 100))
-}
+export const clampDocxZoom = clampOfficePreviewZoom
 
-export type DocxZoomPreset = 'page' | 'width' | 'actual'
-
-export interface DocxZoomMetrics {
-  readonly naturalWidth: number
-  readonly naturalHeight: number
-  readonly renderedWidth: number
-  readonly currentZoom: number
-  readonly availableWidth: number
-  readonly availableHeight: number
-}
+export type DocxZoomPreset = OfficePreviewZoomPreset
+export type DocxZoomMetrics = OfficePreviewZoomMetrics
 
 /**
  * 把「整页 / 适应宽度 / 实际大小」换算成相对适应宽度的缩放倍数。
  * renderedWidth 是当前 zoom 下纸张占位宽度，可由它反推出容器适应宽度比例，避免重复测量。
  */
 export function computeDocxPresetZoom(preset: DocxZoomPreset, metrics: DocxZoomMetrics): number {
-  const current = clampDocxZoom(metrics.currentZoom)
-  if (preset === 'width') return 1
-  const { naturalWidth, naturalHeight, renderedWidth, availableWidth, availableHeight } = metrics
-  if (!(naturalWidth > 0 && naturalHeight > 0 && renderedWidth > 0)) return current
-  const fitScale = renderedWidth / (naturalWidth * current)
-  if (!Number.isFinite(fitScale) || fitScale <= 0) return current
-  if (preset === 'actual') return clampDocxZoom(1 / fitScale)
-  const pageScale = Math.min(
-    Math.max(1, availableWidth) / naturalWidth,
-    Math.max(1, availableHeight) / naturalHeight,
-  )
-  return clampDocxZoom(pageScale / fitScale)
+  return computeOfficePreviewPresetZoom(preset, metrics)
 }
 
 export interface DocxZoomBarProps {
@@ -244,7 +232,7 @@ export function DocxZoomBar({
           aria-label={`${t('mermaidZoomLevel')} ${percent}%`}
           className="min-w-11 text-center text-label tabular-nums"
         >
-          {percent}%
+          {`${percent}%`}
         </Button>
       </Tooltip>
       {onFind ? (

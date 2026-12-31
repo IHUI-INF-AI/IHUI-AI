@@ -166,6 +166,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** 办公屏默认先进入独立只读预览；既有编辑流程回归先点「编辑」切回编辑态。 */
+async function renderOfficeScreenInEditMode(): Promise<void> {
+  render(createElement(OfficeFilePreviewScreen))
+  await screen.findByTestId('office-readonly-preview')
+  fireEvent.click(await screen.findByText('编辑'))
+}
+
 describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
   it('加载只读 seed，新增空白页后单次保存并刷新出新页', async () => {
     const originalBytes = base64ToUint8Array(FIXTURE_PPTX_BASE64)
@@ -179,7 +186,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 1 页')).toBeTruthy()
     expect(screen.getByText(/销售概览/)).toBeTruthy()
@@ -209,7 +216,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
     expect(screen.getAllByText('第 1 页')).toHaveLength(1)
@@ -248,7 +255,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
     fireEvent.click(screen.getAllByText('隐藏此页')[0]!)
@@ -289,7 +296,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
     expect(screen.getByText(/图表 1 · 柱形图/)).toBeTruthy()
@@ -336,7 +343,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
     const titleInput = screen.getAllByPlaceholderText('文本 1')[0]!
@@ -376,7 +383,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 1 页')).toBeTruthy()
     expect(screen.getByText(/表格 1 · 2 行 × 2 列/)).toBeTruthy()
@@ -418,7 +425,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
     fireEvent.focus(screen.getAllByPlaceholderText('文本 1')[0]!)
@@ -462,7 +469,7 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    render(createElement(OfficeFilePreviewScreen))
+    await renderOfficeScreenInEditMode()
 
     expect(await screen.findByText('演示文稿 · 1 页')).toBeTruthy()
     fireEvent.click(screen.getByText('4:3 标准'))
