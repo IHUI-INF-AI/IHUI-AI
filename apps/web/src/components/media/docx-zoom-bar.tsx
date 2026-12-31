@@ -7,8 +7,8 @@ import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 
-/** 工作区 DOCX 纸张整体缩放范围与步进(1 = 适应宽度)。 */
-export const DOCX_ZOOM_MIN = 0.5
+/** 工作区 DOCX 纸张整体缩放范围与步进(1 = 适应宽度；下限 40% 可整页看到四边悬浮)。 */
+export const DOCX_ZOOM_MIN = 0.4
 export const DOCX_ZOOM_MAX = 2
 export const DOCX_ZOOM_STEP = 0.1
 
