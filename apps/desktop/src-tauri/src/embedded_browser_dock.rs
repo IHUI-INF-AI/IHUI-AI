@@ -24931,7 +24931,10 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
     let cold_first_tab_pending_attach = crate::cold_shell_plain_main_active()
         && !crate::cold_shell_main_webview_attached()
         && !crate::hidden_broker_boot_active();
-    let rearm_delay_ms = if cold_first_tab_pending_attach { 6000 } else { 60 };
+    // 2026-12-31 首屏优先：冷启动首个外链的补位池推迟到 30s。原 6s 会在首标签控制器刚建完、
+    // 目标页尚未首绘时就开始在后台线程连建 8 个预暖标签；每次 add_child 都抢主线程消息泵，
+    // 把首屏拖到 9~36s。首屏稳定前绝不补位（热链仍 60ms，30s 后照常补满 8 个预暖位）。
+    let rearm_delay_ms = if cold_first_tab_pending_attach { 30000 } else { 60 };
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
         // 补位窗口收到 60ms，页面还在首帧加载时下一个预暖位就已建好，连续点击也直接接管。
