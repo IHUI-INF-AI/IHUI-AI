@@ -361,7 +361,7 @@ export const MODEL_CONFIG_SELECTER_SPEC = {
 export function modelConfigSelecterRatioIconSize(str: string): { width: number; height: number } {
   const s = MODEL_CONFIG_SELECTER_SPEC
   if (!str || str === '1:1') return { width: s.ratioIconBoxPx, height: s.ratioIconBoxPx }
-  const [a, b] = str.split(':').map(Number)
+  const [a = NaN, b = NaN] = str.split(':').map(Number)
   if (Number.isFinite(a) && Number.isFinite(b)) {
     if (a < b) return { width: s.ratioPortraitWidthPx, height: s.ratioPortraitHeightPx }
     if (a > b) return { width: s.ratioLandscapeWidthPx, height: s.ratioLandscapeHeightPx }
