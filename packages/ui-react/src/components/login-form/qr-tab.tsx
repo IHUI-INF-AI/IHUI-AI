@@ -123,7 +123,7 @@ export function QrTab({
           {list.map((tab) => {
             const active = tab.key === platform
             return (
-              <Button
+              <Button padX="1" padY="1.5"
                 key={tab.key}
                 type="button"
                 variant={active ? 'secondary' : 'ghost'}
@@ -132,7 +132,7 @@ export function QrTab({
                 aria-selected={active}
                 data-testid={`qr-tab-${tab.key}`}
                 onClick={() => setPlatform(tab.key)}
-                className="flex flex-col gap-1 px-1 py-1.5 text-size-caption leading-none"
+                className="flex flex-col gap-1 text-size-caption leading-none"
               >
                 {typeof tab.icon === 'string' ? (
                   <span aria-hidden="true" className="text-sm leading-none">

@@ -142,7 +142,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
         const Icon = ref.icon === 'read' ? FileText : ref.icon === 'edit' ? Edit3 : FilePen
         const delta = deltas.get(normalizePath(ref.path))
         return (
-          <Button
+          <Button padX="1" padY="hairline-calc"
             size="auto"
             variant="outline"
             key={ref.path}
@@ -150,7 +150,7 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
             onClick={() => handleOpen(ref)}
             aria-label={ref.action ? `${actionText[ref.action]} ${ref.path}` : ref.path}
             data-testid={`file-chip-${ref.name}`}
-            className="gap-1 px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-caption"
+            className="gap-1 text-size-caption"
           >
             <Icon className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 truncate font-mono text-foreground/80">{ref.name}</span>

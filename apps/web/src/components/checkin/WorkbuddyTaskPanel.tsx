@@ -51,11 +51,11 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
 
   return (
     <section className="rounded-xl bg-card">
-      <Button
+      <Button padX="4" padY="3"
         variant="ghost"
         size="auto"
         type="button"
-        className="flex w-full justify-between gap-2 px-4 py-3 text-left"
+        className="flex w-full justify-between gap-2 text-left"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >

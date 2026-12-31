@@ -103,13 +103,13 @@ export function NewsDailyDesk({
       : !period && entry.period === archive[0]?.period
     return (
       <li key={entry.reportKey || entry.period}>
-        <Button
+        <Button padX="2.5"
           size="auto"
           variant={active ? 'secondary' : 'ghost'}
           type="button"
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
-          className="w-full px-2.5 text-left"
+          className="w-full text-left"
         >
           <span className="block truncate text-caption font-medium">
             {entry.title || entry.period}

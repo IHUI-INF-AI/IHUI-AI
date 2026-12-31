@@ -285,12 +285,12 @@ export function RemoteSessionPanel({
               )}
             </div>
           </div>
-          <Button
+          <Button padX="0"
             variant="immersive"
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="border border-line-inverse px-0 text-body hover:bg-neutral-800 disabled:opacity-40 dark:border-line-container"
+            className="border border-line-inverse text-body hover:bg-neutral-800 disabled:opacity-40 dark:border-line-container"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}

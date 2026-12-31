@@ -243,14 +243,14 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                           : 'border-transparent hover:bg-muted/40',
                       )}
                     >
-                      <Button size="auto"
+                      <Button padX="2.5" size="auto"
                         variant="ghost"
                         type="button"
                         role="option"
                         aria-selected={active}
                         disabled={blocked}
                         onClick={() => void choose(option.value)}
-                        className="flex w-full flex-col items-start justify-start gap-0.5 px-2.5 text-left"
+                        className="flex w-full flex-col items-start justify-start gap-0.5 text-left"
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="text-body font-medium">{option.label}</span>

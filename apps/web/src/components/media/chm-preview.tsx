@@ -136,13 +136,13 @@ export function ChmPreview({ src, name, className }: ChmPreviewProps) {
               </p>
             ) : (
               filtered.map((topic) => (
-                <Button
+                <Button padX="2" padY="1.5"
                   key={topic.path}
                   variant={topic.path === activeTopic?.path ? 'secondary' : 'ghost'}
                   size="auto"
                   type="button"
                   onClick={() => setSelectedPath(topic.path)}
-                  className="flex flex-col items-start justify-start gap-0.5 px-2 py-1.5 text-left text-label"
+                  className="flex flex-col items-start justify-start gap-0.5 text-left text-label"
                 >
                   <span className="line-clamp-2">{topic.title}</span>
                   <span className="truncate text-label font-normal text-muted-foreground">

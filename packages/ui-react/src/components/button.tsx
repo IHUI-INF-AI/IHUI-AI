@@ -113,6 +113,30 @@ const buttonVariants = cva(
         'icon-lg': ICON_BUTTON_SIZES.lg.box,
         'icon-xl': `${ICON_BUTTON_SIZES.xl.box} ${ICON_BUTTON_SIZES.xl.svg}`,
       },
+      // 内边距档唯一源：原散落在各调用点 className 的 px-/py- 覆盖统一收归 Button 基座，
+      // 调用方只传档位键，不再各自拼内边距类；值全部取自既有间距 scale（含响应式档）。
+      padX: {
+        '0': 'px-0',
+        '1': 'px-1',
+        '1.5': 'px-1.5',
+        '2': 'px-2',
+        '2.5': 'px-2.5',
+        '3': 'px-3',
+        '3.5': 'px-3.5',
+        '4': 'px-4',
+        'responsive-2': 'max-md:px-2',
+      },
+      padY: {
+        '0': 'py-0',
+        '0.5': 'py-0.5',
+        '1': 'py-1',
+        '1.5': 'py-1.5',
+        '2': 'py-2',
+        '2.5': 'py-2.5',
+        '3': 'py-3',
+        '10': 'py-10',
+        'hairline-calc': 'py-[calc(var(--spacing-2xs)_-_1px)]',
+      },
     },
     defaultVariants: { variant: 'default', size: 'default' },
   },
@@ -146,7 +170,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   // type 默认 'button':HTML 里 <button> 缺省是 submit,而全项目的表单提交按钮都是**显式**
   // 写 type="submit"(现读 244 处 <Button type="submit">)。所以补这个默认值只会修掉
   // 「表单里忘写 type 就误提交」的隐患,不会影响任何显式 submit。asChild 时不传(给 <a> 传 type 无意义)。
-  ({ className, variant, size, asChild = false, type = 'button', children, ...props }, ref) => {
+  ({ className, variant, size, padX, padY, asChild = false, type = 'button', children, ...props }, ref) => {
     if (process.env.NODE_ENV !== 'production' && 'title' in props) {
       console.warn(
         '[Button] 不要使用 title 属性作为 hover 提示,请改用 <Tooltip content="..."><Button>...</Button></Tooltip> 包裹。详见 AGENTS.md 第 4 节前端 UI 约束 + pre-commit 第 18 项守门。',
@@ -155,7 +179,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : 'button'
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, padX, padY, className }))}
         ref={ref}
         {...(asChild ? {} : { type })}
         {...props}

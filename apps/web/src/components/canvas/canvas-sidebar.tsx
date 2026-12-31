@@ -212,7 +212,7 @@ export function CanvasSidebar({
               </div>
               <div className="flex flex-col gap-0.5">
                 {capabilities.map((capability) => (
-                  <Button
+                  <Button padX="2" padY="1.5"
                     key={capability.id}
                     type="button"
                     size="auto"
@@ -220,7 +220,7 @@ export function CanvasSidebar({
                     data-testid={`canvas-add-capability-${capability.id}`}
                     aria-label={`${capability.label}：${capability.description}`}
                     onClick={() => onAddCapability?.(capability.id)}
-                    className="group/cap w-full flex-col items-start gap-0.5 overflow-hidden border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft"
+                    className="group/cap w-full flex-col items-start gap-0.5 overflow-hidden border-transparent bg-transparent text-left font-normal hover:border-line-container hover:bg-muted-soft"
                   >
                     <span className="flex w-full items-center gap-1.5">
                       <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground">

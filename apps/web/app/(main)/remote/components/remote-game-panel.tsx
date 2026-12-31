@@ -33,13 +33,13 @@ export function RemoteGamePanel({
           <Gamepad2 className="h-4 w-4" />
           {t('gamePanelTitle')}
         </span>
-        <Button
+        <Button padX="1"
           variant="immersive"
           size="auto"
           type="button"
           onClick={onClose}
           aria-label={t('gamePanelCloseAria')}
-          className="border-0 px-1 text-size-badge text-white/60 hover:bg-white/10 hover:text-white"
+          className="border-0 text-size-badge text-white/60 hover:bg-white/10 hover:text-white"
         >
           {t('gamePanelClose')}
         </Button>

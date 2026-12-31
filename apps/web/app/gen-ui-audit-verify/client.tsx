@@ -127,13 +127,13 @@ export function VerifyClient() {
             className="sr-only"
             onChange={onInputChange}
           />
-          <Button
+          <Button padY="10"
             variant="outline"
             size="auto"
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="mt-5 flex w-full flex-col border-dashed py-10 text-center transition hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 flex w-full flex-col border-dashed text-center transition hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-body font-medium text-foreground">
               {busy ? '正在验签…' : '点击选择 JSON 导出包'}
