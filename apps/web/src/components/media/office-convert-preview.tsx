@@ -125,16 +125,14 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         body: form,
       })
       const objectUrl = URL.createObjectURL(result)
-      try {
-        const anchor = document.createElement('a')
-        anchor.href = objectUrl
-        anchor.download = copyName
-        document.body.appendChild(anchor)
-        anchor.click()
-        anchor.remove()
-      } finally {
-        URL.revokeObjectURL(objectUrl)
-      }
+      const anchor = document.createElement('a')
+      anchor.href = objectUrl
+      anchor.download = copyName
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      // 推迟回收:同步 revoke 在部分浏览器会让刚触发的下载被取消。
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
       setConvertDone(true)
     } catch (err) {
       setConvertError(toFriendlyOr(err, t('officeEditableCopyFailed')))

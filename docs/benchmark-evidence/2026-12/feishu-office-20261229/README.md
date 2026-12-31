@@ -117,7 +117,7 @@
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | **第二十八轮**：`subscriptions` / `subscriptionNotices` 模型与序列化、订阅/取消订阅/清空提醒、单元格变更自动记提醒，网格权限面板订阅勾选与提醒计数；单测 1 例 | 已做（模型+面板） |
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | **第三十轮** 自动化 `kind="bot"` 机器人通知动作（模型：清洗/执行/执行记录 `botMessage`）；**第三十一轮** 自动化面板「添加机器人通知」按钮、文案输入框与移除；单测 1 例 | 已做（动作+面板 UI） |
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | **第三十二～三十四轮** `.imind` 思维笔记：模型+单测、类型注册/新建/只读预览、大纲编辑器；**第三十八～四十四轮** `.iboard` 画板：模型+单测、类型注册/新建/只读预览、编辑器（加便签/文本/矩形、拖拽移动、缩放、颜色、置顶/置底、复制、删除、连线与标签） | 已做（Web） |
-| 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
+| 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | **第四十九～五十二轮已补基础设施**：RN 工作区新建/预览/编辑/保存新版本/协作成员/版本历史与回滚，覆盖 `.imind`/`.iboard`/`.ibase`；**2026-12-30 收口补 .docx/.xlsx/.pptx 编辑**（`apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx` 复用 `@ihui/shared` 引擎，未另造实现；明细见 `docs/audits/2026-12-30-rn-office-editor-closeout.md`）。仍缺：RN 协同、AI 修订 UI、撤销栈、版本对比、思维笔记同级节点入口 | 已做（基础覆盖；深度缺口另立议题） |
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 | 12 | 多维表格「编辑历史」 | `Bitable_EditHistory_Onboard`（4 键）、`Bitable_History_FunctionUpdates` | **第八十六轮已补**：`BitableDoc.editHistory`（最新在前，最多 200 条），`updateBitableCell` 值变更时自动留痕（字段名/旧值/新值/时间）+ `listBitableEditHistory` / `clearBitableEditHistory`；网格工具栏「编辑历史」面板可查看与清空 | 已做 |
 | 13 | 多维表格仪表盘「文本块」 | `Bitable_Dashboard_AddTextBlock`（2 键） | **第八十七轮已补**：`BitableDashboardChart` 新增 `text`，`BitableDashboardWidget.text`（最多 2000 字）；`createBitableDashboardWidget(fields, 'text')` 不再因缺分组字段降级；`buildBitableDashboard` 原样返回文本块；仪表盘工具栏可选「文本块」新增，卡片内展示文本、可编辑文本内容 | 已做 |
@@ -481,7 +481,7 @@
 ### 第四十五轮落地（2026-12-29 续）：差距矩阵收口
 
 - 更新差距表第 4 / 7 / 8 / 9 行状态与明细（行级保护、订阅记录、机器人通知动作、思维笔记与画板全套）
-- 剩余唯一未做：第 10 行「移动端（RN）办公编辑覆盖」——RN 端目前无文件预览/Office 承载底座，属独立议题，需先立 RN 文件查看器基础设施再谈编辑器
+- 剩余唯一未做：第 10 行「移动端（RN）办公编辑覆盖」——当时 RN 端无文件预览/Office 承载底座，属独立议题（**后续已补**：第四十九～五十二轮建立 RN 办公查看器底座，2026-12-30 收口补齐 `.docx/.xlsx/.pptx` 编辑，见 `docs/audits/2026-12-30-rn-office-editor-closeout.md`；第 10 行状态已同步更新）
 
 ### 第四十六轮落地（2026-12-29 续）：成员角色第四刀（manager 角色 + 成员管理权限收紧）
 
