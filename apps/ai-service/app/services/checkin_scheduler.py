@@ -193,7 +193,7 @@ _JOB_ID_PROBE = "checkin_daily_status_probe"
 # 本机客户端凭据同步(2026-10-24 立):第三方 access token 由客户端签发并自动刷新;
 # 客户端与 ai-service 同机时,直接取客户端刷新后的凭据写回,客户端登录在 ⇒ 平台侧不过期。
 _JOB_ID_LOCAL_SYNC = "checkin_local_creds_sync"
-# MiniMax 令牌经纪人(2026-12-08):唯一轮换者。半小时一轮,提前 4h 换票。
+# MiniMax 令牌经纪人(2026-12-08):唯一轮换者。每 5 分钟一轮,提前 15 分钟换票。
 _JOB_ID_MINIMAX_BROKER = "checkin_minimax_token_broker"
 # 豆包会话心跳(2026-12-08 立):passport `security_token_beat` 是官方 CLI 常驻时
 # 用的服务端会话续命端点(二进制取证)。sid_guard 本身 30 天 TTL 且页面访问不会
@@ -1234,11 +1234,12 @@ class CheckinScheduler:
             IntervalTrigger(minutes=15),
             _JOB_ID_LOCAL_SYNC,
         )
-        # MiniMax 令牌经纪人(2026-12-08):全系统唯一轮换者,提前 4h 换票 + 日志先行。
+        # MiniMax 令牌经纪人(2026-12-08):全系统唯一轮换者,提前 15 分钟换票 + 日志先行。
+        # 票寿命实测约 30 分钟(不是 12h),每 5 分钟一轮才能在到期前留出 3 次重试。
         # 与签到主窗口解耦:即便某天签到全挂,票也不会因为「没人调签到」而烂到过期。
         _add(
             self._minimax_token_broker_tick,
-            IntervalTrigger(minutes=30),
+            IntervalTrigger(minutes=5),
             _JOB_ID_MINIMAX_BROKER,
         )
         # 豆包会话心跳:每 1h 一次(远小于 30 天 sid_guard TTL),启动后 90s 先补一轮,
@@ -2456,7 +2457,7 @@ class CheckinScheduler:
         )
 
     async def _minimax_token_broker_tick(self) -> None:
-        """MiniMax 令牌经纪人(每 30 分钟):**唯一**轮换者,提前换票 + 日志先行。
+        """MiniMax 令牌经纪人(每 5 分钟):**唯一**轮换者,提前换票 + 日志先行。
 
         2026-12-08 立:此前 MiniMax 有四个轮换入口(号池巡检、签到侧自轮换、两个
         手工脚本),同一枚一次性 rt 被两个消费者各换一次 ⇒ 重放 ⇒ invalid_grant ⇒

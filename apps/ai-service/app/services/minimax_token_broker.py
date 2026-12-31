@@ -10,15 +10,16 @@
 
 本模块把「换票」收成单写者,并把顺序改成「先落盘、后写库」:
 
-  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 4h)时才换,
-     即 12h 票在用到 8h 时就提前换掉 —— 留出 3 次重试窗口,永远打不到过期。
+  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 15min)时才换,
+     即较短的票(实测约 30min)用到剩 15min 就换,调度器每 5 分钟一轮,留出至少
+     3 次重试窗口;一旦拖到过期,refresh_token 会被上游判失效,必须重新授权。
   2. 换票前 `token_journal.begin()` 落 intent(fsync),换票后用 `commit_result()`
      把**完整响应**落盘,再写库,最后销账。
   3. 写库失败 ⇒ 结果留在盘上,下一轮 `apply_pending()` 补写,新票不丢。
   4. 结果未知(intent 有、result 无)⇒ 最多重试一次;第二次仍未知就停手,
      交给「重新授权」路径,绝不再重放旧票。
 
-调用点:checkin_scheduler 每 30 分钟一轮;不得在别处再写一个轮换者。
+调用点:checkin_scheduler 每 5 分钟一轮;不得在别处再写一个轮换者。
 """
 
 from __future__ import annotations
@@ -43,12 +44,17 @@ _ISO_SUFFIX = "+00:00"
 
 
 def _ahead_hours() -> float:
-    """提前换票阈值(小时)。票寿命 12h,默认 4h ⇒ 用到 8h 就换,留足重试窗口。"""
-    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "4")
+    """提前换票阈值(小时)。
+
+    MiniMax 实际签发的 access token 寿命远短于客户端默认展示的 12h(实测约
+    30 分钟),默认提前 15 分钟换票,调度器每 5 分钟一轮 ⇒ 到期前至少还有
+    3 次重试窗口;过期后 refresh_token 会被上游判 invalid_grant,不能再拖。
+    """
+    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "0.25")
     try:
-        return max(0.5, float(raw))
+        return max(1 / 12, float(raw))
     except ValueError:
-        return 4.0
+        return 0.25
 
 
 def _expires_at(device_map: dict[str, Any]) -> datetime | None:
@@ -74,7 +80,11 @@ async def _exchange(rt: str, device_map: dict[str, Any]) -> tuple[int, dict[str,
     if isinstance(device_map.get("audience"), str):
         payload["audience"] = device_map["audience"]
     async with httpx.AsyncClient(timeout=25) as client:
-        resp = await client.post(TOKEN_URL, data=payload)
+        resp = await client.post(
+            TOKEN_URL,
+            data=payload,
+            headers={"Accept": "application/json"},
+        )
     try:
         body = resp.json()
     except Exception:
