@@ -102,55 +102,55 @@
     }
     .hud[data-phase="listening"] {
       --accent: #3ee0a1;
-      --accent-soft: rgba(62, 224, 161, 0.2);
+      --accent-soft: #254943;
       --accent-strong: #d6fff0;
     }
     .hud[data-phase="thinking"] {
       --accent: #59b7ff;
-      --accent-soft: rgba(89, 183, 255, 0.2);
+      --accent-soft: #2b4156;
       --accent-strong: #d8efff;
     }
     .hud[data-phase="speaking"] {
       --accent: #9b8cff;
-      --accent-soft: rgba(155, 140, 255, 0.22);
+      --accent-soft: #3a3a5a;
       --accent-strong: #e9e4ff;
     }
     .hud[data-phase="working"] {
       --accent: #6da8ff;
-      --accent-soft: rgba(109, 168, 255, 0.22);
+      --accent-soft: #30405a;
       --accent-strong: #dceaff;
     }
     .hud[data-phase="working"][data-outcome="failed"] {
       --accent: #ff7373;
-      --accent-soft: rgba(255, 115, 115, 0.2);
+      --accent-soft: #4c333a;
       --accent-strong: #ffe1e1;
     }
     .hud[data-phase="working"][data-outcome="declined"],
     .hud[data-phase="working"][data-outcome="timed_out"] {
       --accent: #ffc857;
-      --accent-soft: rgba(255, 200, 87, 0.22);
+      --accent-soft: #504736;
       --accent-strong: #fff1cc;
     }
     .hud[data-phase="working"][data-outcome="blocked"] {
       --accent: #9aa4b2;
-      --accent-soft: rgba(154, 164, 178, 0.16);
+      --accent-soft: #333841;
       --accent-strong: #e4e8ee;
     }
     .hud[data-phase="awaiting"] {
       --accent: #ffc857;
-      --accent-soft: rgba(255, 200, 87, 0.22);
+      --accent-soft: #504736;
       --accent-strong: #fff1cc;
     }
     .hud[data-phase="takeover"],
     .hud[data-phase="stopped"],
     .hud[data-phase="error"] {
       --accent: #ff7373;
-      --accent-soft: rgba(255, 115, 115, 0.2);
+      --accent-soft: #4c333a;
       --accent-strong: #ffe1e1;
     }
     .hud[data-phase="idle"] {
       --accent: #9aa4b2;
-      --accent-soft: rgba(154, 164, 178, 0.16);
+      --accent-soft: #333841;
       --accent-strong: #e4e8ee;
     }
     .orb {
@@ -233,7 +233,7 @@
       padding: 0 8px;
       border-radius: 6px;
       color: rgba(226, 233, 244, 0.8);
-      background: rgba(255, 255, 255, 0.08);
+      background: #32353d;
       white-space: nowrap;
     }
     .speed-chip:hover { filter: brightness(1.16); }
@@ -277,12 +277,12 @@
       align-items: center;
       justify-content: center;
       color: rgba(240, 245, 252, 0.9);
-      background: rgba(255, 255, 255, 0.08);
+      background: #32353d;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
       transition: background 140ms ease, color 140ms ease, transform 120ms ease, opacity 120ms ease;
     }
     .btn-wake svg { width: 15px; height: 15px; display: block; }
-    .btn-wake:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
+    .btn-wake:hover { background: #264d46; color: #dcfff2; }
     .btn-wake:active { transform: scale(0.94); }
     .btn-wake:disabled { opacity: 0.65; cursor: default; }
     .btn-wake[hidden] { display: none; }
@@ -308,22 +308,22 @@
       align-items: center;
       justify-content: center;
       color: rgba(240, 245, 252, 0.9);
-      background: rgba(255, 255, 255, 0.08);
+      background: #32353d;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
       transition: background 140ms ease, color 140ms ease, transform 120ms ease;
     }
-    .btn-command:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
-    .btn-timeline:hover { background: rgba(109, 168, 255, 0.24); color: #e3f0ff; }
-    .btn-stats:hover { background: rgba(155, 140, 255, 0.24); color: #ece7ff; }
-    .btn-settings:hover { background: rgba(240, 245, 252, 0.2); color: #ffffff; }
-    .btn-mute:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
-    .btn-mute[data-muted="true"] { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
+    .btn-command:hover { background: #264d46; color: #dcfff2; }
+    .btn-timeline:hover { background: #32435f; color: #e3f0ff; }
+    .btn-stats:hover { background: #3d3c5f; color: #ece7ff; }
+    .btn-settings:hover { background: #494d56; color: #ffffff; }
+    .btn-mute:hover { background: #264d46; color: #dcfff2; }
+    .btn-mute[data-muted="true"] { background: #55363d; color: #ffe3e3; }
     .btn-mute[data-muted="true"] .mute-slash { display: block; }
     .btn-mute .mute-slash { display: none; }
-    .btn-stop:hover { background: rgba(255, 115, 115, 0.24); color: #ffe3e3; }
-    .btn-close:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+    .btn-stop:hover { background: #55363d; color: #ffe3e3; }
+    .btn-close:hover { background: #474b52; color: #ffffff; }
     .btn-stop:active, .btn-close:active, .btn-timeline:active, .btn-command:active, .btn-stats:active, .btn-settings:active, .btn-mute:active { transform: scale(0.94); }
-    .btn-command[aria-expanded="true"] { background: rgba(62, 224, 161, 0.26); color: #e8fff7; }
+    .btn-command[aria-expanded="true"] { background: #27544a; color: #e8fff7; }
     .btn-mute[hidden], .btn-stop[hidden] { display: none; }
     .btn-stop svg, .btn-close svg, .btn-timeline svg, .btn-command svg, .btn-stats svg, .btn-settings svg, .btn-mute svg { width: 14px; height: 14px; display: block; }
     .command-bar {
@@ -356,7 +356,7 @@
       height: 34px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(0, 0, 0, 0.34);
+      background: #15171d;
       color: #f8fbff;
       padding: 0 12px;
       font-size: 12px;
@@ -393,10 +393,10 @@
       font-weight: 650;
       white-space: nowrap;
       color: #e8fff7;
-      background: rgba(62, 224, 161, 0.2);
+      background: #254943;
       transition: transform 120ms ease, background 120ms ease;
     }
-    .command-voice:hover { background: rgba(62, 224, 161, 0.3); }
+    .command-voice:hover { background: #285c4f; }
     .command-voice:active { transform: scale(0.95); }
     .command-voice:disabled { opacity: 0.42; }
     .command-voice[hidden] { display: none; }

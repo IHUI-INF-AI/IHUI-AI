@@ -37,7 +37,7 @@ describe('结构面不允许半透明玻璃底', () => {
           ':root { --color-card: #ffffff; --color-background: var(--custom-bg); }',
           'html.dark { --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent); }',
           '.ok { --color-sidebar: rgba(0, 0, 0, 0.88); --panel: rgba(21, 26, 36, 0.92); }',
-          '.safe { --panel-soft: rgba(255, 255, 255, 0.04); }',
+          '.bad-soft { --panel-soft: rgba(255, 255, 255, 0.04); }',
         ].join('\n'),
       )
       const tokenViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
@@ -47,6 +47,7 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent)',
         'apps/web/app/fixture.css:3 [结构面令牌半透明] --color-sidebar: rgba(0, 0, 0, 0.88)',
         'apps/web/app/fixture.css:3 [结构面令牌半透明] --panel: rgba(21, 26, 36, 0.92)',
+        'apps/web/app/fixture.css:4 [结构面令牌半透明] --panel-soft: rgba(255, 255, 255, 0.04)',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
@@ -390,6 +391,36 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(all.filter((item: string) => item.includes('[CSS 结构面半透明底]'))).toEqual([
         'apps/web/app/fixture.css:2 [CSS 结构面半透明底] .card { background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)) }',
         'apps/web/app/fixture.css:3 [CSS 结构面半透明底] details { background:rgba(255,255,255,.02) }',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('桌面内嵌壳静止态扁平 rgba 背景一律改实色,批注高亮豁免', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-shell-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/shell'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/shell/desktop-hud.html'),
+        [
+          '<style>',
+          '.hud { background: linear-gradient(180deg, #2a2e38, #14171e); }',
+          '.chip { background: rgba(255, 255, 255, 0.08); }',
+          '.btn:hover { background: rgba(62, 224, 161, 0.22); }',
+          '.ann-box {',
+          '  /* 豁免类别：批注选区高亮叠层，不是结构底色 */',
+          '  background: rgba(56, 189, 248, 0.12);',
+          '}',
+          '</style>',
+        ].join('\n'),
+      )
+      const shellViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[桌面壳半透明底]'),
+      )
+      expect(shellViolations).toEqual([
+        'apps/desktop/src-tauri/shell/desktop-hud.html:3 [桌面壳半透明底] background: rgba(255, 255, 255, 0.08)',
+        'apps/desktop/src-tauri/shell/desktop-hud.html:4 [桌面壳半透明底] background: rgba(62, 224, 161, 0.22)',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })
