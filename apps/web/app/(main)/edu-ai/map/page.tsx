@@ -263,7 +263,7 @@ export default function EduAiLearnMapPage() {
                   className="flex cursor-pointer flex-col overflow-hidden transition-colors hover:bg-accent"
                   onClick={() => openMapDetail(map.id)}
                 >
-                  <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                  <div className="relative flex h-36 items-center justify-center bg-muted-soft">
                     {cover ? (
                       <Image
                         fill
@@ -341,7 +341,7 @@ export default function EduAiLearnMapPage() {
                 className="flex cursor-pointer flex-col overflow-hidden transition-colors hover:bg-accent"
                 onClick={() => openTopicDetail(topic.id)}
               >
-                <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                <div className="relative flex h-36 items-center justify-center bg-muted-soft">
                   {coverSrc(topic.image) ? (
                     <Image
                       fill

@@ -204,7 +204,7 @@ export default function LivePage() {
               className="flex cursor-pointer flex-col overflow-hidden transition-colors hover:bg-accent"
               onClick={() => openDialog(channel)}
             >
-              <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+              <div className="relative flex h-36 items-center justify-center bg-muted-soft">
                 {channel.coverImage ? (
                   <Image
                     fill

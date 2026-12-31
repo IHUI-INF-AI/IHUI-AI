@@ -4,7 +4,7 @@
 
 import type * as XlsxTypes from 'xlsx'
 import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
-import { isSpreadsheetEditExt } from './file-preview-kind'
+import { isSpreadsheetEditExt, previewExtOf } from './file-preview-kind'
 import { classifyCellInput, decodeXlsxTextRotation, type XlsxCellInput } from './xlsx-revision'
 import type {
   XlsxBorderLineStyle,
@@ -94,8 +94,7 @@ export function nextSheetId(): string {
 }
 
 export function spreadsheetExtOf(name: string): SpreadsheetEditExt {
-  const dot = name.lastIndexOf('.')
-  const ext = dot >= 0 ? name.slice(dot + 1).toLowerCase() : ''
+  const ext = previewExtOf(name)
   return isSpreadsheetEditExt(ext) ? ext : 'xlsx'
 }
 

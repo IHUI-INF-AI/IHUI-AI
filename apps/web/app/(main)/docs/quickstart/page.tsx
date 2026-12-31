@@ -492,7 +492,7 @@ open http://localhost:8801`}
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg bg-muted-soft p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <p className="font-[weight:inherit] mx-auto mt-2 max-w-2xl text-body text-muted-foreground">
           上手后,深入探索智汇 AI 的更多能力。

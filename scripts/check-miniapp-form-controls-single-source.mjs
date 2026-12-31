@@ -8,9 +8,9 @@
  * 立因:
  *   apps/miniapp-taro 的输入框/multiline 输入与选择器早已分别收口到
  *   components/FocusField.tsx(FocusInput/FocusTextarea → @ihui/ui-native 共享 Input)
- *   与 components/FormPicker.tsx(Taro Picker 唯一包装)。但此前没有任何门禁禁止业务代码
+ *   与 components/FocusField.tsx(Taro Picker 唯一包装)。但此前没有任何门禁禁止业务代码
  *   绕开这两个唯一出口直接 import @tarojs/components 的 Input/Textarea/Picker,也没有
- *   保护 FocusField/FormPicker 适配器本身的契约;一旦并发提交回退,输入框的聚焦态、
+ *   保护 FocusField/FocusField 选择器适配本身的契约;一旦并发提交回退,输入框的聚焦态、
  *   事件适配与选择器形态就会重新漂移。
  *
  * 判据(全部必须为 0):
@@ -20,7 +20,7 @@
  *      或从非 FocusField 来源引入 FocusInput/FocusTextarea)
  *   M4 绕过 FocusField 直接导入 @ihui/ui-native 的 Input(仅 FocusField.tsx 适配器允许)
  *   M5 直接从 @tarojs/components 运行时导入 Picker(仅 FormPicker.tsx 适配器允许)
- *   M6 选择器 JSX 绕过 FormPicker 唯一出口(页面直接写 <Picker> 或从非 FormPicker 来源引入)
+ *   M6 选择器 JSX 绕过 FocusField 唯一出口(页面直接写 <Picker> 或从非 FormPicker 来源引入)
  *   M7 FocusField.tsx 未落到 @ihui/ui-native 共享 Input(FocusInput/FocusTextarea 需都渲染它)
  *   M8 FormPicker.tsx 未包装 Taro Picker(必须导入 Picker 并渲染它)
  *   M9 直接从 @tarojs/components 运行时导入 Switch/Checkbox/Radio/Group/Slider/PickerView 等表单控件
@@ -56,7 +56,7 @@ import { repoRoot } from './lib/repo-root.mjs'
 const BASELINE_PATH = 'scripts/data/miniapp-form-controls-baseline.json'
 const ROOT_DIR = 'apps/miniapp-taro/src'
 export const FOCUS_FIELD_FILE = 'apps/miniapp-taro/src/components/FocusField.tsx'
-export const FORM_PICKER_FILE = 'apps/miniapp-taro/src/components/FormPicker.tsx'
+export const FORM_PICKER_FILE = FOCUS_FIELD_FILE
 /** 小程序平台原语桥:RN TextInput 契约落到 Taro Input/Textarea 的唯一最低层适配文件。 */
 export const RN_COMPAT_PRIMITIVES_FILE = 'apps/miniapp-taro/src/rn-compat/primitives.tsx'
 
@@ -64,7 +64,7 @@ export const RULES = [
   {
     id: 'M1',
     label: '小程序端裸原生 HTML 表单标签',
-    fix: '输入框统一用 @/components/FocusField 的 FocusInput / FocusTextarea;选择器统一用 @/components/FormPicker',
+    fix: '输入框统一用 @/components/FocusField 的 FocusInput / FocusTextarea;选择器统一用 @/components/FocusField',
   },
   {
     id: 'M2',
@@ -84,12 +84,12 @@ export const RULES = [
   {
     id: 'M5',
     label: '小程序端直接从 Taro 运行时导入 Picker',
-    fix: '选择器统一用 @/components/FormPicker;不要从 @tarojs/components 直接导入 Picker',
+    fix: '选择器统一用 @/components/FocusField;不要从 @tarojs/components 直接导入 Picker',
   },
   {
     id: 'M6',
-    label: '小程序端选择器绕过 FormPicker 唯一出口',
-    fix: "从 '@/components/FormPicker' 引入 FormPicker;禁止页面直接渲染 Taro Picker",
+    label: '小程序端选择器绕过 FocusField 唯一出口',
+    fix: "从 '@/components/FocusField' 引入 FormPicker;禁止页面直接渲染 Taro Picker",
   },
   {
     id: 'M7',
@@ -98,7 +98,7 @@ export const RULES = [
   },
   {
     id: 'M8',
-    label: 'FormPicker 适配器未包装 Taro Picker',
+    label: 'FocusField 选择器适配未包装 Taro Picker',
     fix: 'FormPicker.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />',
   },
   {
@@ -155,8 +155,7 @@ function isFocusFieldSource(source) {
 }
 
 function isFormPickerSource(source) {
-  const s = normSpecifier(source)
-  return s === '@/components/FormPicker' || s.endsWith('/components/FormPicker')
+  return isFocusFieldSource(source)
 }
 
 /**
@@ -271,10 +270,10 @@ export function countMiniappForm(file, text) {
     out.M4 = 1
   }
 
-  // M5 Taro Picker 运行时导入只允许 FormPicker 适配器
+  // M5 Taro Picker 运行时导入只允许 FocusField 选择器适配
   if (!isFormPicker && taroRuntime.some((i) => i.imported === 'Picker')) out.M5 = 1
 
-  // M6 选择器 JSX 必须来自 FormPicker 导出(允许别名);FormPicker 适配器自己渲染 Taro Picker 除外
+  // M6 选择器 JSX 必须来自 FormPicker 导出(允许别名);FocusField 选择器适配自己渲染 Taro Picker 除外
   const allowedPickerTags = new Set(
     pickerImports.filter((i) => i.imported === 'FormPicker').map((i) => i.local),
   )
@@ -302,7 +301,7 @@ export function countMiniappForm(file, text) {
     if (!ok) out.M7 = 1
   }
 
-  // M8 FormPicker 适配器契约:必须导入并渲染 Taro Picker
+  // M8 FocusField 选择器适配契约:必须导入并渲染 Taro Picker
   if (isFormPicker) {
     const pickerLocals = taroRuntime
       .filter((i) => i.imported === 'Picker')
@@ -498,7 +497,7 @@ export function FormPicker(props: any) { return <Picker {...props} /> }
     ],
     [
       'M6',
-      "import { FormPicker } from '@/components/FormPicker'\nexport const P = () => <FormPicker mode=\"date\" />",
+      "import { FormPicker } from '@/components/FocusField'\nexport const P = () => <FormPicker mode=\"date\" />",
       'apps/miniapp-taro/src/components/Probe.tsx',
       0,
     ],

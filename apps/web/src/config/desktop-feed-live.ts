@@ -28,7 +28,7 @@
  *
  * 2026-10-17 同时修掉的第二个事故(host 钉定的反噬):
  *   旧生成侧曾把平台下载直链强行改写为第三方镜像，导致用户收到更新提示后下载失败；
- *   现已统一以 release 自带的 GitHub 权威产物 URL 为准（Gitee 已彻底弃用），
+ *   现已统一以 release 自带的 GitHub 权威产物 URL 为准（旧平台 已彻底弃用），
  *   签名与资产天然配对，不再无条件改写 host。
  */
 
@@ -454,7 +454,7 @@ export async function resolveLiveDesktopFeed(): Promise<LiveDesktopResolution> {
     : null
   const usable =
     payload && typeof payload.version === 'string' && payload.platforms ? payload : null
-  // Gitee 已彻底弃用：更新器 feed 直接使用 GitHub Releases 权威产物，不再改写为 Gitee 直链。
+  // 旧平台 已彻底弃用：更新器 feed 直接使用 GitHub Releases 权威产物，不再改写为 旧平台 直链。
   const base = buildLiveSource(pick, usable, repo)
   return {
     source: 'live',

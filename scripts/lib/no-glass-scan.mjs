@@ -757,6 +757,41 @@ export function scanLargeFilterBlur(repoRoot, entries) {
   return violations
 }
 
+const SEMANTIC_GRADIENT_STOP_RE =
+  /\b(?:from|via|to)-(?:primary|muted|card|background|secondary|accent)(?:-[a-z0-9-]+)?\/(?:\d{1,3}|\[[0-9.]+%?\]|\d+(?:\.\d+)?%)/g
+
+/**
+ * 语义色渐变透底(2027-01-01 round26 补口):
+ * `from-primary/10`、`to-muted/20`、`via-card/...` 等把结构面/封面/提示块做成淡色渐变半透明底,
+ * 实际是在实色底上叠半透明渐变;统一改用实底令牌 bg-muted-soft / bg-background / bg-card。
+ * 仅跳过全屏装饰叠层(absolute/fixed inset-0)、交互态变体与显式豁免批注。
+ */
+export function scanSemanticAlphaGradientStops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!/\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|html|htm|vue|svelte)$/.test(rel)) continue
+    const lines = raw.split('\n')
+    let offset = 0
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      if (!isCodeComment(line) && !OVERLAY_LINE.test(line)) {
+        SEMANTIC_GRADIENT_STOP_RE.lastIndex = 0
+        let match
+        while ((match = SEMANTIC_GRADIENT_STOP_RE.exec(line))) {
+          const before = line.slice(0, match.index)
+          const prefix = (before.match(/(?:^|\s)([^\s"']*)$/) || [null, ''])[1] || ''
+          if (prefix.split(':').filter(Boolean).some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+          if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, offset + match.index))) continue
+          violations.push(`${rel}:${index + 1} [渐变透底] ${match[0]}`)
+        }
+      }
+      offset += line.length + 1
+    }
+  }
+  return violations
+}
+
 const CSS_STRUCTURAL_SELECTOR_RE =
   /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud|form-error|form-error-box)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b|tbody\s+tr\b)/
 
@@ -1068,6 +1103,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanAiServiceFlatBackdrops(repoRoot),
     scanDynamicAlphaBackdrops(repoRoot, entries),
     scanLargeFilterBlur(repoRoot, entries),
+    scanSemanticAlphaGradientStops(repoRoot, entries),
     scanRnHueTints(repoRoot)
   )
 }

@@ -238,7 +238,7 @@ export default function ResourceDetailPage() {
             {related.map((item) => (
               <Link key={item.id} href={`/resources/${item.id}`} className="group block">
                 <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                  <div className="relative flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                  <div className="relative flex h-24 items-center justify-center bg-muted-soft">
                     {item.coverImage ? (
                       <Image
                         fill

@@ -139,7 +139,7 @@ export default function LiveDetailPage() {
             <div className="absolute left-3 top-3 z-10">{renderBadge()}</div>
           </div>
         ) : (
-          <div className="relative flex h-56 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+          <div className="relative flex h-56 items-center justify-center bg-muted-soft">
             {channel.coverImage ? (
               <Image
                 fill

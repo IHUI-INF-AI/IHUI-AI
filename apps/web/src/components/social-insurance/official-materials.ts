@@ -8,6 +8,7 @@
  * 上限、格式与大小校验只在这里写一次，面板只负责选文件与提示文案。
  */
 import { fetchApi } from '@/lib/api'
+import { fileExtOf } from '@ihui/shared/utils'
 
 export const OFFICIAL_MATERIAL_EXTS = ['pdf', 'png', 'jpg', 'jpeg']
 export const OFFICIAL_MATERIAL_MAX_BYTES = 10 * 1024 * 1024
@@ -19,7 +20,7 @@ export type OfficialMaterialCheck =
 export function checkOfficialMaterialFiles(files: File[], max: number): OfficialMaterialCheck {
   if (files.length > max) return { ok: false, code: 'count' }
   for (const file of files) {
-    const ext = (file.name.split('.').pop() ?? '').toLowerCase()
+    const ext = fileExtOf(file.name)
     if (!OFFICIAL_MATERIAL_EXTS.includes(ext)) return { ok: false, code: 'format', name: file.name }
     if (file.size > OFFICIAL_MATERIAL_MAX_BYTES) return { ok: false, code: 'size', name: file.name }
   }

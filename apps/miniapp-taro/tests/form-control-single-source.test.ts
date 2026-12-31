@@ -9,7 +9,7 @@ const SRC = resolve(__dirname, '../src')
 const HOST_COMPAT = 'rn-compat/primitives.tsx'
 const HOST_CAPABILITY_SHELLS: Record<string, string> = {
   Button: 'components/FocusField.tsx',
-  Picker: 'components/FormPicker.tsx',
+  Picker: 'components/FocusField.tsx',
 }
 
 function listSource(dir: string): string[] {
@@ -44,17 +44,19 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     expect(violations).toEqual([])
   })
 
-  it('FormPicker 作为小程序选择器唯一宿主壳，三个调用点统一经它渲染原生 Picker', () => {
-    const formPicker = readFileSync(resolve(SRC, 'components/FormPicker.tsx'), 'utf8')
-    expect(formPicker).toContain("import { Picker } from '@tarojs/components'")
-    expect(formPicker).toContain('<Picker {...props} />')
+  it('FormPicker 作为选择器唯一宿主导出收在 FocusField，三个调用点统一经它渲染原生 Picker', () => {
+    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    expect(focusField).toContain('Picker as TaroPicker')
+    expect(focusField).toContain('<TaroPicker {...props} />')
+    expect(focusField).toContain('export function FormPicker')
     for (const rel of [
       'pages/study/publish/index.tsx',
       'pkg-ai/business-card-edit/index.tsx',
       'pkg-user/edu-mgmt-attendance/day-bar.tsx',
     ]) {
       const page = readFileSync(resolve(SRC, rel), 'utf8')
-      expect(page).toContain("import { FormPicker } from '@/components/FormPicker'")
+      expect(page).toContain("from '@/components/FocusField'")
+      expect(page).not.toContain('components/FormPicker')
       expect(page).not.toMatch(
         /import\s+\{[^}]*\bPicker\b[^}]*\}\s+from\s+['"]@tarojs\/components['"]/,
       )

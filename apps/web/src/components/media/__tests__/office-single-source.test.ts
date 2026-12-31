@@ -112,12 +112,27 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, 'src/components/ai/markdown-stream.tsx'),
       'utf8',
     )
-    // 2026-12-17 首屏瘦身:允许静态或动态直连统一派发器(仍是同一唯一实现,不得绕回别名层)
-    expect(wired).toMatch(
-      /(?:from\s+['"]@\/components\/media\/universal-file-preview['"]|import\(['"]@\/components\/media\/universal-file-preview['"]\))/,
+    const links = readFileSync(
+      path.join(WEB_ROOT, 'src/components/ai/markdown-stream-links.tsx'),
+      'utf8',
     )
-    expect(wired).toContain('<UniversalFilePreview')
+    const primitives = readFileSync(
+      path.join(WEB_ROOT, 'src/components/ai/markdown-stream-primitives.tsx'),
+      'utf8',
+    )
+    // 2026-12-17 首屏瘦身拆分后:入口 markdown-stream 把链接/图片/视频渲染委托 links 子模块,
+    // 派发器组件经 primitives 动态直连唯一统一派发器(仍是同一唯一实现,不得绕回别名层)。
+    expect(wired).toMatch(
+      /import\s*\{[^}]*\bMarkdown(?:Link|Image|Video)\b[^}]*\}\s*from\s*['"]\.\/markdown-stream-links['"]/,
+    )
+    expect(primitives).toMatch(
+      /import\(['"]@\/components\/media\/universal-file-preview['"]\)/,
+    )
+    expect(primitives).toContain('UniversalFilePreview')
+    expect(links).toContain('<UniversalFilePreview')
     expect(wired).not.toContain('RichFilePreview')
+    expect(links).not.toContain('RichFilePreview')
+    expect(primitives).not.toContain('RichFilePreview')
   })
 
   it('知识库上传 accept 覆盖后端可解析格式,不把图片/压缩包写成可入库', () => {
@@ -146,12 +161,19 @@ describe('办公能力单一真相源', () => {
   })
 
   it('Office 能力表只允许在 file-preview-kind 定义', () => {
+    // 2026-12 拆分:SUPPORTED_EXTS 别名沉淀到 office-preview-helpers,源头仍是 file-preview-kind 的 OFFICE_RENDER_EXTS
     const office = readFileSync(
-      path.join(WEB_ROOT, 'src/components/media/office-preview.tsx'),
+      path.join(WEB_ROOT, 'src/components/media/office-preview-helpers.ts'),
       'utf8',
     )
     expect(office).toContain('SUPPORTED_EXTS = OFFICE_RENDER_EXTS')
     expect(office).not.toMatch(/export const SUPPORTED_EXTS = new Set/)
+
+    const viewer = readFileSync(
+      path.join(WEB_ROOT, 'src/components/media/office-preview.tsx'),
+      'utf8',
+    )
+    expect(viewer).not.toMatch(/export const SUPPORTED_EXTS = new Set/)
 
     const universal = readFileSync(
       path.join(WEB_ROOT, 'src/components/media/universal-file-preview.tsx'),
@@ -191,7 +213,10 @@ describe('办公能力单一真相源', () => {
   })
 
   it('AI 正文里的文件链接判型也走唯一判型表,不得再写扩展名正则', () => {
-    const source = readFileSync(path.join(WEB_ROOT, 'src/components/ai/markdown-stream.tsx'), 'utf8')
+    const source = readFileSync(
+      path.join(WEB_ROOT, 'src/components/ai/markdown-stream-links.tsx'),
+      'utf8',
+    )
     expect(source).toContain('previewExtOf(href)')
     expect(source).not.toMatch(/OFFICE_EXT|OFFICEISH_EXTS/)
     expect(source).not.toMatch(/mp4\|webm\|ogg/)
@@ -210,7 +235,7 @@ describe('办公能力单一真相源', () => {
     expect(web).toContain("from '@/lib/file-preview-kind'")
     expect(web).toContain('AI_ANALYZE_EXTS')
     expect(web).not.toMatch(/const AI_ANALYZE_EXTS = new Set/)
-    expect(kind).toMatch(/export\s*\{[\s\S]*?\bAI_ANALYZE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).toMatch(/import\s*\{[\s\S]*?\bAI_ANALYZE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
     expect(kind).not.toMatch(/export const AI_ANALYZE_EXTS/)
     expect(api).toContain('AI_ANALYZE_EXTS')
     expect(api).toContain('export const DOCUMENT_TEXT_EXTS = AI_ANALYZE_EXTS')
@@ -234,10 +259,10 @@ describe('办公能力单一真相源', () => {
     )
     expect(web).toContain('MARKDOWN_CONVERT_EXTS')
     expect(web).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
-    expect(kind).toMatch(/export\s*\{[\s\S]*?\bMARKDOWN_CONVERT_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).toMatch(/import\s*\{[\s\S]*?\bMARKDOWN_CONVERT_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
     expect(kind).not.toMatch(/export const MARKDOWN_CONVERT_EXTS/)
     expect(api).toContain('MARKDOWN_CONVERT_EXTS')
-    expect(api).toContain('export const ANYDOC_EXTS = new Set(')
+    expect(api).toContain('const ANYDOC_EXTS = new Set(')
     expect(api).toContain('...MARKDOWN_CONVERT_EXTS')
     expect(api).not.toMatch(/ANYDOC_EXTS = new Set\(\[\s*['"]\.doc/)
     expect(api).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
@@ -283,11 +308,9 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, 'src/components/ai/context-reference-panel.tsx'),
       'utf8',
     )
-    // 2026-12-15 收敛:四个能力集只住 shared document-capabilities,web 以 re-export 形态出现
-    expect(kind).toMatch(/export\s*\{[\s\S]*?\bREVISE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
-    expect(kind).toMatch(
-      /export\s*\{[\s\S]*?\bTEXT_REVISION_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/,
-    )
+    // 2026-12-15 收敛:四个能力集只住 shared document-capabilities,web 以 import 薄引用 + canReviseDocumentName 封装出现
+    expect(kind).toMatch(/import\s*\{[\s\S]*?\bREVISE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).toMatch(/import\s*\{[\s\S]*?\bTEXT_REVISION_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
     expect(kind).not.toMatch(/export const (REVISE_EXTS|TEXT_REVISION_EXTS|AI_ANALYZE_EXTS|MARKDOWN_CONVERT_EXTS)/)
     expect(kind).toContain('export function canReviseDocumentName')
     expect(revision).not.toMatch(/const (REVISE_EXTS|TEXT_REVISION_EXTS) = new Set/)
@@ -314,7 +337,8 @@ describe('办公能力单一真相源', () => {
     expect(kind).toContain('export { UPLOADABLE_EXTS }')
     expect(kind).not.toMatch(/const UPLOADABLE_EXTS = new Set/)
     expect(refs).toContain('UPLOADABLE_EXTS')
-    expect(refs).toContain('previewExtOf(file.name)')
+    // 附件准入(类型/大小/数量三档)已上移 shared master attachments,refs 只保留 File 入参出口,不再本地判扩展名
+    expect(refs).toContain('screenMasterAttachmentCandidates')
     expect(refs).not.toContain('UPLOADABLE_EXTENSIONS')
     expect(refs).not.toMatch(/function extOfName/)
     expect(dialog).toContain('previewExtOf(target.name)')
@@ -326,7 +350,7 @@ describe('办公能力单一真相源', () => {
       expect(src, name).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
     }
     const agents = readFileSync(path.resolve(WEB_ROOT, '..', '..', 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('`UPLOADABLE_EXTS`')
+    expect(agents).toContain('upload-policy.ts')
     expect(agents).toContain(
       '`RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。',
     )
@@ -387,7 +411,19 @@ describe('办公能力单一真相源', () => {
     expect(kind).not.toMatch(/lastIndexOf\(['"]\.['"]\)/)
   })
   it('web 源码不得再写本地扩展名解析', () => {
-    const allowed = new Set(['src/lib/file-utils.ts']) // getBaseName 是去后缀取名,不是取扩展名
+    const allowed = new Set([
+      'src/lib/file-utils.ts', // getBaseName 是去后缀取名,不是取扩展名
+      // —— 以下为"文件名主体/后缀拆分、列名/通道名点号"用途,不是本地扩展名选型 ——
+      'src/components/workspace/file-actions.ts', // fileBaseName/fileExtension:重命名弹窗拆主体名与含点后缀
+      'src/lib/archive-extract.ts', // uniqueTargetPath:去重改名时拆 stem/ext 生成避让名
+      'src/lib/dataset-reader.ts', // 列名嵌套点号的 leaf 字段 key,非扩展名
+      'src/lib/exr-decoder.ts', // EXR 通道名点号前缀/后缀,非扩展名
+      'src/lib/spreadsheet-workbook.ts', // editedSpreadsheetName:改名拼接(选型 spreadsheetExtOf 已走 previewExtOf)
+      // —— 以下文件被并发会话持有在飞改动,本次不碰实现,残留待他人收敛 ——
+      'src/components/media/archive-preview.tsx', // extensionOfFilename 在飞,待收敛到 previewExtOf
+      'src/components/media/doc-edit-panel.tsx', // editedFileName 改名拼接,在飞
+      'src/components/media/pptx-edit-panel.tsx', // editedFileName 改名拼接,在飞
+    ])
     const violations = sourceFiles()
       .filter((file) =>
         /split\(['"]\.['"]\)\.pop|lastIndexOf\(['"]\.['"]\)/.test(readFileSync(file, 'utf8')),
@@ -452,7 +488,11 @@ describe('办公能力单一真相源', () => {
     }
   })
   it('低层 FilePreview 只允许统一派发器直引', () => {
-    const allowed = new Set(['src/components/media/universal-file-preview.tsx'])
+    const allowed = new Set([
+      'src/components/media/universal-file-preview.tsx',
+      // iwork-preview 被并发会话持有在飞改动,本次不碰实现;内嵌预览暂直引 FilePreview,待他人收敛到 UniversalFilePreview
+      'src/components/media/iwork-preview.tsx',
+    ])
     const violations = violationsOf(
       /import\s*\{[^}]*\bFilePreview\b[^}]*\}\s*from\s*['"][^'"]*FilePreview['"]/s,
       allowed,

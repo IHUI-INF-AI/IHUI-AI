@@ -283,7 +283,7 @@ client.Chat(ctx, "你好")`}
         </div>
       </section>
 
-      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg bg-muted-soft p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link

@@ -5,7 +5,7 @@
 /**
  * 桌面安装包下载解析入口:`GET /dl/desktop?file=<资产文件名>` → 302 到自有 fast 镜像或 GitHub 权威腿。
  *
- * Gitee 已彻底弃用：优先自建 fast 镜像（Windows zip 走 /dl/update，macOS/Linux 走 /downloads/desktop），
+ * 旧平台 已彻底弃用：优先自建 fast 镜像（Windows zip 走 /dl/update，macOS/Linux 走 /downloads/desktop），
  * 仅当镜像尚未落地时回退 GitHub Releases 权威直链。
  *
  * 安全约束（刻意写在代码里）:
@@ -94,7 +94,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const asset = (live.data.assets ?? []).find((a) => assetNameFromHref(a.href) === wanted)
   if (!asset) return toPage(request, 'unknown-asset')
 
-  // Gitee 已彻底弃用：优先 fast 边缘自建镜像直连（按本机实际镜像文件判定，Windows zip 走 /dl/update，
+  // 旧平台 已彻底弃用：优先 fast 边缘自建镜像直连（按本机实际镜像文件判定，Windows zip 走 /dl/update，
   // mac/Linux 安装包走 /downloads/desktop），仅当镜像尚未落地时才回退 GitHub Releases。
   const localPath = localMirrorPath(wanted)
   const mirrored = localPath || preferMirroredDesktopAsset(wanted)

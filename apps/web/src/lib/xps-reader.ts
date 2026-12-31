@@ -13,6 +13,7 @@
 import JSZip from 'jszip'
 import { normalizeArchivePath } from './archive-path'
 import { FONT_STYLES, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { fileExtOf } from '@ihui/shared/utils'
 
 export interface XpsTextItem {
   readonly kind: 'text'
@@ -292,7 +293,7 @@ interface XpsFontLookup {
 }
 
 function mimeForName(name: string): string | null {
-  const ext = name.toLowerCase().split('.').pop() ?? ''
+  const ext = fileExtOf(name)
   if (ext === 'png') return 'image/png'
   if (ext === 'jpg' || ext === 'jpeg' || ext === 'jpe') return 'image/jpeg'
   if (ext === 'gif') return 'image/gif'

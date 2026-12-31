@@ -7,7 +7,7 @@
     {
       "id": "M1",
       "label": "小程序端裸原生 HTML 表单标签",
-      "fix": "输入框统一用 @/components/FocusField 的 FocusInput / FocusTextarea;选择器统一用 @/components/FormPicker"
+      "fix": "输入框统一用 @/components/FocusField 的 FocusInput / FocusTextarea;选择器统一用 @/components/FocusField"
     },
     {
       "id": "M2",
@@ -27,12 +27,12 @@
     {
       "id": "M5",
       "label": "小程序端直接从 Taro 运行时导入 Picker",
-      "fix": "选择器统一用 @/components/FormPicker;不要从 @tarojs/components 直接导入 Picker"
+      "fix": "选择器统一用 @/components/FocusField;不要从 @tarojs/components 直接导入 Picker"
     },
     {
       "id": "M6",
-      "label": "小程序端选择器绕过 FormPicker 唯一出口",
-      "fix": "从 '@/components/FormPicker' 引入 FormPicker;禁止页面直接渲染 Taro Picker"
+      "label": "小程序端选择器绕过 FocusField 唯一出口",
+      "fix": "从 '@/components/FocusField' 引入 FormPicker;禁止页面直接渲染 Taro Picker"
     },
     {
       "id": "M7",
@@ -41,8 +41,8 @@
     },
     {
       "id": "M8",
-      "label": "FormPicker 适配器未包装 Taro Picker",
-      "fix": "FormPicker.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
+      "label": "FocusField 选择器适配未包装 Taro Picker",
+      "fix": "FocusField.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
     },
     {
       "id": "M9",

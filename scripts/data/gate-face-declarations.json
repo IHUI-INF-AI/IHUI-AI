@@ -1495,7 +1495,7 @@
     },
     "scripts/check-miniapp-form-controls-single-source.mjs": {
       "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;--worktree 仅人工;零基线硬锁,小程序输入控件必须经 FocusField(内部共享 Input)、选择器必须经 FormPicker、开关/单选/复选必须走 @ihui/ui-native 共享 Switch/Radio/Checkbox;pre-commit/guardian/推送接收端三通道执行;2026-12-30 建门并补齐 Switch/Checkbox/Radio 等表单控件"
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;--worktree 仅人工;零基线硬锁,小程序输入控件必须经 FocusField(内部共享 Input)、选择器也必须经 FocusField 的 FormPicker、开关/单选/复选必须走 @ihui/ui-native 共享 Switch/Radio/Checkbox;pre-commit/guardian/推送接收端三通道执行;2026-12-30 建门并补齐 Switch/Checkbox/Radio 等表单控件"
     },
     "scripts/check-static-html-controls-single-source.mjs": {
       "face": "auto",

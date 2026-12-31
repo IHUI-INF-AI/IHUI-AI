@@ -186,7 +186,7 @@ export default function DocsIndexPage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(docsJsonLd) }}
       />
 
-      <section className="rounded-xl bg-gradient-to-br from-primary/5 via-card to-primary/10 p-4">
+      <section className="rounded-xl bg-muted-soft p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span className="rounded-lg bg-primary/10 p-2">
@@ -276,7 +276,7 @@ export default function DocsIndexPage() {
       <RepositoryFilesSection />
       <ProjectFilesSection />
 
-      <div className="rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <div className="rounded-lg bg-muted-soft p-3 text-center">
         <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
           <Link href="/faq" className="text-primary underline">

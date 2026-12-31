@@ -9,6 +9,7 @@ import {
 } from '@ihui/ui-native'
 import {
   Button as TaroButton,
+  Picker as TaroPicker,
   View,
   Text,
   ScrollView,
@@ -251,6 +252,17 @@ export function PhoneAreaCodePicker({
       ) : null}
     </>
   )
+}
+
+type FormPickerProps = ComponentProps<typeof TaroPicker>
+
+/**
+ * 小程序原生选择器统一出口(selector / date / time 等必须走微信原生 Picker)。
+ * 这是宿主能力壳而非视觉第二实现:外观由调用方 className/style 与子节点决定,
+ * 页面不得再直接 import Taro Picker。
+ */
+export function FormPicker(props: FormPickerProps) {
+  return <TaroPicker {...props} />
 }
 
 type ButtonVariantProps = NonNullable<Parameters<typeof buttonVariants>[0]>
