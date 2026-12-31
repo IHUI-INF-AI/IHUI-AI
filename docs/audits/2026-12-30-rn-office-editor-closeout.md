@@ -58,13 +58,24 @@
 - **PPTX 图片位置与尺寸**：共享新增 `patchPptxImageGeometry`（改写图片 xfrm 的 off/ext，保留旋转与裁剪）；RN 选中图片面板新增位置/尺寸英寸读数与「左移/右移/上移/下移/变窄/变宽/变矮/变高」步进（0.1 英寸），接入保存链与图片种子刷新。
 - 现读单测：`pptx-text-model` **41/41**、`docx-revision` **75/75**、`xlsx-revision` **50/50**，合计 **166/166 通过**；RN `tsc --noEmit` 无新增错误。
 
+### 第八轮补齐
+- **XLSX 公式继续扩展**：新增 XLOOKUP / IFNA / CHOOSE / SUMPRODUCT / STDEV(.S) / VAR(.S) / STDEVP / VAR.P / DATE / YEAR / MONTH / DAY 求值与单测断言。
+- **XLSX 透视表样式**：`createXlsxPivotTable` 支持内置样式（compact=PivotStyleLight16 / medium=PivotStyleMedium9 / bold=PivotStyleBold1）并写入 `pivotTableStyleInfo`；RN 新增「样式」循环控件。
+- **PPTX 新增图片即时预览**：选择的待新增图片在页头直接显示 64×48 缩略图预览后再保存。
+- 复跑：三项单测保持 **166/166 通过**（pptx 41 + docx 75 + xlsx 50）；RN `tsc --noEmit` 无新增错误。
+
+### 第九轮补齐
+- **XLSX 透视表筛选**：`createXlsxPivotTable` 新增 `rowFilter`，在分组字段上将其余项标记 `hidden="1"`，不篡改缓存数据；RN 新增「筛选」循环控件（全部/各分组值）。
+- 保留第八轮对 XLOOKUP/IFNA/CHOOSE/SUMPRODUCT/统计/日期函数、透视表内置样式与 PPTX 待新增图片即时缩略预览的补齐（本轮因并发同步丢失后已重新合并回工作区并复测）。
+- 复跑：xlsx-revision 单测 **50/50 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。
 3. **PPTX 动画**：支持 7 种预设 + 3 种触发方式 + 时长调节，仍不是 PowerPoint 全量动画/路径/序列编辑器。
-4. **XLSX 透视表交互**：已能创建真实 pivotTable/pivotCache 对象并选择分组列/数值列/汇总方式，尚未做拖拽字段、筛选与样式面板。
+4. **XLSX 透视表交互**：已能创建真实 pivotTable/pivotCache 对象、选择分组列/数值列/汇总方式、内置样式与按分组值筛选，尚未做拖拽字段与自定义样式面板。
 5. **XLSX 公式**：已覆盖常用函数（含查找/条件汇总/统计/文本/数学），仍不是 Excel 全量函数库（数组公式、动态数组、财务/工程函数、外部工作簿引用未实现）。
-6. **PPTX 图片**：支持批量新增/删除、居中默认尺寸与选中后面板步进定位/缩放；尚无手势拖拽与添加时的即时图片预览。
+6. **PPTX 图片**：支持批量新增/删除、居中默认尺寸、选中后面板步进定位/缩放与待新增图片缩略预览；尚无画布手势拖拽与已有图片的选中预览。
 7. **真机验证**：无安卓真机，只有共享层单测 + 类型检查 + ESLint。
 
 ## 结论

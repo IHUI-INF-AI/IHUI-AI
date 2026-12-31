@@ -687,6 +687,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxPivotValueField, setXlsxPivotValueField] = useState(1)
   const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
   const [xlsxPivotStyle, setXlsxPivotStyle] = useState<'compact' | 'medium' | 'bold'>('medium')
+  const [xlsxPivotRowFilter, setXlsxPivotRowFilter] = useState('全部')
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -845,6 +846,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxPivotValueField(1)
     setXlsxPivotAggregate('sum')
     setXlsxPivotStyle('medium')
+    setXlsxPivotRowFilter('全部')
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
@@ -2210,6 +2212,7 @@ export function OfficeFilePreviewScreen() {
         valueField: xlsxPivotValueField,
         aggregate: xlsxPivotAggregate,
         style: xlsxPivotStyle,
+        ...(xlsxPivotRowFilter !== '全部' ? { rowFilter: xlsxPivotRowFilter } : {}),
         targetSheet: '透视分析',
         name: `${sheet.name}透视表`,
       })
@@ -6771,6 +6774,25 @@ export function OfficeFilePreviewScreen() {
               }}
             >
               <Text className="text-xs text-primary">{`数值列：第${xlsxPivotValueField + 1}列`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                const sheet = xlsxSeed.sheets[xlsxSheetIndex]
+                const values = Array.from(
+                  new Set(
+                    (sheet?.rows.slice(1) ?? [])
+                      .map((row) => (row[xlsxPivotRowField] ?? '').trim())
+                      .filter((value) => value !== ''),
+                  ),
+                ).slice(0, 20)
+                const options = ['全部', ...values]
+                const index = options.indexOf(xlsxPivotRowFilter)
+                setXlsxPivotRowFilter(options[(index + 1) % options.length] ?? '全部')
+              }}
+            >
+              <Text className="text-xs text-primary">{`筛选：${xlsxPivotRowFilter}`}</Text>
             </Button>
             <Button
               variant="bare"

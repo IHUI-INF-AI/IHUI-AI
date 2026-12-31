@@ -2981,6 +2981,75 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         }
         return count
       }
+      case 'IFNA': {
+        const value = scalar(args, 0)
+        return value === '#N/A' ? scalar(args, 1) : value
+      }
+      case 'CHOOSE': {
+        const index = Math.trunc(xlsxToNumber(scalar(args, 0)) ?? 0)
+        return index >= 1 && index < args.length ? scalar(args, index) : '#VALUE!'
+      }
+      case 'XLOOKUP': {
+        const lookup = scalar(args, 0)
+        const lookupRange = args[1]
+        const returnRange = args[2]
+        if (!lookupRange || !isRangeValue(lookupRange) || !returnRange || !isRangeValue(returnRange)) {
+          return '#VALUE!'
+        }
+        const index = lookupRange.values.findIndex((value) => compareValues(value, lookup) === 0)
+        if (index < 0) return args.length > 3 ? scalar(args, 3) : '#N/A'
+        return returnRange.values[index] ?? '#N/A'
+      }
+      case 'STDEV':
+      case 'STDEV.S':
+      case 'VAR':
+      case 'VAR.S':
+      case 'STDEVP':
+      case 'VAR.P': {
+        const list = nums()
+        if (!list || list.length === 0) return '#DIV/0!'
+        const mean = list.reduce((sum, n) => sum + n, 0) / list.length
+        const pop = name === 'STDEVP' || name === 'VAR.P'
+        const divisor = pop ? list.length : list.length - 1
+        if (divisor <= 0) return '#DIV/0!'
+        const variance = list.reduce((sum, n) => sum + (n - mean) ** 2, 0) / divisor
+        return name.startsWith('STDEV') ? Math.sqrt(variance) : variance
+      }
+      case 'SUMPRODUCT': {
+        const arrays = args.filter(isRangeValue)
+        if (arrays.length === 0) return '#VALUE!'
+        const length = arrays[0]!.values.length
+        if (arrays.some((item) => item.values.length !== length)) return '#VALUE!'
+        let total = 0
+        for (let index = 0; index < length; index += 1) {
+          let product = 1
+          for (const array of arrays) {
+            const n = xlsxToNumber(array.values[index] ?? null)
+            if (n === null) { product = 0; break }
+            product *= n
+          }
+          total += product
+        }
+        return total
+      }
+      case 'DATE': {
+        const year = Math.trunc(xlsxToNumber(scalar(args, 0)) ?? NaN)
+        const month = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? NaN)
+        const day = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? NaN)
+        if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return '#VALUE!'
+        const ms = Date.UTC(year, month - 1, day)
+        if (!Number.isFinite(ms)) return '#VALUE!'
+        return Math.trunc(ms / 86400000) + 25569
+      }
+      case 'YEAR':
+      case 'MONTH':
+      case 'DAY': {
+        const serial = xlsxToNumber(scalar(args, 0))
+        if (serial === null) return '#VALUE!'
+        const date = new Date(Math.round((serial - 25569) * 86400000))
+        if (Number.isNaN(date.getTime())) return '#VALUE!'
+        return name === 'YEAR' ? date.getUTCFullYear() : name === 'MONTH' ? date.getUTCMonth() + 1 : date.getUTCDate()
+      }
       case 'MEDIAN': {
         const list = nums()
         if (!list || list.length === 0) return '#NUM!'
@@ -3843,6 +3912,10 @@ export async function extractXlsxPivotSeed(data: Uint8Array): Promise<XlsxPivotS
 export interface XlsxPivotTableSpec extends XlsxPivotSummarySpec {
   /** 透视表显示名称，默认「数据透视表N」。 */
   readonly name?: string
+  /** 内置透视表样式：compact 浅色 / medium 中等（默认） / bold 加粗。 */
+  readonly style?: 'compact' | 'medium' | 'bold'
+  /** 仅显示某个分组值（在该分组字段上隐藏其他项）；不传导出全部。 */
+  readonly rowFilter?: string
 }
 
 export interface XlsxPivotTableResult extends XlsxPatchResult {
@@ -3958,7 +4031,7 @@ export async function createXlsxPivotTable(
   const rowItems = sortedKeys.map((_, index) => `<i><x v="${index}"/></i>`).join('') + '<i t="grand"><x/></i>'
   const pivotFields = Array.from({ length: fieldCount }, (_, index) => {
     if (index === spec.rowField) {
-      return `<pivotField axis="axisRow" showAll="0"><items count="${sortedKeys.length + 1}">${sortedKeys.map((_, i) => `<item x="${i}"/>`).join('')}<item t="default"/></items></pivotField>`
+      return `<pivotField axis="axisRow" showAll="0"><items count="${sortedKeys.length + 1}">${sortedKeys.map((key, i) => `<item x="${i}"${spec.rowFilter && key !== spec.rowFilter ? ' hidden="1"' : ''}/>`).join('')}<item t="default"/></items></pivotField>`
     }
     if (index === spec.valueField) return '<pivotField dataField="1" showAll="0"/>'
     return '<pivotField showAll="0"/>'
@@ -3966,9 +4039,15 @@ export async function createXlsxPivotTable(
   const aggregate = spec.aggregate ?? 'sum'
   const aggName = aggregate === 'count' ? '计数项' : aggregate === 'average' ? '平均值项' : '求和项'
   const subtotal = aggregate === 'count' ? 'count' : aggregate === 'average' ? 'average' : 'sum'
+  const pivotStyleName =
+    spec.style === 'compact'
+      ? 'PivotStyleLight16'
+      : spec.style === 'bold'
+        ? 'PivotStyleBold1'
+        : 'PivotStyleMedium9'
   const valueFieldName = `${aggName}:${fieldNames[spec.valueField] ?? '数值'}`
   const lastCol = colLetters(Math.max(1, spec.valueField <= 1 ? 1 : 1))
-  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields></pivotTableDefinition>`
+  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields><pivotTableStyleInfo name="${pivotStyleName}" showRowHeaders="1" showColHeaders="1" showRowStripes="1" showColStripes="0" showLastColumn="1"/></pivotTableDefinition>`
   const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
   if (!added.bytes) return { bytes: null, reason: added.reason }
   let nextZip: JSZip

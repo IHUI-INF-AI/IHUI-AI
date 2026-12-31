@@ -1240,6 +1240,15 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('MEDIAN(A1:A3)', ctx)).toBe(20)
     expect(evaluateXlsxFormula('LARGE(D1:D3,2)', ctx)).toBe(200)
     expect(evaluateXlsxFormula('SMALL(D1:D3,2)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('XLOOKUP("乙",C1:C3,D1:D3)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('XLOOKUP("无",C1:C3,D1:D3,0)', ctx)).toBe(0)
+    expect(evaluateXlsxFormula('CHOOSE(2,A1,A2,A3)', ctx)).toBe(20)
+    expect(evaluateXlsxFormula('IFNA(1/0,5)', ctx)).toBe('#DIV/0!')
+    expect(evaluateXlsxFormula('SUMPRODUCT(A1:A3,C1:C3)', ctx)).toBe(0)
+    expect(evaluateXlsxFormula('YEAR(DATE(2026,12,31))', ctx)).toBe(2026)
+    expect(evaluateXlsxFormula('MONTH(DATE(2026,12,31))', ctx)).toBe(12)
+    expect(evaluateXlsxFormula('DAY(DATE(2026,12,31))', ctx)).toBe(31)
+    expect(evaluateXlsxFormula('VAR.P(A1:A3)', ctx)).toBe(200 / 3)
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {
@@ -1374,6 +1383,8 @@ describe('xlsx 公式重算引擎', () => {
     expect(cacheDef).toContain('recordCount="2"')
     const records = await zip.file('xl/pivotCache/pivotCacheRecords1.xml')!.async('string')
     expect(records).toContain('pivotCacheRecords')
+    const pivotXml = await zip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
+    expect(pivotXml).toContain('PivotStyleMedium9')
     const workbook = await zip.file('xl/workbook.xml')!.async('string')
     expect(workbook).toContain('<pivotCache cacheId="1"')
     const wbRels = await zip.file('xl/_rels/workbook.xml.rels')!.async('string')
@@ -1396,6 +1407,17 @@ describe('xlsx 公式重算引擎', () => {
     const countedPivot = await countedZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
     expect(countedPivot).toContain('subtotal="count"')
     expect(countedPivot).toContain('计数项:分数')
+    const filtered = await createXlsxPivotTable(original, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      rowFilter: '张三',
+      targetSheet: '筛选分析',
+      name: '筛选透视表',
+    })
+    const filteredZip = await JSZip.loadAsync(filtered.bytes!)
+    const filteredPivot = await filteredZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
+    expect(filteredPivot).toContain('hidden="1"')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
