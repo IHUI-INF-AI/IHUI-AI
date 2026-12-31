@@ -419,7 +419,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   aria-label={preview ? t('zoomPreview') : undefined}
                   disabled={!preview}
                   className={cn(
-                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg hover:bg-white',
+                    'relative rounded-md bg-white shadow-elevation-lg hover:bg-white',
                     preview && 'cursor-zoom-in',
                   )}
                   onClick={() => {
@@ -437,13 +437,15 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     <>
                       {/* 打印页 dataURL 缩略图，非远程图片，不走 next/image 优化 */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={preview.dataUrl}
-                        alt=""
-                        className="h-full w-full object-contain"
-                        draggable={false}
-                      />
-                      <span className="absolute bottom-1.5 right-1.5 rounded-xs bg-neutral-900 px-1.5 py-0.5 text-size-badge font-medium text-white">
+                      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-md">
+                        <img
+                          src={preview.dataUrl}
+                          alt=""
+                          className="h-full w-full object-contain"
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="absolute bottom-1.5 right-1.5 rounded-md bg-neutral-900 px-1.5 py-0.5 text-size-badge font-medium text-white">
                         1 / {preview.total}
                       </span>
                     </>

@@ -78,6 +78,7 @@ import { modelChipLabel } from '@ihui/shared/model-vendor'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnGeometry,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -1415,7 +1416,8 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
-    // 尺寸走标准 icon 档(32);这里只保留与输入框的间距。
+    width: rnGeometry.controlBox,
+    height: rnGeometry.controlBox,
     marginLeft: INPUT_AREA_STACK_GAP_PX,
   },
 })

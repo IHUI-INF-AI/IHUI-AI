@@ -707,7 +707,7 @@ export function FileViewerDialog({
   const isDocxFile = editableExt === 'docx'
   const isDocxPaper = isDocxFile && !officeSourceView
   const docxPaperPreviewClass = cn(
-    'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[4px] [&_section.docx]:!shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20',
+    'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-md [&_section.docx]:!shadow-elevation-xl [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20',
     isWorkspace
       ? '[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]'
       : '[&_[data-testid=docx-body]]:!min-h-[60vh]',

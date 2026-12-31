@@ -49,7 +49,7 @@ import { BASE_URL, assertApiBaseConfigured } from './utils/api-config'
 import { warmUpDirectReachability } from './utils/direct-route'
 import { taroDeviceFingerprintCollector } from './lib/device-fingerprint'
 import { initTheme } from './lib/theme'
-import { taroType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius, ELEVATION_CSS } from '@ihui/design-tokens'
 import {
   applyAppUpdate,
   dismissAppUpdate,
@@ -423,7 +423,7 @@ function AppUpdateBanner() {
     gap: 10,
     padding: '12px 16px',
     backgroundColor: 'var(--color-card)',
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+    boxShadow: ELEVATION_CSS.md,
     transform: entered && !closing ? 'translateY(0)' : 'translateY(-110%)',
     transition: `transform ${SLIDE_MS}ms ease`,
     boxSizing: 'border-box',

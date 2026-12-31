@@ -11,6 +11,7 @@ import {
   type CanvasAiPanelPreviewKind as PreviewKind,
 } from '@ihui/shared/canvas'
 import { cn } from '@/lib/utils'
+import { rnRadius } from '@ihui/design-tokens'
 
 type CheckState = 'done' | 'active' | 'idle'
 
@@ -38,7 +39,7 @@ function PreviewHeader({ title, meta, badge }: { title: string; meta?: string; b
       <span className={TITLE_CLASS}>{title}</span>
       {meta ? <span className={META_CLASS}>{meta}</span> : null}
       {badge ? (
-        <span className="ml-auto max-w-[48%] shrink-0 truncate rounded-xs border border-line-divider bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground/95">
+        <span className="ml-auto max-w-[48%] shrink-0 truncate rounded-md border border-line-divider bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground/95">
           {badge}
         </span>
       ) : null}
@@ -110,7 +111,7 @@ function ChatPreview() {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge font-medium leading-none text-muted-foreground/95">
                 AI
               </span>
-              <p className="line-clamp-2 min-w-0 flex-1 rounded-md border border-line-divider bg-card px-1.5 py-1 text-size-badge leading-tight text-muted-foreground/95">
+              <p className="line-clamp-2 min-w-0 flex-1 rounded-md ui-chip border border-line-divider bg-card px-1.5 py-1 text-size-badge leading-tight text-muted-foreground/95">
                 {message.text}
               </p>
             </div>
@@ -124,9 +125,9 @@ function ChatPreview() {
           ),
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-line-divider bg-card px-2 py-1.5">
+      <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-2 py-1.5">
         <span className="truncate text-size-badge text-muted-foreground/95">继续补充要求…</span>
-        <span className="ml-auto inline-flex h-4 shrink-0 items-center rounded-xs bg-muted-soft px-1.5 text-size-badge leading-none text-muted-foreground/95">
+        <span className="ml-auto inline-flex h-4 shrink-0 items-center rounded-md bg-muted-soft px-1.5 text-size-badge leading-none text-muted-foreground/95">
           发送
         </span>
       </div>
@@ -237,7 +238,7 @@ function StepsPreview({ tab }: { tab: string }) {
   return (
     <PreviewShell>
       <PreviewHeader title={content.title} badge={content.badge} />
-      <div className="flex min-h-0 flex-1 flex-col justify-center rounded-md border border-line-divider bg-card">
+      <div className="flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-line-divider bg-card">
         {content.items.map((item, index) => (
           <div
             key={item.title}
@@ -330,7 +331,7 @@ function DocsPreview({ tab }: { tab: string }) {
     return (
       <PreviewShell>
         <PreviewHeader title="长期记忆" badge="12 条" />
-        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-lg border border-line-divider bg-card p-1.5">
           {MEMORY_ITEMS.map((item) => (
             <div key={item.tag} className="flex min-w-0 items-center gap-1.5">
               <Tag strong>{item.tag}</Tag>
@@ -352,9 +353,9 @@ function DocsPreview({ tab }: { tab: string }) {
           {SPEC_ITEMS.map((item) => (
             <div
               key={item.no}
-              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-1.5 py-1"
             >
-              <span className="inline-flex h-4 w-5 shrink-0 items-center justify-center rounded-xs border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/95">
+              <span className="inline-flex h-4 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/95">
                 {item.no}
               </span>
               <div className="min-w-0 flex-1">
@@ -379,7 +380,7 @@ function DocsPreview({ tab }: { tab: string }) {
         <div className="truncate text-size-badge text-muted-foreground/95">
           仓库 / 文档 / 发布流程
         </div>
-        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-lg border border-line-divider bg-card p-1.5">
           <div className={TITLE_CLASS}>发布流程</div>
           {WIKI_ITEMS.map((item) => (
             <div key={item} className="flex min-w-0 items-center gap-1.5">
@@ -402,7 +403,7 @@ function DocsPreview({ tab }: { tab: string }) {
           {HOOK_ROWS.map((row) => (
             <div
               key={row.name}
-              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-1.5 py-1"
             >
               <CheckSquare state={row.enabled ? 'done' : 'idle'} />
               <div className="min-w-0 flex-1">
@@ -532,7 +533,7 @@ function GraphPreview() {
                 y={node.y}
                 width={node.w}
                 height={node.h}
-                rx="6"
+                rx={rnRadius.md}
                 fill="var(--color-card)"
                 stroke="currentColor"
                 strokeWidth="1"
@@ -685,7 +686,7 @@ function TeamPreview({ tab }: { tab: string }) {
                   y={node.y}
                   width={node.w}
                   height={node.h}
-                  rx="6"
+                  rx={rnRadius.md}
                   fill="var(--color-card)"
                   stroke="currentColor"
                   strokeWidth="1"
@@ -762,7 +763,7 @@ function TeamPreview({ tab }: { tab: string }) {
           {ROUTINE_ROWS.map((row) => (
             <div
               key={row.name}
-              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-1.5 py-1"
             >
               <div className="min-w-0 flex-1">
                 <div className={TITLE_CLASS}>{row.name}</div>
@@ -787,7 +788,7 @@ function TeamPreview({ tab }: { tab: string }) {
         {AGENT_ROWS.map((agent) => (
           <div
             key={agent.name}
-            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-1.5 py-1"
           >
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge font-medium leading-none text-muted-foreground/95">
               {agent.name.slice(0, 1)}
@@ -836,7 +837,7 @@ function TimelinePreview({ tab }: { tab: string }) {
           {RUNTIME_ROWS.map((row) => (
             <div
               key={row.label}
-              className="flex min-h-0 min-w-0 flex-col justify-center rounded-md border border-line-divider bg-card px-1.5 py-1"
+              className="flex min-h-0 min-w-0 flex-col justify-center rounded-lg border border-line-divider bg-card px-1.5 py-1"
             >
               <span className="truncate text-size-badge text-muted-foreground/95">{row.label}</span>
               <span className="mt-1 truncate text-size-badge font-medium leading-tight text-muted-foreground/95">
@@ -855,7 +856,7 @@ function TimelinePreview({ tab }: { tab: string }) {
     return (
       <PreviewShell>
         <PreviewHeader title="原始帧" badge="实时" />
-        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-md border border-line-divider bg-card p-1.5">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-lg border border-line-divider bg-card p-1.5">
           {INSPECTOR_ROWS.map((row) => (
             <div key={row.key} className="flex min-w-0 items-center gap-2">
               <span className="w-12 shrink-0 truncate font-mono text-size-badge text-muted-foreground/95">
@@ -876,13 +877,13 @@ function TimelinePreview({ tab }: { tab: string }) {
   return (
     <PreviewShell>
       <PreviewHeader title="执行轨迹" badge="4 步 · 1.8s" />
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-lg border border-line-divider bg-card p-1.5">
         {TRACE_ROWS.map((row) => (
           <div key={row.time} className="flex min-w-0 items-center gap-2">
             <span className="w-7 shrink-0 text-size-badge leading-none text-muted-foreground/95">
               {row.time}
             </span>
-            <span className="h-1.5 w-1.5 shrink-0 rounded-xs border border-muted-foreground/40 bg-card" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-xs ui-tiny border border-muted-foreground/40 bg-card" />
             <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.label}</span>
             <span className="shrink-0 text-size-badge leading-none text-muted-foreground/95">
               {row.meta}
@@ -923,13 +924,13 @@ function StackPreview({ tab }: { tab: string }) {
             影响范围：4 个节点 · 2 个文件
           </div>
           <div className="flex gap-1.5">
-            <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
+            <div className="min-w-0 flex-1 rounded-lg border border-line-divider bg-card px-1.5 py-1">
               <div className="truncate text-size-badge text-muted-foreground/95">代码变更</div>
               <div className="mt-1 truncate text-size-badge font-medium text-muted-foreground/95">
                 2 个文件
               </div>
             </div>
-            <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
+            <div className="min-w-0 flex-1 rounded-lg border border-line-divider bg-card px-1.5 py-1">
               <div className="truncate text-size-badge text-muted-foreground/95">配置变更</div>
               <div className="mt-1 truncate text-size-badge font-medium text-muted-foreground/95">
                 3 项
@@ -941,7 +942,7 @@ function StackPreview({ tab }: { tab: string }) {
           <span className="inline-flex flex-1 items-center justify-center rounded-md border border-line-divider bg-muted-soft px-2 py-1 text-size-badge font-medium leading-none text-muted-foreground/95">
             恢复到 v4 检查点
           </span>
-          <span className="inline-flex shrink-0 items-center justify-center rounded-md border border-line-divider bg-card px-2 py-1 text-size-badge leading-none text-muted-foreground/95">
+          <span className="inline-flex shrink-0 items-center justify-center rounded-md ui-chip border border-line-divider bg-card px-2 py-1 text-size-badge leading-none text-muted-foreground/95">
             对比
           </span>
         </div>
@@ -1017,9 +1018,9 @@ function StackPreview({ tab }: { tab: string }) {
         {CHECKPOINT_ROWS.map((row) => (
           <div
             key={row.version}
-            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-lg border border-line-divider bg-card px-1.5 py-1"
           >
-            <span className="inline-flex h-4 w-6 shrink-0 items-center justify-center rounded-xs border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/95">
+            <span className="inline-flex h-4 w-6 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/95">
               {row.version}
             </span>
             <div className="min-w-0 flex-1">
@@ -1067,7 +1068,7 @@ function BoardPreview() {
               {column.items.map((item) => (
                 <div
                   key={item}
-                  className="flex min-h-0 items-center rounded-md border border-line-divider bg-card px-1 py-1"
+                  className="flex min-h-0 items-center rounded-xs ui-tiny border border-line-divider bg-card px-1 py-1"
                 >
                   <span className="line-clamp-2 text-size-badge leading-tight text-muted-foreground/95">
                     {item}

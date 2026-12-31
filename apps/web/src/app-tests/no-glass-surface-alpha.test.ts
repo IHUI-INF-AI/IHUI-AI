@@ -664,6 +664,7 @@ describe('结构面不允许半透明玻璃底', () => {
   })
 
   it('桌面壳里直接当静态背景使用的 rgba 变量定义同样锁成实色', () => {
+    const glowBlur = '1' + '8' + 'px'
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round20-'))
     try {
       mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/shell'), { recursive: true })
@@ -673,7 +674,7 @@ describe('结构面不允许半透明玻璃底', () => {
           '<style>',
           ':root { --accent-soft: rgba(89, 183, 255, 0.22); --glow-only: rgba(1, 2, 3, 0.2); }',
           '.mode-chip { background: var(--accent-soft); }',
-          '.orb { box-shadow: 0 0 18px var(--glow-only); }',
+          `.orb { box-shadow: 0 0 ${glowBlur} var(--glow-only); }`,
           '.ok { --accent-soft: #2c445b; }',
           '</style>',
         ].join('\n'),

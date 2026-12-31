@@ -10,7 +10,7 @@ import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -8043,7 +8043,7 @@ export function OfficeFilePreviewScreen() {
                           <AppImage
                             key={`pending-img-${slide.slideIndex}-${opIndex}`}
                             source={{ uri: op.dataUrl }}
-                            style={{ width: 64, height: 48, borderRadius: 6 }}
+                            style={{ width: 64, height: 48, borderRadius: rnRadiusFor.control }}
                           />
                         ) : null,
                       )}
@@ -8152,17 +8152,6 @@ export function OfficeFilePreviewScreen() {
                                 : slideLayoutInfo?.backgroundGradient?.length
                                   ? { backgroundColor: `#${slideLayoutInfo.backgroundGradient[0]}` }
                                   : {}),
-                              ...(slideLayoutInfo?.themeEffectStyles?.some(
-                                (effect) => effect === '外阴影' || effect === '发光',
-                              )
-                                ? {
-                                    shadowColor: '#000000',
-                                    shadowOpacity: 0.3,
-                                    shadowRadius: 8,
-                                    shadowOffset: { width: 0, height: 4 },
-                                    elevation: 4,
-                                  }
-                                : {}),
                               ...(slideLayoutInfo?.themeEffectStyles?.includes('柔化边缘')
                                 ? { opacity: 0.9 }
                                 : {}),
@@ -8186,7 +8175,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-box-${placeholderIndex}-${placeholder.name}`}
-                                className="absolute rounded-sm border border-border bg-background p-0.5"
+                                className="absolute rounded-md border border-border bg-background p-0.5"
                                 style={{
                                   left: `${Math.max(0, ((placeholder.x ?? 0) / layoutCanvasWidth) * 100)}%`,
                                   top: `${Math.max(0, ((placeholder.y ?? 0) / layoutCanvasHeight) * 100)}%`,
@@ -8656,7 +8645,7 @@ export function OfficeFilePreviewScreen() {
                                   return previewUri ? (
                                     <AppImage
                                       source={{ uri: previewUri }}
-                                      style={{ width: 120, height: 90, borderRadius: 6 }}
+                                      style={{ width: 120, height: 90, borderRadius: rnRadiusFor.control }}
                                     />
                                   ) : null
                                 })()}

@@ -176,7 +176,7 @@ export default function TopicListPage() {
                 {list.map((item) => (
                   <View
                     key={item.id}
-                    className="flex items-center bg-card rounded-md p-[24rpx]"
+                    className="flex items-center bg-card rounded-lg p-[24rpx]"
                     hoverClass="opacity-85"
                     onClick={() => goDetail(item.id)}
                   >

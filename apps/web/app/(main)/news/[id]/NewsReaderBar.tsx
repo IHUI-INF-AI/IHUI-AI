@@ -173,7 +173,7 @@ export function NewsReaderBar({
         </span>
       </div>
 
-      <div className="news-reader-toolbar sticky top-0 z-sticky -mx-3 mb-4 rounded-xl bg-card px-3 py-2 shadow-elevation-sm">
+      <div className="news-reader-toolbar sticky top-0 z-sticky -mx-3 mb-4 rounded-lg bg-card px-3 py-2 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"

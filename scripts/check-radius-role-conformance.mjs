@@ -102,7 +102,7 @@ import { radiusExemptMarkerAt } from './lib/radius-exempt-marker.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { scanJsx, hasJsxShape } from './lib/jsx-scope.mjs'
-import { boxDims, objectDims, boxDimsOwn, halvedSideVerdict } from './lib/box-geometry.mjs'
+import { boxDims, objectDims, boxDimsOwn, dimsFromText, halvedSideVerdict } from './lib/box-geometry.mjs'
 import {
   CORNER_NAMES,
   ROLE_STEMS,
@@ -256,6 +256,11 @@ const OUT_OF_SCOPE = [
   // 兄弟门 check-radius-single-source 2026-12-01 已按同一口径登记,两门口径必须逐字同源 ——
   // 同一份产物被一台尺子放行、被另一台判红,就是 §6 单一真相源的口子。
   {
+    re: /^apps\/desktop\/src-tauri\/resources\/ihui-static-tooltip\.js$/,
+    why: '桌面内置浏览器提示气泡运行时生成件:由 scripts/sync-static-html-tooltip-resource.mjs 从 packages/shared/src/design/static-html-tooltip.ts 生成,内联 border-radius 取自 RADIUS_CSS_PX[TOOLTIP_RADIUS_TIER] 令牌;源码受本门覆盖,生成件不独立取用圆角。登记于 2027-01-01(判据 C 实报 1 处未归类)',
+    bExempt: true,
+  },
+  {
     re: /^apps\/desktop\/src-tauri\/offline\//,
     why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
   },
@@ -293,7 +298,7 @@ function roleTableProblems(table) {
  *   同文件常量由 `constantMapOf` 归集,具名档由这张表补;两边都取不到时**落「未判定」报名**,
  *   不得拿被除数凑数,也不得让这一行从账面上消失。
  */
-function auditFileText(rel, src, table, baseConsts) {
+function auditFileText(rel, src, table, baseConsts, classMeta) {
   const out = {
     violations: [],
     undetermined: [],
@@ -452,6 +457,12 @@ function auditFileText(rel, src, table, baseConsts) {
         const wide = boxDims(rawLines, i, consts)
         return { own: own.confident ? own : null, wide }
       }
+      if (classMeta && names.length === 1) {
+        const meta = classMeta.get(names[0])
+        if (meta && meta.dims && meta.dims.w > 0 && meta.dims.h > 0) {
+          return { own: meta.dims, wide: meta.dims }
+        }
+      }
       const o = objectDims(rawLines, i, consts)
       return { own: o, wide: o }
     })()
@@ -506,7 +517,15 @@ function auditFileText(rel, src, table, baseConsts) {
     const strong = new Set()
     /** @type {Set<string>} */
     const weak = new Set()
-    for (const n of names) for (const r of rolesOfName(n)) strong.add(r)
+    const metaRoles = new Set()
+    if (classMeta && names.length) {
+      for (const n of names) {
+        const meta = classMeta.get(n)
+        if (meta) for (const r of meta.roles) metaRoles.add(r)
+      }
+    }
+    if (metaRoles.size) for (const r of metaRoles) strong.add(r)
+    else for (const n of names) for (const r of rolesOfName(n)) strong.add(r)
     const codeLine = codeLines[i] || ''
     /**
      * 这一行落在某个元素的**开标签区间**里 ⇒ 该元素自己就是取证对象:它的标签名与它应用的
@@ -907,6 +926,50 @@ function retreatFacePlan({ face, hasOnlyFiles, inScopeCount }) {
 }
 
 /**
+ * 从伴生 TSX 的 JSX 元素读取类名元数据:CSS 规则自身只写圆角,元素身份(ui-<role> 标记)与
+ * 盒尺寸(内联 width/height,常由共享 spec 常量算出)写在 TSX 里。只按 className 精确归属,
+ * 读不到就不进表(不猜);角色与尺寸都是元素自身证据,不是豁免。
+ */
+function classMetaFromJsxSource(jsxSrc, table, baseConsts) {
+  const map = new Map()
+  if (typeof jsxSrc !== 'string') return map
+  const { kept, strings } = maskFaces(jsxSrc)
+  if (!hasJsxShape(kept)) return map
+  const scope = scanJsx(kept, { strings })
+  const keptLines = kept.split('\n')
+  const consts = new Map([...(baseConsts ?? []), ...constantMapOf(jsxSrc)])
+  const baseWrappers = baseConsts instanceof Map ? baseConsts.get(PX_WRAPPERS) : null
+  if (baseWrappers instanceof Map && baseWrappers.size) consts.set(PX_WRAPPERS, baseWrappers)
+  const tableRoles = new Set(rolesInTable(table))
+  for (const el of scope.elements) {
+    if (!el.classes?.length) continue
+    const roles = new Set()
+    for (const c of el.classes) {
+      if (c.startsWith('ui-')) {
+        const r = c.slice(3)
+        if (tableRoles.has(r)) roles.add(r)
+      }
+    }
+    const tagText = keptLines.slice(el.line - 1, el.attrEndLine).join('\n')
+    const dims = dimsFromText(tagText, consts)
+    const hasDims = dims.w > 0 && dims.h > 0
+    for (const c of el.classes) {
+      let cur = map.get(c)
+      if (!cur) {
+        cur = { roles: new Set(), dims: null }
+        map.set(c, cur)
+      }
+      for (const r of roles) cur.roles.add(r)
+      if (hasDims) {
+        if (!cur.dims) cur.dims = dims
+        else if (cur.dims.w !== dims.w || cur.dims.h !== dims.h) cur.dims = null
+      }
+    }
+  }
+  return map
+}
+
+/**
  * 逐文件判定结果缓存：本门全量要解析 5000+ 个 UI 文件，实测 ~28s；一次提交只改 1~3 个文件，
  * 却每次 push 都把全仓重解析一遍。缓存键由「脚本自身内容 + 档位表 + 具名档 + 文件路径 + 文件正文」
  * 五元组决定，任一变化自然失效，不依赖 HEAD/时间等易错状态；缓存只加速、不参与判据。
@@ -916,7 +979,10 @@ const AUDIT_CACHE_KIND = 'radius-role-audit-v1'
 const AUDIT_CACHE_MAX_ENTRIES = 24000
 function auditCacheFor(repoRoot, table, baseConsts) {
   if (process.env.IHUI_RADIUS_AUDIT_CACHE === '0') {
-    return { audit: (rel, src) => auditFileText(rel, src, table, baseConsts), flush: () => {} }
+    return {
+      audit: (rel, src, classMeta) => auditFileText(rel, src, table, baseConsts, classMeta),
+      flush: () => {},
+    }
   }
   let scriptStamp = ''
   try {
@@ -943,11 +1009,11 @@ function auditCacheFor(repoRoot, table, baseConsts) {
     }
   } catch {}
   let added = 0
-  const audit = (rel, src) => {
-    const key = `${ctx}|${rel}|${createHash('sha1').update(src).digest('hex')}`
+  const audit = (rel, src, classMeta, extraKey = '') => {
+    const key = `${ctx}|${rel}|${createHash('sha1').update(src).digest('hex')}|${extraKey}`
     let r = entries.get(key)
     if (!r) {
-      r = auditFileText(rel, src, table, baseConsts)
+      r = auditFileText(rel, src, table, baseConsts, classMeta)
       entries.set(key, r)
       added += 1
     }
@@ -1047,6 +1113,29 @@ function runAudit(repoRoot, face, { only } = {}) {
     if (typeof s === 'string') tierSources[rel] = s
   }
   const baseConsts = baseConstsOf(tierSources)
+  const jsxMetaCache = new Map()
+  const cssMetaCache = new Map()
+  const metaForCss = (rel) => {
+    if (!rel.endsWith('.css')) return null
+    if (cssMetaCache.has(rel)) return cssMetaCache.get(rel)
+    let out = null
+    const stem = rel.slice(0, -4)
+    for (const ext of ['.tsx', '.jsx', '.ts']) {
+      const sib = stem + ext
+      const sibSrc = got.get(specAt(sib))
+      if (typeof sibSrc !== 'string') continue
+      if (!jsxMetaCache.has(sib)) {
+        jsxMetaCache.set(sib, classMetaFromJsxSource(sibSrc, table, baseConsts))
+      }
+      out = {
+        meta: jsxMetaCache.get(sib),
+        key: createHash('sha1').update(sibSrc).digest('hex'),
+      }
+      break
+    }
+    cssMetaCache.set(rel, out)
+    return out
+  }
   const violations = []
   const undetermined = []
   const unclassified = []
@@ -1073,7 +1162,8 @@ function runAudit(repoRoot, face, { only } = {}) {
     const src = got.get(specAt(rel))
     if (src === null || src === undefined)
       throw new Undetermined(`${FACE_TXT[effFace]}取不到 ${rel}(清单与内容必须同面同轮)`)
-    const r = auditCache.audit(rel, src)
+    const metaInfo = metaForCss(rel)
+    const r = auditCache.audit(rel, src, metaInfo?.meta, metaInfo?.key || '')
     usages += r.usages
     marked += r.marked
     compliant += r.compliant
@@ -1134,7 +1224,8 @@ function runAudit(repoRoot, face, { only } = {}) {
           continue
         }
         const counts = {}
-        for (const v of auditCache.audit(rel, src).violations) {
+        const anchorMeta = metaForCss(rel)
+        for (const v of auditCache.audit(rel, src, anchorMeta?.meta, anchorMeta?.key || '').violations) {
           const k = anchorKey(v)
           counts[k] = (counts[k] || 0) + 1
         }
@@ -1209,6 +1300,26 @@ function runAuditWorktree(repoRoot, only) {
     if (typeof s === 'string') tierSources[rel] = s
   }
   const baseConsts = baseConstsOf(tierSources)
+  const wtJsxMetaCache = new Map()
+  const wtCssMetaCache = new Map()
+  const wtMetaForCss = (rel) => {
+    if (!rel.endsWith('.css')) return null
+    if (wtCssMetaCache.has(rel)) return wtCssMetaCache.get(rel)
+    let out = null
+    const stem = rel.slice(0, -4)
+    for (const ext of ['.tsx', '.jsx', '.ts']) {
+      const sib = stem + ext
+      const sibSrc = readWorktreeFile(repoRoot, sib)
+      if (typeof sibSrc !== 'string') continue
+      if (!wtJsxMetaCache.has(sib)) {
+        wtJsxMetaCache.set(sib, classMetaFromJsxSource(sibSrc, table, baseConsts))
+      }
+      out = wtJsxMetaCache.get(sib)
+      break
+    }
+    wtCssMetaCache.set(rel, out)
+    return out
+  }
   const violations = []
   const undetermined = []
   const unclassified = []
@@ -1233,7 +1344,7 @@ function runAuditWorktree(repoRoot, only) {
   for (const rel of files) {
     const src = readWorktreeFile(repoRoot, rel)
     if (src === null) continue
-    const r = auditFileText(rel, src, table, baseConsts)
+    const r = auditFileText(rel, src, table, baseConsts, wtMetaForCss(rel))
     usages += r.usages
     marked += r.marked
     compliant += r.compliant

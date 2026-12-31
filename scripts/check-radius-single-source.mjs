@@ -326,6 +326,11 @@ const OUT_OF_SCOPE = [
     bExempt: true,
   },
   {
+    re: /^apps\/desktop\/src-tauri\/resources\/ihui-static-tooltip\.js$/,
+    why: '桌面内置浏览器提示气泡运行时生成件:由 scripts/sync-static-html-tooltip-resource.mjs 从 packages/shared/src/design/static-html-tooltip.ts 生成,内联 border-radius 取自 RADIUS_CSS_PX[TOOLTIP_RADIUS_TIER] 令牌;源码受本门覆盖,生成件不独立取用圆角。登记于 2027-01-01(判据 C 实报 1 处未归类)',
+    bExempt: true,
+  },
+  {
     re: /^apps\/desktop\/src-tauri\/offline\//,
     why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
     bExempt: true,
