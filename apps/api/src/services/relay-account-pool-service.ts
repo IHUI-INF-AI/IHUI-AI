@@ -3307,21 +3307,23 @@ export async function listUserPoolModels(
   } else {
     for (const code of byProvider.keys()) {
       if (!isRelayProviderCode(code)) continue
-      const own = poolModelCache.get(`${userId}:${cacheMode}:${code}`)
-      if (!opts.refresh && own && own.expiresAt > Date.now()) {
-        upstreamByProvider.set(code, {
-          ok: own.ok,
-          ids: own.upstreamIds,
-          fetchedAt: own.fetchedAt ?? Date.now(),
-        })
-        continue
-      }
+      // 共享缓存只记真实 ok=true 的成功清单,由周期预热/各用户慢路径持续续期,比个人
+      // 10 分钟快照更新;fast 档优先读它,新模型随下一次上游成功拉取立刻可见。
       const shared = poolProviderCatalogCache.get(code)
       if (shared && shared.expiresAt > Date.now()) {
         upstreamByProvider.set(code, {
           ok: shared.ok,
           ids: shared.ids,
           fetchedAt: shared.fetchedAt,
+        })
+        continue
+      }
+      const own = poolModelCache.get(`${userId}:${cacheMode}:${code}`)
+      if (!opts.refresh && own && own.expiresAt > Date.now()) {
+        upstreamByProvider.set(code, {
+          ok: own.ok,
+          ids: own.upstreamIds,
+          fetchedAt: own.fetchedAt ?? Date.now(),
         })
       }
     }

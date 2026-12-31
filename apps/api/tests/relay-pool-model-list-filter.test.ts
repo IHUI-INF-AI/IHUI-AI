@@ -325,6 +325,29 @@ describe('listUserPoolModels 连通过滤', () => {
     expect(detailedCalls).toBe(1)
   })
 
+  it('共享缓存比本人旧快照更新时以共享为准:新模型 fast 档立刻可见', async () => {
+    accountRows = [poolAccount('acct-shared-new')]
+    presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+    // 用户 A 先拉一轮:本人 10 分钟缓存与共享缓存都只有 Doubao-A
+    detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+    const first = await listUserPoolModels('u-shared-stale')
+    expect(first.map((m) => m.id)).toEqual(['Doubao-A'])
+    expect(detailedCalls).toBe(1)
+    // 用户 B 之后现拉上游,报了上新模型 New-Model:共享缓存更新为两条
+    detailedResult = {
+      ok: true,
+      models: [{ id: 'Doubao-A', name: 'Doubao-A' }, { id: 'New-Model', name: 'New-Model' }],
+    }
+    const second = await listUserPoolModels('u-other-viewer')
+    expect(second.map((m) => m.id)).toEqual(['Doubao-A', 'trae/New-Model'])
+    expect(detailedCalls).toBe(2)
+    // 用户 A 的本人旧快照仍在 10 分钟有效期内,但 fast 档改读更新的共享真清单,立即看到新模型
+    const fastRows = await listUserPoolModels('u-shared-stale', { fast: true })
+    expect(fastRows.map((m) => m.id)).toEqual(['Doubao-A', 'trae/New-Model'])
+    expect(fastRows[1]!.verifiedAt).toBe(second[1]!.verifiedAt)
+    expect(detailedCalls).toBe(2)
+  })
+
   it('预热按到期前阈值提前刷新:跨过首次 30 分钟 TTL 后 fast 仍持续命中', async () => {
     const base = Date.now()
     let now = base
