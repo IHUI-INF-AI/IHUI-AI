@@ -9,6 +9,7 @@ import {
   classifyCellInput,
   createXlsxPivotSummary,
   createXlsxPivotTable,
+  evaluateXlsxDataValidation,
   evaluateXlsxFormula,
   evaluateXlsxFormulaMatrix,
   extractXlsxChartSeed,
@@ -1581,6 +1582,98 @@ describe('xlsx 公式重算引擎', () => {
     expect(multiRowPivot).toContain('<rowFields count="2"><field x="0"/><field x="1"/></rowFields>')
     expect(multiRowPivot).toContain('<i><x v="0"/><x v="0"/></i>')
     expect(multiRowPivot).toContain('firstDataCol="2"')
+  })
+})
+
+describe('xlsx 数据验证录入校验', () => {
+  it('列表规则：选项内放行，选项外拦截并回传选项', () => {
+    const rule = { range: 'B2:B2', type: 'list' as const, formula1: '是,否' }
+    expect(evaluateXlsxDataValidation(rule, '是').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, ' 否 ').valid).toBe(true)
+    const blocked = evaluateXlsxDataValidation(rule, '可能')
+    expect(blocked.valid).toBe(false)
+    expect(blocked.reason).toBe('list')
+    expect(blocked.options).toEqual(['是', '否'])
+  })
+
+  it('整数规则：整数放行，小数与非数字拦截，区间外拦截', () => {
+    const rule = {
+      range: 'B2:B3',
+      type: 'whole' as const,
+      operator: 'between' as const,
+      formula1: '0',
+      formula2: '100',
+    }
+    expect(evaluateXlsxDataValidation(rule, '50').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '0').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '100').valid).toBe(true)
+    const nonNumber = evaluateXlsxDataValidation(rule, 'abc')
+    expect(nonNumber.valid).toBe(false)
+    expect(nonNumber.reason).toBe('not-number')
+    const notWhole = evaluateXlsxDataValidation(rule, '3.5')
+    expect(notWhole.valid).toBe(false)
+    expect(notWhole.reason).toBe('not-whole')
+    const outOfRange = evaluateXlsxDataValidation(rule, '120')
+    expect(outOfRange.valid).toBe(false)
+    expect(outOfRange.reason).toBe('out-of-range')
+    expect(outOfRange.min).toBe('0')
+    expect(outOfRange.max).toBe('100')
+  })
+
+  it('小数规则：区间内小数放行，不介于区间拦截；大于等于比较', () => {
+    const rule = {
+      range: 'C2:C2',
+      type: 'decimal' as const,
+      operator: 'greaterThanOrEqual' as const,
+      formula1: '1.5',
+    }
+    expect(evaluateXlsxDataValidation(rule, '1.5').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '2.4').valid).toBe(true)
+    const low = evaluateXlsxDataValidation(rule, '1.2')
+    expect(low.valid).toBe(false)
+    expect(low.reason).toBe('out-of-range')
+    const notBetween = evaluateXlsxDataValidation(
+      {
+        type: 'decimal' as const,
+        range: 'C2:C2',
+        operator: 'notBetween' as const,
+        formula1: '1',
+        formula2: '5',
+      },
+      '6',
+    )
+    expect(notBetween.valid).toBe(true)
+  })
+
+  it('文本长度规则：按字符长度比较', () => {
+    const rule = {
+      range: 'D2:D2',
+      type: 'textLength' as const,
+      operator: 'between' as const,
+      formula1: '2',
+      formula2: '4',
+    }
+    expect(evaluateXlsxDataValidation(rule, '一二').valid).toBe(true)
+    expect(evaluateXlsxDataValidation(rule, '一二三四五六').valid).toBe(false)
+    const check = evaluateXlsxDataValidation(rule, '一')
+    expect(check.valid).toBe(false)
+    expect(check.reason).toBe('length')
+  })
+
+  it('空白规则：allowBlank 缺省放行，显式 false 拦截；阈值不可解析时保守放行', () => {
+    const blankOk = evaluateXlsxDataValidation({ range: 'E2', type: 'whole', formula1: '10' }, '')
+    expect(blankOk.valid).toBe(true)
+    const blankBlocked = evaluateXlsxDataValidation(
+      { range: 'E2', type: 'whole', formula1: '10', allowBlank: false },
+      '',
+    )
+    expect(blankBlocked.valid).toBe(false)
+    expect(blankBlocked.reason).toBe('blank-required')
+    const unparsable = evaluateXlsxDataValidation(
+      { range: 'E2', type: 'whole', operator: 'greaterThan', formula1: '未知' },
+      '5',
+    )
+    expect(unparsable.valid).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

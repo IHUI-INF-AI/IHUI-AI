@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { CheckCheck, FileDiff, RotateCcw, Upload, X } from 'lucide-react'
+import { Check, CheckCheck, FileDiff, RotateCcw, Upload, X } from 'lucide-react'
 import {
   Loading,
   Button,
@@ -21,6 +21,7 @@ import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
   applyAllDocxRevisions,
+  applyDocxRevisionAt,
   compareDocxDocuments,
   readDocxRevisions,
   type DocxCompareResult,
@@ -60,6 +61,10 @@ function formatDate(value: string): string {
 export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialogProps) {
   const t = useTranslations('docxReview')
   const [summary, setSummary] = React.useState<DocxRevisionSummary | null>(null)
+  // 逐条接受/拒绝后在内存中累积的当前稿与对应修订列表；未做任何逐条处理时为 null，
+  // 全部接受/全部拒绝仍始终基于原始文件导出副本。
+  const [workingBytes, setWorkingBytes] = React.useState<Uint8Array | null>(null)
+  const [workingSummary, setWorkingSummary] = React.useState<DocxRevisionSummary | null>(null)
   const [checking, setChecking] = React.useState(false)
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [busy, setBusy] = React.useState<'accept' | 'reject' | 'compare' | null>(null)
@@ -73,6 +78,8 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
     if (!open) return
     let cancelled = false
     setSummary(null)
+    setWorkingBytes(null)
+    setWorkingSummary(null)
     setLoadFailed(false)
     setCompareResult(null)
     setCompareError('')
@@ -119,6 +126,39 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
     } finally {
       setBusy(null)
     }
+  }
+
+  // 逐条接受/拒绝：在当前内存稿上只处理指定序号的修订，其余修订原样保留，
+  // 处理后重新读取修订列表刷新；当前稿仍只随「下载当前稿」导出副本。
+  const applyRevisionAt = async (index: number, action: DocxRevisionAction): Promise<void> => {
+    if (busy) return
+    setBusy(action)
+    try {
+      const current = workingBytes ?? new Uint8Array(await file.arrayBuffer())
+      const result = await applyDocxRevisionAt(current, action, index)
+      if (!result.bytes || result.applied === 0) {
+        toast.error(t('applyFailed'))
+        return
+      }
+      const copy = new Uint8Array(result.bytes.byteLength)
+      copy.set(result.bytes)
+      setWorkingBytes(copy)
+      const nextSummary = await readDocxRevisions(copy)
+      setWorkingSummary(nextSummary)
+    } catch {
+      toast.error(t('applyFailed'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const downloadProcessed = (): void => {
+    if (!workingBytes) return
+    const copy = new Uint8Array(workingBytes.byteLength)
+    copy.set(workingBytes)
+    const outputName = withSuffix(name, t('processedSuffix'))
+    downloadBlob(new Blob([copy], { type: DOCX_MIME }), outputName, { revokeDelayMs: 30_000 })
+    toast.success(t('downloadSuccess', { name: outputName }))
   }
 
   const runCompare = async (selected: File): Promise<void> => {
@@ -168,7 +208,8 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
     toast.success(t('downloadSuccess', { name: outputName }))
   }
 
-  const revisions = summary?.revisions ?? []
+  const shownSummary = workingSummary ?? summary
+  const revisions = shownSummary?.revisions ?? []
   const hasRevisions = revisions.length > 0
 
   return (
@@ -205,8 +246,8 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                   data-testid="docx-review-count"
                 >
                   {t('revisionsCount', {
-                    inserts: summary?.insertCount ?? 0,
-                    deletes: summary?.deleteCount ?? 0,
+                    inserts: shownSummary?.insertCount ?? 0,
+                    deletes: shownSummary?.deleteCount ?? 0,
                   })}
                 </StatusPill>
               ) : null}
@@ -225,16 +266,16 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
               </p>
             ) : (
               <>
-                {summary && summary.authors.length > 0 ? (
+                {shownSummary && shownSummary.authors.length > 0 ? (
                   <p className="text-muted-foreground">
-                    {t('authors', { authors: summary.authors.join('、') })}
+                    {t('authors', { authors: shownSummary.authors.join('、') })}
                   </p>
                 ) : null}
                 <ul
                   className="max-h-44 space-y-1.5 overflow-y-auto rounded-md bg-background p-2"
                   data-testid="docx-review-list"
                 >
-                  {revisions.map((revision) => (
+                  {revisions.map((revision, index) => (
                     <li
                       key={revision.id}
                       className="flex items-start gap-2 rounded border border-line-divider px-2 py-1.5"
@@ -255,6 +296,30 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                           {revision.author}
                           {revision.date ? ` · ${formatDate(revision.date)}` : ''}
                         </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void applyRevisionAt(index, 'accept')}
+                          aria-label={t('acceptRevision')}
+                          data-testid={`docx-review-accept-${revision.id}`}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void applyRevisionAt(index, 'reject')}
+                          aria-label={t('rejectRevision')}
+                          data-testid={`docx-review-reject-${revision.id}`}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                     </li>
                   ))}
@@ -290,6 +355,18 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                     )}
                     {t('rejectAll')}
                   </Button>
+                  {workingBytes ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={downloadProcessed}
+                      data-testid="docx-review-download-processed"
+                    >
+                      <FileDiff className="h-3.5 w-3.5" />
+                      {t('downloadProcessed')}
+                    </Button>
+                  ) : null}
                   <span className="text-size-badge text-muted-foreground">{t('applyHint')}</span>
                 </div>
               </>

@@ -57,6 +57,7 @@ import {
 import {
   defaultDocxImageSize,
   extractDocxEditorSeed,
+  countDocxEditorMatches,
   parseEditorHtmlToParagraphs,
   patchDocxRichParagraphs,
   replaceDocxEditorText,
@@ -2188,6 +2189,13 @@ export function DocEditPanel({
     setHtml(result.html)
     toast.success(t('replacedCount', { count: result.count }))
   }
+
+  // 查找命中数实时跟随正文与大小写口径刷新；搜索词为空时不展示计数。
+  const matchCount = React.useMemo(
+    () =>
+      findText.trim() ? countDocxEditorMatches(html, findText, { matchCase }) : 0,
+    [html, findText, matchCase],
+  )
 
   const stats = React.useMemo(() => countWords(html), [html])
 
@@ -4722,6 +4730,14 @@ export function DocEditPanel({
                   data-testid="doc-edit-match-case"
                   label={t('matchCase')}
                 />
+                {findText.trim() ? (
+                  <span
+                    data-testid="doc-edit-find-count"
+                    className="text-size-badge whitespace-nowrap text-muted-foreground"
+                  >
+                    {t('findMatchCount', { count: matchCount })}
+                  </span>
+                ) : null}
                 <Button size="sm" onClick={replaceAllInDocument} data-testid="doc-edit-replace-all">
                   {t('replaceAll')}
                 </Button>

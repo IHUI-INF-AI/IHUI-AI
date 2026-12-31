@@ -445,6 +445,117 @@ export interface XlsxDataValidationRule {
   readonly prompt?: string
 }
 
+/** 数据验证录入校验原因码：机器可读，各端映射为本地化提示；options/min/max/target 供文案拼装。 */
+export type XlsxDataValidationReason =
+  'blank-required' | 'list' | 'not-number' | 'not-whole' | 'out-of-range' | 'length'
+
+export interface XlsxDataValidationCheck {
+  readonly valid: boolean
+  readonly reason?: XlsxDataValidationReason
+  readonly operator?: XlsxDataValidationOperator
+  readonly options?: readonly string[]
+  readonly min?: string
+  readonly max?: string
+  readonly target?: string
+}
+
+function compareByValidationOperator(
+  operator: XlsxDataValidationOperator,
+  value: number,
+  target: number,
+  target2?: number,
+): boolean {
+  switch (operator) {
+    case 'between': {
+      if (target2 === undefined) return true
+      const low = Math.min(target, target2)
+      const high = Math.max(target, target2)
+      return value >= low && value <= high
+    }
+    case 'notBetween': {
+      if (target2 === undefined) return true
+      const low = Math.min(target, target2)
+      const high = Math.max(target, target2)
+      return value < low || value > high
+    }
+    case 'equal':
+      return value === target
+    case 'notEqual':
+      return value !== target
+    case 'greaterThan':
+      return value > target
+    case 'lessThan':
+      return value < target
+    case 'greaterThanOrEqual':
+      return value >= target
+    case 'lessThanOrEqual':
+      return value <= target
+  }
+}
+
+/**
+ * 按已解析支持的规则类型（list / whole / decimal / textLength）校验录入值；
+ * 未建模的规则类型不拦截（valid=true），规则阈值无法解析时保守放行，避免误挡正常录入。
+ */
+export function evaluateXlsxDataValidation(
+  rule: XlsxDataValidationRule,
+  raw: string,
+): XlsxDataValidationCheck {
+  const value = (raw ?? '').trim()
+  if (value === '') {
+    return rule.allowBlank === false ? { valid: false, reason: 'blank-required' } : { valid: true }
+  }
+  if (rule.type === 'list') {
+    const options = rule.formula1
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item !== '')
+    const matched = options.includes(value)
+    return matched ? { valid: true } : { valid: false, reason: 'list', options }
+  }
+  if (rule.type === 'textLength') {
+    const target = Number(rule.formula1)
+    if (!Number.isFinite(target)) return { valid: true }
+    const target2 = rule.formula2 !== undefined ? Number(rule.formula2) : undefined
+    if (target2 !== undefined && !Number.isFinite(target2)) return { valid: true }
+    const operator = rule.operator
+    const ok = operator
+      ? compareByValidationOperator(operator, value.length, target, target2)
+      : true
+    return ok
+      ? { valid: true }
+      : {
+          valid: false,
+          reason: 'length',
+          operator,
+          min: rule.formula1,
+          max: rule.formula2,
+          target: rule.formula1,
+        }
+  }
+  const num = Number(value)
+  if (!Number.isFinite(num)) return { valid: false, reason: 'not-number' }
+  if (rule.type === 'whole' && !Number.isInteger(num)) {
+    return { valid: false, reason: 'not-whole' }
+  }
+  const target = Number(rule.formula1)
+  if (!Number.isFinite(target)) return { valid: true }
+  const target2 = rule.formula2 !== undefined ? Number(rule.formula2) : undefined
+  if (target2 !== undefined && !Number.isFinite(target2)) return { valid: true }
+  const operator = rule.operator
+  const ok = operator ? compareByValidationOperator(operator, num, target, target2) : true
+  return ok
+    ? { valid: true }
+    : {
+        valid: false,
+        reason: 'out-of-range',
+        operator,
+        min: rule.formula1,
+        max: rule.formula2,
+        target: rule.formula1,
+      }
+}
+
 export type XlsxSparklineType = 'line' | 'column' | 'winLoss'
 
 /** 单元格内迷你图：range 为同表数据源区域（如 B2:F2），target 为承载它的单元格（如 G2）。 */

@@ -588,6 +588,18 @@ describe('docx 图片编辑写回', () => {
     expect(noMatch.html).toBe('<p>第一段</p>')
   })
 
+  it('统计查找命中数量且不改动原 HTML，口径与全部替换一致', async () => {
+    const { countDocxEditorMatches } = await import('../docx-revision')
+    const html = '<p><strong>重</strong>点内容，重点复制</p><p>其他重点 Word</p>'
+    expect(countDocxEditorMatches(html, '重点')).toBe(3)
+    expect(countDocxEditorMatches('<p>Word word WORD</p>', 'word', { matchCase: true })).toBe(1)
+    expect(countDocxEditorMatches('<p>Word word WORD</p>', 'word')).toBe(3)
+    expect(countDocxEditorMatches('<p>第一段</p>', '不存在')).toBe(0)
+    expect(countDocxEditorMatches(html, '')).toBe(0)
+    // 计数为只读口径，原 HTML 与大小写状态均不被改动
+    expect(html).toBe('<p><strong>重</strong>点内容，重点复制</p><p>其他重点 Word</p>')
+  })
+
   it('删除图片会移除 drawing 与空的图片 run', async () => {
     const { patchDocxImages } = await import('../docx-revision')
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })

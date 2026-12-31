@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.47.2",
+  "version": "1.47.3",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.47.2：截图体验修复。Alt+A 连续触发不再失败、再次唤起更快（复用截屏窗口与采集设备，约 0.5 秒）；框选后松开鼠标即自动完成并复制，按住 Shift 松手进入标注；鼠标悬停自动识别并高亮完整窗口，单击即截取该窗口。",
+  "notes": "智汇AI 桌面端 1.47.3：截图交互修正。松开鼠标后先保留选区和工具栏，不再直接复制关窗；点 ✓ 或按 Enter（或双击选区内）才完成并复制。鼠标悬停窗口单击会选中整窗，可继续调整或标注后再完成；Esc 或右键取消。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.2-windows-x86_64.zip",
-    "size": 192631914,
-    "sha256": "dc23624902c1f9d3cd57a9f957ba7ea9eceb0694c47b290a8247c6ff310ef7ff",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEEzdnYvL3loK2hmV0NtWnEvK0xoN3JHWUFxRVdMRGxicjRVK1V2bU1TaHRnWTltN0JFRDJLNzFlTDRabVNpY204SU1HMS90V0Qyc2ZqVEVNby91YkFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzQyNzUxCWZpbGU6aWh1aS0xLjQ3LjItd2luZG93cy14ODZfNjQuemlwCkF1d1FhbGFCR3I1aGp6ZXFqUlJJMy8wUS90U2ZWNmYyTDhreHZRYzFNTXVMTG9QWGNuczgwQ090QnA3aSthQmNzd09tQ0l4K1RWaEFFTzRubzBFWEN3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.3-windows-x86_64.zip",
+    "size": 192631788,
+    "sha256": "5367bf1fd0c123957286594dc43ed190948934419db23718646f3d2867cc6f93",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEJNRjZTd3VSMm8rcCs2Ri8yWW1hNmNOQ3R2ZmtZejJ0a3orVEF6S2daSmtUTER1ZTdCcGxJWEhvbWRMRnd5RkRhNklGNlJJRVpjUDdzL2l4alhvN3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzQ1OTAwCWZpbGU6aWh1aS0xLjQ3LjMtd2luZG93cy14ODZfNjQuemlwClRpMjMrWnFTcWR4SjFaNDVWT0tjMXJ6cC9OWEhHY0RnaXFRSFVhUXRjNGJNOXpwbVFDMFdET0tNUC9lelArS3ZhSkl3TERha0w3TjlpdmkwV0plL0JnPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

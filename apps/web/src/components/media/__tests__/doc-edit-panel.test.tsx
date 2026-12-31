@@ -211,6 +211,32 @@ describe('DocEditPanel 文档图片编辑', () => {
     expect(xml).not.toContain('第一段')
   })
 
+  it('查找时实时展示命中数量，不改动正文', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="计数文档.docx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+    await screen.findByTestId('doc-edit-image-0')
+    fireEvent.click(screen.getByTestId('doc-edit-find-toggle'))
+    const findInput = screen.getByTestId('doc-edit-find-input')
+    fireEvent.change(findInput, { target: { value: '段' } })
+    await waitFor(() =>
+      expect(screen.getByTestId('doc-edit-find-count').textContent).toBe('找到 2 处'),
+    )
+    fireEvent.change(findInput, { target: { value: '不存在' } })
+    await waitFor(() =>
+      expect(screen.getByTestId('doc-edit-find-count').textContent).toBe('找到 0 处'),
+    )
+    expect((screen.getByLabelText('文档正文') as HTMLTextAreaElement).value).toBe(
+      '<p>第一段</p><p>第二段</p>',
+    )
+  })
+
   it('支持撤销与重做正文和页面设置修改，并支持快捷键', async () => {
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
     const saved: { blob: Blob; name: string }[] = []

@@ -7,8 +7,8 @@
  *
  * 每块显示器一个本机覆盖层窗口(label `desktop-screenshot-<序号>`),Rust 已把该屏画面冻结
  * 为 PNG 存进会话;本脚本经 `screenshot_overlay_init` 取回画面与几何,铺到画布上,提供:
- *   - 悬停自动识别:鼠标移到某个窗口上自动高亮该完整窗口,单击即截取并复制;
- *   - 自由框选:按住拖动、松开鼠标即自动完成并复制(按住 Shift 松手则进入标注模式);
+ *   - 悬停自动识别:鼠标移到某个窗口上自动高亮该完整窗口,单击选中整窗(带选区与工具栏);
+ *   - 自由框选:按住拖动、松开鼠标先定框(不自动复制),点 ✓ / Enter / 双击才完成并复制;
  *   - 标注:矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字 → 撤销 → Enter / 双击 / Ctrl+C 完成;
  *   - Ctrl+S 另存 PNG;Esc / 右键 / 取消按钮关闭全部覆盖层。
  *
@@ -844,16 +844,9 @@
         pumpHover()
         return
       }
-      if (e.shiftKey) {
-        // 按住 Shift 松手:保留选区和工具栏,进入标注模式,不自动完成。
-        updateChrome()
-        scheduleRender()
-        return
-      }
+      // 松开鼠标只定框:保留选区、调整手柄与工具栏,等用户点 ✓ / 按 Enter / 双击选区内再完成并复制。
       updateChrome()
       scheduleRender()
-      // 松开鼠标即自动完成:框选(或单击窗口)后直接复制到剪贴板。
-      finish()
       return
     }
     if (S.action === 'resize') {

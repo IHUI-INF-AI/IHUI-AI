@@ -34,7 +34,7 @@ export interface DocxRevisionSummary {
 export interface DocxRevisionPatchResult {
   readonly bytes: Uint8Array | null
   readonly applied: number
-  readonly reason?: 'not-docx' | 'no-document' | 'zip-failed'
+  readonly reason?: 'not-docx' | 'no-document' | 'zip-failed' | 'revision-not-found'
 }
 
 export type DocxCompareChangeKind = 'insert' | 'delete'
@@ -115,7 +115,41 @@ function paragraphIndexAt(xml: string, index: number): number {
   return (xml.slice(0, index).match(/<w:p\b/g) ?? []).length
 }
 
-/** 读取文档中尚未处理的修订（插入与删除），仅统计包含文字的修订。 */
+interface TrackedRevisionOccurrence {
+  readonly tag: 'ins' | 'del'
+  readonly attrs: string
+  readonly body: string
+  readonly start: number
+  readonly end: number
+  readonly text: string
+  readonly listed: boolean
+}
+
+/** 枚举文档 XML 中成对的 w:ins / w:del 修订标记；与读取、按条处理共用同一口径。 */
+function enumerateTrackedRevisions(xml: string): TrackedRevisionOccurrence[] {
+  const re = /<w:(ins|del)\b([^>]*)>([\s\S]*?)<\/w:\1>/g
+  const occurrences: TrackedRevisionOccurrence[] = []
+  let match: RegExpExecArray | null
+  while ((match = re.exec(xml)) !== null) {
+    const tag = match[1] as 'ins' | 'del'
+    const attrs = match[2] ?? ''
+    const body = match[3] ?? ''
+    const text = extractFragmentText(body)
+    const listed = text.length > 0 || /<w:(?:drawing|pict|object)\b/.test(body)
+    occurrences.push({
+      tag,
+      attrs,
+      body,
+      start: match.index ?? 0,
+      end: (match.index ?? 0) + match[0].length,
+      text,
+      listed,
+    })
+  }
+  return occurrences
+}
+
+/** 读取文档中尚未处理的修订（插入与删除），仅统计包含文字或图片的修订。 */
 export async function readDocxRevisions(data: Uint8Array): Promise<DocxRevisionSummary> {
   let zip: JSZip
   try {
@@ -126,23 +160,16 @@ export async function readDocxRevisions(data: Uint8Array): Promise<DocxRevisionS
   const xml = await loadDocument(zip)
   if (!xml) return { revisions: [], insertCount: 0, deleteCount: 0, authors: [] }
   const revisions: DocxRevision[] = []
-  const re = /<w:(ins|del)\b([^>]*)>([\s\S]*?)<\/w:\1>/g
-  let match: RegExpExecArray | null
   let order = 0
-  while ((match = re.exec(xml)) !== null) {
-    const tag = match[1] as 'ins' | 'del'
-    const attrs = match[2] ?? ''
-    const body = match[3] ?? ''
-    const text = extractFragmentText(body)
-    if (!text && !/<w:(?:drawing|pict|object)\b/.test(body)) continue
-    const kind: DocxRevisionKind = tag === 'ins' ? 'insert' : 'delete'
+  for (const occurrence of enumerateTrackedRevisions(xml)) {
+    if (!occurrence.listed) continue
     revisions.push({
-      id: `${kind}-${order}`,
-      kind,
-      author: readAttr(attrs, 'w:author') || '—',
-      date: readAttr(attrs, 'w:date'),
-      text: text || '[图片]',
-      paragraphIndex: paragraphIndexAt(xml, match.index ?? 0),
+      id: `${occurrence.tag}-${order}`,
+      kind: occurrence.tag === 'ins' ? 'insert' : 'delete',
+      author: readAttr(occurrence.attrs, 'w:author') || '—',
+      date: readAttr(occurrence.attrs, 'w:date'),
+      text: occurrence.text || '[图片]',
+      paragraphIndex: paragraphIndexAt(xml, occurrence.start),
     })
     order += 1
   }
@@ -157,6 +184,15 @@ export async function readDocxRevisions(data: Uint8Array): Promise<DocxRevisionS
   }
 }
 
+/** 按接受/拒绝规则转换单条修订标记；批量与按条处理共用同一规则。 */
+function transformTrackedOccurrence(tag: string, body: string, action: DocxRevisionAction): string {
+  if (action === 'accept') return tag === 'ins' ? body : ''
+  if (tag === 'del') {
+    return body.replace(/<w:delText\b/g, '<w:t').replace(/<\/w:delText>/g, '</w:t>')
+  }
+  return ''
+}
+
 function transformTrackedRevisions(
   xml: string,
   action: DocxRevisionAction,
@@ -166,11 +202,7 @@ function transformTrackedRevisions(
     /<w:(ins|del)\b([^>]*)>([\s\S]*?)<\/w:\1>/g,
     (_match, tag: string, _attrs: string, body: string) => {
       applied += 1
-      if (action === 'accept') return tag === 'ins' ? body : ''
-      if (tag === 'del') {
-        return body.replace(/<w:delText\b/g, '<w:t').replace(/<\/w:delText>/g, '</w:t>')
-      }
-      return ''
+      return transformTrackedOccurrence(tag, body, action)
     },
   )
   next = next.replace(/<w:(ins|del)\b[^>]*\/>/g, () => {
@@ -208,6 +240,37 @@ export async function applyAllDocxRevisions(
     zip.file('word/document.xml', transformed.xml)
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, applied: transformed.applied }
+  } catch {
+    return { bytes: null, applied: 0, reason: 'zip-failed' }
+  }
+}
+
+/**
+ * 按条接受或拒绝指定序号的修订（序号口径与 readDocxRevisions 返回的 revisions 一致）；
+ * 其余修订标记原样保留。序号越界时原样返回输入字节。
+ */
+export async function applyDocxRevisionAt(
+  data: Uint8Array,
+  action: DocxRevisionAction,
+  revisionIndex: number,
+): Promise<DocxRevisionPatchResult> {
+  let zip: JSZip
+  try {
+    zip = await JSZip.loadAsync(data)
+  } catch {
+    return { bytes: null, applied: 0, reason: 'not-docx' }
+  }
+  const xml = await loadDocument(zip)
+  if (!xml) return { bytes: null, applied: 0, reason: 'no-document' }
+  const listed = enumerateTrackedRevisions(xml).filter((occurrence) => occurrence.listed)
+  const target = listed[revisionIndex]
+  if (!target) return { bytes: data, applied: 0, reason: 'revision-not-found' }
+  const replacement = transformTrackedOccurrence(target.tag, target.body, action)
+  const next = xml.slice(0, target.start) + replacement + xml.slice(target.end)
+  try {
+    zip.file('word/document.xml', next)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, applied: 1 }
   } catch {
     return { bytes: null, applied: 0, reason: 'zip-failed' }
   }

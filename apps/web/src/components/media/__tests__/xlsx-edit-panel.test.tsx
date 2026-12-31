@@ -10,8 +10,9 @@ const downloadBlobMock = vi.fn()
 vi.mock('@/lib/download', () => ({
   downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
 }))
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/components/common', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: toastMock,
 }))
 vi.mock('next-intl', async () => {
   const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -74,9 +75,36 @@ async function makeWorkbook(): Promise<Uint8Array> {
   return zip.generateAsync({ type: 'uint8array' })
 }
 
+async function makeValidationWorkbook(): Promise<Uint8Array> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
+  )
+  zip.file(
+    '_rels/.rels',
+    `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+  )
+  zip.file(
+    'xl/workbook.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="销售表" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+  )
+  zip.file(
+    'xl/_rels/workbook.xml.rels',
+    `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+  )
+  zip.file(
+    'xl/worksheets/sheet1.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:C4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData><dataValidations count="2"><dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="A2:A4"><formula1>"是,否"</formula1></dataValidation><dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" sqref="B2:B4"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations></worksheet>`,
+  )
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
 afterEach(() => {
   cleanup()
   downloadBlobMock.mockReset()
+  toastMock.success.mockReset()
+  toastMock.error.mockReset()
 })
 
 describe('XlsxEditPanel 图表插入', () => {
@@ -262,6 +290,33 @@ describe('XlsxEditPanel 图表插入', () => {
     ;(reopened as HTMLInputElement).blur()
     fireEvent.keyDown(reopened, { key: 'f', ctrlKey: true })
     await waitFor(() => expect(document.activeElement).toBe(reopened))
+  })
+
+  it('数据验证：列表与整数规则拦截不符合的录入并提示，合规值可写入', async () => {
+    const bytes = await makeValidationWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-pivot-toggle')
+    const cellInput = (ref: string): HTMLInputElement =>
+      document.querySelector(`[data-cell-ref$="!${ref}"] input`) as HTMLInputElement
+
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!A2"]')!)
+    await waitFor(() => expect(cellInput('A2')).toBeTruthy())
+    fireEvent.change(cellInput('A2'), { target: { value: '可能' } })
+    expect(toastMock.error).toHaveBeenCalled()
+    expect(cellInput('A2').value).toBe('一月')
+    fireEvent.change(cellInput('A2'), { target: { value: '是' } })
+    expect(cellInput('A2').value).toBe('是')
+
+    fireEvent.mouseDown(document.querySelector('[data-cell-ref$="!B2"]')!)
+    await waitFor(() => expect(cellInput('B2')).toBeTruthy())
+    fireEvent.change(cellInput('B2'), { target: { value: 'abc' } })
+    expect(toastMock.error).toHaveBeenCalledTimes(2)
+    expect(cellInput('B2').value).toBe('100')
+    fireEvent.change(cellInput('B2'), { target: { value: '80' } })
+    expect(cellInput('B2').value).toBe('80')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
