@@ -38,7 +38,6 @@ import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import {
   AgentScreen as SharedAgentScreen,
-  BarHaloBlurTarget,
   type AgentScreenItem,
 } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -205,11 +204,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const contentScrollRef = useRef<ScrollView>(null)
-  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
-  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
   // FloatBox toast 提示
   const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
     visible: false,
@@ -675,7 +669,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   return (
     <View style={styles.shell}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
+      <View style={[{ flex: 1, minHeight: 0 }, StyleSheet.absoluteFill]}>
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -820,7 +814,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             </Button>
           ) : null}
         </ScrollView>
-      </BarHaloBlurTarget>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
         <NavBar
@@ -914,8 +908,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           activeTab="aiShop"
           onChange={handleTabChange}
           docked
-          blurTarget={blurRef}
-          blurVersion={blurVersion}
         />
       ) : null}
     </View>

@@ -420,9 +420,7 @@ export { HeaderIconButton } from './components'
 
 /** 顶栏(PageFrame / NavChrome)与底栏(TabBar)四周遮罩:实底托住栏体 + EdgeFadeMask 24px 边缘渐隐 */
 export { BarHaloMask } from './components'
-/** 底栏透明区真背景模糊取样件(2026-12-19):自绘页包一层正文,把 ref 交给底栏 */
-export { BarHaloBlurTarget, BarHaloBlurLayer } from './components'
-export type { BarHaloBlurTargetRef } from './components' /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
+/** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'
 /** PayButton/TabBar 的共享层 DOM 副本已于 2026-12-13 连出口摘除(零消费者 + 端内各有现役实现 +  * PayButton 的 web 版 lucide-react 曾致 Metro 打包报错)。不要再从本 barrel 出口第二份 DOM 形态的支付/导航组件;  * 端内现役:apps/mobile-rn/src/components/{TabBar,PayButton}.tsx。  */ /** 统一分类菜单(唯一组件 CategoryMenu、唯一呈现:收起触发按钮 + 锚定换行面板),两端共用;文案与图标一律由调用方 items 传入 */
 export { CategoryMenu } from './components'

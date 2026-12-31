@@ -1,6 +1,0 @@
-{
-  "platforms": ["android"],
-  "android": {
-    "modules": ["zh.ai.sq.glassblur.GlassBlurModule"]
-  }
-}

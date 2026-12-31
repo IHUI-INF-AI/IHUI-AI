@@ -7,7 +7,7 @@ import { View } from 'react-native'
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
-import { BarHaloBlurLayer, BarHaloMask, type BarHaloBlurTargetRef } from '@ihui/rn-app'
+import { BarHaloMask } from '@ihui/rn-app'
 import {
   EDGE_FADE_HEIGHT_PX,
   buildEdgeFadeStops,
@@ -19,13 +19,9 @@ import {
  *
  * mode='edge':纯线性渐变条 —— 边缘实底色 → 内侧完全透明,高 24px 默认,用于聊天等滚动视口硬边过渡。
  * mode='capsule'(默认):悬浮胶囊周边遮罩 —— 胶囊顶沿往上 24px 渐隐 + 圆角实底,
- * 底到屏幕底垫真背景模糊(原生 BarHaloBlurLayer),几何与停点单一源在 bottom-fade-spec。
+ * 胶囊底到屏幕底的悬浮空隙用实色页面背景封闭(round34 撤销真背景模糊),几何与停点单一源在 bottom-fade-spec。
  * respectSafeAreaBottom 时底部偏移叠加底部安全区;zIndex 默认 40。
  */
-
-interface BottomFadeMaskProps extends SharedBottomFadeMaskProps<BarHaloBlurTargetRef> {
-  blurTarget?: BarHaloBlurTargetRef | null
-}
 
 export default function BottomFadeMask({
   mode = 'capsule',
@@ -39,11 +35,9 @@ export default function BottomFadeMask({
   respectSafeAreaBottom = false,
   capsuleInsetPx = 0,
   capsuleRadiusPx = 0,
-  blurStripHeightPx,
-  blurTarget = null,
-  blurVersion = 0,
+  fillGapPx,
   zIndex = 40,
-}: BottomFadeMaskProps) {
+}: SharedBottomFadeMaskProps) {
   const insets = useSafeAreaInsets()
   const bg = color ?? tokens.surface.bg
 
@@ -74,31 +68,27 @@ export default function BottomFadeMask({
     )
   }
 
-  // 悬浮胶囊周边:先在「胶囊底 → 屏幕底」垫真背景模糊,模糊层上沿再抬高一个圆角半径;
-  // 再叠 BarHaloMask:胶囊上方 24px 渐隐 + 胶囊顶角圆角高度同色实底。
+  // 悬浮胶囊周边:胶囊底 → 屏幕底用实色页面背景封闭(round34 撤销原生背景模糊),
+  // 填充层上沿抬高一个圆角半径盖住底角缺口;再叠 BarHaloMask:胶囊上方 24px 渐隐 + 顶角同色实底。
   const offsetFromBottom = offsetFromBottomBase + (respectSafeAreaBottom ? insets.bottom : 0)
   const radius = Math.max(0, capsuleRadiusPx)
   const insetX = Math.max(0, capsuleInsetPx)
-  const blurGap = blurStripHeightPx ?? offsetFromBottom
-  const blurHeight = blurGap + radius
+  const fillGap = fillGapPx ?? offsetFromBottom
+  const fillHeight = fillGap + radius
   return (
     <>
-      <BarHaloBlurLayer
-        target={blurTarget}
-        version={blurVersion}
-        maskInsetX={insetX}
-        maskRadius={radius}
-        maskBottomGap={blurGap}
+      <View
+        pointerEvents="none"
+        testID="bottom-bar-solid"
         style={{
           position: 'absolute',
           left: rnSpacing.none,
           right: rnSpacing.none,
           bottom: 0,
-          height: blurHeight,
-          pointerEvents: 'none',
+          height: fillHeight,
+          backgroundColor: bg,
           zIndex,
         }}
-        testID="bottom-bar-blur"
       />
       <BarHaloMask
         anchor="bottom"

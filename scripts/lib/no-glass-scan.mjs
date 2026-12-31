@@ -12,6 +12,7 @@ export const SCAN_ROOTS = [
   'packages/shared/src',
   'packages/design-tokens/src',
   'apps/mobile-rn/src',
+  'apps/mobile-rn/modules',
   'apps/mobile-rn/harmony',
   'apps/mobile-rn/tests/__mocks__',
   'apps/miniapp-taro/src',
@@ -36,14 +37,14 @@ const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
   '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs', 'vs',
 ])
-const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|htm|vue|svelte|rs|ets)$/
+const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|htm|vue|svelte|rs|ets|kt|java|swift|m|mm|h)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
 
 export const RULES = [
   { name: 'backdrop 滤镜工具类', re: /backdrop-(?:blur|brightness|contrast|grayscale|hue-rotate|invert|opacity|saturate|sepia|\[)/ },
   { name: 'backdrop-filter 声明或条件', re: /backdrop-filter|backdropFilter/i },
   { name: 'BlurView 组件', re: /<BlurView/ },
-  { name: '原生背景模糊 API', re: /\b(?:backdropBlur|backgroundBlurStyle|backgroundBlurRadius)\b/ },
+  { name: '原生背景模糊 API', re: /\b(?:backdropBlur|backgroundBlurStyle|backgroundBlurRadius|createBlurEffect|setRenderEffect|BlurMaskFilter|FLAG_BLUR_BEHIND|setBackgroundBlurRadius|UIBlurEffect|UIVisualEffectView|NSVisualEffectView|DwmEnableBlurBehindWindow|SetWindowCompositionAttribute|GlassBlurView|GlassBlurModule|IHUIGlassBlur)\b/ },
   { name: '模糊库依赖', re: /(?:from\s+|require\(\s*)['"](?:expo-blur|@react-native-community\/blur|react-native-blur)['"]/ },
 ]
 

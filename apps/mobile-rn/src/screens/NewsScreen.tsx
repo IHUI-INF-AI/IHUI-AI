@@ -60,7 +60,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar, type MainStackParamList } from '../navigation/tab-utils'
 import {
   ArticleListScreen as SharedArticleListScreen,
-  BarHaloBlurTarget,
   CategoryMenu,
   NewsAgentBoard,
   NewsChannelBar,
@@ -203,11 +202,6 @@ export default function NewsScreenWrapper() {
   const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
   /** 资讯列表 ref(共享 ArticleListScreen 通过 onListRef 暴露,用于返回顶部 scrollToOffset) */
   const listRef = useRef<FlatList<ArticleListItem> | null>(null)
-  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):列表整块作取样目标,
-  // 底栏 TabBar 采这一块;代次只 bump 前两次,够 BlurView 绑上宿主。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
 
   const showFloat = useCallback((message: string, type: FloatBoxType = 'info') => {
     setFloatBox({ visible: true, type, message })
@@ -566,7 +560,7 @@ export default function NewsScreenWrapper() {
   return (
     <View style={styles.container}>
       {/* 正文取样容器:底栏透明区真背景模糊采这一块(自身不含任何 halo,不会自糊) */}
-      <BarHaloBlurTarget targetRef={blurRef} onReady={onBlurReady} style={StyleSheet.absoluteFill}>
+      <View style={[{ flex: 1, minHeight: 0 }, StyleSheet.absoluteFill]}>
         {deskView === 'feed' ? (
           <SharedArticleListScreen
             t={t}
@@ -832,7 +826,7 @@ export default function NewsScreenWrapper() {
           onOpenMessages={handleDrawerOpenMessages}
           onGoHome={handleDrawerGoHome}
         />
-      </BarHaloBlurTarget>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome overlay>
         <NavBar
@@ -859,8 +853,6 @@ export default function NewsScreenWrapper() {
         activeTab="news"
         onChange={handleTabChange}
         docked
-        blurTarget={blurRef}
-        blurVersion={blurVersion}
       />
     </View>
   )

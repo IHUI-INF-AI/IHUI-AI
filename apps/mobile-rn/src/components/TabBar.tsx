@@ -12,9 +12,8 @@
  * 胶囊与顶栏共用统一悬浮投影。随后李总追问「底部菜单栏上下左右的模糊遮罩为啥弄没了」:
  * 在胶囊上方补回现成的 24px 边缘渐隐过渡(与左侧侧边栏同一套 stop),胶囊下方与四周
  * 保持透明,滚动内容可透出(李总「底部菜单栏的下方能透吗」)。2026-12-19 李总
- * 「底部透内容要有模糊啊」:透出区再垫一层真背景模糊(正文取样 ref 经 TabBar →
- * BottomFadeMask → BarHaloBlurLayer),内容仍可透出但被糊开;顶栏与胶囊上方 24px
- * 仍走现成边缘渐变。
+ * 「底部透内容要有模糊啊」:透出区曾垫一层真背景模糊;2027-01-01 round34 全产品去
+ * 液态玻璃/背景模糊,胶囊下方悬浮空隙改由实色页面背景封闭,不再接任何原生取样。
  * 主屏内容底部已用 tabBarScrollReserve 让位。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
@@ -35,7 +34,6 @@ import { Defs, LinearGradient, Stop } from 'react-native-svg'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
-import type { BarHaloBlurTargetRef } from '@ihui/rn-app'
 import {
   isTabBarShortViewport,
   tabBarFloatGap,
@@ -86,17 +84,6 @@ interface TabBarProps {
    * 有底部安全区时胶囊底距多 4dp 的差异(tabBarFloatGap),不再占布局高度、不铺实底。
    */
   docked?: boolean
-  /**
-   * 本屏正文取样目标(2026-12-19 底栏透明区真背景模糊)。
-   *
-   * 传入即让胶囊下方/四周透出的滚动内容被真模糊(毛玻璃):正文需包在
-   * `<BarHaloBlurTarget>` 里(本屏有正文取样宿主才启用);原生模糊带只采样胶囊底到
-   * 屏幕底的空隙,不会把胶囊本身采进模糊源。
-   * 不传则只留胶囊上方 24px 现成边缘渐变。
-   */
-  blurTarget?: BarHaloBlurTargetRef | null
-  /** 取样目标就绪代次(变化即重建模糊层完成绑定) */
-  blurVersion?: number
 }
 
 const TABS: readonly TabBarItemConfig[] = [
@@ -116,8 +103,6 @@ export default function TabBar({
   onChange,
   labels,
   docked = false,
-  blurTarget = null,
-  blurVersion = 0,
 }: TabBarProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
@@ -330,17 +315,14 @@ export default function TabBar({
     <View pointerEvents="box-none" testID="tabbar-root" style={tabBarStyleSheet.root}>
       {/* 底部遮罩:跨全宽,由两段组成——胶囊顶沿往上 24px 走现成的边缘渐变
           (共享 bottom-fade-spec / buildEdgeFadeStops,与左侧侧边栏同一套);胶囊底到
-          屏幕底的可见悬浮空隙垫真背景模糊(blurStripHeightPx=floatGap,只对这条带取样,
-          不把胶囊拍进模糊源),滚到胶囊下方的内容被糊开而不是生硬露出。
+          屏幕底的可见悬浮空隙用实色页面背景封闭(round34 撤销真背景模糊)。
           层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
       <BottomFadeMask
         mode="capsule"
         offsetFromBottom={capsuleTopOffset}
-        blurStripHeightPx={floatGap}
+        fillGapPx={floatGap}
         capsuleInsetPx={TAB_BAR_FLOAT_MARGIN_H}
         capsuleRadiusPx={TAB_BAR_RADIUS}
-        blurTarget={blurTarget}
-        blurVersion={blurVersion}
       />
       {/* 透明悬浮定位层:只负责把胶囊按 floatGap 抬离屏幕底,自身不铺任何底色。
           wrapper 内只有胶囊本体,不再有 16dp 实底空隙/手势区实底/圆角垫底。 */}

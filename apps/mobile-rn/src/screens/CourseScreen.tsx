@@ -105,12 +105,6 @@ export function CourseScreenView({ showTabBar = true, initialKeyword = '' }: Cou
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
 
-  // 底栏透明区真背景模糊(2026-12-19 李总「底部透内容要有模糊啊」):正文整块作取样目标,
-  // PageShell 的 contentBlurRef 把 PageFrame 正文包进取样宿主,底栏 TabBar 采这一块。
-  const blurRef = useRef<View | null>(null)
-  const [blurVersion, setBlurVersion] = useState(0)
-  const onBlurReady = useCallback(() => setBlurVersion((v) => (v < 2 ? v + 1 : v)), [])
-
   const [courses, setCourses] = useState<Course[]>([])
   // 热门课程独立数据源:首次加载(无关键词、第一页)时缓存,不随搜索/翻页变化(对齐 learn.vue 热门区)
   const [initialCourses, setInitialCourses] = useState<Course[]>([])
@@ -192,8 +186,6 @@ export function CourseScreenView({ showTabBar = true, initialKeyword = '' }: Cou
           onBack={() => navigation.goBack()}
           backLabel={t('common.back')}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-          contentBlurRef={blurRef}
-          onContentBlurReady={onBlurReady}
         >
           <CourseTabScreen
             t={t}
@@ -222,7 +214,7 @@ export function CourseScreenView({ showTabBar = true, initialKeyword = '' }: Cou
       </View>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
       {showTabBar ? (
-        <TabBar onChange={handleTabChange} docked blurTarget={blurRef} blurVersion={blurVersion} />
+        <TabBar onChange={handleTabChange} docked />
       ) : null}
     </View>
   )

@@ -28,16 +28,9 @@
 export const EDGE_FADE_HEIGHT_PX = 24
 
 /**
- * 底栏胶囊下方透明区「真背景模糊」半径(dp,2026-12-19 李总「底部透内容要有模糊啊」)。
- *
- * 只给胶囊底到屏幕底这条可见悬浮空隙用(顶栏与胶囊上方 24px 仍走现成边缘渐变);
- * 页面上不得另写浓度。实现走自研 Android 原生视图 `GlassBlurView`(见
- * apps/mobile-rn/modules/glass-blur):采样宿主根视图缩小位图后做盒式模糊放大回绘,
- * 半径即 1:1 的 dp 值(与旧的 expo-blur intensity/reduction 换算无关)。
- * 2026-12-19 李总真机实拍反馈 8dp「模糊数值有点大」,下调一档到 6dp:2x 屏、
- * 1/4 位图下是 3px 半径两遍盒式模糊,正文仍糊开但轮廓可辨、不再发灰雾。
+ * 2027-01-01 round34:底栏透明区真背景模糊已彻底撤销(全产品禁液态玻璃/背景模糊),
+ * 胶囊下方悬浮空隙改用实色页面背景封闭;本表不再保留任何原生模糊半径常量。
  */
-export const BOTTOM_BAR_BLUR_RADIUS_DP = 6
 
 /** 旧「胶囊上方」形态渐变段默认高度(px): 2026-11-04 定稿几何,勿动 */
 export const CAPSULE_FADE_HEIGHT_PX = 90
@@ -109,12 +102,13 @@ export function buildCapsuleFadeStops(heightPx: number, offsetFromBottom: number
  * 留在各端薄适配里;位置、尺寸、圆角、安全区等语义一律走本契约的同名字段。
  *
  * mode:
- *   - 'capsule' 悬浮胶囊周边遮罩(默认):底栏胶囊顶沿往上渐隐 + 圆角实底,RN 可叠加真背景模糊;
+ *   - 'capsule' 悬浮胶囊周边遮罩(默认):底栏胶囊顶沿往上渐隐 + 圆角实底,
+ *     胶囊下方悬浮空隙用实色页面背景封闭(不再做背景模糊);
  *   - 'edge' 滚动视口边缘纯渐变条:边缘实底色 → 内侧透明。
  */
 export type BottomFadeMaskMode = 'capsule' | 'edge'
 
-export interface BottomFadeMaskProps<TBlurTarget = unknown> {
+export interface BottomFadeMaskProps {
   /** 形态:'capsule' 胶囊周边(默认) | 'edge' 纯渐变边缘条 */
   mode?: BottomFadeMaskMode
   /** edge 形态:贴哪条边,默认 'bottom' */
@@ -137,12 +131,8 @@ export interface BottomFadeMaskProps<TBlurTarget = unknown> {
   capsuleInsetPx?: number
   /** capsule:胶囊圆角(px) */
   capsuleRadiusPx?: number
-  /** capsule:真背景模糊带高度(px),不传退回 offsetFromBottomPx */
-  blurStripHeightPx?: number
-  /** capsule:背景模糊取样目标(无原生模糊通道的平台忽略) */
-  blurTarget?: TBlurTarget | null
-  /** capsule:取样目标就绪代次 */
-  blurVersion?: number
+  /** capsule:胶囊下方悬浮空隙实底填充高度(px),不传退回 offsetFromBottom */
+  fillGapPx?: number
   /** 层级,默认 40 */
   zIndex?: number
 }
