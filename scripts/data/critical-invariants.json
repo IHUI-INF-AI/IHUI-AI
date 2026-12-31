@@ -112,7 +112,7 @@
         "className=\"truncate justify-start text-left\"",
         "NativeSelect"
       ],
-      "why": "画板编辑面板元素列表按钮必须走共享 Button(守门 check-web-button-single-source --full);2027-01-01 01:36 的 6bff64973c 把该列表项从 variant=\"bare\" 正当收编到标准档 secondary/ghost(仍由共享 Button 产出,保留 truncate justify-start text-left),锚点随该正当改动更新为新写法,继续防回退成裸 button。",
+      "why": "画板编辑面板元素列表按钮必须走共享 Button(守门 check-web-button-single-source --full);2026-12-29 并发合并曾把修复回退成裸 button,2027-01-01 面板升级 i18n/历史栈后写法演进为条件 variant,锚点同步到当前共享 Button 产出的稳定片段,防再次静默回退。",
       "since": "2026-12-29"
     },
     {
