@@ -38,32 +38,12 @@ type TFn = (key: string, values?: Record<string, string | number>) => string
 
 export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral'
 
-const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string; sheen: string; scan: string }> = {
-  info: {
-    frame: 'bg-info-tint text-info-text ',
-    sheen: 'from-info/30 via-info/10 to-transparent',
-    scan: 'via-info-text/50',
-  },
-  success: {
-    frame: 'bg-success-tint text-success-text ',
-    sheen: 'from-success/30 via-success/10 to-transparent',
-    scan: 'via-success-text/50',
-  },
-  warning: {
-    frame: 'bg-warning-tint text-warning-text ',
-    sheen: 'from-warning/30 via-warning/10 to-transparent',
-    scan: 'via-warning-text/50',
-  },
-  danger: {
-    frame: 'bg-destructive-soft text-danger-text ',
-    sheen: 'from-destructive/30 via-destructive/10 to-transparent',
-    scan: 'via-danger-text/50',
-  },
-  neutral: {
-    frame: 'bg-muted text-foreground ring-1 ring-inset ring-line-container',
-    sheen: 'from-foreground/10 via-foreground/5 to-transparent',
-    scan: 'via-foreground/25',
-  },
+const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string }> = {
+  info: { frame: 'bg-info-tint text-info-text' },
+  success: { frame: 'bg-success-tint text-success-text' },
+  warning: { frame: 'bg-warning-tint text-warning-text' },
+  danger: { frame: 'bg-destructive-soft text-danger-text' },
+  neutral: { frame: 'bg-muted text-foreground ring-1 ring-inset ring-line-container' },
 }
 
 /** 监控页柔光图标：圆形软边 + 呼吸光晕 + 绕轨光弧 + 悬停光扫（复用 quant-live 动效）。 */
@@ -125,23 +105,6 @@ export function MonitorTechIcon({
           />
         </>
       ) : null}
-      <span
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-md"
-        aria-hidden="true"
-      >
-        <span className={cn('absolute inset-0 bg-gradient-to-br', t.sheen)} />
-        <span
-          className={cn(
-            'quant-live-agent-scan absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-transparent to-transparent',
-            t.scan,
-            active
-              ? 'opacity-90'
-              : live
-                ? 'opacity-45'
-                : 'opacity-0 transition-opacity duration-300 group-hover/icon:opacity-90',
-          )}
-        />
-      </span>
       <span className="relative z-[1] inline-flex items-center justify-center">{children}</span>
       {active ? (
         <span
@@ -163,7 +126,6 @@ export function MonitorBeam({ delay = '0s', className }: { delay?: string; class
         className,
       )}
     >
-      <span className="absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-info/60 to-transparent" />
       <span className="quant-live-beam-glow" style={{ animationDelay: delay }} />
       <span className="quant-live-stream" style={{ animationDelay: delay }} />
     </span>
@@ -1134,7 +1096,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           ) : null}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted/40"
+            className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted progress-rail"
           >
             {statusGroups.map((group) => (
               <span
@@ -1143,7 +1105,6 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 style={{ width: `${(group.count / statusGroupTotal) * 100}%` }}
               />
             ))}
-            <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:5s]" />
           </span>
         </div>
 
@@ -1518,10 +1479,6 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
       <div className="flex h-32 items-stretch gap-2">
         <div className="flex w-full flex-col">
           <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted-soft px-2 pt-2">
-            <span
-              aria-hidden="true"
-              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.6s]"
-            />
             {series.map((p, i) => {
               const callsHeight = p.calls > 0 ? Math.max(4, (p.calls / maxCalls) * 100) : 0
               const errorHeight = p.calls > 0 ? (p.errors / p.calls) * 100 : 0
@@ -1537,7 +1494,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                   })}
                 >
                   <div
-                    className="relative w-full rounded-t bg-gradient-to-t from-info/20 to-info/55 transition-[filter] duration-200 hover:brightness-110"
+                    className="relative w-full rounded-t bg-info transition-[filter] duration-200 hover:brightness-110"
                     style={{ height: `${callsHeight}%` }}
                   >
                     {i === lastActiveIndex ? (
@@ -1547,9 +1504,8 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                       />
                     ) : null}
                     {p.errors > 0 ? (
-                      /* 豁免类别：图表错误率数据条渐变，非结构面背景 */
                       <div
-                        className="absolute bottom-0 w-full rounded-t bg-gradient-to-t from-destructive/65 to-destructive/85"
+                        className="absolute bottom-0 w-full rounded-t bg-danger"
                         style={{ height: `${errorHeight}%` }}
                       />
                     ) : null}
@@ -1618,10 +1574,6 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
         <div className="relative flex h-28 flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-muted-soft px-3">
           <span
             aria-hidden="true"
-            className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
-          />
-          <span
-            aria-hidden="true"
             className="pointer-events-none absolute inset-x-4 top-1/2 h-px -translate-y-1/2 overflow-hidden"
           >
             <svg
@@ -1662,10 +1614,6 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
       ) : (
         <div className="flex h-28 flex-col">
           <div className="relative flex flex-1 items-end gap-1 overflow-hidden rounded-md bg-muted-soft px-2 pt-2">
-            <span
-              aria-hidden="true"
-              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent [animation-duration:5.2s]"
-            />
             {series.map((p, i) => {
               const height = p.tokens > 0 ? Math.max(4, (p.tokens / maxTokens) * 100) : 0
               return (
@@ -1685,9 +1633,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
                   <div
                     className={cn(
                       'relative w-full rounded-t transition-[filter] duration-200 hover:brightness-110',
-                      p.errors > 0
-                        ? 'bg-gradient-to-t from-destructive/35 to-destructive/70'
-                        : 'bg-gradient-to-t from-info/20 to-info/55',
+                      p.errors > 0 ? 'bg-danger' : 'bg-info',
                     )}
                     style={{ height: `${height}%` }}
                   >
@@ -1748,11 +1694,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
                 key={p.bucket}
                 className={cn(
                   'min-w-0 flex-1 rounded-t-xs transition-[height] duration-500',
-                  p.errors > 0
-                    ? 'bg-gradient-to-t from-destructive/35 to-destructive/75'
-                    : p.tokens > 0
-                      ? 'bg-gradient-to-t from-info/30 to-info/80' /* 豁免类别：图表趋势数据条渐变，非结构面背景 */
-                      : 'bg-info-tint',
+                  p.errors > 0 ? 'bg-danger' : p.tokens > 0 ? 'bg-info' : 'bg-info-tint',
                 )}
                 style={{ height: `${height}%` }}
               />
@@ -1762,10 +1704,6 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
           <span className="h-[10%] w-full rounded-xs bg-info-tint" />
         )}
       </div>
-      <span
-        aria-hidden="true"
-        className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/30 to-transparent [animation-duration:4.4s]"
-      />
     </div>
   )
 }
@@ -2056,7 +1994,7 @@ export function ConnectivityAnalysisPanel({
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted/50"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted progress-rail"
             >
               <span
                 className={cn(
@@ -2079,13 +2017,6 @@ export function ConnectivityAnalysisPanel({
             </span>
           </div>
           <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent to-transparent [animation-duration:5s]',
-                realtimeActive ? 'via-info/[0.08] opacity-100' : 'via-info/[0.04] opacity-70',
-              )}
-            />
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
               <MonitorTechIcon tone="info" size="xs">
                 <Gauge />
@@ -2194,7 +2125,7 @@ export function ConnectivityAnalysisPanel({
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted/50"
+              className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted progress-rail"
             >
               <span
                 className="h-full bg-info transition-[width] duration-700"
@@ -2288,7 +2219,7 @@ export function ConnectivityAnalysisPanel({
             </div>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted/50"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-muted progress-rail"
             >
               <span
                 className={cn(
@@ -2324,7 +2255,6 @@ export function ConnectivityAnalysisPanel({
                   />
                 ))
               : null}
-            <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
           </span>
           {ERROR_KIND_LABEL.map(({ key, labelKey }) => (
             <span
@@ -2741,7 +2671,6 @@ export function ConnectivityAnalysisPanel({
                                                 }}
                                               />
                                             ))}
-                                            <span className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-foreground/25 to-transparent [animation-duration:4.8s]" />
                                           </span>
                                           <span className="break-words font-medium tabular-nums text-foreground">
                                             {errorSummary(r.errorBreakdown, t)}

@@ -21,7 +21,7 @@ export function PanelHeading({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/12 to-indigo-500/12 text-cyan-700 dark:text-cyan-300">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-info-tint text-info-text">
         {icon}
       </span>
       <div className="min-w-0">

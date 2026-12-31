@@ -352,7 +352,7 @@ export function SharedAiWorldPage() {
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/12 to-indigo-500/12 text-cyan-700 dark:text-cyan-300">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-tint text-info-text">
             <Trophy className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">

@@ -845,7 +845,7 @@ export function LiveTradingFloor({
                   style={{ height: 2 }}
                 >
                   <div
-                    className="quant-live-agent-scan h-full rounded-xs bg-gradient-to-r from-cyan-400/20 via-cyan-300 to-emerald-300"
+                    className="quant-live-agent-scan h-full rounded-xs bg-info"
                     style={{ animationDelay: `${index * 0.35}s` }}
                   />
                 </div>

@@ -130,14 +130,6 @@ function GeneratedCover({ title, theme }: { title: string; theme: CoverTheme }) 
       className={`flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${palette}`}
     >
       <div
-        className="absolute inset-0 opacity-45"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
-          backgroundSize: '14px 14px',
-        }}
-        aria-hidden="true"
-      />
-      <div
         className="absolute -right-7 bottom-[-34px] h-24 w-24 rotate-12 rounded-2xl border border-line-inverse"
         aria-hidden="true"
       />

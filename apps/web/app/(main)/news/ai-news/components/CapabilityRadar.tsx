@@ -117,13 +117,6 @@ export function CapabilityMatrix({ series, size }: MatrixProps) {
         className="pointer-events-none absolute bottom-2 right-2 h-3 w-3"
         style={{ borderBottom: CORNER_COLOR, borderRight: CORNER_COLOR }}
       />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.7), transparent)',
-        }}
-      />
 
       <div className="relative flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">

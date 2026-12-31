@@ -30,15 +30,12 @@ import { formatYuanFromCents as fmtYuan } from './format'
 /** 等级 → 卡面样式（纸卡最素，闪卡紫金双环）。 */
 const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
   paper: 'border-line-container bg-background',
-  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  lit: 'bg-violet-500/5 shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
-  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  blue: 'bg-sky-500/5 shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
-  // 豁免类别: 彩色卡面效果光(等级皮肤,非层级投影)
-  gold: 'bg-amber-500/5 shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
-  // 豁免类别: 彩虹卡面效果光(等级皮肤,非层级投影)
+  /* 等级卡面底色一律实色令牌；彩色效果光只留在阴影里 */
+  lit: 'bg-muted-soft shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
+  blue: 'bg-info-tint shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
+  gold: 'bg-warning-tint shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
   rainbow:
-    'bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-amber-400/10 shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
+    'bg-gradient-to-br from-info-tint via-warning-tint to-danger-tint shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
 }
 
 /** 等级 → 徽标文字色。 */

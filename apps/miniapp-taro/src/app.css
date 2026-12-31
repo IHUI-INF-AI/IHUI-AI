@@ -1777,9 +1777,9 @@ image {
   /* 2026-12-02:两团"湿气"改成三层"远山"——椭圆墨影压在上缘,山脊更明确,
      中部与底部保持留白,不压正文(小程序不支持 background-attachment: fixed,用普通滚动)。 */
   background-image:
-    radial-gradient(120% 26% at 50% -2%, rgba(112, 122, 125, 0.18), transparent 62%),
-    radial-gradient(80% 18% at 16% 0%, rgba(112, 122, 125, 0.12), transparent 66%),
-    radial-gradient(70% 16% at 84% 1%, rgba(112, 122, 125, 0.1), transparent 68%);
+    radial-gradient(120% 26% at 50% -2%, color-mix(in srgb, #707a7d 18%, var(--color-background)), var(--color-background) 62%),
+    radial-gradient(80% 18% at 16% 0%, color-mix(in srgb, #707a7d 12%, var(--color-background)), var(--color-background) 66%),
+    radial-gradient(70% 16% at 84% 1%, color-mix(in srgb, #707a7d 10%, var(--color-background)), var(--color-background) 68%);
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
@@ -1795,15 +1795,15 @@ image {
   z-index: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(90deg, rgba(42, 50, 47, 0.16) 0 2rpx, transparent 2rpx 30rpx),
-    linear-gradient(180deg, transparent 0, rgba(112, 122, 125, 0.16) 100%);
+    repeating-linear-gradient(90deg, color-mix(in srgb, #2a322f 16%, var(--color-background)) 0 2rpx, var(--color-background) 2rpx 30rpx),
+    linear-gradient(180deg, var(--color-background) 0, color-mix(in srgb, #707a7d 16%, var(--color-background)) 100%);
   opacity: 0.55;
 }
 
 .dark.theme-root.skin-ink::after {
   background:
-    repeating-linear-gradient(90deg, rgba(233, 228, 216, 0.12) 0 2rpx, transparent 2rpx 30rpx),
-    linear-gradient(180deg, transparent 0, rgba(107, 117, 120, 0.14) 100%);
+    repeating-linear-gradient(90deg, color-mix(in srgb, #e9e4d8 12%, var(--color-background)) 0 2rpx, var(--color-background) 2rpx 30rpx),
+    linear-gradient(180deg, var(--color-background) 0, color-mix(in srgb, #6b7578 14%, var(--color-background)) 100%);
   opacity: 0.4;
 }
 

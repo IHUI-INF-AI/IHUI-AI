@@ -81,7 +81,7 @@ function isTranslucentSurfaceValue(raw) {
 }
 const INTERACTIVE_VARIANT =
   /^(?:hover|group-hover|focus|focus-visible|active|disabled|checked|open|data-[a-z-]+|peer-[a-z-]+):$/
-const OVERLAY_LINE = /(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/
+const OVERLAY_LINE = /(?:fixed|absolute)\s+inset-0(?![\w-])/
 const isCodeComment = (line) => /^\s*(\*|\/\/|\/\*|expect\()/.test(line)
 
 const blank = (m) => m.replace(/[^\n]/g, ' ')
@@ -935,13 +935,14 @@ export function scanAlphaBlurGlow(repoRoot, entries) {
 }
 
 const SEMANTIC_GRADIENT_STOP_RE =
-  /\b(?:from|via|to)-(?:primary|muted|card|background|secondary|accent)(?:-[a-z0-9-]+)?\/(?:\d{1,3}|\[[0-9.]+%?\]|\d+(?:\.\d+)?%)/g
+  /\b(?:from|via|to)-(?:[a-z0-9][a-z0-9.-]*|\[[^\]]+\]|\([^)]*\))\/(?:\d{1,3}|\[[0-9.]+%?\]|\d+(?:\.\d+)?%)/g
 
 /**
- * 语义色渐变透底(2027-01-01 round26 补口):
- * `from-primary/10`、`to-muted/20`、`via-card/...` 等把结构面/封面/提示块做成淡色渐变半透明底,
- * 实际是在实色底上叠半透明渐变;统一改用实底令牌 bg-muted-soft / bg-background / bg-card。
- * 仅跳过全屏装饰叠层(absolute/fixed inset-0)、交互态变体与显式豁免批注。
+ * 全色系渐变透底(2027-01-01 round26 初立,round32 扩到全部色系):
+ * `from-primary/10`、`to-muted/20`、`from-info/30`、`via-cyan-300/70`、`via-[#05070a]/75` 等
+ * 把结构面/封面/提示块/图表做成淡色或半透明渐变底,实际是在实色底上叠半透明渐变;
+ * 统一改用实底令牌(bg-muted-soft / bg-background / bg-card / bg-info / bg-danger 等)或预混不透明色。
+ * 仅跳过真全屏装饰叠层(fixed/absolute inset-0)、交互态/伪元素/分组变体与显式豁免批注。
  */
 export function scanSemanticAlphaGradientStops(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
@@ -958,7 +959,16 @@ export function scanSemanticAlphaGradientStops(repoRoot, entries) {
         while ((match = SEMANTIC_GRADIENT_STOP_RE.exec(line))) {
           const before = line.slice(0, match.index)
           const prefix = (before.match(/(?:^|\s)([^\s"']*)$/) || [null, ''])[1] || ''
-          if (prefix.split(':').filter(Boolean).some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+          const variants = prefix.split(':').filter(Boolean)
+          if (
+            variants.some(
+              (variant) =>
+                INTERACTIVE_VARIANT.test(`${variant}:`) ||
+                /^(?:before|after|group-|peer-|aria-|data-)/.test(variant),
+            )
+          ) {
+            continue
+          }
           if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, offset + match.index))) continue
           violations.push(`${rel}:${index + 1} [渐变透底] ${match[0]}`)
         }
@@ -971,6 +981,108 @@ export function scanSemanticAlphaGradientStops(repoRoot, entries) {
 
 const CSS_STRUCTURAL_SELECTOR_RE =
   /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud|form-error|form-error-box)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b|tbody\s+tr\b)/
+
+const CSS_ALPHA_BG_EXT_RE = /\.(css|scss|less|sass|wxss)$/
+const CSS_ALPHA_MARKUP_EXT_RE = /\.(html|htm|vue|svelte)$/
+
+/** 值本身是清空背景的合法重置(不是半透明表面)；#0000/#00000000 是编译后的全透明等价写法。 */
+function isCssTransparentReset(value) {
+  return /^(?:transparent|none|inherit|initial|unset|#0000|#00000000)(?:\s*!important)?$/i.test(
+    value.trim(),
+  )
+}
+
+/** CSS 背景值是否含任何 alpha(现代/传统颜色函数、color-mix transparent、渐变透明停靠点、4/8 位 hex)。 */
+function hasCssAlphaBackgroundValue(value) {
+  const normalized = value.replace(/\s+/g, ' ').trim()
+  if (isCssTransparentReset(normalized)) return false
+  if (/\btransparent\b/i.test(normalized)) return true
+  if (/\b(?:rgba|hsla)\(/i.test(normalized)) return true
+  if (
+    /\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)\([^)]*\/\s*(?:0?\.\d+|\d+(?:\.\d+)?%)\s*\)/i.test(
+      normalized,
+    )
+  ) {
+    return true
+  }
+  if (/#[0-9a-f]{4}\b|#[0-9a-f]{8}\b/i.test(normalized)) return true
+  return false
+}
+
+/** 交互态/伪元素、keyframes 步、编译后 Tailwind 转义工具类不算静止结构面。 */
+function isCssAlphaBackgroundSkippedSelector(selector) {
+  if (!selector || selector.startsWith('@') || selector.includes('\\')) return true
+  if (/^\s*(?:from|to|\d+(?:\.\d+)?%)(?:\s*,\s*(?:from|to|\d+(?:\.\d+)?%))*\s*$/i.test(selector)) {
+    return true
+  }
+  return /:(?:hover|focus|focus-visible|focus-within|active|disabled|checked|open|target|visited)\b|::?(?:before|after|selection|placeholder|marker|backdrop)\b/i.test(
+    selector,
+  )
+}
+
+/**
+ * CSS 半透明背景清零(2027-01-01 round32 补口):
+ * 判据从结构选择器扩到全部静止态 CSS 规则块(含 Web/小程序/共享样式与 HTML/Vue/Svelte 的 <style>),
+ * 凡 background/background-color/background-image 的值含 rgba/hsla、斜杠 alpha、4/8 位 alpha hex、
+ * color-mix(... transparent) 或渐变里的 transparent 停靠点都判红。
+ * 仅豁免: 值恰好为 transparent 的合法重置、交互态/伪元素、keyframes 步、background-clip:text 文字渐变、
+ * 带“豁免类别/glass-scan-allow”批注的装饰扫光/光束/光晕/网格效果。
+ */
+export function scanCssAlphaBackgrounds(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const scanRules = (rel, raw, text, offsetBase) => {
+    const normalizeSelector = (value) =>
+      value.replace(/\/\*[\s\S]*?\*\//g, ' ').trim().replace(/\s+/g, ' ')
+    const ruleRe = /([^{}]+)\{([^{}]*)\}/g
+    // 文字渐变（background-clip:text）在压缩产物里可能拆成同选择器的多条规则，先收集再统一豁免。
+    const textClipSelectors = new Set()
+    let pre
+    while ((pre = ruleRe.exec(text))) {
+      if (/background-clip\s*:\s*text|-webkit-background-clip\s*:\s*text/i.test(pre[2])) {
+        textClipSelectors.add(normalizeSelector(pre[1]))
+      }
+    }
+    ruleRe.lastIndex = 0
+    let match
+    while ((match = ruleRe.exec(text))) {
+      const selector = normalizeSelector(match[1])
+      if (isCssAlphaBackgroundSkippedSelector(selector)) continue
+      const body = match[2]
+      if (textClipSelectors.has(selector)) continue
+      if (/background-clip\s*:\s*text|-webkit-background-clip\s*:\s*text/i.test(body)) continue
+      const ruleAbs = offsetBase + match.index
+      const context = raw.slice(Math.max(0, ruleAbs - 300), offsetBase + match.index + match[0].length)
+      if (/豁免类别|glass-scan-allow/.test(context)) continue
+      const bgRe = /(?:^|[;\s])background(?:-color|-image)?\s*:([^;]+)/g
+      let bg
+      while ((bg = bgRe.exec(body))) {
+        const value = bg[1].trim().replace(/\s+/g, ' ')
+        if (!hasCssAlphaBackgroundValue(value)) continue
+        const declAbs = offsetBase + match.index + match[0].indexOf('{') + 1 + bg.index
+        const line = raw.slice(0, declAbs).split('\n').length
+        violations.push(
+          `${rel}:${line} [CSS 半透明背景] ${selector.slice(0, 70)} { background:${value.slice(0, 100)} }`,
+        )
+      }
+    }
+  }
+  for (const { rel, source } of list) {
+    if (isTestFile(rel) || rel.includes('/app-tests/')) continue
+    if (CSS_ALPHA_BG_EXT_RE.test(rel)) {
+      scanRules(rel, source, source, 0)
+      continue
+    }
+    if (!CSS_ALPHA_MARKUP_EXT_RE.test(rel)) continue
+    const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi
+    let sm
+    while ((sm = styleRe.exec(source))) {
+      const contentStart = sm.index + sm[0].indexOf('>') + 1
+      scanRules(rel, source, sm[1], contentStart)
+    }
+  }
+  return violations
+}
 
 /** 静态 CSS/HTML 里的 .card、details、panel 等结构容器背景同样锁成实色。 */
 export function scanCssStructuralBackdrops(repoRoot, entries) {
@@ -1350,6 +1462,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanAlphaStructuralBlocks(repoRoot, entries),
     scanStaticAlphaBackgrounds(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
+    scanCssAlphaBackgrounds(repoRoot, entries),
     scanOfflineTemplateStatusBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),
     scanPublicHtmlFlatBackdrops(repoRoot, entries),

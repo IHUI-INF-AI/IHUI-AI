@@ -274,7 +274,7 @@ export function LivePlayer({
       )}
 
       {!loading && !error && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <div className="absolute bottom-0 left-0 right-0 bg-black p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <div className="flex items-center gap-2 text-white">
             <Button
               variant="icon-muted"

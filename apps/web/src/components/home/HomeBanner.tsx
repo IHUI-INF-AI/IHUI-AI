@@ -80,14 +80,6 @@ export function HomeBanner() {
             aria-hidden={idx !== current}
           >
             <div className={`absolute inset-0 bg-gradient-to-br ${slide.gradient}`} />
-            <div
-              className="pointer-events-none absolute inset-0 opacity-35"
-              style={{
-                backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
-                backgroundSize: '16px 16px',
-              }}
-              aria-hidden="true"
-            />
             <div className="relative z-10 flex h-full items-center gap-4 px-5 py-4 min-[640px]:gap-8 min-[640px]:px-8 min-[640px]:py-5">
               <div className="min-w-0 flex-1">
                 <div className="flex w-fit items-center gap-2 rounded-md bg-neutral-800 px-2 py-1 text-label font-medium leading-none text-white/85">

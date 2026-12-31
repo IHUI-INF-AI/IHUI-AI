@@ -500,7 +500,7 @@ export function BudgetTab() {
                   <div className="flex w-full flex-1 items-end">
                     <Tooltip content={`${formatNumber(tokens)} · $${num(p.cost).toFixed(4)}`}>
                       <div
-                        className="w-full rounded-t bg-gradient-to-t from-cyan-500/40 to-cyan-400"
+                        className="w-full rounded-t bg-info"
                         style={{ height: `${h}%` }}
                       />
                     </Tooltip>

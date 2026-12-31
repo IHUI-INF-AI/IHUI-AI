@@ -180,7 +180,7 @@ export function MiniBar({ pct, tone }: { pct: number; tone?: 'ok' | 'warn' | 'ba
           t === 'bad'
             ? 'bg-gradient-to-r from-destructive to-warning'
             : t === 'warn'
-              ? 'bg-gradient-to-r from-warning to-warning/70'
+              ? 'bg-warning'
               : 'bg-gradient-to-r from-info to-success',
         )}
         style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}

@@ -348,13 +348,6 @@ function fmtClock(iso: string | undefined): string {
   }).format(new Date(iso))
 }
 
-const KPI_ACCENT_CLS = {
-  default: 'via-info/60',
-  ok: 'via-success/60',
-  warn: 'via-warning/60',
-  bad: 'via-danger/60',
-} as const
-
 function KpiCard(props: {
   label: string
   value: string
@@ -380,13 +373,6 @@ function KpiCard(props: {
           : 'info'
   return (
     <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2.5 transition-colors duration-300 hover:bg-muted/20">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0  bg-gradient-to-r from-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100',
-          KPI_ACCENT_CLS[props.tone ?? 'default'],
-        )}
-      />
       <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
         <MonitorTechIcon tone={iconTone} size="xs">
           {props.icon}
@@ -1636,10 +1622,6 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
         <span
           aria-hidden="true"
           className="quant-live-grid-bg pointer-events-none absolute inset-0 opacity-70"
-        />
-        <span
-          aria-hidden="true"
-          className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.12] to-transparent [animation-duration:7.5s]"
         />
         <span
           aria-hidden="true"

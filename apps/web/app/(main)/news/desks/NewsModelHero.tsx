@@ -58,21 +58,6 @@ export function NewsModelHero({
 
   return (
     <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100 shadow-elevation-md">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
-        style={{
-          backgroundImage: [
-            'linear-gradient(rgba(125,211,252,0.4) 1px, transparent 1px)',
-            'linear-gradient(90deg, rgba(125,211,252,0.4) 1px, transparent 1px)',
-          ].join(','),
-          backgroundSize: '36px 36px',
-        }}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent"
-      />
       <span
         aria-hidden
         className="pointer-events-none absolute left-3 top-3 h-3.5 w-3.5"

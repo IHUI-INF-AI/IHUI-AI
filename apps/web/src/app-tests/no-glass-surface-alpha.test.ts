@@ -12,6 +12,7 @@ import {
   scanAlphaBlurGlow,
   scanAlphaStructuralBlocks,
   scanApiArtifactFlatBackdrops,
+  scanCssAlphaBackgrounds,
   scanLargeFilterBlur,
   scanNoGlass,
   scanSemanticAlphaGradientStops,
@@ -1026,6 +1027,68 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/src/status-colors.ts:1 [静止态半透明底] bg-emerald-500/10',
       ])
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('静止态半透明底'))).toHaveLength(7)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('全色系渐变透底与 CSS 半透明背景必须清零(round32)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round32-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/Gradient32Fixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <div className="bg-gradient-to-br from-info/30 via-warning/10 to-cyan-500/20" />',
+          '      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-r from-transparent via-info/60 to-transparent" />',
+          '      <div className="absolute inset-0 bg-gradient-to-b from-card/70 to-transparent" />',
+          '      <div className="bg-gradient-to-r from-info via-success to-warning" />',
+          '      <div className="bg-gradient-to-r hover:from-info/30" />',
+          '      <div className="bg-gradient-to-r from-info/30" /> {/* 豁免类别：装饰渐变测试 */}',
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/CssAlpha32Fixture.css'),
+        [
+          '.ok { background: var(--color-card); }',
+          '.reset { background: transparent; }',
+          '.bad-flat { background: rgba(0, 0, 0, 0.4); }',
+          '.bad-mix { background-color: color-mix(in srgb, var(--color-brand) 12%, transparent); }',
+          '.bad-gradient { background-image: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.7), transparent); }',
+          '.bad-hex { background: #11223380; }',
+          '.hover-ok:hover { background: rgba(0, 0, 0, 0.2); }',
+          '.pseudo-ok::before { background: rgba(0, 0, 0, 0.2); }',
+          '/* 豁免类别：装饰扫光 */',
+          '.exempt-ok { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent); }',
+          '.text-clip-ok { background-image: linear-gradient(90deg, #fff, color-mix(in srgb, #fff 50%, transparent)); background-clip: text; }',
+          '@keyframes pulse {',
+          '  50% { background: rgba(0, 0, 0, 0.2); }',
+          '}',
+          '.reset2 { background: transparent !important; }',
+          '.bad-slash { background: rgb(0 0 0 / 50%); }',
+        ].join('\n'),
+      )
+      expect(scanSemanticAlphaGradientStops(fixture)).toEqual([
+        'apps/web/src/Gradient32Fixture.tsx:4 [渐变透底] from-info/30',
+        'apps/web/src/Gradient32Fixture.tsx:4 [渐变透底] via-warning/10',
+        'apps/web/src/Gradient32Fixture.tsx:4 [渐变透底] to-cyan-500/20',
+        'apps/web/src/Gradient32Fixture.tsx:5 [渐变透底] via-info/60',
+      ])
+      expect(scanCssAlphaBackgrounds(fixture)).toEqual([
+        'apps/web/src/CssAlpha32Fixture.css:3 [CSS 半透明背景] .bad-flat { background:rgba(0, 0, 0, 0.4) }',
+        'apps/web/src/CssAlpha32Fixture.css:4 [CSS 半透明背景] .bad-mix { background:color-mix(in srgb, var(--color-brand) 12%, transparent) }',
+        'apps/web/src/CssAlpha32Fixture.css:5 [CSS 半透明背景] .bad-gradient { background:linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.7), transparent) }',
+        'apps/web/src/CssAlpha32Fixture.css:6 [CSS 半透明背景] .bad-hex { background:#11223380 }',
+        'apps/web/src/CssAlpha32Fixture.css:16 [CSS 半透明背景] .bad-slash { background:rgb(0 0 0 / 50%) }',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('渐变透底'))).toHaveLength(4)
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('CSS 半透明背景'))).toHaveLength(5)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

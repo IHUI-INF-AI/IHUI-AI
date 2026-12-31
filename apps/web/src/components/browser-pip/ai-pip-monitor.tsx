@@ -966,8 +966,7 @@ export function AiPipMonitor({
 
       {!collapsed && (
         <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
-          <div className="h-24 bg-gradient-to-t from-[#05070a] via-[#05070a]/75 to-transparent" />
-          <div className="pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-2 pb-2">
+          <div className="pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-[#05070a] px-2 pb-2 pt-1">
             {activeCheckpoint && phase === 'waiting' && (
               <Button
                 variant="warning"

@@ -808,6 +808,7 @@
   left: 0;
   right: 0;
   bottom: 0;
+  /* 豁免类别：进度条斜纹扫光装饰，非结构面背景 */
   background: repeating-linear-gradient(
     45deg,
     var(--color-white-15) 0,
@@ -944,7 +945,7 @@
 /* ============ tishi 渐变边框(对齐原项目 .tishi_box + .tishi_box_back) ============ */
 .tishi-box-gradient {
   padding: calc(var(--spacing-2xs) * 0.5);
-  background: linear-gradient(81deg, var(--color-text-tertiary) 54%, transparent 126%);
+  background: var(--color-line-container);
   border-radius: var(--radius-md);
   margin: var(--spacing-xs-loose) var(--spacing-sm);
 }

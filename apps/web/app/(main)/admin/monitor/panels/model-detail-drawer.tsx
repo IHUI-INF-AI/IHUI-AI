@@ -196,10 +196,6 @@ export function ModelDetailDrawer({
         className="quant-live-log-in relative z-10 flex h-full w-full max-w-[540px] flex-col bg-shell-panel shadow-elevation-xl"
       >
         <header className="relative flex shrink-0 items-start gap-2 overflow-hidden px-3 py-2.5">
-          <span
-            aria-hidden="true"
-            className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-info/[0.08] to-transparent"
-          />
           <MonitorTechIcon tone={isGateway ? 'neutral' : 'info'} size="md" active>
             <TrendingUp />
           </MonitorTechIcon>

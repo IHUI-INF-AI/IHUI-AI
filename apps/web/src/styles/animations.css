@@ -1657,29 +1657,29 @@
     background: transparent;
   }
   50% {
-    background: var(--el-color-primary-light-9, rgba(64, 158, 255, 0.1));
+    background: var(--el-color-primary-light-9, #ecf5ff);
   }
 }
 
 @keyframes highlight-pulse {
   0%,
   100% {
-    background: var(--el-color-warning-light-9, rgba(230, 162, 60, 0.1));
+    background: var(--el-color-warning-light-9, #fdf6ec);
   }
   50% {
-    background: var(--el-color-warning-light-7, rgba(230, 162, 60, 0.2));
+    background: var(--el-color-warning-light-7, #faecd8);
   }
 }
 
 @keyframes selection-highlight {
   0% {
-    background: var(--el-color-primary-light-8, rgba(64, 158, 255, 0.15));
+    background: var(--el-color-primary-light-8, #d9ecff);
   }
   50% {
-    background: var(--el-color-primary-light-6, rgba(64, 158, 255, 0.25));
+    background: var(--el-color-primary-light-6, #b3d8ff);
   }
   100% {
-    background: var(--el-color-primary-light-8, rgba(64, 158, 255, 0.15));
+    background: var(--el-color-primary-light-8, #d9ecff);
   }
 }
 
@@ -2158,7 +2158,7 @@
     background-color: transparent;
   }
   100% {
-    background-color: var(--el-color-warning-light-9, rgba(230, 162, 60, 0.1));
+    background-color: var(--el-color-warning-light-9, #fdf6ec);
   }
 }
 
@@ -2473,7 +2473,7 @@
 @keyframes fadeInHighlight {
   0% {
     color: var(--color-primary);
-    background-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
+    background-color: color-mix(in srgb, var(--color-primary) 15%, var(--color-background));
   }
   100% {
     color: inherit;
