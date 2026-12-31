@@ -11,7 +11,7 @@
  * 现有三条腿各有死结:
  *   · 站点腿(`www.aizhs.top/downloads/mobile`,Cloudflare/EdgeOne)—— 稳定但对终端用户
  *     是单流低速(实测 EdgeOne 单流 0.28MB/s,80MB 包要 4.7 分钟);
- *   · Gitee 分片腿 —— 仓库是**全栈源码仓**且 private,附件对外一律 403(`EXIT_PRIVATE_REPO`);
+ *   · 旧平台 分片腿 —— 仓库是**全栈源码仓**且 private,附件对外一律 403(`EXIT_PRIVATE_REPO`);
  *     改 public 等于把整个 monorepo 历史提交暴露出去,不可接受;
  *   · OSS 快腿(`apk.aizhs.top`)—— 生产 `apps/ai-service/.env` 里 `OSS_ACCESS_KEY_ID` /
  *     `OSS_ACCESS_KEY_SECRET` / `OSS_BUCKET` **全是空值**(2026-11-18 逐行量过 len=0),
@@ -19,14 +19,14 @@
  *
  * GitHub 仓 `IHUI-INF-AI/IHUI-AI` 本身是 **public** 且已有正式 release,其 Releases 附件
  * 天然匿名可下载(实测匿名 HEAD 200 / 长度一致)、单附件上限 2GB、走全球 CDN —— 这是
- * **零新增凭据**就能拿到的第四条腿,既绕开 Gitee 的可见性决策,也不依赖阿里云 AK。
+ * **零新增凭据**就能拿到的第四条腿,既绕开 旧平台 的可见性决策,也不依赖阿里云 AK。
  *
  * ## 为什么用固定 tag 而不是 `/releases/latest/`
  *
  * `https://github.com/<o>/<r>/releases/latest/download/<name>` 只认**全仓最新一个** release
  * (按 created_at,且非 draft/prerelease)。同仓另有 `desktop-v*` 系列在发版,谁的 release
  * 建成时刻更晚,`latest` 就指向谁 —— 那会让手机端下载指针在 desktop 发版后直接 404。
- * 所以本腿钉**固定 tag** `mobile-apk-latest`(与 Gitee 腿的 `cnLegTag` 同名同义),下载地址
+ * 所以本腿钉**固定 tag** `mobile-apk-latest`(与 旧平台 腿的 `cnLegTag` 同名同义),下载地址
  * 恒为 `https://github.com/<o>/<r>/releases/download/mobile-apk-latest/<asset>`。
  *
  * ## 用法

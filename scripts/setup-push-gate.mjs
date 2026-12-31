@@ -5,7 +5,7 @@
 
 /**
  * setup-push-gate — 安装/查看本机主干推送中继门。
- * 原理：pushInsteadOf 把对 Gitee/GitHub 的 push 改写到本机 bare 中继仓；
+ * 原理：pushInsteadOf 把对 旧平台/GitHub 的 push 改写到本机 bare 中继仓；
  * 中继仓 pre-receive 在接收端跑语法/导入导出检查，通过后才转发真实远端。
  * 客户端 --no-verify 跳不过 pre-receive。零额外克隆（alternates 共享主仓对象）。
  */
@@ -38,7 +38,7 @@ function msys(p) { return posix(p).replace(/^([A-Za-z]):\//, (_, d) => `/${d.toL
 function remoteTargets() {
   const out = [];
   // 实际远端名可能是 origin/github,地址也可能是 ssh:// 或 git@host:repo 形态;
-  // Gitee 已彻底弃用，不再纳入推送中承接管范围。
+  // 旧平台 已彻底弃用，不再纳入推送中承接管范围。
   for (const name of ['origin', 'github']) {
     const url = git(['remote', 'get-url', name], { allowFail: true }).out;
     if (!url || !/^(?:https?:\/\/|ssh:\/\/|git@[^:]+:)/i.test(url)) continue;

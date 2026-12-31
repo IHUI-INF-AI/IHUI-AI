@@ -6,7 +6,7 @@
 /**
  * mainline-sync.mjs — 单一主线同步器（对象空间，不碰工作区）
  *
- * 目标：让 `origin/main` 与本地主线对齐（Gitee 已彻底弃用，不再维护镜像远端）：
+ * 目标：让 `origin/main` 与本地主线对齐（旧平台 已彻底弃用，不再维护镜像远端）：
  *   - 本地落后 ⇒ 工作树允许时快进，否则只记账（工作区脏时绝不 checkout，避免拽走活跃改动）
  *   - 本地领先 ⇒ 推 origin
  *   - 本地分叉 ⇒ 交 `git-sync-converge.mjs`（仓内唯一合并器）
@@ -176,7 +176,7 @@ function runOnce(localMerge = false) {
     const payload = { local, dirty, remotes: tips, fetch: fetches }
     const actions = []
 
-    // 1) 本地与远端（仅 origin；Gitee 已彻底弃用）
+    // 1) 本地与远端（仅 origin；旧平台 已彻底弃用）
     if (local && tips.origin && local !== tips.origin) {
       if (isAncestor(local, tips.origin)) {
         // 2026-12-08 补:本地落后的处置分两种,不能一律只记账。

@@ -14,7 +14,7 @@
  *
  * 数据源:GitHub Releases API(公开 repo 无需 token;可选 GITHUB_TOKEN 提升限流)。
  * 资产 size 由 API 直接返回,无需下载文件(故不必 HEAD 大文件;2026-10-18 现读 Windows 包
- * 已回到 ~10MB —— 旧句"230MB+"属 offlineInstaller 时代)。Gitee 已彻底弃用，快照统一使用 GitHub 权威直链。
+ * 已回到 ~10MB —— 旧句"230MB+"属 offlineInstaller 时代)。旧平台 已彻底弃用，快照统一使用 GitHub 权威直链。
  *
  * 用法:
  *   node scripts/resolve-desktop-download.mjs                # 解析线上 → 有差异则写快照
@@ -87,7 +87,7 @@ function log(level, msg) {
 
 /** 格式化字节数 */
 /**
- * 比较两个 SemVer 版本号(a>b 返回正数)。Gitee/GitHub 两条解析路径共用。
+ * 比较两个 SemVer 版本号(a>b 返回正数)。旧平台/GitHub 两条解析路径共用。
  * 两处都必须"取版本最大者"而非依赖 API 返回顺序 —— GitHub /releases 会把 draft
  * 排在最前,曾导致快照被 draft 的 desktop-v0.1.16 覆盖(2026-09-18 实测)。
  */
@@ -258,8 +258,8 @@ function decidePlatformNarrowing({ baselineExists, baseline, online, allowNarrow
 
 /**
  * 分页取全 release 列表 —— 两家 API 都只给一页,而"第 1 页含不含最新版"是**排序假设**,
- * 不是契约。实测踩到的形态:Gitee 的 /releases 把 desktop-v0.1.49 排在 `per_page=20`
- * 的那一页之外,于是解析器在 0.1.49 已发布、Gitee 同步 job 已 success 的前提下,
+ * 不是契约。实测踩到的形态:旧平台 的 /releases 把 desktop-v0.1.49 排在 `per_page=20`
+ * 的那一页之外,于是解析器在 0.1.49 已发布、旧平台 同步 job 已 success 的前提下,
  * 仍然"正确地"报出 0.1.48 ⇒ 线上 feed 停在旧版,**所有老用户收不到自动更新提示**,
  * 而发版链路每一环都是绿的。仓库里的 release 只会越来越多,这一格是必然恶化的。
  *
@@ -340,7 +340,7 @@ async function resolveFromGithub() {
   }
   const releaseDate = (release.published_at || '').slice(0, 10)
 
-  // 2026-09-18:签名抓取此前只存在于 Gitee 分支 → GitHub 源快照恒无 signature,
+  // 2026-09-18:签名抓取此前只存在于 旧平台 分支 → GitHub 源快照恒无 signature,
   // 既让 /api/desktop-feed 输出空签名(Tauri 更新器判定无效、拒绝自动更新),
   // 又使快照字段形状在两个数据源之间漂移(下游 TS 访问 .signature 报错)。
   // 此处按 release 资产清单精确配对 `<安装包名>.sig`,缺失即空串(形状恒定)。
@@ -426,9 +426,9 @@ function sortAssets(assets) {
 }
 
 /**
- * 总解析入口:仅使用 GitHub Releases 权威源（Gitee 已彻底弃用），按 format+arch 合并。
+ * 总解析入口:仅使用 GitHub Releases 权威源（旧平台 已彻底弃用），按 format+arch 合并。
  */
-/** 从资产 href 反解文件名(github 直链为原样名、gitee 直链为 encodeURIComponent 形态) */
+/** 从资产 href 反解文件名(github 直链为原样名、旧平台 直链为 encodeURIComponent 形态) */
 function nameFromHref(href) {
   const last = String(href).split('/').pop().split('?')[0]
   try {
@@ -469,7 +469,7 @@ function withUpdaterPlatforms(data) {
 }
 
 async function resolveOnline() {
-  // Gitee 已彻底弃用：桌面下载快照只解析 GitHub Releases 权威源。
+  // 旧平台 已彻底弃用：桌面下载快照只解析 GitHub Releases 权威源。
   const fromGithub = await resolveFromGithub()
   console.log(`[resolve] 使用 GitHub 源: ${fromGithub.resolvedFromTag}(${fromGithub.assets.length} 个资产)`)
   return withUpdaterPlatforms(fromGithub)

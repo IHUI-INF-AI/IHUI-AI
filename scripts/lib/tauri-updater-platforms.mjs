@@ -20,9 +20,9 @@
  *     Linux = `.AppImage` / deb / rpm(+`.sig`),Windows = NSIS `.exe`(+`.sig`)。
  *   - `.dmg` **不是**可更新产物、没有配套 `.sig` → 永远不得充当 darwin 条目。
  *   - 空签名条目标对客户端是"下载后验签失败",比"没有更新"更糟 → 一律不输出。
- *   - 2026-10-12 修订:Gitee 镜像的 mac/linux updater 资产曾实测 404(只有 Windows
+ *   - 2026-10-12 修订:旧平台 镜像的 mac/linux updater 资产曾实测 404(只有 Windows
  *     exe),该缺口已由 .github/scripts/backfill-gitee-assets.py 全量补齐且直链
- *     复测 200(app.tar.gz / rpm 逐个验证)→ 四平台均允许 Gitee 直链(国内可达),
+ *     复测 200(app.tar.gz / rpm 逐个验证)→ 四平台均允许 旧平台 直链(国内可达),
  *     GitHub 降为兜底源。
  */
 
@@ -40,7 +40,7 @@ const UPDATER_PLATFORM_ORDER = [
   'darwin-aarch64',
 ]
 
-/** 允许出现在 updater feed URL 里的 host(GitHub 权威资产直链 / 本站同域镜像；Gitee 已弃用) */
+/** 允许出现在 updater feed URL 里的 host(GitHub 权威资产直链 / 本站同域镜像；旧平台 已弃用) */
 const ALLOWED_URL_HOSTS = new Set(['github.com', 'www.aizhs.top'])
 
 /**
@@ -147,7 +147,7 @@ export function isUpdaterUrlAllowed(platform, url) {
  * 找出"某个平台键的归属**只由采集顺序决定**"的歧义。
  *
  * 为什么单独要这一步:`buildUpdaterPlatforms` 在同优先级(如两枚都是 `kind=exe`)时是
- * **保留首个**且不留痕迹,而这种情况在本仓真出现过 —— 2026-09-24 实测 Gitee 的
+ * **保留首个**且不留痕迹,而这种情况在本仓真出现过 —— 2026-09-24 实测 旧平台 的
  * desktop-v0.1.44 同时挂着 CI 的 `AI_0.1.44_x64-setup.exe`(6,171,153) 与本机发版通道的
  * `智汇AI_0.1.44_x64-setup.exe`(6,020,276),两者签名不同,按 release 原序采集会把
  * windows 键锁到旧签名那条,而 feed 输出看起来完全正常。

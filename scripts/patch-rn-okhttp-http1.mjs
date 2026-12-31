@@ -34,7 +34,7 @@ const ANDROID_ROOT = join(ROOT, 'apps', 'mobile-rn', 'android', 'app', 'src', 'm
 const MARK = '[IHUI 2026-11-05 okhttp-http1]'
 /** 注入块自身的版本标记:旧块(无此标记)会被整块剥离后重注入,否则升级不了并发上限。 */
 const CAP_MARK = '[IHUI 2026-11-05 okhttp-dispatcher-cap]'
-/** 同域并发上限:与 RN 侧 APK_PARTS_CONCURRENCY=32 对齐(Gitee 32 路实测 ~36MB/s)。 */
+/** 同域并发上限:与 RN 侧 APK_PARTS_CONCURRENCY=32 对齐(旧平台 32 路实测 ~36MB/s)。 */
 const OKHTTP_PER_HOST_CAP = 32
 const CAP_LINE = `maxRequestsPerHost = ${OKHTTP_PER_HOST_CAP}`
 
@@ -67,7 +67,7 @@ const BLOCK = `    // ${MARK} 全 App 网络强制 HTTP/1.1(必须先于 loadRea
     // EdgeOne 免费版锁死边缘 HTTP/2(服务端关不掉),OkHttp 默认协商 h2 会把 4 路 Range 分片
     // 多路复用进同一条 TCP ⇒ 并发等于单连接。h1 下每条在飞请求各占独立连接,并发才真正生效。
     // ${CAP_MARK} OkHttp 默认 maxRequestsPerHost=5,会把多路分片压在 5 条在飞连接上;
-    // 实测 Gitee 多连接线性叠加(32 连接 ~36 MB/s),线程上限必须高于并发路数才吃得满。
+    // 实测 旧平台 多连接线性叠加(32 连接 ~36 MB/s),线程上限必须高于并发路数才吃得满。
     // ⚠️ android/ 是 Expo prebuild 生成物,勿手改;改动请改本脚本并重跑。
     OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {
       override fun createNewNetworkModuleClient(): OkHttpClient =

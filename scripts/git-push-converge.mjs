@@ -10,7 +10,7 @@
  * 定位(AGENTS.md「提交/推送」节 2026-09-18 规则):**只读核验工具 + 应急通道**。
  * 常规推送链完全自动,agent 不得手写 git push:
  *   - origin:post-commit 钩子 git-push-guard.mjs(ahead 检测+推送+回读验证,幂等)
- *   - Gitee/GitCode:已弃用(2026-10-23 移除,原由 mirror-to-cn.yml 镜像;远端与本脚本示例同时清除)
+ *   - 旧平台/GitCode:已弃用(2026-10-23 移除,原由 mirror-to-cn.yml 镜像;远端与本脚本示例同时清除)
  * agent 收尾核验同步状态 = 跑本脚本(默认零推送:ALREADY/SKIP/BEHIND/DIVERGED
  * 均不产生写网络动作);仅在 guard/CI 双失效的应急场景人工推。
  *
@@ -45,12 +45,12 @@
  *   1 — 存在推送失败或分叉(需人工)
  *
  * 用法:
- *   node scripts/git-push-converge.mjs                         # 默认推送/核验 origin（Gitee 已弃用）
+ *   node scripts/git-push-converge.mjs                         # 默认推送/核验 origin（旧平台 已弃用）
  *   node scripts/git-push-converge.mjs --remotes=origin,mirror # 显式指定仓(应急通道)
  *   node scripts/git-push-converge.mjs --branch=dev            # 指定分支(默认 main)
  *   node scripts/git-push-converge.mjs --force-with-lease      # 分叉时按已确认远端 sha 显式 lease 强推(慎用)
  *
- * 主线生产远端只有 origin(GitHub)；Gitee 已彻底弃用，不再纳入默认推送/核验集合。
+ * 主线生产远端只有 origin(GitHub)；旧平台 已彻底弃用，不再纳入默认推送/核验集合。
  * 每次 push 触发仓库级 pre-push 全量门(数分钟)。
  */
 import { execFileSync } from 'node:child_process'
@@ -101,7 +101,7 @@ import { resolveGitBin } from './lib/gitdir.mjs'
 const USAGE = Object.freeze([
   '用法: node scripts/git-push-converge.mjs [选项]',
   '  --help / -h              只打用法,rc=0:不 fetch、不 push、不写任何状态',
-  '  --remotes=<a,b>          指定远端(默认 origin，Gitee 已弃用)',
+  '  --remotes=<a,b>          指定远端(默认 origin，旧平台 已弃用)',
   '  --branch=<name>          指定分支(默认 main)',
   '  --force-with-lease       分叉时按本次确认的远端 sha 显式 lease 强推;拿不到 sha 则不推',
   '  --timeout=<ms>           单仓网络超时(默认 180000)',
@@ -187,7 +187,7 @@ const allowLease = hasFlag('force-with-lease')
 const TIMEOUT_MS = Number(getArg('timeout', '180000'))
 
 /**
- * 默认远端 = origin（Gitee 已彻底弃用，不再纳入默认推送集合）。
+ * 默认远端 = origin（旧平台 已彻底弃用，不再纳入默认推送集合）。
  * 显式 `--remotes=` 永远优先。
  */
 function defaultRemotes() {

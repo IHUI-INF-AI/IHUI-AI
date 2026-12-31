@@ -10,7 +10,7 @@
  *   1) `autonomy-supply --apply`  先补票:白名单空窗时从可观测缺口造一张低风险票;
  *   2) `auto-evolve --once`      真跑一轮:plan-tasks → 会话 → 落账 → 提交;
  *   3) `autonomy-close --apply`  把"已有落地提交、票行仍 - [ ]"的票结清;
- *   4) `git-push-guard` → `push-dual` 先过推送门推 origin,并回读同 sha（Gitee 已弃用）。
+ *   4) `git-push-guard` → `push-dual` 先过推送门推 origin,并回读同 sha（旧平台 已弃用）。
  *
  * 第 1 步造出的票能在第 2 步同轮被看到(plan-tasks 每次重读 HEAD),所以一轮就能
  * 从"没票"推到"派单";第 3 步只认 `票键:` 提交,不猜;第 4 步只在执行腿 rc=0
@@ -254,7 +254,7 @@ function main() {
     rec.close = { rc: close.rc, ms: close.ms, action: close.json?.action ?? null, closed: close.json?.closed ?? null }
     console.log(`③ 结清: ${rec.close.action ?? 'unparsed'} ${rec.close.closed ? `⇒ ${rec.close.closed.map((x) => x.key).join(',')}` : ''} rc=${close.rc}`)
 
-    // ④ 推送：只有本轮执行腿成功才推；先过 push 门，再复核 origin 与本地同 sha（Gitee 已弃用）。
+    // ④ 推送：只有本轮执行腿成功才推；先过 push 门，再复核 origin 与本地同 sha（旧平台 已弃用）。
     //    执行腿失败时不把半成品推出去；只做只读复核留痕。
     if (auto.rc === 0) {
       const guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
@@ -306,7 +306,7 @@ function main() {
       const behind = !!dual.json && BEHIND_CODES.has(dual.json.code)
       if (behind) rec.pushBehind = dual.json?.code
       // 合并提交让远端 sha 永远领先本地（origin-ahead），只要本地已是远端祖先，
-      // delivered 就为真。统一判据 =「远端已包含本地提交」；Gitee 已彻底弃用，不再有备份腿。
+      // delivered 就为真。统一判据 =「远端已包含本地提交」；旧平台 已彻底弃用，不再有备份腿。
       const allDelivered =
         dual.json?.delivered === true &&
         Array.isArray(dual.json?.pending) &&
