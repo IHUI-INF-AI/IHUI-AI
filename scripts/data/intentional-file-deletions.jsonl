@@ -18403,3 +18403,4 @@
 {"path":"apps/miniapp-taro/src/components/AuthReadyGate.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/OpenTypeButton.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/RnShellPage.tsx","reason":"小程序薄包装组件收拢：能力由唯一承载模块直接复用共享实现，删除重复独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/FormPicker.tsx","reason":"其唯一实现是 Taro 原生 Picker 包装；已并入小程序唯一控件适配壳 FocusField 的 FormPicker 导出，3 个消费方、表单单源测试与门禁/基线/推送提示同步迁移，删除独立包装文件"}

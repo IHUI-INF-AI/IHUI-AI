@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react'
 import { View, Text } from '@tarojs/components'
 import { useI18n } from '@/i18n'
-import { FormPicker } from '@/components/FormPicker'
+import { FormPicker } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { backfillBlocked } from './contract'
 

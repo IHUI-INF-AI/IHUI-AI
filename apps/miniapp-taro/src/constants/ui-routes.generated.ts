@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 2157eeaf50bcc013a262f3689f1537e19e13c43b316db187d36ab32abd679f8d
+// inputsSha256: 2afe8f978165e2ace76d1559f92cc9322210215d14f4369ca69b4a495c8cb640
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -21,8 +21,7 @@
 // input: apps/miniapp-taro/src/components/BackChevron.tsx f6ea7b756f5c7b15160a458f62218fba543a8d9a90a2d494347b86eb341a0cd5
 // input: apps/miniapp-taro/src/components/BottomFadeMask.tsx 5a0bc00d75711291c31e9afcb66ffc268fd8ad6c02e24b56f123454f233ab82c
 // input: apps/miniapp-taro/src/components/DrawerComponent.tsx d73da2fff4a19e293f0440e5d84317f41d56cc7674a3771c80db898e28507e40
-// input: apps/miniapp-taro/src/components/FocusField.tsx b333bde23c2b8037a45df668d35481dd2765fc558645445980c536e0e911f3e6
-// input: apps/miniapp-taro/src/components/FormPicker.tsx 5632d20c6457e413ea3099cafef072e149fdfad1587fe6d6dce8b296d979325f
+// input: apps/miniapp-taro/src/components/FocusField.tsx aa8e48d09c9d2997708cab84c5a0d60fd8a1b8183bdb975a17978c0e324c60fe
 // input: apps/miniapp-taro/src/components/GlobalFloatBox.tsx 93744567dcfec849ea249318b624ab92936f83c7f21c68ea11958aada3607edc
 // input: apps/miniapp-taro/src/components/InputArea.tsx eeeccd46dec11847ed1aad60f434af45ada1a8b0caa001b358cfb65f9f90f97a
 // input: apps/miniapp-taro/src/components/IntelligentAssistant.tsx 37025e4dc00d72d4500864829357cdd25c72969eaf677a6825fa21deba70147d
@@ -179,7 +178,7 @@
 // input: apps/miniapp-taro/src/pages/study/plan.config.ts f47344130ad99c366e974002f7f7b0cde29bec15721895d229f72e6ded3ac4dc
 // input: apps/miniapp-taro/src/pages/study/plan.tsx 14b7c4b3427c9b74e8721b2537d1509e815444d4d82bf32d18329fe7cd8c430f
 // input: apps/miniapp-taro/src/pages/study/publish/index.config.ts ffdeab8b1b44c4b6b20c517752dbe8932d4138588732ac0546d5279f4af26e42
-// input: apps/miniapp-taro/src/pages/study/publish/index.tsx be6927905225ca7455f6b5fb4a3c2c4de6256c0763e7cf756b15cfc17ca9ac29
+// input: apps/miniapp-taro/src/pages/study/publish/index.tsx 4c41137557795756b3cbef3fbacf60d2f4d3693b25629c861aeabfa665699401
 // input: apps/miniapp-taro/src/pages/study/rank.config.ts b9c9479d2e81a5c36b31b9367c2037a665e6d6c81be0172b510a3abf7afbd78c
 // input: apps/miniapp-taro/src/pages/study/rank.tsx a7a38d15b6b25e8511d3b4b24a6d69e8b49619a0924d35381f3d4df8d89d0a50
 // input: apps/miniapp-taro/src/pages/study/record-card.tsx 70f58d7f8bc16d516a82c69609a172acca783e30c29caf151ec7b33d9bd6a140
@@ -285,7 +284,7 @@
 // input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 8a085e004e37745ffd58ad243a77b7584abe9d79347be9e0760c2af3c7ae3ec2
 // input: apps/miniapp-taro/src/pkg-ai/aigc/publish.tsx 6be2ae39fa79e1253eadb1a5d2ef6cd5d3c48dac538601586d0f45b23f73124d
 // input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.config.ts 20525159cf673e44142f2898244a4d6c4e1d62f02fafa399df0c147160718a85
-// input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx 1ba5f35524e38fe36b8dd5b6c5c6a78cfdb1a9ac9957b63417c80d89c15c3c71
+// input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx 3d22576b537c974eee5a6db05fd316f97a39f1f189a8b8a5ca443cac0b8b0577
 // input: apps/miniapp-taro/src/pkg-ai/business-card-manage/index.tsx 83521f0ed6c4cf11667e798b7d0019c77048dbaf9419b9438c065a2f4dbb8bec
 // input: apps/miniapp-taro/src/pkg-ai/business-card/index.tsx 88b09940296072cd0ad525fa5b13084b93eccea67a7ef07757e723743eaeb18e
 // input: apps/miniapp-taro/src/pkg-ai/deep-research/index.tsx e8538041df033cf51a11719c894e579b6f295a2efa13e25f304ee35ad76ae97e
@@ -685,7 +684,7 @@
 // input: apps/miniapp-taro/src/pkg-user/edu-child/study-plans/index.tsx 30d0c73f42b34166b3bd8567f945d6d0504e37036ed76e44dbd99e253e378cb0
 // input: apps/miniapp-taro/src/pkg-user/edu-grade-trend/index.tsx b836df835889988a167c25c2d385c9495a301dfefb8c30eae23156021bbea563
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/contract.ts a0a04e7368101c9c21caa548383b1b800dabb33ab7aff906998bceff8d83cc00
-// input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/day-bar.tsx 07b19e3ba5b2ab96f9226962b74589f3bcb7c8cf57a0e5dd09d71e8e8f74044f
+// input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/day-bar.tsx 40f1405956623ed854dc0ddce08901471db93589ccd187238911b8876bebd7cb
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/index.tsx dac1f8591f8d9150a7ad43e7aa81862851adb52d89bf49b79be265a30a8b0adc
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/stats-panel.tsx 12399d4a4b0cd9bd36479d688bc4feda428ca5bff15bf7b78a52c4d7910b1212
 // input: apps/miniapp-taro/src/pkg-user/edu-mgmt-attendance/stats.ts e2d301f1b58e4271e566767a9952854f585a3f73c1b4fd04ceab4ecb750b1588

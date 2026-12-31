@@ -7559,13 +7559,13 @@ const checks = [
   },
   // 362 小程序端表单控件单源(2026-12-30 李总定案「彻底根治」):
   //   小程序输入控件只能经 FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
-  //   选择器只能经 FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享组件;
+  //   选择器也只能经 FocusField 的 FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享组件;
   //   禁止直接运行时导入 @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio 等表单控件,
   //   也禁止业务代码绕开唯一出口直接导入共享 Input。零基线全 0,三通道同判据硬拦。
   {
     id: '362',
     label:
-      '📱 小程序端表单控件单源(Input/Textarea 必走 FocusField,Picker 必走 FormPicker,开关/单选/复选必走 @ihui/ui-native)',
+      '📱 小程序端表单控件单源(Input/Textarea/Picker 必走 FocusField,开关/单选/复选必走 @ihui/ui-native)',
     script: 'check-miniapp-form-controls-single-source.mjs',
     args: [],
     mode: 'blocking',
@@ -7577,9 +7577,9 @@ const checks = [
     skipEnv: 'HUSKY_SKIP_MINIAPP_FORM_CONTROLS',
     onFailHint: [
       '',
-      '  💡 红 = 小程序端又绕开了 FocusField / FormPicker / @ihui/ui-native 共享控件唯一出口。',
+      '  💡 红 = 小程序端又绕开了 FocusField / @ihui/ui-native 共享控件唯一出口。',
       '     输入框统一用 @/components/FocusField 的 FocusInput/FocusTextarea(内部走 @ihui/ui-native 共享 Input);',
-      '     选择器统一用 @/components/FormPicker;开关/单选/复选统一从 @ihui/ui-native 引入 Switch/Radio/Checkbox。',
+      '     选择器统一用 @/components/FocusField 的 FormPicker;开关/单选/复选统一从 @ihui/ui-native 引入 Switch/Radio/Checkbox。',
       '     禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView。',
       '     单独复验:node scripts/check-miniapp-form-controls-single-source.mjs --worktree',
       '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_MINIAPP_FORM_CONTROLS=1 git commit ...',

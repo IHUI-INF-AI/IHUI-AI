@@ -662,7 +662,7 @@ if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
 
 // 0e4a2. 小程序端表单控件单源(2026-12-30 立,李总定案「彻底根治」)──────────────────────
 // 小程序输入只能走 components/FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
-// 选择器只能走 components/FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享 Switch/Radio/Checkbox;
+// 选择器也只能走 components/FocusField 的 FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享 Switch/Radio/Checkbox;
 // 禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView,
 // 也禁止绕开适配器直接引共享 Input。零基线全 0,推送接收端与 guardian 同判据硬拦。
 if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
@@ -674,7 +674,7 @@ if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
     })
   } catch {
     console.error(
-      '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器必须走 FormPicker,开关/单选/复选必须走 @ihui/ui-native 共享组件。' +
+      '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器也必须走 FocusField 的 FormPicker,开关/单选/复选必须走 @ihui/ui-native 共享组件。' +
         '禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView,也禁止绕开 FocusField 直接引 @ihui/ui-native Input;推送接收端会再次硬拦。',
     )
     process.exit(1)
