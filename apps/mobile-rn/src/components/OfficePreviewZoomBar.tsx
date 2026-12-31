@@ -33,8 +33,8 @@ export function OfficePreviewZoomBar({ zoom, onZoomChange }: OfficePreviewZoomBa
       className="absolute bottom-4 right-4 z-20 flex-row items-center gap-1 rounded-md border border-border bg-background px-2 py-1"
     >
       <Button
-        variant="bare"
-        size="auto"
+        variant="icon-muted"
+        size="icon-xs"
         testID="office-preview-zoom-out"
         disabled={clamped <= OFFICE_PREVIEW_ZOOM_MIN}
         onPress={() => onZoomChange(clampOfficePreviewZoom(clamped - OFFICE_PREVIEW_ZOOM_STEP))}
@@ -42,8 +42,8 @@ export function OfficePreviewZoomBar({ zoom, onZoomChange }: OfficePreviewZoomBa
         <Minus className="h-4 w-4 text-foreground" />
       </Button>
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="xs"
         testID="office-preview-zoom-reset"
         onPress={() => onZoomChange(1)}
       >
@@ -52,8 +52,8 @@ export function OfficePreviewZoomBar({ zoom, onZoomChange }: OfficePreviewZoomBa
         </Text>
       </Button>
       <Button
-        variant="bare"
-        size="auto"
+        variant="icon-muted"
+        size="icon-xs"
         testID="office-preview-zoom-in"
         disabled={clamped >= OFFICE_PREVIEW_ZOOM_MAX}
         onPress={() => onZoomChange(clampOfficePreviewZoom(clamped + OFFICE_PREVIEW_ZOOM_STEP))}
