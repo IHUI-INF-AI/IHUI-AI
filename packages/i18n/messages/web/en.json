@@ -51227,6 +51227,8 @@
     "connected": "Collaborative editing connected",
     "self": "You",
     "savedToWorkspace": "Saved to workspace (version {version})",
+    "savedToLocal": "Saved to the original file",
+    "saveToLocalFailed": "Failed to save to the original file; the edited copy was downloaded",
     "savedToWorkspaceLog": "Saved from online editor",
     "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept"
   },

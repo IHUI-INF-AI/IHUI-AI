@@ -61,3 +61,24 @@ export async function loadDesktopOpenedFileBlob(path: string): Promise<Blob> {
   }
   return new Blob([bytes], { type: result.mime || 'application/octet-stream' })
 }
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : ''
+      const comma = dataUrl.indexOf(',')
+      resolve(comma >= 0 ? dataUrl.slice(comma + 1) : '')
+    }
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** 把编辑后的字节写回系统文件关联双击打开的原始本地文件（复用唯一本机写入出口）。 */
+export async function saveDesktopOpenedLocalFileBlob(path: string, blob: Blob): Promise<void> {
+  const { saveLocalBase64File } = await import('./tauri-bridge')
+  const base64 = await blobToBase64(blob)
+  const err = await saveLocalBase64File(path, base64)
+  if (err) throw new Error(err)
+}

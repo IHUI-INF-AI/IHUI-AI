@@ -106,6 +106,8 @@ export interface FileViewerTarget {
   readonly projectId?: string
   /** 工作区文件 id(项目文件才有):有值时可看版本历史、修订稿存为新版本。 */
   readonly fileId?: string
+  /** 系统文件关联双击打开的本地文件:编辑保存后写回原文件(不显示路径)。 */
+  readonly saveLocal?: (blob: Blob) => Promise<void>
 }
 
 /**
@@ -363,6 +365,17 @@ export function FileViewerDialog({
   const handleEditedSaved = (nextBlob: Blob) => {
     replacePreviewBlob(nextBlob)
     setPanel(null)
+    const saveLocal = target?.saveLocal
+    if (saveLocal) {
+      void saveLocal(nextBlob)
+        .then(() => {
+          toast.success(collabT('savedToLocal'))
+        })
+        .catch(() => {
+          toast.error(collabT('saveToLocalFailed'))
+        })
+      return
+    }
     // 工作区文件:编辑稿同时保存为服务端新版本;并发保存撞版本号时自动重取最新版本号重试,
     // 旧版本 blob 全部保留,不覆盖他人已保存的版本。
     const fileId = target?.fileId

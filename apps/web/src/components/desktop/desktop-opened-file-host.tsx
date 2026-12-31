@@ -6,6 +6,7 @@ import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import {
   loadDesktopOpenedFileBlob,
+  saveDesktopOpenedLocalFileBlob,
   subscribeDesktopOpenedFile,
   type DesktopOpenedFileRequest,
 } from '@/lib/desktop-open-file'
@@ -39,6 +40,7 @@ export function DesktopOpenedFileHost() {
         setTarget({
           name: file.name,
           load: () => loadDesktopOpenedFileBlob(file.path),
+          saveLocal: (blob) => saveDesktopOpenedLocalFileBlob(file.path, blob),
         })
       }),
     [],

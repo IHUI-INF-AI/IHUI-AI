@@ -51242,6 +51242,8 @@
     "connected": "協同編輯已連線",
     "self": "我",
     "savedToWorkspace": "已儲存到工作區（版本 {version}）",
+    "savedToLocal": "已儲存到原檔案",
+    "saveToLocalFailed": "儲存到原檔案失敗，編輯稿已另外下載",
     "savedToWorkspaceLog": "線上編輯儲存",
     "saveToWorkspaceFailed": "儲存到工作區失敗，已保留本機編輯稿"
   },

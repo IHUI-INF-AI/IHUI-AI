@@ -51232,6 +51232,8 @@
     "connected": "共同編集に接続済み",
     "self": "自分",
     "savedToWorkspace": "ワークスペースに保存しました（バージョン {version}）",
+    "savedToLocal": "元のファイルに保存しました",
+    "saveToLocalFailed": "元のファイルへの保存に失敗しました。編集済みコピーは別途ダウンロードされました",
     "savedToWorkspaceLog": "オンライン編集を保存",
     "saveToWorkspaceFailed": "ワークスペースへの保存に失敗しました。ローカルの編集内容は保持されています"
   },
