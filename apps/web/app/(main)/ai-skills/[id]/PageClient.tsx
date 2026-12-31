@@ -404,11 +404,12 @@ export default function AiSkillDetailPage() {
 
           <div className="flex items-center justify-end gap-2 pt-1">
             <Button
+              size="default"
               type="button"
               onClick={handleSubmit}
               disabled={running}
               className={cn(
-                'gap-1.5 px-3 py-1.5 text-body',
+                'gap-1.5 text-body',
                 running
                   ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
                   : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -617,11 +618,12 @@ function FeedbackSection({
           {/* 提交按钮 */}
           <div className="flex items-center justify-end">
             <Button
+              size="default"
               type="button"
               onClick={handleSubmit}
               disabled={submitting}
               className={cn(
-                'gap-1.5 px-3 py-1.5 text-body',
+                'gap-1.5 text-body',
                 submitting
                   ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
                   : 'bg-cta text-cta-foreground hover:bg-cta/90',

@@ -140,11 +140,14 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
         <div className="flex max-h-[540px] flex-col overflow-auto rounded-md border border-line-container bg-background p-1">
           {database.tables.map((table) => (
             <Button
-              size="auto"
+              size="sm"
               key={`${table.type}:${table.name}`}
               type="button"
               variant="ghost"
-              className={cn("flex w-full px-2 py-1.5 text-left text-body", selected === table.name && 'bg-muted text-primary')}
+              className={cn(
+                'flex w-full text-left text-body',
+                selected === table.name && 'bg-muted text-primary',
+              )}
               onClick={() => setSelected(table.name)}
             >
               <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-label text-muted-foreground">
@@ -189,7 +192,10 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
                           key={cellIndex}
                           className="max-w-[280px] border-b border-line-container/60 px-3 py-1.5 text-body"
                         >
-                          <TruncatedText value={formatCell(row[cellIndex])} className="max-w-[280px]" />
+                          <TruncatedText
+                            value={formatCell(row[cellIndex])}
+                            className="max-w-[280px]"
+                          />
                         </td>
                       ))}
                     </tr>
