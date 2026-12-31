@@ -495,7 +495,7 @@ export default function GradesPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-body">
                   <thead>
-                    <tr className="bg-muted/50">
+                    <tr className="bg-muted-soft">
                       <th className="px-3 py-2 text-left font-medium">{t('student')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('subject')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('examName')}</th>
@@ -603,7 +603,7 @@ export default function GradesPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-body">
                   <thead>
-                    <tr className="bg-muted/50">
+                    <tr className="bg-muted-soft">
                       <th className="px-3 py-2 text-left font-medium">{t('ranking')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('student')}</th>
                       <th className="px-3 py-2 text-left font-medium">{t('totalScore')}</th>

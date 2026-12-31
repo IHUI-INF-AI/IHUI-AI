@@ -16,9 +16,9 @@ import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/ad
 
 const BADGE: Record<LotteryStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  finished: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
-  cancelled: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  finished: 'bg-muted-soft text-slate-600 dark:text-slate-400',
+  cancelled: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 const STATUS_KEY: Record<LotteryStatus, string> = {
   draft: 'statusDraft',

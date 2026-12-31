@@ -33,7 +33,7 @@ export function StatisticsTable({ list }: Props) {
       key: 'type',
       title: t('snapshotType'),
       render: (s) => (
-        <StatusPill className="bg-primary/10 text-primary">
+        <StatusPill className="bg-muted-soft text-primary">
           {s.type}
         </StatusPill>
       ),

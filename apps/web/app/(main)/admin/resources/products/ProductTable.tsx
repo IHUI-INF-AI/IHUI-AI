@@ -68,7 +68,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
                 cn(
                   '',
                   published
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                     : 'bg-muted text-muted-foreground',
                 ),
               )}

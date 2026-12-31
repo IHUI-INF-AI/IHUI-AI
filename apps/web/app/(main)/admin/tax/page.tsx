@@ -15,8 +15,8 @@ import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/ad
 import type { TaxRule, TaxStatus } from './types'
 
 const BADGE: Record<TaxStatus, string> = {
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  disabled: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  disabled: 'bg-muted-soft text-slate-600 dark:text-slate-400',
 }
 const STATUS_KEY: Record<TaxStatus, string> = {
   active: 'statusActive',

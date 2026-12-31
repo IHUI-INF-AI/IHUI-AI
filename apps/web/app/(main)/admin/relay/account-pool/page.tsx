@@ -898,7 +898,7 @@ export default function AdminRelayAccountPoolPage() {
               loading={isLoading}
               loadingRows={8}
               rowClassName={(k) =>
-                accountRowState(k, checkinItems).soon ? 'bg-amber-500/5' : undefined
+                accountRowState(k, checkinItems).soon ? 'bg-warning-tint' : undefined
               }
               emptyState={<div className="py-4 text-center text-muted-foreground">{tp('emptyData')}</div>}
             />

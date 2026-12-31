@@ -68,9 +68,9 @@ interface AgentFailuresData {
 }
 
 const LESSON_BADGE: Record<LessonType, string> = {
-  failure_pattern: 'border-transparent bg-red-500/10 text-red-600',
-  improvement_tip: 'border-transparent bg-amber-500/10 text-amber-600',
-  best_practice: 'border-transparent bg-emerald-500/10 text-emerald-600',
+  failure_pattern: 'border-transparent bg-danger-tint text-red-600',
+  improvement_tip: 'border-transparent bg-warning-tint text-amber-600',
+  best_practice: 'border-transparent bg-success-tint text-emerald-600',
 }
 
 const LESSON_I18N: Record<LessonType, string> = {
@@ -80,18 +80,18 @@ const LESSON_I18N: Record<LessonType, string> = {
 }
 
 const FAILURE_TYPE_BADGE: Record<string, string> = {
-  timeout: 'border-transparent bg-amber-500/10 text-amber-600',
-  connection: 'border-transparent bg-red-500/10 text-red-600',
-  http_5xx: 'border-transparent bg-red-500/10 text-red-600',
-  http_4xx: 'border-transparent bg-amber-500/10 text-amber-600',
-  cancelled: 'border-transparent bg-muted/40 text-muted-foreground',
+  timeout: 'border-transparent bg-warning-tint text-amber-600',
+  connection: 'border-transparent bg-danger-tint text-red-600',
+  http_5xx: 'border-transparent bg-danger-tint text-red-600',
+  http_4xx: 'border-transparent bg-warning-tint text-amber-600',
+  cancelled: 'border-transparent bg-muted-soft text-muted-foreground',
   unknown: 'border-transparent bg-muted text-muted-foreground',
 }
 
 const RUN_BADGE: Record<RunStatus, string> = {
-  success: 'border-transparent bg-emerald-500/10 text-emerald-600',
-  failed: 'border-transparent bg-red-500/10 text-red-600',
-  running: 'border-transparent bg-sky-500/10 text-sky-600',
+  success: 'border-transparent bg-success-tint text-emerald-600',
+  failed: 'border-transparent bg-danger-tint text-red-600',
+  running: 'border-transparent bg-info-tint text-sky-600',
   skipped: 'border-transparent bg-muted text-muted-foreground',
 }
 

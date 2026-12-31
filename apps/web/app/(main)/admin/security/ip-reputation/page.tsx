@@ -45,16 +45,16 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 const IP_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/
 
 const REASON_CLASS: Record<string, string> = {
-  blacklisted: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  'tor-exit-node': 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  'known-proxy': 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  'datacenter-ip': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  blacklisted: 'bg-danger-tint text-red-600 dark:text-red-400',
+  'tor-exit-node': 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  'known-proxy': 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  'datacenter-ip': 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 function reasonClass(reason: string): string {
   if (REASON_CLASS[reason]) return REASON_CLASS[reason]
   if (reason.startsWith('bad-events'))
-    return 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
+    return 'bg-muted-soft text-purple-600 dark:text-purple-400'
   return 'bg-muted text-muted-foreground'
 }
 

@@ -96,8 +96,8 @@ export function WithdrawalConflictTable(props: Props) {
             className={cn(
               '',
               c.status === 'open'
-                ? 'bg-amber-500/10 text-amber-600'
-                : 'bg-emerald-500/10 text-emerald-600',
+                ? 'bg-warning-tint text-amber-600'
+                : 'bg-success-tint text-emerald-600',
             )}
           >
             {c.status === 'open'

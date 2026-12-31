@@ -14,18 +14,18 @@ export async function fetchWorkflows(): Promise<WorkflowItem[]> {
 
 export const STATUS_BADGE: Record<WfStatus, { cls: string; dot: string }> = {
   active: {
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
     dot: 'bg-emerald-500',
   },
   draft: { cls: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground' },
-  archived: { cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500', dot: 'bg-amber-500' },
+  archived: { cls: 'bg-warning-tint text-amber-600 dark:text-amber-500', dot: 'bg-amber-500' },
 }
 
 export const TRIGGER_BADGE: Record<TriggerType, string> = {
   manual: 'bg-muted text-muted-foreground',
-  schedule: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  event: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  webhook: 'bg-primary/10 text-primary',
+  schedule: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  event: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  webhook: 'bg-muted-soft text-primary',
 }
 
 export const TRIGGER_OPTIONS: TriggerType[] = [...WORKFLOW_TRIGGER_TYPES]

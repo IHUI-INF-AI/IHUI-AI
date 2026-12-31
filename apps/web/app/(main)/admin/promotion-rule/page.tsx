@@ -16,9 +16,9 @@ import type { PromotionRule, PromotionStatus } from './types'
 
 const BADGE: Record<PromotionStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  paused: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  expired: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  paused: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  expired: 'bg-muted-soft text-slate-600 dark:text-slate-400',
 }
 const STATUS_LABEL_KEY: Record<PromotionStatus, string> = {
   draft: 'statusDraft',

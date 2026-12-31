@@ -261,7 +261,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
         <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
-              <tr className="bg-muted/60 text-left text-label font-semibold">
+              <tr className="bg-muted-soft text-left text-label font-semibold">
                 <th scope="col" className="p-3">
                   类型
                 </th>
@@ -288,7 +288,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
                 ['EPUB', '.epub', '按章节切片', '20MB'],
                 ['图片', '.png .jpg .jpeg', 'OCR 文字识别(需开启)', '20MB'],
               ].map(([fmt, ext, desc, size], i) => (
-                <tr key={fmt} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
+                <tr key={fmt} className={i % 2 === 0 ? 'bg-card' : 'bg-muted-soft'}>
                   <td className="p-3 font-medium whitespace-nowrap">{fmt}</td>
                   <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                     {ext}
@@ -321,7 +321,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
         <div className="table-shell bg-card">
           <table className="font-[weight:inherit] w-full text-body">
             <thead>
-              <tr className="bg-muted/60 text-left text-label font-semibold">
+              <tr className="bg-muted-soft text-left text-label font-semibold">
                 <th scope="col" className="p-3">
                   模型
                 </th>
@@ -349,7 +349,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
                 ['voyage-2', 'Voyage AI', '1024', '多语言', '检索优化'],
                 ['m3e-base', '开源', '768', '中文', '本地部署可选'],
               ].map(([model, vendor, dim, lang, note], i) => (
-                <tr key={model} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
+                <tr key={model} className={i % 2 === 0 ? 'bg-card' : 'bg-muted-soft'}>
                   <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
                     {model}
                   </td>

@@ -256,8 +256,8 @@ export default function AdminRelayLogsPage() {
         <StatusPill
           className={`    ${
             l.status === 'success'
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-              : 'bg-red-500/10 text-red-600 dark:text-red-400'
+              ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+              : 'bg-danger-tint text-red-600 dark:text-red-400'
           }`}
         >
           {l.status === 'success' ? t('statusSuccess') : t('statusError')}

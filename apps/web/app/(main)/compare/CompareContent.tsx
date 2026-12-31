@@ -63,7 +63,7 @@ export function CompareContent({
       <section className="mt-12 overflow-x-auto ui-card rounded-lg bg-card shadow-elevation-sm">
         <table className="w-full">
           <thead>
-            <tr className="bg-muted/30">
+            <tr className="bg-muted-soft">
               <th className="px-4 py-4 text-left section-title-sm">对比维度</th>
               <th className="px-4 py-4 text-center section-title-sm text-primary">IHUI AI</th>
               <th className="px-4 py-4 text-center section-title-sm">{config.name}</th>
@@ -71,7 +71,7 @@ export function CompareContent({
           </thead>
           <tbody>
             {config.rows.map((row, idx) => (
-              <tr key={row.dimension} className={idx % 2 === 0 ? 'bg-background' : 'bg-muted/10'}>
+              <tr key={row.dimension} className={idx % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                 <td className="px-4 py-4">
                   <div className="text-body font-medium">{row.dimension}</div>
                   {(row.ihuiDetail || row.competitorDetail) && (

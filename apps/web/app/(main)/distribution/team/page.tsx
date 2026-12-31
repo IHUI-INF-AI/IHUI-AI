@@ -230,7 +230,7 @@ export default function DistributionTeamPage() {
                               cn(
                                 '',
                                 it.isVip >= 1
-                                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
+                                  ? 'bg-warning-tint text-amber-600 dark:text-amber-500'
                                   : 'bg-muted text-muted-foreground',
                               ),
                             )}

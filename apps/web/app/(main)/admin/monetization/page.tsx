@@ -151,7 +151,7 @@ export default function AdminMonetizationMarginPage() {
                 columns={columns}
                 data={data.products}
                 rowKey={(product) => product.id}
-                rowClassName="even:bg-muted/20"
+                rowClassName="even:bg-muted-soft"
               />
             </CardContent>
           </Card>

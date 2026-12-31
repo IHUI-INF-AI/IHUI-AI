@@ -61,8 +61,8 @@ export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props
                           cn(
                             'flex shrink-0',
                             a.isResolved
-                              ? 'bg-emerald-500/10 text-emerald-600'
-                              : 'bg-amber-500/10 text-amber-600',
+                              ? 'bg-success-tint text-emerald-600'
+                              : 'bg-warning-tint text-amber-600',
                           ),
                         )}
                       >

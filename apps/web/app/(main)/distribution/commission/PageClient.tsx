@@ -253,7 +253,7 @@ export default function MyCommissionPage() {
                           {it.token}
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <StatusPill className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                          <StatusPill className="bg-success-tint text-emerald-600 dark:text-emerald-400">
                             {it.status === 1 ? t('commissionActive') : t('commissionInvalid')}
                           </StatusPill>
                         </TableCell>

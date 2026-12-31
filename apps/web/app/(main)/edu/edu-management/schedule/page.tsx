@@ -678,7 +678,7 @@ export default function SchedulePage() {
                       key={key}
                       className={cn(
                         'border-b border-r p-2 text-center text-label font-medium',
-                        isToday && 'bg-primary/5',
+                        isToday && 'bg-muted-soft',
                       )}
                     >
                       <div>{t(key)}</div>
@@ -787,7 +787,7 @@ export default function SchedulePage() {
                 ))}
                 {monthGrid.map((cell, i) => {
                   if (!cell.day || !cell.date) {
-                    return <div key={`empty-${i}`} className="border-b border-r bg-muted/20" />
+                    return <div key={`empty-${i}`} className="border-b border-r bg-muted-soft" />
                   }
                   const isToday = formatDate(cell.date) === formatDate(today)
                   const weekday = cell.date.getDay() === 0 ? 7 : cell.date.getDay()
@@ -796,7 +796,7 @@ export default function SchedulePage() {
                       key={cell.day}
                       className={cn(
                         'min-h-[80px] border-b border-r p-1.5',
-                        isToday && 'bg-primary/5',
+                        isToday && 'bg-muted-soft',
                       )}
                     >
                       <div

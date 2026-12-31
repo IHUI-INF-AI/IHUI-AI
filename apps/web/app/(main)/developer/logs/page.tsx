@@ -191,7 +191,7 @@ export default function LogsPage() {
                     </span>
                   </TapTarget>
                   {expanded[log.id] && (
-                    <div className="min-w-0 space-y-2 bg-muted/30 px-4 py-3 text-label">
+                    <div className="min-w-0 space-y-2 bg-muted-soft px-4 py-3 text-label">
                       {log.keyName && (
                         <Tooltip content={log.keyName}>
                           <p className="truncate text-muted-foreground">

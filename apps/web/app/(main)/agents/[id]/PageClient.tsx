@@ -155,9 +155,9 @@ const STATUS_KEY: Record<string, string> = {
 }
 
 const STATUS_CLASS: Record<string, string> = {
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  published: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  rejected: 'bg-destructive/10 text-destructive',
+  pending: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  published: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  rejected: 'bg-destructive-soft text-destructive',
   offline: 'bg-muted text-muted-foreground',
 }
 

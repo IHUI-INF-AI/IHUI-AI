@@ -81,7 +81,7 @@ export function ChannelsTable({
                 <StatusPill
                   className={cn(
                     '',
-                    'w-fit bg-rose-500/10 text-rose-600 dark:text-rose-500',
+                    'w-fit bg-danger-tint text-rose-600 dark:text-rose-500',
                   )}
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
@@ -94,7 +94,7 @@ export function ChannelsTable({
                   cn(
                     'w-fit',
                     published
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                      ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                       : 'bg-muted text-muted-foreground',
                   ),
                 )}

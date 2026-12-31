@@ -69,9 +69,9 @@ interface ListData {
 }
 
 const HEALTH_CLASS: Record<string, string> = {
-  healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  down: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  degraded: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  down: 'bg-danger-tint text-red-600 dark:text-red-400',
 }
 
 const EMPTY_FORM = {
@@ -155,7 +155,7 @@ export default function AdminRelayKeyPoolPage() {
         <StatusPill
           className={`    ${
             k.isEnabled
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
               : 'bg-muted text-muted-foreground'
           }`}
         >

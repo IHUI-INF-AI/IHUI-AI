@@ -42,7 +42,7 @@ export function classifyScope(scope: string): ScopeStatus {
   return { kind: 'open', entry }
 }
 
-const BLOCKED_CLASS = 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+const BLOCKED_CLASS = 'bg-danger-tint text-rose-700 dark:text-rose-300'
 const OPEN_CLASS = 'bg-muted text-muted-foreground'
 
 /**

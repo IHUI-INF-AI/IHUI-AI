@@ -16,27 +16,27 @@ const STATE_MAP: Record<
   { className: string; dotClassName: string; labelKey: string }
 > = {
   active: {
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
     dotClassName: 'bg-emerald-500',
     labelKey: 'stateActive',
   },
   paused: {
-    className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    className: 'bg-warning-tint text-amber-700 dark:text-amber-400',
     dotClassName: 'bg-amber-500',
     labelKey: 'statePaused',
   },
   creating: {
-    className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
+    className: 'bg-info-tint text-sky-700 dark:text-sky-400',
     dotClassName: 'bg-sky-500',
     labelKey: 'stateCreating',
   },
   'not-found': {
-    className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'bg-danger-tint text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },
   destroyed: {
-    className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'bg-danger-tint text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },

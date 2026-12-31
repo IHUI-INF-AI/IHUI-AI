@@ -75,7 +75,7 @@ export default function AppPermissionPageClient() {
                 <StatusPill
                   className={
                     item.required
-                      ? 'bg-destructive/10 text-destructive'
+                      ? 'bg-destructive-soft text-destructive'
                       : 'bg-muted text-muted-foreground'
                   }
                 >

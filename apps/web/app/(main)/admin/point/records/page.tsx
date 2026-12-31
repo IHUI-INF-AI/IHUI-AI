@@ -85,7 +85,7 @@ export default function AdminPointRecordsPage() {
   }
 
   function typeBadgeClass(ty: number) {
-    if (ty === 1) return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+    if (ty === 1) return 'bg-success-tint text-emerald-600 dark:text-emerald-500'
     return 'bg-muted text-muted-foreground'
   }
 

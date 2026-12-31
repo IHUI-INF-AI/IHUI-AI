@@ -79,7 +79,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
             cn(
               '',
               node.isPublished
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                 : 'bg-muted text-muted-foreground',
             ),
           )}

@@ -133,7 +133,7 @@ export default function TeamDocsPage() {
           <div className="table-shell">
             <table className="font-[weight:inherit] w-full text-body">
               <thead>
-                <tr className="bg-muted/60 text-left text-label font-semibold">
+                <tr className="bg-muted-soft text-left text-label font-semibold">
                   <th scope="col" className="p-3">
                     角色
                   </th>
@@ -173,7 +173,7 @@ export default function TeamDocsPage() {
                   ['Viewer', '1', '只读成员', '查看 Agent / 知识库 / 对话记录(不能修改)'],
                   ['Guest', '0', '访客', '仅能使用已发布的 Agent(不能看后台)'],
                 ].map(([role, level, scope, perms], i) => (
-                  <tr key={role} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/40'}>
+                  <tr key={role} className={i % 2 === 0 ? 'bg-background' : 'bg-muted-soft'}>
                     <td className="p-3 font-medium whitespace-nowrap">{role}</td>
                     <td className="font-[weight:inherit] p-3 font-mono text-label">{level}</td>
                     <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">

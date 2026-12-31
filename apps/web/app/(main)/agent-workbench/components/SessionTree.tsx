@@ -25,17 +25,17 @@ const STATUS_STYLE: Record<string, { label: string; className: string }> = {
   draft: DEFAULT_STYLE,
   published: {
     label: '已发布',
-    className: 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    className: 'border-transparent bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
   running: {
     label: '运行中',
-    className: 'border-transparent bg-sky-500/10 text-sky-600 dark:text-sky-400',
+    className: 'border-transparent bg-info-tint text-sky-600 dark:text-sky-400',
   },
   paused: {
     label: '已暂停',
-    className: 'border-transparent bg-amber-500/10 text-amber-600 dark:text-amber-500',
+    className: 'border-transparent bg-warning-tint text-amber-600 dark:text-amber-500',
   },
-  error: { label: '异常', className: 'border-transparent bg-destructive/10 text-destructive' },
+  error: { label: '异常', className: 'border-transparent bg-destructive-soft text-destructive' },
   stopped: { label: '已停止', className: 'border-transparent bg-muted text-muted-foreground' },
 }
 

@@ -57,6 +57,6 @@ export function scanKindLabel(kind: string, t: ScanTFn): string {
 
 export function scanBadgeClass(severity: 'warning' | 'note'): string {
   return severity === 'warning'
-    ? 'rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600'
+    ? 'rounded bg-warning-tint px-2 py-0.5 text-label text-amber-600'
     : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
 }

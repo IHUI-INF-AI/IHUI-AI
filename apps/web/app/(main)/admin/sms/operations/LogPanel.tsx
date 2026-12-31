@@ -244,7 +244,7 @@ export function LogPanel() {
             ) : undefined
           }
           emptyState={t('log.empty')}
-          rowClassName="even:bg-muted/20"
+          rowClassName="even:bg-muted-soft"
           pagination={{ page, pageSize: PAGE_SIZE, total }}
           onPageChange={(p) => setOffset((p - 1) * PAGE_SIZE)}
         />

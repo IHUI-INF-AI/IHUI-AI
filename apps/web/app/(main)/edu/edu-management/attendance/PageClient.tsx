@@ -411,7 +411,7 @@ export default function AttendancePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="bg-muted/40">
+                      <tr className="bg-muted-soft">
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                           {t('studentId')}
                         </th>
@@ -717,7 +717,7 @@ export default function AttendancePage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-body">
                         <thead>
-                          <tr className="bg-muted/40">
+                          <tr className="bg-muted-soft">
                             <th className="px-3 py-2 text-left font-medium text-muted-foreground">
                               {t('period')}
                             </th>
@@ -837,7 +837,7 @@ export default function AttendancePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-body">
                     <thead>
-                      <tr className="bg-muted/40">
+                      <tr className="bg-muted-soft">
                         <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                           {t('studentId')}
                         </th>

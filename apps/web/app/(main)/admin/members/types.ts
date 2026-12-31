@@ -72,9 +72,9 @@ export const EMPTY_FORM: MemberForm = {
 export type MemberAction = 'approved' | 'reject' | 'seal' | 'unseal'
 
 export function statusBadgeClass(status: number) {
-  if (status === 1) return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-  if (status === 2) return 'bg-rose-500/10 text-rose-600 dark:text-rose-500'
-  return 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
+  if (status === 1) return 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+  if (status === 2) return 'bg-danger-tint text-rose-600 dark:text-rose-500'
+  return 'bg-warning-tint text-amber-600 dark:text-amber-500'
 }
 
 export function statusDotClass(status: number) {

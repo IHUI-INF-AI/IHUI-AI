@@ -101,11 +101,11 @@ interface UnifiedListResponse {
 
 /** kind → 徽标配色（沿用 G3 既有配色；网页制品用中性语义色）。 */
 const KIND_CLASS: Record<string, string> = {
-  html_report: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
-  slides: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-  sheet: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  html_report: 'bg-purple-100 text-purple-700 dark:bg-muted-soft dark:text-purple-300',
+  slides: 'bg-blue-100 text-blue-700 dark:bg-info-tint dark:text-blue-300',
+  sheet: 'bg-green-100 text-green-700 dark:bg-success-tint dark:text-green-300',
   doc: 'bg-muted text-muted-foreground',
-  video_ref: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  video_ref: 'bg-amber-100 text-amber-700 dark:bg-warning-tint dark:text-amber-300',
   web: 'bg-secondary text-secondary-foreground',
 }
 

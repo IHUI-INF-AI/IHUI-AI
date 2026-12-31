@@ -543,7 +543,7 @@ export function ModelCatalogPanel() {
           className={
             m.enabled === false
               ? 'border-transparent bg-muted text-muted-foreground'
-              : 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'border-transparent bg-success-tint text-emerald-600 dark:text-emerald-400'
           }
         >
           {m.enabled === false ? t('disabled') : t('enabled')}

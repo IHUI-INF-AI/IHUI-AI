@@ -13,9 +13,9 @@ import type { ResearchSourceRef } from '@ihui/api-client'
 
 /** 来源分级 → 徽章样式(官方/媒体可信,社区/未知须标注) */
 const TIER_STYLES: Record<string, string> = {
-  authoritative: 'bg-emerald-500/10 text-emerald-600',
-  media: 'bg-sky-500/10 text-sky-600',
-  community: 'bg-amber-500/10 text-amber-600',
+  authoritative: 'bg-success-tint text-emerald-600',
+  media: 'bg-info-tint text-sky-600',
+  community: 'bg-warning-tint text-amber-600',
   unknown: 'bg-muted text-muted-foreground',
 }
 

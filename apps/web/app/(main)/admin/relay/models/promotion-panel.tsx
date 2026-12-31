@@ -76,7 +76,7 @@ function statusOf(item: DiscountSchedule, nowMs: number): { labelKey: string; cl
   if (nowMs >= end) return { labelKey: 'statusEnded', className: 'bg-muted text-muted-foreground' }
   return {
     labelKey: 'statusActive',
-    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    className: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   }
 }
 
