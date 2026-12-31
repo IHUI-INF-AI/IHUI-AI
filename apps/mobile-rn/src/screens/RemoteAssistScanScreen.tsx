@@ -12,7 +12,8 @@ import {
   isValidRemotePairCode,
   normalizeRemotePairCode,
 } from '@ihui/shared/constants/remote-pairing'
-import { Button, Tappable, openAppSettings } from '@ihui/ui-native'
+import { Button, openAppSettings } from '@ihui/ui-native'
+import { BackChevron } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   STROKE_WIDTH,
@@ -159,9 +160,12 @@ export function RemoteAssistScanScreen() {
       ) : null}
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
         <View style={styles.topBar}>
-          <Tappable onPress={() => navigation.goBack()} accessibilityLabel="取消扫码">
-            <Text style={styles.cancelWhite}>取消</Text>
-          </Tappable>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label="取消扫码"
+            colorScheme="dark"
+            color={tokens.surface.light}
+          />
           <Text style={styles.titleWhite}>扫一扫协助码</Text>
           <View style={styles.topSpacer} />
         </View>
@@ -197,11 +201,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
   },
   topSpacer: { width: rnSpacing['4xl'] },
-  cancelWhite: {
-    ...rnType.strong,
-    color: tokens.surface.light,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   titleWhite: {
     ...rnType.titleLg,
     color: tokens.surface.light,
