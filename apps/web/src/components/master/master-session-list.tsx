@@ -164,7 +164,7 @@ export function MasterSessionList({
                 </span>
               </TapTarget>
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 ref={(node) => {
                   if (node) triggerRefs.current.set(item.session_id, node)
@@ -174,7 +174,7 @@ export function MasterSessionList({
                 data-session-rename-trigger={item.session_id}
                 onClick={() => onStartRename(item)}
                 aria-label={t('sessionRenameItemAria', { title: item.title })}
-                className="absolute right-7 top-1 text-master-ink-faint hover:bg-master-soft hover:text-master-ink"
+                className="absolute right-7 top-1"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
               </Button>

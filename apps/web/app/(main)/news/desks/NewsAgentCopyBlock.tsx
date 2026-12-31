@@ -47,11 +47,11 @@ export function NewsAgentCopyBlock({
       </pre>
       <Button
         size="xs"
-        variant="bare"
+        variant="outline"
         type="button"
         onClick={() => void handleCopy()}
         aria-label={copied ? t('copied') : t('copy')}
-        className="absolute right-2 top-2 gap-1 bg-card px-2 text-badge font-medium text-muted-foreground shadow-elevation-sm hover:text-foreground"
+        className="gap-1"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden />

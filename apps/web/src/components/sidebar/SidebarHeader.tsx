@@ -178,10 +178,10 @@ export function SidebarHeader({
             wrapper 提供确定高度后 h-full 正确解析为 36px。ml-auto/shrink-0 随之上移到 wrapper。 */}
         <div className={cn(ICON_BTN_36_WRAPPER, 'ml-auto')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-lg"
             onClick={onCloseMobile}
-            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
+            className={cn(SIDEBAR_TOGGLE_BTN_CLASS)}
             aria-label={tc('close')}
             data-autofocus=""
           >
@@ -261,10 +261,10 @@ export function SidebarHeader({
           <div className={ICON_BTN_36_WRAPPER}>
             <Tooltip content={suppressToggleTooltip ? '' : t('expand')} side="right">
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-lg"
                 onClick={onToggleCollapse}
-                className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle')}
+                className={cn(SIDEBAR_TOGGLE_BTN_CLASS)}
                 aria-label={t('expand')}
                 data-sidebar-toggle=""
               >
@@ -348,7 +348,7 @@ export function SidebarHeader({
       <span data-sidebar-expanded-only className="contents">
         <Tooltip content={t('collapse')} side="right">
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-lg"
             onClick={onToggleCollapse}
             // 2026-07-31 立:桌面端折叠按钮改用 TOPBAR_BTN_BASE + TOPBAR_BTN_W9 共享样式,
@@ -365,7 +365,7 @@ export function SidebarHeader({
             // 图标仍 20px,保证 80px logo 原样不被挤小;≥136px 仍为 36×36。
             // 2026-09-07:去掉 hidden min-[1024px]:flex —— 展开态 header 只在侧边栏可见时渲染,
             // 按钮恒 flex(旧规则曾在 640-1023px 把按钮藏成空白)
-            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, 'group/toggle', narrow && 'w-6')}
+            className={cn(SIDEBAR_TOGGLE_BTN_CLASS, narrow && 'w-6')}
             aria-label={t('collapse')}
             data-sidebar-toggle=""
           >

@@ -352,19 +352,13 @@ export function StreamRow({
   }
   return (
     <Button
-      variant="bare"
-      size="auto"
+      variant="ghost"
+      size="xs"
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
       aria-label={ariaLabel ?? title}
-      className={cn(
-        // 2026-11-16:可点击活动行 = 可折叠容器头行唯一档(与思考/过程叙述/代码块头完全同档)
-        'group/stream-row',
-        STREAM_HEADER_ROW_CLASS,
-        dimmed && 'opacity-60',
-        className,
-      )}
+      className={cn(STREAM_HEADER_ROW_CLASS, dimmed && 'opacity-60', className)}
       data-stream-row="true"
       data-testid={testId}
       data-stream-status={status}

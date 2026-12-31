@@ -1144,20 +1144,14 @@ function SidebarChatHistoryContent({
         >
           <DropdownMenuTrigger asChild>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={(e) => e.stopPropagation()}
               disabled={busyId === item.id}
               aria-label={tc('actions.menu')}
               data-testid="conversation-more-menu"
-              className={cn(
-                'absolute right-0.5 top-1.5 flex shrink-0 transition-all',
-                'text-muted-foreground opacity-0 group-hover:opacity-100 touch-reveal',
-                'hover:bg-accent hover:text-accent-foreground',
-                'focus-visible:opacity-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                'data-[state=open]:opacity-100 data-[state=open]:bg-accent',
-              )}
+              className="absolute right-0.5 top-1.5 flex shrink-0"
             >
               {busyId === item.id ? <Loading iconOnly size="md" /> : <MoreVertical />}
             </Button>

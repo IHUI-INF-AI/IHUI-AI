@@ -344,11 +344,11 @@ export const ThinkingSection = React.memo(function ThinkingSection({
           {content && (
             <Tooltip content={copied ? t('copied') : t('copyThinking')}>
               <Button
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
                 type="button"
                 onClick={onCopy}
-                className="absolute right-1 top-1 text-muted-foreground/50 hover:text-foreground/70"
+                className="absolute right-1 top-1"
                 aria-label={copied ? t('copied') : t('copyThinking')}
                 data-testid="thinking-copy-btn"
                 data-copied={copied ? 'true' : undefined}

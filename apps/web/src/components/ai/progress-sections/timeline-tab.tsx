@@ -410,15 +410,12 @@ export const TimelineTab = React.memo(function TimelineTab({
           {/* Phase 20 P1-3: 导出 Markdown 按钮 */}
           <Tooltip content={exported ? t('copied') : t('timelineExport')}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onExportMarkdown}
               aria-label={exported ? t('copied') : t('timelineExport')}
-              className={cn(
-                'absolute right-7 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:bg-accent/40 hover:text-foreground',
-                exported && 'text-emerald-500',
-              )}
+              className={cn("absolute right-7 top-1/2 -translate-y-1/2", exported && 'text-emerald-500')}
               data-testid="timeline-export-md"
               data-copied={exported ? 'true' : undefined}
             >

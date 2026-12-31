@@ -583,10 +583,10 @@ function ConfiguredBadge({
       return (
         <Tooltip content={t('market.configureKey')}>
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="xs"
             type="button"
-            className={cn(baseCls, 'absolute left-3 top-3 z-10')}
+            className={cn(baseCls)}
             onClick={onConfigure}
           >
             <TriangleAlert className="h-2.5 w-2.5" />

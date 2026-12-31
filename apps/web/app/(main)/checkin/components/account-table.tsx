@@ -315,12 +315,12 @@ export function AccountTable({
                   ) : (
                     <Tooltip content={t('rename')}>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
                         aria-label={t('rename')}
                         onClick={() => onStartRename(account)}
-                        className="block max-w-full cursor-text text-left"
+                        className="text-left"
                       >
                         <TruncatedText value={account.name} className="max-w-[420px] font-medium" />
                       </Button>
