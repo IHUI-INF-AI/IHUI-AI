@@ -571,6 +571,37 @@ test('㉗ 生产权威平台:本地独有的 WorkBuddy 行不允许推生产,记
   assert.equal(plan.blockedPush[0].reason, 'prod-authoritative-missing-in-prod')
 })
 
+test('㉘ broker 托管 MiniMax 行:本地更新也只拉生产,绝不把旧票推回生产', () => {
+  const base = { token: 'tok-prod-new', refreshToken: 'rt-prod-new', tokenExpiresAt: '2026-12-31T06:15:52.000Z' }
+  const local = exported({
+    uid: 'uid-mmx',
+    providerCode: 'minimax',
+    updatedAt: new Date(NOW + DAY).toISOString(),
+    core: { ...base, token: 'tok-local-old', refreshToken: 'rt-local-old' },
+  })
+  local.__sync = { ...(local.__sync ?? {}), brokerManaged: true }
+  const prod = exported({
+    uid: 'uid-mmx',
+    providerCode: 'minimax',
+    updatedAt: new Date(NOW).toISOString(),
+    core: base,
+  })
+  prod.__sync = { ...(prod.__sync ?? {}), brokerManaged: true }
+  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.stats.toPull, 1)
+  assert.equal(plan.toPull[0].reason, 'broker-managed-prod-authoritative')
+  assert.equal(plan.toPull[0].account.payload.__sync.core.token, 'tok-prod-new')
+})
+
+test('㉙ broker 托管 MiniMax 行:本地独有不得推生产', () => {
+  const localOnly = exported({ uid: 'uid-mmx-only', providerCode: 'minimax' })
+  localOnly.__sync = { ...(localOnly.__sync ?? {}), brokerManaged: true }
+  const plan = planPoolSync({ local: [localOnly], prod: [], nowMs: NOW })
+  assert.equal(plan.stats.toPush, 0)
+  assert.equal(plan.blockedPush[0].reason, 'broker-managed-missing-in-prod')
+})
+
 test('⑬ 防漂移:ESM 镜像的 provider 清单必须与 TS 唯一真相源逐项一致', () => {
   const src = readFileSync(
     path.join(ROOT, 'packages', 'types', 'src', 'relay-providers.ts'),

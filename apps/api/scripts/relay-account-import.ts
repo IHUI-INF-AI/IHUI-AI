@@ -466,11 +466,19 @@ async function buildExportAccounts(providerCode: RelayProviderCode): Promise<{
       rejected.push({ uid: row.uid, reason: issue.slice(0, 160) })
       continue
     }
+    const rowExtra =
+      row.extraMetadata && typeof row.extraMetadata === 'object'
+        ? (row.extraMetadata as Record<string, unknown>)
+        : {}
+    const brokerManaged = rowExtra['minimaxBrokerManaged'] === true
     accounts.push({
       ...built,
+      // MiniMax 生产令牌代理托管标记随跨环境快照一起走，避免拉回本地后被导入器当未知字段丢掉。
+      ...(brokerManaged ? { minimaxBrokerManaged: true } : {}),
       __sync: {
         uid: row.uid,
         ownerUserId: row.ownerUserId ?? null,
+        brokerManaged,
         // 归属身份键(2026-11-12):owner 用户在源库不存在 ⇒ null,保留原 ownerUserId 由下游 fail-closed
         ownerEmail: row.ownerUserId ? (ownerEmailById[String(row.ownerUserId)] ?? null) : null,
         updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,

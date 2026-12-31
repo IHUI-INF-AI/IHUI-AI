@@ -1399,6 +1399,12 @@ export async function importAccounts(
         secretsEncOut = null
       }
 
+      // 已经是生产 MiniMax 令牌代理托管的行，任何重导/跨环境同步都不得抹掉托管标记。
+      if (providerCode === 'minimax' && existing[0]?.extraMetadata) {
+        const prevExtra = existing[0].extraMetadata as Record<string, unknown>
+        if (prevExtra['minimaxBrokerManaged'] === true) extra['minimaxBrokerManaged'] = true
+      }
+
       const values = {
         ownerUserId,
         providerCode,
