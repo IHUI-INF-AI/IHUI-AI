@@ -15,6 +15,12 @@ vi.mock('next-intl', () => ({
   },
 }))
 
+const confirmDialogMock = vi.hoisted(() => vi.fn())
+vi.mock('@/components/feedback', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/feedback')>()
+  return { ...actual, confirmDialog: confirmDialogMock }
+})
+
 vi.mock('@/lib/api', () => ({
   fetchRaw: vi.fn(),
   fetchApi: vi.fn(),
@@ -179,6 +185,7 @@ import { FileViewerDialog } from './file-viewer-dialog'
  */
 
 beforeEach(() => {
+  confirmDialogMock.mockReset()
   docEditMock.dirty = false
   docEditMock.saveCalls = 0
   docEditMock.failSave = false
@@ -849,6 +856,32 @@ describe('FileViewerDialog', () => {
     fireEvent.click(saveButton)
     await waitFor(() => expect(saveLocal).toHaveBeenCalledTimes(1))
     expect(saveLocal.mock.calls[0][0]).toBeInstanceOf(Blob)
+  })
+
+  it('编辑面板有未保存修改时退出编辑先确认，取消后留在编辑面板', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    docEditMock.dirty = true
+    confirmDialogMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    render(
+      <FileViewerDialog
+        autoEdit
+        variant="workspace"
+        target={{ name: '未保存确认.docx', src: '/api/files/doc-unsaved-guard' }}
+        onClose={() => {}}
+      />,
+    )
+    await screen.findByText('doc-edit-save')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    await waitFor(() => expect(confirmDialogMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByText('doc-edit-save')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    await waitFor(() => expect(confirmDialogMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByTestId('universal-preview')).toBeTruthy())
+    expect(screen.queryByText('doc-edit-save')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

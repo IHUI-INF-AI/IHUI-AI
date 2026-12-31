@@ -30,10 +30,23 @@ interface MindNoteEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览并写入版本链。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 把未保存状态与保存能力交给查看器：退出编辑或关闭查看器前确认，避免丢改稿。 */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 /** 思维笔记编辑面板：加载 .imind → 大纲编辑（改文案/加子项/缩进反缩进/折叠/删除）→ 保存为新版本。 */
-export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEditPanelProps) {
+export function MindNoteEditPanel({
+  file,
+  name,
+  onClose,
+  onSaved,
+  registerSaveHandle,
+}: MindNoteEditPanelProps) {
   const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
@@ -103,6 +116,22 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
     setDirty(false)
     onSaved?.(blob, name)
   }
+
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () => dirty,
+      save: async () => {
+        const current = docRef.current
+        if (!current) return false
+        const blob = new Blob([serializeMindNote(current)], { type: 'application/json' })
+        setDirty(false)
+        onSaved?.(blob, name)
+        return true
+      },
+    })
+    return () => registerSaveHandle(null)
+  })
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return

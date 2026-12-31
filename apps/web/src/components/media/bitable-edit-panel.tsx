@@ -26,6 +26,13 @@ interface BitableEditPanelProps {
   readonly onSaved?: (blob: Blob, name: string) => void
   /** 与其它编辑面板保持同一签名；传入文件 ID 时复用统一办公实时协同底座同步整份表格文档。 */
   readonly collabFileId?: string
+  /** 把未保存状态与保存能力交给查看器：退出编辑或关闭查看器前确认，避免丢改稿。 */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 const HISTORY_LIMIT = 50
@@ -42,6 +49,7 @@ export function BitableEditPanel({
   onClose,
   onSaved,
   collabFileId,
+  registerSaveHandle,
 }: BitableEditPanelProps) {
   const t = useTranslations('docs.projectFiles')
   const [doc, setDoc] = React.useState<BitableDoc | null>(null)
@@ -139,6 +147,22 @@ export function BitableEditPanel({
     setDirty(false)
     onSaved?.(blob, name)
   }
+
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () => dirty,
+      save: async () => {
+        const current = docRef.current
+        if (!current) return false
+        const blob = new Blob([serializeBitable(current)], { type: 'application/json' })
+        setDirty(false)
+        onSaved?.(blob, name)
+        return true
+      },
+    })
+    return () => registerSaveHandle(null)
+  })
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return

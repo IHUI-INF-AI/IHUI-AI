@@ -56,7 +56,7 @@ import { DocxZoomBar, DOCX_ZOOM_STEP, clampDocxZoom } from './docx-zoom-bar'
 import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
-import { Tooltip } from '@/components/feedback'
+import { Tooltip, confirmDialog } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
 const DocEditPanel = dynamic(() => import('./doc-edit-panel').then((m) => m.DocEditPanel), {
   ssr: false,
@@ -228,6 +228,7 @@ export function FileViewerDialog({
   const t = useTranslations('docs.projectFiles')
   const collabT = useTranslations('officeCollab')
   const printT = useTranslations('officePrint')
+  const commonT = useTranslations('common')
   /** 复用既有「预览 / 源码」词条(与 PreviewViewSwitch 同一份五语言文案)。 */
   const chatT = useTranslations('chat')
   const [url, setUrl] = React.useState<string | null>(null)
@@ -283,6 +284,34 @@ export function FileViewerDialog({
       editSaveHandleRef.current = handle
     },
     [],
+  )
+  /** 编辑面板有未保存修改时：退出编辑或关闭查看器前统一弹确认框，避免误关丢改稿。 */
+  const confirmDiscardEditIfDirty = React.useCallback(
+    (onDiscard: () => void) => {
+      if (panel !== 'edit' || !(editSaveHandleRef.current?.isDirty() ?? false)) {
+        onDiscard()
+        return
+      }
+      void confirmDialog({
+        title: commonT('unsavedTitle'),
+        description: commonT('unsavedDescription'),
+        confirmText: commonT('unsavedDiscard'),
+        cancelText: commonT('unsavedKeepEditing'),
+        variant: 'danger',
+      }).then((confirmed) => {
+        if (confirmed) onDiscard()
+      })
+    },
+    [panel, commonT],
+  )
+  const exitEditPanel = React.useCallback(() => {
+    confirmDiscardEditIfDirty(() => setPanel(null))
+  }, [confirmDiscardEditIfDirty])
+  const toggleSidePanel = React.useCallback(
+    (next: 'ai' | 'minutes' | 'revision' | 'share' | 'versions') => {
+      confirmDiscardEditIfDirty(() => setPanel((value) => (value === next ? null : next)))
+    },
+    [confirmDiscardEditIfDirty],
   )
 
   // workspace 形态直接挂进主工作区卡片（[data-workspace-card]）内绝对定位：
@@ -650,7 +679,7 @@ export function FileViewerDialog({
         open={!!target}
         modal={!isWorkspace}
         onOpenChange={(open) => {
-          if (!open) onClose()
+          if (!open) confirmDiscardEditIfDirty(onClose)
         }}
       >
         <DialogContent
@@ -808,7 +837,10 @@ export function FileViewerDialog({
                   textClassName="@[560px]:inline"
                   active={panel === 'edit'}
                   disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
+                  onClick={() => {
+                    if (panel === 'edit') exitEditPanel()
+                    else setPanel('edit')
+                  }}
                 />
               ) : null}
               {isPrintableExt(editableExt) ? (
@@ -840,7 +872,7 @@ export function FileViewerDialog({
                   textClassName="@[860px]:inline"
                   active={panel === 'ai'}
                   disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
+                  onClick={() => toggleSidePanel('ai')}
                 />
               ) : null}
               {minutesAvailable ? (
@@ -851,7 +883,7 @@ export function FileViewerDialog({
                   textClassName="@[860px]:inline"
                   active={panel === 'minutes'}
                   disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'minutes' ? null : 'minutes'))}
+                  onClick={() => toggleSidePanel('minutes')}
                   testId="file-viewer-minutes"
                 />
               ) : null}
@@ -863,7 +895,7 @@ export function FileViewerDialog({
                   textClassName="@[860px]:inline"
                   active={panel === 'revision'}
                   disabled={!blob}
-                  onClick={() => setPanel((value) => (value === 'revision' ? null : 'revision'))}
+                  onClick={() => toggleSidePanel('revision')}
                 />
               ) : null}
               {aiAvailable ? (
@@ -901,7 +933,7 @@ export function FileViewerDialog({
                   icon={<ShareGlyph className="h-4 w-4" aria-hidden />}
                   label={t('shareFile')}
                   active={panel === 'share'}
-                  onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
+                  onClick={() => toggleSidePanel('share')}
                   testId="file-viewer-share"
                 />
               ) : null}
@@ -910,7 +942,7 @@ export function FileViewerDialog({
                   icon={<History className="h-4 w-4" />}
                   label={t('versionHistory')}
                   active={panel === 'versions'}
-                  onClick={() => setPanel((value) => (value === 'versions' ? null : 'versions'))}
+                  onClick={() => toggleSidePanel('versions')}
                 />
               ) : null}
               {annotations?.onOpen ? (
@@ -953,22 +985,25 @@ export function FileViewerDialog({
                 file={blob}
                 name={target.name}
                 collabFileId={target.fileId}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             ) : isMindNoteEdit ? (
               <MindNoteEditPanel
                 file={blob}
                 name={target.name}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             ) : isBoardEdit ? (
               <BoardEditPanel
                 file={blob}
                 name={target.name}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
+                registerSaveHandle={registerEditSaveHandle}
               />
             ) : isSpreadsheetEditExt(editableExt) ? (
               <XlsxEditPanel
@@ -976,7 +1011,7 @@ export function FileViewerDialog({
                 name={target.name}
                 collabFileId={target.fileId}
                 skipDownloadOnSave={!!target.saveLocal}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
               />
@@ -986,7 +1021,7 @@ export function FileViewerDialog({
                 name={target.name}
                 collabFileId={target.fileId}
                 skipDownloadOnSave={!!target.saveLocal}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
               />
@@ -996,7 +1031,7 @@ export function FileViewerDialog({
                 name={target.name}
                 collabFileId={target.fileId}
                 skipDownloadOnSave={!!target.saveLocal}
-                onClose={() => setPanel(null)}
+                onClose={exitEditPanel}
                 onSaved={handleEditedSaved}
                 registerSaveHandle={registerEditSaveHandle}
               />

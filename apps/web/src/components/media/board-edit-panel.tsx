@@ -35,6 +35,13 @@ interface BoardEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览并写入版本链。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 把未保存状态与保存能力交给查看器：退出编辑或关闭查看器前确认，避免丢改稿。 */
+  readonly registerSaveHandle?: (
+    handle: {
+      isDirty: () => boolean
+      save: () => Promise<boolean>
+    } | null,
+  ) => void
 }
 
 const TYPE_LABEL: Record<BoardElementType, string> = {
@@ -52,7 +59,13 @@ interface DragState {
 }
 
 /** 画板编辑面板：加载 .iboard → 画布拖拽移动/缩放 + 属性编辑（文案/坐标/颜色/置顶/删除）→ 保存为新版本。 */
-export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelProps) {
+export function BoardEditPanel({
+  file,
+  name,
+  onClose,
+  onSaved,
+  registerSaveHandle,
+}: BoardEditPanelProps) {
   const [doc, setDoc] = React.useState<BoardDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
@@ -150,6 +163,22 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
     setDirty(false)
     onSaved?.(blob, name)
   }
+
+  React.useEffect(() => {
+    if (!registerSaveHandle) return
+    registerSaveHandle({
+      isDirty: () => dirty,
+      save: async () => {
+        const current = docRef.current
+        if (!current) return false
+        const blob = new Blob([serializeBoard(current)], { type: 'application/json' })
+        setDirty(false)
+        onSaved?.(blob, name)
+        return true
+      },
+    })
+    return () => registerSaveHandle(null)
+  })
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
