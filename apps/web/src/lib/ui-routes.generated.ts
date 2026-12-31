@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: f96914048625f8715bc06b9c2215dc7bd48921a1
-// inputsSha256: 67cb9fb6ef0044e8cfe8054c92e3d482fd4aa28e449d11334b6f01fd52eca6c2
+// sourceCommit: 9ccfdcf0d910f9087a30d54bd79f2ecbe0018d0e
+// inputsSha256: a2fcaa171a99664694de0bbabd7c5b3efc7dedda8ac008b3f4304c3fbd89aea6
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -121,8 +121,8 @@
 // input: apps/web/app/(main)/admin/hr-data/page.tsx f54d17bf531af28d724e4ab3f925ebf81e258c53156691fea53db15e758db00a
 // input: apps/web/app/(main)/admin/hr-lifecycle/page.tsx 8f898d4116d2f2dc887f8e8127f9562e003faee8e06918d77d6d80ace7aafb89
 // input: apps/web/app/(main)/admin/i18n-dashboard/compare/page.tsx 7adacebb7f5c8d8e3c59e802c7bdcb5a8733f35d8a658731fcd5b8546363054b
-// input: apps/web/app/(main)/admin/i18n-dashboard/missing/page.tsx 5f2b7021448b70bddb9ac3d235abd135b5295b779725149bfb137851aed09d26
-// input: apps/web/app/(main)/admin/i18n-dashboard/page.tsx 8ea6e9e9cd81164bd6210315d7f76f49023dc1b8229c56a07dc1a91ffcddc149
+// input: apps/web/app/(main)/admin/i18n-dashboard/missing/page.tsx 7559295441146aec9459d7a0c94c444689a8201dba38cfc7d1b274202b46b6e0
+// input: apps/web/app/(main)/admin/i18n-dashboard/page.tsx c26f06c9a2c6cf96858033d9916a37d5ed9227f138fc14a035484e4cb7256fc0
 // input: apps/web/app/(main)/admin/im-channels/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/admin/invoices/applications/page.tsx 0e0fb72777c6e67bc572d2b9d3935a4e08f92fa2d5cf5848fa61cd4a3160517f
 // input: apps/web/app/(main)/admin/invoices/titles/page.tsx 1f48b22d22c3405ddc9264957893e2b334f7205492c36b46a4ffc450032ee486
@@ -756,7 +756,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx add16fe7de067a0f771e2f638c6e22a12600f80e0bc061f42f46c96b6604c71b
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-31T17:09:05.253Z
+// generatedAt: 2026-12-31T18:14:05.207Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
