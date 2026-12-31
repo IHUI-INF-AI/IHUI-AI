@@ -462,7 +462,7 @@ describe('FileViewerDialog', () => {
     expect(cls).toContain('[&_[data-testid=docx-body]]:!justify-center')
     expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!overflow-visible')
-    expect(cls).toContain('!bg-transparent')
+    expect(cls).toContain('!bg-muted')
     expect(cls).not.toContain('[&_section]:!w-full')
     expect(cls).not.toContain('[&_section]:!min-h-0')
     expect(preview.getAttribute('data-docx-zoom')).toBe('1')
