@@ -353,7 +353,7 @@ export default function EduAiLearnMapPage() {
                     <Layers className="h-10 w-10 text-primary/40" />
                   )}
                   {topic.price && Number(topic.price) > 0 && (
-                    <StatusPill toneClassName="absolute right-2 top-2 bg-amber-500/15 text-size-badge text-amber-700 shadow-elevation-sm dark:text-amber-300 whitespace-normal">
+                    <StatusPill toneClassName="absolute right-2 top-2 bg-warning-tint text-size-badge text-amber-700 shadow-elevation-sm dark:text-amber-300 whitespace-normal">
                       <Sparkles className="h-3 w-3" />
                       {formatCny(Number(topic.price))}
                     </StatusPill>

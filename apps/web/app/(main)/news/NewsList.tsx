@@ -68,8 +68,8 @@ function groupByDay(items: NewsListArticle[]): Array<{ key: string; items: NewsL
 }
 
 function scoreTone(score: number): string {
-  if (score >= 80) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-  if (score >= 70) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+  if (score >= 80) return 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+  if (score >= 70) return 'bg-warning-tint text-amber-700 dark:text-amber-300'
   return 'bg-muted text-muted-foreground'
 }
 
@@ -81,12 +81,12 @@ function otherCoverageCount(item: NewsListArticle): number {
 }
 
 const SOURCE_TONES = [
-  'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300',
+  'bg-info-tint text-sky-700 dark:text-sky-300',
+  'bg-muted-soft text-violet-700 dark:text-violet-300',
+  'bg-success-tint text-emerald-700 dark:text-emerald-300',
+  'bg-warning-tint text-amber-700 dark:text-amber-300',
+  'bg-danger-tint text-rose-700 dark:text-rose-300',
+  'bg-info-tint text-cyan-700 dark:text-cyan-300',
 ]
 
 /** 来源方形字标：按来源名稳定取色，零外部图片依赖，外链头像失效也不会裂图。 */

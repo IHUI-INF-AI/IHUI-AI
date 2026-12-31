@@ -125,25 +125,25 @@ export default function ThreatDashboardPage() {
       key: 'totalChecks',
       val: nf.format(d.totalChecks),
       icon: ShieldCheck,
-      cls: 'bg-blue-500/10 text-blue-600',
+      cls: 'bg-info-tint text-blue-600',
     },
     {
       key: 'totalAutoBlocks',
       val: nf.format(d.totalAutoBlocks),
       icon: Ban,
-      cls: 'bg-red-500/10 text-red-600',
+      cls: 'bg-danger-tint text-red-600',
     },
     {
       key: 'totalWarnings',
       val: nf.format(d.totalWarnings),
       icon: ShieldAlert,
-      cls: 'bg-amber-500/10 text-amber-600',
+      cls: 'bg-warning-tint text-amber-600',
     },
     {
       key: 'watchedIpsCount',
       val: nf.format(d.watchedIps.length),
       icon: Eye,
-      cls: 'bg-emerald-500/10 text-emerald-600',
+      cls: 'bg-success-tint text-emerald-600',
     },
   ]
 
@@ -225,7 +225,7 @@ export default function ThreatDashboardPage() {
                   columns={watchedColumns}
                   data={d.watchedIps}
                   rowKey={(it) => it.ip}
-                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted/20' : undefined)}
+                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted-soft' : undefined)}
                 />
               </CardContent>
             </Card>
@@ -247,7 +247,7 @@ export default function ThreatDashboardPage() {
                   columns={blockColumns}
                   data={d.recentBlocks}
                   rowKey={(it) => `${it.ip}-${it.timestamp}`}
-                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted/20' : undefined)}
+                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted-soft' : undefined)}
                 />
               </CardContent>
             </Card>

@@ -429,7 +429,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             ]}
             data={detailQuery.data.columns}
             rowKey={(column) => column.columnId}
-            rowClassName="even:bg-muted/30"
+            rowClassName="even:bg-muted-soft"
           />
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
@@ -549,7 +549,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 ]}
                 data={auditQuery.data.list}
                 rowKey={(row) => row.id}
-                rowClassName="even:bg-muted/30"
+                rowClassName="even:bg-muted-soft"
                 emptyState={t('auditEmpty')}
               />
             </div>

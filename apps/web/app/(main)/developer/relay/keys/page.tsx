@@ -353,7 +353,7 @@ export default function RelayKeysPage() {
               {probeStats.failReasons.map((f) => (
                 <StatusPill
                   key={f.name}
-                  toneClassName="bg-amber-500/10 text-amber-700 dark:text-amber-400 font-normal whitespace-normal"
+                  toneClassName="bg-warning-tint text-amber-700 dark:text-amber-400 font-normal whitespace-normal"
                 >
                   {f.name} ×{f.count}
                 </StatusPill>
@@ -398,8 +398,8 @@ export default function RelayKeysPage() {
                             cn(
                               '',
                               k.status === 'active'
-                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                                ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+                                : 'bg-danger-tint text-rose-600 dark:text-rose-400',
                             ),
                           )}
                         >

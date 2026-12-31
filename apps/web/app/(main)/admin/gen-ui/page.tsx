@@ -446,7 +446,7 @@ export default function GenUiConsolePage() {
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="overflow-hidden rounded-lg border border-line-container">
-          <div className="font-[weight:inherit] bg-muted/40 px-3 py-2 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] bg-muted-soft px-3 py-2 text-label text-muted-foreground">
             已入库页面（{ids.length}）
           </div>
           {listQuery.isLoading ? (
@@ -470,7 +470,7 @@ export default function GenUiConsolePage() {
                       onClick={() => selectSpec(id)}
                       className={cn(
                         'font-[weight:inherit] flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-body transition-colors',
-                        selected === id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/40',
+                        selected === id ? 'bg-muted-soft text-primary' : 'hover:bg-muted/40',
                       )}
                     >
                       <span className="font-[weight:inherit] truncate font-mono text-label">

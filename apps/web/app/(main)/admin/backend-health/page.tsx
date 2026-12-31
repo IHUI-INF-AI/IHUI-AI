@@ -99,10 +99,10 @@ export default function BackendHealthPage() {
             cn(
               '',
               e.level === 'error'
-                ? 'bg-red-500/10 text-red-600'
+                ? 'bg-danger-tint text-red-600'
                 : e.level === 'warning'
-                  ? 'bg-amber-500/10 text-amber-600'
-                  : 'bg-emerald-500/10 text-emerald-600',
+                  ? 'bg-warning-tint text-amber-600'
+                  : 'bg-success-tint text-emerald-600',
             ),
           )}
         >

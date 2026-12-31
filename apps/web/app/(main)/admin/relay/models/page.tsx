@@ -429,7 +429,7 @@ export default function AdminRelayModelsPage() {
               !m.enabled || !m.configEnabled
                 ? 'bg-muted text-muted-foreground'
                 : m.isRelayPublic
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                   : 'bg-muted text-muted-foreground'
             }`}
           >

@@ -40,22 +40,22 @@ export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutr
 
 const MONITOR_TECH_TONE: Record<MonitorTechTone, { frame: string; sheen: string; scan: string }> = {
   info: {
-    frame: 'bg-info/10 text-info-text ',
+    frame: 'bg-info-tint text-info-text ',
     sheen: 'from-info/30 via-info/10 to-transparent',
     scan: 'via-info-text/50',
   },
   success: {
-    frame: 'bg-success/10 text-success-text ',
+    frame: 'bg-success-tint text-success-text ',
     sheen: 'from-success/30 via-success/10 to-transparent',
     scan: 'via-success-text/50',
   },
   warning: {
-    frame: 'bg-warning/10 text-warning-text ',
+    frame: 'bg-warning-tint text-warning-text ',
     sheen: 'from-warning/30 via-warning/10 to-transparent',
     scan: 'via-warning-text/50',
   },
   danger: {
-    frame: 'bg-destructive/10 text-danger-text ',
+    frame: 'bg-destructive-soft text-danger-text ',
     sheen: 'from-destructive/30 via-destructive/10 to-transparent',
     scan: 'via-danger-text/50',
   },
@@ -612,22 +612,22 @@ const LEVEL_STYLE: Record<
 > = {
   bad: {
     labelKey: 'levelBad',
-    box: 'bg-destructive/[0.05]',
+    box: 'bg-destructive-soft',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-danger-text" />,
   },
   warn: {
     labelKey: 'levelWarn',
-    box: 'bg-warning/[0.08]',
+    box: 'bg-warning-tint',
     icon: <AlertTriangle className="h-3.5 w-3.5 text-warning-text" />,
   },
   good: {
     labelKey: 'levelGood',
-    box: 'bg-success/[0.06]',
+    box: 'bg-success-tint',
     icon: <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />,
   },
   info: {
     labelKey: 'levelInfo',
-    box: 'border-line-container bg-muted/30',
+    box: 'border-line-container bg-muted-soft',
     icon: <Info className="h-3.5 w-3.5 text-info-text" />,
   },
 }
@@ -641,7 +641,7 @@ const CATEGORY_KEY: Record<LiveMonitorInsight['category'], string> = {
 const INSIGHT_SIGNAL_BAR: Record<LiveMonitorInsight['level'], { tone: string; height: string }> = {
   bad: { tone: 'bg-danger-text', height: 'h-3' },
   warn: { tone: 'bg-warning-text', height: 'h-2.5' },
-  info: { tone: 'bg-muted-foreground/55', height: 'h-2' },
+  info: { tone: 'bg-muted-foreground', height: 'h-2' },
   good: { tone: 'bg-success-text', height: 'h-1.5' },
 }
 
@@ -664,12 +664,12 @@ export function InsightsPanel({
     {
       key: 'bad' as const,
       label: t('levelBad'),
-      cls: 'bg-destructive/[0.08] text-danger-text',
+      cls: 'bg-destructive-soft text-danger-text',
     },
     {
       key: 'warn' as const,
       label: t('levelWarn'),
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
     {
       key: 'info' as const,
@@ -679,7 +679,7 @@ export function InsightsPanel({
     {
       key: 'good' as const,
       label: t('levelGood'),
-      cls: 'bg-success/[0.08] text-success-text',
+      cls: 'bg-success-tint text-success-text',
     },
   ].filter((item) => counts[item.key] > 0)
   return (
@@ -832,13 +832,13 @@ export function InsightsPanel({
 }
 
 const MULTIPLIER_STATUS: Record<LiveMultiplierRow['status'], { labelKey: string; cls: string }> = {
-  healthy: { labelKey: 'msHealthy', cls: 'bg-success/10 text-success-text' },
-  high_margin: { labelKey: 'msHighMargin', cls: 'bg-info/10 text-info-text' },
-  low_margin: { labelKey: 'msLowMargin', cls: 'bg-warning/10 text-warning-text' },
-  loss: { labelKey: 'msLoss', cls: 'bg-destructive/10 text-danger-text' },
-  unknown_cost: { labelKey: 'msUnknownCost', cls: 'bg-warning/10 text-warning-text' },
-  unverified_cost: { labelKey: 'msUnverifiedCost', cls: 'bg-warning/10 text-warning-text' },
-  unpriced: { labelKey: 'msUnpriced', cls: 'bg-warning/10 text-warning-text' },
+  healthy: { labelKey: 'msHealthy', cls: 'bg-success-tint text-success-text' },
+  high_margin: { labelKey: 'msHighMargin', cls: 'bg-info-tint text-info-text' },
+  low_margin: { labelKey: 'msLowMargin', cls: 'bg-warning-tint text-warning-text' },
+  loss: { labelKey: 'msLoss', cls: 'bg-destructive-soft text-danger-text' },
+  unknown_cost: { labelKey: 'msUnknownCost', cls: 'bg-warning-tint text-warning-text' },
+  unverified_cost: { labelKey: 'msUnverifiedCost', cls: 'bg-warning-tint text-warning-text' },
+  unpriced: { labelKey: 'msUnpriced', cls: 'bg-warning-tint text-warning-text' },
   free: { labelKey: 'msFree', cls: 'bg-muted text-muted-foreground' },
   internal: { labelKey: 'msInternal', cls: 'bg-muted text-muted-foreground' },
   unconfigured: { labelKey: 'msUnconfigured', cls: 'bg-muted text-muted-foreground' },
@@ -928,22 +928,22 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       label: t('issueLoss'),
       count: s.lossModels,
-      cls: 'bg-destructive/[0.08] text-danger-text',
+      cls: 'bg-destructive-soft text-danger-text',
     },
     {
       label: t('issueLowMargin'),
       count: s.lowMarginModels,
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
     {
       label: t('issueMissingCost'),
       count: s.missingCostModels,
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
     {
       label: t('issueUnverifiedCost'),
       count: s.unverifiedCostModels,
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
     {
       label: t('issueInternal'),
@@ -953,12 +953,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       label: t('issueUnpriced'),
       count: s.unpricedModels,
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
     {
       label: t('issueMismatch'),
       count: s.mismatchModels,
-      cls: 'bg-warning/10 text-warning-text',
+      cls: 'bg-warning-tint text-warning-text',
     },
   ].filter((item) => item.count > 0)
   const issueSummary = t('issueSummary', {
@@ -973,20 +973,20 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       key: 'healthy',
       label: t('groupHealthy'),
-      tone: 'bg-success/65',
+      tone: 'bg-success',
       count: analysis.rows.filter((r) => r.status === 'healthy' || r.status === 'high_margin')
         .length,
     },
     {
       key: 'low',
       label: t('groupLow'),
-      tone: 'bg-warning/70',
+      tone: 'bg-warning',
       count: analysis.rows.filter((r) => r.status === 'low_margin').length,
     },
     {
       key: 'missing',
       label: t('groupMissing'),
-      tone: 'bg-warning/40',
+      tone: 'bg-warning-tint',
       count: analysis.rows.filter(
         (r) =>
           r.status === 'unknown_cost' || r.status === 'unverified_cost' || r.status === 'unpriced',
@@ -995,19 +995,19 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
     {
       key: 'loss',
       label: t('groupLoss'),
-      tone: 'bg-destructive/75',
+      tone: 'bg-destructive',
       count: analysis.rows.filter((r) => r.status === 'loss').length,
     },
     {
       key: 'review',
       label: t('groupReview'),
-      tone: 'bg-info/55',
+      tone: 'bg-info',
       count: analysis.rows.filter((r) => r.status === 'unconfigured').length,
     },
     {
       key: 'quiet',
       label: t('groupQuiet'),
-      tone: 'bg-muted-foreground/35',
+      tone: 'bg-muted-foreground',
       count: analysis.rows.filter((r) => r.status === 'free' || r.status === 'internal').length,
     },
   ].filter((group) => group.count > 0)
@@ -1059,7 +1059,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
       </div>
 
       <div className={collapsed ? 'hidden' : undefined}>
-        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/20 px-3 py-1.5">
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted-soft px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <InlineStat label={t('statPublic')} value={`${analysis.publicModels}`} />
             <InlineStat label={t('statActive')} value={`${analysis.analyzedModels}`} />
@@ -1224,7 +1224,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                             key={r.model}
                             className={cn(
                               '  transition-colors duration-200 hover:bg-muted/30',
-                              r.multiplierMismatch && 'bg-warning/[0.04]',
+                              r.multiplierMismatch && 'bg-warning-tint',
                             )}
                           >
                             <td className="max-w-[220px] px-2 py-1.5 align-top">
@@ -1449,8 +1449,8 @@ const TEST_STATUS_LABEL: Record<
   LiveConnectivityRow['testStatus'],
   { labelKey: string; cls: string }
 > = {
-  PASS: { labelKey: 'testPass', cls: 'bg-success/10 text-success-text' },
-  FAIL: { labelKey: 'testFail', cls: 'bg-destructive/10 text-danger-text' },
+  PASS: { labelKey: 'testPass', cls: 'bg-success-tint text-success-text' },
+  FAIL: { labelKey: 'testFail', cls: 'bg-destructive-soft text-danger-text' },
   never: { labelKey: 'testNever', cls: 'bg-muted text-muted-foreground' },
 }
 
@@ -1464,12 +1464,12 @@ const ERROR_KIND_LABEL: Array<{ key: keyof LiveConnectivityBreakdown; labelKey: 
 ]
 
 const ERROR_KIND_TONE: Record<keyof LiveConnectivityBreakdown, string> = {
-  auth: 'bg-warning/75',
-  rateLimit: 'bg-info/70',
-  server: 'bg-destructive/70',
-  timeout: 'bg-warning/45',
-  client: 'bg-info/40',
-  other: 'bg-muted-foreground/35',
+  auth: 'bg-warning',
+  rateLimit: 'bg-info',
+  server: 'bg-destructive',
+  timeout: 'bg-warning',
+  client: 'bg-info-tint',
+  other: 'bg-muted-foreground',
 }
 
 function errorSummary(breakdown: LiveConnectivityBreakdown, t: TFn): string {
@@ -1838,12 +1838,12 @@ export function ConnectivityAnalysisPanel({
           : 'text-danger-text'
   const successRailTone =
     successRate === null
-      ? 'bg-muted-foreground/25'
+      ? 'bg-muted'
       : successRate >= 0.95
-        ? 'bg-success/70'
+        ? 'bg-success'
         : successRate >= 0.8
-          ? 'bg-warning/70'
-          : 'bg-destructive/70'
+          ? 'bg-warning'
+          : 'bg-destructive'
   const last1hErrorWidth = Math.max(
     0,
     Math.min(100, Math.round((s.last1h.errorRate ?? 0) * 1000) / 10),
@@ -1862,10 +1862,10 @@ export function ConnectivityAnalysisPanel({
         : 'text-foreground'
   const last1hRailTone =
     last1hTone === 'text-danger-text'
-      ? 'bg-destructive/70'
+      ? 'bg-destructive'
       : last1hTone === 'text-warning-text'
-        ? 'bg-warning/70'
-        : 'bg-info/55'
+        ? 'bg-warning'
+        : 'bg-info'
   const realtimeActive = s.realtime5m.calls > 0 || s.realtime5m.tokens > 0
   const rt1m = s.realtime1m ?? s.realtime5m
   const liveActive = rt1m.calls > 0 || rt1m.tokens > 0 || realtimeActive
@@ -2197,11 +2197,11 @@ export function ConnectivityAnalysisPanel({
               className="pointer-events-none absolute inset-x-0 bottom-0 flex h-0.5 overflow-hidden bg-muted/50"
             >
               <span
-                className="h-full bg-info/55 transition-[width] duration-700"
+                className="h-full bg-info transition-[width] duration-700"
                 style={{ width: `${tokenPromptPct}%` }}
               />
               <span
-                className="relative h-full bg-success/65 transition-[width] duration-700"
+                className="relative h-full bg-success transition-[width] duration-700"
                 style={{ width: `${tokenCompletionPct}%` }}
               >
                 {tokenSplitTotal > 0 ? (
@@ -2502,12 +2502,12 @@ export function ConnectivityAnalysisPanel({
                         const test = TEST_STATUS_LABEL[r.testStatus]
                         const gradeTone =
                           r.grade.tier === 'poor'
-                            ? 'bg-destructive/10 text-danger-text'
+                            ? 'bg-destructive-soft text-danger-text'
                             : r.grade.tier === 'fair'
-                              ? 'bg-warning/10 text-warning-text'
+                              ? 'bg-warning-tint text-warning-text'
                               : r.grade.tier === 'insufficient'
                                 ? 'bg-muted text-muted-foreground'
-                                : 'bg-success/10 text-success-text'
+                                : 'bg-success-tint text-success-text'
                         const rowKey = `${r.source}:${r.model}`
                         const expanded = expandedRow === rowKey
                         const rowRatedErrors = r.ratedErrors ?? r.errors
@@ -2534,7 +2534,7 @@ export function ConnectivityAnalysisPanel({
                             <tr
                               className={cn(
                                 '  transition-colors duration-200 hover:bg-muted/30',
-                                r.degraded && 'bg-destructive/[0.04]',
+                                r.degraded && 'bg-destructive-soft',
                               )}
                             >
                               <td className="w-[200px] max-w-[220px] px-2 py-1.5 align-top">
@@ -2695,7 +2695,7 @@ export function ConnectivityAnalysisPanel({
                               </td>
                             </tr>
                             {expanded ? (
-                              <tr className="quant-live-log-in bg-muted/15">
+                              <tr className="quant-live-log-in bg-muted-soft">
                                 <td colSpan={6} className="px-3 py-2">
                                   <div className="grid gap-x-4 gap-y-1 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
                                     <InlineStat

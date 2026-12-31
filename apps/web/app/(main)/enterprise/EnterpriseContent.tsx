@@ -120,7 +120,7 @@ export function EnterpriseContent() {
                 <span className="page-title text-primary">
                   <AnimatedNumber value={6000} prefix="¥" duration={2000} />
                 </span>
-                <StatusPill className="bg-destructive/10 text-destructive">
+                <StatusPill className="bg-destructive-soft text-destructive">
                   -67%
                 </StatusPill>
               </div>

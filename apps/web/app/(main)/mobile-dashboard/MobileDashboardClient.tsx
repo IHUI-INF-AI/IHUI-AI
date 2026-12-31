@@ -186,7 +186,7 @@ export function MobileDashboardClient() {
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-xs bg-muted">
                           <div
-                            className={`h-full ${DEVICE_COLORS[d.name] ?? 'bg-muted-foreground/40'}`}
+                            className={`h-full ${DEVICE_COLORS[d.name] ?? 'bg-muted-foreground'}`}
                             style={{ width: `${d.percent}%` }}
                           />
                         </div>

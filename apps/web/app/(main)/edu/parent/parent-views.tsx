@@ -455,7 +455,7 @@ function BillsView({ childId }: { childId: string }) {
                 <StatusPill
                   className={
                     ledger && ledger.arrears > 0
-                      ? 'bg-destructive/10 text-destructive'
+                      ? 'bg-destructive-soft text-destructive'
                       : 'bg-muted text-muted-foreground'
                   }
                 >

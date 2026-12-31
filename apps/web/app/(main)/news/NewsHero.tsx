@@ -196,7 +196,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
             <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden />
             {ui('heroToday')}
           </span>
-          <StatusPill toneClassName="gap-1.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-normal">
+          <StatusPill toneClassName="gap-1.5 bg-success-tint text-emerald-700 dark:text-emerald-300 whitespace-normal">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />

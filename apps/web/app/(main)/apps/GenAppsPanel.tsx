@@ -28,8 +28,8 @@ const AiAssistButton = dynamic(
   { loading: () => null },
 )
 const STATUS_STYLE: Record<string, string> = {
-  draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
-  published: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  draft: 'bg-amber-100 text-amber-700 dark:bg-warning-tint dark:text-amber-300',
+  published: 'bg-emerald-100 text-emerald-700 dark:bg-success-tint dark:text-emerald-300',
   archived: 'bg-muted text-muted-foreground',
 }
 

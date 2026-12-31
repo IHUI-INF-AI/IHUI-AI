@@ -85,12 +85,12 @@ const RAW_STATE_KEYS: Record<RawTextReadout['state'], string> = {
 }
 
 const RAW_STATE_CLASS: Record<RawTextReadout['state'], string> = {
-  present: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  present: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   empty: 'bg-muted text-muted-foreground',
   absent: 'bg-muted text-muted-foreground',
-  purged: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  'never-written': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  unjudged: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  purged: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  'never-written': 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  unjudged: 'bg-danger-tint text-red-600 dark:text-red-400',
 }
 
 /** 一格一读数:标签在上、读数在下,读数整条单行(守门 240 R8) */
@@ -280,7 +280,7 @@ export function LogDetailDialog({
               <div className="flex flex-wrap items-center gap-2 text-label font-medium">
                 metadata
                 {data.metadataState === 'unjudged' && (
-                  <StatusPill toneClassName="bg-red-500/10 text-size-badge text-red-600 dark:text-red-400 font-normal">
+                  <StatusPill toneClassName="bg-danger-tint text-size-badge text-red-600 dark:text-red-400 font-normal">
                     {t('rawUnjudged')}
                   </StatusPill>
                 )}

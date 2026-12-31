@@ -37,10 +37,10 @@ import { createDateFormatter } from '@/lib/date-format'
 
 const PAGE_SIZE = 15
 const STATUS_BADGE: Record<TicketStatus, string> = {
-  open: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  processing: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  open: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  processing: 'bg-warning-tint text-amber-600 dark:text-amber-400',
   closed: 'bg-muted text-muted-foreground',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  resolved: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
 }
 const replySchema = z.object({
   content: z.string().min(1, 'required').max(2000, 'maxLength'),

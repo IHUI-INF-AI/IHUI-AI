@@ -119,15 +119,15 @@ const FORMAT_LABELS: Record<string, string> = {
 
 // format → 徽章配色(只做视觉分组,不影响判型与渲染)
 const FORMAT_BADGE_CLASS: Record<string, string> = {
-  markdown: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  pdf: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  office: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  delimited: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  text: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
-  image: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  audio: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  video: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400',
-  three: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+  markdown: 'bg-info-tint text-sky-600 dark:text-sky-400',
+  pdf: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  office: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  delimited: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  text: 'bg-muted-soft text-slate-600 dark:text-slate-300',
+  image: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  audio: 'bg-info-tint text-cyan-600 dark:text-cyan-400',
+  video: 'bg-muted-soft text-fuchsia-600 dark:text-fuchsia-400',
+  three: 'bg-muted-soft text-indigo-600 dark:text-indigo-400',
   download: 'bg-muted text-muted-foreground',
 }
 
@@ -520,7 +520,7 @@ export default function DocumentsPage() {
                       <FileType2 className="h-3 w-3" />
                       {formatLabel}
                     </StatusPill>
-                    <StatusPill className="shrink-0 bg-cta/10 text-primary">
+                    <StatusPill className="shrink-0 bg-muted-soft text-primary">
                       {categoryLabel}
                     </StatusPill>
                   </div>

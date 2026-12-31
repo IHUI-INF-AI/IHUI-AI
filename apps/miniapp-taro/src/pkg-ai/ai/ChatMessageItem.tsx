@@ -158,7 +158,7 @@ export default function ChatMessageItem({
       <View onLongPress={onLongPress}>
         <View className="agent-content-item">
           <View className="w-full overflow-hidden rounded-lg bg-destructive-soft">
-            <View className="flex items-center bg-destructive/10 px-md py-sm">
+            <View className="flex items-center bg-destructive-soft px-md py-sm">
               <LineIcon
                 name="triangle-alert"
                 size={28}

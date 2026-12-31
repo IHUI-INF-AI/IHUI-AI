@@ -104,8 +104,8 @@ export function CommentsTable({
             cn(
               '',
               item.isDeleted
-                ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+                ? 'bg-danger-tint text-red-600 dark:text-red-400'
+                : 'bg-success-tint text-emerald-600 dark:text-emerald-500',
             ),
           )}
         >

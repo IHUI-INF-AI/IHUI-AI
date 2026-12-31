@@ -199,7 +199,7 @@ export default function DistributionCompanyPage() {
                       '',
                       cn(
                         '',
-                        'bg-primary/10 text-primary',
+                        'bg-muted-soft text-primary',
                       ),
                     )}
                   >

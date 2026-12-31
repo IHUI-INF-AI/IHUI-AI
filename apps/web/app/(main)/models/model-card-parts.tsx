@@ -578,7 +578,7 @@ function ConfiguredBadge({
 
   if (canConfigure && onConfigure) {
     const baseCls =
-      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 px-1.5 text-size-badge font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-950/60'
+      'inline-flex h-5 items-center gap-0.5 rounded bg-amber-50 px-1.5 text-size-badge font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-warning-tint dark:text-amber-400 dark:hover:bg-amber-950/60'
     if (variant === 'absolute') {
       return (
         <Tooltip content={t('market.configureKey')}>

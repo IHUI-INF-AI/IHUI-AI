@@ -249,8 +249,8 @@ export default function RelayOverviewPage() {
                         cn(
                           '',
                           k.status === 'active'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                            ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+                            : 'bg-danger-tint text-rose-600 dark:text-rose-400',
                         ),
                       )}
                     >

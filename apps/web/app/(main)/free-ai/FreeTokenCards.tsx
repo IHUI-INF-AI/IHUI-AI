@@ -187,7 +187,7 @@ export function FreeTokenCards() {
                 </div>
               )}
               {card.ended && (
-                <div className="pointer-events-none absolute -right-6 top-2 rotate-12 bg-rose-500/10 px-2 py-0.5 text-size-badge text-rose-300">
+                <div className="pointer-events-none absolute -right-6 top-2 rotate-12 bg-danger-tint px-2 py-0.5 text-size-badge text-rose-300">
                   <Stamp className="mr-0.5 inline h-2.5 w-2.5" />
                   {t('cardsEndedStamp')}
                 </div>

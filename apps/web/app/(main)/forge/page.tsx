@@ -116,21 +116,21 @@ interface Metrics {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  pending: 'bg-slate-500/10 text-slate-600',
-  running: 'bg-sky-500/10 text-sky-600',
-  completed: 'bg-emerald-500/10 text-emerald-600',
-  blocked: 'bg-amber-500/10 text-amber-600',
-  failed: 'bg-rose-500/10 text-rose-600',
-  interrupted: 'bg-orange-500/10 text-orange-600',
-  cancelled: 'bg-slate-500/10 text-slate-500',
+  pending: 'bg-muted-soft text-slate-600',
+  running: 'bg-info-tint text-sky-600',
+  completed: 'bg-success-tint text-emerald-600',
+  blocked: 'bg-warning-tint text-amber-600',
+  failed: 'bg-danger-tint text-rose-600',
+  interrupted: 'bg-warning-tint text-orange-600',
+  cancelled: 'bg-muted-soft text-slate-500',
 }
 
 const STAGE_TONE: Record<string, string> = {
-  pending: 'bg-slate-500/10 text-slate-500',
-  running: 'bg-sky-500/10 text-sky-600',
-  done: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-rose-500/10 text-rose-600',
-  rework: 'bg-amber-500/10 text-amber-600',
+  pending: 'bg-muted-soft text-slate-500',
+  running: 'bg-info-tint text-sky-600',
+  done: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-rose-600',
+  rework: 'bg-warning-tint text-amber-600',
 }
 
 const RUN_STATUS_KEY: Record<string, string> = {

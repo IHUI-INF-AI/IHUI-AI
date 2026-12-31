@@ -138,7 +138,7 @@ export default function AdminMemberBlacklistPage() {
             className={cn(
               '',
               b.status === 'active'
-                ? 'bg-red-500/10 text-red-600'
+                ? 'bg-danger-tint text-red-600'
                 : 'bg-muted text-muted-foreground',
             )}
           >

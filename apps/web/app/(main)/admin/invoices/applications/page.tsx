@@ -62,16 +62,16 @@ interface AppsData {
 const PAGE_SIZE = 10
 
 const STATUS_CFG: Record<InvoiceAppStatus, { labelKey: string; cls: string }> = {
-  pending: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
+  pending: { labelKey: 'statusPending', cls: 'bg-warning-tint text-amber-600 dark:text-amber-500' },
   approved: {
     labelKey: 'statusApproved',
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
-  rejected: { labelKey: 'statusRejected', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  invoicing: { labelKey: 'statusInvoicing', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
+  rejected: { labelKey: 'statusRejected', cls: 'bg-danger-tint text-red-600 dark:text-red-500' },
+  invoicing: { labelKey: 'statusInvoicing', cls: 'bg-info-tint text-sky-600 dark:text-sky-500' },
   invoiced: {
     labelKey: 'statusInvoiced',
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
   canceled: { labelKey: 'statusCanceled', cls: 'bg-muted text-muted-foreground' },
 }

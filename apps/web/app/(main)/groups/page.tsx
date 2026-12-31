@@ -372,7 +372,7 @@ function GroupCard({
           <StatusPill
             className={cn(
               'shrink-0',
-              isCustomType ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary',
+              isCustomType ? 'bg-muted text-muted-foreground' : 'bg-muted-soft text-primary',
             )}
           >
             {isCustomType ? t('custom') : group.type}

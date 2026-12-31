@@ -69,7 +69,7 @@ export function QuotaCard({ slug }: QuotaCardProps) {
           <span className="min-w-0 truncate">{t('title')}</span>
           {data.placeholder ? (
             <Tooltip content={data.expectedFrom}>
-              <StatusPill toneClassName="shrink-0 bg-amber-500/10 text-size-badge text-amber-700 dark:text-amber-400">
+              <StatusPill toneClassName="shrink-0 bg-warning-tint text-size-badge text-amber-700 dark:text-amber-400">
                 <Info className="h-3 w-3 shrink-0" />
                 {t('placeholder')}
               </StatusPill>

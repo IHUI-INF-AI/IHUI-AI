@@ -13,24 +13,24 @@ export const inputClass =
   'h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export function statusClass(code: number): string {
-  if (code >= 200 && code < 300) return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-  if (code >= 300 && code < 400) return 'bg-blue-500/10 text-blue-600 dark:text-blue-500'
-  if (code >= 400 && code < 500) return 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
-  if (code >= 500) return 'bg-red-500/10 text-red-600 dark:text-red-500'
+  if (code >= 200 && code < 300) return 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+  if (code >= 300 && code < 400) return 'bg-info-tint text-blue-600 dark:text-blue-500'
+  if (code >= 400 && code < 500) return 'bg-warning-tint text-amber-600 dark:text-amber-500'
+  if (code >= 500) return 'bg-danger-tint text-red-600 dark:text-red-500'
   return 'bg-muted text-muted-foreground'
 }
 
 export function methodClass(method: string): string {
   switch (method) {
     case 'GET':
-      return 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+      return 'bg-info-tint text-blue-600 dark:text-blue-400'
     case 'POST':
-      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+      return 'bg-success-tint text-emerald-600 dark:text-emerald-400'
     case 'PUT':
     case 'PATCH':
-      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+      return 'bg-warning-tint text-amber-600 dark:text-amber-400'
     case 'DELETE':
-      return 'bg-red-500/10 text-red-600 dark:text-red-400'
+      return 'bg-danger-tint text-red-600 dark:text-red-400'
     default:
       return 'bg-muted text-muted-foreground'
   }

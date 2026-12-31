@@ -36,27 +36,27 @@ const QUALITY_OPTIONS: { value: number; labelKey: QualityLabelKey; tone: string 
   {
     value: 0,
     labelKey: 'qualityForgotten',
-    tone: 'bg-destructive/10 text-destructive hover:bg-destructive/20',
+    tone: 'bg-destructive-soft text-destructive hover:bg-destructive/20',
   },
   {
     value: 2,
     labelKey: 'qualityFailed',
-    tone: 'bg-orange-500/10 text-orange-600 hover:bg-orange-500/20',
+    tone: 'bg-warning-tint text-orange-600 hover:bg-orange-500/20',
   },
   {
     value: 3,
     labelKey: 'qualityUncertain',
-    tone: 'bg-amber-500/10 text-amber-600 hover:bg-amber-500/20',
+    tone: 'bg-warning-tint text-amber-600 hover:bg-amber-500/20',
   },
   {
     value: 4,
     labelKey: 'qualityGood',
-    tone: 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20',
+    tone: 'bg-success-tint text-emerald-600 hover:bg-emerald-500/20',
   },
   {
     value: 5,
     labelKey: 'qualityPerfect',
-    tone: 'bg-primary/10 text-primary hover:bg-primary/20',
+    tone: 'bg-muted-soft text-primary hover:bg-primary/20',
   },
 ]
 

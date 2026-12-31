@@ -37,11 +37,11 @@ function sourceTone(name: string): string {
   let hash = 0
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
   const tones = [
-    'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-    'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-    'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-    'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+    'bg-info-tint text-sky-700 dark:text-sky-300',
+    'bg-muted-soft text-violet-700 dark:text-violet-300',
+    'bg-success-tint text-emerald-700 dark:text-emerald-300',
+    'bg-warning-tint text-amber-700 dark:text-amber-300',
+    'bg-danger-tint text-rose-700 dark:text-rose-300',
   ] as const
   return tones[hash % tones.length] ?? tones[0]
 }
@@ -177,7 +177,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
           <div className="min-w-0 space-y-4">
             <header className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-                <StatusPill toneClassName="bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
+                <StatusPill toneClassName="bg-warning-tint font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
                   <Flame className="h-3.5 w-3.5" aria-hidden />
                   热点事件
                 </StatusPill>

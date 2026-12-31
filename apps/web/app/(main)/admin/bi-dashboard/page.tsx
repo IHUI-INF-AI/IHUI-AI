@@ -129,9 +129,9 @@ const PLATFORM_LABEL_KEY: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
 }
 const PLATFORM_BADGE_CLASS: Record<'web' | 'rn' | 'mp' | 'ex', string> = {
   web: 'bg-muted text-foreground',
-  rn: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  mp: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  ex: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  rn: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  mp: 'bg-success-tint text-green-700 dark:text-green-400',
+  ex: 'bg-warning-tint text-orange-700 dark:text-orange-400',
 }
 
 /** 访问面(前台/后台/登录页)——与后端 visitScopeCaseSql 同一套分桶值。 */
@@ -141,9 +141,9 @@ const FACE_LABEL_KEY: Record<'public' | 'admin' | 'auth', string> = {
   auth: 'faceAuth',
 }
 const FACE_BADGE_CLASS: Record<'public' | 'admin' | 'auth', string> = {
-  public: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  admin: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  auth: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+  public: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  admin: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  auth: 'bg-info-tint text-sky-600 dark:text-sky-400',
 }
 
 /**

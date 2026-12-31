@@ -638,7 +638,7 @@ const LEVEL_BAR: Record<string, string> = {
   error: 'bg-destructive',
   warn: 'bg-warning',
   info: 'bg-muted-foreground',
-  other: 'bg-muted-foreground/50',
+  other: 'bg-muted-foreground',
 }
 
 function LogsBody({

@@ -206,7 +206,7 @@ export default function DocsIndexPage() {
                     key={label}
                     className={
                       label.startsWith('AI')
-                        ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300'
+                        ? 'bg-violet-50 text-violet-700 dark:bg-muted-soft dark:text-violet-300'
                         : 'border border-line-container bg-background text-muted-foreground'
                     }
                   >

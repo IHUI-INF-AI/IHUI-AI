@@ -95,10 +95,10 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
   const title = event.displayLabel ?? event.title ?? kindLabel
   const statusTone =
     event.statusKey === 'confirmed'
-      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+      ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
       : event.statusKey === 'expired'
         ? 'bg-muted text-muted-foreground'
-        : 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+        : 'bg-warning-tint text-orange-700 dark:text-orange-300'
   return (
     <article className="rounded-lg bg-card px-4 py-3">
       <header className="flex flex-wrap items-center gap-2">
@@ -106,8 +106,8 @@ export function NewsResetEventCard({ event }: { event: NewsResetEvent }) {
           className={cn(
             '   text-caption ',
             event.kind === 'credit'
-              ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
-              : 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+              ? 'bg-warning-tint text-amber-700 dark:text-amber-300'
+              : 'bg-info-tint text-sky-700 dark:text-sky-300',
           )}
         >
           {kindLabel}

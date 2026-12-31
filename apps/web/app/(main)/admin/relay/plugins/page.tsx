@@ -41,7 +41,7 @@ const TYPE_LABEL_KEYS: Record<string, string> = {
 }
 
 const BADGE: Record<string, string> = {
-  enabled: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  enabled: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   disabled: 'bg-muted text-muted-foreground',
 }
 

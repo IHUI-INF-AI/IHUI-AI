@@ -283,7 +283,7 @@ export function ImportAccountDialog({
               className={
                 textareaClass +
                 ' transition-colors' +
-                (dragOver ? 'border-line-selected bg-primary/5 ring-1 ring-line-selected' : '')
+                (dragOver ? 'border-line-selected bg-muted-soft ring-1 ring-line-selected' : '')
               }
             />
             <p className="text-label text-muted-foreground">
@@ -311,7 +311,7 @@ export function ImportAccountDialog({
                 emptyState={t('noItems')}
                 maxHeight={240}
                 rowClassName={(it) =>
-                  it.status === 'failed' ? 'bg-red-500/5 text-red-600 dark:text-red-400' : ''
+                  it.status === 'failed' ? 'bg-danger-tint text-red-600 dark:text-red-400' : ''
                 }
               />
             </div>

@@ -46,13 +46,13 @@ const KIND_BADGE: Record<TickerKind, KindBadgeKey> = {
 }
 
 const KIND_CLASS: Record<TickerKind, string> = {
-  update: 'bg-success/10 text-success-text',
-  'app-update': 'bg-info/10 text-info-text',
-  'activity-live': 'bg-danger/10 text-danger-text',
-  'activity-soon': 'bg-warning/15 text-warning-text',
+  update: 'bg-success-tint text-success-text',
+  'app-update': 'bg-info-tint text-info-text',
+  'activity-live': 'bg-danger-tint text-danger-text',
+  'activity-soon': 'bg-warning-tint text-warning-text',
   notice: 'bg-muted text-muted-foreground',
-  warning: 'bg-warning/15 text-warning-text',
-  maintenance: 'bg-warning/10 text-warning-text',
+  warning: 'bg-warning-tint text-warning-text',
+  maintenance: 'bg-warning-tint text-warning-text',
 }
 
 /**

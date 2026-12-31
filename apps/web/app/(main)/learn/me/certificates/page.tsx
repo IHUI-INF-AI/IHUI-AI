@@ -37,8 +37,8 @@ interface CertsData {
 const PAGE_SIZE = 20
 
 const STATUS_STYLE: Record<number, string> = {
-  1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  2: 'bg-destructive/10 text-destructive',
+  1: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  2: 'bg-destructive-soft text-destructive',
 }
 
 export default function MyCertificatesPage() {

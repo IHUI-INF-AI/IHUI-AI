@@ -169,12 +169,12 @@ export function ModelDetailDrawer({
   const errorKinds = conn
     ? (
         [
-          [t('errAuth'), conn.errorBreakdown.auth, 'bg-destructive/70'],
-          [t('errRateLimit'), conn.errorBreakdown.rateLimit, 'bg-warning/70'],
-          [t('errServer'), conn.errorBreakdown.server, 'bg-destructive/50'],
-          [t('errTimeout'), conn.errorBreakdown.timeout, 'bg-warning/50'],
-          [t('errClient'), conn.errorBreakdown.client, 'bg-info/60'],
-          [t('errOther'), conn.errorBreakdown.other, 'bg-muted-foreground/40'],
+          [t('errAuth'), conn.errorBreakdown.auth, 'bg-destructive'],
+          [t('errRateLimit'), conn.errorBreakdown.rateLimit, 'bg-warning'],
+          [t('errServer'), conn.errorBreakdown.server, 'bg-destructive'],
+          [t('errTimeout'), conn.errorBreakdown.timeout, 'bg-warning'],
+          [t('errClient'), conn.errorBreakdown.client, 'bg-info'],
+          [t('errOther'), conn.errorBreakdown.other, 'bg-muted-foreground'],
         ] as const
       ).filter(([, count]) => count > 0)
     : []

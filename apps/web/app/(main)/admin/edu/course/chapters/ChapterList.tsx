@@ -64,7 +64,7 @@ function ChapterSections({
   const sections = data ?? []
 
   return (
-    <div className="bg-muted/20 px-4 py-2">
+    <div className="bg-muted-soft px-4 py-2">
       <div className="flex items-center justify-between py-1">
         <span className="text-label text-muted-foreground">{t('sectionsTitle')}</span>
         <Button variant="ghost" size="sm" onClick={() => onCreateSection(chapterId)}>

@@ -141,8 +141,8 @@ export function AiPaidPolicyCard() {
               className={cn(
                 'text-size-caption font-normal',
                 isEnabled
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                  ? 'bg-success-tint text-emerald-700 dark:text-emerald-400'
+                  : 'bg-warning-tint text-amber-700 dark:text-amber-400',
               )}
             >
               {isEnabled ? t('authorized', { count: selectedCount }) : t('notAuthorized')}

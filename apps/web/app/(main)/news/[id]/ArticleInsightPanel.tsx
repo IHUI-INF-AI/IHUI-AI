@@ -23,13 +23,13 @@ export function ArticleInsightPanel({ article }: { article: NewsArticleDetail })
     <section className="mb-4 rounded-xl bg-muted p-3.5">
       <div className="flex flex-wrap items-center gap-2 text-caption">
         {article.aiScore !== null && (
-          <StatusPill toneClassName="bg-emerald-500/10 font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 whitespace-normal">
+          <StatusPill toneClassName="bg-success-tint font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 whitespace-normal">
             AI 评分 {article.aiScore}
             <span className="font-normal opacity-70">/ 100</span>
           </StatusPill>
         )}
         {article.isSelected && (
-          <StatusPill toneClassName="bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 whitespace-normal">
+          <StatusPill toneClassName="bg-muted-soft text-indigo-700 dark:text-indigo-300 whitespace-normal">
             <Sparkles className="h-3 w-3" />
             精选
           </StatusPill>

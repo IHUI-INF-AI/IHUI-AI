@@ -103,7 +103,7 @@ export default function AgentCategoriesPage() {
                       <h3 className="line-clamp-2 text-body font-medium">{cat.name}</h3>
                       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
                         {cat.isPaid && (
-                          <StatusPill toneClassName="bg-amber-500/10 text-amber-600 dark:text-amber-500 font-normal whitespace-normal">
+                          <StatusPill toneClassName="bg-warning-tint text-amber-600 dark:text-amber-500 font-normal whitespace-normal">
                             <CreditCard className="h-3 w-3" />
                             付费
                           </StatusPill>

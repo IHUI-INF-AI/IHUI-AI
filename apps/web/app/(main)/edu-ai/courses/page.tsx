@@ -156,9 +156,9 @@ export default function EduAICoursesPage() {
 
   function stageClass(stage?: string) {
     // 2026-11-28:补 dark: 字色(对齐同目录 certification 页 levelClassMap 每档带 dark:text-* 的写法)
-    if (stage === 'primary') return 'bg-sky-500/10 text-sky-600 dark:text-sky-500'
-    if (stage === 'junior') return 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
-    if (stage === 'senior') return 'bg-violet-500/10 text-violet-600 dark:text-violet-500'
+    if (stage === 'primary') return 'bg-info-tint text-sky-600 dark:text-sky-500'
+    if (stage === 'junior') return 'bg-warning-tint text-amber-600 dark:text-amber-500'
+    if (stage === 'senior') return 'bg-muted-soft text-violet-600 dark:text-violet-500'
     return 'bg-muted text-muted-foreground'
   }
 
@@ -191,7 +191,7 @@ export default function EduAICoursesPage() {
               </StatusPill>
               <h3 className="flex-1 text-body font-medium">{k.courseName}</h3>
               {k.courseType && (
-                <StatusPill className="bg-primary/10 text-primary">
+                <StatusPill className="bg-muted-soft text-primary">
                   {k.courseType}
                 </StatusPill>
               )}
@@ -225,8 +225,8 @@ export default function EduAICoursesPage() {
                 cn(
                   '',
                   required
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+                    : 'bg-warning-tint text-amber-600 dark:text-amber-500',
                 ),
               )}
             >

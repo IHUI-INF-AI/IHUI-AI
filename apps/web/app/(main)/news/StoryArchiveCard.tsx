@@ -14,8 +14,8 @@ import { cn } from '@/lib/utils'
 import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from './helpers'
 
 const STATUS_TONE: Record<NewsStoryStatus, string> = {
-  active: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
-  watching: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+  active: 'bg-danger-tint text-rose-700 dark:text-rose-300',
+  watching: 'bg-warning-tint text-amber-700 dark:text-amber-300',
   settled: 'bg-muted text-muted-foreground',
   unknown: 'bg-muted text-muted-foreground',
 }
@@ -23,8 +23,8 @@ const STATUS_TONE: Record<NewsStoryStatus, string> = {
 const STATUS_DOT: Record<NewsStoryStatus, string> = {
   active: 'bg-rose-500',
   watching: 'bg-amber-500',
-  settled: 'bg-muted-foreground/60',
-  unknown: 'bg-muted-foreground/60',
+  settled: 'bg-muted-foreground',
+  unknown: 'bg-muted-foreground',
 }
 
 /** 事件库条目卡片：状态、主题、来源/报道规模、站内收录情况一屏可扫。 */

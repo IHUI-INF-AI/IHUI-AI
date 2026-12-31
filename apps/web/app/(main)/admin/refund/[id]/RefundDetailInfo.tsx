@@ -169,8 +169,8 @@ export function RefundDetailInfo({
                     cn(
                       'shrink-0',
                       rec.action === 'approve'
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                        : 'bg-red-500/10 text-red-600 dark:text-red-500',
+                        ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
+                        : 'bg-danger-tint text-red-600 dark:text-red-500',
                     ),
                   )}
                 >

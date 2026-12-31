@@ -196,8 +196,8 @@ export default function ExamResultPage() {
                       className={cn(
                         '',
                         d.isCorrect
-                          ? 'bg-emerald-500/10 text-emerald-600'
-                          : 'bg-destructive/10 text-destructive',
+                          ? 'bg-success-tint text-emerald-600'
+                          : 'bg-destructive-soft text-destructive',
                       )}
                     >
                       {d.isCorrect ? (

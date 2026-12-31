@@ -93,9 +93,9 @@ export function DeployProgressCard() {
             cn(
               'ml-auto',
               readFailed
-                ? 'bg-destructive/10 text-destructive'
+                ? 'bg-destructive-soft text-destructive'
                 : d?.active
-                  ? 'bg-info/10 text-info-text'
+                  ? 'bg-info-tint text-info-text'
                   : 'bg-muted text-muted-foreground',
             ),
           )}

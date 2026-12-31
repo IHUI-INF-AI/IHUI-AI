@@ -621,7 +621,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                   type="button"
                   onClick={() => setRangeSec(r.seconds)}
                   className={cn("px-2 text-size-caption", rangeSec === r.seconds
-                      ? 'bg-info/15 text-info-text'
+                      ? 'bg-info-tint text-info-text'
                       : 'text-muted-foreground hover:text-foreground')}
                 >
                   {translate(r.labelKey)}
@@ -662,7 +662,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </div>
 
         {pageError && (
-          <div className="bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
+          <div className="bg-warning-tint px-4 py-1.5 text-size-caption text-warning-text">
             {pageError}
           </div>
         )}

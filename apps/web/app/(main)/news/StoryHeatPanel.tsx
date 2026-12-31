@@ -49,7 +49,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
         </div>
         {topic && (
           <div className="flex flex-wrap items-center gap-2 text-caption">
-            <StatusPill toneClassName="bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
+            <StatusPill toneClassName="bg-warning-tint font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
               <Flame className="h-3.5 w-3.5" aria-hidden />
               {topic.heat != null ? `热度 ${formatNewsHeat(topic.heat)}` : '热度暂无数据'}
             </StatusPill>
@@ -58,9 +58,9 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                 className={cn(
                   '      font-semibold',
                   trend.tone === 'up'
-                    ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+                    ? 'bg-warning-tint text-orange-700 dark:text-orange-300'
                     : trend.tone === 'down'
-                      ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                      ? 'bg-info-tint text-sky-700 dark:text-sky-300'
                       : 'bg-muted text-muted-foreground',
                 )}
               >

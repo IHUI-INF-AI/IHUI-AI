@@ -51,9 +51,9 @@ interface Invitee {
 }
 
 const STATUS_STYLE: Record<Invitation['status'], string> = {
-  unused: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  unused: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   expired: 'bg-muted text-muted-foreground',
-  used: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  used: 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 type CopyTarget = { id: string; kind: 'code' | 'link' }

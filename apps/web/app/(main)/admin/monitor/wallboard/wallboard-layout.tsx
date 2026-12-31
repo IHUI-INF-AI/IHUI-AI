@@ -102,10 +102,10 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
               className={cn(
                 'flex  gap-1.5  border border-line-container   text-size-badge',
                 overallTone === 'ok'
-                  ? 'bg-success/10 text-success-text'
+                  ? 'bg-success-tint text-success-text'
                   : overallTone === 'warn'
-                    ? 'bg-warning/10 text-warning-text'
-                    : 'border-line-container bg-muted/60 text-muted-foreground',
+                    ? 'bg-warning-tint text-warning-text'
+                    : 'border-line-container bg-muted-soft text-muted-foreground',
               )}
             >
               <Dot tone={overallTone} />
@@ -119,10 +119,10 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
               className={cn(
                 'flex  gap-1.5  border border-line-container   text-size-badge',
                 alertCount === null
-                  ? 'border-line-container bg-muted/60 text-muted-foreground'
+                  ? 'border-line-container bg-muted-soft text-muted-foreground'
                   : alertCount > 0
-                    ? 'bg-destructive/10 text-danger-text'
-                    : 'border-line-container bg-muted/60 text-muted-foreground',
+                    ? 'bg-destructive-soft text-danger-text'
+                    : 'border-line-container bg-muted-soft text-muted-foreground',
               )}
             >
               <Bell className="h-3 w-3" />

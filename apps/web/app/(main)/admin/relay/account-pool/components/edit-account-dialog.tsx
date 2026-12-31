@@ -182,7 +182,7 @@ export function EditAccountDialog({
               <StatusPill
                 className={
                   account?.hasProxy
-                    ? 'shrink-0 bg-emerald-500/10 text-size-caption text-emerald-600 dark:text-emerald-400'
+                    ? 'shrink-0 bg-success-tint text-size-caption text-emerald-600 dark:text-emerald-400'
                     : 'shrink-0 border border-line-container text-size-caption text-muted-foreground'
                 }
               >

@@ -42,11 +42,11 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] as const
 type Method = (typeof METHODS)[number]
 
 const METHOD_CLASS: Record<Method, string> = {
-  GET: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  POST: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  PUT: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  DELETE: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  PATCH: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
+  GET: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  POST: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  PUT: 'bg-muted-soft text-purple-600 dark:text-purple-400',
+  DELETE: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  PATCH: 'bg-info-tint text-cyan-600 dark:text-cyan-400',
 }
 
 export default function SandboxPage() {

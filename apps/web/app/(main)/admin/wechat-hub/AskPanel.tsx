@@ -286,7 +286,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         data={sqlRows.slice(0, 10)}
                         rowKey={(_, i) => String(i)}
                         emptyState={t('emptyRows')}
-                        rowClassName="even:bg-muted/30"
+                        rowClassName="even:bg-muted-soft"
                       />
                       {sqlRows.length > 10 ? (
                         <p className="text-size-caption text-muted-foreground">

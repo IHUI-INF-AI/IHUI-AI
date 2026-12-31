@@ -303,7 +303,7 @@ export function VoucherOpsTab({
               rowKey={(v) => v.id}
               loading={listQ.isLoading}
               emptyState={<Empty text={t('noVouchers')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
               selectable
               selectedKeys={selected}
               onSelectionChange={(keys) => setSelected(keys.map(String))}

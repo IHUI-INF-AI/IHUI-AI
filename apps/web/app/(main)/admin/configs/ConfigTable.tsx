@@ -79,7 +79,7 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
             cn(
               '',
               c.isPublic
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                ? 'bg-success-tint text-emerald-600 dark:text-emerald-500'
                 : 'bg-muted text-muted-foreground',
             ),
           )}

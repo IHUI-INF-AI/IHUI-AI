@@ -85,7 +85,7 @@ export function ArticleTable(props: ArticleTableProps) {
             onClick={() => onToggle(a)}
             disabled={togglePending}
             className={cn("gap-1 px-2 py-0.5 text-label", published
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
+                ? 'bg-success-tint text-emerald-600 dark:text-emerald-500 hover:bg-emerald-500/20'
                 : 'bg-muted text-muted-foreground hover:bg-muted/70')}
           >
             <span

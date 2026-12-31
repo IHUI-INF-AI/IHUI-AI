@@ -46,10 +46,10 @@ interface SessionTreeProps {
 }
 
 const STATUS_BADGE: Record<SessionNode['status'], { labelKey: string; cls: string }> = {
-  active: { labelKey: 'sessionActive', cls: 'bg-blue-500/15 text-blue-600' },
-  completed: { labelKey: 'sessionCompleted', cls: 'bg-green-500/15 text-green-600' },
+  active: { labelKey: 'sessionActive', cls: 'bg-info-tint text-blue-600' },
+  completed: { labelKey: 'sessionCompleted', cls: 'bg-success-tint text-green-600' },
   archived: { labelKey: 'sessionArchived', cls: 'bg-muted text-muted-foreground' },
-  error: { labelKey: 'sessionError', cls: 'bg-red-500/15 text-red-600' },
+  error: { labelKey: 'sessionError', cls: 'bg-danger-tint text-red-600' },
 }
 
 const timeFmt = createDateFormatter('zh-CN', 'monthDayTime')

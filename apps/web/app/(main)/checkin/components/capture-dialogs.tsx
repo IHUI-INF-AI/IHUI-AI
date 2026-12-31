@@ -365,7 +365,7 @@ export function WorkbuddyCaptureDialog({
                         : ''}
                     </span>
                     {item.encrypted && (
-                      <StatusPill toneClassName="bg-amber-500/10 text-size-badge text-amber-600 whitespace-normal">
+                      <StatusPill toneClassName="bg-warning-tint text-size-badge text-amber-600 whitespace-normal">
                         {t('captureWbEncrypted')}
                       </StatusPill>
                     )}

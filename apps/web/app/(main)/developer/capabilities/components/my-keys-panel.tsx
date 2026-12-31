@@ -124,7 +124,7 @@ export function MyKeysPanel(): React.JSX.Element {
                             <span>{t('blockedScopeLabel')}</span>
                             <CountBadge
                               count={blocked}
-                              className="bg-rose-500/20 text-rose-700 dark:text-rose-200"
+                              className="bg-danger-tint text-rose-700 dark:text-rose-200"
                             />
                           </span>
                         ) : null}

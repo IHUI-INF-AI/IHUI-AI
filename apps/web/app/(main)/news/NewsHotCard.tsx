@@ -21,9 +21,9 @@ import { formatNewsCompactDateTime as formatTime } from './helpers'
 import { NewsSparkline } from './NewsSparkline'
 
 const RANK_TONE: Record<number, string> = {
-  1: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
-  2: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
-  3: 'bg-sky-500/12 text-sky-700 dark:text-sky-400',
+  1: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  2: 'bg-warning-tint text-amber-700 dark:text-amber-400',
+  3: 'bg-info-tint text-sky-700 dark:text-sky-400',
 }
 
 function ParticipantStack({
@@ -92,11 +92,11 @@ function TrendPill({ topic }: { topic: NewsHotTopic }) {
           : ht('newsHot.trendFlat')
   const tone =
     view.tone === 'up'
-      ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
+      ? 'bg-warning-tint text-orange-700 dark:text-orange-300'
       : view.tone === 'down'
-        ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+        ? 'bg-info-tint text-sky-700 dark:text-sky-300'
         : view.tone === 'new'
-          ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+          ? 'bg-danger-tint text-rose-700 dark:text-rose-300'
           : 'bg-muted text-muted-foreground'
   const Icon =
     view.tone === 'up'

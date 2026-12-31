@@ -172,11 +172,11 @@ function planStatusLabel(status: RenderPlanStep['status'], t: Translate): string
 function planStatusClass(status: RenderPlanStep['status']): string {
   switch (status) {
     case 'completed':
-      return 'bg-success/15 text-success'
+      return 'bg-success-tint text-success'
     case 'in_progress':
-      return 'bg-primary/15 text-primary'
+      return 'bg-muted-soft text-primary'
     default:
-      return 'bg-muted-foreground/20 text-muted-foreground'
+      return 'bg-muted text-muted-foreground'
   }
 }
 
@@ -189,9 +189,9 @@ function toolStatusLabel(block: ToolRenderBlock, t: Translate): string {
 
 /** 工具调用状态徽标样式 */
 function toolStatusClass(block: ToolRenderBlock): string {
-  if (block.isError || block.status === 'error') return 'bg-destructive/15 text-destructive'
-  if (block.status === 'success') return 'bg-success/15 text-success'
-  return 'bg-primary/15 text-primary'
+  if (block.isError || block.status === 'error') return 'bg-destructive-soft text-destructive'
+  if (block.status === 'success') return 'bg-success-tint text-success'
+  return 'bg-muted-soft text-primary'
 }
 
 /** 终端任务状态文案 */
@@ -210,11 +210,11 @@ function terminalStatusLabel(status: TerminalRenderBlock['status'], t: Translate
 function terminalStatusClass(status: TerminalRenderBlock['status']): string {
   switch (status) {
     case 'completed':
-      return 'bg-success/15 text-success'
+      return 'bg-success-tint text-success'
     case 'failed':
-      return 'bg-destructive/15 text-destructive'
+      return 'bg-destructive-soft text-destructive'
     default:
-      return 'bg-primary/15 text-primary'
+      return 'bg-muted-soft text-primary'
   }
 }
 
@@ -531,12 +531,12 @@ function ToolBlockView({
         {showAdded || showRemoved ? (
           <span className="flex shrink-0 items-center gap-1">
             {showAdded ? (
-              <CountBadge toneClassName="bg-success/10 text-success">
+              <CountBadge toneClassName="bg-success-tint text-success">
                 {tTool('addedCount', { n: view.added })}
               </CountBadge>
             ) : null}
             {showRemoved ? (
-              <CountBadge toneClassName="bg-destructive/10 text-destructive">
+              <CountBadge toneClassName="bg-destructive-soft text-destructive">
                 {tTool('removedCount', { n: view.removed })}
               </CountBadge>
             ) : null}

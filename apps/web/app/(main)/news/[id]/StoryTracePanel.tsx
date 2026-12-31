@@ -23,7 +23,7 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
           事件脉络
         </h2>
         {story.hot && (
-          <StatusPill toneClassName="bg-orange-500/10 text-caption text-orange-700 dark:text-orange-300 whitespace-normal">
+          <StatusPill toneClassName="bg-warning-tint text-caption text-orange-700 dark:text-orange-300 whitespace-normal">
             热度榜第 {story.hot.rank} 名
           </StatusPill>
         )}

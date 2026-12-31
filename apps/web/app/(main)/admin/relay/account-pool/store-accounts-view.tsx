@@ -31,19 +31,19 @@ export function useStoreColumns(ctx: StoreColumnsContext): Column<AccountRow>[] 
     if (!state?.url) return { text: t('notOpened'), cls: 'bg-muted text-muted-foreground' }
     const { platform } = storePlatformLogin(row)
     if (platform && isStoreLoggedOutUrl(state.url, platform)) {
-      return { text: t('needRelogin'), cls: 'bg-red-500/10 text-red-600 dark:text-red-400' }
+      return { text: t('needRelogin'), cls: 'bg-danger-tint text-red-600 dark:text-red-400' }
     }
     const cookie = state.cookie
     if (cookie && cookie.httpOnlyPersistentCookies === 0 && cookie.httpOnlySessionCookies > 0) {
-      return { text: t('sessionState'), cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }
+      return { text: t('sessionState'), cls: 'bg-warning-tint text-amber-600 dark:text-amber-400' }
     }
     if (cookie && cookie.httpOnlyPersistentCookies > 0) {
       return {
         text: t('persistentLogin'),
-        cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        cls: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
       }
     }
-    return { text: t('opened'), cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' }
+    return { text: t('opened'), cls: 'bg-info-tint text-sky-600 dark:text-sky-400' }
   }
   const storeSessionDetail = (state: StoreSessionState | undefined, locale: string): string => {
     if (!state?.url) return t('loginWindowNotOpen')

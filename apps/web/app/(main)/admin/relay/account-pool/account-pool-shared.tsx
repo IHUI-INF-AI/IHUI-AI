@@ -381,9 +381,9 @@ export function RenewalNote({ cap }: { cap: RenewalCapabilityItem | undefined })
 
 export const HEALTH_CLASS: Record<string, string> = {
   unknown: 'bg-muted text-muted-foreground',
-  healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  down: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  degraded: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  down: 'bg-danger-tint text-red-600 dark:text-red-400',
 }
 export const HEALTH_LABEL_KEY: Record<string, string> = {
   unknown: 'healthUnknown',
@@ -402,10 +402,10 @@ export const VERDICT_LABEL_KEY: Record<string, string> = {
   indeterminate: 'verdictIndeterminate',
 }
 export const VERDICT_CLASS: Record<string, string> = {
-  usable: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  'expiring-soon': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  'expired-renewable': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  'expired-dead': 'bg-red-500/10 text-red-600 dark:text-red-400',
+  usable: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  'expiring-soon': 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  'expired-renewable': 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  'expired-dead': 'bg-danger-tint text-red-600 dark:text-red-400',
   'envelope-only': 'bg-muted text-muted-foreground',
   indeterminate: 'bg-muted text-muted-foreground',
 }
@@ -431,9 +431,9 @@ export const PROXY_STATUS_LABEL_KEY: Record<ProxyStatus, string> = {
   exhausted: 'statusExhausted',
 }
 export const PROXY_STATUS_CLASS: Record<ProxyStatus, string> = {
-  active: 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  dead: 'border-transparent bg-red-500/10 text-red-600 dark:text-red-400',
-  exhausted: 'border-transparent bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  active: 'border-transparent bg-success-tint text-emerald-600 dark:text-emerald-400',
+  dead: 'border-transparent bg-danger-tint text-red-600 dark:text-red-400',
+  exhausted: 'border-transparent bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 export function toProxyStatus(v: string | null | undefined): ProxyStatus {

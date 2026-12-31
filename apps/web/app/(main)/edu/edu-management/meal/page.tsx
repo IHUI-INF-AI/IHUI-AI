@@ -669,7 +669,7 @@ export default function MealPage() {
                           key={key}
                           className={cn(
                             'border-b border-r p-2 text-center text-label font-medium',
-                            isToday && 'bg-primary/5',
+                            isToday && 'bg-muted-soft',
                           )}
                         >
                           <div>{t(key)}</div>
@@ -786,7 +786,7 @@ export default function MealPage() {
                     ))}
                     {monthGrid.map((cell, i) => {
                       if (!cell.day || !cell.date) {
-                        return <div key={`empty-${i}`} className="border-b border-r bg-muted/20" />
+                        return <div key={`empty-${i}`} className="border-b border-r bg-muted-soft" />
                       }
                       const isToday = formatDate(cell.date) === formatDate(today)
                       const dateStr = formatDate(cell.date)
@@ -795,7 +795,7 @@ export default function MealPage() {
                           key={cell.day}
                           className={cn(
                             'min-h-[80px] border-b border-r p-1.5',
-                            isToday && 'bg-primary/5',
+                            isToday && 'bg-muted-soft',
                           )}
                         >
                           <div

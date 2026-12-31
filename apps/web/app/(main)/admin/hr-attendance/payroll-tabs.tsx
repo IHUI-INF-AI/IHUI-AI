@@ -389,8 +389,8 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <StatusPill
             className={`ml-2     ${
               readyQuery.data.ready
-                ? 'bg-success/10 text-success'
-                : 'bg-destructive/10 text-destructive'
+                ? 'bg-success-tint text-success'
+                : 'bg-destructive-soft text-destructive'
             }`}
           >
             {readyQuery.data.ready
@@ -479,7 +479,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             ]}
             data={handoff.entries}
             rowKey={(_, i) => String(i)}
-            rowClassName="even:bg-muted/30"
+            rowClassName="even:bg-muted-soft"
           />
           <div className="font-[weight:inherit] flex gap-4 pt-2 text-label text-muted-foreground">
             <span>
@@ -563,7 +563,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         ]}
         data={items}
         rowKey={(r, i) => `${r.employeeNo ?? r.employeeName ?? i}`}
-        rowClassName="even:bg-muted/30"
+        rowClassName="even:bg-muted-soft"
         loading={itemsQuery.isLoading}
         emptyState={t('noPayrollHint')}
         expandedKeys={new Set(expandedId ? [expandedId] : [])}

@@ -386,10 +386,10 @@ interface CertificateBatchResult {
 }
 
 const STATUS_STYLE: Record<WorkflowStatus, string> = {
-  done: 'border-success/30 bg-success/5',
-  active: 'border-primary/40 bg-primary/5',
-  todo: 'border-line-container bg-muted/20',
-  warning: 'border-warning/40 bg-warning/5',
+  done: 'border-success/30 bg-success-tint',
+  active: 'border-primary/40 bg-muted-soft',
+  todo: 'border-line-container bg-muted-soft',
+  warning: 'border-warning/40 bg-warning-tint',
 }
 
 const STATUS_LABEL: Record<WorkflowStatus, string> = {
@@ -1053,7 +1053,7 @@ export function AiWorkflowTab({
                       </StatusPill>
                     ))}
                     {overdueCount > 0 && (
-                      <StatusPill className="bg-destructive/10 text-size-caption text-destructive">
+                      <StatusPill className="bg-destructive-soft text-size-caption text-destructive">
                         有 {overdueCount} 项申报已逾期
                       </StatusPill>
                     )}
@@ -1061,8 +1061,8 @@ export function AiWorkflowTab({
                       <StatusPill
                         className={`   text-size-caption  ${
                           dueInfo.overdue
-                            ? 'bg-destructive/10 text-destructive'
-                            : 'bg-primary/10 text-primary'
+                            ? 'bg-destructive-soft text-destructive'
+                            : 'bg-muted-soft text-primary'
                         }`}
                       >
                         {dueInfo.text}

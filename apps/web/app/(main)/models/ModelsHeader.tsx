@@ -74,10 +74,10 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
   ]
 
   const toneClass: Record<'primary' | 'amber' | 'emerald' | 'sky', string> = {
-    primary: 'bg-primary/10 text-primary',
-    amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    sky: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+    primary: 'bg-muted-soft text-primary',
+    amber: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+    emerald: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+    sky: 'bg-info-tint text-sky-600 dark:text-sky-400',
   }
 
   return (
@@ -174,11 +174,11 @@ function ProviderStatusSummary() {
   const summary = React.useMemo(() => {
     if (isLoading)
       return budgetExhausted
-        ? { dot: 'bg-muted-foreground/40', text: '未探测', tone: 'text-muted-foreground' }
-        : { dot: 'bg-muted-foreground/40', text: '检测中...', tone: 'text-muted-foreground' }
+        ? { dot: 'bg-muted-foreground', text: '未探测', tone: 'text-muted-foreground' }
+        : { dot: 'bg-muted-foreground', text: '检测中...', tone: 'text-muted-foreground' }
     // 没探到 ≠ 渠道不可用(项目铁律:没判不许写成判过),所以失败一律显示「未探测」
     if (isError || !data)
-      return { dot: 'bg-muted-foreground/40', text: '未探测', tone: 'text-muted-foreground' }
+      return { dot: 'bg-muted-foreground', text: '未探测', tone: 'text-muted-foreground' }
     const allHealthy = data.healthy_count === data.total && data.total > 0
     return {
       dot: allHealthy ? 'bg-emerald-500' : data.healthy_count > 0 ? 'bg-orange-500' : 'bg-red-500',

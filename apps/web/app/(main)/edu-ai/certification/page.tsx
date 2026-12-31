@@ -34,9 +34,9 @@ const LEVEL_VALUES = ['primary', 'intermediate', 'advanced'] as const
 type LevelValue = (typeof LEVEL_VALUES)[number]
 
 const levelClassMap: Record<LevelValue, string> = {
-  primary: 'bg-blue-500/10 text-blue-600 dark:text-blue-500',
-  intermediate: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  advanced: 'bg-purple-500/10 text-purple-600 dark:text-purple-500',
+  primary: 'bg-info-tint text-blue-600 dark:text-blue-500',
+  intermediate: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
+  advanced: 'bg-muted-soft text-purple-600 dark:text-purple-500',
 }
 
 export default function EduAiCertificationPage() {

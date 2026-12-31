@@ -44,11 +44,11 @@ interface ApiDocGroup {
 }
 
 const METHOD_CLASS: Record<string, string> = {
-  GET: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  POST: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  PUT: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  DELETE: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  PATCH: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
+  GET: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  POST: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  PUT: 'bg-muted-soft text-purple-600 dark:text-purple-400',
+  DELETE: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  PATCH: 'bg-info-tint text-cyan-600 dark:text-cyan-400',
 }
 
 /** 接口说明的 i18n 键(模块级常量表不得调 hook,由渲染处 t() 取词);method/path 是协议字面量,不入语言包 */

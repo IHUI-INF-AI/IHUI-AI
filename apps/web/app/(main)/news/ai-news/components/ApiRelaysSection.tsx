@@ -209,9 +209,9 @@ export function ApiRelaysSection() {
     if (latency === -1)
       return { text: t('speedError'), className: 'bg-muted text-muted-foreground' }
     if (latency < 200)
-      return { text: `${latency}ms`, className: 'bg-emerald-500/10 text-emerald-600' }
-    if (latency < 500) return { text: `${latency}ms`, className: 'bg-amber-500/10 text-amber-600' }
-    return { text: `${latency}ms`, className: 'bg-rose-500/10 text-rose-600' }
+      return { text: `${latency}ms`, className: 'bg-success-tint text-emerald-600' }
+    if (latency < 500) return { text: `${latency}ms`, className: 'bg-warning-tint text-amber-600' }
+    return { text: `${latency}ms`, className: 'bg-danger-tint text-rose-600' }
   }
 
   return (

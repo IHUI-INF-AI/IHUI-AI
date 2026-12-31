@@ -166,7 +166,7 @@ export default function MyPayrollPage() {
                   </thead>
                   <tbody>
                     {slips.map((s) => (
-                      <tr key={s.id} className="even:bg-muted/30">
+                      <tr key={s.id} className="even:bg-muted-soft">
                         <td className="px-3 py-2">{s.periodMonth}</td>
                         <td className="px-3 py-2">
                           {s.status === 'acknowledged'

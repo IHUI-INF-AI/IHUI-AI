@@ -42,22 +42,22 @@ function StatusBadge({ status }: { status: CertStatus }) {
     healthy: {
       variant: 'default',
       label: t('status.healthy'),
-      className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      className: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
     },
     warning: {
       variant: 'outline',
       label: t('status.warning'),
-      className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      className: 'bg-warning-tint text-amber-700 dark:text-amber-400',
     },
     critical: {
       variant: 'outline',
       label: t('status.critical'),
-      className: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+      className: 'bg-warning-tint text-orange-700 dark:text-orange-400',
     },
     expired: {
       variant: 'destructive',
       label: t('status.expired'),
-      className: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+      className: 'bg-danger-tint text-rose-700 dark:text-rose-400',
     },
   }
   const { variant, label, className } = map[status]

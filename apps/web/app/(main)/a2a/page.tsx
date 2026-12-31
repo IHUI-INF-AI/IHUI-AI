@@ -141,10 +141,10 @@ const STATUS_LABEL_KEYS: Record<TaskStatus, 'pending' | 'running' | 'completed' 
 }
 
 const STATUS_CLASSES: Record<TaskStatus, string> = {
-  pending: 'bg-amber-500/10 text-amber-600',
-  running: 'bg-sky-500/10 text-sky-600',
-  completed: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-rose-500/10 text-rose-600',
+  pending: 'bg-warning-tint text-amber-600',
+  running: 'bg-info-tint text-sky-600',
+  completed: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-rose-600',
 }
 
 export default function A2APage() {
@@ -379,7 +379,7 @@ export default function A2APage() {
                   <CardContent className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-body font-medium">{agent.name}</h3>
-                      <StatusPill className="bg-primary/10 font-mono text-primary">
+                      <StatusPill className="bg-muted-soft font-mono text-primary">
                         {agent.agent_id}
                       </StatusPill>
                     </div>

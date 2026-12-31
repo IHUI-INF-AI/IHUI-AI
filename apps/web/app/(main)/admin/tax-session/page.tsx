@@ -70,9 +70,9 @@ const STATE_LABEL_KEY: Record<string, string> = {
 }
 
 const STATE_CLASS: Record<string, string> = {
-  healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  reauth_required: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  healthy: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  degraded: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  reauth_required: 'bg-danger-tint text-red-600 dark:text-red-400',
   unknown: 'border-line-container bg-muted text-muted-foreground',
 }
 

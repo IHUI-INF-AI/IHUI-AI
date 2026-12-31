@@ -517,7 +517,7 @@ function AllTrafficOverview({
           {t('overviewOpenDetail')}
         </Button>
       </div>
-      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] border-t border-line-container bg-line-container/70 [grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))]">
+      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] border-t border-line-container bg-line-container [grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))]">
         <SecondaryMetric
           label={t('overviewCalls')}
           value={`${s.calls.toLocaleString('zh-CN')} 次`}
@@ -1043,10 +1043,10 @@ function BusinessFunnel({
     },
   ]
   const barTone: Record<string, string> = {
-    info: 'bg-info/55',
-    success: 'bg-success/55',
-    warning: 'bg-warning/60',
-    danger: 'bg-destructive/60',
+    info: 'bg-info',
+    success: 'bg-success',
+    warning: 'bg-warning',
+    danger: 'bg-destructive',
   }
   const textTone: Record<string, string> = {
     info: 'text-info-text',
@@ -1191,7 +1191,7 @@ function TrafficScopeCompare({
       label: t('compareExternal'),
       split: external,
       costCents: profit.summary.costCents + profit.summary.gatewayCostCents,
-      tone: 'bg-info/10 text-info-text',
+      tone: 'bg-info-tint text-info-text',
     },
     {
       key: 'internal',
@@ -1215,7 +1215,7 @@ function TrafficScopeCompare({
           {t('compareCostNote')}
         </span>
       </div>
-      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] bg-line-container/70 md:grid-cols-2">
+      <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] bg-line-container md:grid-cols-2">
         {cards.map(({ key, label, split, costCents, tone }) => {
           const successRate = split.errorRate === null ? null : 1 - split.errorRate
           const failures = errorKinds.filter(({ key: k }) => split.errorBreakdown[k] > 0)
@@ -1300,7 +1300,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
           {t('reconCheckedAt', { time: fmtClock(reconciliation.checkedAt) })}
         </span>
       </div>
-      <div className="flex flex-wrap gap-1 border-t border-line-container bg-muted/10 px-3 py-1.5">
+      <div className="flex flex-wrap gap-1 border-t border-line-container bg-muted-soft px-3 py-1.5">
         {reconciliation.checks.map((check) => (
           <span
             key={check.key}
@@ -1327,7 +1327,7 @@ function ReconciliationPanel({ reconciliation }: { reconciliation?: LiveReconcil
         ))}
       </div>
       {reconciliation.anomalies.length > 0 ? (
-        <div className="border-t border-destructive/20 bg-destructive/[0.05] px-3 py-1.5 text-size-badge text-danger-text">
+        <div className="border-t border-destructive/20 bg-destructive-soft px-3 py-1.5 text-size-badge text-danger-text">
           {reconciliation.anomalies.join(' · ')}
         </div>
       ) : null}
@@ -2312,7 +2312,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   key={rowKey}
                                   className={cn(
                                     '  hover:bg-muted/30',
-                                    isPinned && 'bg-warning/[0.04]',
+                                    isPinned && 'bg-warning-tint',
                                   )}
                                 >
                                   <td className="px-2 py-1.5">

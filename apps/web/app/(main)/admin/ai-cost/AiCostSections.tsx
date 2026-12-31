@@ -82,7 +82,7 @@ function Bar({
       ? 'bg-red-500 dark:bg-red-400'
       : severity === 'warning'
         ? 'bg-amber-500 dark:bg-amber-400'
-        : 'bg-primary/60'
+        : 'bg-primary'
   return (
     <div className="h-1.5 overflow-hidden rounded-xs bg-muted">
       <div

@@ -97,9 +97,9 @@ const STRATEGY_KEYS: Record<
   'least-latency': 'strategyLeastLatency',
 }
 const CIRCUIT_CLASS: Record<CircuitState, string> = {
-  closed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  open: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  'half-open': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  closed: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  open: 'bg-danger-tint text-red-600 dark:text-red-400',
+  'half-open': 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 const CIRCUIT_KEYS: Record<CircuitState, 'circuitClosed' | 'circuitOpen' | 'circuitHalfOpen'> = {
   closed: 'circuitClosed',
@@ -850,8 +850,8 @@ export default function AdminRelayChannelsPage() {
                     <Badge
                       className={
                         testResult.success
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-red-500/10 text-red-600 dark:text-red-400'
+                          ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+                          : 'bg-danger-tint text-red-600 dark:text-red-400'
                       }
                     >
                       {testResult.success ? t('success') : t('failed')}

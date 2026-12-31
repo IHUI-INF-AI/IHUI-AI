@@ -80,9 +80,9 @@ const SCOPE_LABEL_KEY: Record<PageUsageRow['scope'], string> = {
   auth: 'badgeLogin',
 }
 const SCOPE_BADGE_CLASS: Record<PageUsageRow['scope'], string> = {
-  public: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  admin: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  auth: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+  public: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  admin: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  auth: 'bg-info-tint text-sky-600 dark:text-sky-400',
 }
 /** 端徽章:与上面端筛选项同一套分桶(前缀判据在服务端 classifyVisitPlatform)。 */
 const PLATFORM_LABEL_KEY: Record<PageUsageRow['platform'], string> = {
@@ -93,9 +93,9 @@ const PLATFORM_LABEL_KEY: Record<PageUsageRow['platform'], string> = {
 }
 const PLATFORM_BADGE_CLASS: Record<PageUsageRow['platform'], string> = {
   web: 'bg-muted text-foreground',
-  rn: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  mp: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  ex: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  rn: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  mp: 'bg-success-tint text-green-700 dark:text-green-400',
+  ex: 'bg-warning-tint text-orange-700 dark:text-orange-400',
 }
 
 const inputCls =

@@ -83,11 +83,11 @@ const KIND_ICON: Record<TimelineEvent['kind'], typeof Wrench> = {
 }
 
 const KIND_COLOR: Record<TimelineEvent['kind'], string> = {
-  step: 'bg-primary/10 text-primary',
-  compaction: 'bg-violet-500/10 text-violet-600',
-  checkpoint: 'bg-emerald-500/10 text-emerald-600',
-  cost: 'bg-amber-500/10 text-amber-600',
-  injection: 'bg-destructive/10 text-destructive',
+  step: 'bg-muted-soft text-primary',
+  compaction: 'bg-muted-soft text-violet-600',
+  checkpoint: 'bg-success-tint text-emerald-600',
+  cost: 'bg-warning-tint text-amber-600',
+  injection: 'bg-destructive-soft text-destructive',
 }
 
 const KIND_COUNT_KEY: Record<TimelineEvent['kind'], string> = {

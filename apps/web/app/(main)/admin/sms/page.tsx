@@ -141,7 +141,7 @@ export default function SmsTemplatesPage() {
           className={cn(
             'border-0',
             row.status === 1
-              ? 'bg-emerald-500/10 text-emerald-600'
+              ? 'bg-success-tint text-emerald-600'
               : 'bg-muted text-muted-foreground',
           )}
         >

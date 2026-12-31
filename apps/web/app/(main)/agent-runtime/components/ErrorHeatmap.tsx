@@ -27,8 +27,8 @@ interface ErrorHeatmapProps {
 
 function cellColor(count: number): string {
   if (count === 0) return 'bg-transparent'
-  if (count <= 2) return 'bg-red-500/25'
-  if (count <= 5) return 'bg-red-500/50'
+  if (count <= 2) return 'bg-danger-tint'
+  if (count <= 5) return 'bg-danger'
   return 'bg-red-600'
 }
 

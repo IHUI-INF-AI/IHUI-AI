@@ -74,16 +74,16 @@ const STATUS_LABEL_KEY: Record<ComposeStepStatus, string> = {
 
 const STATUS_BADGE: Record<ComposeStepStatus, string> = {
   pending: 'bg-muted text-muted-foreground',
-  running: 'bg-sky-500/10 text-sky-600',
-  succeeded: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-rose-500/10 text-rose-600',
+  running: 'bg-info-tint text-sky-600',
+  succeeded: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-rose-600',
 }
 
 const STATUS_NODE: Record<ComposeStepStatus, string> = {
   pending: 'border-line-container bg-muted text-muted-foreground',
-  running: 'bg-sky-500/10 text-sky-600',
-  succeeded: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-rose-500/10 text-rose-600',
+  running: 'bg-info-tint text-sky-600',
+  succeeded: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-rose-600',
 }
 
 // pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。
