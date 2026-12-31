@@ -52,4 +52,20 @@ describe('BoardEditPanel 导出 SVG', () => {
     fireEvent.keyDown(screen.getByTestId('board-edit-panel'), { key: 's', ctrlKey: true })
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
   })
+
+  it('添加元素后 Ctrl+Z 撤销，Ctrl+Y 重做', async () => {
+    const doc = createBoardDoc('撤销画板')
+    const file = new File([serializeBoard(doc)], '撤销画板.iboard', { type: 'application/json' })
+    render(<BoardEditPanel file={file} name="撤销画板.iboard" onClose={() => undefined} />)
+    fireEvent.click(await screen.findByTestId('board-add-note'))
+    expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(1)
+    fireEvent.keyDown(screen.getByTestId('board-edit-panel'), { key: 'z', ctrlKey: true })
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(0),
+    )
+    fireEvent.keyDown(screen.getByTestId('board-edit-panel'), { key: 'y', ctrlKey: true })
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(1),
+    )
+  })
 })

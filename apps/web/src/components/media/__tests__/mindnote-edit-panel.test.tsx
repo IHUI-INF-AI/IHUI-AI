@@ -53,4 +53,19 @@ describe('MindNoteEditPanel 键盘大纲交互', () => {
     const saved2 = parseMindNote(await (onSaved.mock.calls[1]![0] as Blob).text())
     expect(saved2.root.children[1]!.text).toBe('新节点')
   })
+
+  it('Ctrl+Z 撤销新增节点，Ctrl+Y 重做', async () => {
+    const doc = createMindNoteDoc('可撤销大纲')
+    const file = new File([serializeMindNote(doc)], '可撤销大纲.imind', {
+      type: 'application/json',
+    })
+    render(<MindNoteEditPanel file={file} name="可撤销大纲.imind" onClose={() => undefined} />)
+    const rootInput = (await screen.findAllByLabelText('节点文案'))[0] as HTMLInputElement
+    fireEvent.keyDown(rootInput, { key: 'Enter' })
+    await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(2))
+    fireEvent.keyDown(screen.getByTestId('mindnote-edit-panel'), { key: 'z', ctrlKey: true })
+    await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(1))
+    fireEvent.keyDown(screen.getByTestId('mindnote-edit-panel'), { key: 'y', ctrlKey: true })
+    await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(2))
+  })
 })

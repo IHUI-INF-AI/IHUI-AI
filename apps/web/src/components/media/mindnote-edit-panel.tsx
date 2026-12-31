@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
+import { ChevronRight, Plus, Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, Input, Loading, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -39,6 +39,8 @@ interface MindNoteEditPanelProps {
   ) => void
 }
 
+const HISTORY_LIMIT = 50
+
 /** 思维笔记编辑面板：加载 .imind → 大纲编辑（改文案/加子项/缩进反缩进/折叠/删除）→ 保存为新版本。 */
 export function MindNoteEditPanel({
   file,
@@ -53,6 +55,10 @@ export function MindNoteEditPanel({
   const [focusNodeId, setFocusNodeId] = React.useState<string | null>(null)
   const docRef = React.useRef<MindNoteDoc | null>(null)
   const nodeInputRefs = React.useRef(new Map<string, HTMLInputElement>())
+  const [history, setHistory] = React.useState<{ past: MindNoteDoc[]; future: MindNoteDoc[] }>({
+    past: [],
+    future: [],
+  })
 
   React.useEffect(() => {
     let cancelled = false
@@ -60,6 +66,7 @@ export function MindNoteEditPanel({
     setDoc(null)
     setError(null)
     setDirty(false)
+    setHistory({ past: [], future: [] })
     void file
       .text()
       .then((text) => {
@@ -84,6 +91,36 @@ export function MindNoteEditPanel({
     if (next === current) return
     docRef.current = next
     setDoc(next)
+    setHistory((previous) => ({
+      past: [...previous.past.slice(-(HISTORY_LIMIT - 1)), current],
+      future: [],
+    }))
+    setDirty(true)
+  }
+
+  const undo = (): void => {
+    const previous = history.past[history.past.length - 1]
+    const current = docRef.current
+    if (!previous || !current) return
+    docRef.current = previous
+    setDoc(previous)
+    setHistory({
+      past: history.past.slice(0, -1),
+      future: [current, ...history.future].slice(0, HISTORY_LIMIT),
+    })
+    setDirty(true)
+  }
+
+  const redo = (): void => {
+    const next = history.future[0]
+    const current = docRef.current
+    if (!next || !current) return
+    docRef.current = next
+    setDoc(next)
+    setHistory({
+      past: [...history.past.slice(-(HISTORY_LIMIT - 1)), current],
+      future: history.future.slice(1),
+    })
     setDirty(true)
   }
 
@@ -102,9 +139,7 @@ export function MindNoteEditPanel({
     if (!current) return
     const next = addMindNoteChild(current, parentId, '新节点')
     if (next === current) return
-    docRef.current = next
-    setDoc(next)
-    setDirty(true)
+    apply(() => next)
     const parent = findMindNoteNode(next.root, parentId)
     const added = parent?.children[parent.children.length - 1]
     if (added) setFocusNodeId(added.id)
@@ -135,10 +170,22 @@ export function MindNoteEditPanel({
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    const mod = event.metaKey || event.ctrlKey
+    if (!mod) return
+    const key = event.key.toLowerCase()
+    if (key === 's') {
       event.preventDefault()
       event.stopPropagation()
       if (dirty) save()
+    } else if (key === 'z') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.shiftKey) redo()
+      else undo()
+    } else if (key === 'y') {
+      event.preventDefault()
+      event.stopPropagation()
+      redo()
     }
   }
 
@@ -191,6 +238,34 @@ export function MindNoteEditPanel({
         <span className="text-body font-medium">{doc.title || name}</span>
         {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
+          <Tooltip content="撤销 · Ctrl+Z">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="mindnote-undo"
+                aria-label="撤销"
+                disabled={!doc || history.past.length === 0}
+                onClick={undo}
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content="重做 · Ctrl+Y">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="mindnote-redo"
+                aria-label="重做"
+                disabled={!doc || history.future.length === 0}
+                onClick={redo}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
           <Button
             variant="outline"
             size="sm"

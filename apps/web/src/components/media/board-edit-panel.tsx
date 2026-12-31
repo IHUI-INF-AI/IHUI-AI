@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Save, Trash2, X } from 'lucide-react'
+import { Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
@@ -56,7 +56,10 @@ interface DragState {
   startX: number
   startY: number
   orig: { x: number; y: number; w: number; h: number }
+  snapshot: BoardDoc
 }
+
+const HISTORY_LIMIT = 50
 
 /** 画板编辑面板：加载 .iboard → 画布拖拽移动/缩放 + 属性编辑（文案/坐标/颜色/置顶/删除）→ 保存为新版本。 */
 export function BoardEditPanel({
@@ -71,6 +74,10 @@ export function BoardEditPanel({
   const [dirty, setDirty] = React.useState(false)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [connectTarget, setConnectTarget] = React.useState('')
+  const [history, setHistory] = React.useState<{ past: BoardDoc[]; future: BoardDoc[] }>({
+    past: [],
+    future: [],
+  })
   const docRef = React.useRef<BoardDoc | null>(null)
   const dragRef = React.useRef<DragState | null>(null)
 
@@ -81,6 +88,7 @@ export function BoardEditPanel({
     setError(null)
     setDirty(false)
     setSelectedId(null)
+    setHistory({ past: [], future: [] })
     void file
       .text()
       .then((text) => {
@@ -98,13 +106,48 @@ export function BoardEditPanel({
     }
   }, [file])
 
-  const apply = (updater: (current: BoardDoc) => BoardDoc): void => {
+  const apply = (
+    updater: (current: BoardDoc) => BoardDoc,
+    options?: { readonly record?: boolean },
+  ): void => {
     const current = docRef.current
     if (!current) return
     const next = updater(current)
     if (next === current) return
     docRef.current = next
     setDoc(next)
+    if (options?.record !== false) {
+      setHistory((previous) => ({
+        past: [...previous.past.slice(-(HISTORY_LIMIT - 1)), current],
+        future: [],
+      }))
+    }
+    setDirty(true)
+  }
+
+  const undo = (): void => {
+    const previous = history.past[history.past.length - 1]
+    const current = docRef.current
+    if (!previous || !current) return
+    docRef.current = previous
+    setDoc(previous)
+    setHistory({
+      past: history.past.slice(0, -1),
+      future: [current, ...history.future].slice(0, HISTORY_LIMIT),
+    })
+    setDirty(true)
+  }
+
+  const redo = (): void => {
+    const next = history.future[0]
+    const current = docRef.current
+    if (!next || !current) return
+    docRef.current = next
+    setDoc(next)
+    setHistory({
+      past: [...history.past.slice(-(HISTORY_LIMIT - 1)), current],
+      future: history.future.slice(1),
+    })
     setDirty(true)
   }
 
@@ -127,12 +170,15 @@ export function BoardEditPanel({
     event.preventDefault()
     event.stopPropagation()
     setSelectedId(element.id)
+    const snapshot = docRef.current
+    if (!snapshot) return
     dragRef.current = {
       mode,
       id: element.id,
       startX: event.clientX,
       startY: event.clientY,
       orig: { x: element.x, y: element.y, w: element.w, h: element.h },
+      snapshot,
     }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
@@ -143,18 +189,31 @@ export function BoardEditPanel({
     const dx = event.clientX - drag.startX
     const dy = event.clientY - drag.startY
     if (drag.mode === 'move') {
-      apply((current) =>
-        updateBoardElement(current, drag.id, { x: drag.orig.x + dx, y: drag.orig.y + dy }),
+      apply(
+        (current) =>
+          updateBoardElement(current, drag.id, { x: drag.orig.x + dx, y: drag.orig.y + dy }),
+        { record: false },
       )
     } else {
-      apply((current) =>
-        updateBoardElement(current, drag.id, { w: drag.orig.w + dx, h: drag.orig.h + dy }),
+      apply(
+        (current) =>
+          updateBoardElement(current, drag.id, { w: drag.orig.w + dx, h: drag.orig.h + dy }),
+        { record: false },
       )
     }
   }
 
   const endDrag = (): void => {
+    const drag = dragRef.current
     dragRef.current = null
+    if (!drag) return
+    const current = docRef.current
+    if (current && current !== drag.snapshot) {
+      setHistory((previous) => ({
+        past: [...previous.past.slice(-(HISTORY_LIMIT - 1)), drag.snapshot],
+        future: [],
+      }))
+    }
   }
 
   const save = (): void => {
@@ -182,10 +241,22 @@ export function BoardEditPanel({
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    const mod = event.metaKey || event.ctrlKey
+    if (!mod) return
+    const key = event.key.toLowerCase()
+    if (key === 's') {
       event.preventDefault()
       event.stopPropagation()
       if (dirty) save()
+    } else if (key === 'z') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.shiftKey) redo()
+      else undo()
+    } else if (key === 'y') {
+      event.preventDefault()
+      event.stopPropagation()
+      redo()
     }
   }
 
@@ -235,6 +306,34 @@ export function BoardEditPanel({
         <span className="text-body font-medium">{doc.name || name}</span>
         {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
+          <Tooltip content="撤销 · Ctrl+Z">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="board-undo"
+                aria-label="撤销"
+                disabled={!doc || history.past.length === 0}
+                onClick={undo}
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content="重做 · Ctrl+Y">
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="board-redo"
+                aria-label="重做"
+                disabled={!doc || history.future.length === 0}
+                onClick={redo}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </span>
+          </Tooltip>
           <Button variant="outline" size="sm" data-testid="board-export-svg" onClick={exportSvg}>
             导出 SVG
           </Button>
