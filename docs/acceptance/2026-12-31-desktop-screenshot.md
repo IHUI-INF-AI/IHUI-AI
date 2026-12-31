@@ -48,7 +48,17 @@
 - 单元测试：`cargo test --release --lib desktop_screenshot_hotkey` → 3 passed; 0 failed（`parse_default_alt_a`、`parse_ctrl_alt_shift_and_function_keys`、`match_requires_exact_modifiers`）。
 - 发版：1.47.0 更新包 192,627,283 字节，SHA-256 `96d0b8e140353fcfa760a1ecd5e64aa6e29008f67f286feff12e7ac600f13648`，minisign 签名 420 字节；线上 `desktop-feed.json` 与官网 `downloads.json` 现读桌面端 `version=1.47.0`、同一 SHA-256、rollout 100%；官网下载页快照 `apps/web/src/config/desktop-feed.generated.ts` 已同步到 1.47.0（提交 7e26957f61），生产 `updates` 目录中误发的 1.46.10 残留包已删除。
 
+## 1.47.2 补记：截屏体验三项修复（2027-01-01 上线）
+
+- 立因（李总反馈）：① 连续触发 Alt+A 有时失败、响应慢；② 框选后松开鼠标还要再点一次才完成；③ 没有自动识别完整容器窗口。
+- 改动（`desktop_screenshot_overlay.rs`、`shell/desktop-screenshot.html/.js`、`remote/capture.rs` 等 9 文件）：
+  - 连续触发失败/响应慢：旧 `OPENING` 布尔 + `opening_is_stale()`（1.2 秒）误判失效，新旧流程并发建同名窗口报 `already exists` 整次失败。改为 `ScreenState` 状态机（Idle/Opening/Active）+ 单调 token；`already exists` 可重试（`schedule_sync` 最多 30 次）；关窗改为隐藏复用暖窗口（`WARM_KEEP_MS=90s` 到期销毁），采集侧共享 D3D11 设备（`new_shared`）并加分段耗时日志；`loadShot` 在 `img.onload` 直接 invoke `ready`，不再等隐藏窗双 rAF。
+  - 框选松手自动完成：`pointerup` 无拖动=单击截悬停窗口、有选区且未按 Shift 直接 `finish()` 复制到剪贴板并关窗；按住 Shift 松手保留选区进标注；Enter/双击/Ctrl+C/工具栏/保存/撤销/Esc/右键原路径保留。
+  - 悬停自动识别完整窗口：新命令 `screenshot_overlay_window_at`（EnumWindows Z 序 + `hover_local_rect`），40ms 节流轮询，evenodd 挖洞高亮整窗 + 尺寸 badge，单击即截该窗口；Progman/WorkerW 桌面本体跳过。
+- 验证（开发端独立实例 `com.ihui.desktop.dev`，未动生产 `ihui-app`）：冷开可见 ~2944ms，暖复用 ~522ms；悬停任务栏 3440×84、悬停普通窗口 1888×909 单击剪贴板即整窗；拖 (600,300)-(1100,650) 松手剪贴板 500×351 并自动关窗；Shift 拖选松手进标注（400×300 带 8 句柄）；3 次并发触发仅 1 次通过且无报错；Esc 后 90s 暖窗口到期销毁。`cargo check --lib`、`cargo test --lib desktop_screenshot_overlay`（3 passed）、`node --check` 通过。真实运行截图：悬停整窗高亮（1888×909）、任务栏整条高亮（3440×84）、Shift 选区进标注（400×300）。
+- 发版：全端版本 1.47.2（提交 `906d33e490`）已进 GitHub main；更新包 192,631,914 字节，SHA-256 `dc23624902c1f9d3cd57a9f957ba7ea9eceb0694c47b290a8247c6ff310ef7ff`，minisign 验签通过；线上 `https://www.aizhs.top/desktop-feed.json` 现读 `version=1.47.2`、rollout 100%，下载链接 `dl/update?file=ihui-1.47.2-windows-x86_64.zip` 返回 206（`Content-Range: bytes 0-65535/192631914`）；生产部署 03:12:39 收尾绿色（last-green `99f131247b`）。
+
 ## 后续工作
 
-- 无（截屏功能已随桌面端 1.46.8 发版上线，快捷键「我方优先」已随 1.47.0 发版上线；客户端检查更新后自动升级）。
+- 无（截屏功能已随桌面端 1.46.8 发版上线，快捷键「我方优先」已随 1.47.0 发版上线，截屏体验三项修复已随 1.47.2 发版上线；客户端检查更新后自动升级）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
