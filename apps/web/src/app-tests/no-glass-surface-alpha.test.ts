@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -23,6 +25,32 @@ describe('结构面不允许半透明玻璃底', () => {
   it('全部产品面结构面只允许实底,alpha 仅限交互态与遮罩', () => {
     const violations = scanSurfaceAlpha(repoRoot)
     expect(violations, `结构面仍带半透明底:\n${violations.join('\n')}`).toEqual([])
+  })
+
+  it('结构面 CSS 令牌定义本身也不允许透明取值', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-token-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          ':root { --color-card: #ffffff; --color-background: var(--custom-bg); }',
+          "html.dark { --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent); }",
+          '.ok { --color-sidebar: rgba(0, 0, 0, 0.88); --panel: rgba(21, 26, 36, 0.92); }',
+          '.safe { --panel-soft: rgba(255, 255, 255, 0.04); }',
+        ].join('\n'),
+      )
+      const tokenViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('结构面令牌半透明'),
+      )
+      expect(tokenViolations).toEqual([
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-shell-panel: color-mix(in srgb, #1a1a1a 94%, transparent)',
+        'apps/web/app/fixture.css:3 [结构面令牌半透明] --color-sidebar: rgba(0, 0, 0, 0.88)',
+        'apps/web/app/fixture.css:3 [结构面令牌半透明] --panel: rgba(21, 26, 36, 0.92)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

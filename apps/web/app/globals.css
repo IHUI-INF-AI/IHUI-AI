@@ -3909,10 +3909,10 @@ html.dark[data-skin='ink'] img[src*='mascot'] {
 /* 暗档:面板不透明,整页位图山影只会在缝隙里剩一层脏雾(2026-12-02 实测后撤掉),
    气氛改由 html 背景的三层光承担 —— 月白冷斑 + 赭石暖斑 + 纵向墨阶。 */
 
-/* 暗档的面板留一点透光,墙纸才透得出来:4%~12% 是「窗纸」,再多就是「玻璃」 */
+/* 结构面一律实色(2026-12-31 去玻璃收口):暗档面板与侧栏不再留透光缝,防止回退成「窗纸/玻璃」 */
 html.dark[data-skin='ink'] {
-  --color-shell-panel: color-mix(in srgb, var(--custom-dark-card) 94%, transparent);
-  --color-sidebar: color-mix(in srgb, var(--custom-dark-muted) 88%, transparent);
+  --color-shell-panel: var(--custom-dark-card);
+  --color-sidebar: var(--custom-dark-muted);
   background-color: #0f1618;
   background-image:
     radial-gradient(

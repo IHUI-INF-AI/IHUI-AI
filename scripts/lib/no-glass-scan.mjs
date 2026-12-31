@@ -42,6 +42,34 @@ const SURFACE_ALPHA_PATTERNS = [
   /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3}|\[[0-9.]+\])/g,
   /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
+const SURFACE_TOKEN_RE =
+  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas)|--(?:panel|surface)(?:-\d+)?)\s*:\s*([^;}\n]+)/g
+const COLOR_FN_RE = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)/gi
+
+/** 结构面 CSS 令牌取值是否带透明度(transparent / rgba alpha<1 / hex4|8)。 */
+function isTranslucentSurfaceValue(raw) {
+  const value = raw.trim()
+  if (/\btransparent\b/i.test(value)) return true
+  if (/#(?:[0-9a-f]{4}|[0-9a-f]{8})\b/i.test(value)) return true
+  COLOR_FN_RE.lastIndex = 0
+  let match
+  while ((match = COLOR_FN_RE.exec(value))) {
+    const args = match[1]
+    const slash = args.split('/')
+    if (slash.length > 1) {
+      const alpha = slash.slice(1).join('/').trim()
+      const num = alpha.endsWith('%') ? parseFloat(alpha) / 100 : parseFloat(alpha)
+      if (Number.isFinite(num) && num < 1) return true
+    }
+    const parts = args.split(',')
+    if (parts.length >= 4) {
+      const alpha = parts[parts.length - 1].trim()
+      const num = alpha.endsWith('%') ? parseFloat(alpha) / 100 : parseFloat(alpha)
+      if (Number.isFinite(num) && num < 1) return true
+    }
+  }
+  return false
+}
 const INTERACTIVE_VARIANT =
   /^(?:hover|group-hover|focus|focus-visible|active|disabled|checked|open|data-[a-z-]+|peer-[a-z-]+):$/
 const OVERLAY_LINE = /(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/
@@ -72,6 +100,34 @@ function walk(dir, out, filter = () => true) {
 }
 
 /**
+ * 结构面 CSS 令牌半透明扫描:类名后缀能守住 `bg-card/80`,但
+ * `--color-shell-panel: color-mix(... transparent)` 这类令牌本身变透明同样会漏出底图,
+ * 因此结构面令牌定义一律要求实色(2026-12-31 补口)。
+ */
+export function scanSurfaceTokens(repoRoot) {
+  const files = []
+  const tokenFilter = (full) =>
+    /\.(css|scss|less|sass|wxss|html|vue|svelte|ts|tsx|js|jsx|mjs|cjs)$/.test(full)
+  for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, tokenFilter)
+  const violations = []
+  for (const file of files) {
+    const lines = stripComments(fs.readFileSync(file, 'utf8')).split('\n')
+    lines.forEach((line, index) => {
+      SURFACE_TOKEN_RE.lastIndex = 0
+      let match
+      while ((match = SURFACE_TOKEN_RE.exec(line))) {
+        if (!isTranslucentSurfaceValue(match[2])) continue
+        const rel = path.relative(repoRoot, file).replace(/\\/g, '/')
+        violations.push(
+          `${rel}:${index + 1} [结构面令牌半透明] ${match[1]}: ${match[2].trim().slice(0, 140)}`,
+        )
+      }
+    })
+  }
+  return violations
+}
+
+/**
  * 结构面半透明底扫描(2026-12-05 立;2026-12-31 并入统一去玻璃判据并覆盖全部产品面)。
  * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底、方括号透明度)锁成实底,
  * 防止 Web、共享组件、浏览器扩展、RN、小程序与桌面内嵌页再长出“浅玻璃”。
@@ -97,7 +153,7 @@ export function scanSurfaceAlpha(repoRoot) {
       }
     })
   }
-  return violations
+  return violations.concat(scanSurfaceTokens(repoRoot))
 }
 
 /** 扫描全部产品面,返回违规列表(空数组=通过)。 */
