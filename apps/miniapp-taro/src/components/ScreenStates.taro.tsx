@@ -214,19 +214,6 @@ interface EmptyStateProps extends EmptyStateContractProps {
   icon?: IconName
 }
 
-const stateWrapStyle = (dense: boolean): CSSProperties =>
-  dense
-    ? {
-        padding: toRpx(EMPTY_DENSE_PADDING_PX),
-        gap: toRpx(EMPTY_DENSE_GAP_PX),
-        minHeight: 0,
-      }
-    : {
-        padding: toRpx(EMPTY_PADDING_Y_PX),
-        gap: toRpx(EMPTY_GAP_PX),
-        minHeight: toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
-      }
-
 const EMPTY_BARE_PADDING_Y_RPX = toRpx(EMPTY_BARE_PADDING_Y_PX)
 const BARE_PADDING_RPX: Record<NonNullable<EmptyStateProps['barePadding']>, string> = {
   none: toRpx(rnSpacing.none),
@@ -322,7 +309,11 @@ export function EmptyState({
     <View
       id={testID}
       className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
-      style={stateWrapStyle(dense)}
+      style={{
+        padding: dense ? toRpx(EMPTY_DENSE_PADDING_PX) : toRpx(EMPTY_PADDING_Y_PX),
+        gap: dense ? toRpx(EMPTY_DENSE_GAP_PX) : toRpx(EMPTY_GAP_PX),
+        minHeight: dense ? 0 : toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
+      }}
     >
       <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
         {icon ? (
@@ -438,7 +429,11 @@ export function ErrorState({
     <View
       id={testID}
       className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
-      style={stateWrapStyle(dense)}
+      style={{
+        padding: dense ? toRpx(EMPTY_DENSE_PADDING_PX) : toRpx(EMPTY_PADDING_Y_PX),
+        gap: dense ? toRpx(EMPTY_DENSE_GAP_PX) : toRpx(EMPTY_GAP_PX),
+        minHeight: dense ? 0 : toRpx(SCREEN_STATES_STATE_MIN_HEIGHT_PX),
+      }}
     >
       <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
         <LineIcon

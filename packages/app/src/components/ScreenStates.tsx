@@ -324,7 +324,15 @@ export function EmptyState({
   }
   return (
     <Animated.View
-      style={[styles.stateWrap, dense && styles.stateWrapDense, { opacity: enter }]}
+      style={{
+        flex: dense ? 0 : 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: dense ? rnSpacing.xl : rnSpacing['3xl'],
+        gap: dense ? rnSpacing.sm : EMPTY_GAP_PX,
+        minHeight: dense ? 0 : SCREEN_STATES_STATE_MIN_HEIGHT_PX,
+        opacity: enter,
+      }}
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
@@ -407,7 +415,15 @@ export function ErrorState({
   }, [enter, reduceMotion])
   return (
     <Animated.View
-      style={[styles.stateWrap, dense && styles.stateWrapDense, { opacity: enter }]}
+      style={{
+        flex: dense ? 0 : 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: dense ? rnSpacing.xl : rnSpacing['3xl'],
+        gap: dense ? rnSpacing.sm : EMPTY_GAP_PX,
+        minHeight: dense ? 0 : SCREEN_STATES_STATE_MIN_HEIGHT_PX,
+        opacity: enter,
+      }}
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
@@ -516,16 +532,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     gridLine: { height: SKELETON_LINE_SM_HEIGHT_PX, width: `${SKELETON_GRID_LINE_WIDTH_PCT}%` },
     // 空态 / 错误态
-    stateWrap: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: rnSpacing['3xl'],
-      // 纵向间距与 web 端 Empty(gap-3=12)同一档,取自 empty-state-spec(RN 原为 sm-loose=10)
-      gap: EMPTY_GAP_PX,
-      // 占位高台与小程序 .ihui-state 同取 SCREEN_STATES_STATE_MIN_HEIGHT_PX(防 loading 期塌零)
-      minHeight: SCREEN_STATES_STATE_MIN_HEIGHT_PX,
-    },
     stateGlyphCircle: {
       width: EMPTY_ICON_BOX_PX,
       height: EMPTY_ICON_BOX_PX,
@@ -538,12 +544,6 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: STROKE_WIDTH.base,
     },
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
-    stateWrapDense: {
-      flex: 0,
-      minHeight: rnSpacing.none,
-      padding: rnSpacing.xl,
-      gap: rnSpacing.sm,
-    },
     stateGlyphCircleDense: { width: EMPTY_DENSE_GLYPH_PX, height: EMPTY_DENSE_GLYPH_PX },
     stateTitleDense: { fontSize: rnType.bodySm.size },
     // 轻量内联档（原小程序旧版 EmptyState 的统一形态）：一行居中说明 + 问 AI 入口

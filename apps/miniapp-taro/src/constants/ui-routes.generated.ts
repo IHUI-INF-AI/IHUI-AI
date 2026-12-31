@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 506c5bfea8e6aecda7bc01d3aa5628a4c6904279442483af1f907f2f9400cf23
+// inputsSha256: c04d10e377a133719d1f67d36a4d5fdb99155b6962179f1bf0af361c58aa1536
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -62,7 +62,7 @@
 // input: apps/miniapp-taro/src/components/PrivateMessageList.tsx b526a5bf1da0d238dcaa1af10e12b929bed5ecea1ed191f3ba625ca8ce90120a
 // input: apps/miniapp-taro/src/components/Ranking.tsx 2a1f3923b4dd7cb2a1a39fa25fd76a8b62fff217a236f098eeb331fa6668d36c
 // input: apps/miniapp-taro/src/components/RnShellPage.tsx 55d0db76d94ee2df76e7735ecaa466c1c72481e9667f9ddf367188a730633344
-// input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 8fc49f9fd5041c59eac9a9eb4b6094f2bca9b85b4f799ec0853e1a790fc52a27
+// input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 70651e469a009c600038b2cc41822d001f07a871cbcd08c1d1dfc4479120e121
 // input: apps/miniapp-taro/src/components/ScrollEdgeFades.tsx 565103770978fdaa06436c5ea97d508b6ca524fc596d4f09355dc557013dbb54
 // input: apps/miniapp-taro/src/components/ScrollJumpButton.tsx 6797e7056d9cfff36b091df550dffb271b0e0f906f4a96192b3deb438d27c52c
 // input: apps/miniapp-taro/src/components/SearchBar.tsx 3c79feabef5fe1f25951d2bee25fa4ce384c2954d7a1fb37351161281a40ef94
