@@ -59,17 +59,21 @@ function deriveTitle(pathname: string): string {
 
 const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
 /**
- * 页面标签外壳类(2027-01-01 李总两轮反馈定稿:「文字左右间距不一样」→「左右的距离咋都没了」):
+ * 页面标签外壳类(2027-01-01 李总多轮反馈定稿:「文字左右间距不一样」→「左右的距离咋都没了」→
+ * 「文字是不是有点小啊 而且当前激活的文字是否加粗好一点」):
  * - 最早旧形态 = pl-2.5(10px) + 文字 + 常驻占位的关闭按钮(28px) + pr-1(4px)。
  *   关闭按钮平时 opacity-0 看不见却照常占宽,右侧实际空出 38px、左侧只有 10px,整排文字视觉偏左。
  * - 第一版修法把两侧都收到 10px(px-2.5),生产截图被指出「左右的距离咋都没了」——10px 贴着圆角显得发挤。
- * - 最终形态 = 左右各 38px 等宽留白(px-[38px]),数值正好等于关闭按钮让位区
+ * - 留白定稿 = 左右各 38px 等宽(px-[38px]),数值正好等于关闭按钮让位区
  *   (= 右缘 4px + 按钮 28px + 图标内空 6px):文字始终居中;关闭按钮绝对定位浮在右侧留白区内(right-1);
  *   悬停 / 键盘聚焦 / 触屏常显 / 减弱动效只负责让 X 显隐,不再改 padding、不撑宽标签、文字零位移。
- * - 标签最大宽度 200 → 228px:扣掉新增的 28px 左留白后,标题可显示宽度与旧版一致,不提前截断。
+ * - 字号定稿 = text-title(16px/24px,原 text-body 14px 被指偏小);字重按状态分档:激活 font-semibold(600)、
+ *   固定 font-medium(500)、未激活 font-normal(400)。字重必须写在 Link 上,TagLabel 内层不得再挂带
+ *   font-weight 的 text-body 工具类(它会把子元素字重锁回 400,吞掉激活加粗)。
+ * - 标签最大宽度 200 → 228 → 252px:扣掉左右留白后,长标题可显示字数不因字号放大而缩水。
  */
 const TAG_BASE_CLASS =
-  'group relative h-9 min-w-0 max-w-[228px] cursor-pointer gap-1 px-[38px] text-label transition-colors duration-150 ease-out'
+  'group relative h-9 min-w-0 max-w-[252px] cursor-pointer gap-1 px-[38px] text-title transition-colors duration-150 ease-out'
 /**
  * 标签关闭按钮:绝对定位贴右(right-1),落在 TAG_BASE_CLASS 预留的右侧 38px 留白正中;
  * 透明度仍走 group-hover:opacity-100 / touch-reveal / focus-visible:opacity-100(与原设计一致)。
@@ -1048,11 +1052,11 @@ export function TagsView() {
                     // - 真去掉所有 border(第六轮 v2 没做干净,残留描边色类 / dashed / 主类 border)
                     // - active 态:2026-08-01 用户反馈"bg-primary/20 跟底色一样看不出容器"
                     //   → 改用 bg-accent text-accent-foreground(与 sidebar/GlobalTopBar 全局选中态一致,
-                    //     对比度足够,浅深模式都清晰可辨)+ font-medium
+                    //     对比度足够,浅深模式都清晰可辨);激活态字重 2027-01-01 按李总要求升到 font-semibold
                     // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
                     // - 标签纯文字(2026-12-09 移除图标)后不再保留 32px 图标槽的 pl-8:
                     //   原 pl-8 白占 22px 会把「标题 · 实例后缀」提前挤成省略号。
-                    // - 2027-01-01 左右间距对称根治:见 TAG_BASE_CLASS 注释(px-2.5 对称 + 关闭按钮绝对定位)。
+                    // - 2027-01-01 左右间距对称根治:见 TAG_BASE_CLASS 注释(px-[38px] 对称 + 关闭按钮绝对定位)。
                     // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
                     //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
                     //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
@@ -1062,7 +1066,7 @@ export function TagsView() {
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
                         //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-line-container(主题灰)。
                         //   2026-08-17 重构误回退成 outline-black/white,现恢复定稿方案(见 85294855d5)。
-                        'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
+                        'bg-card font-semibold text-foreground hover:bg-card outline outline-2 outline-line-container'
                       : isPinned
                         ? // pinned 标签(2026-08-07 立):改用专用 token --color-pinned-tag-bg。
                           //   亮色 88% L 接近 muted(92% L)略深;暗色 24% L 与 tag-inactive-bg 同档,
@@ -1076,7 +1080,7 @@ export function TagsView() {
                           //   与 border 22% L 接近提供稳定轮廓,不抢 active(bg-card 10% L + border) 风头)。
                           //   hover 反馈仅靠文字色加深(hover:text-foreground);原 hover:bg-accent/80
                           //   在暗色基色提高后,会变成"hover 反而变暗 2% L"反人类反馈,故移除。
-                          'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
+                          'bg-tag-inactive-bg font-normal text-muted-foreground hover:text-foreground',
                     // 拖拽中视觉简化:isOver 给 placeholder 半透明,源项半透明
                     dragIndex !== null && isOver && 'opacity-50',
                     dragIndex === index && 'opacity-40',
@@ -1150,8 +1154,8 @@ export function TagsView() {
                     TOPBAR_BTN_BASE,
                     TAG_BASE_CLASS,
                     browserActive
-                      ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
-                      : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
+                      ? 'bg-card font-semibold text-foreground hover:bg-card outline outline-2 outline-line-container'
+                      : 'bg-tag-inactive-bg font-normal text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <span className="truncate">{tTagsView('browser')}</span>
@@ -1354,14 +1358,16 @@ const TagLabel = React.memo(function TagLabel({
   } else {
     label = t(spec.key)
   }
+  // 字号/字重统一从标签外壳(TAG_BASE_CLASS)继承:内层若再挂 text-body 会把 font-weight 锁死成 400,
+  // 导致父级激活态 font-semibold 无法生效;这里只负责布局与截断,不写字体工具类。
   return (
     <Tooltip content={suffix ? `${label} · ${suffix}` : label}>
-      <span className="flex min-w-0 flex-1 items-center gap-0.5 text-body">
+      <span className="flex min-w-0 flex-1 items-center gap-0.5">
         <span className="min-w-0 flex-1 truncate" data-testid="tag-label-base">
           {label}
         </span>
         {suffix ? (
-          // 消歧后缀必须是独立不收缩的 flex 子项：标签总宽上限 200px 时，
+          // 消歧后缀必须是独立不收缩的 flex 子项：标签总宽上限 252px 时，
           // 若把后缀跟在标题文本末尾一起截断，`demo-a`/`demo-b` 会一起变成 `dem…`，
           // 两枚同名详情标签在视觉上仍无法区分。标题可让位省略，后缀优先完整显示。
           <span

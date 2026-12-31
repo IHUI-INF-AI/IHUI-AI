@@ -358,22 +358,49 @@ describe('TagsView 视觉守门', () => {
     expect(closeBtn!.className, 'X 按钮触屏须常驻可见').toContain('touch-reveal')
   })
 
-  it('标签 Link 左右留白对称且等宽(px-[38px]),悬停不再改内边距、文字零位移', () => {
+  it('标签 Link 左右留白对称且等宽(px-[38px]),字号 text-title(16px),悬停不改内边距、文字零位移', () => {
     const outerDiv = renderWithTags()
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
     // 2027-01-01 李总两轮反馈定稿:第一版 px-2.5(左右各 10px)被指「左右的距离咋都没了」,
     // 改为左右各 38px 等宽留白(等于关闭按钮让位区:右缘 4 + 按钮 28 + 图标内空 6),文字居中、X 在原位淡入。
+    // 追加反馈「文字是不是有点小啊」:字号由 text-label(12) / 内层 text-body(14) 统一升到 text-title(16)。
     const tokens = link!.className.split(/\s+/)
     expect(tokens, '左右各 38px 对称留白').toContain('px-[38px]')
+    expect(tokens, '标签字号提升到 16px(text-title)').toContain('text-title')
+    expect(tokens, '标签不再用偏小的 text-label 字号').not.toContain('text-label')
     expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
     expect(link!.className, '不应残留右侧不等距 pr-1').not.toContain('pr-1')
     // 不再靠悬停改 padding 让位(会撑宽标签、文字跳动);留白恒定 38px,X 绝对定位在留白区里只做淡入。
     expect(tokens, '不应再用 hover:pr-[38px] 改内边距').not.toContain('hover:pr-[38px]')
     expect(tokens, '不得用不命中自身的 group-hover 让位').not.toContain('group-hover:pr-[38px]')
     expect(tokens, '不应再按触屏/减弱动效切内边距').not.toContain('[@media(hover:none)]:pr-[38px]')
-    expect(link!.className, '长标题保留旧版可显示宽度(max-w 228)').toContain('max-w-[228px]')
+    expect(link!.className, '长标题可显示宽度随字号同步放宽(max-w 252)').toContain('max-w-[252px]')
     expect(link!.className, '应有 gap-1(有脏点/后缀时仍与文字紧贴)').toContain('gap-1')
+  })
+
+  it('激活标签文字加粗(font-semibold),未激活保持 font-normal,内层不再把字重锁回 400', () => {
+    const outerDiv = renderWithTags()
+    // 挂载时的 hydrate 会以当前路由 / 重建标签列表,故在挂载后再补一枚未激活标签(不动 activePath)。
+    act(() => {
+      useTagsViewStore.setState((s) => ({
+        tags: [...s.tags, { path: '/community' }],
+      }))
+    })
+    const links = Array.from(outerDiv.querySelectorAll('a'))
+    expect(links.length, '应渲染激活与未激活两枚页面标签').toBeGreaterThanOrEqual(2)
+    // 测试里的 next/link mock 不透传 aria-current,按激活/未激活各自的字重档位定位。
+    const activeLink = links.find((a) => a.className.includes('font-semibold'))
+    const inactiveLink = links.find((a) => a.className.includes('font-normal'))
+    expect(activeLink, '应有激活标签').toBeTruthy()
+    expect(inactiveLink, '应有未激活标签').toBeTruthy()
+    expect(activeLink!.className, '激活标签文字加粗到 font-semibold').toContain('font-semibold')
+    expect(activeLink!.className, '激活标签不再停留 font-medium').not.toContain('font-medium')
+    expect(inactiveLink!.className, '未激活标签保持 font-normal').toContain('font-normal')
+    const labelRoot = activeLink!.querySelector('[data-testid="tag-label-base"]')?.parentElement
+    expect(labelRoot?.className ?? '', '内层不得再挂 text-body 把字重锁回 400').not.toContain(
+      'text-body',
+    )
   })
 
   it('关闭按钮 X 图标走 24px 档统一尺寸 h-3.5(与文字大小匹配)', () => {
