@@ -139,6 +139,14 @@ function collect({ minutes, maxEvents }) {
     "  if($old){ $out.oldest=$old.TimeCreated.ToString('o') }",
     "  if($new){ $out.newest=$new.TimeCreated.ToString('o') }",
     '  $out.events=$arr.ToArray()',
+    // 伴生正常关机信号(2027-01-01 立):1100「事件日志服务关闭」每次正常重启都会写一条,
+    // 只有与 System 日志 1074(关机/重启发起)或 109(内核电源转换)同时出现才算正常关机。
+    '  $sarr=New-Object System.Collections.ArrayList',
+    '  try {',
+    "    $sysEv=Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=$since} -MaxEvents 3000 -ErrorAction SilentlyContinue",
+    '    foreach($e in $sysEv){ try{ $sid=[int]$e.Id } catch { continue }; if($sid -eq 1074 -or $sid -eq 109){ [void]$sarr.Add([pscustomobject]@{ id=$sid; ts=$e.TimeCreated.ToString(\'o\') }) } }',
+    '  } catch {}',
+    '  $out.shutdowns=$sarr.ToArray()',
     '} catch { $out.error=$_.Exception.Message }',
     '$out | ConvertTo-Json -Compress -Depth 6',
   ].join('\n')
@@ -162,6 +170,7 @@ function collect({ minutes, maxEvents }) {
     events: Array.isArray(parsed.events) ? parsed.events : [],
     oldest: parsed.oldest ?? null,
     newest: parsed.newest ?? null,
+    shutdowns: Array.isArray(parsed.shutdowns) ? parsed.shutdowns : [],
     error: null,
   }
 }
@@ -290,7 +299,7 @@ function main(argv = process.argv.slice(2)) {
   const maxRecordId = got.events.reduce((m, r) => Math.max(m, Number(r.recordId) || 0), cursor.lastRecordId)
   if (maxRecordId > cursor.lastRecordId) writeCursor({ lastRecordId: maxRecordId })
 
-  const result = judgeEventBatch(fresh)
+  const result = judgeEventBatch(fresh, { plannedShutdowns: got.shutdowns || [] })
   const win = summarizeWindow({ oldestTs: got.oldest, newestTs: got.newest })
 
   appendRunLedger({

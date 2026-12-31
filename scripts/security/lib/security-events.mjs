@@ -107,6 +107,35 @@ function isBenignServiceInstall(record) {
 }
 
 /**
+ * 1100「事件日志服务关闭」的误报闸门(2027-01-01 立)。
+ *
+ * 背景:Windows 每次正常关机/重启都会写一条 1100(事件日志服务停止),原判据一刀切判
+ * breach ⇒ 一次计划内重启就寄一封「[IHUI 安全事件] breach — 高危 1 条」(实测
+ * 2027-01-01 03:05 一次 `shutdown /r` 验证网卡自启后触发)。正常关机在 System 日志里
+ * 有伴生信号:1074(User32:某进程发起关机/重启)+ 109(Kernel-Power:内核电源关闭转换)。
+ * 收敛口径:1100 前后 180s 内存在 1074 或 109 才算伴生正常关机,降级为 watch;
+ * 孤零零的 1100(有人直接停日志服务)仍判 breach —— 判据没有被整体放宽。
+ */
+const PLANNED_SHUTDOWN_SIGNAL_IDS = new Set([1074, 109])
+const PLANNED_SHUTDOWN_TOLERANCE_MS = 180 * 1000
+
+function isBenignShutdownLogStop(record, opts) {
+  if (Number(record?.id) !== 1100) return false
+  const list = Array.isArray(opts?.plannedShutdowns) ? opts.plannedShutdowns : []
+  if (!list.length) return false
+  const t = Date.parse(record?.ts)
+  if (!Number.isFinite(t)) return false
+  for (const s of list) {
+    const st = typeof s === 'number' ? s : Date.parse(typeof s === 'object' && s ? s.ts : s)
+    if (!Number.isFinite(st)) continue
+    const sid = typeof s === 'object' && s ? Number(s.id) : null
+    if (sid !== null && !PLANNED_SHUTDOWN_SIGNAL_IDS.has(sid)) continue
+    if (Math.abs(st - t) <= PLANNED_SHUTDOWN_TOLERANCE_MS) return true
+  }
+  return false
+}
+
+/**
  * 判一批已落盘/新抽取的事件。
  * @param {Array<{id:number, recordId?:number, ts?:string}>} records
  * @param {{ maxSample?: number }} [opts]
@@ -129,12 +158,17 @@ export function judgeEventBatch(records, opts = {}) {
   const watches = []
   const breachCounts = {}
   let benignServiceInstalls = 0
+  let benignShutdownStops = 0
   for (const r of list) {
     const d = describeEvent(r.id)
     counts[d.id] = (counts[d.id] || 0) + 1
     if (d.level === EVENT_LEVEL.BREACH) {
       if (isBenignServiceInstall(r)) {
         benignServiceInstalls += 1
+        continue
+      }
+      if (isBenignShutdownLogStop(r, opts)) {
+        benignShutdownStops += 1
         continue
       }
       breaches.push({ ...r, name: d.name, why: d.why })
@@ -151,9 +185,10 @@ export function judgeEventBatch(records, opts = {}) {
     watches: watches.slice(0, maxSample),
     counts,
     benignServiceInstalls,
+    benignShutdownStops,
     reason: breaches.length
       ? `命中 ${breaches.length} 条高危事件:${breachSummary.join(' / ')}`
-      : `本次 ${list.length} 条,无高危(watch ${watches.length} 条${benignServiceInstalls ? `,系统服务安装误报 ${benignServiceInstalls} 条已降级` : ''})`,
+      : `本次 ${list.length} 条,无高危(watch ${watches.length} 条${benignServiceInstalls ? `,系统服务安装误报 ${benignServiceInstalls} 条已降级` : ''}${benignShutdownStops ? `,随正常关机的事件日志服务停止 ${benignShutdownStops} 条已降级` : ''})`,
   }
 }
 

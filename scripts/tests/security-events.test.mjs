@@ -120,6 +120,28 @@ test('judgeEventBatch:4697 用户可写目录装服务仍判 breach', () => {
   assert.match(r.reason, /服务安装×1/)
 })
 
+test('judgeEventBatch:1100 事件日志服务关闭与 System 日志 1074/109 伴生(正常关机)降级,不判红', () => {
+  const r = judgeEventBatch(
+    [{ id: 1100, recordId: 5, ts: '2027-01-01T03:06:38.1643028+08:00' }],
+    { plannedShutdowns: [{ id: 1074, ts: '2027-01-01T03:05:30.0000000+08:00' }, { id: 109, ts: '2027-01-01T03:06:43.0000000+08:00' }] },
+  )
+  assert.equal(r.state, 'ok')
+  assert.equal(r.breaches.length, 0)
+  assert.equal(r.benignShutdownStops, 1)
+  assert.match(r.reason, /随正常关机的事件日志服务停止 1 条已降级/)
+})
+
+test('judgeEventBatch:1100 孤立出现(无关机伴生信号/超窗)仍判 breach', () => {
+  const alone = judgeEventBatch([{ id: 1100, recordId: 6, ts: '2027-01-01T03:06:38.1643028+08:00' }])
+  assert.equal(alone.state, 'breach')
+  assert.equal(alone.breaches.length, 1)
+  const far = judgeEventBatch(
+    [{ id: 1100, recordId: 7, ts: '2027-01-01T03:06:38.1643028+08:00' }],
+    { plannedShutdowns: [{ id: 1074, ts: '2027-01-01T00:00:00.0000000+08:00' }] },
+  )
+  assert.equal(far.state, 'breach', '关机信号距 1100 超过 180 秒不算伴生,不得放宽')
+})
+
 test('summarizeWindow:窗口 4.6 小时(<6)⇒ warn', () => {
   const r = summarizeWindow({
     oldestTs: '2026-11-26T01:55:00Z',
