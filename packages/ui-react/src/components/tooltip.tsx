@@ -10,6 +10,7 @@ import { cn } from '../lib/utils'
 import { useWorkspacePopperBoundary } from '../lib/workspace-portal'
 import {
   TOOLTIP_GAP_PX,
+  TOOLTIP_LINE_HEIGHT_PX,
   TOOLTIP_MOTION_DURATION_MS,
   TOOLTIP_MOTION_TRAVEL_PX,
   TOOLTIP_PADDING_X_PX,
@@ -27,7 +28,8 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
  *  - `animate-in` / `data-[state=closed]:` / `data-[side=…]:`:仅 web,RN 进出场走 Animated(JS 通道);
  *    2026-12-19 起时长/位移/缩放统一取自 tooltip-spec 的 TOOLTIP_MOTION_*,两端观感同源;
  *  - hover/focus 触发:web 通道,RN 是长按 300ms(触发机制按规则6 不下沉);
- *  - 裸 `border`:web 的边框承载(RN 需显式 `border-line-container` 给边框色);
+ *  - `ring-1 ring-inset` + `shadow-none`:web 的 1px 内描边承载(不占布局高度,配合 16px 行高
+ *    让气泡总高为整数 28px;RN 用显式 `border-line-container` 给边框色);
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 tooltip-spec,本文件只做"档 → 本端承载类"的映射。
@@ -44,13 +46,17 @@ const RADIUS_CLASS: Record<typeof TOOLTIP_RADIUS_TIER, string> = { md: 'rounded-
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const PADDING_Y_CLASS: Record<number, string> = { 6: 'py-1.5' }
 const TEXT_CLASS: Record<typeof TOOLTIP_TEXT_TIER, string> = { xs: 'text-xs' }
+const LINE_HEIGHT_CLASS: Record<number, string> = { 16: 'leading-4' }
 const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { none: 'shadow-none' }
 
 /**
  * 提示气泡的统一表面骨架(内描边/底色/文字色/圆角/投影)。
  * 2026-12-31 李总实拍反馈「上下圆角看着直径不同」后改版:去掉向下的外部投影(它只加重下沿、
  * 让下圆角比上圆角糊),描边改为 1px 内描边 ring-1 ring-inset(不占布局高度,四边绘制一致),
- * 行高显式取 leading-4(16px),让气泡高度落到整数 28px,Radix 居中定位后上下边缘对称。
+ * 行高由 tooltip-spec 的 TOOLTIP_LINE_HEIGHT_PX(16px→leading-4)接走,让气泡高度落到整数 28px,
+ * Radix 居中定位后上下边缘对称。
+ * 回归锁:appearance 判据单一源 scripts/lib/tooltip-presentation.mjs(T12 守门 + 推送中继复核),
+ * 共享测试 tooltip-wiring.test.ts 亦有带牙变异用例;改任何一项都会红,禁止回潮 border/外部投影/小尾巴。
  */
 const TOOLTIP_SURFACE_CHROME_CLASS = cn(
   'bg-popover text-popover-foreground ring-1 ring-inset ring-line-container-strong',
@@ -68,7 +74,7 @@ const TOOLTIP_SURFACE_CLASS = cn(
   PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
   PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],
   TEXT_CLASS[TOOLTIP_TEXT_TIER],
-  'leading-4',
+  LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX],
 )
 
 /**

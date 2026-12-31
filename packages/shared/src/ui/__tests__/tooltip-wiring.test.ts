@@ -83,6 +83,7 @@ const REQUIRED_EXPORTS = [
   'TOOLTIP_PADDING_X_PX',
   'TOOLTIP_PADDING_Y_PX',
   'TOOLTIP_TEXT_TIER',
+  'TOOLTIP_LINE_HEIGHT_PX',
   'TOOLTIP_SHADOW_TIER',
 ]
 
@@ -236,8 +237,11 @@ function tooltipNoArrowProblems(src: string): string[] {
   return out
 }
 
-/** ⑤ 导出面:两端壳 + 两端桶都要把 Tooltip 四件套递出去。 */
-function exportProblems(src: string, side: string, parts: string[]): string[] {
+/** ⑤ 导出面:两端壳 + 两端桶都要把 Tooltip 四件套递出去。 */ function exportProblems(
+  src: string,
+  side: string,
+  parts: string[],
+): string[] {
   const code = stripComments(src)
   const out: string[] = []
   for (const part of parts) {
@@ -292,11 +296,12 @@ describe('② spec 导出面', () => {
     expect(tooltipSpec.TOOLTIP_GAP_PX).toBe(8)
   })
 
-  it('裁定取值:已同值的五档(规则1 回归锁)md / 12 / 6 / xs / none', () => {
+  it('裁定取值:已同值的档位(规则1 回归锁)md / 12 / 6 / xs / 16 / none', () => {
     expect(tooltipSpec.TOOLTIP_RADIUS_TIER).toBe('md')
     expect(tooltipSpec.TOOLTIP_PADDING_X_PX).toBe(12)
     expect(tooltipSpec.TOOLTIP_PADDING_Y_PX).toBe(6)
     expect(tooltipSpec.TOOLTIP_TEXT_TIER).toBe('xs')
+    expect(tooltipSpec.TOOLTIP_LINE_HEIGHT_PX).toBe(16)
     expect(tooltipSpec.TOOLTIP_SHADOW_TIER).toBe('none')
   })
 
@@ -427,6 +432,78 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
     )
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * ④c 气泡外观治本锁(2026-12-31 李总「杜绝这种问题再发生 根治」):
+ * 圆角观感不一致的真实根因是非整数高度 + 占布局的外描边 + 向下投影。这里钉死三项:
+ *  - web 表面 = 1px 内描边(ring-1 ring-inset)+ 无外部投影(shadow-none);
+ *  - 行高显式取 TOOLTIP_LINE_HEIGHT_PX(16px→leading-4),气泡总高落到整数 28px;
+ *  - RN 同源无投影,且 Text 显式消费同一行高档(16dp,总高整数)。
+ * 判据单源:scripts/lib/tooltip-presentation.mjs(pre-commit T12 + 推送中继复核同函数)。
+ */
+function appearanceProblems(webSrc: string, rnSrc: string): string[] {
+  const web = stripComments(webSrc)
+  const rn = stripComments(rnSrc)
+  const out: string[] = []
+  if (!/ring-1 ring-inset/.test(web) || !/ring-line-container-strong/.test(web)) {
+    out.push('web 表面缺少 1px 内描边 ring-1 ring-inset ring-line-container-strong')
+  }
+  if (/\bborder(?:-|\b)/.test(web)) {
+    out.push('web 表面回潮 border 描边(必须保持 ring-1 ring-inset 内描边,不占布局高度)')
+  }
+  if (!/\{\s*none:\s*'shadow-none'\s*\}/.test(web)) {
+    out.push("web SHADOW_CLASS 必须把 none 档映射为 'shadow-none'")
+  }
+  if (!/\{\s*16:\s*'leading-4'\s*\}/.test(web)) {
+    out.push("web LINE_HEIGHT_CLASS 必须把 16 档映射为 'leading-4'")
+  }
+  if (!/LINE_HEIGHT_CLASS\[\s*TOOLTIP_LINE_HEIGHT_PX\s*\]/.test(web)) {
+    out.push('web TOOLTIP_SURFACE_CLASS 未消费行高档 LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX]')
+  }
+  if (!/\{\s*none:\s*'shadow-none'\s*\}/.test(rn)) {
+    out.push("RN SHADOW_CLASS 必须把 none 档映射为 'shadow-none'")
+  }
+  if (!/'shadow-none':\s*ELEVATION_STEPS\.none/.test(rn)) {
+    out.push('RN SHADOW_ELEVATION 必须把 shadow-none 映射为 ELEVATION_STEPS.none')
+  }
+  if (!/lineHeight:\s*TOOLTIP_LINE_HEIGHT_PX/.test(rn)) {
+    out.push('RN Text 未消费 TOOLTIP_LINE_HEIGHT_PX')
+  }
+  return out
+}
+
+describe('④c 气泡外观治本锁(整数高度 + 内描边 + 无投影)', () => {
+  it('现态:web 内描边/无投影/16px 行高,RN 同源无投影+行高', () => {
+    expect(appearanceProblems(WEB_SRC, RN_SRC)).toEqual([])
+  })
+
+  it('本锁有牙:web 回潮 border 外描边 ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace(
+      "'bg-popover text-popover-foreground ring-1 ring-inset ring-line-container-strong'",
+      "'bg-popover text-popover-foreground border border-line-container'",
+    )
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(appearanceProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:web 回潮外部投影 shadow-md ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace("{ none: 'shadow-none' }", "{ none: 'shadow-md' }")
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(appearanceProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:web 行高档回退成非整数默认行高 ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace("16: 'leading-4'", "16: 'leading-normal'")
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(appearanceProblems(dirty, RN_SRC).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:RN 回潮外部投影 shadow-md ⇒ 必须红', () => {
+    const dirty = RN_SRC.replace("{ none: 'shadow-none' }", "{ none: 'shadow-md' }")
+    expect(dirty).not.toBe(RN_SRC)
+    expect(appearanceProblems(WEB_SRC, dirty).length).toBeGreaterThan(0)
   })
 })
 
