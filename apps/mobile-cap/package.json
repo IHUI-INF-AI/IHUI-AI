@@ -1,9 +1,9 @@
 {
   "name": "@ihui/mobile-cap",
-  "version": "1.46.3",
+  "version": "1.46.4",
   "license": "Apache-2.0",
   "private": true,
-  "description": "Capacitor 复用 apps/web 静态导出 out/ 打包 Android/iOS App，官方插件提供离线推送、相机/分享/扫码等原生功能",
+  "description": "Capacitor 壳:复用 apps/web 静态导出(out/)打包 Android/iOS App,官方插件提供离线推送/相机/分享/扫码等原生能力",
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
     "gen:assets": "node scripts/gen-assets.mjs",
