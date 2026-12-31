@@ -879,7 +879,7 @@ export function PersonalOfficialPanel({
         <p className="text-label text-muted-foreground">{t('intro')}</p>
 
         {error ? (
-          <div className="rounded-md bg-destructive/10 p-2 text-label text-destructive">
+          <div className="rounded-md bg-destructive-soft p-2 text-label text-destructive">
             {t('readFail', { msg: error })}
           </div>
         ) : null}
@@ -981,7 +981,7 @@ export function PersonalOfficialPanel({
               const busyThis =
                 busyKey === `${item.jobType}:${profile.id}` || busyKey === `all:${profile.id}`
               return (
-                <div key={item.jobType} className="rounded-md bg-surface-container/40 p-2.5">
+                <div key={item.jobType} className="rounded-md bg-muted-soft p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-label font-medium">

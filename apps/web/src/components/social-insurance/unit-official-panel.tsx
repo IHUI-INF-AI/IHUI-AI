@@ -1147,7 +1147,7 @@ export function UnitOfficialPanel({
       </div>
 
       {error ? (
-        <div className="rounded-md bg-destructive/10 p-2 text-label text-destructive">
+        <div className="rounded-md bg-destructive-soft p-2 text-label text-destructive">
           {t('readFailed', { msg: error })}
         </div>
       ) : null}
@@ -1164,7 +1164,7 @@ export function UnitOfficialPanel({
           return (
             <div
               key={item.key}
-              className={`rounded-md p-2.5 text-label ${loggedIn ? 'bg-success/10' : 'bg-warning/10'}`}
+              className={`rounded-md p-2.5 text-label ${loggedIn ? 'bg-success-tint' : 'bg-warning-tint'}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                 <span className="flex items-center gap-1.5">

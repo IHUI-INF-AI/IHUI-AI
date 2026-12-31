@@ -178,7 +178,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
             className={cn(
               'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
               tab === 'stats'
-                ? 'bg-foreground/5 text-foreground'
+                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
                 : 'text-muted-foreground hover:bg-accent',
             )}
           >
@@ -191,7 +191,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
             className={cn(
               'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
               tab === 'history'
-                ? 'bg-foreground/5 text-foreground'
+                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
                 : 'text-muted-foreground hover:bg-accent',
             )}
           >
@@ -204,7 +204,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
             className={cn(
               'font-[weight:inherit] rounded-md px-2.5 py-1 text-label transition-colors',
               tab === 'predict'
-                ? 'bg-foreground/5 text-foreground'
+                ? 'bg-neutral-200 dark:bg-neutral-800 text-foreground'
                 : 'text-muted-foreground hover:bg-accent',
             )}
           >
@@ -311,7 +311,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     </div>
                   </div>
                   {diffPair && diffPair[1] === entry.timestamp && diff !== null && (
-                    <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                    <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted-soft p-1.5 text-size-badge leading-relaxed text-muted-foreground">
                       {diff}
                     </pre>
                   )}
@@ -372,16 +372,16 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     className={cn(
                       'rounded-md px-2 py-1 text-size-badge',
                       predictResult.recommendation === RECOMMENDATION_ENABLE
-                        ? 'bg-green-500/10 text-green-600'
+                        ? 'bg-success-tint text-green-600'
                         : predictResult.recommendation === RECOMMENDATION_DISABLE
-                          ? 'bg-red-500/10 text-red-600'
+                          ? 'bg-danger-tint text-red-600'
                           : 'bg-muted text-muted-foreground',
                     )}
                   >
                     {t(RECOMMENDATION_LABEL_KEYS[predictResult.recommendation])}
                   </span>
                   {predictResult.degraded && (
-                    <span className="rounded-md bg-yellow-500/10 px-1 text-size-badge text-yellow-600">
+                    <span className="rounded-md bg-warning-tint px-1 text-size-badge text-yellow-600">
                       {t('degradedMode')}
                     </span>
                   )}
@@ -390,13 +390,13 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1 rounded-md bg-background p-2">
                       <p className="text-size-badge text-muted-foreground">{t('withoutRule')}</p>
-                      <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                      <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted-soft p-1.5 text-size-badge leading-relaxed text-muted-foreground">
                         {predictResult.withoutRule}
                       </pre>
                     </div>
                     <div className="space-y-1 rounded-md bg-background p-2">
                       <p className="text-size-badge text-muted-foreground">{t('withRule')}</p>
-                      <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
+                      <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-muted-soft p-1.5 text-size-badge leading-relaxed text-muted-foreground">
                         {predictResult.withRule}
                       </pre>
                     </div>

@@ -124,12 +124,12 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
             {t('detecting')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : conflicts.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-green-500/10 text-green-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-success-tint text-green-600">
               <AlertTriangle className="h-4 w-4" />
             </div>
             <p className="font-[weight:inherit] text-body text-muted-foreground">
@@ -194,7 +194,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                   ))}
                 </div>
                 {arbitrationResults[idx] && (
-                  <div className="space-y-1 rounded-md bg-muted/50 p-2 text-size-badge">
+                  <div className="space-y-1 rounded-md bg-muted-soft p-2 text-size-badge">
                     <div className="flex items-center gap-1">
                       <Sparkles className="h-3 w-3 text-green-600" />
                       <span className="font-medium">
@@ -204,7 +204,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                           : t('noneLabel')}
                       </span>
                       {arbitrationResults[idx].degraded && (
-                        <span className="rounded-md bg-yellow-500/10 px-1 text-yellow-600">
+                        <span className="rounded-md bg-warning-tint px-1 text-yellow-600">
                           {t('degraded')}
                         </span>
                       )}

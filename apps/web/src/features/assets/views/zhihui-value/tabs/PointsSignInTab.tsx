@@ -92,7 +92,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 className={cn(
                   'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
                   signedIn
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                     : 'bg-muted text-muted-foreground',
                 )}
               >
@@ -139,7 +139,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         <div className="form-error-box">{toUserFriendlyMessage(signMut.error)}</div>
       )}
       {signMut.isSuccess && (
-        <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-lg bg-success-tint p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: formatZhihui(signMut.data.record.rewardPoints) })}
         </div>
       )}
@@ -176,7 +176,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                     isDone
                       ? 'bg-cta text-cta-foreground'
                       : isCurrent
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-muted-soft text-primary'
                         : 'bg-muted text-muted-foreground',
                   )}
                 >

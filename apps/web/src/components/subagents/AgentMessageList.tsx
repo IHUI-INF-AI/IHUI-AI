@@ -56,7 +56,7 @@ export function AgentMessageList({ messages, isLoading }: AgentMessageListProps)
         ) : (
           <ul className="space-y-2">
             {list.map((msg) => (
-              <li key={msg.id} className="rounded-md bg-muted/40 p-2.5">
+              <li key={msg.id} className="rounded-md bg-muted-soft p-2.5">
                 <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                   <span className="font-medium text-foreground">{msg.fromAgent}</span>
                   <ArrowRight className="h-3 w-3" />

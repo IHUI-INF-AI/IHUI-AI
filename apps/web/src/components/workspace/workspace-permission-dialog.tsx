@@ -153,7 +153,7 @@ export function WorkspacePermissionDialog({
         </DialogHeader>
 
         {/* 工作区信息 */}
-        <div className="font-[weight:inherit] rounded-md bg-muted/40 px-3 py-2 text-label">
+        <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-2 text-label">
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{t('path')}:</span>
             <span className="font-mono">{workspacePath}</span>
@@ -199,7 +199,7 @@ export function WorkspacePermissionDialog({
                     <div className="flex items-center gap-2">
                       <span className="text-body font-medium">{tierText.title}</span>
                       {opt.risk === 'high' && (
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400">
+                        <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge font-medium text-amber-600 dark:text-amber-400">
                           {t('highRisk')}
                         </span>
                       )}
@@ -247,7 +247,7 @@ export function WorkspacePermissionDialog({
 
         {/* 风险提示 */}
         {selectedMode === 'bypass-permissions' && (
-          <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
+          <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-warning-tint px-3 py-2 text-body text-amber-700 dark:text-amber-400">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{t('bypassWarning')}</span>
           </div>
@@ -411,8 +411,8 @@ function RulesEditor({
                 className={cn(
                   'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
                   rule.decision === 'allow'
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-destructive/10 text-destructive',
+                    ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+                    : 'bg-destructive-soft text-destructive',
                 )}
               >
                 {rule.decision === 'allow' ? t('decision.allow') : t('decision.deny')}

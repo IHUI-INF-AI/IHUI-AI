@@ -115,7 +115,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
 
   return (
     <div className="space-y-2" data-testid="dock-extensions-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted-soft px-3 py-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 text-label font-medium text-foreground">
             <Puzzle aria-hidden="true" className="h-3.5 w-3.5" />

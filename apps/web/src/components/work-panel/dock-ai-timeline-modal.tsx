@@ -789,7 +789,7 @@ export function DockAiTimelineModal({
           ) : loadError ? (
             <div
               role="alert"
-              className="flex flex-col items-center gap-2 rounded-lg bg-danger/5 px-4 py-6 text-center"
+              className="flex flex-col items-center gap-2 rounded-lg bg-danger-tint px-4 py-6 text-center"
             >
               <div className="text-label text-danger">
                 {t('aiTimelineLoadFailed', { error: loadError })}
@@ -814,7 +814,7 @@ export function DockAiTimelineModal({
                     key={`${item.seq ?? 'no-seq'}-${item.ts ?? index}-${item.action ?? 'unknown'}`}
                     className={cn(
                       'flex items-start gap-2.5 rounded-lg px-2.5 py-2',
-                      failed ? 'bg-danger/5' : 'bg-card',
+                      failed ? 'bg-danger-tint' : 'bg-card',
                     )}
                   >
                     <span className="mt-0.5 shrink-0" aria-hidden="true">
@@ -866,7 +866,7 @@ export function DockAiTimelineModal({
                       {failed && (item.code || item.error) ? (
                         <div className="mt-1 flex flex-wrap items-center gap-1 text-size-badge text-danger">
                           {item.code ? (
-                            <span className="rounded-xs bg-danger/10 px-1 py-0.5 font-medium">
+                            <span className="rounded-xs bg-danger-tint px-1 py-0.5 font-medium">
                               {item.code}
                             </span>
                           ) : null}

@@ -229,7 +229,7 @@ export function AnalyticsDashboard({
                   key={`${item.taskId}-${item.platform}`}
                   className={cn(
                     'flex items-center gap-2 rounded-md px-2 py-2',
-                    index % 2 === 1 && 'bg-muted/20',
+                    index % 2 === 1 && 'bg-muted-soft',
                   )}
                 >
                   <span className="w-5 shrink-0 text-center font-mono text-label text-muted-foreground">
@@ -536,7 +536,7 @@ function BarChart({ data }: { data: ReadonlyArray<{ reason: string; count: numbe
           </span>
           <div className="h-4 flex-1 overflow-hidden rounded-md bg-muted">
             <div
-              className="h-full rounded-md bg-primary/70 transition-all"
+              className="h-full rounded-md bg-primary transition-all"
               style={{ width: `${(d.count / max) * 100}%` }}
             />
           </div>

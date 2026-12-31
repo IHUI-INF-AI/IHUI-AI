@@ -291,7 +291,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                         </div>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium text-primary">
+                    <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-label font-medium text-primary">
                       {g.memberCount}
                     </span>
                   </Button>
@@ -333,7 +333,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                         return (
                           <div
                             key={aid}
-                            className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1"
+                            className="flex items-center justify-between gap-2 rounded-md bg-muted-soft px-2 py-1"
                           >
                             <div className="flex min-w-0 items-center gap-1.5">
                               <PlatformIcon

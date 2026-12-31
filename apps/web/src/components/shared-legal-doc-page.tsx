@@ -103,7 +103,7 @@ export function SharedLegalDocPage({
                       className={cn(
                         'rounded-md px-2.5 py-1 text-label',
                         group.danger
-                          ? 'bg-destructive/10 text-destructive'
+                          ? 'bg-destructive-soft text-destructive'
                           : 'bg-muted text-foreground',
                       )}
                     >

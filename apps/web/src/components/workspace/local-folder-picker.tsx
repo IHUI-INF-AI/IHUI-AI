@@ -636,7 +636,7 @@ export function LocalFolderPicker({
 
             {/* 错误条 */}
             {errorMessage && (
-              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{errorMessage}</span>
                 <Button
@@ -660,14 +660,14 @@ export function LocalFolderPicker({
             )}
 
             {showLocalHint && (
-              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-warning-tint px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{t('localExecHint')}</span>
               </div>
             )}
 
             {nativeHint && !errorMessage && (
-              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-warning-tint px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">{nativeHint}</span>
                 <Button

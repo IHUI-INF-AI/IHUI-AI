@@ -940,7 +940,7 @@ export function DockContainersMenu({
               {isEnv ? (
                 <div
                   data-testid={`dock-container-env-${c.id}`}
-                  className="space-y-1.5 rounded-md bg-muted/40 p-2"
+                  className="space-y-1.5 rounded-md bg-muted-soft p-2"
                 >
                   <div className="text-size-caption leading-relaxed text-muted-foreground">
                     {t('dockContainerEnvHint')}

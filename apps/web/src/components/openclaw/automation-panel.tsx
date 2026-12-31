@@ -145,7 +145,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+          <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
             {t('noCronJobs')}
           </p>
         ) : (
@@ -295,7 +295,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+          <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
             {t('noWebhooks')}
           </p>
         ) : (
@@ -432,7 +432,7 @@ function HookSection({ items }: { items: HookItem[] }) {
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+          <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
             {t('noHooks')}
           </p>
         ) : (

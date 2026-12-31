@@ -127,7 +127,7 @@ export function AgreementNoticeDialog({
           <div
             className={cn(
               'mb-4 flex h-12 w-12 items-center justify-center rounded-lg',
-              'bg-primary/10 text-primary ring-1 ring-line-selected',
+              'bg-muted-soft text-primary ring-1 ring-line-selected',
             )}
           >
             <Shield className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
@@ -191,7 +191,7 @@ export function AgreementNoticeDialog({
         </div>
 
         {/* 安全提示条 */}
-        <div className="mt-4 flex items-center gap-1.5 rounded-md bg-muted/40 px-2.5 py-1.5 text-size-caption leading-none text-muted-foreground">
+        <div className="mt-4 flex items-center gap-1.5 rounded-md bg-muted-soft px-2.5 py-1.5 text-size-caption leading-none text-muted-foreground">
           <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{t('auth.agreementNoticeSafe')}</span>
         </div>

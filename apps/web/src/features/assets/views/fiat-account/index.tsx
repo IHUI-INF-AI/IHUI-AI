@@ -1016,7 +1016,7 @@ export default function FiatAccountView() {
                   {onchainNetworkLabel(usdtOrder.network)}{' '}
                   网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
                 </p>
-                <details className="rounded-md bg-muted/40 px-3 py-2 text-label">
+                <details className="rounded-md bg-muted-soft px-3 py-2 text-label">
                   <summary className="cursor-pointer text-muted-foreground">
                     从币安 / 欧易提币到这里？点开看步骤
                   </summary>
@@ -1061,7 +1061,7 @@ export default function FiatAccountView() {
                     我已完成支付，刷新到账状态
                   </Button>
                 )}
-                <div className="space-y-1.5 rounded-md bg-muted/40 p-2.5">
+                <div className="space-y-1.5 rounded-md bg-muted-soft p-2.5">
                   <div className="text-label text-muted-foreground">
                     已转账但未自动到账？粘贴交易哈希核对入账
                   </div>
@@ -1169,7 +1169,7 @@ export default function FiatAccountView() {
               {usdtRecords.map((o) => (
                 <div
                   key={o.orderId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft px-3 py-2 text-label"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="font-medium">
@@ -1319,7 +1319,7 @@ export default function FiatAccountView() {
               {withdrawals.slice(0, 20).map((w) => (
                 <div
                   key={w.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted-soft px-3 py-2 text-label"
                 >
                   <div>
                     <div>

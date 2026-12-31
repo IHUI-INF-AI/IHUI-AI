@@ -86,7 +86,7 @@ export function BrowserAuthHelper({
               {cookieFields.map((f) => (
                 <li key={f.name} className="flex items-center gap-1.5">
                   <Cookie className="h-3 w-3 text-orange-500" />
-                  <code className="rounded bg-orange-500/10 px-1 py-0.5 text-size-caption font-mono text-orange-600 dark:text-orange-400">
+                  <code className="rounded bg-muted-soft px-1 py-0.5 text-size-caption font-mono text-orange-600 dark:text-orange-400">
                     {f.name}
                   </code>
                   <span className="text-muted-foreground">— {f.label}</span>
@@ -112,7 +112,7 @@ export function BrowserAuthHelper({
   )
 
   return (
-    <div className="space-y-2.5 rounded-md bg-orange-500/5 p-3">
+    <div className="space-y-2.5 rounded-md bg-muted-soft p-3">
       <div className="flex items-center gap-1.5 text-label font-medium text-orange-600 dark:text-orange-400">
         <Cookie className="h-3.5 w-3.5" />
         {t('heading')}
@@ -122,7 +122,7 @@ export function BrowserAuthHelper({
           const Icon = step.icon
           return (
             <li key={idx} className="flex gap-2">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-orange-500/10 text-size-caption font-semibold text-orange-600 dark:text-orange-400">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted-soft text-size-caption font-semibold text-orange-600 dark:text-orange-400">
                 {idx + 1}
               </div>
               <div className="min-w-0 flex-1 space-y-0.5 pt-0.5">
@@ -138,7 +138,7 @@ export function BrowserAuthHelper({
           )
         })}
       </ol>
-      <div className="flex items-start gap-1.5 rounded bg-orange-500/10 p-2 text-size-caption leading-relaxed text-orange-700 dark:text-orange-300">
+      <div className="flex items-start gap-1.5 rounded bg-muted-soft p-2 text-size-caption leading-relaxed text-orange-700 dark:text-orange-300">
         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
           {t('warningBefore')}{' '}

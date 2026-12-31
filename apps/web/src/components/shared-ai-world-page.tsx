@@ -371,7 +371,7 @@ export function SharedAiWorldPage() {
         </Button>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-1 overflow-hidden rounded-xl bg-muted/50 p-1">
+      <div className="flex flex-wrap items-center gap-1 overflow-hidden rounded-xl bg-muted-soft p-1">
         {TABS.map((key) => {
           const Icon = TAB_ICON[key]
           const active = tab === key

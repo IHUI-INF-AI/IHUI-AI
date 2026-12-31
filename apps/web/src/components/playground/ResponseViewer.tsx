@@ -250,7 +250,7 @@ interface StatChipProps {
 
 function StatChip({ icon, label, value }: StatChipProps) {
   return (
-    <div className="flex items-center gap-1.5 rounded-md bg-muted/30 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1.5">
       <span className="text-muted-foreground">{icon}</span>
       <div className="flex flex-col">
         <span className="text-size-badge leading-none text-muted-foreground">{label}</span>

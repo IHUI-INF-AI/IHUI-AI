@@ -51,7 +51,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
             </span>
           )}
           {matchCount > 0 && (
-            <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-size-badge text-blue-600">
+            <span className="shrink-0 rounded-md bg-info-tint px-1 text-size-badge text-blue-600">
               {t('hitCount', { n: matchCount })}
             </span>
           )}

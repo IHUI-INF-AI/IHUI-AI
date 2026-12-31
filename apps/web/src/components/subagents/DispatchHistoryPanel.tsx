@@ -187,7 +187,7 @@ export default function DispatchHistoryPanel() {
                         aria-hidden="true"
                         className={cn(
                           'h-2 w-2 shrink-0 rounded-full',
-                          STATUS_DOT[d.status] ?? 'bg-muted-foreground/50',
+                          STATUS_DOT[d.status] ?? 'bg-neutral-400 dark:bg-neutral-500',
                         )}
                       />
                       <span className="min-w-0 flex-1 truncate text-label font-medium">

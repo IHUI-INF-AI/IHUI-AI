@@ -257,11 +257,11 @@ export function GlobalStockRadar() {
       <div className="relative space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-info-tint text-cyan-300">
               <CyberGlobeIcon className="h-4 w-4" />
             </span>
             <span className="text-label font-semibold text-slate-50">全球真股票 · 实时行情</span>
-            <span className="quant-stock-overview items-center gap-1 rounded bg-fuchsia-400/10 px-1.5 py-0.5 text-size-badge text-fuchsia-300">
+            <span className="quant-stock-overview items-center gap-1 rounded bg-muted-soft px-1.5 py-0.5 text-size-badge text-fuchsia-300">
               <CyberCrystalIcon className="h-3 w-3" />
               {overview
                 ? `${overview.totals.marketCount} 大市场 · ${formatNumber(overview.totals.securityCount)} 只股票 · ${overview.totals.indexCount} 个全球指数`
@@ -315,7 +315,7 @@ export function GlobalStockRadar() {
                   }}
                   className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors ${
                     active
-                      ? 'quant-stock-tab-active bg-cyan-400/20 font-semibold text-cyan-100 hover:bg-cyan-400/20 hover:text-cyan-100'
+                      ? 'quant-stock-tab-active bg-info-tint font-semibold text-cyan-100 hover:bg-cyan-400/20 hover:text-cyan-100'
                       : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
                   }`}
                 >
@@ -341,7 +341,7 @@ export function GlobalStockRadar() {
         </div>
 
         {overviewError && !overview ? (
-          <p className="rounded-md bg-rose-400/10 px-2.5 py-1.5 text-label text-rose-300">
+          <p className="rounded-md bg-danger-tint px-2.5 py-1.5 text-label text-rose-300">
             {overviewError}
           </p>
         ) : null}
@@ -353,7 +353,7 @@ export function GlobalStockRadar() {
                 正在全球市场搜索「{query.trim()}」…
               </p>
             ) : searchError ? (
-              <p className="rounded-md bg-rose-400/10 px-2.5 py-1.5 text-label text-rose-300">
+              <p className="rounded-md bg-danger-tint px-2.5 py-1.5 text-label text-rose-300">
                 {searchError}
               </p>
             ) : results && results.length > 0 ? (

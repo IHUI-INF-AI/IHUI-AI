@@ -150,7 +150,7 @@ export function AnnotationStylePanel({
 
       {stale && (
         <div
-          className="rounded-md bg-amber-500/10 px-2 py-1 text-size-caption text-amber-600 dark:text-amber-400"
+          className="rounded-md bg-warning-tint px-2 py-1 text-size-caption text-amber-600 dark:text-amber-400"
           data-testid="stale-warning"
           role="status"
         >

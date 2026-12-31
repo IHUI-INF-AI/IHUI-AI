@@ -78,7 +78,7 @@ function RuleTestDialog() {
             className={cn(
               'font-[weight:inherit] rounded-md px-3 py-2 text-label',
               testResult.matched
-                ? 'bg-green-500/10 text-green-600'
+                ? 'bg-success-tint text-green-600'
                 : 'bg-muted text-muted-foreground',
             )}
           >

@@ -99,7 +99,7 @@ interface GenericCrudPageProps {
 function SpecFallback({ result }: { result: ValidateResult }) {
   const t = useTranslations('genCrudPage')
   return (
-    <div className="rounded-lg bg-destructive/10 p-4">
+    <div className="rounded-lg bg-destructive-soft p-4">
       <p className="text-body font-medium text-destructive">{t('invalidSpecBlocked')}</p>
       <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (
@@ -424,7 +424,7 @@ export function GenericCrudPage({
     !permissions.includes(compiled.permission)
   if (denied) {
     return (
-      <div className="font-[weight:inherit] rounded-lg bg-muted/30 p-6 text-body text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-lg bg-muted-soft p-6 text-body text-muted-foreground">
         {t('genCrudPage.noPermission', { permission: compiled.permission ?? '' })}
       </div>
     )
@@ -465,7 +465,7 @@ export function GenericCrudPage({
           {compiled.filters.map((filter) => {
             if (filter.kind === 'tabs') {
               return (
-                <div key={filter.key} className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
+                <div key={filter.key} className="flex flex-wrap gap-1 rounded-lg bg-muted-soft p-1">
                   <TapTarget
                     type="button"
                     onClick={() => setFilterState((prev) => ({ ...prev, [filter.key]: '' }))}

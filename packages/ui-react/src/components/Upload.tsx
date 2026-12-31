@@ -439,7 +439,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
                 <TapTarget
                   onClick={() => handleRemoveUrl(idx)}
                   aria-label={labels.removeUploadedAriaLabel}
-                  className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl-md bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                  className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-bl-md bg-neutral-900 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                 >
                   <X className="h-3 w-3" />
                 </TapTarget>
@@ -495,7 +495,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
           {items.map((item) => (
             <li
               key={item.key}
-              className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-xs"
+              className="flex items-center gap-2 rounded-md bg-muted-soft px-3 py-2 text-xs"
             >
               {isImageFilename(item.name) ? (
                 <ImageIcon className="h-4 w-4 shrink-0 text-muted-foreground" />

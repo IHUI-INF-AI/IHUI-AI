@@ -161,7 +161,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
       }}
     >
       <div className="relative z-10 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-md bg-white/15 px-3 py-1 text-label font-medium">
+        <span className="inline-flex items-center gap-2 rounded-md bg-neutral-800 px-3 py-1 text-label font-medium">
           <ShieldCheck className="h-3.5 w-3.5" />
           生成式应用
         </span>

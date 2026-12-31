@@ -130,7 +130,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (!data.config.enabled) {
     return (
       <div
-        className={`rounded-lg bg-amber-500/5 p-4 ${className ?? ''}`}
+        className={`rounded-lg bg-warning-tint p-4 ${className ?? ''}`}
         data-testid="keepalive-center-disabled"
       >
         <div className="flex items-center gap-2 text-body font-medium text-amber-700 dark:text-amber-400">
@@ -174,7 +174,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
 
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {HEALTH_ORDER.map((health) => (
-          <div key={health} className="rounded-md bg-muted/50 px-3 py-2">
+          <div key={health} className="rounded-md bg-muted-soft px-3 py-2">
             <dt className="font-[weight:inherit] text-label text-muted-foreground">
               {t(HEALTH_LABEL[health])}
             </dt>

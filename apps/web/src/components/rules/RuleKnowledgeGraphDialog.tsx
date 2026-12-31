@@ -157,22 +157,22 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
             {t('buildingGraph')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : graph ? (
           <div className="space-y-3">
             <div className="flex items-center gap-3 text-size-badge text-muted-foreground">
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-md bg-red-500/50" />
+                <span className="inline-block h-2 w-2 rounded-md bg-danger" />
                 {t('kgConflict')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-md bg-yellow-500/50" />
+                <span className="inline-block h-2 w-2 rounded-md bg-warning" />
                 {t('kgDuplicate')}
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-md bg-green-500/50" />
+                <span className="inline-block h-2 w-2 rounded-md bg-success" />
                 {t('kgComplementary')}
               </span>
               <span className="ml-auto">
@@ -202,10 +202,10 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
                       className={cn(
                         'shrink-0 rounded-md px-1 py-0',
                         edge.type === 'duplicate'
-                          ? 'bg-yellow-500/10 text-yellow-600'
+                          ? 'bg-warning-tint text-yellow-600'
                           : edge.type === 'complementary'
-                            ? 'bg-green-500/10 text-green-600'
-                            : 'bg-red-500/10 text-red-600',
+                            ? 'bg-success-tint text-green-600'
+                            : 'bg-danger-tint text-red-600',
                       )}
                     >
                       {t(EDGE_TYPE_KEYS[edge.type])}

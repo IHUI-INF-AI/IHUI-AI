@@ -92,7 +92,7 @@ export function SkillsPanel() {
               <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : installedList.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
               {t('noInstalledSkills')}
             </p>
           ) : (
@@ -150,11 +150,11 @@ export function SkillsPanel() {
               <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
             </div>
           ) : noMatch ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
               {t('noMatchSkills')}
             </p>
           ) : filtered.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
               {t('noSkills')}
             </p>
           ) : (

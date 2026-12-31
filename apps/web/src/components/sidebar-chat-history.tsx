@@ -1061,7 +1061,7 @@ function SidebarChatHistoryContent({
                 }}
                 className={cn(
                   'inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground',
-                  folderDropTargetId === item.id && 'bg-primary/10 ring-2 ring-primary',
+                  folderDropTargetId === item.id && 'bg-muted-soft ring-2 ring-primary',
                 )}
               >
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
@@ -1071,13 +1071,13 @@ function SidebarChatHistoryContent({
             {/* 2026-11-24:来源端徽章 —— 本端(web)录入不标,只标手机/小程序录入的会话,
                 让「这条从哪个端操作来的」一眼可分,又不给全 web 的侧栏添噪声 */}
             {item.source === 'rn' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft px-1 text-size-badge leading-4 text-muted-foreground">
                 <Smartphone className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceApp')}</span>
               </span>
             )}
             {item.source === 'miniapp' && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-muted-foreground">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted-soft px-1 text-size-badge leading-4 text-muted-foreground">
                 <AppWindow className="h-2.5 w-2.5 shrink-0" aria-hidden />
                 <span>{t('sourceMiniApp')}</span>
               </span>
@@ -1085,7 +1085,7 @@ function SidebarChatHistoryContent({
             {orgTags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-primary/10 px-1 text-size-badge leading-4 text-primary"
+                className="inline-flex min-w-0 max-w-[64px] shrink-0 items-center rounded-md bg-muted-soft px-1 text-size-badge leading-4 text-primary"
               >
                 <span className="min-w-0 truncate">{tag}</span>
               </span>
@@ -1125,7 +1125,7 @@ function SidebarChatHistoryContent({
                 data-testid="attention-badge-running"
                 role="status"
                 aria-label={tTask('activityRunning')}
-                className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-emerald-500/10 px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium leading-none text-emerald-700 dark:text-emerald-400"
+                className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-success-tint px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge font-medium leading-none text-emerald-700 dark:text-emerald-400"
               >
                 <span
                   aria-hidden

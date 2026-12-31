@@ -3783,7 +3783,7 @@ export function WebWorkPanel() {
                   <Download aria-hidden="true" className="h-4 w-4 shrink-0" />
                   <span className="truncate">{tw('downloadsTitle')}</span>
                   {downloadingCount ? (
-                    <span className="shrink-0 rounded-md bg-brand/10 px-1.5 py-0.5 text-size-badge text-brand">
+                    <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-brand">
                       {downloadCountLabel}
                     </span>
                   ) : null}
@@ -4121,7 +4121,7 @@ export function WebWorkPanel() {
                             return (
                               <details
                                 key={site.origin}
-                                className="rounded-lg bg-muted/30 px-2 py-1.5"
+                                className="rounded-lg bg-muted-soft px-2 py-1.5"
                               >
                                 <summary className="flex cursor-pointer items-center justify-between gap-2 text-label text-foreground">
                                   <Tooltip content={site.origin}>

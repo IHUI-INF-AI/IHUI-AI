@@ -91,7 +91,7 @@ export function StatCard({
             </div>
           )}
           {icon && (
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
               {icon}
             </div>
           )}

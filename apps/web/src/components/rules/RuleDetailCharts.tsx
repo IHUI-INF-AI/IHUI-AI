@@ -90,11 +90,11 @@ function SatisfactionPie({ positive, total }: { positive: number; total: number 
       </svg>
       <div className="space-y-0.5 text-size-badge">
         <p className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-md bg-green-500/50" />
+          <span className="inline-block h-2 w-2 rounded-md bg-success" />
           {t('positiveCount', { n: positive })}
         </p>
         <p className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-md bg-red-500/30" />
+          <span className="inline-block h-2 w-2 rounded-md bg-danger-tint" />
           {t('negativeCount', { n: negative })}
         </p>
         <p className="text-muted-foreground">{t('totalRows', { n: total })}</p>

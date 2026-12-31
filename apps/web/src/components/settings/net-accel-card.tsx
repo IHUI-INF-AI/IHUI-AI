@@ -170,7 +170,7 @@ export function NetAccelCard() {
                 <span
                   className={cn(
                     'inline-block h-2 w-2 rounded-full',
-                    running ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+                    running ? 'bg-emerald-500' : 'bg-neutral-400 dark:bg-neutral-500',
                   )}
                   aria-hidden
                 />

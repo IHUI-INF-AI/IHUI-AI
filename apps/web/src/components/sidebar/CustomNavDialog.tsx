@@ -185,7 +185,7 @@ export function CustomNavDialog({
         <span
           className={cn(
             'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors',
-            added ? 'bg-cta text-cta-foreground' : 'bg-foreground/10 text-muted-foreground',
+            added ? 'bg-cta text-cta-foreground' : 'bg-neutral-200 dark:bg-neutral-800 text-muted-foreground',
           )}
           aria-hidden="true"
         >

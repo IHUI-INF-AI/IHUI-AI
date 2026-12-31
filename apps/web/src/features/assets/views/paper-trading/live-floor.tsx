@@ -546,7 +546,7 @@ export function LiveTradingFloor({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
-            <span className="rounded-md bg-cyan-400/[0.08] px-1.5 py-0.5 text-size-badge text-cyan-300">
+            <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-size-badge text-cyan-300">
               模拟 USDT · 1 USDT ≈ ¥{fxRate > 0 ? fxRate.toFixed(4) : '—'}
             </span>
             <span>{sourceLabel}</span>
@@ -685,7 +685,7 @@ export function LiveTradingFloor({
                 <div key={stage} className="flex flex-col items-center gap-1 text-center">
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded-md text-size-badge ${
-                      autoOn ? 'bg-cyan-400/15 text-cyan-300' : 'bg-slate-700 text-slate-500'
+                      autoOn ? 'bg-info-tint text-cyan-300' : 'bg-slate-700 text-slate-500'
                     }`}
                   >
                     {index + 1}
@@ -695,7 +695,7 @@ export function LiveTradingFloor({
               ))}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-800 px-2.5 py-2 text-label">
-              <span className="rounded-md bg-cyan-400/10 px-1.5 py-0.5 text-cyan-300">
+              <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-cyan-300">
                 最新判断：{signalLabel}
               </span>
               <span className="min-w-0 flex-1 truncate text-slate-300">{signalReason}</span>
@@ -703,8 +703,8 @@ export function LiveTradingFloor({
                 <span
                   className={`ml-auto shrink-0 rounded-md px-1.5 py-0.5 ${
                     latestDecision.correct
-                      ? 'bg-emerald-400/15 text-emerald-300'
-                      : 'bg-rose-400/15 text-rose-300'
+                      ? 'bg-success-tint text-emerald-300'
+                      : 'bg-danger-tint text-rose-300'
                   }`}
                 >
                   上次{latestDecision.signal === 'buy' ? '买入' : '卖出'}{' '}
@@ -744,8 +744,8 @@ export function LiveTradingFloor({
                   <span
                     className={`rounded-md px-1.5 py-0.5 tabular-nums ${
                       change24hPct >= 0
-                        ? 'bg-emerald-400/15 text-emerald-300'
-                        : 'bg-rose-400/15 text-rose-300'
+                        ? 'bg-success-tint text-emerald-300'
+                        : 'bg-danger-tint text-rose-300'
                     }`}
                   >
                     24 小时 {fmtPct(change24hPct)}
@@ -827,7 +827,7 @@ export function LiveTradingFloor({
                         <span className="truncate text-label font-medium text-slate-200">
                           {agent.role}
                         </span>
-                        <span className="shrink-0 rounded-md bg-cyan-400/10 px-1 text-size-badge tabular-nums text-cyan-300">
+                        <span className="shrink-0 rounded-md bg-info-tint px-1 text-size-badge tabular-nums text-cyan-300">
                           {agent.code}
                         </span>
                       </div>

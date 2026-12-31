@@ -104,7 +104,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
             {tCommon('loading')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : stats ? (
@@ -140,7 +140,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
                       <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label">
                         {r.name}
                       </span>
-                      <span className="shrink-0 rounded-md bg-blue-500/10 px-1 text-size-badge text-blue-600">
+                      <span className="shrink-0 rounded-md bg-info-tint px-1 text-size-badge text-blue-600">
                         {t('timesCount', { n: r.matchCount })}
                       </span>
                     </div>

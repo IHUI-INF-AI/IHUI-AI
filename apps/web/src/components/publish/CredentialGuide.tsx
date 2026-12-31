@@ -121,7 +121,7 @@ export function CredentialGuide({ platformId, value, onChange, disabled }: Crede
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-2 pt-2">
           {FAQ_KEYS.map(([q, a]) => (
-            <div key={q} className="rounded-md bg-muted/50 p-2">
+            <div key={q} className="rounded-md bg-muted-soft p-2">
               <div className="text-label font-medium text-foreground">{t(q)}</div>
               <div className="mt-0.5 text-size-caption leading-relaxed text-muted-foreground">
                 {t(a)}

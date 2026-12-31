@@ -216,7 +216,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                       draggable
                       onDragStart={() => setDraggedId(task.id)}
                       className={cn(
-                        'flex items-center gap-1 truncate rounded-md bg-muted/40 px-1 py-0.5 text-size-badge',
+                        'flex items-center gap-1 truncate rounded-md bg-muted-soft px-1 py-0.5 text-size-badge',
                         STATUS_BADGE[task.status],
                       )}
                     >
@@ -238,7 +238,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
         </div>
 
         {selectedDate && (
-          <div className="mt-3 space-y-2 rounded-md bg-muted/20 p-2.5">
+          <div className="mt-3 space-y-2 rounded-md bg-muted-soft p-2.5">
             <div className="flex items-center justify-between">
               <span className="text-label font-medium">
                 {selectedDate} · {t('calendar.taskCount', { count: selectedTasks.length })}

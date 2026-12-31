@@ -89,7 +89,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-center">
+      <div className="rounded-xl bg-success-tint px-4 py-3 text-center">
         <p className="text-label text-emerald-700 dark:text-emerald-300">{t('mallTitle')}</p>
         <p className="mt-1 text-display font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
           {formatZhihui(balance)}
@@ -176,7 +176,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
               {(ordersQ.data?.list ?? []).map((order) => (
                 <div
                   key={order.id}
-                  className="flex items-start justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2"
+                  className="flex items-start justify-between gap-3 rounded-lg bg-muted-soft px-3 py-2"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <p className="truncate text-label font-medium">

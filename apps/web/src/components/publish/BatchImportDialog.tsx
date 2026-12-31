@@ -233,7 +233,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <span>{t('batchImport.previewCount', { count: rows.length })}</span>
               </div>
-              <div className="max-h-48 overflow-y-auto rounded-md bg-muted/20 p-2">
+              <div className="max-h-48 overflow-y-auto rounded-md bg-muted-soft p-2">
                 <table className="w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
@@ -274,7 +274,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
 
           {phase === 'done' && result && (
             <div className="space-y-2">
-              <div className="flex items-center gap-3 rounded-md bg-muted/30 p-3">
+              <div className="flex items-center gap-3 rounded-md bg-muted-soft p-3">
                 <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                 <div className="min-w-0 flex-1 text-body">
                   <span className="font-medium text-emerald-600 dark:text-emerald-400">
@@ -287,7 +287,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 </div>
               </div>
               {result.errors.length > 0 && (
-                <div className="max-h-32 overflow-y-auto rounded-md bg-rose-500/5 p-2">
+                <div className="max-h-32 overflow-y-auto rounded-md bg-danger-tint p-2">
                   {result.errors.map((e, i) => (
                     <div
                       key={i}

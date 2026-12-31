@@ -93,7 +93,7 @@ export function XpsPreview({ src, name, ext, className }: XpsPreviewProps) {
   const page = doc ? (doc.pages[Math.min(pageIndex, doc.pages.length - 1)] ?? null) : null
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md bg-muted/20 p-3', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-md bg-muted-soft p-3', className)}>
       <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
         <span className="rounded bg-background px-2 py-0.5 font-medium text-foreground">
           {ext.toUpperCase()} 分页文档

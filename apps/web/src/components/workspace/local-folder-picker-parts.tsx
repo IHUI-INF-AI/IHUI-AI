@@ -301,7 +301,7 @@ export function PathNav({
   }
 
   return (
-    <div className="flex items-center gap-1.5 rounded-md bg-muted/30 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md bg-muted-soft px-2 py-1.5">
       {/* 此电脑 / 根 入口 */}
       <TooltipProvider delayDuration={200}>
         <Tooltip>
@@ -425,7 +425,7 @@ export function EntryRow({ entry, isSelected, onSelect, onOpen }: EntryRowProps)
             data-selected={isSelected}
             className={cn(
               'font-[weight:inherit] group flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-body transition-colors',
-              isSelected ? 'bg-amber-500/15 text-foreground' : 'text-foreground hover:bg-muted/60',
+              isSelected ? 'bg-warning-tint text-foreground' : 'text-foreground hover:bg-muted/60',
             )}
           >
             <Folder
@@ -439,7 +439,7 @@ export function EntryRow({ entry, isSelected, onSelect, onOpen }: EntryRowProps)
               className={cn(
                 'inline-flex h-5 shrink-0 items-center gap-0.5 rounded px-1.5 text-size-badge font-medium transition-colors',
                 isSelected
-                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                  ? 'bg-warning-tint text-amber-700 dark:text-amber-300'
                   : 'text-muted-foreground/50 group-hover:text-muted-foreground',
               )}
             >

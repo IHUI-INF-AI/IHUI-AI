@@ -193,7 +193,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
                 {tpl.description && (
                   <p className="line-clamp-2 text-label text-muted-foreground">{tpl.description}</p>
                 )}
-                <p className="line-clamp-2 rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
+                <p className="line-clamp-2 rounded bg-muted-soft px-2 py-1 font-mono text-label text-muted-foreground">
                   {content(tpl)}
                 </p>
                 <div className="flex items-center justify-between text-label text-muted-foreground">

@@ -567,7 +567,7 @@ export function QuantBigScreen({
                         key={rule}
                         className="flex gap-2.5 text-label leading-relaxed text-slate-300"
                       >
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-info-tint text-cyan-300">
                           {index + 1}
                         </span>
                         <span>{rule}</span>
@@ -624,8 +624,8 @@ export function QuantBigScreen({
                           <span
                             className={`rounded-md px-1.5 py-0.5 ${
                               item.signal === 'buy'
-                                ? 'bg-emerald-400/15 text-emerald-300'
-                                : 'bg-rose-400/15 text-rose-300'
+                                ? 'bg-success-tint text-emerald-300'
+                                : 'bg-danger-tint text-rose-300'
                             }`}
                           >
                             {item.signal === 'buy' ? '模拟买入' : '模拟卖出'}
@@ -706,8 +706,8 @@ export function QuantBigScreen({
                           <span
                             className={`mr-2 rounded-md px-1.5 py-0.5 ${
                               order.side === 'buy'
-                                ? 'bg-emerald-400/15 text-emerald-300'
-                                : 'bg-rose-400/15 text-rose-300'
+                                ? 'bg-success-tint text-emerald-300'
+                                : 'bg-danger-tint text-rose-300'
                             }`}
                           >
                             {SIGNAL_LABELS[order.side] || order.side}

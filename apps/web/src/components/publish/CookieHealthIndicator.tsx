@@ -169,7 +169,7 @@ export function CookieHealthIndicator({
           className={cn(
             'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-size-badge font-medium',
             cfg.text,
-            !compact && 'bg-muted/40',
+            !compact && 'bg-muted-soft',
           )}
         >
           <span className={cn('inline-block h-2 w-2 rounded-full', cfg.dot)} aria-hidden />

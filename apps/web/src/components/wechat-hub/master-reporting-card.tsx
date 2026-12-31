@@ -152,7 +152,7 @@ export default function MasterReportingCard({
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
               <BellRing className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -217,7 +217,7 @@ export default function MasterReportingCard({
             })}
           </div>
 
-          <div className="rounded-xl bg-muted/60 p-3">
+          <div className="rounded-xl bg-muted-soft p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -247,7 +247,7 @@ export default function MasterReportingCard({
             </div>
           </div>
 
-          <div className="rounded-xl bg-muted/60 p-3">
+          <div className="rounded-xl bg-muted-soft p-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Moon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />

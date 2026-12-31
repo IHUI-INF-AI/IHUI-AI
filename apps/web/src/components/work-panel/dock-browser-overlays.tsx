@@ -46,7 +46,7 @@ export function DockPermissionPrompt({
     >
       <span
         aria-hidden="true"
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand"
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-brand"
       >
         <ShieldCheck className="h-4 w-4" />
       </span>

@@ -711,8 +711,8 @@ const ROUNDED_TOKEN_RE = /\brounded(?:-[^\s"'{}]+)?/
 const BORDER_TOKEN_RE = /\bborder(?:-[^\s"'{}]+)?/
 
 /**
- * 圆角描边结构块半透明底(2027-01-01 round29 补口):
- * 许多提示块/代码块/面板用 div/pre/details/span/label 等非语义标签加 rounded + border 组成结构块,
+ * 圆角结构块半透明底(2027-01-01 round29 初版,round30 扩面):
+ * 提示块/代码块/面板/徽章用 div/pre/details/span/label 等非语义标签加 rounded(无论是否带 border)组成结构块,
  * 静止态背景仍必须实色;已由语义标签规则覆盖的标签、悬停等交互态、全屏遮罩与标注豁免除外。
  */
 export function scanAlphaStructuralBlocks(repoRoot, entries) {
@@ -724,7 +724,7 @@ export function scanAlphaStructuralBlocks(repoRoot, entries) {
     const tags = findJsxOpeningTags(raw)
     for (const tag of tags) {
       if (!/\bclass(?:Name)?\s*=/.test(tag.text)) continue
-      if (!ROUNDED_TOKEN_RE.test(tag.text) || !BORDER_TOKEN_RE.test(tag.text)) continue
+      if (!ROUNDED_TOKEN_RE.test(tag.text)) continue
       if (SEMANTIC_STRUCT_TAGS.has(tag.name) || SEMANTIC_STRUCT_COMPONENTS.has(tag.name) || SEMANTIC_ROLE_RE.test(tag.text)) continue
       if (/(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/.test(tag.text) || /overlayClassName/.test(tag.text)) continue
       if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, tag.start))) continue
@@ -734,7 +734,7 @@ export function scanAlphaStructuralBlocks(repoRoot, entries) {
         const before = tag.text[match.index - 1]
         if (before === '[' || before === '&' || before === ':' || before === '-') continue
         const variants = (match[1] || '').split(':').filter(Boolean)
-        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`) || /^aria-/.test(variant))) continue
+        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`) || /^(?:before|after|group-|peer-)/.test(variant) || /^aria-/.test(variant))) continue
         const alphaText = match[2].replace(/^\[|\]$/g, '')
         const pct = alphaText.endsWith('%')
           ? parseFloat(alphaText)
@@ -743,7 +743,7 @@ export function scanAlphaStructuralBlocks(repoRoot, entries) {
             : parseFloat(alphaText)
         if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) continue
         const line = raw.slice(0, tag.start + match.index).split('\n').length
-        violations.push(`${rel}:${line} [圆角描边结构块半透明底] ${match[0]}`)
+        violations.push(`${rel}:${line} [圆角结构块半透明底] ${match[0]}`)
       }
     }
   }

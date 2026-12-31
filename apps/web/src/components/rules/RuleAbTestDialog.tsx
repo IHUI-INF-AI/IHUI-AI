@@ -36,14 +36,14 @@ function AbTestSide({
         <span
           className={cn(
             'shrink-0 rounded-md px-1 py-0 text-size-badge',
-            data.matched ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground',
+            data.matched ? 'bg-success-tint text-green-600' : 'bg-muted text-muted-foreground',
           )}
         >
           {data.matched ? t('hit') : t('noMatch')}
         </span>
       </div>
       {data.output ? (
-        <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-muted/50 p-1.5 text-size-badge leading-relaxed text-muted-foreground">
+        <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-muted-soft p-1.5 text-size-badge leading-relaxed text-muted-foreground">
           {data.output}
         </pre>
       ) : (
@@ -163,7 +163,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
         </div>
 
         {error && (
-          <div className="font-[weight:inherit] rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md bg-destructive-soft px-3 py-2 text-label text-destructive">
             {error}
           </div>
         )}

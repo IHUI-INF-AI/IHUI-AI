@@ -302,7 +302,7 @@ export function DockLibraryModal({
             <DockExtensionsPanel t={t} onCountChange={setExtensionCount} />
           ) : tab === 'bookmarks' ? (
             <div className="space-y-0.5">
-              <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted/40 p-2">
+              <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-muted-soft p-2">
                 <InputShell className="h-7 min-w-[12rem] flex-1 rounded-md bg-background px-0">
                   <Input
                     type="text"

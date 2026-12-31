@@ -306,7 +306,7 @@ export function AiWritingAssistant({
                 {state.loading && <Loading iconOnly size="md" className="h-3 w-3 text-primary" />}
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <div className="space-y-1.5 rounded-b-md bg-muted/20 px-2.5 py-2">
+                <div className="space-y-1.5 rounded-b-md bg-muted-soft px-2.5 py-2">
                   {state.error ? (
                     <p className="text-size-caption text-rose-600 dark:text-rose-400">
                       {state.error}
@@ -318,7 +318,7 @@ export function AiWritingAssistant({
                       {isStream ? (
                         <pre
                           className={cn(
-                            'max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-size-caption leading-relaxed',
+                            'max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-muted-soft p-2 text-size-caption leading-relaxed',
                           )}
                         >
                           {state.result || t('ai.thinking')}
@@ -407,7 +407,7 @@ function EndpointResult({
   if (fn === 'seo') {
     const seo = data as SeoReport
     return (
-      <div className="space-y-1.5 rounded bg-muted/40 p-2 text-size-caption">
+      <div className="space-y-1.5 rounded bg-muted-soft p-2 text-size-caption">
         <div className="flex items-center gap-1.5">
           <span className="text-muted-foreground">{t('ai.seoScore')}</span>
           <span className="font-medium">{seo.score}</span>
@@ -443,7 +443,7 @@ function EndpointResult({
   if (fn === 'cover') {
     const covers = data as string[]
     return (
-      <ul className="space-y-0.5 rounded bg-muted/40 p-2 text-size-caption leading-relaxed">
+      <ul className="space-y-0.5 rounded bg-muted-soft p-2 text-size-caption leading-relaxed">
         {covers.map((c, i) => (
           <li key={i} className="list-disc pl-3">
             {c}
@@ -456,7 +456,7 @@ function EndpointResult({
   // analyzeAll
   const all = data as AiAnalyzeAllResult
   return (
-    <div className="space-y-1.5 rounded bg-muted/40 p-2 text-size-caption">
+    <div className="space-y-1.5 rounded bg-muted-soft p-2 text-size-caption">
       {all.titles.length > 0 && (
         <div>
           <div className="mb-0.5 text-size-badge font-medium text-muted-foreground">

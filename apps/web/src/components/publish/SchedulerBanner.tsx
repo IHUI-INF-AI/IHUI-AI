@@ -81,7 +81,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:text-amber-300"
+        className="flex flex-wrap items-center gap-2 rounded-md bg-warning-tint px-3 py-2 text-label text-amber-800 dark:text-amber-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="font-medium">{t('schedulerStaleTitle')}</span>
@@ -97,7 +97,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
 
   if (scheduler.state === 'warming') {
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
         <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>{t('schedulerWarming', { seconds: scheduler.pollIntervalSec })}</span>
       </div>
@@ -105,7 +105,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted-soft px-3 py-2 text-label text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
         {t('schedulerHealthy')}

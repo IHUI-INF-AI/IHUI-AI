@@ -135,7 +135,7 @@ export function MemoryPanel() {
             {contextQuery.isLoading ? t('noContext') : t('memoriesCount', { n: count })}
           </p>
           {memories.length === 0 ? (
-            <p className="rounded-md bg-muted/40 px-3 py-6 text-center text-body text-muted-foreground">
+            <p className="rounded-md bg-muted-soft px-3 py-6 text-center text-body text-muted-foreground">
               {t('noMemory')}
             </p>
           ) : (
@@ -145,7 +145,7 @@ export function MemoryPanel() {
                   key={m.id}
                   className="flex items-start gap-2 rounded-md border border-line-container bg-background px-3 py-2 text-body"
                 >
-                  <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-label text-primary">
+                  <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-label text-primary">
                     {m.type === 'fact'
                       ? t('typeFact')
                       : m.type === 'preference'
