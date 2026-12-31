@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { thresholdTone } from './unknown-state'
 import { DeployProgressCard } from './deploy-progress-card'
+import { AppReleaseCard } from './app-release-card'
 import {
   Activity,
   AlertTriangle,
@@ -269,6 +270,11 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
         {/* ===== 部署与启动进度(2026-11-29):开机自检 + 当前/最近部署 + 自愈 ===== */}
         <section className="px-4 pt-2.5">
           <DeployProgressCard />
+        </section>
+
+        {/* ===== 应用发布看板(2027-01-01):各安卓商店 / 小程序 / 其他渠道实时发布与审核状态 ===== */}
+        <section className="px-4 pt-2.5">
+          <AppReleaseCard />
         </section>
 
         {/* ===== 主体网格 ===== */}
