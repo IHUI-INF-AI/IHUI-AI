@@ -96,7 +96,6 @@ const ICU_KEYS: readonly IcuKey[] = [
 
 // ── 11 处修复后的源文件(用于反模式静态扫;2026-09-10 主包治理后部分页面迁入 pkg-* 分包)───
 const SOURCE_FILES = [
-  'src/components/LearningStreak.tsx',
   'src/pkg-ai/model-plaza/index.tsx',
   'src/pkg-shop/pay/index.tsx',
   'src/pkg-share/share/index.tsx',

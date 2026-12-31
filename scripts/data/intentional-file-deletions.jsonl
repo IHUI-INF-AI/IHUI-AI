@@ -18353,3 +18353,7 @@
 {"path":"apps/miniapp-taro/src/components/adapters/index.ts","reason":"随着唯一导出 ColorfulLoader 删除后成为空 barrel 的死文件，端内无任何导入方"}
 {"path":"packages/shared/src/ui/colorful-loader-spec.ts","reason":"加载器适配器删除后共享几何规格全仓零消费方，随实现一并清理"}
 {"path":"packages/shared/src/ui/__tests__/colorful-loader-spec.test.ts","reason":"随 colorful-loader-spec 删除的失效单元测试"}
+{"path":"apps/miniapp-taro/src/components/CourseHeader.tsx","reason":"小程序入口不可达的课程头部死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/LearningStreak.tsx","reason":"小程序入口不可达的连签死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/Ranking.tsx","reason":"小程序入口不可达的排行死组件，全仓零引用且无页面消费"}
+{"path":"apps/miniapp-taro/src/components/TitleSwitchScrollTitle.tsx","reason":"小程序入口不可达的标题切换死组件，全仓零引用且无页面消费"}

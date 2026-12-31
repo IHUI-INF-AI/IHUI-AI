@@ -98,8 +98,8 @@ function firstQuoted(text) {
 
 // ── 真仓 HEAD 面(加载期一次批量现读) ────────────────────────────────────
 const REAL_SPECS = [
-  'HEAD:apps/miniapp-taro/src/components/LearningStreak.tsx',
-  'HEAD:apps/miniapp-taro/src/components/AgentRuntimePanel.tsx',
+  'HEAD:apps/miniapp-taro/src/components/ModelConfigDialog.tsx',
+  'HEAD:apps/miniapp-taro/src/pages/exam/detail.tsx',
   'HEAD:apps/miniapp-taro/src/app.tsx',
   'HEAD:apps/miniapp-taro/src/lib/image-preview-pack.ts',
 ]
@@ -126,12 +126,12 @@ const REAL_WL_SITES = new Map(
   ]),
 )
 
-const REAL_STREAK = REAL_FACES.find((f) => f.rel.endsWith('LearningStreak.tsx'))
-assert.ok(REAL_STREAK, '取材清单里读不到 LearningStreak.tsx 的 HEAD 面 ⇒ 现读通道断了')
+const REAL_FACE = REAL_FACES.find((f) => f.rel.endsWith('ModelConfigDialog.tsx'))
+assert.ok(REAL_FACE, '取材清单里读不到 ModelConfigDialog.tsx 的 HEAD 面 ⇒ 现读通道断了')
 /** 阳性对照钉在**同一份真面**上:改写的就是这一行,还原它必须零命中。 */
 const REAL_ICU =
-  findRealLine((l) => hitsOf(l).length === 0 && gate.getWhitelistHit(l)?.id === WL_IDS[0], [REAL_STREAK]) ||
-  findRealLine((l) => l.includes('t(') && l.includes('{'), [REAL_STREAK])
+  findRealLine((l) => hitsOf(l).length === 0 && gate.getWhitelistHit(l)?.id === WL_IDS[0], [REAL_FACE]) ||
+  findRealLine((l) => l.includes('t(') && l.includes('{'), [REAL_FACE])
 assert.ok(REAL_ICU, '真面里找不到 variables 形的调用点 ⇒ 阳性对照失去了同源')
 const REAL_KEY = firstQuoted(REAL_ICU.line)
 
@@ -154,6 +154,7 @@ function whitelistArmFor(id) {
   const real = REAL_WL_SITES.get(id)
   if (real) return { text: real.line, source: real.face.rel }
   if (id === WL_IDS[1]) return { text: `tt('${REAL_KEY}', 'fb ${OBR}n${CBR}', { n: streakDays })`, source: 'constructed' }
+  if (id === WL_IDS[3]) return { text: `t(\`${REAL_KEY}\`)`, source: 'constructed' }
   return { text: `t('${REAL_KEY}', params ?? {})`, source: 'constructed' }
 }
 
@@ -219,11 +220,11 @@ test('M3 白名单五型各有站点,真面站点逐字取自 HEAD', () => {
 test('M4 CLI 端到端:整份真 HEAD 文件零命中,内存变异必命中且行/列/摘要与门体自证一致', () => {
   const root = mkScratch('ihui-miniapp-replace-')
   try {
-    const relInTree = join('apps', 'miniapp-taro', 'src', 'probe', 'learning-streak.tsx')
+    const relInTree = join('apps', 'miniapp-taro', 'src', 'probe', 'real-face.tsx')
     const absInTree = join(root, relInTree)
     mkdirSync(dirname(absInTree), { recursive: true })
 
-    writeFileSync(absInTree, REAL_STREAK.text, 'utf8')
+    writeFileSync(absInTree, REAL_FACE.text, 'utf8')
     const silentRun = runGateJson([], root)
     assert.equal(silentRun.rc, 0, `真 HEAD 面在演练树里被判红,实得 ${silentRun.rc}:${silentRun.all.slice(0, 400)}`)
     assert.equal(silentRun.json.hitCount, 0, JSON.stringify(silentRun.json.findings))
@@ -231,7 +232,7 @@ test('M4 CLI 端到端:整份真 HEAD 文件零命中,内存变异必命中且�
     assert.equal(silentRun.json.scanMode, 'full')
 
     const mutationLine = toReplaceChannelFace(REAL_KEY)
-    const mutated = `${REAL_STREAK.text}\nexport const BrokenProbe = () => <Text>{${mutationLine}}</Text>\n`
+    const mutated = `${REAL_FACE.text}\nexport const BrokenProbe = () => <Text>{${mutationLine}}</Text>\n`
     writeFileSync(absInTree, mutated, 'utf8')
     const hit = runGateJson([], root)
     assert.equal(hit.rc, 1, `注入反模式必须判红,实得 ${hit.rc}:${hit.all.slice(0, 400)}`)
@@ -311,7 +312,7 @@ test('M6 dedupFindings 同 file+line 只留最具体的一条,跨行不并桶', 
 })
 
 test('M7 posToLineCol / buildSnippet 在真面上的读数(1-based、折叠空白、160 上限)', () => {
-  const src = REAL_STREAK.text
+  const src = REAL_FACE.text
   assert.deepEqual(gate.posToLineCol(src, 0), { line: 1, col: 1 }, '首字符必须是 1:1')
 
   const needle = REAL_ICU.line
