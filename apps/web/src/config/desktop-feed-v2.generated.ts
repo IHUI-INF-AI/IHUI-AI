@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.47.3",
+  "version": "1.47.4",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.47.3：截图交互修正。松开鼠标后先保留选区和工具栏，不再直接复制关窗；点 ✓ 或按 Enter（或双击选区内）才完成并复制。鼠标悬停窗口单击会选中整窗，可继续调整或标注后再完成；Esc 或右键取消。",
+  "notes": "智汇AI 桌面端 1.47.4：截屏启动预热与提速。应用启动后后台预热隐藏覆盖层，首次按快捷键也从约 3 秒降到约 0.4 秒，再次触发约 0.2 秒；暖窗口常驻复用，不再 90 秒过期；马赛克图延迟到使用时生成。保留松手后选区/工具栏、点 ✓ 或 Enter/双击完成、悬停整窗单击仅选中、Esc/右键取消。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.3-windows-x86_64.zip",
-    "size": 192631788,
-    "sha256": "5367bf1fd0c123957286594dc43ed190948934419db23718646f3d2867cc6f93",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEJNRjZTd3VSMm8rcCs2Ri8yWW1hNmNOQ3R2ZmtZejJ0a3orVEF6S2daSmtUTER1ZTdCcGxJWEhvbWRMRnd5RkRhNklGNlJJRVpjUDdzL2l4alhvN3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzQ1OTAwCWZpbGU6aWh1aS0xLjQ3LjMtd2luZG93cy14ODZfNjQuemlwClRpMjMrWnFTcWR4SjFaNDVWT0tjMXJ6cC9OWEhHY0RnaXFRSFVhUXRjNGJNOXpwbVFDMFdET0tNUC9lelArS3ZhSkl3TERha0w3TjlpdmkwV0plL0JnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.47.4-windows-x86_64.zip",
+    "size": 192629935,
+    "sha256": "3cd8645e19bc531537588d599d601400ae1a2f12898e9ef61fffba88c0061e2c",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcENtTk9DaWhyTHFXbUVsT2NCU3A2bDJLTEFwVkFNTGZtejhZQ3V2eElNU0Zub3IwL08rNUxLckptTFNkRUt6bGtod0p4M0lmN25PZVgxeFdxYUw1cWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzQ5MDQ3CWZpbGU6aWh1aS0xLjQ3LjQtd2luZG93cy14ODZfNjQuemlwCkR0YVd3T2htVk1hQ0VhQ0hZTTRtelF6OWhaSloweXRHOHJuWHdUQ2RlR2l3VGJWRHdiR2kvakptZVlkRUxFdkoxUzJPS0RsSmw5OU9ldVVrY1JJQ0F3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

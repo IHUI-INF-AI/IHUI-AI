@@ -644,12 +644,17 @@
     S.sel = { x: left, y: top, w: right - left, h: bottom - top }
   }
 
+  function ensureMosaic() {
+    if (!S.mosaic && S.base) S.mosaic = buildMosaic(S.base, S.W, S.H)
+  }
+
   function startTool(p) {
     var tool = S.tool
     if (tool === 'text') {
       openTextEditor(p)
       return
     }
+    if (tool === 'mosaic') ensureMosaic()
     S.action = 'draw'
     S.drawStart = p
     if (tool === 'rect') {
@@ -1129,7 +1134,8 @@
       S.base = img
       canvas.width = S.W
       canvas.height = S.H
-      S.mosaic = buildMosaic(img, S.W, S.H)
+      // 马赛克图延迟到真正选马赛克工具/落笔时再建:整屏像素采样在就绪链路上白耗百毫秒。
+      S.mosaic = null
       S.ready = true
       setTool(S.tool)
       updateChrome()
@@ -1163,7 +1169,9 @@
       })
       .catch(function (err) {
         if (gen !== S.hoverGen) return
-        showToast('截屏画面加载失败：' + errorText(err), true)
+        var msg = errorText(err)
+        if (msg.indexOf('截屏会话不存在') >= 0) return
+        showToast('截屏画面加载失败：' + msg, true)
       })
   }
 

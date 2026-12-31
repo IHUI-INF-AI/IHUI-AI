@@ -11918,6 +11918,8 @@ pub fn run() {
                     );
                 }
             }
+            // 启动后在后台预热隐藏覆盖层窗口,首次按截屏快捷键直接复用(不再临时冷建 WebView2)。
+            desktop_screenshot_overlay::schedule_prewarm(app.handle(), 2500);
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {
                 let handle = app.handle().clone();
