@@ -206,11 +206,15 @@
     }
     .mode-chip {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 2px 6px;
-      border-radius: 999px;
+      padding: 0 8px;
+      border-radius: 6px;
       color: var(--accent-strong);
       background: var(--accent-soft);
       white-space: nowrap;
@@ -219,11 +223,15 @@
     .mode-chip[hidden] { display: none; }
     .speed-chip {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      padding: 2px 6px;
-      border-radius: 999px;
+      padding: 0 8px;
+      border-radius: 6px;
       color: rgba(226, 233, 244, 0.8);
       background: rgba(255, 255, 255, 0.08);
       white-space: nowrap;
@@ -264,7 +272,7 @@
     .btn-wake {
       width: 32px;
       height: 32px;
-      border-radius: 999px;
+      border-radius: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -281,7 +289,7 @@
     .btn-resume {
       height: 32px;
       padding: 0 12px;
-      border-radius: 999px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 650;
       color: #0e1116;
@@ -295,7 +303,7 @@
     .btn-stop, .btn-close, .btn-timeline, .btn-command, .btn-stats, .btn-settings, .btn-mute {
       width: 32px;
       height: 32px;
-      border-radius: 999px;
+      border-radius: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -362,9 +370,9 @@
     }
     .command-draft {
       flex: 0 0 auto;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 999px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
       font-size: 11px;
       font-weight: 650;
       white-space: nowrap;
@@ -377,9 +385,9 @@
     .command-draft:active { transform: scale(0.95); }
     .command-voice {
       flex: 0 0 auto;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 999px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
       border: 1px solid rgba(62, 224, 161, 0.46);
       font-size: 11px;
       font-weight: 650;
