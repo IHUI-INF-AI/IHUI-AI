@@ -1370,6 +1370,33 @@ describe('xlsx 公式重算引擎', () => {
     expect(spilledSheet.rows[0]![7]).toBe('3')
     expect(spilledSheet.rows[1]![6]).toBe('5')
     expect(spilledSheet.rows[1]![7]).toBe('7')
+    const extZip = await JSZip.loadAsync(makeWorkbook())
+    const relsPath = 'xl/_rels/workbook.xml.rels'
+    const relsXml = await extZip.file(relsPath)!.async('string')
+    extZip.file(
+      relsPath,
+      relsXml.replace(
+        '</Relationships>',
+        '<Relationship Id="rIdExt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="externalLinks/externalLink1.xml"/></Relationships>',
+      ),
+    )
+    extZip.file(
+      'xl/externalLinks/externalLink1.xml',
+      `<externalLink xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><externalBook r:id="rId1"><sheetNames><sheetName val="Sheet1"/></sheetNames><sheetDataSet><sheetData sheetId="0" refreshError="0"><row r="1"><cell r="A1" t="n"><v>42</v></cell></row></sheetData></sheetDataSet></externalBook></externalLink>`,
+    )
+    extZip.file(
+      'xl/externalLinks/_rels/externalLink1.xml.rels',
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath" Target="外部成绩.xlsx" TargetMode="External"/></Relationships>`,
+    )
+    const extInput = await patchXlsxCells(await extZip.generateAsync({ type: 'uint8array' }), [
+      { sheet: '成绩', ref: 'E1', kind: 'formula', value: '[外部成绩.xlsx]Sheet1!A1+1' },
+    ])
+    const extRecalc = await recalculateXlsxFormulas(extInput.bytes!)
+    expect(extRecalc.reason).toBeUndefined()
+    const extSheet = (await extractXlsxEditorSeed(extRecalc.bytes!)).sheets.find(
+      (item) => item.name === '成绩',
+    )!
+    expect(extSheet.rows[0]![4]).toBe('43')
     expect(shiftXlsxFormulaRefs('SUM(A1:B2)+$C$3', 2, 1)).toBe('SUM(B3:C4)+$C$3')
   })
 

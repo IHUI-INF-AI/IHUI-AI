@@ -2655,6 +2655,8 @@ type XlsxEvalValue = XlsxComputedValue | XlsxRangeValue
 export interface XlsxFormulaContext {
   readonly getCell: (sheet: string | undefined, ref: string) => XlsxComputedValue
   readonly defaultSheet?: string
+  /** 读取外部工作簿缓存单元格值（工作簿名、工作表名、单元格引用）。 */
+  readonly getExternalCell?: (book: string, sheet: string, ref: string) => XlsxComputedValue
 }
 
 function isRangeValue(value: XlsxEvalValue): value is XlsxRangeValue {
@@ -2838,8 +2840,26 @@ export function evaluateXlsxFormulaMatrix(
 }
 
 function evaluateXlsxFormulaValue(formula: string, context: XlsxFormulaContext): XlsxEvalValue {
-  const rawFormula = formula.replace(/^=/, '').trim()
-  if (/\[[^\]]+\][^!]*!/.test(rawFormula)) return '#REF!'
+  let rawFormula = formula.replace(/^=/, '').trim()
+  if (/\[[^\]]+\][^!]*!/.test(rawFormula)) {
+    if (!context.getExternalCell) return '#REF!'
+    const getExternalCell = context.getExternalCell
+    rawFormula = rawFormula.replace(
+      /\[([^\]]+)\]([^!]+)!(\$?[A-Za-z]{1,3}\$?[0-9]+)/g,
+      (_whole, bookRaw: string, sheetRaw: string, refRaw: string) => {
+        const book = bookRaw.trim()
+        const sheet = sheetRaw.trim().replace(/^'|'$/g, '').replace(/''/g, "'")
+        const ref = refRaw.replace(/\$/g, '').toUpperCase()
+        const value = getExternalCell(book, sheet, ref)
+        if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+        if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
+        if (value === null) return '0'
+        if (isXlsxError(value)) return '#VALUE!'
+        return `"${xlsxToString(value).replace(/"/g, '""')}"`
+      },
+    )
+    if (/\[[^\]]+\][^!]*!/.test(rawFormula)) return '#REF!'
+  }
   const tokens = tokenizeXlsxFormula(rawFormula)
   if (!tokens || tokens.length === 0) return '#VALUE!'
   let pos = 0
@@ -3971,6 +3991,53 @@ function writeXlsxCellValue(xml: string, ref: string, result: XlsxComputedValue)
   return xml.slice(0, insertAt) + `<row r="${pos.row}">${cellXml}</row>` + xml.slice(insertAt)
 }
 
+async function readXlsxExternalCellCache(zip: JSZip): Promise<Map<string, XlsxComputedValue>> {
+  const result = new Map<string, XlsxComputedValue>()
+  const workbookRels = await readXlsxRels(zip, 'xl/workbook.xml')
+  const links = workbookRels.filter((rel) => rel.type.endsWith('/externalLink'))
+  for (let index = 0; index < links.length; index += 1) {
+    const rel = links[index]!
+    const linkPath = resolveXlsxRelTarget('xl/workbook.xml', rel.target)
+    const entry = zip.file(linkPath)
+    if (!entry) continue
+    const xml = await entry.async('string')
+    const linkRels = await readXlsxRels(zip, linkPath)
+    const externalBookTag = /<[A-Za-z0-9_:]*externalBook\b[^>]*>/.exec(xml)?.[0] ?? ''
+    const externalRid = /\br:id="([^"]+)"/.exec(externalBookTag)?.[1]
+    const externalRel = externalRid ? linkRels.find((item) => item.id === externalRid) : undefined
+    const rawTarget = externalRel?.target ?? `Book${index + 1}.xlsx`
+    const bookName = rawTarget.split(/[\\/]/).pop() ?? rawTarget
+    const sheetNames: string[] = []
+    for (const match of xml.matchAll(/<[A-Za-z0-9_:]*sheetName\b[^>]*\bval="([^"]*)"/g)) {
+      sheetNames.push(decodeXmlEntities(match[1] ?? ''))
+    }
+    for (const sheetMatch of xml.matchAll(/<[A-Za-z0-9_:]*sheetData\b[^>]*\bsheetId="(\d+)"[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*sheetData>/g)) {
+      const sheetIndex = Number(sheetMatch[1])
+      const sheetName = sheetNames[sheetIndex] ?? ''
+      const body = sheetMatch[2] ?? ''
+      for (const cellMatch of body.matchAll(/<[A-Za-z0-9_:]*cell\b([^>]*)(?:\/>|>([\s\S]*?)<\/[A-Za-z0-9_:]*cell>)/g)) {
+        const attrs = cellMatch[1] ?? ''
+        const cellBody = cellMatch[2] ?? ''
+        const ref = /\br="([A-Z]{1,3}[0-9]+)"/.exec(attrs)?.[1]?.toUpperCase()
+        if (!ref) continue
+        const type = /\bt="([^"]*)"/.exec(attrs)?.[1] ?? 'n'
+        const raw = /<[A-Za-z0-9_:]*v\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*v>/.exec(cellBody)?.[1] ?? ''
+        const text = decodeXmlEntities(raw)
+        let value: XlsxComputedValue
+        if (type === 'b') value = text.trim() === '1' || text.trim().toLowerCase() === 'true'
+        else if (type === 'n' || type === '') {
+          const numeric = Number(text)
+          value = text.trim() !== '' && Number.isFinite(numeric) ? numeric : text
+        } else if (type === 'e') value = text
+        else value = text
+        result.set(`${bookName.toLowerCase()}|${sheetName.toLowerCase()}|${ref}`, value)
+        result.set(`${sheetName.toLowerCase()}|${ref}`, value)
+      }
+    }
+  }
+  return result
+}
+
 export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFormulaRecalcResult> {
   let zip: JSZip
   try {
@@ -3981,6 +4048,7 @@ export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFor
   if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
   const sharedEntry = zip.file('xl/sharedStrings.xml')
   const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
+  const externalCells = await readXlsxExternalCellCache(zip)
   const models = new Map<string, XlsxSheetModel>()
   for (const [name, path] of sheetPaths) {
     const entry = zip.file(path)
@@ -4013,6 +4081,10 @@ export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFor
     const rawValue = evaluateXlsxFormulaValue(cell.formula, {
       defaultSheet: sheet,
       getCell: (targetSheet, targetRef) => evalCell(targetSheet ?? sheet, targetRef),
+      getExternalCell: (book, targetSheet, targetRef) =>
+        externalCells.get(`${book.toLowerCase()}|${targetSheet.toLowerCase()}|${targetRef}`) ??
+        externalCells.get(`${targetSheet.toLowerCase()}|${targetRef}`) ??
+        '#REF!',
     })
     let result: XlsxComputedValue
     if (isRangeValue(rawValue)) {
