@@ -5,12 +5,15 @@
 // RECON-NOTE@2026-11-11 被测模块由 9db63619 入主线;52991b53 旧底稿同步误删本件且无替代引用面。本行为还原处置留痕。
 /**
  * relay-pool-model-health 单测(2026-11-11):号池模型级健康状态机。
- * 纯内存模块,零 mock:覆盖 2 连击才 down、成功清除、TTL 过期 fail-open、归一函数。
+ * 纯内存模块,零 mock:覆盖 2 连击才 down、成功清除、到期进入复测队列且不再 fail-open、归一函数。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   isModelDown,
+  listDueDownPoolModelEntries,
+  markDownModelRecheckAttempt,
   normalizePoolUpstreamModelId,
+  POOL_MODEL_DOWN_RECHECK_AFTER_MS,
   recordModelNotFound,
   recordModelSuccess,
   resetPoolModelHealthForTest,
@@ -69,17 +72,39 @@ describe('recordModelNotFound / isModelDown 状态机', () => {
     expect(isModelDown('workbuddy', 'glm-4')).toBe(false)
   })
 
-  it('down 结论 TTL 过期视为无结论(fail-open)', () => {
+  it('down 不再按 TTL 自动放行:到期只进入复测队列,没拿到成功证据仍保持 down', () => {
     vi.useFakeTimers()
     try {
-      recordModelNotFound('trae', 'glm-4')
-      recordModelNotFound('trae', 'glm-4')
+      vi.setSystemTime(new Date('2027-01-01T00:00:00.000Z'))
+      recordModelNotFound('trae', 'trae/GLM-4')
+      recordModelNotFound('trae', 'GLM-4')
       expect(isModelDown('trae', 'glm-4')).toBe(true)
-      // TTL = 10min 清单缓存 x 2 轮 = 20min:差 1ms 仍 down,到点即失效
-      vi.advanceTimersByTime(20 * 60 * 1000 - 1)
-      expect(isModelDown('trae', 'glm-4')).toBe(true)
+      expect(listDueDownPoolModelEntries()).toHaveLength(0)
+
+      // 20min 到期:不再删除结论/放回选择器,而是进入到期复测队列
+      vi.advanceTimersByTime(POOL_MODEL_DOWN_RECHECK_AFTER_MS - 1)
+      expect(listDueDownPoolModelEntries()).toHaveLength(0)
       vi.advanceTimersByTime(1)
+      expect(isModelDown('trae', 'glm-4')).toBe(true)
+      const due = listDueDownPoolModelEntries()
+      expect(due).toHaveLength(1)
+      expect(due[0]).toMatchObject({
+        providerCode: 'trae',
+        modelId: 'glm-4',
+        probeModel: 'GLM-4',
+      })
+
+      // 复测失败:mark 重新计时,仍保持 down,再过 20min 才会再次到期
+      markDownModelRecheckAttempt('trae', 'GLM-4')
+      expect(isModelDown('trae', 'glm-4')).toBe(true)
+      expect(listDueDownPoolModelEntries()).toHaveLength(0)
+      vi.advanceTimersByTime(POOL_MODEL_DOWN_RECHECK_AFTER_MS)
+      expect(listDueDownPoolModelEntries()).toHaveLength(1)
+
+      // 成功证据(主动复测或真实流量)才清除
+      recordModelSuccess('trae', 'trae/GLM-4')
       expect(isModelDown('trae', 'glm-4')).toBe(false)
+      expect(listDueDownPoolModelEntries()).toHaveLength(0)
     } finally {
       vi.useRealTimers()
     }

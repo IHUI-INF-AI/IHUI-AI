@@ -109,6 +109,10 @@ import {
   stopRelayPoolProviderCatalogWarmScheduler,
   warmRelayPoolProviderCatalogCache,
 } from './services/relay-account-pool-service.js'
+import {
+  startRelayPoolModelRecheckScheduler,
+  stopRelayPoolModelRecheckScheduler,
+} from './services/relay-pool-model-recheck.js'
 // Magpie Daily warm-up（第 194 批）：每日按设定 UTC 时刻对号池做一次预热巡检
 import {
   startMagpieDailyWarmupScheduler,
@@ -687,6 +691,7 @@ async function start() {
         'stopRelayPoolProviderCatalogWarmScheduler',
         stopRelayPoolProviderCatalogWarmScheduler,
       ),
+      syncStopPhase('stopRelayPoolModelRecheckScheduler', stopRelayPoolModelRecheckScheduler),
       syncStopPhase('stopMagpieDailyWarmupScheduler', stopMagpieDailyWarmupScheduler),
       syncStopPhase('stopMagpieLocalSessionPoller', stopMagpieLocalSessionPoller),
       syncStopPhase('stopEndpointScheduleSweeper', stopEndpointScheduleSweeper),
@@ -804,6 +809,8 @@ async function start() {
     // 不能只靠活跃色每 15 分钟同步任务回填 —— 否则待命色转正,或被同步任务跳过的
     // 仅发现表平台(如 qwenwork),会在 30 分钟 TTL 到期后整块从选择器消失。
     startRelayPoolProviderCatalogWarmScheduler()
+    // 到期 down 模型低频主动复测(每 5 分钟扫一轮,只认成功证据才放回选择器)
+    startRelayPoolModelRecheckScheduler()
   } catch (err) {
     // P0 修复(2026-07-31):listen 失败时必须清理已启动的 workers / schedulers,
     // 否则 BullMQ worker 持有的 ioredis 连接、scheduler cron 句柄会泄露,

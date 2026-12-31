@@ -34,6 +34,8 @@ import {
   type StreamState,
 } from './relay-upstream-adapters.js'
 import { registerAllRelayAdapters } from './upstream-adapters/index.js'
+import { resolveFetchImpl } from './upstream-adapters/proxy-fetch.js'
+import type { AccountCredentials } from './relay-account-pool-service.js'
 
 // =============================================================================
 // 环境变量与门控
@@ -158,7 +160,7 @@ function resolveProbeModel(provider: ProbeProvider, cred: ProbeCredential): stri
 type ProbeStepStatus = 'pass' | 'fail' | 'skip'
 
 /** 探针步骤的错误分类:适配器富分类 + 探针自身的 timeout/network/parse/empty */
-type ProbeFailureKind =
+export type ProbeFailureKind =
   | 'auth'
   | 'credit'
   | 'session_dead'
@@ -394,10 +396,11 @@ async function chatViaSingleRequest(
   stream: boolean,
   timeoutMs: number,
   signal?: AbortSignal,
+  fetchImpl: typeof fetch = globalThis.fetch,
 ): Promise<string> {
   const httpReq = await adapter.buildChatRequest(ctx, makeProbeRequest(model, stream))
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
-  const res = await globalThis.fetch(httpReq.url, {
+  const res = await fetchImpl(httpReq.url, {
     method: httpReq.method,
     headers: httpReq.headers,
     body:
@@ -477,6 +480,7 @@ async function chatViaExecuteChat(
   stream: boolean,
   timeoutMs: number,
   signal?: AbortSignal,
+  fetchImpl?: typeof fetch,
 ): Promise<string> {
   const executeChat = adapter.executeChat
   if (!executeChat) throw new ProbeFailError('server', '适配器未实现 executeChat')
@@ -484,6 +488,7 @@ async function chatViaExecuteChat(
   const result = await executeChat.call(adapter, ctx, makeProbeRequest(model, stream), {
     signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     proxyUrl: ctx.row.proxyUrl,
+    ...(fetchImpl ? { fetchImpl } : {}),
   })
   if (stream) {
     if (!result.stream) throw new ProbeFailError('empty', 'executeChat 未返回流式序列')
@@ -521,6 +526,56 @@ async function probeChat(
     return passStep(Date.now() - t0, detail)
   } catch (err) {
     return errorToStep(Date.now() - t0, err, adapter)
+  }
+}
+
+export interface PoolModelProbeResult {
+  ok: boolean
+  kind: ProbeFailureKind | 'none'
+  error?: string
+}
+
+/**
+ * 号池模型低频复测:复用真实转发适配器的非流式最小 chat(maxTokens=1),
+ * 不走转发器记账/罚号链路,避免探测本身污染账号健康或用量台账。
+ * 只有 2xx 且非空 completion 才算成功;任何异常/空回包均按未通过处理,保留 down。
+ */
+export async function probePoolModelOnAccount(
+  providerCode: string,
+  row: AiRelayAccountPool,
+  credentials: AccountCredentials,
+  model: string,
+  opts: { timeoutMs?: number; proxyUrl?: string | null; fetchImpl?: typeof fetch } = {},
+): Promise<PoolModelProbeResult> {
+  registerAllRelayAdapters()
+  const adapter = getRelayAdapter(providerCode)
+  if (!adapter) {
+    return { ok: false, kind: 'server', error: `平台 ${providerCode} 适配器未注册` }
+  }
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const controller = new AbortController()
+  const fetchImpl = resolveFetchImpl({
+    fetchImpl: opts.fetchImpl,
+    proxyUrl: opts.proxyUrl ?? null,
+  })
+  const safeRow = { ...row, proxyUrl: opts.proxyUrl ?? null } as AiRelayAccountPool
+  const ctx: AdapterAccountContext = { row: safeRow, credentials }
+  try {
+    const detail = await withTimeout(
+      adapter.executeChat
+        ? chatViaExecuteChat(adapter, ctx, model, false, timeoutMs, controller.signal, fetchImpl)
+        : chatViaSingleRequest(adapter, ctx, model, false, timeoutMs, controller.signal, fetchImpl),
+      timeoutMs + 5_000,
+      '号池模型复测',
+      controller,
+    )
+    if (detail.includes('(空 completion)')) {
+      return { ok: false, kind: 'empty', error: '上游返回空 completion' }
+    }
+    return { ok: true, kind: 'none' }
+  } catch (err) {
+    const step = errorToStep(0, err, adapter)
+    return { ok: false, kind: step.kind, error: step.error }
   }
 }
 

@@ -11,35 +11,58 @@
  * 本模块补号池腿:上游 404「模型不存在」的号池模型不再进选择器。
  *
  * 设计要点(与 ai-service model_health 的注释风格对齐,只读参照、不修改它):
- * - **被动信号,零新增探测请求**:状态只由转发器真实流量的 404/成功喂出
- *   (recordModelNotFound / recordModelSuccess),本模块自身不发任何上游请求。
- * - 首版纯内存 Map,不接 Redis:信号来自请求路径,单实例的结论过滤本实例的清单
- *   已足够;多实例部署时各自独立积累信号,互不共享(可接受 —— 判据 fail-open,
- *   最坏退化为"这一轮没结论、照旧显示",与平台腿"PENDING 保留"同构)。
+ * - **被动 404 信号 + 低频主动复测**:404/成功来自转发器真实流量
+ *   (recordModelNotFound / recordModelSuccess);本模块自身不发任何上游请求。
+ *   判 down 后不再按 TTL 自动放回列表 —— 必须由独立的低频复测
+ *   (relay-pool-model-recheck,仅对 down 模型做最小 ping)拿到成功证据才清除,
+ *   避免未验证模型重新出现在选择器里。
+ * - 状态仍是进程内 Map:信号来自请求路径,单实例的结论过滤本实例的清单;
+ *   重启后由真实 404 重新积累结论,这期间宁可少判也不伪造"已验证"。
  * - 键 = providerCode + NUL(U+0000) + 归一上游模型名(去 `<平台>/` 前缀后小写比对)。
  *   404「模型不存在」是平台级事实(与哪个用户看到无关),故键不含 userId。
  *   归一函数 normalizePoolUpstreamModelId 与 listUserPoolModels 的交集比对共用,
  *   避免"裸名(trae 系登记行)vs `<平台>/` 前缀名"两套形态互判不存在而误杀。
  * - 连续 2 次 404 才置 down(对齐 model_health 的 MAX_CONSECUTIVE_FAILURES=2 口径,
  *   防上游 404 抖动误杀);账户级失败(auth/credit/risk/rate)由调用方负责不喂进来。
- * - down 结论 TTL = 清单缓存 10 分钟 x 2 轮(两轮):超期视为无结论(fail-open),
- *   避免一次偶发把模型永久隐藏 —— 号池腿没有主动复测循环,过期即还给用户。
+ * - down 后连续 20 分钟(清单缓存 10 分钟 x 2 轮)才进入复测队列,复测失败继续保持
+ *   down 并重新计时;期间任何真实成功流量(recordModelSuccess)都会立刻清除结论。
  */
 
 /** 与 ai-service model_health.MAX_CONSECUTIVE_FAILURES 同口径:连续 2 次才隐藏 */
 const MAX_CONSECUTIVE_NOT_FOUND = 2
-/** down 结论有效期:清单缓存周期 10min x 2 轮(与 relay-account-pool-service 的 POOL_MODEL_CACHE_TTL_MS 同值,两处独立声明避免反向依赖) */
-const MODEL_DOWN_TTL_MS = 2 * 10 * 60 * 1000
+/** down 后进入主动复测队列的间隔:清单缓存周期 10min x 2 轮(20min 后复测一次) */
+export const POOL_MODEL_DOWN_RECHECK_AFTER_MS = 2 * 10 * 60 * 1000
 /** 键分隔符 NUL:模型名可含冒号/斜杠,用不可见控制符保证键空间不碰撞 */
 const KEY_SEP = String.fromCharCode(0)
 
 interface PoolModelState {
   /** 连续 404 次数(任一成功即整键清除) */
   consecutiveNotFound: number
-  /** 连续 404 达阈值后置 true;isModelDown 只认这个 */
+  /** 连续 404 达阈值后置 true;只有 recordModelSuccess 能清掉 */
   down: boolean
-  /** 最近一次 404 时刻(TTL 从它起算) */
+  /** 最近一次 404 / 主动复测尝试时刻(down 后复测节拍按它起算) */
   checkedAt: number
+  /** 最近一次上报的原始模型名(保留大小写/前缀,供主动复测还原上游请求名) */
+  probeModel: string
+  /** 所属平台(供复测按 provider 反查账号) */
+  providerCode: string
+}
+
+/** 待主动复测的 down 模型条目(供 relay-pool-model-recheck 消费) */
+export interface DownPoolModelEntry {
+  providerCode: string
+  /** 归一后的模型名(仅用于日志/比对) */
+  modelId: string
+  /** 最近一次上报的原始模型名(复测时剥平台前缀后发给上游) */
+  probeModel: string
+  checkedAt: number
+}
+
+export interface PoolModelProbeOutcome {
+  ok: boolean
+  /** ok=false 时的失败类别(not_found/auth/network/...);仅用于日志归因 */
+  kind: string
+  error?: string
 }
 
 const states = new Map<string, PoolModelState>()
@@ -71,6 +94,8 @@ export function recordModelNotFound(providerCode: string, upstreamModelId: strin
     consecutiveNotFound,
     down: consecutiveNotFound >= MAX_CONSECUTIVE_NOT_FOUND,
     checkedAt: Date.now(),
+    probeModel: (upstreamModelId ?? '').trim(),
+    providerCode,
   })
 }
 
@@ -80,18 +105,49 @@ export function recordModelSuccess(providerCode: string, upstreamModelId: string
 }
 
 /**
- * 模型当前是否「确认死亡」:仅 status==down 且未超 TTL 才 true。
- * 超期视为无结论(fail-open)——号池腿没有主动复测循环,不能靠一次抖动永久隐藏。
+ * 模型当前是否「确认死亡」:只有 recordModelSuccess / 主动复测成功能清除结论;
+ * 不再按时间自动放行,避免未拿到成功证据的模型重新出现在选择器里。
  */
 export function isModelDown(providerCode: string, upstreamModelId: string): boolean {
-  const key = stateKey(providerCode, upstreamModelId)
-  const state = states.get(key)
-  if (!state || !state.down) return false
-  if (Date.now() - state.checkedAt >= MODEL_DOWN_TTL_MS) {
-    states.delete(key)
-    return false
+  return states.get(stateKey(providerCode, upstreamModelId))?.down === true
+}
+
+/**
+ * 到期应复测的 down 条目:按 checkedAt 升序返回最早到期的条目,最多 limit 条。
+ * 纯读取,不改状态;调用方复测前用 markDownModelRecheckAttempt 重新计时。
+ */
+export function listDueDownPoolModelEntries(
+  now: number = Date.now(),
+  limit: number = Number.POSITIVE_INFINITY,
+): DownPoolModelEntry[] {
+  const due: DownPoolModelEntry[] = []
+  for (const [key, state] of states) {
+    if (!state.down) continue
+    if (now - state.checkedAt < POOL_MODEL_DOWN_RECHECK_AFTER_MS) continue
+    const sep = key.indexOf(KEY_SEP)
+    due.push({
+      providerCode: state.providerCode,
+      modelId: key.slice(sep + 1),
+      probeModel: state.probeModel,
+      checkedAt: state.checkedAt,
+    })
   }
-  return true
+  due.sort((a, b) => a.checkedAt - b.checkedAt)
+  return Number.isFinite(limit) ? due.slice(0, Math.max(0, limit)) : due
+}
+
+/**
+ * 记录一次主动复测尝试:保持 down 结论,只把计时起点推到 now,
+ * 让失败的复测按 20 分钟节拍重试,不会每轮都打上游。
+ */
+export function markDownModelRecheckAttempt(
+  providerCode: string,
+  upstreamModelId: string,
+  now: number = Date.now(),
+): void {
+  const state = states.get(stateKey(providerCode, upstreamModelId))
+  if (!state || !state.down) return
+  state.checkedAt = now
 }
 
 /** 测试专用:清空全部状态(vitest 用例间必须互不带结论) */

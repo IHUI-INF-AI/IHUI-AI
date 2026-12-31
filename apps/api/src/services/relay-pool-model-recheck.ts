@@ -1,0 +1,179 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​​​​‌‍‍​‌​‌​‌​‌‍‍​‌​​​​​‌‍‍​​‌‌​‌‌​‍‍​​‌‌​​‌​‍‍​​‌​‌‌‌​‍‍​​‌​‌‌​‍‍​​‌‌‌‌​​‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌​‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​‌​​‌​‌​⁠
+
+/**
+ * 号池 down 模型低频主动复测(2027-01-01 立)。
+ *
+ * 立因:relay-pool-model-health 原设计是被动 404 信号 + 20 分钟 TTL fail-open,
+ * 到期后未拿到任何成功证据就把模型放回选择器 —— 用户会再次点到坏模型。
+ * 新规则:down 结论不再自动过期;到期后由本模块每 5 分钟扫一次,对到期的 down
+ * 模型用该平台可调度账号发一次最小非流式 chat(maxTokens=1):
+ * - 成功 → recordModelSuccess 清除 down,模型重新进入选择器;
+ * - 失败/超时/空回包/无可用账号 → 保持 down,并重新计时 20 分钟后再试。
+ *
+ * 设计约束:
+ * - 复用真实适配器(含账号凭据解密/代理选择),不走转发器记账与罚号链路,
+ *   探测本身不写账号用量、不冷却账号、不改账号健康。
+ * - 仅针对 down 模型(正常情况下极少),单轮最多 5 条、每条最多试 2 个可用号,
+ *   避免给上游和号池增加常态压力。
+ * - 只认成功证据:任何失败(含鉴权/网络等未判定)都不放行,宁可不显示也不误报可用。
+ */
+
+import { logger } from '../utils/logger.js'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import {
+  listDueDownPoolModelEntries,
+  markDownModelRecheckAttempt,
+  recordModelSuccess,
+  type PoolModelProbeOutcome,
+} from './relay-pool-model-health.js'
+
+export const POOL_MODEL_RECHECK_TICK_MS = 5 * 60 * 1000
+const POOL_MODEL_RECHECK_MAX_PER_TICK = 5
+const POOL_MODEL_RECHECK_MAX_ACCOUNTS = 2
+const POOL_MODEL_RECHECK_TIMEOUT_MS = 15_000
+
+export type PoolModelRecheckProbe = (
+  providerCode: string,
+  probeModel: string,
+) => Promise<PoolModelProbeOutcome>
+
+export interface PoolModelRecheckSummary {
+  checked: number
+  recovered: number
+  stillDown: number
+  errors: number
+}
+
+/**
+ * 默认复测执行器:按平台取最多 2 个可调度账号,逐个做最小 chat;
+ * 任一账号成功即返回 ok=true(说明模型本身可服务),全部失败返回最后一个结论。
+ */
+async function probePoolModelDefault(
+  providerCode: string,
+  probeModel: string,
+): Promise<PoolModelProbeOutcome> {
+  const [
+    { dbRead },
+    { aiRelayAccountPool },
+    { and, eq },
+    { accountSchedulableCondition },
+    { decryptAccountCredentials },
+    { pickProxyForAccount },
+    { stripPoolProviderPrefix },
+    { probePoolModelOnAccount },
+  ] = await Promise.all([
+    import('../db/index.js'),
+    import('@ihui/database'),
+    import('drizzle-orm'),
+    import('./relay-account-pool-scheduler.js'),
+    import('./relay-account-pool-service.js'),
+    import('./relay-proxy-pool.js'),
+    import('./relay-account-forwarder.js'),
+    import('./relay-live-probe.js'),
+  ])
+  const rows = await dbRead
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, providerCode),
+        accountSchedulableCondition(),
+      ),
+    )
+    .limit(POOL_MODEL_RECHECK_MAX_ACCOUNTS)
+  if (rows.length === 0) {
+    return { ok: false, kind: 'no_account', error: `平台 ${providerCode} 无可用账号` }
+  }
+  const upstreamModel = stripPoolProviderPrefix(providerCode, probeModel)
+  let last: PoolModelProbeOutcome = { ok: false, kind: 'none', error: '未执行复测' }
+  for (const row of rows) {
+    try {
+      const credentials = decryptAccountCredentials(row)
+      const proxyUrl = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })
+      const outcome = await probePoolModelOnAccount(providerCode, row, credentials, upstreamModel, {
+        timeoutMs: POOL_MODEL_RECHECK_TIMEOUT_MS,
+        proxyUrl,
+      })
+      last = { ok: outcome.ok, kind: outcome.kind, ...(outcome.error ? { error: outcome.error } : {}) }
+      if (outcome.ok) return last
+    } catch (err) {
+      last = { ok: false, kind: 'probe_error', error: errorMessage(err) }
+    }
+  }
+  return last
+}
+
+/**
+ * 扫一轮到期的 down 模型并复测。可注入 probe 便于单测,不碰 DB/网络。
+ * 复测前先 markDownModelRecheckAttempt 重新计时,即使中途抛错也不会每轮重复打。
+ */
+export async function recheckDuePoolModels(
+  opts: {
+    now?: number
+    maxEntries?: number
+    probe?: PoolModelRecheckProbe
+  } = {},
+): Promise<PoolModelRecheckSummary> {
+  const now = opts.now ?? Date.now()
+  const maxEntries = opts.maxEntries ?? POOL_MODEL_RECHECK_MAX_PER_TICK
+  const probe = opts.probe ?? probePoolModelDefault
+  const due = listDueDownPoolModelEntries(now, maxEntries)
+  const summary: PoolModelRecheckSummary = { checked: 0, recovered: 0, stillDown: 0, errors: 0 }
+  for (const entry of due) {
+    summary.checked += 1
+    markDownModelRecheckAttempt(entry.providerCode, entry.probeModel, now)
+    try {
+      const outcome = await probe(entry.providerCode, entry.probeModel)
+      if (outcome.ok) {
+        recordModelSuccess(entry.providerCode, entry.probeModel)
+        summary.recovered += 1
+      } else {
+        summary.stillDown += 1
+      }
+    } catch (err) {
+      summary.errors += 1
+      summary.stillDown += 1
+      logger.warn('[relay-pool-model-recheck] 复测异常,保持 down', {
+        providerCode: entry.providerCode,
+        modelId: entry.modelId,
+        error: errorMessage(err),
+      })
+    }
+  }
+  if (summary.checked > 0) {
+    logger.info(
+      `[relay-pool-model-recheck] 到期复测 ${summary.checked} 条:恢复 ${summary.recovered},` +
+        ` 仍 down ${summary.stillDown},异常 ${summary.errors}`,
+    )
+  }
+  return summary
+}
+
+let recheckTimer: ReturnType<typeof setInterval> | null = null
+let recheckInFlight = false
+
+/** 启动每 5 分钟一轮的低频复测定时器(幂等,timer unref 不阻止进程退出) */
+export function startRelayPoolModelRecheckScheduler(intervalMs: number = POOL_MODEL_RECHECK_TICK_MS): void {
+  if (recheckTimer) return
+  recheckTimer = setInterval(() => {
+    if (recheckInFlight) return
+    recheckInFlight = true
+    void recheckDuePoolModels()
+      .catch((err: unknown) => {
+        logger.warn('[relay-pool-model-recheck] 本轮复测异常', { err })
+      })
+      .finally(() => {
+        recheckInFlight = false
+      })
+  }, intervalMs)
+  recheckTimer.unref?.()
+}
+
+/** 停止复测定时器(进程优雅退出时调用) */
+export function stopRelayPoolModelRecheckScheduler(): void {
+  if (!recheckTimer) return
+  clearInterval(recheckTimer)
+  recheckTimer = null
+}
