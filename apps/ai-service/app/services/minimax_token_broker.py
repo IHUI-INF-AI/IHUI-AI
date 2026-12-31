@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -109,7 +110,12 @@ async def _load_rows() -> list[dict[str, Any]]:
 
 
 async def _apply(account_id: int, body: dict[str, Any]) -> bool:
-    """把换票结果写进库。返回 True=已入账;False=缺字段不写。"""
+    """把换票结果写进库。返回 True=已入账;False=缺字段不写。
+
+    同事务回写关联的运营号池行(``device_map.pool_account_id``):MiniMax 的
+    refresh_token 一次性轮换,经纪人换完票后若只更新签到副本,号池行仍握着旧票,
+    8 小时后就会被上游 invalid_grant 打死。号池行与签到副本必须原子同写。
+    """
     token = body.get("access_token")
     new_rt = body.get("refresh_token")
     if not isinstance(token, str) or not token:
@@ -122,30 +128,75 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
     )
     pool = await _get_shared_pool()
     async with pool.acquire() as conn:
-        await conn.execute(
-            """
-            update checkin_accounts
-               set jwt_enc=$2::bytea,
-                   device_map = device_map || $3::jsonb,
-                   updated_at=now()
-             where id=$1::int
-            """,
-            account_id,
-            checkin_store._encrypt_jwt(token),
-            json.dumps(
-                {
-                    **(
-                        {"refresh_token": new_rt}
-                        if isinstance(new_rt, str) and new_rt
-                        else {}
-                    ),
-                    "expires_at": exp.isoformat().replace("+00:00", "Z") if exp else None,
-                    "last_server_refresh_at": datetime.now(UTC).isoformat(),
-                    "rotation_wal": True,
-                },
-                ensure_ascii=False,
-            ),
-        )
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                update checkin_accounts
+                   set jwt_enc=$2::bytea,
+                       device_map = device_map || $3::jsonb,
+                       updated_at=now()
+                 where id=$1::int
+                returning device_map
+                """,
+                account_id,
+                checkin_store._encrypt_jwt(token),
+                json.dumps(
+                    {
+                        **(
+                            {"refresh_token": new_rt}
+                            if isinstance(new_rt, str) and new_rt
+                            else {}
+                        ),
+                        "expires_at": exp.isoformat().replace("+00:00", "Z") if exp else None,
+                        "last_server_refresh_at": datetime.now(UTC).isoformat(),
+                        "rotation_wal": True,
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            if row is not None:
+                dm = row["device_map"] or {}
+                if isinstance(dm, str):
+                    dm = json.loads(dm)
+                pool_id = dm.get("pool_account_id")
+                if isinstance(pool_id, str) and pool_id:
+                    try:
+                        uuid.UUID(pool_id)
+                    except ValueError:
+                        logger.warning(
+                            "[minimax-broker] 忽略非法 pool_account_id account_id=%s",
+                            account_id,
+                        )
+                    else:
+                        exp_ms = int(exp.timestamp() * 1000) if exp else None
+                        await conn.execute(
+                            """
+                            update ai_relay_account_pool
+                               set token_enc=$2::text,
+                                   refresh_token_enc=coalesce($3::text, refresh_token_enc),
+                                   token_expires_at=coalesce($4::timestamptz, token_expires_at),
+                                   health_status='healthy',
+                                   temp_unschedulable=false,
+                                   last_error_message='',
+                                   last_refresh_at=now(),
+                                   cred_version=coalesce(cred_version, 0) + 1,
+                                   extra_metadata=case
+                                     when $5::bigint is not null then jsonb_set(
+                                       coalesce(extra_metadata, '{}'::jsonb),
+                                       '{expiresAtMs}', to_jsonb($5::bigint), true)
+                                     else extra_metadata
+                                   end,
+                                   updated_at=now()
+                             where id=$1::uuid
+                            """,
+                            pool_id,
+                            checkin_store._relay_encrypt(token),
+                            checkin_store._relay_encrypt(new_rt)
+                            if isinstance(new_rt, str) and new_rt
+                            else None,
+                            exp,
+                            exp_ms,
+                        )
     return True
 
 
