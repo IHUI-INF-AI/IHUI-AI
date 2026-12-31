@@ -538,6 +538,11 @@ const drawerRowStyle = {
   paddingHorizontal: WEB_ROW_PAD_X,
 } as const
 
+const drawerLoginButtonStyle = {
+  columnGap: WEB_ROW_GAP,
+  paddingHorizontal: WEB_ROW_PAD_X,
+} as const
+
 // ── 导航行(web NAV_ITEM_BASE_CLASS 同构:h-9 gap-2.5 px-2.5 rounded-md,图标 20/文字 14) ──
 
 interface NavRowModel {
@@ -1916,7 +1921,8 @@ export function Drawer(props: DrawerProps) {
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
                 <Button
                   variant="default"
-                  style={drawerRowStyle}
+                  size="default"
+                  style={drawerLoginButtonStyle}
                   onPress={handleLoginPress}
                   accessibilityLabel={t('common.login')}
                 >

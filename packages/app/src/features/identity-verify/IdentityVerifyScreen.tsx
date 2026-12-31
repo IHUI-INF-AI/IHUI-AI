@@ -107,7 +107,6 @@ export function IdentityVerifyScreen({
                 <Button
                   variant="tertiary"
                   size="lg"
-                  style={styles.uploadBtn}
                   accessibilityLabel={item.desc}
                 >
                   <Text style={styles.uploadBtnText}>+</Text>
@@ -162,9 +161,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
-    },
-    uploadBtn: {
-      width: rnSpacing['5xl'],
     },
     uploadBtnText: {
       fontSize: rnType.display.size,

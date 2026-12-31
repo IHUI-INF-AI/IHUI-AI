@@ -162,7 +162,7 @@ export function SecuritySettingsScreen(
         {footerLink ? (
           <Button
             variant="ghost"
-            size="auto"
+            size="xs"
             style={styles.footerLink}
             onPress={footerLink.onPress}
           >
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     rowDesc: { ...rnType.caption, color: tk.text.medium },
     actionBtn: { flexShrink: 0 },
     actionText: { ...rnType.caption, color: tk.brand.DEFAULT },
-    footerLink: { alignItems: 'center', paddingVertical: rnSpacing.lg },
+    footerLink: { alignItems: 'center' },
     footerLinkText: { ...rnType.body, color: tk.brand.DEFAULT },
     row: {
       flexDirection: 'row',
