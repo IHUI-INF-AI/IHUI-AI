@@ -4409,6 +4409,8 @@ export function OfficeFilePreviewScreen() {
       effect: item.effect,
       trigger: item.trigger,
       durationMs: item.durationMs,
+      ...(item.delayMs !== undefined ? { delayMs: item.delayMs } : {}),
+      ...(item.repeatCount !== undefined ? { repeatCount: item.repeatCount } : {}),
     }))
 
   const addPptxSlideAnimation = (
@@ -4422,7 +4424,7 @@ export function OfficeFilePreviewScreen() {
       const copy = new Map(map)
       copy.set(slideIndex, [
         ...current,
-        { sourceIndex, effect, trigger: 'afterPrevious', durationMs: 500 },
+        { sourceIndex, effect, trigger: 'afterPrevious', durationMs: 500, delayMs: 0, repeatCount: 1 },
       ])
       return copy
     })
@@ -4485,6 +4487,24 @@ export function OfficeFilePreviewScreen() {
     const currentIndex = order.indexOf(item.durationMs)
     const next = order[(currentIndex + 1) % order.length]!
     updatePptxAnimationAt(slideIndex, index, { durationMs: next })
+  }
+
+  const cyclePptxAnimationDelay = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = [0, 300, 500, 1000, 2000, 3000]
+    const currentIndex = order.indexOf(item.delayMs ?? 0)
+    const next = order[(currentIndex + 1) % order.length]!
+    updatePptxAnimationAt(slideIndex, index, { delayMs: next })
+  }
+
+  const cyclePptxAnimationRepeat = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = [1, 2, 3, 5]
+    const currentIndex = order.indexOf(item.repeatCount ?? 1)
+    const next = order[(currentIndex + 1) % order.length]!
+    updatePptxAnimationAt(slideIndex, index, { repeatCount: next })
   }
 
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
@@ -7926,6 +7946,28 @@ export function OfficeFilePreviewScreen() {
                             >
                               <Text className="text-xs text-primary">
                                 {`${Math.round(item.durationMs / 100) / 10} 秒`}
+                              </Text>
+                            </Button>
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                cyclePptxAnimationDelay(slide.slideIndex, animationIndex)
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {`延迟 ${Math.round((item.delayMs ?? 0) / 100) / 10} 秒`}
+                              </Text>
+                            </Button>
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                cyclePptxAnimationRepeat(slide.slideIndex, animationIndex)
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {`重复 ${item.repeatCount ?? 1} 次`}
                               </Text>
                             </Button>
                             <Button

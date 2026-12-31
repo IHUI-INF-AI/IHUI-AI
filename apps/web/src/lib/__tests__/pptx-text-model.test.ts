@@ -1315,15 +1315,33 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
         slideIndex: 0,
         animations: [
           { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
-          { sourceIndex: 2, effect: 'spin', trigger: 'withPrevious', durationMs: 400 },
+          {
+            sourceIndex: 2,
+            effect: 'spin',
+            trigger: 'withPrevious',
+            durationMs: 400,
+            delayMs: 1500,
+            repeatCount: 3,
+          },
         ],
       },
     ])
     expect(patched.reason).toBeUndefined()
     expect(patched.changedSlides).toBe(1)
+    const patchedZip = await JSZip.loadAsync(patched.bytes!)
+    const patchedXml = await patchedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(patchedXml).toContain('delay="201500"')
+    expect(patchedXml).toContain('repeatCount="3000"')
     expect((await extractPptxAnimationSeed(patched.bytes!)).slides[0]!.animations).toEqual([
       { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
-      { sourceIndex: 2, effect: 'spin', trigger: 'withPrevious', durationMs: 400 },
+      {
+        sourceIndex: 2,
+        effect: 'spin',
+        trigger: 'withPrevious',
+        durationMs: 400,
+        delayMs: 1500,
+        repeatCount: 3,
+      },
     ])
     const cleared = await patchPptxAnimations(patched.bytes!, [{ slideIndex: 0, animations: [] }])
     expect((await extractPptxAnimationSeed(cleared.bytes!)).slides[0]!.animations).toEqual([])

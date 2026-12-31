@@ -5211,6 +5211,10 @@ export interface PptxAnimationInfo {
   readonly effect: PptxAnimationEffect
   readonly trigger: PptxAnimationTrigger
   readonly durationMs: number
+  /** 额外延迟毫秒数（叠加在触发方式默认等待之后）。 */
+  readonly delayMs?: number
+  /** 重复次数（1 表示播放一次，最大 10）。 */
+  readonly repeatCount?: number
 }
 
 export interface PptxAnimationSeedSlide {
@@ -5228,6 +5232,10 @@ export interface PptxAnimationEditItem {
   readonly effect: PptxAnimationEffect
   readonly trigger: PptxAnimationTrigger
   readonly durationMs: number
+  /** 额外延迟毫秒数（0-60000）。 */
+  readonly delayMs?: number
+  /** 重复次数（1-10）。 */
+  readonly repeatCount?: number
 }
 
 export interface PptxAnimationEdit {
@@ -5287,7 +5295,10 @@ function buildAnimationTimingXml(
       const outerId = ++id
       const effectId = ++id
       const behaviorId = ++id
-      const delay = item.trigger === 'afterPrevious' ? 0 : 200000
+      const extraDelayMs = Math.max(0, Math.min(60000, Math.round(item.delayMs ?? 0)))
+      const delay = (item.trigger === 'afterPrevious' ? 0 : 200000) + extraDelayMs
+      const repeatCount = Math.max(1, Math.min(10, Math.round(item.repeatCount ?? 1)))
+      const repeatAttr = repeatCount > 1 ? ` repeatCount="${repeatCount * 1000}"` : ''
       const nextCond =
         item.trigger === 'onClick'
           ? '<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
@@ -5296,7 +5307,7 @@ function buildAnimationTimingXml(
         preset.cls !== 'emph'
           ? `<p:set><p:cBhvr><p:cTn id="${behaviorId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>`
           : `<p:animRot by="21600000"><p:cBhvr><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`
-      return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}" fill="hold" nodeType="${nodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
+      return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}"${repeatAttr} fill="hold" nodeType="${nodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
     })
     .join('')
   return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${children}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`
@@ -5332,7 +5343,28 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
     const durationRaw = xmlAttrValue(current.tag, 'dur')
     const durationMs =
       durationRaw && Number.isFinite(Number(durationRaw)) ? Math.max(100, Number(durationRaw)) : 500
-    animations.push({ sourceIndex, effect, trigger: triggerOfNodeType(nodeType), durationMs })
+    const trigger = triggerOfNodeType(nodeType)
+    const repeatRaw = xmlAttrValue(current.tag, 'repeatCount')
+    const repeatCount =
+      repeatRaw && Number.isFinite(Number(repeatRaw))
+        ? Math.max(1, Math.min(10, Math.round(Number(repeatRaw) / 1000)))
+        : 1
+    const prefix = timing.slice(Math.max(0, current.index - 400), current.index)
+    const delayMatches = [...prefix.matchAll(/<[A-Za-z0-9_:]*cond\b[^>]*\bdelay="(\d+)"[^>]*\/>/g)]
+    const outerDelayRaw = delayMatches.length > 0 ? delayMatches[delayMatches.length - 1]![1] : undefined
+    const baseDelay = trigger === 'afterPrevious' ? 0 : 200000
+    const delayMs =
+      outerDelayRaw && Number.isFinite(Number(outerDelayRaw))
+        ? Math.max(0, Math.min(60000, Number(outerDelayRaw) - baseDelay))
+        : 0
+    animations.push({
+      sourceIndex,
+      effect,
+      trigger,
+      durationMs,
+      ...(delayMs > 0 ? { delayMs } : {}),
+      ...(repeatCount > 1 ? { repeatCount } : {}),
+    })
   }
   return animations
 }
