@@ -85,6 +85,9 @@ describe('BoardEditPanel 导出 SVG', () => {
       clientY: 0,
     })
     expect(screen.getByTestId('board-resize-handle')).toBeTruthy()
+    const textInput = screen.getByLabelText('元素文案')
+    fireEvent.keyDown(textInput, { key: 'Escape' })
+    expect(screen.getByTestId('board-resize-handle')).toBeTruthy()
     fireEvent.keyDown(panel, { key: 'Delete' })
     await waitFor(() =>
       expect(document.querySelectorAll('[data-testid^="board-canvas-element-"]')).toHaveLength(0),
