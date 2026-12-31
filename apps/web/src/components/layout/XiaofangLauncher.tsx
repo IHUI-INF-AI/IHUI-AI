@@ -17,6 +17,7 @@
  *  - 可见态点击收起协作条;工作中点击急停;悬停提示带当前快捷键;
  *  - 浏览器端(无桌面壳):按钮照常显示,点击开关同一枚实时语音胶囊(复用 RealtimeVoiceDialog,
  *    与手机端语音按钮同源,锚定在顶栏小方按钮下方展开、左缘对齐入口,隐藏桌面专属「后台看屏」开关),
+ *    展开即自动开麦(对齐桌面收起点一下直接开说的用法,免去再点一次麦克风的中间步);
  *    悬停不向桌面壳发 peek、不轮询桌面状态、不显示桌面专属快捷键。
  */
 import * as React from 'react'
@@ -239,10 +240,11 @@ export function XiaofangLauncher() {
       </Tooltip>
       {/* 浏览器端:小方协作条在网页里的同源载体 = 既有实时语音胶囊(与 MobileVoiceFab 同一组件)。
           锚定顶栏小方按钮、向下展开(anchorPlacement="below"):固定在屏幕底部中间会压住页面内容;
-          首次点开才挂载,关闭时等收回动画播完(onExitComplete)再卸载;隐藏桌面专属「后台看屏」开关。 */}
+          首次点开才挂载并自动开麦(与桌面点击小方直接开说同语义),关闭时等收回动画播完(onExitComplete)再卸载;隐藏桌面专属「后台看屏」开关。 */}
       {!isDesktop && capsuleMounted && (
         <RealtimeVoiceDialog
           open={capsuleOpen}
+          autoStart
           anchorRef={buttonRef}
           anchorPlacement="below"
           showBackgroundWatch={false}

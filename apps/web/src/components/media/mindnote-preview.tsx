@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loading } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { flattenMindNoteOutline, parseMindNote, type MindNoteDoc } from './mindnote-model'
@@ -16,6 +17,7 @@ interface MindNotePreviewProps {
 
 /** .imind 思维笔记只读预览：按大纲层级缩进展示节点文案。 */
 export function MindNotePreview({ src, className }: MindNotePreviewProps) {
+  const t = useTranslations('docs.projectFiles')
   const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
 
@@ -45,7 +47,7 @@ export function MindNotePreview({ src, className }: MindNotePreviewProps) {
         data-testid="mindnote-preview-error"
         className="flex flex-col items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-center text-body text-muted-foreground"
       >
-        <p>{error === 'invalid' ? '思维笔记文件格式无效' : '思维笔记加载失败'}</p>
+        <p>{error === 'invalid' ? t('mindnoteInvalidFile') : t('mindnoteLoadFailed')}</p>
       </div>
     )
   }
@@ -57,7 +59,7 @@ export function MindNotePreview({ src, className }: MindNotePreviewProps) {
         className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground"
       >
         <Loading iconOnly size="md" className="h-4 w-4" />
-        加载中…
+        {t('loading')}
       </div>
     )
   }
@@ -86,7 +88,7 @@ export function MindNotePreview({ src, className }: MindNotePreviewProps) {
               <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-muted-foreground" />
             )}
           </span>
-          <span>{node.text || '（空）'}</span>
+          <span>{node.text || t('mindnoteEmptyNode')}</span>
         </div>
       ))}
     </div>

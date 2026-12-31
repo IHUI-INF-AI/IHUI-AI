@@ -223,6 +223,9 @@ export function RealtimeVoiceDialog({
   if (!open && !rendered) return null
 
   const active = voice.state !== 'idle' && voice.state !== 'error'
+  /** 开麦失败时 hook 仍保持会话可自测(state 停在 listening),此时标题不能谎报「我在听」。 */
+  const micUnavailable = voice.state === 'listening' && Boolean(voice.errorText)
+  const stateTitle = t(micUnavailable ? 'realtimeVoiceStateError' : STATE_TEXT_KEY[voice.state])
   const firstAudio = voice.metrics?.firstAudioMs
   const tone = STATE_TONE[voice.state]
   const level = voice.state === 'speaking' ? 0.55 + voice.volume * 0.45 : 0.18 + voice.volume * 0.82
@@ -315,7 +318,7 @@ export function RealtimeVoiceDialog({
                 )}
               />
               <span className="shrink-0 text-size-label font-semibold text-background">
-                {t(STATE_TEXT_KEY[voice.state])}
+                {stateTitle}
               </span>
               <span
                 className={cn(

@@ -5,6 +5,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const MESSAGES: Record<string, string> = {
+  boardElementText: '元素文案',
+  boardTypeNote: '便签',
+  boardTypeText: '文本',
+  boardTypeRect: '矩形',
+}
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const tpl = MESSAGES[key] ?? key
+    return values ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`)) : tpl
+  },
+}))
+
 const downloadBlobMock = vi.fn()
 vi.mock('@/lib/download', () => ({
   downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),

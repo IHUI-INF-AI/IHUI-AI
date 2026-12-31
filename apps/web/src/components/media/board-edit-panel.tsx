@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -45,12 +46,6 @@ interface BoardEditPanelProps {
   ) => void
 }
 
-const TYPE_LABEL: Record<BoardElementType, string> = {
-  note: '便签',
-  text: '文本',
-  rect: '矩形',
-}
-
 interface DragState {
   mode: 'move' | 'resize'
   id: string
@@ -70,6 +65,9 @@ export function BoardEditPanel({
   onSaved,
   registerSaveHandle,
 }: BoardEditPanelProps) {
+  const t = useTranslations('docs.projectFiles')
+  const typeLabel = (type: BoardElementType): string =>
+    type === 'note' ? t('boardTypeNote') : type === 'text' ? t('boardTypeText') : t('boardTypeRect')
   const [doc, setDoc] = React.useState<BoardDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
@@ -158,7 +156,7 @@ export function BoardEditPanel({
     const element = createBoardElement(type, {
       x: 40 + (count % 5) * 60,
       y: 40 + (count % 4) * 70,
-      text: type === 'note' ? '便签' : type === 'text' ? '文本' : '',
+      text: type === 'note' ? t('boardTypeNote') : type === 'text' ? t('boardTypeText') : '',
     })
     apply((current) => addBoardElement(current, element))
     setSelectedId(element.id)
@@ -313,7 +311,7 @@ export function BoardEditPanel({
   const exportSvg = (): void => {
     if (!doc) return
     const blob = new Blob([boardToSvg(doc)], { type: 'image/svg+xml;charset=utf-8' })
-    downloadBlob(blob, `${(doc.name || name || '画板').replace(/\.iboard$/i, '')}.svg`)
+    downloadBlob(blob, `${(doc.name || name || t('boardUntitled')).replace(/\.iboard$/i, '')}.svg`)
   }
 
   if (error) {
@@ -323,7 +321,7 @@ export function BoardEditPanel({
         data-testid="board-edit-error"
         className="m-4 rounded-xl border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
       >
-        画板文件格式无效，无法编辑。
+        {t('boardEditInvalidFile')}
       </div>
     )
   }
@@ -336,7 +334,7 @@ export function BoardEditPanel({
         className="empty-state-center"
       >
         <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
-        加载中…
+        {t('loading')}
       </div>
     )
   }
@@ -354,15 +352,15 @@ export function BoardEditPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.name || name}</span>
-        {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
+        {dirty ? <StatusPill className="bg-primary/10 text-foreground">{t('boardUnsaved')}</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
-          <Tooltip content="撤销 · Ctrl+Z">
+          <Tooltip content={`${t('boardUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="icon-xs"
                 data-testid="board-undo"
-                aria-label="撤销"
+                aria-label={t('boardUndo')}
                 disabled={!doc || history.past.length === 0}
                 onClick={undo}
               >
@@ -370,13 +368,13 @@ export function BoardEditPanel({
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="重做 · Ctrl+Y">
+          <Tooltip content={`${t('boardRedo')} · Ctrl+Y`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="icon-xs"
                 data-testid="board-redo"
-                aria-label="重做"
+                aria-label={t('boardRedo')}
                 disabled={!doc || history.future.length === 0}
                 onClick={redo}
               >
@@ -385,31 +383,31 @@ export function BoardEditPanel({
             </span>
           </Tooltip>
           <Button variant="outline" size="sm" data-testid="board-export-svg" onClick={exportSvg}>
-            导出 SVG
+            {t('boardExportSvg')}
           </Button>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="mr-1 h-3.5 w-3.5" />
-            取消
+            {t('boardCancel')}
           </Button>
-          <Tooltip content="保存 · Ctrl+S">
+          <Tooltip content={`${t('boardSave')} · Ctrl+S`}>
             <span className="inline-flex">
               <Button size="sm" data-testid="board-save" disabled={!dirty} onClick={save}>
                 <Save className="mr-1 h-3.5 w-3.5" />
-                保存
+                {t('boardSave')}
               </Button>
             </span>
           </Tooltip>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/20 px-2 py-1.5">
         <Button
           variant="outline"
           size="sm"
           data-testid="board-add-note"
           onClick={() => addElement('note')}
         >
-          添加便签
+          {t('boardAddNote')}
         </Button>
         <Button
           variant="outline"
@@ -417,7 +415,7 @@ export function BoardEditPanel({
           data-testid="board-add-text"
           onClick={() => addElement('text')}
         >
-          添加文本
+          {t('boardAddText')}
         </Button>
         <Button
           variant="outline"
@@ -425,12 +423,12 @@ export function BoardEditPanel({
           data-testid="board-add-rect"
           onClick={() => addElement('rect')}
         >
-          添加矩形
+          {t('boardAddRect')}
         </Button>
       </div>
 
       <div
-        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft"
+        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted/20"
         data-testid="board-canvas"
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
@@ -469,7 +467,7 @@ export function BoardEditPanel({
             )
           })}
           {doc.elements.length === 0 ? (
-            <p className="p-4 text-body text-muted-foreground">画板还是空的，先添加一个元素。</p>
+            <p className="p-4 text-body text-muted-foreground">{t('boardEmptyCanvas')}</p>
           ) : null}
           {doc.elements.map((element) => (
             <div
@@ -487,7 +485,7 @@ export function BoardEditPanel({
                 ...(element.color ? { backgroundColor: element.color } : {}),
               }}
             >
-              {element.text || (element.type === 'rect' ? '' : TYPE_LABEL[element.type])}
+              {element.text || (element.type === 'rect' ? '' : typeLabel(element.type))}
               {element.id === selectedId ? (
                 <span
                   data-testid="board-resize-handle"
@@ -510,7 +508,7 @@ export function BoardEditPanel({
               onClick={() => setSelectedId(element.id)}
               className="truncate justify-start text-left"
             >
-              {TYPE_LABEL[element.type]} · {element.text || '（空）'}
+              {typeLabel(element.type)} · {element.text || t('boardEmptyElement')}
             </Button>
           ))}
         </div>
@@ -518,36 +516,36 @@ export function BoardEditPanel({
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-md border border-line-container p-3">
           {selected ? (
             <>
-              <div className="text-label text-muted-foreground">{TYPE_LABEL[selected.type]}</div>
+              <div className="text-label text-muted-foreground">{typeLabel(selected.type)}</div>
               <Input
                 type="text"
-                aria-label="元素文案"
+                aria-label={t('boardElementText')}
                 value={selected.text}
                 onChange={(event) =>
                   apply((current) =>
                     updateBoardElement(current, selected.id, { text: event.target.value }),
                   )
                 }
-                placeholder="文案"
+                placeholder={t('boardTextPlaceholder')}
                 className="h-8 bg-background px-2 text-body"
               />
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
-                    ['x', 'X'],
-                    ['y', 'Y'],
-                    ['w', '宽'],
-                    ['h', '高'],
+                    ['x', 'boardLabelX'],
+                    ['y', 'boardLabelY'],
+                    ['w', 'boardLabelW'],
+                    ['h', 'boardLabelH'],
                   ] as const
-                ).map(([key, label]) => (
+                ).map(([key, labelKey]) => (
                   <label
                     key={key}
                     className="flex items-center gap-1 text-label text-muted-foreground"
                   >
-                    {label}
+                    {t(labelKey)}
                     <Input
                       type="number"
-                      aria-label={`元素${label}`}
+                      aria-label={t('boardElementAxisLabel', { label: t(labelKey) })}
                       value={selected[key]}
                       onChange={(event) =>
                         apply((current) =>
@@ -561,10 +559,10 @@ export function BoardEditPanel({
                   </label>
                 ))}
                 <label className="flex items-center gap-1 text-label text-muted-foreground">
-                  颜色
+                  {t('boardColor')}
                   <Input
                     type="color"
-                    aria-label="元素颜色"
+                    aria-label={t('boardElementColor')}
                     data-testid="board-color"
                     value={
                       selected.color && /^#[0-9a-fA-F]{6}$/.test(selected.color)
@@ -582,18 +580,18 @@ export function BoardEditPanel({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <NativeSelect
-                  aria-label="连线到"
+                  aria-label={t('boardConnectTo')}
                   data-testid="board-connect-target"
                   value={connectTarget}
                   onChange={(event) => setConnectTarget(event.target.value)}
                   className="h-8 w-auto bg-background"
                 >
-                  <option value="">连线到…</option>
+                  <option value="">{t('boardConnectEmpty')}</option>
                   {doc.elements
                     .filter((item) => item.id !== selected.id)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
-                        {TYPE_LABEL[item.type]} · {item.text || '（空）'}
+                        {typeLabel(item.type)} · {item.text || t('boardEmptyElement')}
                       </option>
                     ))}
                 </NativeSelect>
@@ -607,13 +605,13 @@ export function BoardEditPanel({
                     setConnectTarget('')
                   }}
                 >
-                  添加连线
+                  {t('boardAddConnector')}
                 </Button>
               </div>
               {(doc.connectors ?? []).length > 0 ? (
                 <div className="flex flex-col gap-1" data-testid="board-connector-list">
                   <span className="text-label text-muted-foreground">
-                    连线（{doc.connectors?.length ?? 0}）
+                    {t('boardConnectors', { count: doc.connectors?.length ?? 0 })}
                   </span>
                   {(doc.connectors ?? []).map((connector) => {
                     const from = doc.elements.find((item) => item.id === connector.from)
@@ -624,13 +622,13 @@ export function BoardEditPanel({
                         className="flex items-center justify-between gap-2 text-label text-foreground"
                       >
                         <span className="truncate">
-                          {from?.text || '（空）'} → {to?.text || '（空）'}
+                          {from?.text || t('boardEmptyElement')} → {to?.text || t('boardEmptyElement')}
                         </span>
                         <Input
                           type="text"
-                          aria-label="连线标签"
+                          aria-label={t('boardConnectorLabel')}
                           value={connector.label ?? ''}
-                          placeholder="标签"
+                          placeholder={t('boardLabelPlaceholder')}
                           onChange={(event) =>
                             apply((current) =>
                               updateBoardConnectorLabel(current, connector.id, event.target.value),
@@ -638,12 +636,12 @@ export function BoardEditPanel({
                           }
                           className="h-7 w-24 bg-background px-2 text-label"
                         />
-                        <Tooltip content="删除连线">
+                        <Tooltip content={t('boardDeleteConnector')}>
                           <span className="inline-flex">
                             <Button
                               variant="ghost"
                               size="icon-xs"
-                              aria-label="删除连线"
+                              aria-label={t('boardDeleteConnector')}
                               onClick={() =>
                                 apply((current) => removeBoardConnector(current, connector.id))
                               }
@@ -664,7 +662,7 @@ export function BoardEditPanel({
                   data-testid="board-front"
                   onClick={() => apply((current) => bringBoardElementToFront(current, selected.id))}
                 >
-                  置顶
+                  {t('boardBringToFront')}
                 </Button>
                 <Button
                   variant="outline"
@@ -672,33 +670,43 @@ export function BoardEditPanel({
                   data-testid="board-back"
                   onClick={() => apply((current) => sendBoardElementToBack(current, selected.id))}
                 >
-                  置底
+                  {t('boardSendToBack')}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="board-duplicate"
-                  onClick={() => apply((current) => duplicateBoardElement(current, selected.id))}
-                >
-                  复制元素
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  data-testid="board-remove"
-                  onClick={() => {
-                    apply((current) => removeBoardElement(current, selected.id))
-                    setSelectedId(null)
-                  }}
-                >
-                  <Trash2 className="mr-1 h-3.5 w-3.5" />
-                  删除元素
-                </Button>
+                <Tooltip content={`${t('boardDuplicate')} · Ctrl+D`}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="board-duplicate"
+                      aria-label={t('boardDuplicate')}
+                      onClick={() => apply((current) => duplicateBoardElement(current, selected.id))}
+                    >
+                      {t('boardDuplicate')}
+                    </Button>
+                  </span>
+                </Tooltip>
+                <Tooltip content={`${t('boardRemove')} · Delete`}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      data-testid="board-remove"
+                      aria-label={t('boardRemove')}
+                      onClick={() => {
+                        apply((current) => removeBoardElement(current, selected.id))
+                        setSelectedId(null)
+                      }}
+                    >
+                      <Trash2 className="mr-1 h-3.5 w-3.5" />
+                      {t('boardRemove')}
+                    </Button>
+                  </span>
+                </Tooltip>
               </div>
             </>
           ) : (
             <p className="text-label text-muted-foreground">
-              在画布上点选元素拖拽移动（右下角缩放），也可从左侧列表选中编辑属性。
+              {t('boardHint')}
             </p>
           )}
         </div>
