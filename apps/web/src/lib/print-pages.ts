@@ -487,7 +487,14 @@ export async function renderDocxElementToPageImages(
   element.style.setProperty('max-height', 'none', 'important')
   element.style.setProperty('overflow', 'visible', 'important')
   element.style.setProperty('height', 'auto', 'important')
+  // 工作区预览把 docx-body 当作居中画布(display:flex + 最小可视高度 + 画布留白 + 用户缩放)，
+  // 截图前必须还原成普通白纸文档流：否则 ResizeObserver 会按用户当前缩放重新 scale 纸张，
+  // 60% 缩放下打印出来的字只占 A4 的 60%，或画布底色/内边距被拍进打印页。
+  element.style.setProperty('min-height', '0', 'important')
+  element.style.setProperty('display', 'block', 'important')
+  element.style.setProperty('padding', '0', 'important')
   element.style.setProperty('background', '#ffffff', 'important')
+  element.setAttribute('data-docx-printing', '')
   for (const host of Array.from(element.querySelectorAll<HTMLElement>('[data-docx-fit-host]'))) {
     savePreviewStyle(host)
     host.style.width = 'auto'
@@ -546,6 +553,7 @@ export async function renderDocxElementToPageImages(
     restorePreviewStyles()
     if (previousStyle === null) element.removeAttribute('style')
     else element.setAttribute('style', previousStyle)
+    element.removeAttribute('data-docx-printing')
   }
 }
 

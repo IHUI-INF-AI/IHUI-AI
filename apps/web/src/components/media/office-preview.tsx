@@ -197,7 +197,12 @@ function DocxBody({
           fitDocxPreviewToWidth(container, zoomRef.current)
           if (typeof ResizeObserver !== 'undefined') {
             observer?.disconnect()
-            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container, zoomRef.current))
+            observer = new ResizeObserver(() => {
+              // 打印截图期间(print-pages 设置 data-docx-printing)禁止重新套用缩放，
+              // 让打印页按 A4 原始尺寸生成，不受用户当前预览缩放影响。
+              if (container.hasAttribute('data-docx-printing')) return
+              fitDocxPreviewToWidth(container, zoomRef.current)
+            })
             observer.observe(container)
           }
           setRendered((value) => value + 1)
