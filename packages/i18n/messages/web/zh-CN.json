@@ -51243,7 +51243,7 @@
     "self": "我",
     "savedToWorkspace": "已保存到工作区（版本 {version}）",
     "savedToLocal": "已保存到原文件",
-    "saveToLocalFailed": "保存到原文件失败，编辑稿已另外下载",
+    "saveToLocalFailed": "保存到原文件失败，请点击右上角下载按钮保留编辑稿",
     "savedToWorkspaceLog": "在线编辑保存",
     "saveToWorkspaceFailed": "保存到工作区失败，已保留本地编辑稿"
   },
