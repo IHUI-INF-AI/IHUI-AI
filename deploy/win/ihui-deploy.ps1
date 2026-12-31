@@ -3413,6 +3413,7 @@ function Build-Web {
                 $distBgProc = Start-Process -FilePath $distBgNode -ArgumentList @($distBgScript, '--config', ('"' + $distBgCfg + '"')) `
                     -WorkingDirectory $wtRoot -WindowStyle Hidden -PassThru `
                     -RedirectStandardOutput $distBgStdout -RedirectStandardError $distBgStderr
+                Register-RoundBgProc -Proc $distBgProc
                 Log ("[DIST-ASYNC] 已后台启动非阻塞 dist 重建:{0}(与 next build/类型检查并行)" -f ($distAsyncPkgsActual -join ','))
             } else {
                 Log '[DIST-ASYNC] WARN 找不到后台助手或 node ⇒ 同步回退重建非阻塞包(仅影响速度)'
@@ -3679,6 +3680,7 @@ function Build-Web {
                     # 2026-12-31 回退 01:46 的 BelowNormal:高并发部署负载下被饿死(CPU 停涨、永久卡住,
                     # 每轮积一对 wrapper+tsc 孤儿 ≈400MB,实测 02:52~06:35 攒了 15 对、6.5GB;与 G-204 门 98
                     # 「BelowNormal 被饿到 83s 仍未完」同型教训)——恢复 AboveNormal(仍低于线上服务)。
+                    Register-RoundBgProc -Proc $tscProc
                     try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
@@ -4789,6 +4791,106 @@ try {
 # => 本轮成功收尾自己清:沿 $PID 子孙树、按与 BG-SWEEP 完全同一份步骤脚本白名单收掉残留,
 # 不碰跨轮合法常驻(git-sync-converge / 灰度实例 / 排空 / 疏导循环 / 已登记服务的 node 等)。
 $script:BgStepSweepRegex = 'run-tsc-with-result\.mjs|check-dangling-local-imports\.mjs|ihui-dist-async\.mjs|push-gate-preflight\.mjs|edge-bundle-prebuild\.mjs|edge-bundle-watch\.mjs|ihui-tsbuildinfo-guard\.mjs|check-i18n-production-preflight\.mjs|clean-build-purge\.ps1|__nextstale-|typescript[\\/]bin[\\/]tsc'
+# ── 本轮 Job 对象(KILL_ON_JOB_CLOSE,2027-01-01 立)────────────────────────────
+# 立因:此前"防孤儿"全靠事后清扫(BG-SELF-CLEAN 成功收尾 / BG-SWEEP 下一轮 / Fail 收场自己杀);
+# 一旦轮次进程异常退出(崩溃、被超时强杀、未走收场分支),本轮后台腿(并行 tsc 包装器 / dist-async /
+# 推送门预检 / G-204 门98 / API 预热)就只能等下一轮才被收。这里再加一层内核级兜底:
+# 建一个 Windows Job Object 并设 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,把上面这几条本轮后台腿的
+# 进程挂进去(子孙天然继承同一 job);轮次进程一退(正常 exit / Fail / 崩溃 / 被杀),
+# 其持有的 job 句柄关闭 ⇒ 内核立刻终止 job 内还活着的全部进程,不靠白名单、不靠下一轮、不靠收场分支。
+# 边界:只挂"本轮后台腿",不挂合法跨轮常驻(git-sync-converge / 灰度实例 / 排空 / edge-bundle-watch 守望 /
+# 旧回滚点后台删除 等)——它们本来就要跨轮活,不在本轮 job 射程内。
+$script:RoundJobHandle = [IntPtr]::Zero
+function Initialize-RoundJob {
+    try {
+        if (-not ('IhuiWinJob' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class IhuiWinJob {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JOBOBJECT_BASIC_LIMIT_INFORMATION {
+        public long PerProcessUserTimeLimit;
+        public long PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize;
+        public UIntPtr MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass;
+        public uint SchedulingClass;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IO_COUNTERS {
+        public ulong ReadOperationCount;
+        public ulong WriteOperationCount;
+        public ulong OtherOperationCount;
+        public ulong ReadTransferCount;
+        public ulong WriteTransferCount;
+        public ulong OtherTransferCount;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION {
+        public JOBOBJECT_BASIC_LIMIT_INFORMATION BasicLimitInformation;
+        public IO_COUNTERS IoInfo;
+        public UIntPtr ProcessMemoryLimit;
+        public UIntPtr JobMemoryLimit;
+        public UIntPtr PeakProcessMemoryUsed;
+        public UIntPtr PeakJobMemoryUsed;
+    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObject(IntPtr lpJobAttributes, string lpName);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(IntPtr hJob, int infoType, ref JOBOBJECT_EXTENDED_LIMIT_INFORMATION info, uint cb);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr hJob, IntPtr hProcess);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+    private const uint KILL_ON_JOB_CLOSE = 0x2000;
+    private const int JobObjectExtendedLimitInformation = 9;
+    public static IntPtr CreateKillOnClose() {
+        IntPtr job = CreateJobObject(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) return IntPtr.Zero;
+        var ext = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+        ext.BasicLimitInformation.LimitFlags = KILL_ON_JOB_CLOSE;
+        uint len = (uint)Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
+        if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref ext, len)) { CloseHandle(job); return IntPtr.Zero; }
+        return job;
+    }
+    public static bool AddProcess(IntPtr job, IntPtr processHandle) {
+        if (job == IntPtr.Zero || processHandle == IntPtr.Zero) return false;
+        return AssignProcessToJobObject(job, processHandle);
+    }
+}
+'@
+        }
+        if ($script:RoundJobHandle -eq [IntPtr]::Zero) {
+            $script:RoundJobHandle = [IhuiWinJob]::CreateKillOnClose()
+        }
+        if ($script:RoundJobHandle -ne [IntPtr]::Zero) {
+            Log '[ROUND-JOB] 本轮 Job 对象已就位(KILL_ON_JOB_CLOSE):本轮后台腿随轮次进程退出由内核收走'
+            return $true
+        }
+        Log 'WARN  本轮 Job 对象创建失败(不阻断;孤儿仍由 BG-SELF-CLEAN/BG-SWEEP 兜底)'
+        return $false
+    } catch {
+        Log "WARN  本轮 Job 对象初始化异常(不阻断;孤儿仍由 BG-SELF-CLEAN/BG-SWEEP 兜底):$($_.Exception.Message)"
+        $script:RoundJobHandle = [IntPtr]::Zero
+        return $false
+    }
+}
+function Register-RoundBgProc {
+    param($Proc)
+    try {
+        if ($null -eq $Proc -or $script:RoundJobHandle -eq [IntPtr]::Zero) { return }
+        $h = [IntPtr]$Proc.Handle
+        if (-not [IhuiWinJob]::AddProcess($script:RoundJobHandle, $h)) {
+            Log ("[ROUND-JOB] WARN 后台步骤挂入本轮 Job 失败(pid={0};仍由 BG-SELF-CLEAN 兜底)" -f $Proc.Id)
+        }
+    } catch { }
+}
+try { [void](Initialize-RoundJob) } catch { }
+
 function Invoke-OwnBgStepSelfClean {
     try {
         $re = $script:BgStepSweepRegex
@@ -6588,6 +6690,7 @@ try {
     $pgArgs = @($pgScript, '--sha', $buildSha)
     if ($prevBuilt -match '^[0-9a-f]{7,40}$') { $pgArgs += @('--base', $prevBuilt) }
     $script:PgPreflightProc = Start-Process -FilePath $pgNode -ArgumentList $pgArgs -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $script:PgPreflightOut -RedirectStandardError $script:PgPreflightErr
+    Register-RoundBgProc -Proc $script:PgPreflightProc
     try { $script:PgPreflightProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch {}
     Log ("[push-gate] 预检已后台启动(pid={0})，与源码同步/构建并行" -f $script:PgPreflightProc.Id)
 } catch {
@@ -6835,6 +6938,7 @@ try {
         Remove-Item -LiteralPath $script:G98OutFile, $script:G98ErrFile -Force -ErrorAction SilentlyContinue
         $script:G98Proc = Start-Process -FilePath $nodeG98 -ArgumentList @((Join-Path $Root 'scripts\check-dangling-local-imports.mjs')) -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardOutput $script:G98OutFile -RedirectStandardError $script:G98ErrFile -PassThru
         # 不再降优先级:BelowNormal 在切流/排空期间被饿到 83s 仍未完(正常应约 45s),导致每轮被收尾强杀。
+        Register-RoundBgProc -Proc $script:G98Proc
         try { $script:G98Proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Normal } catch { }
         $script:G98Started = $true
         Log ("[G-204] 门 98 全量构建证明已后台启动(pid={0}),与切流/排空/健康门禁并行" -f $script:G98Proc.Id)
@@ -7216,6 +7320,7 @@ if ($webBg) {
             $preArgs = @($apiPreScript, '--prewarm-only', '--target', 'auto', '--health-timeout', '240', '--state-file', $apiPreState, '--log-file', (Join-Path $DevEnvRoot 'logs\api-bluegreen.log'))
             if ($script:ApiPrewarmCodeSha) { $preArgs += @('--code-sha', $script:ApiPrewarmCodeSha) }
             $script:ApiPrewarmProc = Start-Process -FilePath $apiPreNode -ArgumentList $preArgs -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $script:ApiPrewarmOut -RedirectStandardError $script:ApiPrewarmErr
+            Register-RoundBgProc -Proc $script:ApiPrewarmProc
             Log "[API-PREWARM] 已后台预热 API 非活跃色(与 web 切流并行,pid=$($script:ApiPrewarmProc.Id),sha=$($script:ApiPrewarmCodeSha.Substring(0,[Math]::Min(10,$script:ApiPrewarmCodeSha.Length))))"
         }
     } catch { Log "[API-PREWARM] WARN 启动失败(不阻断,api 切换时按原流程起):$($_.Exception.Message)" }
