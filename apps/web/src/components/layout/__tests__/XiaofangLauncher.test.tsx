@@ -43,12 +43,14 @@ vi.mock('@/components/chat/realtime-voice-dialog', () => ({
   RealtimeVoiceDialog: ({
     open,
     onClose,
+    onExitComplete,
     showBackgroundWatch,
     anchorRef,
     anchorPlacement,
   }: {
     open: boolean
     onClose?: () => void
+    onExitComplete?: () => void
     showBackgroundWatch?: boolean
     anchorRef?: unknown
     anchorPlacement?: string
@@ -60,7 +62,16 @@ vi.mock('@/components/chat/realtime-voice-dialog', () => ({
       data-has-anchor={String(anchorRef !== undefined)}
       data-anchor-placement={anchorPlacement ?? ''}
       onClick={() => onClose?.()}
-    />
+    >
+      <button
+        type="button"
+        data-testid="realtime-voice-dialog-exit"
+        onClick={(event) => {
+          event.stopPropagation()
+          onExitComplete?.()
+        }}
+      />
+    </div>
   ),
 }))
 
@@ -331,8 +342,31 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(h.state).not.toHaveBeenCalled()
 
     fireEvent.click(button)
-    await waitFor(() => expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull())
+    await waitFor(() => expect(dialog.getAttribute('data-open')).toBe('false'))
     await waitFor(() => expect(button.getAttribute('data-state')).toBe('closed'))
+    // 关闭时先留着胶囊播收回动画(不立即卸载),动画播完 onExitComplete 才真正卸载
+    expect(screen.getByTestId('realtime-voice-dialog-mock')).toBe(dialog)
+    fireEvent.click(screen.getByTestId('realtime-voice-dialog-exit'))
+    await waitFor(() => expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull())
+  })
+
+  it('浏览器端胶囊展开后点击页面其他区域自动收回,再次点开可重新挂载', async () => {
+    h.desktop.value = false
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    fireEvent.click(button)
+    const dialog = await screen.findByTestId('realtime-voice-dialog-mock')
+    expect(dialog.getAttribute('data-open')).toBe('true')
+
+    fireEvent.pointerDown(document.body)
+    await waitFor(() => expect(dialog.getAttribute('data-open')).toBe('false'))
+    expect(button.getAttribute('data-state')).toBe('closed')
+    fireEvent.click(screen.getByTestId('realtime-voice-dialog-exit'))
+    await waitFor(() => expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull())
+
+    fireEvent.click(button)
+    const reopened = await screen.findByTestId('realtime-voice-dialog-mock')
+    expect(reopened.getAttribute('data-open')).toBe('true')
   })
 
   it('浏览器端悬停不向桌面壳发 peek-start(没有 HUD 可唤)', async () => {
