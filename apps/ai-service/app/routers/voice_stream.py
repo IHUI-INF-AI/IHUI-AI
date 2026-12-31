@@ -300,8 +300,13 @@ async def _voice_engine_prompt(
 # 用 VOICE_DIRECT_FALLBACK_MODELS(逗号分隔)覆盖备选链。
 # 2026-12-28 23:50 生产实测首字:trae/deepseek-v4.1-flash-1214 0.87~1.8 秒(最快,设为
 # 主模型),loomy/GLM-5.3-Flash 2.5~4.8 秒、workbuddy/glm-5.3-flash 2.2~4.8 秒、
-# minimax-m3.1-flash ~4.6 秒;后三者保留为对冲备选,不再把最先出字的 deepseek 排除。
+# minimax-m3.1-flash ~4.6 秒。2027-01-01 修复:WorkBuddy 两个号全冷却时,旧备选链
+# 后两条全在同一死池里,补上实测可用的 trae 与 doubao 两条独立通道,不再按同厂堆叠。
 _VOICE_DIRECT_FALLBACK_MODELS = (
+    "trae/deepseek-v4.1-flash-1214",
+    "doubao/person-deepseek-v4-1-flash-261017",
+    "trae/mimo-v2.6-flash",
+    "trae/minimax-m3.1-flash",
     "loomy/GLM-5.3-Flash",
     "workbuddy/glm-5.3-flash",
     "workbuddy/minimax-m3.1-flash",
