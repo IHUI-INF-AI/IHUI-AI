@@ -222,10 +222,10 @@ function formatPivotNumber(value: number): string {
 }
 
 const CONDITIONAL_STYLE_CLASSES: Record<BitableConditionalStyle, string> = {
-  danger: 'bg-red-100/80 dark:bg-red-950/40',
-  warning: 'bg-amber-100/80 dark:bg-amber-950/40',
-  success: 'bg-emerald-100/80 dark:bg-emerald-950/40',
-  info: 'bg-sky-100/80 dark:bg-sky-950/40',
+  danger: 'bg-red-100 dark:bg-red-950/40',
+  warning: 'bg-amber-100 dark:bg-amber-950/40',
+  success: 'bg-emerald-100 dark:bg-emerald-950/40',
+  info: 'bg-sky-100 dark:bg-sky-950/40',
 }
 
 /**

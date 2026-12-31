@@ -19,9 +19,9 @@ interface Props {
 }
 
 const STAGE_CLS: Record<ConversionStageCode, string> = {
-  register: 'bg-emerald-300/80 dark:bg-emerald-700/80',
-  active: 'bg-emerald-400/80 dark:bg-emerald-600/80',
-  byok: 'bg-emerald-500/80 dark:bg-emerald-500/80',
+  register: 'bg-emerald-300 dark:bg-emerald-700',
+  active: 'bg-emerald-400 dark:bg-emerald-600',
+  byok: 'bg-emerald-500 dark:bg-emerald-500',
   vip: 'bg-emerald-600 dark:bg-emerald-400',
 }
 

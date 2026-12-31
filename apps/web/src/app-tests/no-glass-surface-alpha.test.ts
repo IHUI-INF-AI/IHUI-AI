@@ -123,5 +123,59 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('带 TS 类型标注的常量、多层渐变、彩色/语义近实心类与新增扫描面同属硬门', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-typed-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/mobile-rn'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/resources'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          "const HEADER_BG: Record<string, string> = { connecting: 'rgba(8,10,14,0.86)' }",
+          'const tag = <span className="bg-red-500/95 bg-muted/90 bg-master-soft/80 dark:bg-emerald-700/80" />',
+          'const ok = <span className="hover:bg-cta/90 active:bg-accent/80" />',
+          'const orb = `.orb {',
+          '  background:',
+          '    radial-gradient(circle, rgba(255,255,255,.55) 0%, transparent 42%),',
+          '    linear-gradient(145deg, rgba(60,68,84,.95), #12141a);',
+          '}`',
+          'const modern = `.x { background: oklch(0.2 0 0 / 0.9); }`',
+          'const mix = `.m { background: color-mix(in srgb, var(--x), transparent 15%); }`',
+          'const varmix = `.v { background: rgb(var(--x) / 0.9); }`',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/resources/fixture.js'),
+        "el.style.cssText = 'background: rgba(12,14,18,0.94)'",
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/global.css'),
+        '.x { background: color-mix(in srgb, var(--x) 92%, transparent); }',
+      )
+      const all = scanSurfaceAlpha(fixture)
+      expect(all).toEqual(
+        expect.arrayContaining([
+          "apps/web/app/fixture.tsx:1 [近实心变量底色] HEADER_BG:{ connecting: 'rgba(8,10,14,0.86)' }",
+          'apps/web/app/fixture.tsx:2 [近实心浅底标签] bg-red-500/95',
+          'apps/web/app/fixture.tsx:2 [近实心浅底标签] bg-muted/90',
+          'apps/web/app/fixture.tsx:2 [近实心浅底标签] bg-master-soft/80',
+          'apps/web/app/fixture.tsx:2 [近实心浅底标签] dark:bg-emerald-700/80',
+          "apps/desktop/src-tauri/resources/fixture.js:1 [浮层背景近实心半透明] background:rgba(12,14,18,0.94)'",
+          'apps/mobile-rn/global.css:1 [浮层背景近实心半透明] background:color-mix(in srgb, var(--x) 92%, transparent)',
+        ]),
+      )
+      const joined = all.join('\n')
+      expect(joined).toContain('apps/web/app/fixture.tsx:5 [浮层背景近实心半透明] background:radial-gradient(circle')
+      expect(joined).toContain('apps/web/app/fixture.tsx:9 [浮层背景近实心半透明] background:oklch(0.2 0 0 / 0.9)')
+      expect(joined).toContain('apps/web/app/fixture.tsx:10 [浮层背景近实心半透明] background:color-mix(in srgb, var(--x), transparent 15%)')
+      expect(joined).toContain('apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(var(--x) / 0.9)')
+      expect(joined).not.toContain('hover:bg-cta/90')
+      expect(joined).not.toContain('active:bg-accent/80')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

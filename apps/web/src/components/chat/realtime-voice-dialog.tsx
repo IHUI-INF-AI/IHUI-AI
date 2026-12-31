@@ -65,8 +65,8 @@ const STATE_HINT_KEY: Record<RealtimeVoiceState, string> = {
 
 /** 状态色:状态点与声纹共用一组,光色即状态只在这里定义一次。深色胶囊上取亮一档。 */
 const STATE_TONE: Record<RealtimeVoiceState, { dot: string; wave: string }> = {
-  idle: { dot: 'bg-line-inverse', wave: 'bg-line-inverse/80' },
-  connecting: { dot: 'bg-amber-400', wave: 'bg-amber-400/80' },
+  idle: { dot: 'bg-line-inverse', wave: 'bg-line-inverse' },
+  connecting: { dot: 'bg-amber-400', wave: 'bg-amber-400' },
   listening: { dot: 'bg-emerald-400', wave: 'bg-emerald-400' },
   thinking: { dot: 'bg-sky-400', wave: 'bg-sky-400' },
   speaking: { dot: 'bg-violet-400', wave: 'bg-violet-400' },

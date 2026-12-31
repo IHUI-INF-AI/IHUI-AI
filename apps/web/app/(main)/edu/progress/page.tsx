@@ -102,7 +102,7 @@ export default function EduProgressPage() {
                     <div className="flex w-full flex-1 items-end">
                       <Tooltip content={`${w.hours}h`}>
                         <div
-                          className="w-full rounded-t bg-primary/80 transition-all hover:bg-primary"
+                          className="w-full rounded-t bg-primary transition-all"
                           style={{ height: `${(w.hours / maxHours) * 100}%`, minHeight: '2px' }}
                         />
                       </Tooltip>

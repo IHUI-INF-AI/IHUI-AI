@@ -392,7 +392,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
       >
-        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary/80" aria-hidden />
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" aria-hidden />
         <span className="shrink-0 text-muted-foreground/70">
           {calibrated ? t('usageCalibrated') : t('usageEstimated')}
         </span>

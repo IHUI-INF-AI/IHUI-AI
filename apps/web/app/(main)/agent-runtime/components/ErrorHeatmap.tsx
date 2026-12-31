@@ -29,7 +29,7 @@ function cellColor(count: number): string {
   if (count === 0) return 'bg-transparent'
   if (count <= 2) return 'bg-red-500/25'
   if (count <= 5) return 'bg-red-500/50'
-  return 'bg-red-600/80'
+  return 'bg-red-600'
 }
 
 export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapProps) {
@@ -180,7 +180,7 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
                 3-5
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-3 rounded-md bg-red-600/80" />
+                <span className="inline-block h-2 w-3 rounded-md bg-red-600" />
                 6+
               </span>
             </div>

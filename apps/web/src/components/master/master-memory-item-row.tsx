@@ -83,7 +83,7 @@ export function MasterMemoryItemRow({
     return (
       <li>
         <form
-          className="space-y-1.5 rounded-lg bg-master-soft/80 p-1.5"
+          className="space-y-1.5 rounded-lg bg-master-soft p-1.5"
           onSubmit={(event) => {
             event.preventDefault()
             onSaveEdit?.(draft)

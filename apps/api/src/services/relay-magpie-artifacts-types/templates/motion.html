@@ -147,7 +147,7 @@ function drawFrame(t) {
       ctx.fillStyle = ly.color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(ly.text, 0, 1);
     } else if (ly.kind === "card") {
-      ctx.fillStyle = "rgba(21,25,35,0.88)"; ctx.strokeStyle = ly.color; ctx.lineWidth = 2;
+      ctx.fillStyle = "#151923"; ctx.strokeStyle = ly.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(-150, -55, 300, 110, 16); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#f8fafc"; ctx.font = "600 26px 'Space Grotesk','Inter',sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ly.text || "Card", 0, 0);

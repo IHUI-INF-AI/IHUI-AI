@@ -19,10 +19,13 @@ export const SCAN_ROOTS = [
   'apps/desktop/src-tauri/shell',
   'apps/desktop/src-tauri/src',
   'apps/desktop/src-tauri/offline',
+  'apps/desktop/src-tauri/resources',
 ]
 
 // 其余没有静态源码目录的产品文件(留作扩展位,避免每次改目录结构)
-export const EXTRA_FILES = []
+export const EXTRA_FILES = [
+  'apps/mobile-rn/global.css',
+]
 
 const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
@@ -91,6 +94,11 @@ const isOfflineArtifact = (rel) => OFFLINE_ARTIFACT_RE.test('/' + rel)
 export function collectEntries(repoRoot, filter = () => true) {
   const files = []
   for (const root of SCAN_ROOTS) walk(path.join(repoRoot, root), files, filter)
+  for (const rel of EXTRA_FILES) {
+    const full = path.join(repoRoot, rel)
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
+    if (filter(full)) files.push(full)
+  }
   return files.map((file) => {
     const source = fs.readFileSync(file, 'utf8')
     return {
@@ -231,7 +239,14 @@ function extractDeclarationValue(text, start) {
       brace = Math.max(0, brace - 1)
     }
     const top = paren === 0 && bracket === 0 && brace === 0
-    if (top && (ch === ';' || ch === ',')) break
+    if (top && ch === ';') break
+    if (top && ch === ',') {
+      // CSS 多层背景(渐变、阴影)用顶层逗号分层;只有逗号后紧跟 JS 对象键 `key:` 才是属性分隔。
+      const rest = text.slice(i + 1)
+      if (/^\s*(?:[A-Za-z_$][\w$]*|['"][^'"]+['"])\s*:/.test(rest)) break
+      out += ch
+      continue
+    }
     if (top && ch === '\n') {
       const rest = text.slice(i + 1).match(/^\s*(\S)/)
       const next = rest ? rest[1] : ''
@@ -243,10 +258,10 @@ function extractDeclarationValue(text, start) {
   return out.trim()
 }
 
-/** 从一个背景值里找出所有近实心半透明颜色(支持 rgba/hsla 逗号与斜杠语法、hex4/8、withAlpha、color-mix、渐变内嵌)。 */
+/** 从一个背景值里找出所有近实心半透明颜色(支持 rgba/hsl/现代颜色函数、逗号与斜杠语法、hex4/8、withAlpha、color-mix、渐变内嵌)。 */
 function nearOpaqueColorTokens(value) {
   const out = []
-  const fnRe = /\b(rgba?|hsla?)\(([^()]*)\)/gi
+  const fnRe = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(([^()]*)\)/gi
   let m
   while ((m = fnRe.exec(value))) {
     const fn = m[1].toLowerCase()
@@ -256,11 +271,15 @@ function nearOpaqueColorTokens(value) {
     if (slash >= 0) {
       const tail = args.slice(slash + 1).match(/^\s*([0-9.]+%?)/)
       if (tail) alpha = parseAlphaValue(tail[1])
-    } else if (fn.startsWith('rgb') || fn.startsWith('hsl')) {
+    } else if (fn === 'rgb' || fn === 'rgba' || fn === 'hsl' || fn === 'hsla') {
       const parts = args.split(',')
       if (parts.length >= 4) alpha = parseAlphaValue(parts[parts.length - 1])
     }
     if (isNearOpaqueAlpha(alpha)) out.push(m[0])
+  }
+  const varFnRe = /\b(?:rgba?|hsla?)\(\s*var\([^)]*\)\s*[,/]\s*([0-9.]+%?)\s*\)/gi
+  while ((m = varFnRe.exec(value))) {
+    if (isNearOpaqueAlpha(parseAlphaValue(m[1]))) out.push(m[0])
   }
   for (const hex of value.matchAll(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{4})\b/g)) {
     const digits = hex[1]
@@ -273,7 +292,10 @@ function nearOpaqueColorTokens(value) {
   }
   for (const mix of findColorMixCalls(value)) {
     if (!/\btransparent\b/i.test(mix)) continue
-    if (topLevelMixPercents(mix).some((pct) => pct >= 80)) out.push(mix)
+    const pcts = topLevelMixPercents(mix)
+    const transparentPct = mix.match(/\btransparent\s+([0-9.]+)%/i) || mix.match(/([0-9.]+)%\s+transparent\b/i)
+    const tPct = transparentPct ? Number(transparentPct[1]) : null
+    if (pcts.some((pct) => pct >= 80) || (tPct != null && tPct > 0 && tPct <= 20)) out.push(mix)
   }
   return out
 }
@@ -320,28 +342,40 @@ export function scanNearOpaqueBackdrops(repoRoot, entries) {
   return violations
 }
 
-/** 字符串/对象字面量里的近实心底色变量(如 tooltipBg = 'rgba(...,0.95)')。 */
+/** 字符串/对象字面量里的近实心底色变量(如 tooltipBg = 'rgba(...,0.95)'、带 TS 类型标注的 HEADER_BG 映射)。 */
 export function scanNearOpaqueConstants(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
-  const declRe = /(?:^|[\s{,(;])(?:(?:const|let|var)\s+)?([A-Za-z_$][A-Za-z0-9_$]*(?:bg|background|surface|panel|tooltip|popover|toast|hud|dock|drawer|tip)[A-Za-z0-9_$]*)\s*[:=]/gi
+  const declRe = /(?:^|[\s{,(;])(?:(const|let|var)\s+)?([A-Za-z_$][A-Za-z0-9_$]*(?:bg|background|surface|panel|tooltip|popover|toast|hud|dock|drawer|tip)[A-Za-z0-9_$]*)\s*([:=])/gi
   const directBgProp = /^(?:background|background-color|background-image|backgroundColor|backgroundImage)$/i
   for (const { rel, source, raw } of list) {
     if (isOfflineArtifact(rel)) continue
     declRe.lastIndex = 0
     let match
     while ((match = declRe.exec(raw))) {
-      const name = match[1]
-      const nameStart = match.index + match[0].indexOf(name)
+      const keyword = match[1]
+      const name = match[2]
+      const sep = match[3]
       if (directBgProp.test(name)) continue
+      const nameStart = raw.indexOf(name, match.index)
+      if (nameStart < 0) continue
       const lineStart = raw.lastIndexOf('\n', nameStart) + 1
       const lineEndIdx = raw.indexOf('\n', nameStart)
       const lineText = raw.slice(lineStart, lineEndIdx < 0 ? raw.length : lineEndIdx)
       if (isCodeComment(lineText)) continue
-      const startsAt = match.index + match[0].length
+      let startsAt = match.index + match[0].length
+      if (sep === ':' && keyword) {
+        // const HEADER_BG: Record<Kind, string> = { ... } —— 冒号是 TS 类型标注,值要从类型后的 = 起算。
+        const typed = raw.slice(nameStart + name.length).match(/^\s*:\s*[^=;{}\n]+?=\s*/)
+        if (!typed) {
+          declRe.lastIndex = nameStart + name.length + 1
+          continue
+        }
+        startsAt = nameStart + name.length + typed[0].length
+      }
       const value = extractDeclarationValue(raw, startsAt)
       declRe.lastIndex = Math.max(declRe.lastIndex, startsAt + value.length)
-      if (!value || value.length > 300) continue
+      if (!value || value.length > 600) continue
       const tokens = nearOpaqueColorTokens(value)
       if (!tokens.length) continue
       if (isNearOpaqueAllowed(raw, nameStart, name, value, sourceContextAt(source, raw, nameStart))) continue
@@ -352,27 +386,28 @@ export function scanNearOpaqueConstants(repoRoot, entries) {
   return violations
 }
 
-/** 静态浅底标签类(bg-white/90、bg-black/85 等)只拦非交互、非全屏遮罩的近实心残色。 */
+/** 静态近实心背景类(bg-white/90、bg-red-500/95、bg-muted/90、bg-master-soft/80 等)只拦非交互、非全屏遮罩残色。 */
 export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
-  const classRe = /((?:[a-z0-9-]+:)*)bg-(white|black|slate|gray|zinc|neutral|stone)(?:-\d{2,3})?\/([0-9]{1,3}|\[[0-9.]+\])/g
+  const classRe = /((?:[a-z0-9-]+:)*)bg-([a-z0-9][a-z0-9.-]*|\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g
   const isOverlay = (line) => /\boverlayClassName\s*=/.test(line) || (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
-  for (const { rel, raw } of list) {
+  for (const { rel, source, raw } of list) {
     if (isOfflineArtifact(rel) || !raw.includes('bg-')) continue
     classRe.lastIndex = 0
     let match
     while ((match = classRe.exec(raw))) {
       const variants = (match[1] || '').split(':').filter(Boolean)
       if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
-      const rawPct = match[3]
-      const pct = parseAlphaValue(rawPct)
-      const percent = rawPct.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
+      const rawToken = match[3].replace(/^\[|\]$/g, '')
+      const pct = parseAlphaValue(rawToken)
+      const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
       if (percent < 80 || percent >= 100) continue
       const lineStart = raw.lastIndexOf('\n', match.index) + 1
       const nextNl = raw.indexOf('\n', match.index)
       const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
       if (isCodeComment(lineText) || isOverlay(lineText)) continue
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
       const line = raw.slice(0, match.index).split('\n').length
       violations.push(`${rel}:${line} [近实心浅底标签] ${match[0]}`)
     }

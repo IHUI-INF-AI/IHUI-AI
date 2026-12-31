@@ -441,7 +441,7 @@ export function LiveTradingFloor({
       detail: `比特币 ${fmtPrice(livePriceCents)} · 24 小时 ${fmtPct(change24hPct)} · 每 4 秒刷新`,
       tone: 'text-cyan-300',
       iconBg: 'bg-cyan-400/10 text-cyan-300',
-      bar: 'bg-cyan-300/80',
+      bar: 'bg-cyan-300',
     },
     {
       code: 'AG-02',
@@ -456,7 +456,7 @@ export function LiveTradingFloor({
             ? 'text-rose-300'
             : 'text-amber-300',
       iconBg: 'bg-emerald-400/10 text-emerald-300',
-      bar: 'bg-emerald-300/80',
+      bar: 'bg-emerald-300',
     },
     {
       code: 'AG-03',
@@ -466,7 +466,7 @@ export function LiveTradingFloor({
       detail: `当前仓位 ${positionRatio.toFixed(1)}% · 最大回撤 -${(metrics?.maxDrawdownPct ?? 0).toFixed(2)}%`,
       tone: 'text-emerald-300',
       iconBg: 'bg-teal-400/10 text-teal-300',
-      bar: 'bg-teal-300/80',
+      bar: 'bg-teal-300',
     },
     {
       code: 'AG-04',
@@ -479,7 +479,7 @@ export function LiveTradingFloor({
           : 'BTC/USDT 模拟撮合 · 等待金叉确认与过滤信号',
       tone: account.positionQtySats > 0 ? 'text-emerald-300' : 'text-slate-300',
       iconBg: 'bg-amber-400/10 text-amber-300',
-      bar: 'bg-amber-300/80',
+      bar: 'bg-amber-300',
     },
     {
       code: 'AG-05',
@@ -489,7 +489,7 @@ export function LiveTradingFloor({
       detail: `模拟成交 ${orderCount} 笔 · 胜率 ${winRatePct.toFixed(1)}% · 决策错误率 ${decisionAccuracy && decisionAccuracy.evaluated > 0 ? `${decisionAccuracy.errorRatePct.toFixed(1)}%` : '统计中'}`,
       tone: 'text-sky-300',
       iconBg: 'bg-sky-400/10 text-sky-300',
-      bar: 'bg-sky-300/80',
+      bar: 'bg-sky-300',
     },
     {
       code: 'AG-06',
@@ -501,7 +501,7 @@ export function LiveTradingFloor({
         : '点击上方「开启自动托管」恢复持续运行',
       tone: autoOn ? 'text-emerald-300' : 'text-amber-300',
       iconBg: autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300',
-      bar: autoOn ? 'bg-emerald-300/80' : 'bg-amber-300/80',
+      bar: autoOn ? 'bg-emerald-300' : 'bg-amber-300',
     },
   ]
 

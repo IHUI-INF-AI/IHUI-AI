@@ -400,7 +400,7 @@ export default function Carousel({
                 className={cn(
                   'transition-all',
                   activeIndex === index
-                    ? 'rounded-md bg-foreground/80'
+                    ? 'rounded-md bg-foreground'
                     : 'rounded-md bg-foreground/30',
                 )}
               />

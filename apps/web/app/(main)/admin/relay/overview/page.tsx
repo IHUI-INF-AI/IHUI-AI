@@ -387,7 +387,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
                         style={{ height: '110px' }}
                       >
                         <div
-                          className="w-full bg-primary/80"
+                          className="w-full bg-primary"
                           style={{
                             height: `${(d.callCount / maxCall) * 100}%`,
                             minHeight: d.callCount > 0 ? '2px' : '0',

@@ -223,7 +223,7 @@ export default function LivePage() {
                     {t('liveNow')}
                   </StatusPill>
                 ) : isUpcoming(channel) ? (
-                  <StatusPill className="absolute left-2 top-2 bg-primary/90 text-white">
+                  <StatusPill className="absolute left-2 top-2 bg-primary text-white">
                     {t('upcoming')}
                   </StatusPill>
                 ) : null}
@@ -281,7 +281,7 @@ export default function LivePage() {
                   {t('liveNow')}
                 </StatusPill>
               ) : selected && isUpcoming(selected) ? (
-                <StatusPill className="bg-primary/90 text-white">
+                <StatusPill className="bg-primary text-white">
                   {t('upcoming')}
                 </StatusPill>
               ) : null}

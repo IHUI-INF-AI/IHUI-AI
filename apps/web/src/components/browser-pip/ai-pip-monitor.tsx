@@ -48,12 +48,12 @@ const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
 
 /** 窄顶栏用低饱和底色;状态只染这一条,不拿整块画布铺色。 */
 const HEADER_BG: Record<BrowserPipStatusKind, string> = {
-  connecting: 'rgba(8,10,14,0.86)',
-  running: 'rgba(8,10,14,0.84)',
-  stalled: 'rgba(24,16,9,0.9)',
-  waiting: 'rgba(24,16,9,0.92)',
-  gate: 'rgba(24,16,9,0.92)',
-  error: 'rgba(40,10,10,0.92)',
+  connecting: '#080a0e',
+  running: '#080a0e',
+  stalled: '#181009',
+  waiting: '#181009',
+  gate: '#181009',
+  error: '#280a0a',
 }
 
 const PIN_STORAGE_KEY = 'ihui-ai-pip-pinned'

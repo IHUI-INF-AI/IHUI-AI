@@ -387,7 +387,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
           <p className="text-label font-medium text-foreground">{section.title}</p>
           <div className="max-h-[360px] overflow-auto">
             <table className="w-full border-collapse text-left text-label">
-              <thead className="sticky top-0 bg-muted/90">
+              <thead className="sticky top-0 bg-muted">
                 <tr>
                   {section.columns.map((column) => (
                     <th

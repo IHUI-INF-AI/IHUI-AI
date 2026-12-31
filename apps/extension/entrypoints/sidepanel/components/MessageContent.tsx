@@ -241,7 +241,7 @@ function PartialDiffPreview({ text }: { text: string }) {
       {text}
       <span
         aria-hidden="true"
-        className="ml-0.5 inline-block h-[0.9em] w-[2px] translate-y-[0.15em] animate-pulse bg-teal-500/80 dark:bg-teal-400/80"
+        className="ml-0.5 inline-block h-[0.9em] w-[2px] translate-y-[0.15em] animate-pulse bg-teal-500 dark:bg-teal-400"
       />
     </pre>
   )

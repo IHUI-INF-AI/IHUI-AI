@@ -689,8 +689,8 @@ export function AiRevisionPanel({
                       <div
                         className={cn(
                           'font-[weight:inherit] grid grid-cols-2 gap-[calc(var(--spacing-2xs)_-_1px)] text-label leading-relaxed',
-                          row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
-                          row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
+                          row.op === 'delete' && 'bg-rose-50 dark:bg-rose-950/20',
+                          row.op === 'insert' && 'bg-emerald-50 dark:bg-emerald-950/20',
                         )}
                       >
                         <div className="flex gap-2 px-3 py-1">
@@ -764,8 +764,8 @@ export function AiRevisionPanel({
                       <div
                         className={cn(
                           'font-[weight:inherit] flex gap-2 px-3 py-1 text-label leading-relaxed',
-                          row.op === 'delete' && 'bg-rose-50/80 dark:bg-rose-950/20',
-                          row.op === 'insert' && 'bg-emerald-50/80 dark:bg-emerald-950/20',
+                          row.op === 'delete' && 'bg-rose-50 dark:bg-rose-950/20',
+                          row.op === 'insert' && 'bg-emerald-50 dark:bg-emerald-950/20',
                         )}
                       >
                         <span className="w-4 shrink-0 select-none text-center font-mono text-size-badge text-muted-foreground/70">

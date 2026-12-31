@@ -40,8 +40,8 @@ export function HighlightedLine({ text, segments, side, tone }: HighlightedLineP
         className={cn(
           'rounded-sm px-0.5',
           tone === 'rose'
-            ? 'bg-rose-200/90 text-rose-900 dark:bg-rose-500/35 dark:text-rose-50'
-            : 'bg-emerald-200/90 text-emerald-900 dark:bg-emerald-500/35 dark:text-emerald-50',
+            ? 'bg-rose-200 text-rose-900 dark:bg-rose-500/35 dark:text-rose-50'
+            : 'bg-emerald-200 text-emerald-900 dark:bg-emerald-500/35 dark:text-emerald-50',
         )}
       >
         {changed}

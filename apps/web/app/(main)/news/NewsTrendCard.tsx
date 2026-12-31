@@ -154,7 +154,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
                       <div
                         className={cn(
                           'w-full max-w-7 rounded-t-md transition-all',
-                          day.total > 0 ? 'bg-foreground/80' : 'bg-muted',
+                          day.total > 0 ? 'bg-foreground' : 'bg-muted',
                         )}
                         style={{ height: `${height}%` }}
                       />

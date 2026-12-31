@@ -204,12 +204,12 @@ const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
 }
 
 const BANNER_BG: Record<BrowserPipStatusKind, string> = {
-  connecting: 'rgba(28,32,38,0.94)',
-  running: 'rgba(28,32,38,0.94)',
-  stalled: 'rgba(120,53,15,0.94)',
-  waiting: 'rgba(120,53,15,0.94)',
-  gate: 'rgba(120,53,15,0.94)',
-  error: 'rgba(127,29,29,0.94)',
+  connecting: '#1c2026',
+  running: '#1c2026',
+  stalled: '#78350f',
+  waiting: '#78350f',
+  gate: '#78350f',
+  error: '#7f1d1d',
 }
 
 function makeEl<K extends keyof HTMLElementTagNameMap>(
