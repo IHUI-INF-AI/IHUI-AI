@@ -19,11 +19,13 @@
  * 取不到模板、池内没有该 uid)。stdout 恒为一行 JSON,stderr 原样带出;任何输出零凭据。
  */
 import { parseSyncSessionArgs } from './lib/dash-args.mjs'
+import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { resolveTsxCli } from './lib/tsx-cli.mjs'
+import * as workbuddyExtract from './lib/workbuddy-auth-extract.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -31,6 +33,42 @@ const SYNC_TS = path.join(ROOT, 'apps', 'api', 'scripts', 'relay-workbuddy-sessi
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
 const parseArgs = parseSyncSessionArgs
+
+/**
+ * 本机 WorkBuddy 客户端此刻在不在跑(三态,绝不并桶):
+ * true = 至少一个主进程在跑;false = 明确 0 个主进程;null = CIM 探测失败/超时(未判定 ⇒ 按在跑让位)。
+ * 进程发现判据单源 = scripts/lib/workbuddy-auth-extract.mjs 的 listWorkbuddyMainProcesses,本层零复算。
+ */
+export function probeWorkbuddyClientActive() {
+  try {
+    const mains = workbuddyExtract.listWorkbuddyMainProcesses()
+    if (mains?.probe && mains.probe.ok === false) return null
+    return Array.isArray(mains) && mains.length > 0
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 本机 WorkBuddy 当前登录账号 uid(给「按账号让位」用):只有客户端在跑才读;
+ * 读的是与提取器同一个明文落点解析器,只取 account.uid(非凭据),任何一步取不到 ⇒ null。
+ */
+export async function probeWorkbuddyClientActiveUid() {
+  try {
+    const mains = workbuddyExtract.listWorkbuddyMainProcesses()
+    if (mains?.probe && mains.probe.ok === false) return null
+    const main = Array.isArray(mains) && mains.length > 0 ? mains[0] : null
+    if (!main) return null
+    const edition = workbuddyExtract.resolveEdition(main.userDataDir)
+    if (!edition) return null
+    const file = workbuddyExtract.resolveWorkbuddyAuthFilePath(edition)
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const uid = typeof raw?.account?.uid === 'string' ? raw.account.uid.trim() : ''
+    return uid || null
+  } catch {
+    return null
+  }
+}
 
 /**
  * 落库脚本的 summary 用布尔 applied,而 worker 的日志面读的是计数
@@ -139,5 +177,10 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { parseArgs, normalizeSummary }
+export const __test__ = {
+  parseArgs,
+  normalizeSummary,
+  probeWorkbuddyClientActive,
+  probeWorkbuddyClientActiveUid,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

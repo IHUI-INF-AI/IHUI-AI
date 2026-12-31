@@ -45,6 +45,10 @@ import {
   probeClientActiveUid as probeTraeClientActiveUid,
 } from './sync-trae-client-session.mjs'
 import { probeMinimaxClientActive } from './sync-minimax-client-session.mjs'
+import {
+  probeWorkbuddyClientActive,
+  probeWorkbuddyClientActiveUid,
+} from './sync-workbuddy-client-session.mjs'
 import { __test__ as qoderSessionSync } from './sync-qoder-client-session.mjs'
 // 商店号清单判据单源(§0.6):与容量哨兵共用同一装载器(读 store-platforms.ts 源文件求值),
 // 不在本文件写死 provider code。这些运营池/应用上架号被设计性 temp_unschedulable 摘除,
@@ -406,16 +410,22 @@ async function main(argv) {
       // ⇒ 永久让位 ⇒ 永不续期。现读:池内 minimax forever 号 access token 今天 22:11 到期,
       // 而它的探针一旦缺席就等于「登记了永久保活却没人续」。
       ['minimax', probeMinimaxClientActive()],
+      // workbuddy(2026-12-30 恢复):进程三态单源在工作区同步脚本;activeUid 另传,供按账号让位。
+      ['workbuddy', probeWorkbuddyClientActive()],
     ]
     for (const [provider, active] of probed) {
       const word = active === null ? 'unknown' : active ? 'running' : 'stopped'
       childArgv.push('--client-probe', `${provider}=${word}`)
     }
-    // 按账号让位(2026-12-23):本机 Trae 客户端当前登录哪个号就只让哪个号,其余号照常续期。
+    // 按账号让位(2026-12-23):本机客户端当前登录哪个号就只让哪个号,其余号照常续期。
     // 取不到 uid ⇒ 不传 ⇒ TS 侧按平台让位(方向仍是多让)。
     const activeTraeUid = await probeTraeClientActiveUid().catch(() => null)
     if (typeof activeTraeUid === 'string' && activeTraeUid) {
       childArgv.push('--client-uid', `trae=${activeTraeUid}`)
+    }
+    const activeWorkbuddyUid = await probeWorkbuddyClientActiveUid().catch(() => null)
+    if (typeof activeWorkbuddyUid === 'string' && activeWorkbuddyUid) {
+      childArgv.push('--client-uid', `workbuddy=${activeWorkbuddyUid}`)
     }
     process.stderr.write(
       `客户端探测: ${probed

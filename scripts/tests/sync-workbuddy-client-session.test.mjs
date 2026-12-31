@@ -70,4 +70,26 @@ test('④ 取不到可判定的 summary ⇒ null(由调用方落"未判定",绝�
   assert.equal(S.normalizeSummary({ uid: 'u-1' }), null) // 缺 applied ⇒ 不是本腿的汇总行
   assert.equal(S.normalizeSummary({ applied: 'true' }), null) // 形态不符也不猜
 })
+
+test('⑤ 客户端探测导出齐备且 worker/保活薄壳都接入(防 client-first 单边提交)', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const root = path.resolve(import.meta.dirname, '..', '..')
+  assert.equal(typeof S.probeWorkbuddyClientActive, 'function')
+  assert.equal(typeof S.probeWorkbuddyClientActiveUid, 'function')
+  const running = S.probeWorkbuddyClientActive()
+  assert.ok(running === true || running === false || running === null)
+  const worker = fs.readFileSync(
+    path.join(root, 'apps', 'api', 'src', 'workers', 'relay-account-pool-worker.ts'),
+    'utf8',
+  )
+  assert.match(worker, /probeWorkbuddyClientActive/)
+  assert.match(worker, /out\.activeUid\.workbuddy/)
+  const keepalive = fs.readFileSync(
+    path.join(root, 'scripts', 'relay-account-keepalive.mjs'),
+    'utf8',
+  )
+  assert.match(keepalive, /probeWorkbuddyClientActive/)
+  assert.match(keepalive, /workbuddy=\$\{activeWorkbuddyUid\}/)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
