@@ -81,6 +81,8 @@ interface InputAreaProps {
   onSend?: (text: string) => void
   onVoicePress?: () => void
   onVoiceRelease?: (filePath: string) => void
+  /** 麦克风短按(切到实时语音模式)回调:与 RN 端 onMicPress 同名同义;不传则只做本端模式切换 */
+  onMicPress?: () => void
   /** 添加文件/图片(对齐 RN 端同名 prop:选文件由调用方负责,组件只发起点按) */
   onImageAdd?: () => void
   onRemoveImage?: (index: number) => void
@@ -204,6 +206,7 @@ export default function InputArea({
   onSend,
   onVoicePress,
   onVoiceRelease,
+  onMicPress,
   onImageAdd,
   disabled = false,
   extraCanSend = false,
@@ -365,9 +368,10 @@ export default function InputArea({
   )
 
   const toggleMode = useCallback(() => {
+    if (mode === 'text') onMicPress?.()
     setMode((m) => (m === 'text' ? 'voice' : 'text'))
     setShowEmoji(false)
-  }, [])
+  }, [mode, onMicPress])
 
   const toggleEmoji = useCallback(() => {
     setShowEmoji((s) => !s)

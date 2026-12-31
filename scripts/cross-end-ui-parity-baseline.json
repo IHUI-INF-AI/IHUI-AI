@@ -7,7 +7,7 @@
   "webElementRadiusCounts": {},
   "waivers": {},
   "webWaivers": {},
-  "ledgerVersion": "2026-12-31 全端统一：BusinessFormCard 与三枚同名误配组件清零后，Web 腿与主腿存量/豁免全部清空；旧账里 Button 几何 7 与 CategoryBar/Button 两条过期豁免已随配对撤除一并摘账，当前只保留零存量的配对审计。",
+  "ledgerVersion": "2026-12-31 全端统一：BusinessFormCard 与三枚同名误配组件清零后，Web 腿与主腿存量/豁免全部清空；旧账里 Button 几何 7 与 CategoryBar/Button 两条已无配对承载的旧豁免已随配对撤除一并摘账，当前只保留零存量的配对审计。",
   "pairingRejects": {
     "FloatBox": {
       "reason": "同名不同物:小程序端是右下角悬浮功能盒(赚米/客服/反馈三按钮,right 20rpx、收起推到 -240rpx),RN 端是顶部悬浮消息提示 toast(TOP_OFFSET 居中、duration 3000ms、4 种 type、多实例由 Toast Portal 堆叠)—— 两端头注逐字读自 HEAD,不是同一个界面元素",

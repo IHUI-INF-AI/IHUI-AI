@@ -348,7 +348,15 @@
     "googleNotConfigured": "Google 登录未配置，请在 .env 设置 EXPO_PUBLIC_GOOGLE_CLIENT_ID。",
     "sdkPending": "{name} 登录暂不可用，请使用手机号验证码或账号密码登录。",
     "agree": "同意",
-    "agreeTermsTitle": "确认同意服务条款"
+    "agreeTermsTitle": "确认同意服务条款",
+    "accessToken": "访问令牌",
+    "accessTokenPlaceholder": "粘贴访问令牌（eyJ 开头的一长串）",
+    "accessTokenEmpty": "请先粘贴访问令牌",
+    "accessTokenFailed": "令牌无效或已过期",
+    "loginByToken": "用令牌登录",
+    "accessTokenHint": "令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。",
+    "useAccessToken": "用访问令牌登录",
+    "verifying": "验证中…"
   },
   "loginCountry": {
     "cn": "中国",

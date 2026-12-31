@@ -348,7 +348,15 @@
     "googleNotConfigured": "Google 로그인 미설정. .env 에 EXPO_PUBLIC_GOOGLE_CLIENT_ID 를 설정하세요.",
     "sdkPending": "{name} 로그인을 사용할 수 없습니다. SMS 인증 코드 또는 계정 비밀번호로 로그인하세요.",
     "agree": "동의",
-    "agreeTermsTitle": "서비스 약관 동의 확인"
+    "agreeTermsTitle": "서비스 약관 동의 확인",
+    "accessToken": "액세스 토큰",
+    "accessTokenPlaceholder": "액세스 토큰 붙여넣기(eyJ로 시작하는 긴 문자열)",
+    "accessTokenEmpty": "먼저 액세스 토큰을 붙여넣으세요",
+    "accessTokenFailed": "토큰이 유효하지 않거나 만료되었습니다",
+    "loginByToken": "토큰으로 로그인",
+    "accessTokenHint": "토큰은 서버가 매번 발급하며 단기간만 유효합니다. 이 세션에만 저장하고 화면에 표시하거나 기록을 남기지 않습니다.",
+    "useAccessToken": "액세스 토큰으로 로그인",
+    "verifying": "확인 중…"
   },
   "loginCountry": {
     "cn": "중국",

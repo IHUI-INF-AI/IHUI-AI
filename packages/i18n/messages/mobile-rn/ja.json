@@ -348,7 +348,15 @@
     "googleNotConfigured": "Googleログイン未設定。.env で EXPO_PUBLIC_GOOGLE_CLIENT_ID を設定してください。",
     "sdkPending": "{name} ログインは現在利用できません。SMS 認証コードまたはパスワードでログインしてください。",
     "agree": "同意",
-    "agreeTermsTitle": "サービス条項への同意確認"
+    "agreeTermsTitle": "サービス条項への同意確認",
+    "accessToken": "アクセストークン",
+    "accessTokenPlaceholder": "アクセストークンを貼り付け（eyJ で始まる長い文字列）",
+    "accessTokenEmpty": "先にアクセストークンを貼り付けてください",
+    "accessTokenFailed": "トークンが無効か期限切れです",
+    "loginByToken": "トークンでログイン",
+    "accessTokenHint": "トークンはサーバーが都度発行し短時間のみ有効です。この画面では現在のセッションにのみ保存し、表示も履歴保存も行いません。",
+    "useAccessToken": "アクセストークンでログイン",
+    "verifying": "確認中…"
   },
   "loginCountry": {
     "cn": "中国",

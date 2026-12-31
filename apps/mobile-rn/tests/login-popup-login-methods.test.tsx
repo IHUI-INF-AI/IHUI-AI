@@ -147,6 +147,16 @@ describe('LoginPopUp 三种登录方式真消费', () => {
     await waitFor(() => expect(onPasswordLogin).toHaveBeenCalledWith('13800000000', 'secret'))
   })
 
+  it('访问令牌登录:传回调才出现入口,展开输入后提交,回调收到规范化后的令牌', async () => {
+    const onTokenLogin = vi.fn().mockResolvedValue(undefined)
+    render(<LoginPopUp visible onClose={() => {}} onTokenLogin={onTokenLogin} />)
+    fireEvent.click(screen.getByText('login.useAccessToken'))
+    const input = screen.getByPlaceholderText('login.accessTokenPlaceholder')
+    fireEvent.change(input, { target: { value: '  Bearer eyJ.test.token  ' } })
+    fireEvent.click(screen.getByText('login.loginByToken'))
+    await waitFor(() => expect(onTokenLogin).toHaveBeenCalledWith('eyJ.test.token'))
+  })
+
   it('一键登录:运营商取号结果按 loginCode/phoneCode 回传', async () => {
     carrierLogin.mockResolvedValue({ phone: '13800000000', accessToken: 'carrier-token' })
     const onOneClickLogin = vi.fn().mockResolvedValue(undefined)

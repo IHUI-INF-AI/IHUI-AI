@@ -348,7 +348,15 @@
     "googleNotConfigured": "Google 登入未配置，請在 .env 設定 EXPO_PUBLIC_GOOGLE_CLIENT_ID。",
     "sdkPending": "{name} 登入暫不可用，請使用手機號驗證碼或帳號密碼登入。",
     "agree": "同意",
-    "agreeTermsTitle": "確認同意服務條款"
+    "agreeTermsTitle": "確認同意服務條款",
+    "accessToken": "存取權杖",
+    "accessTokenPlaceholder": "貼上存取權杖（eyJ 開頭的一長串）",
+    "accessTokenEmpty": "請先貼上存取權杖",
+    "accessTokenFailed": "權杖無效或已過期",
+    "loginByToken": "用權杖登入",
+    "accessTokenHint": "權杖由後台按次簽發、短期有效；這裡只寫進本機會話，不回顯、不留歷史。",
+    "useAccessToken": "用存取權杖登入",
+    "verifying": "驗證中…"
   },
   "loginCountry": {
     "cn": "中國",

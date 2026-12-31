@@ -88,6 +88,7 @@ import {
   Tappable,
 } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { normalizeAccessToken } from '../lib/access-token'
 
 type LoginPopUpRole = 'normal' | 'vip' | 'trader'
 
@@ -144,6 +145,8 @@ interface LoginPopUpProps {
   onPasswordLogin?: (account: string, password: string) => Promise<void> | void
   /** 网页授权登录入口(导航由宿主页接管,本组件只回调) */
   onWebAuthLogin?: () => void
+  /** 访问令牌登录兜底(传入才渲染收起态入口;令牌按共享规则规范化后回传) */
+  onTokenLogin?: (token: string) => Promise<void> | void
 }
 
 // 可见几何数字唯一源在 @ihui/shared/ui/login-popup-spec(与小程序端同表,逐档裁决见该文件注释);
@@ -203,6 +206,7 @@ export function LoginPopUp({
   onOneClickLogin,
   onPasswordLogin,
   onWebAuthLogin,
+  onTokenLogin,
 }: LoginPopUpProps) {
   const { t } = useI18n()
   const [oneClickLoading, setOneClickLoading] = useState(false)
@@ -212,6 +216,9 @@ export function LoginPopUp({
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [pwdSubmitting, setPwdSubmitting] = useState(false)
+  const [tokenOpen, setTokenOpen] = useState(false)
+  const [tokenValue, setTokenValue] = useState('')
+  const [tokenSubmitting, setTokenSubmitting] = useState(false)
 
   // 一键登录 = 运营商取号(A 端能力) → 与小程序端同一回调槽位,
   // loginCode 承载运营商 accessToken,phoneCode 承载本机号码。
@@ -246,6 +253,26 @@ export function LoginPopUp({
       setToastError(toFriendlyOr(err, t('login.loginFailed')))
     } finally {
       setPwdSubmitting(false)
+    }
+  }
+  const handleTokenLogin = async () => {
+    if (!onTokenLogin || tokenSubmitting) return
+    const token = normalizeAccessToken(tokenValue)
+    if (!token) {
+      setToastError(t('login.accessTokenEmpty'))
+      return
+    }
+    setTokenSubmitting(true)
+    setLoginError('')
+    setToastError('')
+    try {
+      await onTokenLogin(token)
+      setTokenValue('')
+      setTokenOpen(false)
+    } catch (err) {
+      setToastError(toFriendlyOr(err, t('login.accessTokenFailed')))
+    } finally {
+      setTokenSubmitting(false)
     }
   }
   const handleAgreeToggle = () => {
@@ -369,6 +396,51 @@ export function LoginPopUp({
                     onPress={() => setPwdOpen(true)}
                   >
                     <Text style={styles.methodLinkText}>{t('login.passwordLogin')}</Text>
+                  </Button>
+                )}
+              </View>
+            ) : null}
+            {onTokenLogin ? (
+              <View style={styles.pwdBlock}>
+                {tokenOpen ? (
+                  <>
+                    <TextField
+                      colorScheme={currentRnTheme()}
+                      style={styles.pwdInput}
+                      value={tokenValue}
+                      onChangeText={setTokenValue}
+                      placeholder={t('login.accessTokenPlaceholder')}
+                      placeholderTextColor={tokens.text.secondary}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      importantForAutofill="no"
+                      multiline
+                      numberOfLines={3}
+                      accessibilityLabel={t('login.accessToken')}
+                    />
+                    <Button
+                      style={{ marginBottom: LOGIN_POPUP_SECTION_GAP_PX }}
+                      onPress={() => void handleTokenLogin()}
+                      disabled={tokenSubmitting}
+                      loading={tokenSubmitting}
+                    >
+                      {tokenSubmitting ? t('login.verifying') : t('login.loginByToken')}
+                    </Button>
+                    <Text style={styles.tokenHint}>{t('login.accessTokenHint')}</Text>
+                  </>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    style={styles.methodLink}
+                    onPress={() => {
+                      setToastError('')
+                      setLoginError('')
+                      setTokenOpen(true)
+                    }}
+                  >
+                    <Text style={styles.methodLinkText}>{t('login.useAccessToken')}</Text>
                   </Button>
                 )}
               </View>
@@ -736,6 +808,11 @@ const styles = StyleSheet.create({
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
+  },
+  tokenHint: {
+    fontSize: LOGIN_POPUP_NOTE_FONT_PX,
+    color: tokens.text.secondary,
+    marginTop: LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   },
   loginFieldNotice: {
     alignItems: 'center',
