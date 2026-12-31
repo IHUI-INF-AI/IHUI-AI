@@ -175,7 +175,7 @@ export default function VocabularyPage() {
         </Button>
       </form>
       {error ? (
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
+        <div className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
           {error}
         </div>
       ) : null}

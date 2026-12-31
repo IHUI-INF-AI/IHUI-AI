@@ -87,7 +87,7 @@ export function RenameFileDialog({ open, fileName, onOpenChange, onSubmit }: Pro
               {ext ? (
                 <span
                   data-testid="rename-file-ext"
-                  className="shrink-0 rounded-md border border-line-container bg-muted/40 px-2 py-1.5 text-body text-muted-foreground"
+                  className="shrink-0 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-body text-muted-foreground"
                 >
                   {ext}
                 </span>

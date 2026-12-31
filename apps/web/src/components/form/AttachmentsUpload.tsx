@@ -221,7 +221,7 @@ export function AttachmentsUpload({
         onDrop={onDrop}
         className={cn(
           'flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line-container px-4 py-6 text-center transition-colors hover:bg-muted/50',
-          dragOver && 'border-line-selected bg-primary/5',
+          dragOver && 'border-line-selected bg-muted-soft',
         )}
       >
         <Input

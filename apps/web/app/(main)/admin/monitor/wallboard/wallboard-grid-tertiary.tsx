@@ -680,7 +680,7 @@ export function WallboardGridTertiary() {
                 ).map(([state, label]) => (
                   <span
                     key={state}
-                    className="wb-num rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+                    className="wb-num rounded-md border border-line-container bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground"
                   >
                     {label}{' '}
                     <span

@@ -785,7 +785,7 @@ export function ScanLoginDialog({
   })
 
   const formLoginPanel = (
-    <div className="space-y-3 rounded-xl border border-line-container bg-muted/20 p-3">
+    <div className="space-y-3 rounded-xl border border-line-container bg-muted-soft p-3">
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"

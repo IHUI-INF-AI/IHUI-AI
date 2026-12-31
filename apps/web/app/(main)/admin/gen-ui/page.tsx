@@ -598,8 +598,8 @@ export default function GenUiConsolePage() {
                   className={cn(
                     'font-[weight:inherit] rounded-lg border border-line-container px-3 py-2 text-label',
                     validation.ok
-                      ? 'bg-primary/5 text-primary'
-                      : 'bg-destructive/10 text-destructive',
+                      ? 'bg-muted-soft text-primary'
+                      : 'bg-destructive-soft text-destructive',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">
@@ -649,10 +649,10 @@ export default function GenUiConsolePage() {
                     !drift.report.applicable
                       ? 'border-line-container text-muted-foreground'
                       : drift.report.status === 'error'
-                        ? 'bg-destructive/10 text-destructive'
+                        ? 'bg-destructive-soft text-destructive'
                         : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                          ? 'bg-amber-500/5 text-amber-700'
-                          : 'bg-primary/5 text-primary',
+                          ? 'bg-warning-tint text-amber-700'
+                          : 'bg-muted-soft text-primary',
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-3">

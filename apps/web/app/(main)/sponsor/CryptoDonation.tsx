@@ -144,7 +144,7 @@ export function CryptoDonation(): React.JSX.Element {
                     href={`${w.explorer}${w.address}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-line-container bg-muted/40 text-muted-foreground transition-colors hover:bg-muted"
+                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-line-container bg-muted-soft text-muted-foreground transition-colors hover:bg-muted"
                     aria-label={t('qrCode')}
                   >
                     <QrCode className="h-6 w-6" />

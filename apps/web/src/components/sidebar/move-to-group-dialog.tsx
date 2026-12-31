@@ -102,7 +102,7 @@ export function MoveToGroupDialog({
                   className={cn(
                     'flex h-9 items-center gap-1 overflow-hidden rounded-md border pr-1 transition-colors',
                     selected === folder && !newInput.trim()
-                      ? 'border-line-selected bg-primary/5'
+                      ? 'border-line-selected bg-muted-soft'
                       : 'border-line-container hover:bg-muted',
                   )}
                 >

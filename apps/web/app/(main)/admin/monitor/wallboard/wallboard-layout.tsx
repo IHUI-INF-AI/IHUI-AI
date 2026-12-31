@@ -87,7 +87,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
                 <span
                   role="img"
                   aria-label={name}
-                  className="flex items-center gap-1.5 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground"
+                  className="flex items-center gap-1.5 rounded-md border border-line-container bg-muted-soft px-1.5 py-0.5 text-size-badge text-foreground"
                 >
                   <Dot tone={sourceTone(state)} />
                   <span className="wb-src-name">{name}</span>

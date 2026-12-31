@@ -270,8 +270,8 @@ export function CanvasFileNodeBody({ node }: { node: CanvasNode }) {
             onDrop={handleDrop}
             className={`flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-center transition-colors ${
               dragOver
-                ? 'border-primary bg-primary/5'
-                : 'border-line-container bg-muted/40 hover:bg-muted/70'
+                ? 'border-primary bg-muted-soft'
+                : 'border-line-container bg-muted-soft hover:bg-muted/70'
             }`}
           >
             {busy ? (

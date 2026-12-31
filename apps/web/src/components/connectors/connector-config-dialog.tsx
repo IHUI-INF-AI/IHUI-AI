@@ -753,7 +753,7 @@ export function ConnectorConfigDialog({
             <DialogDescription>{t('openapiHint')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-container bg-muted/20 px-3 py-2 text-label">
+            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-line-container bg-muted-soft px-3 py-2 text-label">
               <Upload className="h-4 w-4 text-muted-foreground" />
               {t('openapiFile')}
               <Input

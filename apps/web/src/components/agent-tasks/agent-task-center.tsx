@@ -498,7 +498,7 @@ export function AgentTaskCenter({
               ) : null}
 
               {!loadError && loading ? (
-                <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl border border-line-container bg-muted/10 text-label text-muted-foreground">
+                <div className="flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-xl border border-line-container bg-muted-soft text-label text-muted-foreground">
                   <Loading iconOnly size="md" className="h-5 w-5" />
                   {t('loading')}
                 </div>

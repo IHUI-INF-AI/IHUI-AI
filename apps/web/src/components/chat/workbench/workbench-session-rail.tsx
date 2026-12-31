@@ -148,7 +148,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                         'motion-reduce:transition-none',
                         selected
-                          ? 'border-l-line-selected bg-primary/10 font-medium text-foreground'
+                          ? 'border-l-line-selected bg-muted-soft font-medium text-foreground'
                           : 'border-l-transparent text-muted-foreground hover:bg-accent hover:text-foreground',
                       )}
                     >

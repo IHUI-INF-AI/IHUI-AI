@@ -502,12 +502,12 @@ export function VoiceNote({
               <div
                 className={cn(
                   'mb-2 rounded-md border border-line-container px-2 py-1 text-label',
-                  phase === 'completed' && 'bg-emerald-500/5 text-emerald-600',
+                  phase === 'completed' && 'bg-success-tint text-emerald-600',
                   phase === 'cancelled' &&
-                    'border-line-container bg-muted/30 text-muted-foreground',
+                    'border-line-container bg-muted-soft text-muted-foreground',
                   (phase === 'failed' || phase === 'error' || phase === 'interrupted') &&
-                    'bg-destructive/5 text-destructive',
-                  busy && phase !== 'failed' && 'border-line-container bg-muted/30 text-foreground',
+                    'bg-destructive-soft text-destructive',
+                  busy && phase !== 'failed' && 'border-line-container bg-muted-soft text-foreground',
                 )}
                 data-testid="voice-note-phase"
                 data-phase={phase}

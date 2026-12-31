@@ -244,7 +244,7 @@ function SkillCheckboxList({ selected, onChange }: SkillCheckboxListProps) {
         return (
           <label
             key={skill.id}
-            className={`flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 ${checked ? 'border-line-selected bg-primary/5' : ''}`}
+            className={`flex cursor-pointer items-start gap-2 ui-control rounded-md border bg-card px-3 py-2 text-body transition-colors hover:bg-accent/50 ${checked ? 'border-line-selected bg-muted-soft' : ''}`}
           >
             <Checkbox
               checked={checked}

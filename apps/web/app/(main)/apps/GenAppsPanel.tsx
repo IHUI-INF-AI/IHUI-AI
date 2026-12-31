@@ -269,7 +269,7 @@ export function GenAppsPanel() {
       {error ? (
         <div
           role="alert"
-          className="rounded-lg border border-line-danger bg-destructive/10 px-4 py-3 text-body text-destructive"
+          className="rounded-lg border border-line-danger bg-destructive-soft px-4 py-3 text-body text-destructive"
         >
           <p>{error}</p>
           <Button

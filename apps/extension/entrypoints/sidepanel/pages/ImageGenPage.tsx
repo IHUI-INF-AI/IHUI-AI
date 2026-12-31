@@ -129,7 +129,7 @@ export default function ImageGenPage() {
         </Button>
       </div>
       {error ? (
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs">
+        <div className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs">
           {error}
         </div>
       ) : null}

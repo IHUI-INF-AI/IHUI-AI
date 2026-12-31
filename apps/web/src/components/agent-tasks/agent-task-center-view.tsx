@@ -609,7 +609,7 @@ export function TaskDetail({
         </div>
       </div>
 
-      <details className="group rounded-xl border border-line-container bg-muted/20">
+      <details className="group rounded-xl border border-line-container bg-muted-soft">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-label font-medium">
           <Info className="h-3.5 w-3.5 text-muted-foreground" />
           {t('technicalDetails')}

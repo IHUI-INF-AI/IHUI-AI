@@ -207,7 +207,7 @@ export function PptxSpeakerNotesPanel({
         <div className="mt-3 space-y-2" data-testid="pptx-speaker-result">
           <div className="text-label font-medium text-foreground">{t('aiSpeakerPreviewTitle')}</div>
           <p
-            className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-line-divider bg-muted/20 px-2.5 py-2 text-label leading-relaxed text-foreground"
+            className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-line-divider bg-muted-soft px-2.5 py-2 text-label leading-relaxed text-foreground"
             data-testid="pptx-speaker-script"
           >
             {result.script}

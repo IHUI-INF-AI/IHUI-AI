@@ -183,7 +183,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
             readOnly
             value={built.link}
             rows={2}
-            className="w-full rounded-md border-0 bg-muted/40 px-2 py-1.5 font-mono text-label shadow-none outline-none"
+            className="w-full rounded-md border-0 bg-muted-soft px-2 py-1.5 font-mono text-label shadow-none outline-none"
           />
           <RelayImportPreview preview={built.preview} />
         </div>

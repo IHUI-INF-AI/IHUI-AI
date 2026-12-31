@@ -199,7 +199,7 @@ export function SheetAiInsightsPanel({
           </div>
           {analysis.overview ? (
             <p
-              className="rounded-md border border-line-divider bg-muted/20 px-2.5 py-2 text-label leading-relaxed text-foreground"
+              className="rounded-md border border-line-divider bg-muted-soft px-2.5 py-2 text-label leading-relaxed text-foreground"
               data-testid="xlsx-edit-ai-insights-overview"
             >
               {analysis.overview}

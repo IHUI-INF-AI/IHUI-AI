@@ -180,7 +180,7 @@ export function Html5VideoPlayer({
             max={100}
             value={progress}
             onChange={handleSeek}
-            className="inline-block mb-2 h-1 w-full cursor-pointer appearance-none rounded-md border-0 bg-white/30 p-0 shadow-none accent-primary"
+            className="inline-block mb-2 h-1 w-full cursor-pointer appearance-none rounded-md border-0 bg-neutral-600 p-0 shadow-none accent-primary"
           />
           <div className="flex items-center gap-2 text-white">
             <Button

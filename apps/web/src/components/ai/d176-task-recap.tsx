@@ -216,7 +216,7 @@ export function TaskRecapDialog({
 
             {unavailable && (
               <p
-                className="rounded-md border border-line-container bg-muted/40 px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
+                className="rounded-md border border-line-container bg-muted-soft px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
                 data-testid="recap-generation-unavailable"
               >
                 {tc('recap.handoffUnavailable')}
@@ -225,7 +225,7 @@ export function TaskRecapDialog({
 
             {generating && (
               <p
-                className="rounded-md border border-line-container bg-muted/40 px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
+                className="rounded-md border border-line-container bg-muted-soft px-2.5 py-2 text-size-caption leading-relaxed text-muted-foreground"
                 data-testid="recap-phase-generating"
                 role="status"
               >

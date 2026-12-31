@@ -730,7 +730,7 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
         'rounded-md bg-card px-3 py-2 text-label',
         log.success
           ? 'border-line-container'
-          : 'border-line-danger bg-red-50/40 dark:border-line-danger dark:bg-red-950/30',
+          : 'border-line-danger bg-danger-tint dark:border-line-danger ',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">

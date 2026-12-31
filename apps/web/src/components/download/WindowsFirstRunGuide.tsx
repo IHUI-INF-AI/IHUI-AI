@@ -69,7 +69,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
               </h2>
               <p className="page-subtitle max-w-2xl">{t('downloadWinGuideIntro')}</p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted/40 px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted-soft px-2 py-1 text-label text-muted-foreground">
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('downloadWinGuideTime')}
             </span>
@@ -158,7 +158,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </ol>
           </div>
 
-          <div className="mt-4 rounded-lg border border-line-container bg-muted/30 p-3">
+          <div className="mt-4 rounded-lg border border-line-container bg-muted-soft p-3">
             <p className="flex items-center gap-1.5 text-body font-medium text-foreground">
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
               {t('downloadWinTrustTitle')}
@@ -195,7 +195,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
             </p>
           </details>
 
-          <p className="mt-3 flex items-start gap-2 rounded-lg border border-line-container bg-muted/30 px-3 py-2 text-label leading-relaxed text-muted-foreground">
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-line-container bg-muted-soft px-3 py-2 text-label leading-relaxed text-muted-foreground">
             <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('downloadWinSafety')}</span>
           </p>

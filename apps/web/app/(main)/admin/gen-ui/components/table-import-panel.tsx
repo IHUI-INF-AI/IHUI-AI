@@ -585,8 +585,8 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 className={cn(
                   'rounded-md border border-line-container px-2 py-1',
                   generatedCheck.ok
-                    ? 'bg-primary/5 text-primary'
-                    : 'bg-destructive/10 text-destructive',
+                    ? 'bg-muted-soft text-primary'
+                    : 'bg-destructive-soft text-destructive',
                 )}
               >
                 {generatedCheck.ok

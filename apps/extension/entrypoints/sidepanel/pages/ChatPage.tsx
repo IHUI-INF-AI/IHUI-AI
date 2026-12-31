@@ -1482,12 +1482,12 @@ export default function ChatPage() {
         />
       ) : null}
       {notice ? (
-        <div className="bg-cta/10 text-primary px-2.5 py-2 rounded-md border border-line-selected my-2 text-xs">
+        <div className="bg-muted-soft text-primary px-2.5 py-2 rounded-md border border-line-selected my-2 text-xs">
           {notice}
         </div>
       ) : null}
       {error ? (
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
+        <div className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
           {error}
           {/* G-152(WorkBuddy 一手对齐):错误必须带**动作**,只说"请稍后重试"等于让用户自己重打 */}
           {retryText ? (

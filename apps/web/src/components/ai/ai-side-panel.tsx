@@ -4238,7 +4238,7 @@ export function AISidePanel() {
                 data-testid="ai-float-snap-preview"
                 className={
                   /* 豁免类别：拖拽吸附预览虚线框,非结构面背景 */
-                  'pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-line-selected bg-brand-accent-deep/10'
+                  'pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-line-selected bg-muted-soft'
                 }
               />
             ) : (

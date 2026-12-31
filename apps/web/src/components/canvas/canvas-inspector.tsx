@@ -124,7 +124,7 @@ export function CanvasInspector({
             />
           </label>
 
-          <div className="rounded-lg border border-line-divider bg-muted-soft/40 p-2.5">
+          <div className="rounded-lg border border-line-divider bg-muted-soft p-2.5">
             <div className="mb-2 text-size-badge font-medium text-muted-foreground">
               {t('width')} / {t('height')}
             </div>

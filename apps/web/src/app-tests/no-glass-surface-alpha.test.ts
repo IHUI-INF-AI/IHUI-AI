@@ -945,5 +945,38 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('圆角描边结构块半透明底必须清零(round29)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round29-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/StructAlphaFixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <pre className="rounded-md border border-line-container bg-muted/30">bad</pre>',
+          '      <span className="rounded-md border border-line-container bg-white/[0.04]">bad2</span>',
+          '      <div className="rounded-md border bg-card">ok</div>',
+          '      <div className="rounded-md border bg-muted/30 hover:bg-muted/50">bad3</div>',
+          '      <div className="rounded-md border hover:bg-muted/50">ok2</div>',
+          '      <div className="absolute inset-0 rounded-md border bg-muted/30" />',
+          '      <section className="rounded-md border bg-muted/30">covered-by-semantic</section>',
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      expect(scanAlphaStructuralBlocks(fixture)).toEqual([
+        'apps/web/src/StructAlphaFixture.tsx:4 [圆角描边结构块半透明底] bg-muted/30',
+        'apps/web/src/StructAlphaFixture.tsx:5 [圆角描边结构块半透明底] bg-white/[0.04]',
+        'apps/web/src/StructAlphaFixture.tsx:7 [圆角描边结构块半透明底] bg-muted/30',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('圆角描边结构块半透明底'))).toHaveLength(3)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

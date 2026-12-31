@@ -1655,7 +1655,7 @@ export function BitableGrid({
       </div>
 
       <div
-        className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/20 px-2 py-1.5"
+        className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5"
         data-testid="bitable-view-bar"
       >
         <NativeSelect
@@ -2688,7 +2688,7 @@ export function BitableGrid({
       </div>
 
       {editable && fieldFormOpen ? (
-        <div className="flex flex-wrap items-end gap-2 rounded-md border border-line-container bg-muted/40 p-2">
+        <div className="flex flex-wrap items-end gap-2 rounded-md border border-line-container bg-muted-soft p-2">
           <div className="grid gap-1">
             <label htmlFor={`${formId}-name`} className="text-label text-muted-foreground">
               {t('bitableFieldName')}
@@ -2920,7 +2920,7 @@ export function BitableGrid({
 
       {editable && automationOpen ? (
         <div
-          className="flex flex-col gap-2 rounded-md border border-line-container bg-muted/30 p-2"
+          className="flex flex-col gap-2 rounded-md border border-line-container bg-muted-soft p-2"
           data-testid="bitable-automation-panel"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -3564,7 +3564,7 @@ export function BitableGrid({
 
       {editable && activeView.type === 'grid' && visibleSelectedIds.length > 0 ? (
         <div
-          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/30 px-2 py-1.5 text-label"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5 text-label"
           data-testid="bitable-batch-bar"
         >
           <span data-testid="bitable-selected-count">
@@ -3926,7 +3926,7 @@ export function BitableGrid({
       {activeView.type === 'form' && formConfig ? (
         <React.Fragment>
           <div
-            className="min-h-[200px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+            className="min-h-[200px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-3"
             data-testid="bitable-form"
           >
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-lg border border-line-container bg-background p-4 shadow-elevation-sm">
@@ -3953,7 +3953,7 @@ export function BitableGrid({
                     'rounded-md border px-3 py-2 text-body',
                     formStatus.kind === 'ok'
                       ? 'border-line-container bg-secondary text-foreground'
-                      : 'border-destructive/40 bg-destructive/10 text-destructive',
+                      : 'border-destructive/40 bg-destructive-soft text-destructive',
                   )}
                 >
                   {formStatus.text}
@@ -4108,7 +4108,7 @@ export function BitableGrid({
                           'flex items-center gap-2 rounded-md border px-2 py-1 text-label',
                           included
                             ? 'border-primary/40 bg-background'
-                            : 'border-line-container bg-muted/20 text-muted-foreground',
+                            : 'border-line-container bg-muted-soft text-muted-foreground',
                         )}
                       >
                         <Checkbox
@@ -4135,7 +4135,7 @@ export function BitableGrid({
         </React.Fragment>
       ) : activeView.type === 'calendar' && calendarData ? (
         <div
-          className="min-h-[320px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          className="min-h-[320px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-3"
           data-testid="bitable-calendar"
         >
           {dateFields.length === 0 ? (
@@ -4248,7 +4248,7 @@ export function BitableGrid({
         </div>
       ) : activeView.type === 'gantt' && ganttData ? (
         <div
-          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-3"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-3"
           data-testid="bitable-gantt"
         >
           {dateFields.length === 0 ? (
@@ -4326,7 +4326,7 @@ export function BitableGrid({
         </div>
       ) : activeView.type === 'pivot' && pivotData ? (
         <div
-          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-2"
           data-testid="bitable-pivot"
         >
           {pivotData.rows.length === 0 ? (
@@ -4409,7 +4409,7 @@ export function BitableGrid({
         </div>
       ) : activeView.type === 'dashboard' ? (
         <div
-          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-2"
           data-testid="bitable-dashboard"
         >
           {dashboardData.length === 0 ? (
@@ -4643,7 +4643,7 @@ export function BitableGrid({
         </div>
       ) : activeView.type === 'kanban' ? (
         <div
-          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted/20 p-2"
+          className="min-h-[180px] shrink-0 overflow-auto rounded-md border border-line-container bg-muted-soft p-2"
           data-testid="bitable-kanban"
         >
           <div className="flex min-w-max items-start gap-2">

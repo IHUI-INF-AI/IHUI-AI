@@ -387,7 +387,7 @@ export function PaidConsentDialog() {
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="rounded-lg border border-line-container bg-muted/40 p-3">
+          <div className="rounded-lg border border-line-container bg-muted-soft p-3">
             <div className="text-size-caption text-muted-foreground">{t('requestModelLabel')}</div>
             <div className="mt-1 break-all text-label font-medium text-foreground">
               {request.modelId || t('unknownModel')}

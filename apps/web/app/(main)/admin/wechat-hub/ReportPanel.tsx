@@ -199,7 +199,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                 </Button>
               </div>
 
-              <pre className="max-h-[420px] overflow-auto rounded-md border border-line-divider bg-muted/10 p-3 text-size-label leading-relaxed whitespace-pre-wrap">
+              <pre className="max-h-[420px] overflow-auto rounded-md border border-line-divider bg-muted-soft p-3 text-size-label leading-relaxed whitespace-pre-wrap">
                 {report.markdown}
               </pre>
             </div>

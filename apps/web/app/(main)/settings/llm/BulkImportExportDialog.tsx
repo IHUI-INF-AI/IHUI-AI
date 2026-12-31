@@ -369,7 +369,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
               />
             </div>
             {parsed ? (
-              <div className="rounded-md border border-dashed bg-muted/30 p-2 text-label">
+              <div className="rounded-md border border-dashed bg-muted-soft p-2 text-label">
                 <p className="text-muted-foreground">
                   {t('importConfirmDesc', {
                     providers: parsed.providers.length,

@@ -225,7 +225,7 @@ export function TaskStatusBar() {
     <div className="mx-4 mb-2" data-testid="task-status-bar" data-kind={view.kind}>
       <div
         className={cn(
-          'rounded-lg border border-line-container bg-muted/40 transition-colors',
+          'rounded-lg border border-line-container bg-muted-soft transition-colors',
           view.active ? 'border-line-selected' : 'border-line-divider',
         )}
       >

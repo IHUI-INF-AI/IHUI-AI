@@ -93,9 +93,9 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
               key={p}
               className={`rounded-md border border-line-container px-3 py-1 ${
                 active
-                  ? 'border-line-selected bg-primary/10 text-primary'
+                  ? 'border-line-selected bg-muted-soft text-primary'
                   : done
-                    ? 'bg-emerald-500/10 text-emerald-600'
+                    ? 'bg-success-tint text-emerald-600'
                     : 'text-muted-foreground'
               }`}
             >

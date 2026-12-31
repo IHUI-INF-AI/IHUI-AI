@@ -216,14 +216,14 @@ export function AddAccountDialog({
     <span
       className={`inline-flex items-center rounded-xl border border-line-container px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'bg-purple-500/10 text-purple-600'
+          ? 'bg-muted-soft text-purple-600'
           : platform === 'workbuddy'
-            ? 'bg-emerald-500/10 text-emerald-600'
+            ? 'bg-success-tint text-emerald-600'
             : platform === 'minimax'
-              ? 'bg-teal-500/10 text-teal-600'
+              ? 'bg-muted-soft text-teal-600'
               : platform === 'doubao'
-                ? 'bg-sky-500/10 text-sky-600'
-                : 'bg-orange-500/10 text-orange-600'
+                ? 'bg-info-tint text-sky-600'
+                : 'bg-muted-soft text-orange-600'
       }`}
     >
       {platform === 'qoder'

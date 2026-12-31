@@ -272,7 +272,7 @@ export default function ConnectorsPageClient() {
                 {t('truncatedHint', { chars: actions.docDialog.content.length })}
               </p>
             )}
-            <pre className="whitespace-pre-wrap rounded-md border border-line-container bg-muted/30 p-3 text-label leading-relaxed">
+            <pre className="whitespace-pre-wrap rounded-md border border-line-container bg-muted-soft p-3 text-label leading-relaxed">
               {actions.docDialog.content}
             </pre>
           </div>

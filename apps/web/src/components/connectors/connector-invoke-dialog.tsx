@@ -189,7 +189,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             {result && (
               <div className="space-y-1.5">
                 <Label className="text-label text-muted-foreground">{t('resultTitle')}</Label>
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line-container bg-muted/30 p-2 text-size-caption leading-relaxed">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line-container bg-muted-soft p-2 text-size-caption leading-relaxed">
                   {result.content || JSON.stringify(result.data, null, 2)}
                 </pre>
               </div>

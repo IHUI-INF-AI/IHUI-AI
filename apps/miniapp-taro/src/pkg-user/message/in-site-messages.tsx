@@ -177,7 +177,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
           <View
             key={row.id}
             className={`rounded-md border border-line-container px-[32rpx] py-[24rpx] ${
-              unread ? 'bg-primary/5' : 'bg-card'
+              unread ? 'bg-muted-soft' : 'bg-card'
             } flex-col items-stretch justify-start`}
             hoverClass="opacity-60"
             onClick={() => {

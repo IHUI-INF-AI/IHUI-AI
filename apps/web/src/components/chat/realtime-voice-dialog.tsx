@@ -456,7 +456,7 @@ export function RealtimeVoiceDialog({
 
         {voice.backgroundWatchEnabled ? (
           <div
-            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-line-inverse/30 bg-line-inverse/10 px-2 py-1.5"
+            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-line-inverse/30 bg-neutral-800 dark:bg-neutral-200 px-2 py-1.5"
             data-testid="realtime-voice-background-action"
           >
             <div className="flex w-full items-center gap-1.5">

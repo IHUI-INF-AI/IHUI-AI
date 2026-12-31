@@ -509,7 +509,7 @@ export function ReportsTab({
       </div>
 
       {confirmAction && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-label">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning-tint px-3 py-2 text-label">
           <span className="min-w-0 flex-1 leading-relaxed">
             {confirmAction === 'close'
               ? `确认对「${ledger?.name ?? ''}」的 ${effectivePeriod} 期间结账？系统会生成损益结转凭证并推进到下一期间。`

@@ -453,7 +453,7 @@ export function ProviderCardV2({
               {(showAllModels ? models : models.slice(0, 3)).map((m) => (
                 <li
                   key={m.id}
-                  className={`flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-2 py-1.5 text-label ${
+                  className={`flex items-center justify-between gap-2 rounded-md border bg-muted-soft px-2 py-1.5 text-label ${
                     !m.enabled ? 'opacity-50' : ''
                   }`}
                 >
@@ -550,7 +550,7 @@ export function ProviderCardV2({
 
         {/* Upstream models (折叠) */}
         {showUpstream ? (
-          <div className="rounded-md border bg-muted/30 p-2">
+          <div className="rounded-md border bg-muted-soft p-2">
             {fetchMut.isPending ? (
               <div className="flex items-center justify-center gap-1.5 py-3 text-label text-muted-foreground">
                 <Loading iconOnly size="md" className="h-3 w-3" />

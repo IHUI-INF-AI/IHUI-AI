@@ -622,7 +622,7 @@ export function ConversationImportPanel() {
                         key={i}
                         className={`flex items-start gap-2 rounded-md border border-line-container p-2 text-label transition-colors ${
                           checked
-                            ? 'border-line-selected bg-primary/5'
+                            ? 'border-line-selected bg-muted-soft'
                             : 'border-line-container hover:bg-accent'
                         }`}
                       >

@@ -174,7 +174,7 @@ function WorldBranchCard({
     <div
       className={cn(
         'flex flex-col gap-1.5 rounded-lg border border-line-container p-2.5 transition-colors',
-        adopted ? 'border-line-selected bg-primary/5' : 'border-line-container bg-card',
+        adopted ? 'border-line-selected bg-muted-soft' : 'border-line-container bg-card',
       )}
       data-testid={`world-branch-${branch.id}`}
       data-world-status={branch.status}

@@ -142,7 +142,7 @@ export function CopyModelDialog({
 
         <div className="space-y-3">
           {/* 源信息 */}
-          <div className="space-y-1 rounded-md border bg-muted/20 p-2 text-label">
+          <div className="space-y-1 rounded-md border bg-muted-soft p-2 text-label">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">{t('sourceProvider')}</span>
               <span className="font-medium">{sourceProvider.name}</span>

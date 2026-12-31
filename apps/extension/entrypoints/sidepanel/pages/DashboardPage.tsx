@@ -46,7 +46,7 @@ export default function DashboardPage() {
   }
   if (error) {
     return (
-      <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
+      <div className="m-2 bg-destructive-soft text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
         <Button
           size="xs"

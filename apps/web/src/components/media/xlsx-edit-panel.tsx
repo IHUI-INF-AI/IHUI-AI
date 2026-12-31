@@ -3813,7 +3813,7 @@ export function XlsxEditPanel({
       ) : loadError ? (
         <div
           role="alert"
-          className="m-4 overflow-hidden rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+          className="m-4 overflow-hidden rounded-md border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
         >
           {loadError}
         </div>

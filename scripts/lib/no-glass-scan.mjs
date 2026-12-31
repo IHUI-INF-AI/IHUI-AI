@@ -707,6 +707,49 @@ export function scanSemanticStructuralBackdrops(repoRoot, entries) {
   return violations
 }
 
+const ROUNDED_TOKEN_RE = /\brounded(?:-[^\s"'{}]+)?/
+const BORDER_TOKEN_RE = /\bborder(?:-[^\s"'{}]+)?/
+
+/**
+ * 圆角描边结构块半透明底(2027-01-01 round29 补口):
+ * 许多提示块/代码块/面板用 div/pre/details/span/label 等非语义标签加 rounded + border 组成结构块,
+ * 静止态背景仍必须实色;已由语义标签规则覆盖的标签、悬停等交互态、全屏遮罩与标注豁免除外。
+ */
+export function scanAlphaStructuralBlocks(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const ext = /\.(tsx|jsx)$/
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!ext.test(rel) || !/bg-/.test(raw)) continue
+    const tags = findJsxOpeningTags(raw)
+    for (const tag of tags) {
+      if (!/\bclass(?:Name)?\s*=/.test(tag.text)) continue
+      if (!ROUNDED_TOKEN_RE.test(tag.text) || !BORDER_TOKEN_RE.test(tag.text)) continue
+      if (SEMANTIC_STRUCT_TAGS.has(tag.name) || SEMANTIC_STRUCT_COMPONENTS.has(tag.name) || SEMANTIC_ROLE_RE.test(tag.text)) continue
+      if (/(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/.test(tag.text) || /overlayClassName/.test(tag.text)) continue
+      if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, tag.start))) continue
+      SEMANTIC_BG_ALPHA_RE.lastIndex = 0
+      let match
+      while ((match = SEMANTIC_BG_ALPHA_RE.exec(tag.text))) {
+        const before = tag.text[match.index - 1]
+        if (before === '[' || before === '&' || before === ':' || before === '-') continue
+        const variants = (match[1] || '').split(':').filter(Boolean)
+        if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`) || /^aria-/.test(variant))) continue
+        const alphaText = match[2].replace(/^\[|\]$/g, '')
+        const pct = alphaText.endsWith('%')
+          ? parseFloat(alphaText)
+          : alphaText.includes('.')
+            ? parseFloat(alphaText) * 100
+            : parseFloat(alphaText)
+        if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) continue
+        const line = raw.slice(0, tag.start + match.index).split('\n').length
+        violations.push(`${rel}:${line} [圆角描边结构块半透明底] ${match[0]}`)
+      }
+    }
+  }
+  return violations
+}
+
 const GENERATED_TAILWIND_BLUR_FILES = new Set([
   'apps/desktop/src-tauri/offline/index.html',
   'apps/desktop/src-tauri/offline/source/shell.css',
@@ -1248,6 +1291,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueCanvasFills(repoRoot, entries),
     scanStickyTranslucentBackdrops(repoRoot, entries),
     scanSemanticStructuralBackdrops(repoRoot, entries),
+    scanAlphaStructuralBlocks(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
     scanOfflineTemplateStatusBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),

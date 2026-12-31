@@ -260,7 +260,7 @@ export default function ConversationImportPage() {
                   }}
                   className={`flex flex-col items-start gap-1 rounded-md border border-line-container px-2 py-2 text-left transition-colors ${
                     active
-                      ? 'border-line-selected bg-primary/5 text-foreground'
+                      ? 'border-line-selected bg-muted-soft text-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-muted/50'
                   }`}
                 >
@@ -319,7 +319,7 @@ export default function ConversationImportPage() {
       {parseError && (
         <div
           data-testid="import-parse-error"
-          className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs"
+          className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs"
         >
           {parseError}
         </div>
@@ -386,7 +386,7 @@ export default function ConversationImportPage() {
                         key={i}
                         className={`flex items-start gap-2 rounded-md border border-line-container p-2 text-xs transition-colors ${
                           checked
-                            ? 'border-line-selected bg-primary/5'
+                            ? 'border-line-selected bg-muted-soft'
                             : 'border-line-container hover:bg-muted/50'
                         }`}
                       >

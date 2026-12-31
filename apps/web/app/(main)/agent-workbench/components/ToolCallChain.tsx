@@ -84,7 +84,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
           <span className="font-mono text-label font-medium">{call.tool}</span>
           <span className={cn('text-size-badge', cfg.color)}>{t(statusLabelKey(call.status))}</span>
           {call.retryCount !== undefined && call.retryCount > 0 && (
-            <span className="shrink-0 rounded-md border border-line-divider bg-amber-500/10 px-1 py-0.5 text-size-badge text-amber-600">
+            <span className="shrink-0 rounded-md border border-line-divider bg-warning-tint px-1 py-0.5 text-size-badge text-amber-600">
               重试{call.retryCount}次
             </span>
           )}
@@ -93,13 +93,13 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
               className={cn(
                 'shrink-0 rounded-md border border-line-divider px-1 py-0.5 text-size-badge',
                 (call.errorType === 'timeout' || call.errorType === 'http_4xx') &&
-                  'bg-amber-500/10 text-amber-600',
+                  'bg-warning-tint text-amber-600',
                 (call.errorType === 'connection' || call.errorType === 'http_5xx') &&
-                  'bg-red-500/10 text-red-600',
-                call.errorType === 'cancelled' && 'bg-muted/40 text-muted-foreground',
+                  'bg-danger-tint text-red-600',
+                call.errorType === 'cancelled' && 'bg-muted-soft text-muted-foreground',
                 !['timeout', 'http_4xx', 'connection', 'http_5xx', 'cancelled'].includes(
                   call.errorType,
-                ) && 'bg-muted/40 text-muted-foreground',
+                ) && 'bg-muted-soft text-muted-foreground',
               )}
             >
               {call.errorType}

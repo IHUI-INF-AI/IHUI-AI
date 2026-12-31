@@ -746,7 +746,7 @@ export default function ExchangeRatesToolPage() {
                       className={cn(
                         'rounded-lg',
                         active
-                          ? 'bg-primary/5'
+                          ? 'bg-muted-soft'
                           : 'border-line-container bg-background hover:bg-accent',
                       )}
                     >

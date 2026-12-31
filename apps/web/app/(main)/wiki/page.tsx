@@ -521,7 +521,7 @@ export default function WikiPage() {
               </div>
               {overview !== null && (
                 <dl
-                  className="font-[weight:inherit] grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/30 p-2 text-body"
+                  className="font-[weight:inherit] grid grid-cols-2 gap-1 rounded-md border border-border bg-muted-soft p-2 text-body"
                   data-testid="wiki-overview"
                 >
                   <dt className="text-muted-foreground">页面总数</dt>
@@ -666,7 +666,7 @@ export default function WikiPage() {
                       ))}
                     </ul>
                     {versionPreview && (
-                      <div className="font-[weight:inherit] rounded-md border border-border bg-muted/30 p-2 text-body">
+                      <div className="font-[weight:inherit] rounded-md border border-border bg-muted-soft p-2 text-body">
                         <p className="mb-1 font-medium">{versionPreview.title}</p>
                         <pre className="font-[weight:inherit] whitespace-pre-wrap text-body">
                           {versionPreview.content}

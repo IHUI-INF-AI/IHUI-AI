@@ -269,7 +269,7 @@ export default function NotificationsPage() {
             wrapperClassName="w-full sm:w-72"
           />
           {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
-          <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
+          <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted-soft p-0.5">
             {(['active', 'archived'] as const).map((p) => (
               <Button
                 size="auto"
@@ -304,7 +304,7 @@ export default function NotificationsPage() {
               </Button>
             ))}
           </div>
-          <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
+          <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted-soft p-0.5">
             <Button
               size="auto"
               variant="ghost"

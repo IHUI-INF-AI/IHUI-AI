@@ -253,7 +253,7 @@ export function AiStyleCard() {
           </Button>
         </div>
         <pre
-          className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line-container bg-muted/30 p-3 font-mono text-size-label leading-relaxed text-muted-foreground"
+          className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line-container bg-muted-soft p-3 font-mono text-size-label leading-relaxed text-muted-foreground"
           data-testid="appearance-directive-preview"
         >
           {directive || t('directiveEmpty')}

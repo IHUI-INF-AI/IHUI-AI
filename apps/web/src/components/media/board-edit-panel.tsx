@@ -321,7 +321,7 @@ export function BoardEditPanel({
       <div
         role="alert"
         data-testid="board-edit-error"
-        className="m-4 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+        className="m-4 rounded-xl border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
       >
         画板文件格式无效，无法编辑。
       </div>
@@ -402,7 +402,7 @@ export function BoardEditPanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/20 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5">
         <Button
           variant="outline"
           size="sm"
@@ -430,7 +430,7 @@ export function BoardEditPanel({
       </div>
 
       <div
-        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted/20"
+        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft"
         data-testid="board-canvas"
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}

@@ -493,7 +493,7 @@ export function ToolApprovalDialog() {
               <div className="mb-1 text-label font-medium text-muted-foreground">
                 {t('argsPreview')}
               </div>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-line-container bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-line-container bg-muted-soft p-2.5 font-mono text-label leading-relaxed">
                 {current.argsPreview || '{}'}
               </pre>
             </div>

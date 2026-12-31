@@ -100,7 +100,7 @@ export function QuestionCard({
   })
 
   return (
-    <div className="bg-cta/10 text-primary px-2.5 py-2 rounded-lg border border-line-selected my-2 text-xs">
+    <div className="bg-muted-soft text-primary px-2.5 py-2 rounded-lg border border-line-selected my-2 text-xs">
       <div className="font-medium">{t('chat.questionTitle')}</div>
       <div className="mt-1 whitespace-pre-wrap">{question.prompt}</div>
       {/* 缺会话主键:渲染技术标识(可搜),不猜一个端点地址 —— 与 ToolApprovalBanner 同纪律 */}
@@ -117,7 +117,7 @@ export function QuestionCard({
               key={opt.id}
               type="button"
               className={`block w-full text-left px-2 py-1 rounded-md border border-line-container ${
-                checked ? 'border-line-selected bg-cta/10' : 'border-line-container'
+                checked ? 'border-line-selected bg-muted-soft' : 'border-line-container'
               }`}
               onClick={() => onToggleOption(opt.id)}
               disabled={submitting}

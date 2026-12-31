@@ -158,7 +158,7 @@ export default function ManualBillingPage() {
               <li>社区支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border border-line-container bg-primary/5 p-3 ring-1 ring-line-selected">
+          <div className="rounded-lg border border-line-container bg-muted-soft p-3 ring-1 ring-line-selected">
             <p className="flex items-center section-title-sm">
               <Star className="mr-1.5 inline h-4 w-4" />
               Pro

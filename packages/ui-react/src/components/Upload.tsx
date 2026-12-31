@@ -470,7 +470,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
           className={cn(
             'flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-8 text-center transition-colors',
             dragging
-              ? 'border-line-selected bg-primary/5'
+              ? 'border-line-selected bg-muted-soft'
               : 'border-line-container hover:border-line-container-strong hover:bg-accent/30',
             hasUploading && 'pointer-events-none opacity-60',
           )}

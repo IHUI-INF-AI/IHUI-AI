@@ -122,7 +122,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
         </DialogHeader>
 
         {/* 选区 */}
-        <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+        <div className="space-y-2 rounded-md border bg-muted-soft p-3">
           <p className="text-label text-muted-foreground">{t('pickHint', { max: MAX_COMPARE })}</p>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {allOptions.length === 0 ? (

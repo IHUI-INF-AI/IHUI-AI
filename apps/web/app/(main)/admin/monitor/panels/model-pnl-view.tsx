@@ -1661,7 +1661,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
         <div className="relative ml-auto flex flex-wrap items-center gap-1">
           <div
-            className="inline-flex items-center gap-0.5 rounded-md border border-line-divider bg-muted/30 p-0.5 text-size-badge"
+            className="inline-flex items-center gap-0.5 rounded-md border border-line-divider bg-muted-soft p-0.5 text-size-badge"
             role="group"
             aria-label={t('viewScopeAria')}
           >
@@ -1701,10 +1701,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             className={cn(
               'ml-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-size-badge tabular-nums',
               paused
-                ? 'bg-warning/10 text-warning-text'
+                ? 'bg-warning-tint text-warning-text'
                 : isStale
-                  ? 'bg-warning/10 text-warning-text'
-                  : 'border-line-divider bg-muted/30 text-muted-foreground',
+                  ? 'bg-warning-tint text-warning-text'
+                  : 'border-line-divider bg-muted-soft text-muted-foreground',
             )}
             data-tooltip={
               data
@@ -1827,12 +1827,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             ) : null}
             <ReconciliationPanel reconciliation={data.reconciliation} />
             {viewScope === 'all' ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/25 px-3 py-1 text-size-badge text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-3 py-1 text-size-badge text-muted-foreground">
                 <Wallet className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('externalLedgerNote')}</span>
               </div>
             ) : null}
-            <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
+            <div className="overflow-hidden rounded-lg border border-line-container bg-muted-soft">
               <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]">
                 <KpiCard
                   label={t('kpiRevenue')}
@@ -1957,7 +1957,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-line-container bg-line-container/70">
+            <div className="overflow-hidden rounded-lg border border-line-container bg-muted-soft">
               <div className="grid gap-[calc(var(--spacing-2xs)_-_1px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))]">
                 <SecondaryMetric
                   label={t('secRealCost')}
@@ -2009,8 +2009,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 className={cn(
                   'flex flex-wrap items-center gap-2 rounded-md border px-3 py-1.5 text-size-caption',
                   s.costCoverage < 0.5
-                    ? 'bg-destructive/[0.07] text-danger-text'
-                    : 'bg-warning/10 text-warning-text',
+                    ? 'bg-destructive-soft text-danger-text'
+                    : 'bg-warning-tint text-warning-text',
                 )}
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -2113,7 +2113,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     </span>
                   </div>
                   {trendMode === 'realtime' && realtimeCalls30m === 0 ? (
-                    <div className="mb-1.5 rounded-md border border-line-container bg-muted/20 px-2.5 py-1.5 text-size-badge text-muted-foreground">
+                    <div className="mb-1.5 rounded-md border border-line-container bg-muted-soft px-2.5 py-1.5 text-size-badge text-muted-foreground">
                       {t('realtimeEmpty')}
                     </div>
                   ) : null}
@@ -2124,7 +2124,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <div ref={multRef} className="scroll-mt-24 space-y-1.5">
               {viewScope === 'all' && data.allTraffic ? (
-                <div className="rounded-md border border-line-container bg-muted/20 px-3 py-1 text-size-badge text-muted-foreground">
+                <div className="rounded-md border border-line-container bg-muted-soft px-3 py-1 text-size-badge text-muted-foreground">
                   {t('multiplierScopeNote', { active: data.allTraffic.summary.activeModels })}
                 </div>
               ) : null}

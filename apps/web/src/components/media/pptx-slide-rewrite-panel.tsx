@@ -210,7 +210,7 @@ export function PptxSlideRewritePanel({
         <div className="mt-3 space-y-2" data-testid="pptx-rewrite-result">
           <div className="text-label font-medium text-foreground">{t('aiRewritePreviewTitle')}</div>
           <div
-            className="rounded-md border border-line-divider bg-muted/20 px-2.5 py-2 text-label font-medium text-foreground"
+            className="rounded-md border border-line-divider bg-muted-soft px-2.5 py-2 text-label font-medium text-foreground"
             data-testid="pptx-rewrite-title"
           >
             {result.title}

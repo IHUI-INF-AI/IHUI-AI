@@ -218,7 +218,7 @@ export default function PaperTradingView() {
                   </Link>
                 </Button>
               </Tooltip>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-info-tint text-cyan-300">
                 <CyberSparkIcon className="h-4 w-4" />
               </span>
               <span className="truncate section-title-sm text-slate-50">AI 量化交易大屏</span>

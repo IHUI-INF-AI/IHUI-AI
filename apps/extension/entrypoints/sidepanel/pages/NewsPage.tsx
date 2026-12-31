@@ -53,7 +53,7 @@ export default function NewsPage() {
   if (error) {
     return (
       <div className="m-2 flex flex-col items-center gap-2">
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
+        <div className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
         <Button size="xs" variant="outline"

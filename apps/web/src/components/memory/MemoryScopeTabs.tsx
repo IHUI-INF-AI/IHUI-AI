@@ -23,7 +23,7 @@ const TABS: { value: ScopeFilter; label: string }[] = [
 
 export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
   return (
-    <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
+    <div className="flex items-center gap-1 rounded-lg border bg-muted-soft p-1">
       {TABS.map((tab) => (
         <Button size="sm"
           variant={active === tab.value ? 'outline' : 'ghost'}

@@ -350,7 +350,7 @@ export default function ComputerUsePage() {
                 key={el.ref}
                 className={`flex items-center gap-2 rounded-lg border border-line-container px-3 py-2 text-body transition ${
                   selectedRef === el.ref
-                    ? 'border-line-selected bg-primary/10'
+                    ? 'border-line-selected bg-muted-soft'
                     : 'hover:bg-accent/60'
                 }`}
               >

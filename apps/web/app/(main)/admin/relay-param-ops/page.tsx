@@ -501,7 +501,7 @@ export default function AdminRelayParamOpsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-label">{t('dryRunOriginal')}</Label>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted/30 p-2 text-label">
+                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft p-2 text-label">
                     {JSON.stringify(dryRunResult.originalBody, null, 2)}
                   </pre>
                 </div>
@@ -509,7 +509,7 @@ export default function AdminRelayParamOpsPage() {
                   <Label className="text-label">
                     {dryRunResult.modified ? t('dryRunModified') : t('dryRunNoChange')}
                   </Label>
-                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted/30 p-2 text-label">
+                  <pre className="max-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft p-2 text-label">
                     {JSON.stringify(dryRunResult.modifiedBody, null, 2)}
                   </pre>
                 </div>

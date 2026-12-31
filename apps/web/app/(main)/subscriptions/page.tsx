@@ -128,7 +128,7 @@ export default function SubscriptionsPage() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted-soft p-1">
         {TABS.map((tabItem) => (
           <Button
             size="sm"

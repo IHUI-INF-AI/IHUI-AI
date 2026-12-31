@@ -611,7 +611,7 @@ export function ArchivePreview({ src, name, ext, className }: ArchivePreviewProp
           className={cn(
             'flex flex-wrap items-center gap-2 rounded-md border px-2.5 py-1.5 text-label',
             notice.tone === 'error'
-              ? 'border-destructive/40 bg-destructive/5 text-destructive'
+              ? 'border-destructive/40 bg-destructive-soft text-destructive'
               : 'border-line-container bg-background text-muted-foreground',
           )}
         >

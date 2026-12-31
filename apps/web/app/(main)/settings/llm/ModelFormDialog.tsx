@@ -251,7 +251,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
           </div>
 
           {/* ============ 结构化默认参数(融合 chat/settings) ============ */}
-          <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+          <div className="space-y-2 rounded-md border bg-muted-soft p-3">
             <div className="flex items-center justify-between gap-3">
               <Label className="flex min-w-0 flex-1 items-center gap-1.5 text-body font-medium">
                 <Settings2 className="h-3.5 w-3.5 shrink-0" />
@@ -413,7 +413,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
           </div>
 
           {/* ============ 启用 / 默认 ============ */}
-          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted-soft px-3 py-2">
             <div className="min-w-0 flex-1 space-y-0.5">
               <Label htmlFor="enabled" className="block truncate text-body">
                 {t('enableModel')}
@@ -428,7 +428,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted-soft px-3 py-2">
             <div className="min-w-0 flex-1 space-y-0.5">
               <Label htmlFor="isDefault" className="block truncate text-body">
                 {t('setDefault')}

@@ -154,7 +154,7 @@ export default function VoiceSttPage() {
 
           {/* 上传区:未选文件时显示空状态 */}
           {file ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-line-selected bg-primary/5 p-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-line-selected bg-muted-soft p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
                   <FileAudio className="mt-0.5 h-5 w-5 shrink-0 text-primary" />

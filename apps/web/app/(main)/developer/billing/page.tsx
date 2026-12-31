@@ -151,7 +151,7 @@ export default function BillingPage() {
                   key={p.id}
                   className={cn(
                     'flex items-center gap-2 rounded-md border border-line-container px-3 py-1.5 text-label',
-                    p.isDefault && 'border-line-selected bg-primary/5',
+                    p.isDefault && 'border-line-selected bg-muted-soft',
                   )}
                 >
                   <span className="font-medium">

@@ -131,7 +131,7 @@ export function WallboardGridPrimary() {
               {(services?.windows ?? []).map((s) => (
                 <div
                   key={s.name}
-                  className="flex items-center justify-between rounded-md border border-transparent bg-muted/50 px-2 py-[calc(var(--spacing-xs)_+_1px)] transition-colors hover:bg-muted"
+                  className="flex items-center justify-between rounded-md border border-transparent bg-muted-soft px-2 py-[calc(var(--spacing-xs)_+_1px)] transition-colors hover:bg-muted"
                 >
                   <span className="wb-num truncate text-size-caption text-foreground">
                     {s.name}
@@ -186,8 +186,8 @@ export function WallboardGridPrimary() {
                       className={cn(
                         'flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge',
                         target.up === 1
-                          ? 'bg-success/10 text-success-text/90'
-                          : 'bg-destructive/10 text-danger-text',
+                          ? 'bg-success-tint text-success-text/90'
+                          : 'bg-destructive-soft text-danger-text',
                       )}
                     >
                       <Dot tone={target.up === 1 ? 'ok' : 'bad'} />
@@ -350,10 +350,10 @@ export function WallboardGridPrimary() {
                         className={cn(
                           'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.severity === 'critical'
-                            ? 'bg-destructive/10 text-danger-text'
+                            ? 'bg-destructive-soft text-danger-text'
                             : a.severity === 'info'
-                              ? 'bg-info/10 text-info-text'
-                              : 'bg-warning/10 text-warning-text',
+                              ? 'bg-info-tint text-info-text'
+                              : 'bg-warning-tint text-warning-text',
                         )}
                       >
                         {a.severity === 'critical'
@@ -366,8 +366,8 @@ export function WallboardGridPrimary() {
                         className={cn(
                           'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.state === 'active'
-                            ? 'bg-destructive/10 text-danger-text'
-                            : 'bg-warning/10 text-warning-text',
+                            ? 'bg-destructive-soft text-danger-text'
+                            : 'bg-warning-tint text-warning-text',
                         )}
                       >
                         {a.state === 'suppressed'
@@ -414,7 +414,7 @@ export function WallboardGridPrimary() {
                 {(alerts?.recent ?? []).slice(0, 4).map((a, i) => (
                   <div
                     key={`${a.name}-${i}`}
-                    className="rounded-md border border-transparent bg-muted/50 px-2 py-1 transition-colors hover:bg-muted"
+                    className="rounded-md border border-transparent bg-muted-soft px-2 py-1 transition-colors hover:bg-muted"
                   >
                     <div className="flex items-center gap-1.5 text-size-badge">
                       <Dot tone={a.status === 'firing' ? 'bad' : 'ok'} />
@@ -422,10 +422,10 @@ export function WallboardGridPrimary() {
                         className={cn(
                           'shrink-0 rounded-md border border-line-container px-1 text-size-badge',
                           a.severity === 'critical'
-                            ? 'bg-destructive/10 text-danger-text'
+                            ? 'bg-destructive-soft text-danger-text'
                             : a.severity === 'info'
-                              ? 'bg-info/10 text-info-text'
-                              : 'bg-warning/10 text-warning-text',
+                              ? 'bg-info-tint text-info-text'
+                              : 'bg-warning-tint text-warning-text',
                         )}
                       >
                         {a.severity === 'critical'
@@ -477,7 +477,7 @@ export function WallboardGridPrimary() {
                 {(events ?? []).map((e, i) => (
                   <div
                     key={`${e.createdAt}-${i}`}
-                    className="rounded-md border border-transparent bg-muted/50 px-2 py-1.5 transition-colors hover:bg-muted"
+                    className="rounded-md border border-transparent bg-muted-soft px-2 py-1.5 transition-colors hover:bg-muted"
                   >
                     <div className="flex items-center gap-1.5">
                       <Dot

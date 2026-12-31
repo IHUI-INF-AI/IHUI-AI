@@ -646,7 +646,7 @@ export default function GenUiAiPage() {
           </span>
         </div>
 
-        <details className="rounded-md border border-line-container bg-muted/20">
+        <details className="rounded-md border border-line-container bg-muted-soft">
           <summary className="font-[weight:inherit] cursor-pointer px-3 py-2 text-label text-muted-foreground">
             查看完整提示词（{prompt.length} 字符）
           </summary>
@@ -836,10 +836,10 @@ export default function GenUiAiPage() {
                 className={cn(
                   'rounded-md border border-line-container px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
-                    ? 'bg-destructive/10 text-destructive'
+                    ? 'bg-destructive-soft text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                      ? 'bg-amber-500/5 text-amber-700'
-                      : 'bg-primary/5 text-primary',
+                      ? 'bg-warning-tint text-amber-700'
+                      : 'bg-muted-soft text-primary',
                 )}
               >
                 <span className="font-medium">

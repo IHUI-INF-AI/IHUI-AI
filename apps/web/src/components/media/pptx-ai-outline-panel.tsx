@@ -206,7 +206,7 @@ export function PptxAiOutlinePanel({
             </Button>
           </div>
           <p className="mb-2 text-size-badge text-muted-foreground">{t('aiSlidesPreviewHint')}</p>
-          <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-line-divider bg-muted/20 p-2">
+          <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-md border border-line-divider bg-muted-soft p-2">
             {slides.map((slide, index) => (
               <div
                 key={`${index}-${slide.title}`}

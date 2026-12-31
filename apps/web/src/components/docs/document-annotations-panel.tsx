@@ -325,7 +325,7 @@ export function DocumentAnnotationsPanel({
       </div>
 
       {error ? (
-        <div className="mx-3 mt-2 rounded-md border border-line-danger bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="mx-3 mt-2 rounded-md border border-line-danger bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:bg-danger-tint dark:text-rose-300">
           {error}
         </div>
       ) : null}

@@ -102,7 +102,7 @@ export function MyKeysPanel(): React.JSX.Element {
                   key={apiKey.id}
                   className={cn(
                     'rounded-md border border-line-container bg-card p-3 transition-colors hover:bg-accent/40',
-                    expanded && 'bg-accent/30',
+                    expanded && 'bg-secondary',
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">

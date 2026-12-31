@@ -798,7 +798,7 @@ export function AiPipMonitor({
           </Tooltip>
         </div>
         <div className="flex flex-none items-center gap-0.5">
-          <span className="inline-flex h-5 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-white/[0.04] px-1.5 text-size-badge text-slate-300">
+          <span className="inline-flex h-5 items-center gap-1 rounded-md border border-line-inverse dark:border-line-container bg-neutral-900 px-1.5 text-size-badge text-slate-300">
             <Lock className="h-2.5 w-2.5" />
             {labels.readOnly}
           </span>

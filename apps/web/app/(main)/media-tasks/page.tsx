@@ -398,7 +398,7 @@ export default function MediaTasksPage() {
           )}
 
           {clearInfo && (
-            <div className="rounded-md border border-line-selected bg-primary/10 p-3 text-body text-primary">
+            <div className="rounded-md border border-line-selected bg-muted-soft p-3 text-body text-primary">
               {clearInfo}
             </div>
           )}

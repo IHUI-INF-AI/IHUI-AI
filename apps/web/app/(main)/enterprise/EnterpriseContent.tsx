@@ -163,7 +163,7 @@ export function EnterpriseContent() {
                   {positioningTags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-line-container bg-muted/50 px-3 py-1 text-label font-medium"
+                      className="rounded-md border border-line-container bg-muted-soft px-3 py-1 text-label font-medium"
                     >
                       {tag}
                     </span>

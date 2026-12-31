@@ -55,7 +55,7 @@ function AgentList() {
     )
   if (error)
     return (
-      <div className="bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger my-2 text-xs">
+      <div className="bg-destructive-soft text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger my-2 text-xs">
         {error}
       </div>
     )
@@ -154,7 +154,7 @@ function AgentDetail({ id }: { id: string }) {
     )
   if (error)
     return (
-      <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
+      <div className="bg-destructive-soft text-destructive px-2.5 py-2 rounded-md border border-line-danger my-2 text-xs">
         {error}
       </div>
     )

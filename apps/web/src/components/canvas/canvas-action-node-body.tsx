@@ -67,7 +67,7 @@ export function CanvasActionNodeBody({
     <div
       data-testid={`canvas-action-node-result-${node.id}`}
       data-run-status={runStatus || 'idle'}
-      className="flex shrink-0 flex-col gap-2 rounded-md border border-line-container bg-muted/30 p-2"
+      className="flex shrink-0 flex-col gap-2 rounded-md border border-line-container bg-muted-soft p-2"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-size-caption text-muted-foreground">

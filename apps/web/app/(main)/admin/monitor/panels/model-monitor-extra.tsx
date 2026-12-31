@@ -1898,7 +1898,7 @@ export function ConnectivityAnalysisPanel({
         </span>
         {allConnectivity ? (
           <div
-            className="inline-flex items-center gap-0.5 rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge"
+            className="inline-flex items-center gap-0.5 rounded-md border border-line-container bg-muted-soft p-0.5 text-size-badge"
             role="group"
             aria-label={t('scopeSwitchAria')}
           >
@@ -1929,7 +1929,7 @@ export function ConnectivityAnalysisPanel({
           </span>
         ) : null}
         <span
-          className="inline-flex items-center rounded-md border border-line-container bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
+          className="inline-flex items-center rounded-md border border-line-container bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
           data-tooltip={t('ratedBadge', { rated: ratedCalls, test: testCalls })}
         >
           {t('ratedBadge', { rated: ratedCalls, test: testCalls })}
@@ -1975,8 +1975,8 @@ export function ConnectivityAnalysisPanel({
           className={cn(
             'inline-flex items-center gap-1 rounded-md border px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-size-badge',
             silentNow
-              ? 'bg-warning/10 text-warning-text'
-              : 'border-line-container bg-muted/30 text-muted-foreground',
+              ? 'bg-warning-tint text-warning-text'
+              : 'border-line-container bg-muted-soft text-muted-foreground',
           )}
           data-tooltip={
             s.lastCallAt ? t('lastCallTitle', { time: fmtTime(s.lastCallAt) }) : undefined
@@ -2377,7 +2377,7 @@ export function ConnectivityAnalysisPanel({
               </span>
             </Button>
             {trendOpen ? (
-              <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge">
+              <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted-soft p-0.5 text-size-badge">
                 <Button
                   size="auto"
                   variant="ghost"

@@ -632,7 +632,7 @@ export function PermissionModePopover({
             className={cn(
               'mt-1 flex w-full items-center gap-2 rounded-md border border-line-container px-2 py-1.5 text-left transition-colors',
               currentMode === 'bypass-permissions'
-                ? 'bg-amber-500/5'
+                ? 'bg-warning-tint'
                 : 'border-line-divider hover:bg-amber-500/5',
               'disabled:cursor-not-allowed disabled:opacity-60',
             )}

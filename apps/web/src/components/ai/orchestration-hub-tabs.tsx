@@ -316,8 +316,8 @@ export function DecisionsTab() {
                           className={cn(
                             'inline-flex items-center gap-1 rounded border border-line-container px-1.5 py-0.5 text-size-badge',
                             ok
-                              ? 'bg-emerald-500/10 text-emerald-400'
-                              : 'bg-red-500/10 text-red-400',
+                              ? 'bg-success-tint text-emerald-400'
+                              : 'bg-danger-tint text-red-400',
                           )}
                         >
                           {ok ? (

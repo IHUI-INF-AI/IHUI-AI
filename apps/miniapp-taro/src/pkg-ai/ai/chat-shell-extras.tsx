@@ -156,7 +156,7 @@ function SkillsPopup({
             {filtered.map((agent) => (
               <View
                 key={agent.id}
-                className={`flex items-center p-md mb-sm rounded-md ${selectedId === agent.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
+                className={`flex items-center p-md mb-sm rounded-md ${selectedId === agent.id ? 'bg-muted-soft border border-line-selected' : 'bg-muted'}`}
                 onClick={() => handleSelect(agent)}
                 hoverClass="opacity-60"
               >
@@ -339,7 +339,7 @@ function MaterialPopup({
                 {items.map((item) => (
                   <View
                     key={item.id}
-                    className={`flex p-md mb-sm rounded-md ${selectedId === item.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
+                    className={`flex p-md mb-sm rounded-md ${selectedId === item.id ? 'bg-muted-soft border border-line-selected' : 'bg-muted'}`}
                     onClick={() => onSelect?.(item)}
                     hoverClass="opacity-60"
                   >

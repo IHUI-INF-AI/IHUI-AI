@@ -536,7 +536,7 @@ export function ProviderFormDialog({
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+                <div className="flex items-center justify-between gap-3 rounded-md border bg-muted-soft px-3 py-2">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <Label htmlFor="enabled" className="block truncate text-body">
                       {t('enableConfig')}

@@ -160,7 +160,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 className={cn(
                   'flex flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors',
                   isCurrent
-                    ? 'border-line-selected bg-primary/5'
+                    ? 'border-line-selected bg-muted-soft'
                     : 'border-line-container hover:bg-accent/50',
                 )}
               >

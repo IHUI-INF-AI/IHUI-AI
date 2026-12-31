@@ -118,7 +118,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
             </ol>
           </div>
 
-          <p className="mt-4 flex items-start gap-2 rounded-lg border border-line-container bg-muted/30 px-3 py-2 text-label leading-relaxed text-muted-foreground">
+          <p className="mt-4 flex items-start gap-2 rounded-lg border border-line-container bg-muted-soft px-3 py-2 text-label leading-relaxed text-muted-foreground">
             <CheckCircle2
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground"
               aria-hidden="true"
