@@ -422,6 +422,30 @@ describe('结构面不允许半透明玻璃底', () => {
     }
   })
 
+  it('内容引擎渲染器的内联扁平 rgba 背景纳入扫描,渐变装饰线放行', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-ai-service-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/ai-service/app/skills/content_engine/lib'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/ai-service/app/skills/content_engine/lib/fixture.py'),
+        [
+          '<span style="background:rgba(255,255,255,0.2);">x</span>',
+          '<section style="background:linear-gradient(to right,rgba(5,150,105,0.12),transparent);"></section>',
+          '<span style="background:rgba(5,150,105,0.08);">z</span>',
+        ].join('\n'),
+      )
+      const aiViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[内容渲染器半透明底]'),
+      )
+      expect(aiViolations).toEqual([
+        'apps/ai-service/app/skills/content_engine/lib/fixture.py:1 [内容渲染器半透明底] background:rgba(255,255,255,0.2)',
+        'apps/ai-service/app/skills/content_engine/lib/fixture.py:3 [内容渲染器半透明底] background:rgba(5,150,105,0.08)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
   it('桌面内嵌壳静止态扁平 rgba 背景一律改实色,批注高亮豁免', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-shell-'))
     try {

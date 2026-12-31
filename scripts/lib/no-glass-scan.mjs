@@ -840,6 +840,35 @@ export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
  * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底、方括号透明度)锁成实底,
  * 防止 Web、共享组件、浏览器扩展、RN、小程序与桌面内嵌页再长出“浅玻璃”。
  */
+const AI_SERVICE_RENDERER_RELS = ['apps/ai-service/app/skills/content_engine/lib']
+const AI_SERVICE_FLAT_BG_RE = /(background\s*:\s*rgba\([^)]*\))/g
+
+/**
+ * 内容引擎渲染器生成的内联 HTML 里,静止态扁平 rgba 背景同样必须改成实色
+ * (2026-12-31 round14 补口):此前扫描根不含 apps/ai-service 且扩展名不含 .py,
+ * 导致封面标签、药丸标签底漏网。渐变装饰线不属于扁平底色,不放行范围只认显式豁免。
+ */
+export function scanAiServiceFlatBackdrops(repoRoot) {
+  const violations = []
+  for (const relDir of AI_SERVICE_RENDERER_RELS) {
+    const dir = path.join(repoRoot, relDir)
+    if (!fs.existsSync(dir)) continue
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!ent.isFile() || !ent.name.endsWith('.py')) continue
+      const rel = relDir + '/' + ent.name
+      const raw = fs.readFileSync(path.join(dir, ent.name), 'utf8')
+      AI_SERVICE_FLAT_BG_RE.lastIndex = 0
+      let match
+      while ((match = AI_SERVICE_FLAT_BG_RE.exec(raw))) {
+        if (/豁免类别/.test(sourceContextAt(raw, raw, match.index))) continue
+        const line = raw.slice(0, match.index).split('\n').length
+        violations.push(`${rel}:${line} [内容渲染器半透明底] ${match[1].trim()}`)
+      }
+    }
+  }
+  return violations
+}
+
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
   const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
@@ -874,7 +903,8 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanCssStructuralBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),
     scanPublicHtmlFlatBackdrops(repoRoot, entries),
-    scanRemoteTranslucentBackdrops(repoRoot, entries)
+    scanRemoteTranslucentBackdrops(repoRoot, entries),
+    scanAiServiceFlatBackdrops(repoRoot)
   )
 }
 

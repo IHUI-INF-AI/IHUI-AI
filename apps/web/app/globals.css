@@ -5562,7 +5562,7 @@ main[data-workspace-has-frame] {
   filter: drop-shadow(0 0 1.5px rgba(56, 189, 248, 0.8));
 }
 .ihui-electric-node {
-  background: rgba(240, 249, 255, 0.9);
+  background: #f0f9ff;
   /* 豁免类别：电气节点发光效果光,不是层级投影 */
   box-shadow:
     0 0 6px color-mix(in srgb, #bae6fd 90%, transparent),

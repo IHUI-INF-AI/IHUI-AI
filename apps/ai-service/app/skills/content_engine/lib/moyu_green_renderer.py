@@ -144,7 +144,7 @@ def render_inline(text: str) -> str:
 # ============ 组件 2 封面 cover-breaking(无图版) ============
 def render_cover(c: dict[str, Any]) -> str:
     tag_html = ''.join(
-        f'<span style="background:rgba(255,255,255,0.2);padding:1px 6px;border-radius:3px;font-size:8px;color:#fff;font-weight:600;"><span leaf="">{t}</span></span>'
+        f'<span style="background:#37ab87;padding:1px 6px;border-radius:3px;font-size:8px;color:#fff;font-weight:600;"><span leaf="">{t}</span></span>'
         for t in c.get('tags', ['AI', '深度']))
     return '''<section style="margin:0 0 32px;background:#fff;border:1.5px solid rgba(5,150,105,0.15);border-radius:20px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.06);width:100%;">
   <section style="padding:32px 28px 28px;">
@@ -347,7 +347,7 @@ def render_pill_list(items: list[tuple[str, str]]) -> str:
     for label, desc in items:
         parts.append(f'''<section style="margin:0 0 14px;">
   <p style="margin:0 0 6px;">
-    <span style="display:inline-block;font-size:13px;font-weight:700;color:{C_PRIMARY};background:rgba(5,150,105,0.08);padding:3px 10px;border-radius:999px;"><span style="display:inline-block;width:6px;height:6px;background:{C_PRIMARY};border-radius:50%;margin-right:5px;vertical-align:middle;"><span leaf=""><br></span></span><span leaf="">{label}</span></span>
+    <span style="display:inline-block;font-size:13px;font-weight:700;color:{C_PRIMARY};background:#ebf7f3;padding:3px 10px;border-radius:999px;"><span style="display:inline-block;width:6px;height:6px;background:{C_PRIMARY};border-radius:50%;margin-right:5px;vertical-align:middle;"><span leaf=""><br></span></span><span leaf="">{label}</span></span>
   </p>
   <p style="font-size:13px;color:{C_BODY2};margin:0;line-height:1.7;text-align:justify;"><span leaf="">{desc}</span></p>
 </section>''')
