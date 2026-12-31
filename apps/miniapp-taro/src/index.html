@@ -96,6 +96,36 @@
     })()
   </script>
   <script><%= htmlWebpackPlugin.options.script %></script>
+  <!-- 2026-12-31 H5 字体统一:加载从 src/assets/h5-fonts 拷出的 HarmonyOS Sans SC 切片
+       (与 apps/web/public/fonts 同源,config 只在 h5 构建时复制到 /static/fonts/)。
+       原生小程序没有 document/@font-face,继续走系统中文栈;H5 页面里的品牌字族也改回
+       全站唯一的 HarmonyOS 栈,不再引用缺失的阿里妈妈 TTF。 -->
+  <style id="ihui-h5-fonts">
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/static/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url('/static/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      font-style: normal;
+      font-weight: 600 800;
+      font-display: swap;
+      src: url('/static/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
+    }
+    html:root {
+      --font-brand: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    }
+  </style>
 </head>
 <body>
   <div id="app"></div>
