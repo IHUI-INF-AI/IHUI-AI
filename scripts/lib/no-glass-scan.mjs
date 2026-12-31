@@ -757,6 +757,37 @@ export function scanLargeFilterBlur(repoRoot, entries) {
   return violations
 }
 
+const SMALL_BLUR_UTILITY_RE = /\bblur-(?:sm|md|lg)\b/g
+const ALPHA_BG_UTILITY_HINT_RE = /\b(?:bg|from|via|to)-[a-z0-9-]+(?:\/[0-9]{1,3}|\[[^\]]+\])/
+
+/**
+ * 小范围 alpha 底模糊光晕(2027-01-01 round27 补口):
+ * 手机语音悬浮按钮底部那层 bg-cta/25 + blur-md 柔光会形成半透明模糊光晕,已整体移除;
+ * 扫描器禁止任何带 alpha 背景的节点再配 blur-sm/md/lg,明确豁免批注除外。
+ */
+export function scanAlphaBlurGlow(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!/\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|html|htm|vue|svelte)$/.test(rel)) continue
+    const lines = raw.split('\n')
+    let offset = 0
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      if (!isCodeComment(line) && ALPHA_BG_UTILITY_HINT_RE.test(line)) {
+        SMALL_BLUR_UTILITY_RE.lastIndex = 0
+        let match
+        while ((match = SMALL_BLUR_UTILITY_RE.exec(line))) {
+          if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, offset + match.index))) continue
+          violations.push(`${rel}:${index + 1} [小范围模糊光晕] ${match[0]}`)
+        }
+      }
+      offset += line.length + 1
+    }
+  }
+  return violations
+}
+
 const SEMANTIC_GRADIENT_STOP_RE =
   /\b(?:from|via|to)-(?:primary|muted|card|background|secondary|accent)(?:-[a-z0-9-]+)?\/(?:\d{1,3}|\[[0-9.]+%?\]|\d+(?:\.\d+)?%)/g
 
@@ -1000,6 +1031,81 @@ export function scanAiServiceFlatBackdrops(repoRoot) {
   return violations
 }
 
+const API_ARTIFACT_FLAT_BG_RE =
+  /background\s*:\s*(rgba?\([^;}]*\)|color-mix\([^;}]*transparent[^;}]*\))/g
+const API_ARTIFACT_FILE_RE = /^relay-magpie-artifacts-[^/]+\.(?:ts|html)$/
+
+/**
+ * 内嵌产物壳/运行时模板静态半透明底(2027-01-01 round27 补口):
+ * relay-magpie 产物壳 CSS 模板与自定义控件 Shadow DOM UI_STYLE 中的扁平 rgba/透底 color-mix
+ * 同样会形成半透明结构面;仅跳过 hover/focus/active 交互态、全屏遮罩(position:fixed;inset:0)与
+ * 框选叠层(pointer-events:none / .pinarea),静态底色一律改为按 var(--card) 预混的不透明色。
+ */
+function apiArtifactCssContext(raw, index) {
+  const open = raw.lastIndexOf('{', index)
+  const close = raw.indexOf('}', index)
+  const prev =
+    open < 0
+      ? -1
+      : Math.max(raw.lastIndexOf('}', open - 1), raw.lastIndexOf('\n', open - 1), raw.lastIndexOf(';', open - 1))
+  const selector = open < 0 ? '' : raw.slice(prev + 1, open).replace(/\s+/g, ' ').trim()
+  const rule = close < 0 || open < 0 ? '' : raw.slice(open + 1, close)
+  return { open, selector, rule }
+}
+
+function isAlphaBackgroundValue(value) {
+  return /rgba\(/.test(value) || /color-mix\([^;}]*transparent/.test(value)
+}
+
+export function scanApiArtifactFlatBackdrops(repoRoot) {
+  const relDir = 'apps/api/src/services'
+  const dir = path.join(repoRoot, relDir)
+  if (!fs.existsSync(dir)) return []
+  const violations = []
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!ent.isFile() || !API_ARTIFACT_FILE_RE.test(ent.name)) continue
+    const rel = relDir + '/' + ent.name
+    const raw = fs.readFileSync(path.join(dir, ent.name), 'utf8')
+    const overrideStart = raw.indexOf('ARTIFACT_SHELL_SOLID_BACKDROP_CSS')
+    const backgrounds = []
+    const anyBgRe = /background\s*:\s*([^;}]+)/g
+    let bgMatch
+    while ((bgMatch = anyBgRe.exec(raw))) {
+      const ctx = apiArtifactCssContext(raw, bgMatch.index)
+      backgrounds.push({
+        index: bgMatch.index,
+        selector: ctx.selector,
+        rule: ctx.rule,
+        value: bgMatch[1].trim(),
+        text: bgMatch[0].trim(),
+      })
+    }
+    for (const item of backgrounds) {
+      if (!isAlphaBackgroundValue(item.value)) continue
+      if (/豁免类别|glass-scan-allow/.test(sourceContextAt(raw, raw, item.index))) continue
+      const { selector, rule } = item
+      if (/:(?:hover|focus|focus-visible|active|disabled)\b/.test(selector)) continue
+      if (/\.pinarea\b/.test(selector)) continue
+      if (/pointer-events\s*:\s*none/.test(rule)) continue
+      if (/position\s*:\s*fixed/.test(rule) && /inset\s*:\s*0/.test(rule)) continue
+      const overridden =
+        overrideStart >= 0 &&
+        backgrounds.some(
+          (later) =>
+            later.index > Math.max(item.index, overrideStart) &&
+            later.selector === selector &&
+            !isAlphaBackgroundValue(later.value),
+        )
+      if (overridden) continue
+      const line = raw.slice(0, item.index).split('\n').length
+      violations.push(
+        `${rel}:${line} [产物模板半透明底] ${(selector || '(rule)').slice(-70)} { ${item.text} }`,
+      )
+    }
+  }
+  return violations
+}
+
 /**
  * RN/共享屏色相底档表(2027-01-01 round23)不得再产出半透明 rgba 或 4/8 位 hex 底档。
  * 该表把 tint/tintStrong 直接当卡片、徽标、模块背景用;一旦退回 alpha 写法,
@@ -1101,8 +1207,10 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanPublicHtmlFlatBackdrops(repoRoot, entries),
     scanRemoteTranslucentBackdrops(repoRoot, entries),
     scanAiServiceFlatBackdrops(repoRoot),
+    scanApiArtifactFlatBackdrops(repoRoot),
     scanDynamicAlphaBackdrops(repoRoot, entries),
     scanLargeFilterBlur(repoRoot, entries),
+    scanAlphaBlurGlow(repoRoot, entries),
     scanSemanticAlphaGradientStops(repoRoot, entries),
     scanRnHueTints(repoRoot)
   )

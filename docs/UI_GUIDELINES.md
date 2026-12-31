@@ -672,6 +672,8 @@ export function UserCard() {
 
 - **语义色渐变透底清零并纳入扫描(2027-01-01 round26 补口)**:`bg-gradient-to-* from-primary/10 to-primary/5` 等把封面占位、文档提示块、头卡壳层、编辑器空态画成淡色渐变半透明底,实际是在实色底上叠半透明渐变,会透出下层底色;已全部改为实底令牌:封面占位/文档提示块/头卡 `HERO_SURFACE`/编辑器空态/营销资讯占位/消息链接预览块统一 `bg-muted-soft`,分享页外层 `bg-background`,AI 修订面板 `bg-card`。扫描器 `scripts/lib/no-glass-scan.mjs` 新增 `scanSemanticAlphaGradientStops`,禁止 `from|via|to-(primary|muted|card|background|secondary|accent)/N` 在非交互态、非全屏叠层、无豁免批注处出现;夹具见 `apps/web/src/app-tests/no-glass-surface-alpha.test.ts`。
 
+- **产物模板与 Swagger 静态透底、小范围模糊光晕清零(2027-01-01 round27 补口)**:`apps/api/src/services/relay-magpie-artifacts-shell.ts` 中 diff 行 `.dl.add`/`.dl.del`、文档库选中项 `.db-item.on` 与版本菜单选中项 `ver-item[aria-checked="true"]` 的扁平 rgba 底改为 `color-mix(in srgb, … , var(--card))` 不透明预混;`relay-magpie-artifacts-runtime.ts` 自定义控件 Shadow DOM 按钮底由 `currentColor … transparent` 改为按 `var(--card,#fff)` 预混;`apps/api/src/plugins/swagger-theme.ts` 的 6 处 `withAlpha` 改为 `solidTintHex(…, CHART_BG_LIGHT)` 实色;手机语音悬浮按钮移除 `bg-cta/25 blur-md` 柔光层。扫描器 `scripts/lib/no-glass-scan.mjs` 新增 `scanApiArtifactFlatBackdrops`(产物壳 CSS 模板静态半透明底,豁免 hover/focus/active、全屏遮罩与框选/标注叠层)与 `scanAlphaBlurGlow`(alpha 背景配 blur-sm/md/lg),夹具见 `apps/web/src/app-tests/no-glass-surface-alpha.test.ts`。
+
 ## 相关文档
 
 - [AGENTS.md §4 前端 UI 约束](../AGENTS.md) — 强制规则原文(圆角守门 / 中文字体对齐 / 禁止分割线 / 禁止渐变遮罩 / 圆角避让)

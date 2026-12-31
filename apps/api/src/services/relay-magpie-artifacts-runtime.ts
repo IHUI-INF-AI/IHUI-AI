@@ -5246,7 +5246,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
   var ui=freeze({share:function(o){return makeUIControl("share",o)},comment:function(o){return makeUIControl("comment",o)},people:function(o){return makeUIControl("people",o)},composer:makeUIComposer});
   if(uiServed&&typeof customElements!=="undefined"&&typeof HTMLElement!=="undefined"){
     var uiBaseCss=(function(){try{var el=document.querySelector&&document.querySelector("style[data-ihui-static-controls]");return el&&el.textContent||""}catch(_){return""}})();
-    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 system-ui,sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,transparent)}:host([open]) button{background:color-mix(in srgb,currentColor 14%,transparent)}";
+    var UI_STYLE=":host{display:inline-flex;vertical-align:middle}:host([hidden]){display:none!important}button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--radius-md,6px);font:13px/1 system-ui,sans-serif;cursor:pointer;background:color-mix(in srgb,currentColor 6%,var(--card,#fff))}:host([open]) button{background:color-mix(in srgb,currentColor 14%,var(--card,#fff))}";
     ["share","comment","people"].forEach(function(kind){
       var tag="claude-"+kind;
       if(customElements.get(tag))return;

@@ -8,7 +8,14 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
-import { scanLargeFilterBlur, scanNoGlass, scanSemanticAlphaGradientStops, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
+import {
+  scanAlphaBlurGlow,
+  scanApiArtifactFlatBackdrops,
+  scanLargeFilterBlur,
+  scanNoGlass,
+  scanSemanticAlphaGradientStops,
+  scanSurfaceAlpha,
+} from '../../../../scripts/lib/no-glass-scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
@@ -861,6 +868,49 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/src/GradientFixture.tsx:4 [渐变透底] to-primary/5',
       ])
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('渐变透底'))).toHaveLength(2)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('产物模板静态半透明底必须清零(round27)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round27-api-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/api/src/services'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/api/src/services/relay-magpie-artifacts-shell.ts'),
+        "const CSS = '.ok{background:var(--card)}.bad{background:rgba(22,163,74,.14)}.hover:hover{background:rgba(0,0,0,.06)}.mask{position:fixed;inset:0;background:rgba(0,0,0,.42)}.pinarea{position:absolute;pointer-events:none;background:color-mix(in srgb,var(--accent) 14%,transparent)}'\n",
+      )
+      expect(scanApiArtifactFlatBackdrops(fixture)).toEqual([
+        'apps/api/src/services/relay-magpie-artifacts-shell.ts:1 [产物模板半透明底] .bad { background:rgba(22,163,74,.14) }',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('产物模板半透明底'))).toHaveLength(1)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('小范围模糊光晕必须清零(round27)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round27-blur-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/BlurGlowFixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <span className="absolute inset-0 bg-cta/25 blur-md" />',
+          '      <span className="blur-md" />',
+          '      <span className="bg-card blur-md" />',
+          '      <span className="bg-cta/25" />',
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      expect(scanAlphaBlurGlow(fixture)).toEqual(['apps/web/src/BlurGlowFixture.tsx:4 [小范围模糊光晕] blur-md'])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('小范围模糊光晕'))).toHaveLength(1)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }
