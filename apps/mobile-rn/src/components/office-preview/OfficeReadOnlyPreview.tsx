@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Input, Loading } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import {
   clampOfficePreviewZoom,
   computeOfficePreviewPresetZoom,
@@ -321,7 +322,7 @@ export function OfficeReadOnlyPreview({
     if (modelState.status === 'loading') {
       return (
         <View className="flex-1 items-center justify-center gap-2">
-          <Loading size={24} />
+          <Loading size={ICON_SIZES['2xl']} />
           <Text className="text-xs text-muted-foreground">正在生成只读预览…</Text>
         </View>
       )

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
+import { COLOR_BLACK } from '@ihui/design-tokens'
 import type { DocxPreviewModel, DocxPreviewRun } from './office-preview-model'
 import type { DocxPageItem, DocxPageMetrics } from './office-preview-pagination'
 import {
@@ -141,7 +142,7 @@ export function DocxPaperPage({
   return (
     <View
       testID={testID}
-      className="self-center overflow-hidden rounded-sm bg-white"
+      className="self-center overflow-hidden rounded-md bg-white"
       style={{
         width,
         height,
@@ -149,7 +150,8 @@ export function DocxPaperPage({
         paddingBottom: metrics.marginBottomPt * scale,
         paddingLeft: metrics.marginLeftPt * scale,
         paddingRight: metrics.marginRightPt * scale,
-        shadowColor: '#000000',
+        // 豁免类别:文档纸张的悬浮投影效果(还原 Word 纸张在画布上的层级),非静息卡片层级投影
+        shadowColor: COLOR_BLACK,
         shadowOpacity: 0.28,
         shadowRadius: 10,
         shadowOffset: { width: 0, height: 4 },

@@ -11,7 +11,7 @@ import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
-import { COLOR_BLACK, ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { COLOR_BLACK, ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -8073,7 +8073,7 @@ export function OfficeFilePreviewScreen() {
                           <AppImage
                             key={`pending-img-${slide.slideIndex}-${opIndex}`}
                             source={{ uri: op.dataUrl }}
-                            style={{ width: 64, height: 48, borderRadius: 6 }}
+                            style={{ width: 64, height: 48, borderRadius: rnRadiusFor.control }}
                           />
                         ) : null,
                       )}
@@ -8186,6 +8186,7 @@ export function OfficeFilePreviewScreen() {
                                 (effect) => effect === '外阴影' || effect === '发光',
                               )
                                 ? {
+                                    // 豁免类别:PPT 版式主题的「外阴影/发光」效果预览,按幻灯片主题条件显隐,不是静息容器层级投影
                                     shadowColor: COLOR_BLACK,
                                     shadowOpacity: 0.3,
                                     shadowRadius: 8,
@@ -8216,7 +8217,7 @@ export function OfficeFilePreviewScreen() {
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
                                 key={`layout-box-${placeholderIndex}-${placeholder.name}`}
-                                className="absolute rounded-sm border border-border bg-background p-0.5"
+                                className="absolute rounded-md border border-border bg-background p-0.5"
                                 style={{
                                   left: `${Math.max(0, ((placeholder.x ?? 0) / layoutCanvasWidth) * 100)}%`,
                                   top: `${Math.max(0, ((placeholder.y ?? 0) / layoutCanvasHeight) * 100)}%`,
@@ -8686,7 +8687,7 @@ export function OfficeFilePreviewScreen() {
                                   return previewUri ? (
                                     <AppImage
                                       source={{ uri: previewUri }}
-                                      style={{ width: 120, height: 90, borderRadius: 6 }}
+                                      style={{ width: 120, height: 90, borderRadius: rnRadiusFor.control }}
                                     />
                                   ) : null
                                 })()}

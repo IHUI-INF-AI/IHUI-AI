@@ -34,6 +34,7 @@ const LEVEL_CARD: Record<FreeTokenCardLevel, string> = {
   lit: 'bg-muted-soft shadow-[0_0_18px_-10px_rgba(139,92,246,0.7)]',
   blue: 'bg-info-tint shadow-[0_0_20px_-10px_rgba(56,189,248,0.8)]',
   gold: 'bg-warning-tint shadow-[0_0_22px_-10px_rgba(245,158,11,0.85)]',
+  // 豁免类别:最高等级卡面的紫金双环效果光(非层级投影)
   rainbow:
     'bg-gradient-to-br from-info-tint via-warning-tint to-danger-tint shadow-[0_0_0_1px_rgba(217,70,239,0.35),0_0_28px_-8px_rgba(217,70,239,0.75)]',
 }
