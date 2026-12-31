@@ -5050,6 +5050,8 @@ export interface PptxLayoutInfo {
   readonly masterPath?: string
   /** 版式或母版纯色背景（6 位十六进制 RGB）。 */
   readonly background?: string
+  /** 版式或母版渐变背景色标（从起点到终点，6 位十六进制 RGB）。 */
+  readonly backgroundGradient?: readonly string[]
   /** 版式或母版背景图片 data URL（≤1.5MB 常见位图）。 */
   readonly backgroundImageDataUrl?: string
   /** 母版主题标题字体。 */
@@ -5118,6 +5120,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         colors?: Record<string, string>
         effectStyles?: string[]
         masterBackground?: string
+        masterBackgroundGradient?: string[]
         masterBackgroundImagePath?: string
       }
     >()
@@ -5157,6 +5160,28 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
     const normalizeRgb = (raw: string | undefined): string | undefined => {
       const value = (raw ?? '').trim().replace(/^#/, '').toUpperCase()
       return /^[0-9A-F]{6}$/.test(value) ? value : undefined
+    }
+    const gradientBackgroundOf = (
+      xml: string,
+      colors: Readonly<Record<string, string>> | undefined,
+    ): string[] | undefined => {
+      const bg = /<[A-Za-z0-9_:]*bg\b[^>]*>[\s\S]*?<\/[A-Za-z0-9_:]*bg>/.exec(xml)?.[0]
+      if (!bg || !/<[A-Za-z0-9_:]*gradFill\b/.test(bg)) return undefined
+      const stops: string[] = []
+      for (const stop of bg.matchAll(/<[A-Za-z0-9_:]*gs\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*gs>/g)) {
+        const body = stop[1] ?? ''
+        const rgb = /\bsrgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
+        if (rgb) {
+          const normalized = normalizeRgb(rgb)
+          if (normalized) stops.push(normalized)
+          continue
+        }
+        const scheme = /\bschemeClr\b[^>]*\bval="([A-Za-z0-9]+)"/.exec(body)?.[1]
+        const mapped = scheme ? colors?.[scheme] : undefined
+        const normalized = normalizeRgb(mapped)
+        if (normalized) stops.push(normalized)
+      }
+      return stops.length >= 2 ? stops : undefined
     }
     const solidBackgroundOf = (
       xml: string,
@@ -5254,6 +5279,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
           }
         }
         themeInfo.masterBackground = solidBackgroundOf(masterXml, themeInfo.colors)
+        themeInfo.masterBackgroundGradient = gradientBackgroundOf(masterXml, themeInfo.colors)
         const masterBgRid = backgroundImageRelIdOf(masterXml)
         if (masterBgRid && masterPath) {
           const masterTargets = await readSlideRelTargets(zip, masterPath)
@@ -5262,6 +5288,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         themeByMaster.set(masterPath, themeInfo)
       }
       const layoutBackground = solidBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackground
+      const layoutGradient = gradientBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackgroundGradient
       const layoutBgRid = backgroundImageRelIdOf(xml)
       const layoutBgPath = layoutBgRid
         ? (await readSlideRelTargets(zip, layoutPath)).get(layoutBgRid)
@@ -5274,6 +5301,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         placeholders,
         ...(masterPath ? { masterPath } : {}),
         ...(layoutBackground ? { background: layoutBackground } : {}),
+        ...(layoutGradient ? { backgroundGradient: layoutGradient } : {}),
         ...(backgroundImageDataUrl ? { backgroundImageDataUrl } : {}),
         ...(themeInfo?.majorFont ? { themeMajorFont: themeInfo.majorFont } : {}),
         ...(themeInfo?.minorFont ? { themeMinorFont: themeInfo.minorFont } : {}),
