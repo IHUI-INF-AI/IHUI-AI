@@ -19,6 +19,8 @@
  *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
  *     R. RN/小程序 bare —— apps/mobile-rn、apps/miniapp-taro、packages/ui-native/src、packages/app
  *        里的 Button bare 存量(RN_BARE,目标 0;2026-12-31 三端归零,只计 bare 不套 Web padding 口径)。
+ *     D. DYN_PAD(信息指标,不参与 --check) —— 动态 className(如 cn("px-2 py-1 ...", 条件))
+ *        的字符串字面量里带 px-/py- 词元的命中,只报数排队,供后续逐条收编或登记。
  *
  * 判定面(AGENTS §0.4 同名约定):
  *   缺省判 HEAD blob;`--staged` 判索引 blob;`--worktree` 判工作区磁盘(仅人工逃生舱)。
@@ -68,7 +70,9 @@ const PAD_TOKEN_RE = /\b(px|py)-/
 export function scanButtonTiers(rel, src) {
   const bare = []
   const padding = []
-  if (!src.includes('<Button') && !src.includes('buttonVariants')) return { bare, padding }
+  const dynPadding = []
+  if (!src.includes('<Button') && !src.includes('buttonVariants'))
+    return { bare, padding, dynPadding }
   const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const attr = (el, name) =>
     el.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === name) || null
@@ -116,6 +120,31 @@ export function scanButtonTiers(rel, src) {
           if (hasPad && !(isBare && bordered)) {
             padding.push({ file: rel, line, size, variant, className: cls })
           }
+        } else {
+          // 动态 className(如 cn("px-2 py-1 text-caption", active ? ... : ...)):
+          // 只看表达式里字符串字面量含 px-/py- 词元的,计入 DYN_PAD 信息指标(不进字面量豁免对账)。
+          const clsAttr = attr(node, 'className')
+          if (clsAttr && clsAttr.initializer && ts.isJsxExpression(clsAttr.initializer)) {
+            const expr = clsAttr.initializer.expression
+            if (expr) {
+              const lits = []
+              const walk = (e) => {
+                if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e))
+                  lits.push(e.text)
+                ts.forEachChild(e, walk)
+              }
+              walk(expr)
+              if (lits.some((t) => PAD_TOKEN_RE.test(t))) {
+                dynPadding.push({
+                  file: rel,
+                  line,
+                  size,
+                  variant,
+                  className: expr.getText(sf).replace(/\s+/g, ' '),
+                })
+              }
+            }
+          }
         }
       }
     }
@@ -150,7 +179,7 @@ export function scanButtonTiers(rel, src) {
     ts.forEachChild(node, visit)
   }
   visit(sf)
-  return { bare, padding }
+  return { bare, padding, dynPadding }
 }
 
 const exemptionKey = (x) => `${x.file}\u0000${x.className}`
@@ -242,6 +271,25 @@ function selfTest() {
       fail++
     }
   }
+  const dynCases = [
+    [
+      '动态 className 字面量内边距计入 DYN_PAD',
+      `<Button size="auto" variant="ghost" className={cn('px-2 py-1 text-caption', active ? 'bg-x' : 'bg-y')}>x</Button>`,
+      1,
+    ],
+    [
+      '动态 className 无内边距词元不计',
+      `<Button className={cn('flex', on && 'bg-muted')}>x</Button>`,
+      0,
+    ],
+  ]
+  for (const [name, code, want] of dynCases) {
+    const got = scanButtonTiers('test.tsx', code).dynPadding.length
+    if (got !== want) {
+      console.error(`SELF_TEST_FAIL ${name}: want ${want}, got ${got}`)
+      fail++
+    }
+  }
   const eq = reconcileExemptions(
     [{ file: 'a.tsx', className: 'px-2' }],
     [{ file: 'a.tsx', className: 'px-2' }],
@@ -273,7 +321,7 @@ function selfTest() {
     fail++
   }
   if (fail) process.exit(1)
-  console.log(`✅ 自测通过(${cases.length} 例 + 对账 3 例)`)
+  console.log(`✅ 自测通过(${cases.length} 例 + 动态 ${dynCases.length} 例 + 对账 3 例)`)
   process.exit(0)
 }
 
@@ -307,6 +355,7 @@ function main() {
   const texts = faceTextMap(face, files)
   const bare = []
   const padding = []
+  const dynPadding = []
   let unreadable = 0
   for (const rel of files) {
     const text = texts.get(specOf(face, rel))
@@ -317,6 +366,7 @@ function main() {
     const got = scanButtonTiers(rel, text)
     bare.push(...got.bare)
     padding.push(...got.padding)
+    dynPadding.push(...got.dynPadding)
   }
   if (unreadable > 0) {
     console.error(`WEB_BUTTON_TIERS=UNDETERMINED (${unreadable} files unreadable, face=${face})`)
@@ -363,6 +413,7 @@ function main() {
     stale: stale.length,
     rnFilesScanned: rnFiles.length,
     rnBare: rnBare.length,
+    dynamicPadding: dynPadding.length,
     exemptionsFileMissing: missing,
   }
   if (hasFlag('--json')) {
@@ -375,6 +426,7 @@ function main() {
           unregisteredItems: unregistered,
           staleItems: stale,
           rnBareItems: rnBare,
+          dynamicPaddingItems: dynPadding,
         },
         null,
         2,
@@ -382,7 +434,7 @@ function main() {
     )
   } else {
     console.log(
-      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}`,
+      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length} DYN_PAD=${dynPadding.length} RN_BARE=${rnBare.length}${missing ? ' (豁免清单缺失)' : ''}`,
     )
     for (const x of bare)
       console.log(`  BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
@@ -397,6 +449,11 @@ function main() {
       for (const x of padding) {
         console.log(
           `  PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+        )
+      }
+      for (const x of dynPadding) {
+        console.log(
+          `  DYN_PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
         )
       }
       for (const x of stale) console.log(`  STALE-EXEMPTION ${x.file} ${x.className}`)
