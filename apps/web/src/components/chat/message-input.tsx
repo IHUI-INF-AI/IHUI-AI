@@ -860,8 +860,8 @@ function MessageInputImpl(props: MessageInputProps) {
                       {/* D68 统一多源建议面板入口(2026-09-30 底栏单行化收纳):单一聚合建议面。
                         不新增全局快捷键,复用面板内 ↑↓/Enter/ESC 键位。 */}
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="ghost"
+                        size="sm"
                         type="button"
                         role="menuitem"
                         aria-label={tSuggest('title')}
@@ -873,7 +873,7 @@ function MessageInputImpl(props: MessageInputProps) {
                           setAddMenuMode('menu')
                           setUnifiedOpen(true)
                         }}
-                        className={MENU_ITEM_CLASS}
+                        className="w-full justify-start gap-2 text-left"
                       >
                         <ListFilter className={MENU_ITEM_ICON_CLASS} />
                         <span className="min-w-0 flex-1 truncate">{tSuggest('title')}</span>

@@ -552,24 +552,24 @@ export function HomePage3Magazine() {
           aria-label={t('title')}
         >
           <Button
-            variant="bare"
-            size="auto"
+            variant={activeTab === 'platform' ? 'secondary' : 'ghost'}
+            size="sm"
             type="button"
             aria-pressed={activeTab === 'platform'}
             data-testid="magazine-tab-platform"
             onClick={() => setActiveTab('platform')}
-            className={tabClass('platform')}
+            
           >
             {t('tabPlatform')}
           </Button>
           <Button
-            variant="bare"
-            size="auto"
+            variant={activeTab === 'external' ? 'secondary' : 'ghost'}
+            size="sm"
             type="button"
             aria-pressed={activeTab === 'external'}
             data-testid="magazine-tab-external"
             onClick={() => setActiveTab('external')}
-            className={tabClass('external')}
+            
           >
             {t('tabExternal')}
           </Button>

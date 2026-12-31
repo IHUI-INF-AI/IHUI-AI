@@ -79,9 +79,9 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end" data-testid="master-dispatch-inspector">
-      <Button
-        variant="bare"
-        size="auto"
+      <button
+        
+        
         type="button"
         aria-label={t('closeAria')}
         className="absolute inset-0 rounded-none bg-black/30"

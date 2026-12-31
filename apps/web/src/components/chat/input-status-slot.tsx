@@ -238,8 +238,8 @@ export function InputStatusSlot({
           const Icon = STATUS_KIND_ICON[kind]
           return (
             <Button
-              variant="bare"
-              size="auto"
+              variant="ghost"
+              size="sm"
               key={kind}
               type="button"
               data-testid={`input-status-slot-item-${kind}`}
@@ -247,7 +247,7 @@ export function InputStatusSlot({
                 setManual(kind)
                 setPanelOpen(false)
               }}
-              className={MENU_ITEM_CLASS}
+              className="w-full justify-start gap-2 text-left"
             >
               <Icon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{t(statusSlotLabelKey(kind))}</span>

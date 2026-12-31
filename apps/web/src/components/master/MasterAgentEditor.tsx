@@ -78,9 +78,9 @@ export function MasterAgentEditor({
   // 遮罩只盖住右栏，左边页面看起来还能点。挂到 body 才是真正的全屏模态。
   const drawer = (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <Button
-        variant="bare"
-        size="auto"
+      <button
+        
+        
         type="button"
         aria-label={readOnly ? t('closeViewing') : t('closeEditing')}
         className="absolute inset-0 rounded-none bg-black/35"

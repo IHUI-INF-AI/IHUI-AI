@@ -55,9 +55,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     <>
       {ctx.deleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <Button
-            variant="bare"
-            size="auto"
+          <button
+            
+            
             type="button"
             aria-label={t('closeDelete')}
             className="absolute inset-0 rounded-none bg-black/35"
@@ -121,9 +121,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.roleDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <Button
-            variant="bare"
-            size="auto"
+          <button
+            
+            
             type="button"
             aria-label={t('closeRoleDelete')}
             className="absolute inset-0 rounded-none bg-black/35"
@@ -190,9 +190,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.workspaceDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <Button
-            variant="bare"
-            size="auto"
+          <button
+            
+            
             type="button"
             aria-label={t('closeWorkspaceDelete')}
             className="absolute inset-0 rounded-none bg-black/35"

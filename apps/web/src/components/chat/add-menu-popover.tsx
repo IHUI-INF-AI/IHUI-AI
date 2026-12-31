@@ -307,15 +307,15 @@ export function AddMenuPopover(props: {
                  控件仍在宿主(message-input)里 import 与持有状态,这里只做分组容器。 */
               <div className="w-60 p-1" data-testid="composer-tools-panel">
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   data-testid="composer-tools-back"
                   onClick={() => {
                     onModeChange('menu')
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <ArrowRight className={cn(MENU_ITEM_ICON_CLASS, 'rotate-180')} aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('backToMenu')}</span>
@@ -344,8 +344,8 @@ export function AddMenuPopover(props: {
                   {t('composerSectionContent')}
                 </span>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming || !inputValue.trim()}
@@ -353,36 +353,36 @@ export function AddMenuPopover(props: {
                     if (!inputValue.trim()) return
                     onAddTextReference()
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <FileText className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('addContextReference')}</span>
                 </Button>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
                   onClick={() => {
                     onAddFile()
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <Plus className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tA11y('addAttachment')}</span>
                 </Button>
                 {/* 语音录制入口(2026-09-14 接线 VoiceRecord 孤儿组件):切换到 voice 子面板 */}
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
                   onClick={() => {
                     onModeChange('voice')
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <Mic className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('voiceRecord.menuLabel')}</span>
@@ -391,30 +391,30 @@ export function AddMenuPopover(props: {
                   {t('composerSectionCapability')}
                 </span>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
                   onClick={() => {
                     onModeChange('skill')
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <SkillIcon className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('skillLibrary.title')}</span>
                   <ArrowRight className={MENU_ITEM_CHEVRON_CLASS} aria-hidden />
                 </Button>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
                   onClick={() => {
                     onOpenPluginMarket()
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <Package className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tNav('pluginMarket')}</span>
@@ -441,15 +441,15 @@ export function AddMenuPopover(props: {
                 </Button>
                 {/* 深度研究入口(2026-09-07 工作线 B):跳转 /deep-research 页面发起多轮深挖研究 */}
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
                   onClick={() => {
                     onOpenDeepResearch()
                   }}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <Telescope className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('deepResearchEntry')}</span>
@@ -461,8 +461,8 @@ export function AddMenuPopover(props: {
                     请求中显示 Loader2 且禁用;无会话(conversationId 为空)时禁用 */}
                 {onCompactContext && (
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="ghost"
+                    size="sm"
                     type="button"
                     role="menuitem"
                     data-testid="compact-context-button"
@@ -476,7 +476,7 @@ export function AddMenuPopover(props: {
                       onOpenChange(false)
                       onModeChange('menu')
                     }}
-                    className={MENU_ITEM_CLASS}
+                    className="w-full justify-start gap-2 text-left"
                   >
                     {compacting ? (
                       <Loading
@@ -498,15 +498,15 @@ export function AddMenuPopover(props: {
                     点击进入 tools 子层;不改变任何控件自身的弹层与状态机。 */}
                 {toolsMenuItems && (
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="ghost"
+                    size="sm"
                     type="button"
                     role="menuitem"
                     data-testid="composer-tools-entry"
                     onClick={() => {
                       onModeChange('tools')
                     }}
-                    className={MENU_ITEM_CLASS}
+                    className="w-full justify-start gap-2 text-left"
                   >
                     <Wrench className={MENU_ITEM_ICON_CLASS} />
                     <span className="min-w-0 flex-1 truncate">{t('moreTools')}</span>

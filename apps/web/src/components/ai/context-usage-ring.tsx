@@ -305,8 +305,8 @@ export function ContextUsageRing({
         /* + 菜单内的统一设置行(2026-11-04 第三轮):圆环降级为行内图标,右侧给百分比,
            详细归因仍在同一个弹层里 */
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="sm"
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
@@ -316,7 +316,7 @@ export function ContextUsageRing({
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           data-state={isOpen ? 'open' : 'closed'}
-          className={COMPOSER_MENU_ROW_CLASS}
+          className="w-full justify-start gap-2 px-2.5 text-left font-normal"
         >
           <Gauge
             className={cn(

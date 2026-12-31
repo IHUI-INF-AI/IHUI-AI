@@ -429,15 +429,15 @@ export function VoiceNote({
       {variant === 'row' ? (
         <Tooltip content={t('title')}>
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={() => setOpen((v) => !v)}
             data-testid="voice-note-trigger"
             data-variant="row"
             aria-label={t('title')}
             aria-expanded={open}
-            className={COMPOSER_MENU_ROW_CLASS}
+            className="w-full justify-start gap-2 px-2.5 text-left font-normal"
           >
             <Mic className={COMPOSER_MENU_ROW_ICON_CLASS} />
             <span className="min-w-0 flex-1 truncate">{t('title')}</span>

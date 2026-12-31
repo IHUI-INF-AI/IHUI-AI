@@ -1174,30 +1174,30 @@ export function TagsView() {
           style={menuStyle ?? undefined}
         >
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             role="menuitem"
             onClick={() => {
               handleClose(new MouseEvent('click') as unknown as React.MouseEvent, ctxMenu.path)
               setCtxMenu(null)
             }}
-            className={MENU_ITEM_CLASS}
+            className="w-full justify-start gap-2 text-left"
           >
             <X className="h-4 w-4" />
             {tCommon('close')}
           </Button>
           {/* pin/unpin 项(2026-07-31 Chrome 风格,根据当前 pinned 状态切换文案 + 图标) */}
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             role="menuitem"
             onClick={() => {
               togglePin(ctxMenu.path)
               setCtxMenu(null)
             }}
-            className={MENU_ITEM_CLASS}
+            className="w-full justify-start gap-2 text-left"
           >
             {pinnedPaths.has(ctxMenu.path) ? (
               <PinOff className="h-4 w-4" />

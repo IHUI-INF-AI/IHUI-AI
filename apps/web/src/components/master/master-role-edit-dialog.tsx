@@ -151,9 +151,9 @@ export function MasterRoleEditDialog({
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-      <Button
-        variant="bare"
-        size="auto"
+      <button
+        
+        
         type="button"
         aria-label={t('roleCloseAria')}
         className="absolute inset-0 rounded-none bg-black/35"

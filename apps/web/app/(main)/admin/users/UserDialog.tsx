@@ -127,9 +127,9 @@ export function UserDialog({
                   name={detailUser.nickname || 'U'}
                   size="lg"
                 />
-                <Button
-                  variant="bare"
-                  size="auto"
+                <button
+                  
+                  
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
@@ -141,7 +141,7 @@ export function UserDialog({
                   ) : (
                     <Camera className="h-4 w-4" />
                   )}
-                </Button>
+                </button>
                 <Input
                   ref={fileRef}
                   type="file"

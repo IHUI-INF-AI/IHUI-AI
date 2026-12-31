@@ -120,9 +120,9 @@ export function MasterOperationLogDialog({
 
   return (
     <div className={SHELL}>
-      <Button
-        variant="bare"
-        size="auto"
+      <button
+        
+        
         type="button"
         tabIndex={-1}
         aria-label={t('auditBackdropAria')}
