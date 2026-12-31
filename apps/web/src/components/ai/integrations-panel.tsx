@@ -13,7 +13,6 @@ import { Bell, Copy, GitBranch, MessageSquare } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
-import { cn } from '@/lib/utils'
 import { droppedNotice } from '@/lib/bounded-append'
 import { AGENT_HOOK_EVENTS, type AgentHookEvent } from '@/stores/agent-hooks'
 import {

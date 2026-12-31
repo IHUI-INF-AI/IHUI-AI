@@ -33,7 +33,6 @@
 import { ListChecks, MicOff, NotebookText, Volume2, VolumeX } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { cn } from '@/lib/utils'
 import {
   MIC_ERROR_KINDS,
   PLATFORM_EXCLUSIVE,
