@@ -655,12 +655,12 @@ console.error(`${C.dim}  - pre-push typecheck 阻塞 / RunCommand 工具失联${
 console.error('')
 console.error(`${C.green}修复方法:${C.reset}`)
 console.error(
-  `  ${C.green}① 双远端收敛(唯一收尾出口):${C.reset} ${C.cyan}node scripts/git-push-converge.mjs --branch ${currentBranch}${C.reset}`,
+  `  ${C.green}① 主线推送并收敛:${C.reset} ${C.cyan}node scripts/git-push-converge.mjs --branch ${currentBranch}${C.reset}`,
 )
 console.error(
-  `  ${C.green}② 复核两边逐 sha 相等:${C.reset} ${C.cyan}node scripts/check-remote-parity.mjs --branch ${currentBranch}${C.reset}`,
+  `  ${C.green}② 复核本地与 origin 逐 sha 相等:${C.reset} ${C.cyan}node scripts/check-remote-parity.mjs --branch ${currentBranch}${C.reset}`,
 )
-console.error(`  ${C.dim}禁止只推 origin 或只推 gitee 后宣称完成(2026-11-27 机主令)。${C.reset}`)
+console.error(`  ${C.dim}禁止本地提交未推送到远端就宣称完成（Gitee 已弃用，仅校验 origin）。${C.reset}`)
 console.error(
   `  ${C.green}③ 紧急跳过(不推荐):${C.reset} ${C.cyan}HUSKY_SKIP_PUSH_SYNC=1 git commit ...${C.reset}`,
 )

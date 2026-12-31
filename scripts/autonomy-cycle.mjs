@@ -10,7 +10,7 @@
  *   1) `autonomy-supply --apply`  先补票:白名单空窗时从可观测缺口造一张低风险票;
  *   2) `auto-evolve --once`      真跑一轮:plan-tasks → 会话 → 落账 → 提交;
  *   3) `autonomy-close --apply`  把"已有落地提交、票行仍 - [ ]"的票结清;
- *   4) `git-push-guard` → `push-dual` 先过推送门推 origin,再补 gitee 并回读同 sha。
+ *   4) `git-push-guard` → `push-dual` 先过推送门推 origin,并回读同 sha（Gitee 已弃用）。
  *
  * 第 1 步造出的票能在第 2 步同轮被看到(plan-tasks 每次重读 HEAD),所以一轮就能
  * 从"没票"推到"派单";第 3 步只认 `票键:` 提交,不猜;第 4 步只在执行腿 rc=0
@@ -46,9 +46,6 @@ const PUSH_MERGE_MAIN = join(ROOT, 'scripts', 'push-merge-main.mjs')
 const SYNC_CONVERGE = join(ROOT, 'scripts', 'git-sync-converge.mjs')
 const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
-// 2026-12-14 立：gitee 凭据自愈器。凭据丢了/换机/被清理，环自己把 .env 的 GITEE_TOKEN
-// 重新落到 ~/.git-credentials（LF 行尾）再重试一次，不再靠人记。
-const GITEE_HEAL = join(ROOT, 'scripts', 'gitee-credential-heal.mjs')
 // 2026-12-14 立：人能找到的出口。复用本机 Alertmanager，不新造第二套通知栈。
 const NOTIFY = join(ROOT, 'scripts', 'notify-alertmanager.mjs')
 
@@ -82,7 +79,7 @@ function raiseDegradedAlert({ streak, code, limit }) {
       '--description',
       `推送腿连续 ${streak} 轮没能把代码送到任一远端（末次 code=${code}）。` +
         '原量是"至少一端已交付、只差另一条腿"，现在已越过上限，按真故障处理：' +
-        '先看 node scripts/push-dual.mjs --json 的 pending，再看 gitee 凭据 node scripts/gitee-credential-heal.mjs。',
+        '先看 node scripts/push-dual.mjs --json 的 pending。',
     ],
     { encoding: 'utf8', timeout: 10_000, windowsHide: true },
   )
@@ -164,10 +161,8 @@ function appendCycle(rec) {
 
 /**
  * 降级交付计数（2026-12-14 立）。
- * 立因：GitHub 出口抖动时 `origin` 读不到，`push-dual` 过去直接短路、gitee 也不推，
- * 两个远端同时停在旧 sha，整轮被记成失败 —— 实测 214 轮里 26 次（48%）卡在这一段，
- * 而本地代码一行没错。现在"gitee 已收到、origin 待补"算降级成功，但必须计数：
- * 连续 12 轮（约半天）都补不上 origin，说明不是抖动，升级成真故障交给哨兵。
+ * 立因：GitHub 出口抖动时 `origin` 读不到，整轮被记成失败。现在远端已包含本地提交但状态未收敛
+ * 时按降级成功计数：连续 12 轮（约半天）仍补不上 origin，说明不是抖动，升级成真故障交给哨兵。
  */
 function bumpDegraded(code) {
   let streak = 0
@@ -205,7 +200,6 @@ function selfTest() {
   let ok = true
   const assert = makeFlagBoolLogger(() => { ok = false })
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
-  assert('gitee 凭据自愈器在位', existsSync(GITEE_HEAL))
   assert('告警投递器在位', existsSync(NOTIFY))
   assert('同步收敛器在位', existsSync(SYNC_CONVERGE))
   assert('多行 JSON 可解析', parseJsonOutput('{\n  "ok": true\n}')?.ok === true)
@@ -260,34 +254,20 @@ function main() {
     rec.close = { rc: close.rc, ms: close.ms, action: close.json?.action ?? null, closed: close.json?.closed ?? null }
     console.log(`③ 结清: ${rec.close.action ?? 'unparsed'} ${rec.close.closed ? `⇒ ${rec.close.closed.map((x) => x.key).join(',')}` : ''} rc=${close.rc}`)
 
-    // ④ 推送：只有本轮执行腿成功才推；先过 push 门（origin），再补 gitee 并回读同 sha。
+    // ④ 推送：只有本轮执行腿成功才推；先过 push 门，再复核 origin 与本地同 sha（Gitee 已弃用）。
     //    执行腿失败时不把半成品推出去；只做只读复核留痕。
     if (auto.rc === 0) {
       const guard = run(PUSH_GUARD, [], 1_800_000, { PUSH_WINDOW: '1' })
       rec.pushGuard = { rc: guard.rc, ms: guard.ms, tail: `${guard.out}\n${guard.err}`.slice(-800) }
       console.log(`④ 推送门: rc=${guard.rc} ${Math.round(guard.ms / 1000)}s`)
 
-      // push 门 rc=0 只代表“已转后台推送”，不代表远端已同 SHA。必须先读一次双远端；
+      // push 门 rc=0 只代表“已转后台推送”，不代表远端已同 SHA。必须先读一次 origin；
       // 只要不是 same-sha，就走官方 worktree-preserving 收敛器，再补一次 --apply。
       let dual = guard.rc === 0
         ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
         : run(PUSH_DUAL, ['--json'], 60_000)
       rec.pushDual = { rc: dual.rc, ms: dual.ms, json: dual.json }
-      // 2026-12-14: gitee 凭据失效（丢了/换机/被清理）不是"推不动"，是可以自己修的事。
-      // 实测根因有两条：.env 的 GITEE_TOKEN 没落到凭据库；落进去但用了 CRLF，git 的
-      // store 读不到。自愈器把 .env 的令牌重新写一遍（强制 LF）再重试一次，仍失败才认。
-      if (dual.json?.code === 'gitee-unknown' || dual.json?.code === 'gitee-behind') {
-        const heal = run(GITEE_HEAL, ['--json'], 180_000)
-        rec.giteeHeal = { rc: heal.rc, code: heal.json?.code ?? null, changed: heal.json?.changed ?? null }
-        console.log(`④~ gitee 凭据自愈: ${heal.json?.code ?? 'unparsed'}${heal.json?.changed ? '（已重写凭据）' : ''}`)
-        if (heal.rc === 0) {
-          dual = run(PUSH_DUAL, ['--apply', '--json'], 300_000)
-          rec.pushDualHealed = { rc: dual.rc, ms: dual.ms, json: dual.json }
-          console.log(`④~ 自愈后复核: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}`)
-        }
-      }
-      // 2026-12-14: 收敛器解决不了凭据问题，只对"可能收敛得动"的 code 才走收敛。
-      if (!isDelivered(dual) && dual.json?.code !== 'gitee-unknown') {
+      if (!isDelivered(dual)) {
         const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
         rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
         console.log(`④+ 同步收敛: rc=${sync.rc} ${Math.round(sync.ms / 1000)}s`)
@@ -320,24 +300,13 @@ function main() {
       const kpi = run(KPI, ['--json'], 60_000)
       rec.kpi = { rc: kpi.rc, ms: kpi.ms, json: kpi.json }
       console.log(`⑦ KPI: 日均落账=${kpi.json?.artifactCommittedPerDay ?? '未判定'} 首过率=${kpi.json?.firstPassYield ?? '未判定'}`)
-      // 2026-12-08: origin-behind/gitee-behind 是"本地与远端分叉待收敛"的环境态,
+      // 2026-12-08: origin-behind 是"本地与远端分叉待收敛"的环境态,
       // 不是自治环自身失败。判成失败会让 Last Result 恒 2,哨兵把正常空转当故障。
-      const BEHIND_CODES = new Set(['origin-behind', 'gitee-behind'])
+      const BEHIND_CODES = new Set(['origin-behind'])
       const behind = !!dual.json && BEHIND_CODES.has(dual.json.code)
       if (behind) rec.pushBehind = dual.json?.code
-      // 2026-12-14 扩: origin 不可达但 gitee 已收到同 sha ⇒ 备份腿已落地，属"降级交付"。
-      // 这条正是 12-14 一夜 4 轮的形态：git ls-remote origin 超时，本地代码没错，
-      // 却把整轮记成失败。降级必须有上限，连续 12 轮补不上 origin 就升级成真故障。
-      // 反向同理：origin 已同 sha、gitee 缺凭据（本机从未配 GITEE_TOKEN），也是"一份已落地"。
-      // 不认这条，origin 恢复后整轮仍会因 gitee-unknown 判失败 —— 那是环境缺凭据，不是环的错。
-      // 第三条：合并提交让远端 sha 永远领先本地（origin-ahead），只要本地已是远端祖先，
-      // delivered 就为真。统一判据 = 「另一条腿已落地 且 只差一条腿」，不再逐个 code 硬编码。
-      const giteeOnly = dual.json?.code === 'origin-unknown' && dual.json?.giteeOk === true
-      const originOnly =
-        dual.json?.code === 'gitee-unknown' && dual.json?.originOk === true
-      // 2026-12-14 补: 两端都已含本地提交、pending 为空，是 delivered 的最强形态（合并提交
-      // 让远端 sha 恒不等于本地 sha）。旧逻辑只认 pending 恰好剩一条的"降级"，pending 空反而
-      // 掉进下面的失败分支 —— 明明两端同 sha 都含本次提交，却整轮记失败。
+      // 合并提交让远端 sha 永远领先本地（origin-ahead），只要本地已是远端祖先，
+      // delivered 就为真。统一判据 =「远端已包含本地提交」；Gitee 已彻底弃用，不再有备份腿。
       const allDelivered =
         dual.json?.delivered === true &&
         Array.isArray(dual.json?.pending) &&
@@ -347,13 +316,9 @@ function main() {
         dual.json?.ok !== true &&
         Array.isArray(dual.json?.pending) &&
         dual.json.pending.length === 1
-      const degradedDelivery = giteeOnly || originOnly || oneLegShort
+      const degradedDelivery = oneLegShort
       if (degradedDelivery)
-        rec.pushDegraded = giteeOnly
-          ? 'gitee-only'
-          : originOnly
-            ? 'origin-only'
-            : `origin-ahead(${(dual.json.pending ?? []).join(',')})`
+        rec.pushDegraded = `origin-ahead(${(dual.json.pending ?? []).join(',')})`
       let degradedOk = false
       if (behind || degradedDelivery) {
         const d = bumpDegraded(rec.pushBehind ?? 'origin-pending')

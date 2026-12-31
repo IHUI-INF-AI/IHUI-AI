@@ -4,19 +4,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * push-dual — 双远端同 SHA 收口（2026-12-05 立，P2-2/P2-3）。
+ * push-dual — origin 同 SHA 收口（2026-12-05 立，P2-2/P2-3；Gitee 已彻底弃用）。
  *
- * 立因：`git-push-guard` 只认 origin。L3 的判定是「提交→结票→双远端」，
- * 只推 origin 时 gitee 仍是旧 sha，账面上却会写成推送成功。本器把
- * 「origin 已推」当作前置，只补 gitee，并在推送后回读两端，逐 sha 相等
- * 才写回执；不等则重试一轮，仍不等记 `push-blocked`，不冒充成功。
+ * 立因：`git-push-guard` 只认 origin。L3 的判定是「提交→结票→远端同 SHA」，
+ * 只查本地不查远端时，账面上却会写成推送成功。本器以 origin 为核心，回读远端 SHA 与本地比对，
+ * 相等才写回执；不等则按场景重试或记 `push-blocked`，不冒充成功。
  *
  * 边界：本器不跑提交门（门在 `git-push-guard` 里），也不强推、不改写历史。
  * 非快进由远端自己拒绝，本器只如实记 blocked。
  *
  * 用法：
- *   node scripts/push-dual.mjs --verify          # 只读两端，不推
- *   node scripts/push-dual.mjs --apply [--json]  # origin 已推时补 gitee，写回执
+ *   node scripts/push-dual.mjs --verify          # 只读 origin，不推
+ *   node scripts/push-dual.mjs --apply [--json]  # origin 已推时复核并写回执
  *   node scripts/push-dual.mjs --self-test
  * 退出码：0=两端与本地同 sha / 3=push-blocked / 2=未判定（取不到 sha）
  */
@@ -45,11 +44,10 @@ function parseLsRemote(text = '') {
  * 纯判据：不给结论留模糊地带。
  *
  * 2026-12-14 扩字段（不改 ok 语义）：`ok` 仍然只在两端同 sha 时为 true，
- * 但额外给出 `delivered`（至少一个远端已收到 local）与 `pending`（还差谁）。
- * 立因（实测 12-03~12-14，54 次失败里 26 次卡在推送）：GitHub 出口一抖，
- * `origin` 读不到 ⇒ 旧逻辑直接短路，连 gitee 一次都不推 ⇒ 两个远端同时停在旧 sha，
+ * 但额外给出 `delivered`（origin 已收到 local）与 `pending`（还差谁）。
+ * 立因（实测 12-03~12-14）：GitHub 出口一抖，`origin` 读不到时旧逻辑直接短路，
  * 代码只剩本机一份，却把整轮记成"自治环失败"。判据要能区分"交付没达成"与
- * "一个远端不可达、另一个已收"，否则备份腿被最脆弱的那条腿拖着一起死。
+ * "origin 不可达"，否则正常空转会被误报成故障。
  */
 function judgeDual({ local, origin } = {}) {
   if (!local) return { ok: false, code: 'local-unknown', delivered: false, pending: ['origin'] }
@@ -222,8 +220,7 @@ function applyDual({
   }
 
   // 判据统一（2026-12-14 实测踩到）：远端被并发腿推进出合并提交后，远端 sha 永远不等于
-  // 本地 sha，但本地每条提交都已在远端历史里。旧代码只给 origin 做了祖先判定，gitee 仍用
-  // 等值判定 ⇒ 两端其实同 sha 且都含本次提交时，回执仍报 giteeOk=false + pending:['gitee']，
+  // 本地 sha，但本地每条提交都已在远端历史里；旧代码只做等值判定会导致合并提交形态误报 blocked。
   // 上层按"没交付"记一次失败。两端必须同一口径。
   const aheadOf = (sha) => Boolean(sha) && isAncestor(run, local, String(sha))
   const originOk = after.origin === local || aheadOf(after.origin)
@@ -272,17 +269,13 @@ function selfTest() {
   assert('ls-remote 行解析', parseLsRemote(`${a}\trefs/heads/main\n`) === a)
   assert('畸形 sha 不冒充', parseLsRemote(`zzz\trefs/heads/main\n`) === null)
 
-  // 注入 runner：origin 已同、gitee 落后一次，push 后回读同 sha。
-  const state = { origin: a, gitee: b, pushes: 0 }
+  // 注入 runner：origin 已与本地同 sha，不触发任何推送。
+  const state = { origin: a, pushes: 0 }
   const fake = (args) => {
     if (args[0] === 'rev-parse') return { status: 0, stdout: `${a}\n`, stderr: '' }
-    if (args[0] === 'ls-remote') {
-      const remote = args[1]
-      return { status: 0, stdout: `${state[remote]}\trefs/heads/main\n`, stderr: '' }
-    }
-    if (args[0] === 'push' && args[1] === 'gitee') {
+    if (args[0] === 'ls-remote') return { status: 0, stdout: `${state.origin}\trefs/heads/main\n`, stderr: '' }
+    if (args[0] === 'push') {
       state.pushes += 1
-      state.gitee = a
       return { status: 0, stdout: '', stderr: '' }
     }
     return { status: 1, stdout: '', stderr: 'unexpected' }
@@ -294,7 +287,7 @@ function selfTest() {
   assert('已成同 sha ⇒ 无需再补推', r.ok && state.pushes === 0 && r.code === 'same-sha')
   assert('回执路径按 sha 命名', String(r.receiptPath).includes(`dual-${a.slice(0, 12)}.json`))
 
-  // origin 落后 ⇒ 不补 gitee、直接 blocked。
+  // origin 落后 ⇒ 不越推、直接 blocked。
   const fake2 = (args) => {
     if (args[0] === 'rev-parse') return { status: 0, stdout: `${a}\n`, stderr: '' }
     if (args[0] === 'ls-remote') return { status: 0, stdout: `${b}\trefs/heads/main\n`, stderr: '' }

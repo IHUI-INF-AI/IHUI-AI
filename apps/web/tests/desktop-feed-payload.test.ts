@@ -59,7 +59,7 @@ describe('buildDesktopFeedPayload — 现状快照(四平台 updaterPlatforms)',
       'darwin-aarch64',
     ])
     const entry = payload.platforms['windows-x86_64']
-    expect(['www.aizhs.top', 'github.com', 'gitee.com']).toContain(new URL(entry.url).hostname)
+    expect(['www.aizhs.top', 'github.com']).toContain(new URL(entry.url).hostname)
     expect(entry.signature.length).toBeGreaterThan(0)
     expect(entry.url).not.toMatch(/\.(dmg|app\.tar\.gz)$/)
     for (const key of ['darwin-x86_64', 'darwin-aarch64']) {

@@ -45,14 +45,13 @@
  *   1 — 存在推送失败或分叉(需人工)
  *
  * 用法:
- *   node scripts/git-push-converge.mjs                         # 默认推送/核验已配置的 origin+gitee
+ *   node scripts/git-push-converge.mjs                         # 默认推送/核验 origin（Gitee 已弃用）
  *   node scripts/git-push-converge.mjs --remotes=origin,mirror # 显式指定仓(应急通道)
  *   node scripts/git-push-converge.mjs --branch=dev            # 指定分支(默认 main)
  *   node scripts/git-push-converge.mjs --force-with-lease      # 分叉时按已确认远端 sha 显式 lease 强推(慎用)
  *
- * ⚠️ 2026-11-27 机主令:origin(GitHub) 与 gitee(Gitee) 的 main 是同一生产分支的两个写远端,
- *    必须逐 sha 同源;只推一边 = 事故。默认自动纳入本仓已配置的 origin+gitee,显式 --remotes= 优先。
- *    临时夹具/CI 只有 origin 时自动退化为 origin;每次 push 触发仓库级 pre-push 全量门(数分钟)。
+ * 主线生产远端只有 origin(GitHub)；Gitee 已彻底弃用，不再纳入默认推送/核验集合。
+ * 每次 push 触发仓库级 pre-push 全量门(数分钟)。
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -102,7 +101,7 @@ import { resolveGitBin } from './lib/gitdir.mjs'
 const USAGE = Object.freeze([
   '用法: node scripts/git-push-converge.mjs [选项]',
   '  --help / -h              只打用法,rc=0:不 fetch、不 push、不写任何状态',
-  '  --remotes=<a,b>          指定远端(默认自动纳入已配置的 origin+gitee)',
+  '  --remotes=<a,b>          指定远端(默认 origin，Gitee 已弃用)',
   '  --branch=<name>          指定分支(默认 main)',
   '  --force-with-lease       分叉时按本次确认的远端 sha 显式 lease 强推;拿不到 sha 则不推',
   '  --timeout=<ms>           单仓网络超时(默认 180000)',
@@ -188,17 +187,11 @@ const allowLease = hasFlag('force-with-lease')
 const TIMEOUT_MS = Number(getArg('timeout', '180000'))
 
 /**
- * 默认远端 = 本仓实际配置的 origin + gitee(2026-11-27 机主令:双远端必须同源)。
- * 临时夹具/CI 只有 origin 时自动退化为 origin,避免把"没配 gitee"误判成推送失败;
+ * 默认远端 = origin（Gitee 已彻底弃用，不再纳入默认推送集合）。
  * 显式 `--remotes=` 永远优先。
  */
 function defaultRemotes() {
-  const configured = (git(['remote']) || '')
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const wanted = ['origin', 'gitee'].filter((r) => configured.includes(r))
-  return (wanted.length > 0 ? wanted : ['origin']).join(',')
+  return 'origin'
 }
 
 const remotes = getArg('remotes', defaultRemotes())
@@ -349,7 +342,7 @@ function healViaGuard() {
     // 逐字保留改动前的强制同步档:GUARD_ASYNC=0 让 guard 在本进程里推完再返回,
     // 否则它 spawn 后台 worker 后秒回 exit 0 ⇒ 本脚本会把"什么都没推"报成 PUSHED。
     // 2026-11-27:唯一收尾出口本身就是"显式推送窗口",必须给 guard 开 PUSH_WINDOW=1;
-    // 否则 guard 会以"窗口未开启"拒推,出现 origin 没推、gitee 已推的分叉。
+    // 否则 guard 会以"窗口未开启"拒推,出现推送未落地却报成功。
     env: { ...process.env, GUARD_ASYNC: '0', GUARD_WORKER: '', PUSH_WINDOW: '1' },
   })
 }
@@ -358,9 +351,7 @@ let hasFailure = false
 const results = []
 
 /**
- * 双远端预检(2026-11-27 分叉事故根治):
- * 任何一边不可推/领先/分叉,本轮**一枚远端都不推**,避免"先推成功一边、另一边失败"留下
- * origin 与 gitee 不一致。预检只读(ls-remote + 必要时 fetch),不产生 push。
+ * 远端预检:目标不可推/领先/分叉,本轮不推该远端；预检只读(ls-remote + 必要时 fetch),不产生 push。
  */
 function inspectRemoteForPreflight(remote) {
   const out = git(['ls-remote', remote, `refs/heads/${branch}`])

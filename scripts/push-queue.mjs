@@ -265,7 +265,6 @@ function once(gateTimeoutSec) {
     head: gatedHead,
     queuedBehind: nowHead === gatedHead ? 0 : 1,
     origin: pushed.remote,
-    gitee: pushed.gitee,
     gateReused: gate.reused,
     gateDeferred: !forbid,
     rc: 0,

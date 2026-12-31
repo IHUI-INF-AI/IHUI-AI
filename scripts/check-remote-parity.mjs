@@ -5,26 +5,23 @@
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
- * check-remote-parity.mjs — 双远端(origin/Gitee)同源一致性守门
+ * check-remote-parity.mjs — 本地 HEAD 与 origin(GitHub) 同源一致性守门（Gitee 已彻底弃用）
  *
- * 背景(2026-11-27 机主令):
- *   本仓 `main` 同时写 `origin`(GitHub) 与 `gitee`(Gitee)。历史事故:只推了一边,
- *   另一边的远端 tip 与本地 `HEAD` 长期不一致,收尾却按"已推送"报完成。
- *   机主明确要求:不允许再出现两边不一致,规范写清、门禁落地。
+ * 历史事故:本地已有提交但远端长期落后,收尾却按"已推送"报完成。
  *
- * 判据(三方逐 sha 相等,不是"看起来差不多"):
- *   `local HEAD == origin/<branch> == gitee/<branch>`
+ * 判据(逐 sha 相等,不是"看起来差不多"):
+ *   `local HEAD == origin/<branch>`
  *   任一边 behind / ahead / diverged / 分支缺失 ⇒ exit 1。
  *   远端网络不可达 / 对象补不齐 ⇒ exit 2(未判定,不记绿)。
  *
  * 用法:
  *   node scripts/check-remote-parity.mjs --branch main
- *   node scripts/check-remote-parity.mjs --branch main --remotes=origin,gitee
+ *   node scripts/check-remote-parity.mjs --branch main --remotes=origin
  *   node scripts/check-remote-parity.mjs --self-test
  *
  * 退出码(§0.3):
- *   0 — 所有远端 tip 都与本地 HEAD 相等
- *   1 — 至少一边不一致(behind / ahead / diverged / 分支缺失 / remote 未配置)
+ *   0 — 远端 tip 与本地 HEAD 相等
+ *   1 — 不一致(behind / ahead / diverged / 分支缺失 / remote 未配置)
  *   2 — 未判定(ls-remote 不可达 / fetch 补对象失败 / 本地 HEAD 读不出)
  */
 import { execFileSync } from 'node:child_process'
@@ -134,7 +131,7 @@ const configured = (git(['remote'], { allowFail: true }) || '')
   .split(/\r?\n/)
   .map((s) => s.trim())
   .filter(Boolean)
-const remotes = (getArg('remotes', 'origin,gitee') || 'origin,gitee')
+const remotes = (getArg('remotes', 'origin') || 'origin')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)

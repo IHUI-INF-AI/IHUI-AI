@@ -58,12 +58,12 @@ function headerFirst(value: unknown): string {
 }
 
 /**
- * Android 下载统一走本服务的跳板 `/api/app-version/download/latest`(2026-12-17 立):
- * 1. 新客户端优先走 Gitee 32 路分片;分片失败回退单文件时,跳板对 `Range: bytes=0-0`
- *    立刻回 416,客户端立刻降级原生单流,而不是在 Gitee 单文件上白等 30s 探针;
- * 2. 存量 1.34.1 客户端(只会单 URL + 16 路 Range)同样被 416 立刻送进原生单流,
- *    再由 302 拿到 DB 登记的国内单文件直链(Gitee 单附件),不再把 16 路 Range 打进
+ * Android 下载统一走本服务的跳板 `/api/app-version/download/latest`:
+ * 1. 新客户端优先走国内 npm 镜像 / 自建 fast 镜像，失败回退通用分片 Range 下载；
+ * 2. 存量旧客户端(只会单 URL + 16 路 Range)同样被 416 立刻送进原生单流，
+ *    再由 302 拿到 DB 登记的自有域/自建镜像直链，不再把 16 路 Range 打进
  *    Cloudflare 隧道退化成 0.1MB/s + 524。
+ * Gitee 已彻底弃用，不再作为下载腿。
  * 只对 Android 改写;iOS/CLI 等保持原下发值不变。
  */
 export function resolvePublicApiBase(headers: Record<string, unknown>): string {

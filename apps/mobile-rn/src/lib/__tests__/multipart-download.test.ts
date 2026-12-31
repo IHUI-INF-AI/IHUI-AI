@@ -93,7 +93,7 @@ import {
 import { DownloadCancellation, DownloadCancelledError } from '../ranged-download'
 
 const VERSION = '9.9.9'
-const BASE = 'https://gitee.com/example/repo/releases/download/tag'
+const BASE = 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-parts-test'
 const MANIFEST_URL = `${BASE}/ihui-ai-parts.json`
 const URI = 'file:///cache/ihui-ai-9.9.9.apk'
 
@@ -311,16 +311,19 @@ describe('downloadApkParts', () => {
     await expect(pending).rejects.toBeInstanceOf(DownloadCancelledError)
   })
 
-  it('清单不在 gitee 域 ⇒ 直接判不可用(降级),不发任何请求', async () => {
-    await expect(
-      downloadApkParts({
-        manifestUrl: 'https://evil.test/ihui-ai-parts.json',
-        expectedVersion: VERSION,
-        uri: URI,
-        manifestTransport,
-        transport: makePartTransport(),
-      }),
-    ).rejects.toBeInstanceOf(PartsUnavailableError)
+  it('清单不在允许域(含已弃用的 gitee.com) ⇒ 直接判不可用(降级),不发任何请求', async () => {
+    const giteeManifest = 'https://gitee.com/example/repo/releases/download/tag/ihui-ai-parts.json'
+    for (const manifestUrl of ['https://evil.test/ihui-ai-parts.json', giteeManifest]) {
+      await expect(
+        downloadApkParts({
+          manifestUrl,
+          expectedVersion: VERSION,
+          uri: URI,
+          manifestTransport,
+          transport: makePartTransport(),
+        }),
+      ).rejects.toBeInstanceOf(PartsUnavailableError)
+    }
   })
 })
 
@@ -541,8 +544,8 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     expect(result.bytes).toBe(H_TOTAL)
   })
 
-  it('分片地址走 raw.giteeusercontent.com 直链 ⇒ 允许域放行并正常拼包', async () => {
-    const rawBase = 'https://raw.giteeusercontent.com/JLSLSSZWHYXGS_0/ihui-apk-leg/raw/master'
+  it('分片地址走 www.aizhs.top 白名单域直链 ⇒ 允许域放行并正常拼包', async () => {
+    const rawBase = 'https://www.aizhs.top/downloads/mobile/apk-parts/current'
     const rawManifestUrl = `${rawBase}/ihui-ai-parts.json`
     const urls: string[] = []
     const rawManifest: ManifestTransport = {

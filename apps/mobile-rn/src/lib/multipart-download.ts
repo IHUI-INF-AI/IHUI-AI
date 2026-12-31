@@ -62,8 +62,6 @@ const MANIFEST_TIMEOUT_MS = 10_000
 export const PARTS_MANIFEST_SCHEMA = 'ihui-apk-parts/v1'
 const PART_NAME_RE = /^ihui-ai-[0-9A-Za-z._+-]+-part-\d{2,3}\.bin$/
 const ALLOWED_PART_ORIGINS = new Set([
-  'https://gitee.com',
-  'https://raw.giteeusercontent.com',
   'https://fast.aizhs.top:8443',
   'https://www.aizhs.top',
 ])
@@ -432,7 +430,7 @@ export async function downloadApkParts(opts: PartsDownloadOptions): Promise<Part
   let giteeDone = 0
   try {
     if (!isAllowedPartUrl(opts.manifestUrl)) {
-      throw new PartsUnavailableError('清单不在允许域(gitee.com / raw.giteeusercontent.com)')
+      throw new PartsUnavailableError('清单不在允许域(fast.aizhs.top / www.aizhs.top)')
     }
     const raw = await manifestTransport.get(opts.manifestUrl, MANIFEST_TIMEOUT_MS, stop)
     const manifest = parsePartsManifest(
