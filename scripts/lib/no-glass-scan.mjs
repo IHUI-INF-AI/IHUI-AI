@@ -26,7 +26,7 @@ export const EXTRA_FILES = []
 
 const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
-  '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs',
+  '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs', 'vs',
 ])
 const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
@@ -91,7 +91,7 @@ export function stripComments(text) {
 function walk(dir, out, filter = () => true) {
   if (!fs.existsSync(dir)) return
   for (const name of fs.readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue
+    if (SKIP_DIRS.has(name) || name.startsWith('.output.')) continue
     const full = path.join(dir, name)
     const stat = fs.statSync(full)
     if (stat.isDirectory()) walk(full, out, filter)
