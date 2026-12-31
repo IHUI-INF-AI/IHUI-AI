@@ -147,6 +147,8 @@ interface Props {
    * 加载完成后直接进入编辑面板；不可编辑格式仍停在预览。
    */
   autoEdit?: boolean
+  /** 供系统文件关联宿主在切换新文件前查询当前是否有未保存修改。 */
+  registerDirtyChecker?: (checker: (() => boolean) | null) => void
 }
 
 const formatBytes = formatFileSize
@@ -229,6 +231,7 @@ export function FileViewerDialog({
   annotations,
   variant = 'dialog',
   autoEdit = false,
+  registerDirtyChecker,
 }: Props) {
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
@@ -339,6 +342,11 @@ export function FileViewerDialog({
   const exitEditPanel = React.useCallback(() => {
     confirmDiscardEditIfDirty(() => setPanel(null))
   }, [confirmDiscardEditIfDirty])
+  React.useEffect(() => {
+    if (!registerDirtyChecker) return
+    registerDirtyChecker(() => panel === 'edit' && (editSaveHandleRef.current?.isDirty() ?? false))
+    return () => registerDirtyChecker(null)
+  }, [registerDirtyChecker, panel])
   const toggleSidePanel = React.useCallback(
     (next: 'ai' | 'minutes' | 'revision' | 'share' | 'versions') => {
       confirmDiscardEditIfDirty(() => setPanel((value) => (value === next ? null : next)))
