@@ -1,10 +1,10 @@
 {
   "schema": "button-padding-auto-exemptions/v1",
   "generatedAt": "2027-01-01",
-  "baselineCommit": "c26752e1a21eee7f81306e02ab6b52bbbac58094",
+  "baselineCommit": "2d6e75d584972977221140a7fd9fe85511c19bdc",
   "caliber": "node audit-padding.cjs <sha>（<Button> className 含 px-*/py-* 且非 bare/非描边结构例外的行）",
   "rule": "按钮统一收编以 bare 归零为第一阶段目标；本清单登记 size=auto 内容自适应行/深色域控件的行内边距覆盖。新增同类条目须在本清单登记原因，禁止直接套固定档位破坏行高。",
-  "count": 63,
+  "count": 43,
   "items": [
     {
       "file": "apps/web/app/(main)/admin/monitor/panels/model-monitor-extra.tsx",
@@ -39,30 +39,6 @@
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
-      "file": "apps/web/app/(main)/admin/wechat-hub/ConversationsPanel.tsx",
-      "line": 303,
-      "size": "auto",
-      "variant": null,
-      "className": "flex shrink-0 py-1.5 text-label",
-      "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
-    },
-    {
-      "file": "apps/web/app/(main)/admin/wechat-hub/ConversationsPanel.tsx",
-      "line": 316,
-      "size": "auto",
-      "variant": null,
-      "className": "flex shrink-0 py-1.5 text-label",
-      "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
-    },
-    {
-      "file": "apps/web/app/(main)/enterprise/sections/CoursesSection.tsx",
-      "line": 54,
-      "size": "auto",
-      "variant": null,
-      "className": "flex gap-2 px-3 py-2 text-body",
-      "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
-    },
-    {
       "file": "apps/web/app/(main)/knowledge-base/PageClient.tsx",
       "line": 104,
       "size": "auto",
@@ -79,35 +55,11 @@
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
-      "file": "apps/web/app/(main)/learn/buyconfirm/PageClient.tsx",
-      "line": 199,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full justify-between px-3 py-2 text-body",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/news/NewsResetCrossTimeline.tsx",
-      "line": 42,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full px-2 py-1.5 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
       "file": "apps/web/app/(main)/news/desks/NewsDailyDesk.tsx",
       "line": 106,
       "size": "auto",
       "variant": null,
       "className": "w-full px-2.5 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/news/desks/NewsDailyDesk.tsx",
-      "line": 558,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full justify-between px-2.5 py-1.5 text-caption",
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
@@ -191,46 +143,6 @@
       "reason": "远程控制深色域控件：响应式断点/紧凑内边距属域内约定，硬套 28/32/36/40 档会破坏深色域密度与断点切换"
     },
     {
-      "file": "apps/web/app/(main)/settings/llm/GroupSidebar.tsx",
-      "line": 174,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/settings/llm/GroupSidebar.tsx",
-      "line": 191,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/settings/llm/GroupSidebar.tsx",
-      "line": 224,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex flex-1 justify-between gap-2 px-2 py-1.5 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/settings/llm/PageClient.tsx",
-      "line": 438,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full gap-2 px-2.5 py-2 text-left text-label",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/app/(main)/settings/llm/ProviderFormDialog.tsx",
-      "line": 435,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full justify-between px-3 py-2 text-left text-label",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
       "file": "apps/web/app/(main)/tools/voice-stt/page.tsx",
       "line": 185,
       "size": "auto",
@@ -271,27 +183,11 @@
       "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
     },
     {
-      "file": "apps/web/src/components/ai/task-status-bar.tsx",
-      "line": 232,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full gap-2 px-3 py-2 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
       "file": "apps/web/src/components/canvas/canvas-sidebar.tsx",
       "line": 215,
       "size": "auto",
       "variant": "outline",
       "className": "group/cap w-full flex-col items-start gap-0.5 overflow-hidden border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/canvas/canvas-sidebar.tsx",
-      "line": 257,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex min-w-0 flex-1 gap-1.5 px-1 py-1.5 text-left text-size-caption",
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
@@ -359,14 +255,6 @@
       "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
     },
     {
-      "file": "apps/web/src/components/home/HomeBanner.tsx",
-      "line": 103,
-      "size": "sm",
-      "variant": "secondary",
-      "className": "mt-3 w-fit bg-white px-3.5 text-label font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90",
-      "reason": "内容自适应控件（size=auto）：几何由所在工具条/列表场景的密度决定，保留调用点内边距"
-    },
-    {
       "file": "apps/web/src/components/ide/source-control-panel.tsx",
       "line": 344,
       "size": "auto",
@@ -383,14 +271,6 @@
       "reason": "内容自适应微型徽章/标签（size=auto）：尺寸小于 xs(28) 档，属徽章级几何"
     },
     {
-      "file": "apps/web/src/components/master/master-teams-list.tsx",
-      "line": 154,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full items-center justify-start gap-2 px-2 py-2 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
       "file": "apps/web/src/components/master/master-tier-picker.tsx",
       "line": 246,
       "size": "auto",
@@ -404,22 +284,6 @@
       "size": "auto",
       "variant": "ghost",
       "className": "flex w-full justify-between gap-2 px-2.5 text-left text-label",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/master/master-tier-picker.tsx",
-      "line": 316,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full justify-between gap-2 px-2.5 py-2 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/master/master-tier-picker.tsx",
-      "line": 356,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full gap-2 px-2.5 py-2 text-left text-body",
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
@@ -476,30 +340,6 @@
       "size": "auto",
       "variant": "ghost",
       "className": "flex w-full justify-between py-1 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/work-panel/dock-address-field.tsx",
-      "line": 375,
-      "size": "auto",
-      "variant": null,
-      "className": "flex w-full gap-2 px-2 py-1.5 text-left",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/work-panel/dock-address-field.tsx",
-      "line": 411,
-      "size": "auto",
-      "variant": null,
-      "className": "flex min-w-0 flex-1 gap-2 px-2 py-1.5 text-left text-label",
-      "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
-    },
-    {
-      "file": "apps/web/src/components/work-panel/web-work-panel.tsx",
-      "line": 288,
-      "size": "auto",
-      "variant": "ghost",
-      "className": "flex w-full gap-2 px-2 py-1.5 text-left text-label",
       "reason": "内容自适应整行（size=auto）：行高由单行/多行内容与分隔间距决定，整行点击区内边距必须留在调用点"
     },
     {
