@@ -10,7 +10,6 @@ import { Copy, FolderOpen, Heart, Plus, ScrollText, StickyNote } from 'lucide-re
 
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { cn } from '@/lib/utils'
 import { memoryToYaml, useMemoryStore, type MemoryCategory } from '@/stores/memory'
 import { Button, Input } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'

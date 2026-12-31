@@ -16,7 +16,6 @@ import {
 import type { ToolApprovalRequest, ToolApprovalScope } from '@ihui/types'
 import { AGENT_TASK_EVENTS, parseToolApprovalEvent } from '@ihui/shared/sse/agent-events'
 import { Modal, confirmDialog } from '@/components/feedback'
-import { cn } from '@/lib/utils'
 import {
   TOOL_APPROVAL_EVENT,
   NETWORK_DENIAL_REASON_UNKNOWN,
