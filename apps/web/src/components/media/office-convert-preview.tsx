@@ -51,6 +51,8 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
     const normalized = ext.replace(/^\./, '').toLowerCase()
     return name.toLowerCase().endsWith(`.${normalized}`) ? name : `${name}.${normalized}`
   }, [ext, name])
+  const tooLargeMessage = t('officeTooLarge')
+  const failedMessage = t('officeConvertFailed')
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -63,7 +65,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       try {
         const source = await readSource(src, controller.signal)
         if (source.size > MAX_UPLOAD_BYTES) {
-          throw new Error(t('officeTooLarge'))
+          throw new Error(tooLargeMessage)
         }
         const form = new FormData()
         form.append('file', source, uploadName)
@@ -77,7 +79,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         setPdfUrl(objectUrl)
       } catch (err) {
         if (controller.signal.aborted) return
-        setError(toFriendlyOr(err, t('officeConvertFailed')))
+        setError(toFriendlyOr(err, failedMessage))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
@@ -87,7 +89,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [src, uploadName, t])
+  }, [src, uploadName, tooLargeMessage, failedMessage])
 
   if (loading) {
     return (

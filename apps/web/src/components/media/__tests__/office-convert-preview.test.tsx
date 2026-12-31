@@ -80,7 +80,7 @@ describe('OfficeConvertPreview', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
     expect(screen.getByText('[[officeFailed]]')).toBeTruthy()
-    expect(screen.getByText('503: LibreOffice unavailable')).toBeTruthy()
+    expect(screen.getByText('服务暂不可用,请稍后重试')).toBeTruthy()
     expect(screen.getByText('[[officeDownload]]')).toBeTruthy()
   })
 
