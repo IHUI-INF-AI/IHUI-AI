@@ -518,6 +518,7 @@ function pptxAnimationEffectLabel(effect: PptxAnimationEffect): string {
   if (effect === 'dissolve') return '溶解'
   if (effect === 'wheel') return '轮辐'
   if (effect === 'bounce') return '弹跳'
+  if (effect === 'path') return '路径'
   return '擦除'
 }
 
@@ -4426,6 +4427,8 @@ export function OfficeFilePreviewScreen() {
       durationMs: item.durationMs,
       ...(item.delayMs !== undefined ? { delayMs: item.delayMs } : {}),
       ...(item.repeatCount !== undefined ? { repeatCount: item.repeatCount } : {}),
+      ...(item.pathDx !== undefined ? { pathDx: item.pathDx } : {}),
+      ...(item.pathDy !== undefined ? { pathDy: item.pathDy } : {}),
     }))
 
   const addPptxSlideAnimation = (
@@ -4549,6 +4552,23 @@ export function OfficeFilePreviewScreen() {
     const currentIndex = order.indexOf(item.repeatCount ?? 1)
     const next = order[(currentIndex + 1) % order.length]!
     updatePptxAnimationAt(slideIndex, index, { repeatCount: next })
+  }
+
+  const cyclePptxAnimationPath = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = [
+      { pathDx: 0.25, pathDy: 0 },
+      { pathDx: 0, pathDy: -0.25 },
+      { pathDx: -0.25, pathDy: 0 },
+      { pathDx: 0, pathDy: 0.25 },
+      { pathDx: 0.25, pathDy: 0.25 },
+    ]
+    const currentIndex = order.findIndex(
+      (entry) => entry.pathDx === (item.pathDx ?? 0.25) && entry.pathDy === (item.pathDy ?? 0),
+    )
+    const next = order[(currentIndex + 1) % order.length] ?? order[0]!
+    updatePptxAnimationAt(slideIndex, index, next)
   }
 
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
@@ -8040,6 +8060,15 @@ export function OfficeFilePreviewScreen() {
                       >
                         <Text className="text-xs text-primary">＋轮辐</Text>
                       </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'path')
+                        }
+                      >
+                        <Text className="text-xs text-primary">＋路径</Text>
+                      </Button>
                       {slideAnimations.map((item, animationIndex) =>
                         item.sourceIndex === activeShapeSource ? (
                           <View
@@ -8090,6 +8119,19 @@ export function OfficeFilePreviewScreen() {
                                 {`重复 ${item.repeatCount ?? 1} 次`}
                               </Text>
                             </Button>
+                            {item.effect === 'path' ? (
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() =>
+                                  cyclePptxAnimationPath(slide.slideIndex, animationIndex)
+                                }
+                              >
+                                <Text className="text-xs text-primary">
+                                  {`路径 ${Math.round((item.pathDx ?? 0.25) * 100)}%,${Math.round((item.pathDy ?? 0) * 100)}%`}
+                                </Text>
+                              </Button>
+                            ) : null}
                             {animationIndex > 0 ? (
                               <Button
                                 variant="bare"

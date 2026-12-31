@@ -1353,6 +1353,14 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
           { sourceIndex: 0, effect: 'dissolve', trigger: 'afterPrevious', durationMs: 500 },
           { sourceIndex: 0, effect: 'bounce', trigger: 'afterPrevious', durationMs: 500 },
           {
+            sourceIndex: 1,
+            effect: 'path',
+            trigger: 'afterPrevious',
+            durationMs: 1200,
+            pathDx: 0.25,
+            pathDy: 0.5,
+          },
+          {
             sourceIndex: 2,
             effect: 'spin',
             trigger: 'withPrevious',
@@ -1371,10 +1379,20 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(patchedXml).toContain('repeatCount="3000"')
     expect(patchedXml).toContain('presetID="9"')
     expect(patchedXml).toContain('presetID="26"')
+    expect(patchedXml).toContain('presetClass="path"')
+    expect(patchedXml).toContain('path="M 0 0 L 0.25 0.5 E"')
     expect((await extractPptxAnimationSeed(patched.bytes!)).slides[0]!.animations).toEqual([
       { sourceIndex: 1, effect: 'fade', trigger: 'afterPrevious', durationMs: 800 },
       { sourceIndex: 0, effect: 'dissolve', trigger: 'afterPrevious', durationMs: 500 },
       { sourceIndex: 0, effect: 'bounce', trigger: 'afterPrevious', durationMs: 500 },
+      {
+        sourceIndex: 1,
+        effect: 'path',
+        trigger: 'afterPrevious',
+        durationMs: 1200,
+        pathDx: 0.25,
+        pathDy: 0.5,
+      },
       {
         sourceIndex: 2,
         effect: 'spin',

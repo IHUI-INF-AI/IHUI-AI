@@ -5363,6 +5363,7 @@ export type PptxAnimationEffect =
   | 'dissolve'
   | 'wheel'
   | 'bounce'
+  | 'path'
 export type PptxAnimationTrigger = 'onClick' | 'withPrevious' | 'afterPrevious'
 
 export interface PptxAnimationInfo {
@@ -5374,6 +5375,10 @@ export interface PptxAnimationInfo {
   readonly delayMs?: number
   /** 重复次数（1 表示播放一次，最大 10）。 */
   readonly repeatCount?: number
+  /** 路径动画终点相对起点的横向位移比例（0.25 表示页宽 25%）。 */
+  readonly pathDx?: number
+  /** 路径动画终点相对起点的纵向位移比例（0.25 表示页高 25%）。 */
+  readonly pathDy?: number
 }
 
 export interface PptxAnimationSeedSlide {
@@ -5395,6 +5400,10 @@ export interface PptxAnimationEditItem {
   readonly delayMs?: number
   /** 重复次数（1-10）。 */
   readonly repeatCount?: number
+  /** 路径动画终点横向比例（-2..2）。 */
+  readonly pathDx?: number
+  /** 路径动画终点纵向比例（-2..2）。 */
+  readonly pathDy?: number
 }
 
 export interface PptxAnimationEdit {
@@ -5425,9 +5434,17 @@ const PPTX_ANIMATION_PRESET: Record<PptxAnimationEffect, { id: number; cls: stri
   dissolve: { id: 9, cls: 'entr' },
   wheel: { id: 21, cls: 'entr' },
   bounce: { id: 26, cls: 'entr' },
+  path: { id: 1, cls: 'path' },
 }
 
-function animationEffectOfPreset(id: number): PptxAnimationEffect | null {
+function animationEffectOfPreset(id: number, cls?: string): PptxAnimationEffect | null {
+  for (const [effect, preset] of Object.entries(PPTX_ANIMATION_PRESET) as [
+    PptxAnimationEffect,
+    { id: number; cls: string },
+  ][]) {
+    if (preset.id === id && (!cls || preset.cls === cls)) return effect
+  }
+  if (cls) return null
   for (const [effect, preset] of Object.entries(PPTX_ANIMATION_PRESET) as [
     PptxAnimationEffect,
     { id: number; cls: string },
@@ -5465,10 +5482,14 @@ function buildAnimationTimingXml(
         item.trigger === 'onClick'
           ? '<p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
           : '<p:cond delay="0"/>'
+      const pathDx = Math.max(-2, Math.min(2, Math.round((item.pathDx ?? 0.25) * 1000) / 1000))
+      const pathDy = Math.max(-2, Math.min(2, Math.round((item.pathDy ?? 0) * 1000) / 1000))
       const behavior =
-        preset.cls !== 'emph'
-          ? `<p:set><p:cBhvr><p:cTn id="${behaviorId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>`
-          : `<p:animRot by="21600000"><p:cBhvr><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`
+        preset.cls === 'path'
+          ? `<p:animMotion origin="layout" path="M 0 0 L ${pathDx} ${pathDy} E" pathEditMode="relative" rAng="0" ptsTypes=""><p:cBhvr additive="base"><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>`
+          : preset.cls !== 'emph'
+            ? `<p:set><p:cBhvr><p:cTn id="${behaviorId}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>`
+            : `<p:animRot by="21600000"><p:cBhvr><p:cTn id="${behaviorId}" dur="${item.durationMs}" fill="hold"/><p:tgtEl><p:spTgt spid="${item.shapeId}"/></p:tgtEl><p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`
       return `<p:par><p:cTn id="${outerId}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${effectId}" presetID="${preset.id}" presetClass="${preset.cls}" presetSubtype="0" dur="${item.durationMs}"${repeatAttr} fill="hold" nodeType="${nodeTypeOfTrigger(item.trigger)}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${behavior}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>${nextCond}</p:prevCondLst></p:par>`
     })
     .join('')
@@ -5497,7 +5518,8 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
     const end = i + 1 < matches.length ? matches[i + 1]!.index : timing.length
     const segment = timing.slice(current.index, end)
     const spidRaw = /\bspid="(\d+)"/.exec(segment)?.[1]
-    const effect = animationEffectOfPreset(current.effectId)
+    const presetClass = xmlAttrValue(current.tag, 'presetClass')
+    const effect = animationEffectOfPreset(current.effectId, presetClass)
     if (!spidRaw || !effect) continue
     const sourceIndex = sourceByShapeId.get(Number(spidRaw))
     if (sourceIndex === undefined) continue
@@ -5519,6 +5541,12 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
       outerDelayRaw && Number.isFinite(Number(outerDelayRaw))
         ? Math.max(0, Math.min(60000, Number(outerDelayRaw) - baseDelay))
         : 0
+    const pathRaw =
+      effect === 'path'
+        ? /\bpath="M\s+0\s+0\s+L\s+(-?[\d.]+)\s+(-?[\d.]+)\s+E"/i.exec(segment)
+        : null
+    const pathDx = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[1]))) : undefined
+    const pathDy = pathRaw ? Math.max(-2, Math.min(2, Number(pathRaw[2]))) : undefined
     animations.push({
       sourceIndex,
       effect,
@@ -5526,12 +5554,22 @@ function readAnimationsOfSlideXml(xml: string): PptxAnimationInfo[] {
       durationMs,
       ...(delayMs > 0 ? { delayMs } : {}),
       ...(repeatCount > 1 ? { repeatCount } : {}),
+      ...(effect === 'path' && pathDx !== undefined && Number.isFinite(pathDx)
+        ? { pathDx }
+        : effect === 'path'
+          ? { pathDx: 0.25 }
+          : {}),
+      ...(effect === 'path' && pathDy !== undefined && Number.isFinite(pathDy)
+        ? { pathDy }
+        : effect === 'path'
+          ? { pathDy: 0 }
+          : {}),
     })
   }
   return animations
 }
 
-/** 读取每页对象动画（按形状 sourceIndex 定位；支持 appear/fade/flyIn/zoom/spin/floatIn/wipe/dissolve/wheel/bounce）。 */
+/** 读取每页对象动画（按形状 sourceIndex 定位；支持 appear/fade/flyIn/zoom/spin/floatIn/wipe/dissolve/wheel/bounce/path）。 */
 export async function extractPptxAnimationSeed(data: Uint8Array): Promise<PptxAnimationSeed> {
   let zip: JSZip
   try {
