@@ -10,10 +10,15 @@
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import * as FileSystem from 'expo-file-system/legacy'
+import { extractPptxEditorSeed } from '@ihui/shared/utils/pptx-revision'
 import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
 
 const FIXTURE_PPTX_BASE64 =
   'UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAcHB0L1BLAwQKAAAAAACNlJ9dTfzwCBEBAAARAQAAFAAAAHBwdC9wcmVzZW50YXRpb24ueG1sPHA6cHJlc2VudGF0aW9uIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOnI9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMiPjxwOnNsZElkTHN0PjxwOnNsZElkIGlkPSIyNTYiIHI6aWQ9InJJZDEiLz48L3A6c2xkSWRMc3Q+PHA6c2xkU3ogY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvcDpwcmVzZW50YXRpb24+UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAKAAAAcHB0L19yZWxzL1BLAwQKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAHBwdC9fcmVscy9wcmVzZW50YXRpb24ueG1sLnJlbHM8UmVsYXRpb25zaGlwcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9yZWxhdGlvbnNoaXBzIj48UmVsYXRpb25zaGlwIElkPSJySWQxIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3NsaWRlIiBUYXJnZXQ9InNsaWRlcy9zbGlkZTEueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQKAAAAAACNlJ9dAAAAAAAAAAAAAAAACwAAAHBwdC9zbGlkZXMvUEsDBAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAcHB0L3NsaWRlcy9zbGlkZTEueG1sPHA6c2xkIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOmE9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9kcmF3aW5nbWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48cDpjU2xkPjxwOnNwVHJlZT48cDpzcD48cDpudlNwUHI+PHA6Y052UHIgaWQ9IjIiIG5hbWU9Iuagh+mimCAxIi8+PHA6Y052U3BQci8+PHA6bnZQci8+PC9wOm52U3BQcj48cDpzcFByPjxhOnhmcm0+PGE6b2ZmIHg9IjAiIHk9IjAiLz48YTpleHQgY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvYTp4ZnJtPjwvcDpzcFByPjxwOnR4Qm9keT48YTpib2R5UHIvPjxhOmxzdFN0eWxlLz48YTpwPjxhOnI+PGE6clByIGxhbmc9InpoLUNOIiBzej0iMzIwMCIgYj0iMSIvPjxhOnQ+6ZSA5ZSu5qaC6KeIPC9hOnQ+PC9hOnI+PC9hOnA+PC9wOnR4Qm9keT48L3A6c3A+PC9wOnNwVHJlZT48L3A6Y1NsZD48L3A6c2xkPlBLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAAAAAAAAAEAAAAAAAAABwcHQvUEsBAhQACgAAAAAAjZSfXU388AgRAQAAEQEAABQAAAAAAAAAAAAAAAAAIgAAAHBwdC9wcmVzZW50YXRpb24ueG1sUEsBAhQACgAAAAAAjZSfXQAAAAAAAAAAAAAAAAoAAAAAAAAAAAAQAAAAZQEAAHBwdC9fcmVscy9QSwECFAAKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAAAAAAAAAAAAAACNAQAAcHB0L19yZWxzL3ByZXNlbnRhdGlvbi54bWwucmVsc1BLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAALAAAAAAAAAAAAEAAAALMCAABwcHQvc2xpZGVzL1BLAQIUAAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAAAAAAAAAAAAAANwCAABwcHQvc2xpZGVzL3NsaWRlMS54bWxQSwUGAAAAAAYABgB1AQAARwUAAAAA'
+
+const TWO_SLIDE_PPTX_BASE64 =
+  'UEsDBAoAAAAAAJWVn10AAAAAAAAAAAAAAAAEAAAAcHB0L1BLAwQKAAAAAACVlZ9dzY2LajABAAAwAQAAFAAAAHBwdC9wcmVzZW50YXRpb24ueG1sPHA6cHJlc2VudGF0aW9uIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOnI9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMiPjxwOnNsZElkTHN0PjxwOnNsZElkIGlkPSIyNTYiIHI6aWQ9InJJZDEiLz48cDpzbGRJZCBpZD0iMjU3IiByOmlkPSJySWQyIi8+PC9wOnNsZElkTHN0PjxwOnNsZFN6IGN4PSIxMjE5MjAwMCIgY3k9IjY4NTgwMDAiLz48L3A6cHJlc2VudGF0aW9uPlBLAwQKAAAAAACVlZ9dAAAAAAAAAAAAAAAACgAAAHBwdC9fcmVscy9QSwMECgAAAAAAlZWfXYHiUDRuAQAAbgEAAB8AAABwcHQvX3JlbHMvcHJlc2VudGF0aW9uLnhtbC5yZWxzPFJlbGF0aW9uc2hpcHMgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wYWNrYWdlLzIwMDYvcmVsYXRpb25zaGlwcyI+PFJlbGF0aW9uc2hpcCBJZD0icklkMSIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy9zbGlkZSIgVGFyZ2V0PSJzbGlkZXMvc2xpZGUxLnhtbCIvPjxSZWxhdGlvbnNoaXAgSWQ9InJJZDIiIFR5cGU9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMvc2xpZGUiIFRhcmdldD0ic2xpZGVzL3NsaWRlMi54bWwiLz48L1JlbGF0aW9uc2hpcHM+UEsDBAoAAAAAAJWVn10AAAAAAAAAAAAAAAALAAAAcHB0L3NsaWRlcy9QSwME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'
 
 vi.mock('react-native', () => {
   const flatten = (value: unknown): unknown =>
@@ -182,6 +187,45 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/workspace/files/file-1/versions')
     expect(await screen.findByText('已保存为新版本')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('第 2 页')).toBeTruthy())
+  })
+
+  it('移动页后保存，写回结果按新顺序生成', async () => {
+    const originalBytes = base64ToUint8Array(TWO_SLIDE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
+    expect(screen.getAllByText('第 1 页')).toHaveLength(1)
+    expect(screen.getAllByText('第 2 页')).toHaveLength(1)
+
+    fireEvent.click(screen.getByText('下移'))
+    expect(screen.getByText('有未保存修改')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const encoded = writeCall?.[1]
+    expect(typeof encoded).toBe('string')
+    const savedBytes = base64ToUint8Array(String(encoded))
+    const savedBuffer = savedBytes.buffer.slice(
+      savedBytes.byteOffset,
+      savedBytes.byteOffset + savedBytes.byteLength,
+    ) as ArrayBuffer
+    const savedSeed = await extractPptxEditorSeed(savedBuffer)
+    expect(savedSeed.reason).toBeUndefined()
+    expect(savedSeed.slides).toHaveLength(2)
+    expect(savedSeed.slides[0]?.blocks.map((block) => block.text)).toEqual(['第二页内容'])
+    expect(savedSeed.slides[1]?.blocks.map((block) => block.text)).toEqual(['旧标题', '旧正文'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
