@@ -6,7 +6,8 @@
 // 必须在任何 RN/Packages 模块求值前补最小替身(小程序/RN 原生端已有,判空不覆盖)。
 import './polyfills'
 import { useI18n, I18nProvider } from '@/i18n'
-import { type PropsWithChildren } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PropsWithChildren } from 'react'
+import { View, Text } from '@tarojs/components'
 import Taro, { useLaunch } from '@tarojs/taro'
 import {
   checkLoginStatus,
@@ -44,11 +45,14 @@ import { useUiControlBridge } from './hooks/use-ui-control-bridge'
 import { useUserBroadcastSync } from './hooks/use-user-broadcast-sync'
 import { HostToastLayer } from './host/HostToastLayer'
 import { installNavigationGuard, installTaroSilentFailureGuard } from './host/patch-navigation'
-import { AppUpdateRoot } from './components/AppUpdateBanner'
 import { BASE_URL, assertApiBaseConfigured } from './utils/api-config'
 import { warmUpDirectReachability } from './utils/direct-route'
 import { taroDeviceFingerprintCollector } from './lib/device-fingerprint'
 import { initTheme } from './lib/theme'
+import { taroType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
+import { applyAppUpdate, dismissAppUpdate, initAppUpdateManager, useAppUpdateReady } from './lib/app-update'
+import LineIcon from './components/LineIcon'
+import { Button } from '@ihui/ui-native'
 import CustomerServiceFloat from './components/CustomerServiceFloat'
 import { initCrashReport, reportCrash } from './utils/crash-report'
 import { startPageViewTracking, settlePageTime } from './utils/visit-tracker'
@@ -345,6 +349,176 @@ function UiControlBridgeHandler() {
 function UserBroadcastHandler() {
   useUserBroadcastSync()
   return null
+}
+
+const SLIDE_MS = 300
+
+function AppUpdateBanner() {
+  const { t } = useI18n()
+  const visible = useAppUpdateReady()
+  const [mounted, setMounted] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [starting, setStarting] = useState(false)
+  // 退场/重启的定时器句柄:必须在卸载或重开时清掉,否则 300ms 内组件被卸载后再挂载,
+  // 悬挂的 setMounted(false)/applyAppUpdate 会闪没刚进入的横幅或误触发原生重启。
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const updateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearPendingTimers = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    if (updateTimerRef.current) {
+      clearTimeout(updateTimerRef.current)
+      updateTimerRef.current = null
+    }
+  }
+
+  // 进入可见态才挂载并播放入场;关闭走 closing 退场动画,结束再卸载(否则看不到"滑回去")
+  useEffect(() => {
+    if (visible) {
+      clearPendingTimers()
+      setMounted(true)
+      const id = setTimeout(() => setEntered(true), 16)
+      return () => clearTimeout(id)
+    }
+    return undefined
+  }, [visible])
+
+  // 卸载时清掉退场/重启定时器,避免卸载后 setState 与误触原生重启
+  useEffect(() => clearPendingTimers, [])
+
+  if (!mounted) return null
+
+  const handleUpdate = () => {
+    if (starting) return
+    setStarting(true)
+    // 让"已点按"的禁用态先画出来,再冷重启(小程序 applyUpdate 即原生重启,无 overlay 机会)
+    updateTimerRef.current = setTimeout(() => applyAppUpdate(), 300)
+  }
+
+  const handleClose = () => {
+    dismissAppUpdate()
+    setClosing(true)
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    closeTimerRef.current = setTimeout(() => setMounted(false), SLIDE_MS)
+  }
+
+  const wrapStyle: CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1100,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 10,
+    padding: '12px 16px',
+    backgroundColor: 'var(--color-card)',
+    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
+    transform: entered && !closing ? 'translateY(0)' : 'translateY(-110%)',
+    transition: `transform ${SLIDE_MS}ms ease`,
+    boxSizing: 'border-box',
+  }
+
+  const headerStyle: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  }
+  const iconBadgeStyle: CSSProperties = {
+    width: 36,
+    height: 36,
+    flexShrink: 0,
+    borderRadius: rnRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'var(--color-muted)',
+  }
+  const titleWrapStyle: CSSProperties = {
+    flex: 1,
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+  }
+  const titleStyle: CSSProperties = {
+    color: 'var(--color-foreground)',
+    fontSize: taroType.strong.fontSize,
+    fontWeight: FONT_WEIGHTS.semibold,
+  }
+  const bodyStyle: CSSProperties = {
+    color: 'var(--color-muted-foreground)',
+    fontSize: taroType.label.fontSize,
+    lineHeight: '18px',
+  }
+  const footerStyle: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  }
+  const actionTextStyle: CSSProperties = {
+    color: 'var(--color-primary-foreground)',
+    fontSize: taroType.body.fontSize,
+    fontWeight: FONT_WEIGHTS.semibold,
+  }
+
+  return (
+    <View style={wrapStyle}>
+      <View style={headerStyle}>
+        <View style={iconBadgeStyle}>
+          <Text
+            style={{
+              fontSize: taroType.subtitle.fontSize,
+              color: 'var(--color-brand-accent-deep)',
+            }}
+          >
+            ↑
+          </Text>
+        </View>
+        <View style={titleWrapStyle}>
+          <Text style={titleStyle}>{t('appUpdate.title')}</Text>
+          <Text style={bodyStyle}>{t('appUpdate.readyBody')}</Text>
+        </View>
+        <Button
+          size="icon-xs"
+          variant="tertiary"
+          className="shrink-0"
+          hoverClass="opacity-60"
+          onClick={handleClose}
+          ariaRole="button"
+        >
+          <LineIcon name="x" size={taroType.title.fontSize} color="var(--color-muted-foreground)" />
+        </Button>
+      </View>
+      <View style={footerStyle}>
+        <Button
+          size="default"
+          variant="default"
+          style={{ minWidth: 84 }}
+          hoverClass="opacity-80"
+          onClick={handleUpdate}
+        >
+          <Text style={actionTextStyle}>{t('appUpdate.action')}</Text>
+        </Button>
+      </View>
+    </View>
+  )
+}
+
+/**
+ * 装配出口:在 I18nProvider 之内渲染一次即可。
+ * 用 useLaunch 挂 getUpdateManager 监听(幂等),再渲染横幅。
+ * (与 app.tsx 内 NetworkStatusHandler / MemoryWarningHandler 同型,launch 回调里挂监听)
+ */
+function AppUpdateRoot() {
+  useLaunch(() => {
+    initAppUpdateManager()
+  })
+  return <AppUpdateBanner />
 }
 
 function App({ children }: PropsWithChildren<unknown>) {
