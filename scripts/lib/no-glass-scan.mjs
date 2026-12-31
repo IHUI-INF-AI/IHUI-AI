@@ -765,11 +765,58 @@ const ALPHA_BG_UTILITY_HINT_RE = /\b(?:bg|from|via|to)-[a-z0-9-]+(?:\/[0-9]{1,3}
  * 手机语音悬浮按钮底部那层 bg-cta/25 + blur-md 柔光会形成半透明模糊光晕,已整体移除;
  * 扫描器禁止任何带 alpha 背景的节点再配 blur-sm/md/lg,明确豁免批注除外。
  */
+const ALPHA_BG_CSS_DECL_RE =
+  /background(?:-color)?\s*:\s*[^;}]*?(?:rgba\(|color-mix\([^;}]*transparent)/i
+const FILTER_BLUR_CSS_DECL_RE = /(?:-webkit-)?filter\s*:\s*[^;]*blur\s*\(\s*\d/i
+
+/** 按真实 CSS 规则块识别“半透明底 + filter blur”同规则光晕;编译产物里分散的 Tailwind 工具类定义不算。 */
+function scanAlphaBlurCssBlocks(rel, raw, source, violations, baseOffset) {
+  const blockRe = /([^{}]+)\{([^{}]*)\}/g
+  let match
+  while ((match = blockRe.exec(raw))) {
+    const decls = match[2]
+    if (!ALPHA_BG_CSS_DECL_RE.test(decls) || !FILTER_BLUR_CSS_DECL_RE.test(decls)) continue
+    const absolute = baseOffset + match.index + match[1].length
+    if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, source, absolute))) continue
+    const line = source.slice(0, absolute).split('\n').length
+    const blur = decls.match(/blur\([^)]*\)/i)
+    violations.push(`${rel}:${line} [小范围模糊光晕] ${blur ? blur[0] : 'filter:blur'}`)
+  }
+}
+
 export function scanAlphaBlurGlow(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
   for (const { rel, source, raw } of list) {
     if (!/\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|html|htm|vue|svelte)$/.test(rel)) continue
+    if (/\.(css|scss|less)$/.test(rel)) {
+      scanAlphaBlurCssBlocks(rel, raw, source, violations, 0)
+      continue
+    }
+    if (/\.(html|htm)$/.test(rel)) {
+      const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi
+      let styleMatch
+      while ((styleMatch = styleRe.exec(raw))) {
+        const base = styleMatch.index + styleMatch[0].indexOf('>') + 1
+        scanAlphaBlurCssBlocks(rel, styleMatch[1], source, violations, base)
+      }
+      const markup = raw.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, (block) => ' '.repeat(block.length))
+      const attrRe = /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+      let attr
+      while ((attr = attrRe.exec(markup))) {
+        const value = attr[1] ?? attr[2] ?? ''
+        if (!ALPHA_BG_UTILITY_HINT_RE.test(value)) continue
+        SMALL_BLUR_UTILITY_RE.lastIndex = 0
+        let match
+        while ((match = SMALL_BLUR_UTILITY_RE.exec(value))) {
+          const index = attr.index + attr[0].indexOf(value) + match.index
+          if (/豁免类别|glass-scan-allow/.test(sourceContextAt(source, raw, index))) continue
+          const line = raw.slice(0, index).split('\n').length
+          violations.push(`${rel}:${line} [小范围模糊光晕] ${match[0]}`)
+        }
+      }
+      continue
+    }
     const lines = raw.split('\n')
     let offset = 0
     for (let index = 0; index < lines.length; index += 1) {
