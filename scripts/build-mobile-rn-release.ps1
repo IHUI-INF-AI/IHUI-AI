@@ -23,8 +23,8 @@
        APK apksigner 验签 + 证书指纹必须等于正式 keystore;AAB jarsigner 验签 + 同指纹;
        debug 签名/换签名一律判失败;APK/AAB 体积对 scripts/data/mobile-release-size-baseline.json
        比较(超 +15% 告警、超 +30% 判红;首次/更新基线须显式 -UpdateSizeBaseline)
-    5. 发布到固定下载地址(-NoPublish 可跳过):先 node scripts/publish-mobile-apk-gitee.py
-       (16 份分片腿 + 清单, 并行下载的源), 再发站点腿 + app_versions 登记 ——
+    5. 发布到固定下载地址(-NoPublish 可跳过):先发 npm 国内镜像腿(@ihui-ai/mobile-apk)，
+       再发 OSS 快腿与站点主腿 + app_versions 登记（Gitee 已彻底弃用，不再上传任何 Gitee 产物）——
        本机有生产 checkout 就地跑 publish-mobile-apk.mjs, 没有则走 publish-mobile-apk-remote.ps1
        (scp 进生产 checkout, 由同一支发布链执行); 两条路都以公网 latest 切到本次版本收尾
        落版本名副本 + 翻指针 ⇒ 用户链接恒定,不必跟着版本号换地址
@@ -524,7 +524,7 @@ try {
   # android/ 是 prebuild 生成物:OkHttp 强制 HTTP/1.1 的注入同样会被 prebuild 重置,故与签名配置一起幂等重打。
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-okhttp-http1.mjs 失败' }
-  # 打包开关:把 native .so 压缩进 APK(体积 <100MB,Gitee 单文件腿可用),随 prebuild 重置需幂等重打。
+  # 打包开关:把 native .so 压缩进 APK(体积 <100MB),随 prebuild 重置需幂等重打。
   node scripts/patch-rn-apk-packaging.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-apk-packaging.mjs 失败' }
   # llama 后端变体最小集合裁剪(CMake 白名单 + 打包排除),同样随 prebuild 重置需幂等重打。
@@ -1107,7 +1107,7 @@ if ($NoPublish) {
   try {
     # 5.0a 先发 npm 镜像包(@ihui-ai/mobile-apk):客户端下载主源是 npmmirror CDN 8 路并发×24 宽条带。
     # 若这一步缺失,新版本 latest 会提示升级但镜像腿拿不到包,只能回落慢速单文件腿 ⇒ 速度回退。
-    # 必须在 Gitee/站点腿与版本登记之前完成并等 CDN 直链校验通过,失败即阻断发布。
+    # 必须在站点腿与版本登记之前完成并等 CDN 直链校验通过,失败即阻断发布。
     $NpmMirrorScript = Join-Path $RepoRoot 'scripts/publish-mobile-apk-npm.mjs'
     if (-not (Test-Path $NpmMirrorScript)) {
       throw "缺 $NpmMirrorScript —— 客户端 npm 镜像快源无处发布,不许发布站点腿"
