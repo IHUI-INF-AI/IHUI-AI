@@ -115,7 +115,7 @@ import { projectFormRequestFrame } from '@ihui/shared/chat/form-request-frame'
 import type { BusinessFormFrameEntry } from '@ihui/shared/chat/form-request-frame'
 import type { BusinessFormActionPayload } from '@ihui/shared/chat/business-forms'
 import type { Agent } from '@ihui/api-client'
-import { type ModelItem, type AgentItem, type MaterialTab, type InputFileItem } from '@/components'
+import { type ModelItem, type AgentItem, type InputFileItem } from '@/components'
 import { useUserStore } from '@/stores/user'
 import { AI_AGENT_TIP_SHOWN_KEY } from '@/constants/storage'
 import { logger } from '@/utils/logger'
@@ -134,7 +134,7 @@ import {
 // 最终壳:共享屏在共享层,端内节点注入到 ./chat-shell-extras。
 import { ChatScreen as SharedChatScreen } from '@ihui/rn-app/features/chat/ChatScreen'
 import type { ChatScreenMessage } from '@ihui/rn-app'
-import { buildChatShellProps } from './chat-shell-extras'
+import { buildChatShellProps, type MaterialTab } from './chat-shell-extras'
 import TaskStatusBar from './task-status-bar'
 import { resolvePermissionTierText } from './permission-tier-text'
 // 台账票 68:流式中切换模型 → 先终止当前这一轮,再让本轮/下一轮自动带入新模型。

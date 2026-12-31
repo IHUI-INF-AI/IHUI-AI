@@ -561,8 +561,8 @@ function XlsxGrid({
   const pinButton = (pin: PreviewAnnotationPin): React.ReactNode => (
     <Tooltip key={pin.id} content={`${pin.label} · ${pin.body}`}>
       <Button
-        size="auto"
-        variant="bare"
+        size="xs"
+        variant="ghost"
         type="button"
         data-testid="xlsx-annotation-pin"
         data-annotation-id={pin.id}
@@ -571,11 +571,7 @@ function XlsxGrid({
           event.stopPropagation()
           onAnnotationSelect?.(pin.id)
         }}
-        className={cn(
-          'ml-1',
-          ANNOTATION_PIN_VISUAL_CLASS,
-          pin.id === focusedAnnotationId && 'ring-2 ring-line-selected',
-        )}
+        className={cn("ml-1", ANNOTATION_PIN_VISUAL_CLASS, pin.id === focusedAnnotationId && 'ring-2 ring-line-selected')}
       >
         {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
         <Circle className="h-1.5 w-1.5 fill-current" aria-hidden />

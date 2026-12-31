@@ -73,20 +73,16 @@ export function CurrencySwitcher({ className }: { className?: string }) {
           const isActive = selected === 'auto' ? active === code : selected === code
           return (
             <Button
-              variant="bare"
+              variant="ghost"
               size="xs"
               key={code}
               type="button"
               onClick={() => pick(code)}
               aria-pressed={isActive}
               aria-label={label}
-              className={cn(
-                '',
-                'px-1.5 text-size-badge font-medium tabular-nums',
-                isActive
+              className={cn("text-size-badge tabular-nums", isActive
                   ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
             >
               {label}
             </Button>

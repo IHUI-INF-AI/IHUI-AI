@@ -36,7 +36,7 @@ const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
   '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs', 'vs',
 ])
-const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs|ets)$/
+const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|htm|vue|svelte|rs|ets)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
 
 export const RULES = [
@@ -708,7 +708,7 @@ export function scanSemanticStructuralBackdrops(repoRoot, entries) {
 }
 
 const CSS_STRUCTURAL_SELECTOR_RE =
-  /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b)/
+  /(?:^|[\s,>+~])(?:\.(?:card|panel|surface|sheet|drawer|sidebar|toolbar|dock|hud|form-error|form-error-box)\b|details\b|dialog\b|section\b|aside\b|header\b|footer\b|nav\b|main\b|form\b|article\b|tbody\s+tr\b)/
 
 /** 静态 CSS/HTML 里的 .card、details、panel 等结构容器背景同样锁成实色。 */
 export function scanCssStructuralBackdrops(repoRoot, entries) {
@@ -784,6 +784,31 @@ export function scanDesktopShellFlatBackdrops(repoRoot, entries) {
   return violations
 }
 
+const PUBLIC_HTML_ROOT_RE = /^apps\/web\/public\//
+const PUBLIC_HTML_FLAT_BG_RE = /background(?:-color)?\s*:\s*rgba\(([^)]*)\)/g
+
+/**
+ * 公开静态页(极速下载页、验证码页及二维码样式)的静止态与交互态扁平 rgba 背景
+ * 同样不得留半透明底(2026-12-31 round12 补口):这些页面的 .chip/.bar/.code:hover 等
+ * 小组件选择器不在结构容器选择器内,且 .htm 之前未被扫描扩展名纳入。
+ * 只豁免显式“豁免类别”标注;渐变背景不在此函数范围。
+ */
+export function scanPublicHtmlFlatBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!PUBLIC_HTML_ROOT_RE.test(rel) || !/\.(html?|css)$/.test(rel)) continue
+    PUBLIC_HTML_FLAT_BG_RE.lastIndex = 0
+    let match
+    while ((match = PUBLIC_HTML_FLAT_BG_RE.exec(raw))) {
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [静态页半透明底] ${match[0].trim()}`)
+    }
+  }
+  return violations
+}
+
 export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
@@ -815,9 +840,38 @@ export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
  * 只允许交互态与遮罩继续用 alpha,其余结构面(含任意色值底、方括号透明度)锁成实底,
  * 防止 Web、共享组件、浏览器扩展、RN、小程序与桌面内嵌页再长出“浅玻璃”。
  */
+const AI_SERVICE_RENDERER_RELS = ['apps/ai-service/app/skills/content_engine/lib']
+const AI_SERVICE_FLAT_BG_RE = /(background\s*:\s*rgba\([^)]*\))/g
+
+/**
+ * 内容引擎渲染器生成的内联 HTML 里,静止态扁平 rgba 背景同样必须改成实色
+ * (2026-12-31 round14 补口):此前扫描根不含 apps/ai-service 且扩展名不含 .py,
+ * 导致封面标签、药丸标签底漏网。渐变装饰线不属于扁平底色,不放行范围只认显式豁免。
+ */
+export function scanAiServiceFlatBackdrops(repoRoot) {
+  const violations = []
+  for (const relDir of AI_SERVICE_RENDERER_RELS) {
+    const dir = path.join(repoRoot, relDir)
+    if (!fs.existsSync(dir)) continue
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!ent.isFile() || !ent.name.endsWith('.py')) continue
+      const rel = relDir + '/' + ent.name
+      const raw = fs.readFileSync(path.join(dir, ent.name), 'utf8')
+      AI_SERVICE_FLAT_BG_RE.lastIndex = 0
+      let match
+      while ((match = AI_SERVICE_FLAT_BG_RE.exec(raw))) {
+        if (/豁免类别/.test(sourceContextAt(raw, raw, match.index))) continue
+        const line = raw.slice(0, match.index).split('\n').length
+        violations.push(`${rel}:${line} [内容渲染器半透明底] ${match[1].trim()}`)
+      }
+    }
+  }
+  return violations
+}
+
 export function scanSurfaceAlpha(repoRoot, sharedEntries) {
   const entries = sharedEntries ?? collectEntries(repoRoot)
-  const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|vue|svelte|rs)$/
+  const surfaceExt = /\.(ts|tsx|js|jsx|mjs|cjs|html|htm|vue|svelte|rs)$/
   const violations = []
   for (const { rel, raw } of entries) {
     if (!surfaceExt.test(rel)) continue
@@ -848,7 +902,9 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanSemanticStructuralBackdrops(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
     scanDesktopShellFlatBackdrops(repoRoot, entries),
-    scanRemoteTranslucentBackdrops(repoRoot, entries)
+    scanPublicHtmlFlatBackdrops(repoRoot, entries),
+    scanRemoteTranslucentBackdrops(repoRoot, entries),
+    scanAiServiceFlatBackdrops(repoRoot)
   )
 }
 

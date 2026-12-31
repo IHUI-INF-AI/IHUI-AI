@@ -32,7 +32,7 @@
  *   签名与资产天然配对，不再无条件改写 host。
  */
 
-import { DESKTOP_FEED } from './desktop-feed.generated'
+import { EFFECTIVE_DESKTOP_FEED as DESKTOP_FEED } from './desktop-feed-effective'
 import type { DesktopFeed, DesktopFeedAsset } from './desktop-feed.generated'
 import type { DesktopFeedPayload } from './desktop-feed-payload'
 import { getApkUrl, IHUI_GITHUB_REPO as DEFAULT_REPO } from './downloads.config'

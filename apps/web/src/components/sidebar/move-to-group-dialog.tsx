@@ -121,7 +121,7 @@ export function MoveToGroupDialog({
                     <span className="min-w-0 truncate">{folder}</span>
                   </SidebarMenuItem>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
                     aria-label={pinned ? t('groupUnpin') : t('groupPin')}
@@ -129,10 +129,7 @@ export function MoveToGroupDialog({
                     data-state={pinned ? 'on' : 'off'}
                     data-testid={`move-dialog-pin-toggle-${folder}`}
                     onClick={() => onTogglePin(folder)}
-                    className={cn(
-                      'shrink-0 hover:bg-accent hover:text-accent-foreground',
-                      pinned ? 'text-primary' : 'text-muted-foreground',
-                    )}
+                    className={cn("shrink-0", pinned ? 'text-primary' : 'text-muted-foreground')}
                   >
                     {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                     <PinToggleIcon pressed={pinned} />

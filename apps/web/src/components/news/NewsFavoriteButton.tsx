@@ -35,7 +35,7 @@ export function NewsFavoriteButton({
     <Tooltip content={actionLabel}>
       <Button
         size="sm"
-        variant="bare"
+        variant="ghost"
         type="button"
         aria-pressed={favorited}
         aria-label={actionLabel}
@@ -44,13 +44,9 @@ export function NewsFavoriteButton({
           event.stopPropagation()
           onToggle(articleId)
         }}
-        className={cn(
-          'shrink-0 px-2 text-caption font-medium',
-          favorited
+        className={cn("shrink-0 text-caption", favorited
             ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
-            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-          className,
-        )}
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground', className)}
       >
         <Bookmark className={cn('h-4 w-4', favorited && 'fill-current')} aria-hidden />
         {showLabel && <span>{label}</span>}

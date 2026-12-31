@@ -45,9 +45,6 @@ export type { InputFileItem } from './InputArea'
 export { default as SkillsPopup } from './SkillsPopup'
 export type { AgentItem } from './SkillsPopup'
 
-export { default as MaterialPopup } from './MaterialPopup'
-export type { MaterialTab } from './MaterialPopup'
-
 export { default as IntelligentAssistant } from './IntelligentAssistant'
 
 // ============ P2 通用扩展组件(2026-07-30) ============

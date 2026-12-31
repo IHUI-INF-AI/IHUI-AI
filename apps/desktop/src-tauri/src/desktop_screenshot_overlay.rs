@@ -495,6 +495,20 @@ pub fn close_session(app: &tauri::AppHandle) {
     OPEN_SINCE_MS.store(0, Ordering::SeqCst);
 }
 
+/// 截屏快捷键按下后的统一处理:系统热键回调与优先钩子线程共用这一处,不重复写两套。
+#[cfg(target_os = "windows")]
+pub(crate) fn screenshot_hotkey_pressed(app: &tauri::AppHandle) {
+    log::info!("[screenshot] 截屏快捷键已按下");
+    if crate::desktop_prefs::silent_launch_requested() {
+        log::info!("[screenshot] 静默启动中，忽略截屏快捷键");
+        return;
+    }
+    if let Err(err) = open(app) {
+        log::warn!("[screenshot] 快捷键触发截屏失败: {err}");
+        crate::auto_refresh::notify(app, "截屏未能打开", &err);
+    }
+}
+
 /// 启动时注册默认/已保存的截屏快捷键(默认 Alt+A,与微信一致)。
 pub fn install_initial_screenshot_shortcut(app: &tauri::AppHandle) -> Result<String, String> {
     #[cfg(not(target_os = "windows"))]
@@ -507,7 +521,24 @@ pub fn install_initial_screenshot_shortcut(app: &tauri::AppHandle) -> Result<Str
         let normalized = desktop_xiaofang_settings::normalize_hud_shortcut(
             &desktop_xiaofang_settings::effective_screenshot_shortcut(),
         )?;
-        register_screenshot_shortcut(app, &normalized)?;
+        // 2026-12-31 李总定规「快捷键必须以我们的优先」:先装 WH_KEYBOARD_LL 低级键盘钩子,
+        // 它先于系统热键(RegisterHotKey)分发看到按键,命中即吞掉并触发截屏——即使 Alt+A
+        // 已被微信等应用先注册成系统热键也照样由智汇AI 优先响应。
+        let hook_result = crate::desktop_screenshot_hotkey::install(app, &normalized);
+        // 系统热键照旧注册一份(没被占用时双保险;实际按键先被上面的钩子吞掉,不会双触发)。
+        let plugin_result = register_screenshot_shortcut(app, &normalized);
+        match (&hook_result, &plugin_result) {
+            (Ok(()), Ok(())) => {}
+            (Ok(()), Err(err)) => {
+                log::warn!("[screenshot] 系统热键 {normalized} 注册未成功({err})，由优先钩子接管");
+            }
+            (Err(err), Ok(())) => {
+                log::warn!("[screenshot] 截屏快捷键优先钩子安装失败({err})，由系统热键兜底");
+            }
+            (Err(hook_err), Err(plugin_err)) => {
+                return Err(format!("{hook_err}；{plugin_err}"));
+            }
+        }
         if let Ok(mut guard) = SHORTCUT.lock() {
             *guard = Some(normalized.clone());
         }
@@ -523,15 +554,7 @@ fn register_screenshot_shortcut(app: &tauri::AppHandle, shortcut: &str) -> Resul
             if event.state != ShortcutState::Pressed {
                 return;
             }
-            log::info!("[screenshot] 截屏快捷键已按下");
-            if crate::desktop_prefs::silent_launch_requested() {
-                log::info!("[screenshot] 静默启动中，忽略截屏快捷键");
-                return;
-            }
-            if let Err(err) = open(app) {
-                log::warn!("[screenshot] 快捷键触发截屏失败: {err}");
-                crate::auto_refresh::notify(app, "截屏未能打开", &err);
-            }
+            screenshot_hotkey_pressed(app);
         })
         .map_err(|error| {
             format!(
@@ -564,11 +587,21 @@ pub fn apply_screenshot_shortcut(app: &tauri::AppHandle, raw: &str) -> Result<St
             desktop_xiaofang_settings::set_screenshot_shortcut(&normalized)?;
             return Ok(normalized);
         }
-        register_screenshot_shortcut(app, &normalized)?;
+        // 优先钩子先切到新键(主通道):即使新键已被别的应用占为系统热键也照样生效。
+        crate::desktop_screenshot_hotkey::install(app, &normalized)?;
+        // 系统热键照旧同步注册一份(没被占用时双保险);被占用失败不拦截改键。
+        let plugin_new = register_screenshot_shortcut(app, &normalized);
+        if let Err(err) = &plugin_new {
+            log::warn!("[screenshot] 系统热键 {normalized} 注册未成功({err})，由优先钩子接管");
+        }
         if let Err(error) = desktop_xiaofang_settings::set_screenshot_shortcut(&normalized) {
             use tauri_plugin_global_shortcut::GlobalShortcutExt;
-            let _ = app.global_shortcut().unregister(normalized.as_str());
+            // 持久化失败:钩子切回旧键,撤回刚注册的系统热键并恢复旧键。
             if let Some(prev) = previous.as_deref() {
+                let _ = crate::desktop_screenshot_hotkey::install(app, prev);
+                if plugin_new.is_ok() {
+                    let _ = app.global_shortcut().unregister(normalized.as_str());
+                }
                 let _ = register_screenshot_shortcut(app, prev);
             }
             return Err(error);

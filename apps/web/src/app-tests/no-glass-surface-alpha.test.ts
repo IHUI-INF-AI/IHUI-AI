@@ -397,6 +397,55 @@ describe('结构面不允许半透明玻璃底', () => {
     }
   })
 
+  it('表单错误提示与表格斑马纹等低透明度 CSS 表面同样锁实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-low-alpha-css-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          '.form-error { background: color-mix(in srgb, var(--color-destructive) 10%, transparent); }',
+          "html[data-table-zebra='true'] table tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.06); }",
+          '.form-error-box { background: color-mix(in srgb, var(--color-destructive) 10%, transparent); }',
+        ].join('\n'),
+      )
+      const cssViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[CSS 结构面半透明底]'),
+      )
+      expect(cssViolations).toHaveLength(3)
+      expect(cssViolations[0]).toContain('apps/web/app/fixture.css:1 [CSS 结构面半透明底] .form-error ')
+      expect(cssViolations[0]).toContain('color-mix(in srgb, var(--color-destructive) 10%, transparent)')
+      expect(cssViolations[1]).toContain('tbody tr:nth-child(even)')
+      expect(cssViolations[2]).toContain('.form-error-box')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('内容引擎渲染器的内联扁平 rgba 背景纳入扫描,渐变装饰线放行', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-ai-service-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/ai-service/app/skills/content_engine/lib'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/ai-service/app/skills/content_engine/lib/fixture.py'),
+        [
+          '<span style="background:rgba(255,255,255,0.2);">x</span>',
+          '<section style="background:linear-gradient(to right,rgba(5,150,105,0.12),transparent);"></section>',
+          '<span style="background:rgba(5,150,105,0.08);">z</span>',
+        ].join('\n'),
+      )
+      const aiViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[内容渲染器半透明底]'),
+      )
+      expect(aiViolations).toEqual([
+        'apps/ai-service/app/skills/content_engine/lib/fixture.py:1 [内容渲染器半透明底] background:rgba(255,255,255,0.2)',
+        'apps/ai-service/app/skills/content_engine/lib/fixture.py:3 [内容渲染器半透明底] background:rgba(5,150,105,0.08)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
   it('桌面内嵌壳静止态扁平 rgba 背景一律改实色,批注高亮豁免', () => {
     const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-shell-'))
     try {
@@ -421,6 +470,40 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(shellViolations).toEqual([
         'apps/desktop/src-tauri/shell/desktop-hud.html:3 [桌面壳半透明底] background: rgba(255, 255, 255, 0.08)',
         'apps/desktop/src-tauri/shell/desktop-hud.html:4 [桌面壳半透明底] background: rgba(62, 224, 161, 0.22)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('公开静态页扁平 rgba 背景与 .htm 文件纳入扫描', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-public-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/public/downloads'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/public/downloads/fast.html'),
+        [
+          '<style>',
+          '.chip { background: rgba(53, 208, 160, 0.1); }',
+          '.bar { background: rgba(120, 160, 200, 0.16); }',
+          '.btn:hover { background: rgba(0, 0, 0, 0.2); }',
+          '/* 豁免类别：测试装饰叠层,非结构底色 */',
+          '.fx { background: rgba(0, 0, 0, 0.1); }',
+          '</style>',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/public/verify-code.htm'),
+        ['.code:hover { background: rgba(180, 255, 0, 0.07); }'].join('\n'),
+      )
+      const publicViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('[静态页半透明底]'),
+      )
+      expect(publicViolations).toEqual([
+        'apps/web/public/downloads/fast.html:2 [静态页半透明底] background: rgba(53, 208, 160, 0.1)',
+        'apps/web/public/downloads/fast.html:3 [静态页半透明底] background: rgba(120, 160, 200, 0.16)',
+        'apps/web/public/downloads/fast.html:4 [静态页半透明底] background: rgba(0, 0, 0, 0.2)',
+        'apps/web/public/verify-code.htm:1 [静态页半透明底] background: rgba(180, 255, 0, 0.07)',
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })

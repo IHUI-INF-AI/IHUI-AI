@@ -602,15 +602,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             {/* tab 切换 */}
             <div className="flex items-center gap-0.5 px-1 pb-1">
               <Button
-                variant="bare"
+                variant="ghost"
                 size="xs"
                 onClick={() => setDropdownTab('favorites')}
-                className={cn(
-                  'gap-1',
-                  dropdownTab === 'favorites'
+                className={cn("gap-1", dropdownTab === 'favorites'
                     ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 <Star className="h-3 w-3" />
                 <span>{labels.tabFavorites}</span>
@@ -619,15 +616,12 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 )}
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="xs"
                 onClick={() => setDropdownTab('history')}
-                className={cn(
-                  'gap-1',
-                  dropdownTab === 'history'
+                className={cn("gap-1", dropdownTab === 'history'
                     ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 <Clock className="h-3 w-3" />
                 <span>{labels.tabHistory}</span>

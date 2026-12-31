@@ -103,16 +103,12 @@ function SortableUserRow({
     >
       <td className="w-8 px-1 py-2.5">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           {...listeners}
           aria-label={t('dragToSort')}
-          className={cn(
-            'flex cursor-grab text-muted-foreground/60 transition-colors',
-            'hover:bg-accent hover:text-foreground active:cursor-grabbing',
-            isDragging && 'text-foreground',
-          )}
+          className={cn("flex", isDragging && 'text-foreground')}
         >
           <GripVertical className="h-4 w-3.5" strokeWidth={1.5} />
         </Button>

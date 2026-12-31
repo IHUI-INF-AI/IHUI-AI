@@ -73,16 +73,12 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
         <div className="grid grid-cols-2 gap-2">
           {cards.map((c) => (
             <Button size="auto"
-              variant="bare"
+              variant="outline"
               key={c.id}
               type="button"
               draggable={false}
               onClick={() => onPrefill(c.text)}
-              className={cn('group flex items-start gap-2.5 bg-card px-3 py-2.5 text-left',
-                SHARED_QUICK_ACTION_BORDER_CLASS,
-                'hover:bg-accent/60',
-                'motion-reduce:transition-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              )}
+              className={cn("flex items-start gap-2.5 px-3 py-2.5 text-left", SHARED_QUICK_ACTION_BORDER_CLASS)}
             >
               <c.icon
                 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"

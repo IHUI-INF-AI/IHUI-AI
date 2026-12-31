@@ -142,14 +142,14 @@ export function MessageActionsBar({
         <Tooltip content={t('message.regenerate')} side="top">
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onRegenerate}
               disabled={streamingThis}
               data-testid={`message-regenerate-${messageId}`}
               aria-label={t('message.regenerate')}
-              className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
+              className={cn(ACTION_BTN_CLASS)}
             >
               <RefreshCw className="h-4 w-4" aria-hidden />
             </Button>
@@ -161,14 +161,14 @@ export function MessageActionsBar({
         <Tooltip content={t('message.edit')} side="top">
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={onEdit}
               disabled={isStreaming}
               data-testid={`message-edit-${messageId}`}
               aria-label={t('message.edit')}
-              className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
+              className={cn(ACTION_BTN_CLASS)}
             >
               <Pencil className="h-4 w-4" aria-hidden />
             </Button>

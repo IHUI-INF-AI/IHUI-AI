@@ -96,16 +96,13 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
               <div className="min-w-0 flex-1 pt-0.5">
                 <div className="flex items-center justify-between gap-2">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() =>
                       hasDetail && setExpanded((prev) => toggleSetValue(prev, step.id))
                     }
-                    className={cn(
-                      'flex min-w-0 gap-1 text-left text-body font-medium',
-                      hasDetail && 'cursor-pointer hover:text-primary',
-                    )}
+                    className={cn("flex min-w-0 gap-1 text-left text-body", hasDetail && 'cursor-pointer hover:text-primary')}
                   >
                     <span className="break-words">{step.title}</span>
                     {hasDetail && (

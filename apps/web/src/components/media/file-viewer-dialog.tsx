@@ -254,6 +254,18 @@ export function FileViewerDialog({
   /** 工作区 DOCX 纸张整体缩放倍数(1 = 适应宽度)，支持缩放条拖动、加减按钮与 Ctrl/⌘+滚轮。 */
   const [docxZoom, setDocxZoom] = React.useState(1)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
+  // 工作区全屏阅读时按 Esc 先退出全屏，不直接关闭整个文件查看器；打印弹窗打开时让打印弹窗优先处理 Esc。
+  React.useEffect(() => {
+    if (!expanded) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || printOpen) return
+      event.preventDefault()
+      event.stopPropagation()
+      setExpanded(false)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [expanded, printOpen])
   const handleOfficeViewChange = React.useCallback((mode: 'preview' | 'source') => {
     setOfficeSourceView(mode === 'source')
   }, [])
@@ -643,7 +655,7 @@ export function FileViewerDialog({
       >
         <DialogContent
           overlayClassName={isWorkspace ? '!hidden' : undefined}
-          portalContainer={isWorkspace ? workspaceHost : undefined}
+          portalContainer={isWorkspace && !expanded ? workspaceHost : undefined}
           onFocusOutside={(event) => {
             if (isInsideFloatingOverlay(event.target)) event.preventDefault()
           }}
@@ -652,16 +664,18 @@ export function FileViewerDialog({
           }}
           data-file-viewer-dialog=""
           data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
-          data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
+          data-workspace-portaled={isWorkspace && !expanded && workspaceHost ? '1' : undefined}
+          data-workspace-fullscreen={isWorkspace && expanded ? '1' : undefined}
           // 层级：工作区文件预览必须压过工作区页面里的 fixed 浮层（如首页分页圆点 PageIndicator 用
           // z-sticky=990）。旧值 70 比 z-sticky 低 → 那些浮层会压在预览上面（实测「层级不对」）。
           // 取 z-overlay=1000：> z-sticky(990) 且 < z-modal(2000)；仍被 [data-workspace-card] 的
           // overflow-hidden 裁在工作区内，不会盖到 AI 面板/标签栏。
           style={
             isWorkspace
-              ? workspaceHost
+              ? expanded
                 ? {
-                    position: 'absolute',
+                    // 工作区非全屏时挂在 [data-workspace-card](封闭画框)内；全屏改为挂到 body 并铺满整个窗口。
+                    position: 'fixed',
                     inset: 0,
                     width: 'auto',
                     height: 'auto',
@@ -669,7 +683,7 @@ export function FileViewerDialog({
                     maxHeight: 'none',
                     transform: 'none',
                     translate: 'none',
-                    zIndex: 1000,
+                    zIndex: 1200,
                     display: 'grid',
                     gridTemplateRows: 'auto minmax(0, 1fr)',
                     gap: 0,
@@ -678,36 +692,59 @@ export function FileViewerDialog({
                     boxShadow: 'none',
                     overflow: 'hidden',
                   }
-                : {
-                    position: 'fixed',
-                    left: 'var(--sidebar-width)',
-                    // 与侧栏折叠/展开 200ms 动画同步（Sidebar 同步写入 --sidebar-transition-duration；
-                    // 拖拽中/减少动效为 0s，避免浮层滞后于拖拽）。
-                    transition:
-                      'left var(--sidebar-transition-duration, 0s) cubic-bezier(0.4,0,0.2,1)',
-                    right: 0,
-                    top: 50,
-                    bottom: 0,
-                    width: 'auto',
-                    height: 'auto',
-                    maxWidth: 'none',
-                    maxHeight: 'none',
-                    transform: 'none',
-                    translate: 'none',
-                    zIndex: 1000,
-                    display: 'grid',
-                    gridTemplateRows: 'auto minmax(0, 1fr)',
-                    gap: 0,
-                    border: 'none',
-                    padding: 0,
-                    boxShadow: 'none',
-                    overflow: 'hidden',
-                  }
+                : workspaceHost
+                  ? {
+                      position: 'absolute',
+                      inset: 0,
+                      width: 'auto',
+                      height: 'auto',
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                      transform: 'none',
+                      translate: 'none',
+                      zIndex: 1000,
+                      display: 'grid',
+                      gridTemplateRows: 'auto minmax(0, 1fr)',
+                      gap: 0,
+                      border: 'none',
+                      padding: 0,
+                      boxShadow: 'none',
+                      overflow: 'hidden',
+                    }
+                  : {
+                      position: 'fixed',
+                      left: 'var(--sidebar-width)',
+                      // 与侧栏折叠/展开 200ms 动画同步（Sidebar 同步写入 --sidebar-transition-duration；
+                      // 拖拽中/减少动效为 0s，避免浮层滞后于拖拽）。
+                      transition:
+                        'left var(--sidebar-transition-duration, 0s) cubic-bezier(0.4,0,0.2,1)',
+                      right: 0,
+                      top: 50,
+                      bottom: 0,
+                      width: 'auto',
+                      height: 'auto',
+                      maxWidth: 'none',
+                      maxHeight: 'none',
+                      transform: 'none',
+                      translate: 'none',
+                      zIndex: 1000,
+                      display: 'grid',
+                      gridTemplateRows: 'auto minmax(0, 1fr)',
+                      gap: 0,
+                      border: 'none',
+                      padding: 0,
+                      boxShadow: 'none',
+                      overflow: 'hidden',
+                    }
               : undefined
           }
           className={cn(
             isWorkspace
-              ? (workspaceHost ? '!absolute !inset-0 !z-[1000]' : '!fixed !z-[1000]') +
+              ? (expanded
+                  ? '!fixed !inset-0 !z-[1200]'
+                  : workspaceHost
+                    ? '!absolute !inset-0 !z-[1000]'
+                    : '!fixed !z-[1000]') +
                   ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
               : panel === 'revision'
                 ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
@@ -894,7 +931,9 @@ export function FileViewerDialog({
                   expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />
                 }
                 label={expanded ? t('exitFullscreen') : t('fullscreen')}
+                active={expanded}
                 onClick={() => setExpanded((v) => !v)}
+                testId="file-viewer-fullscreen"
               />
             </div>
           </DialogHeader>
@@ -1064,10 +1103,16 @@ export function FileViewerDialog({
           !officeSourceView &&
           !loading &&
           !failed &&
-          !panel &&
+          (!panel || panel === 'ai' || panel === 'minutes') &&
           url &&
           target ? (
-            <DocxZoomBar zoom={docxZoom} onZoomChange={setDocxZoom} />
+            <DocxZoomBar
+              zoom={docxZoom}
+              onZoomChange={setDocxZoom}
+              className={
+                panel === 'ai' || panel === 'minutes' ? 'max-lg:hidden lg:right-[368px]' : undefined
+              }
+            />
           ) : null}
         </DialogContent>
       </Dialog>

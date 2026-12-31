@@ -280,60 +280,60 @@ export function DebugPanel() {
           {loading && debugState === 'stopped' ? spinner : <Play className="h-3.5 w-3.5" />}
         </Button>
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           disabled={loading}
-          className={cn(ctrlBtn, 'text-amber-600')}
+          className={cn("text-warning-text", ctrlBtn)}
           aria-label={t('debug.pause')}
         >
           <Square className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           onClick={onStop}
           disabled={loading}
-          className={cn(ctrlBtn, 'text-red-600')}
+          className={cn("text-destructive hover:text-destructive", ctrlBtn)}
           aria-label={t('debug.stop')}
         >
           <Square className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => onStep('next')}
           disabled={loading || !sessionId}
-          className={cn(ctrlBtn, 'text-muted-foreground')}
+          className={cn(ctrlBtn)}
           aria-label={t('debug.stepOver')}
         >
           <SkipForward className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => onStep('stepIn')}
           disabled={loading || !sessionId}
-          className={cn(ctrlBtn, 'text-muted-foreground')}
+          className={cn(ctrlBtn)}
           aria-label={t('debug.stepInto')}
         >
           <ArrowDown className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => onStep('stepOut')}
           disabled={loading || !sessionId}
-          className={cn(ctrlBtn, 'text-muted-foreground')}
+          className={cn(ctrlBtn)}
           aria-label={t('debug.stepOut')}
         >
           <ArrowUp className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={onPlay}
           disabled={loading || !sessionId}
-          className={cn(ctrlBtn, 'text-muted-foreground')}
+          className={cn(ctrlBtn)}
           aria-label={t('debug.restart')}
         >
           <RotateCcw className="h-3.5 w-3.5" />

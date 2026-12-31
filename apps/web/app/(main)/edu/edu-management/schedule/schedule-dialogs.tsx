@@ -227,14 +227,10 @@ export function ScheduleEditDialog({
               {COLOR_OPTIONS.map((c) => (
                 <Tooltip key={c.value} content={t(c.labelKey)}>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
-                    className={cn(
-                      'transition-all',
-                      c.value,
-                      form.color === c.value && 'ring-2 ring-offset-2 ring-line-focus',
-                    )}
+                    className={cn(c.value, form.color === c.value && 'ring-2 ring-offset-2 ring-line-focus')}
                     onClick={() => update('color', c.value)}
                   />
                 </Tooltip>

@@ -47,7 +47,7 @@ import {
   toDesktopLiveInfo,
 } from './downloads-live-meta'
 import type { ExtensionManifestEntry, LiveDownloads, LivePlatformInfo } from './downloads-live-meta'
-import { DESKTOP_FEED } from './desktop-feed.generated'
+import { EFFECTIVE_DESKTOP_FEED as DESKTOP_FEED } from './desktop-feed-effective'
 import {
   getApkUrl,
   IOS_IPA_ASSET_NAME as IOS_ASSET_NAME,

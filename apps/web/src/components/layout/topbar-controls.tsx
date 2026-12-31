@@ -117,7 +117,7 @@ export function TopBarBackButton() {
       >
         <Tooltip content={tCommon('back')} side="bottom">
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-lg"
             type="button"
             aria-label={tCommon('back')}
@@ -125,7 +125,7 @@ export function TopBarBackButton() {
             onClick={handleBack}
             // 2026-09-02 治理:自写 popover trigger 加 data-state 抑制关闭后焦点环常驻(同 Plus/搜索按钮)
             data-state={expanded ? 'open' : 'closed'}
-            className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
+            className={cn(TOPBAR_BTN_BASE)}
           >
             {/* 2026-09-09 用户规则:箭头只需要一个向左的角,不要横线(ArrowLeft← → ChevronLeft<) */}
             <ChevronLeft />

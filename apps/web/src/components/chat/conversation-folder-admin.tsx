@@ -174,17 +174,14 @@ export function ConversationFolderAdmin() {
                     {t('folderCount', { count: f.conversationCount })}
                   </span>
                   <Button
-                    variant="bare"
+                    variant="icon-muted"
                     size="icon-xs"
                     type="button"
                     aria-label={f.pinned ? t('unpinAria') : t('pinAria')}
                     data-testid={`org-admin-pin-${f.id}`}
                     disabled={pendingId === f.id}
                     onClick={() => void run(f.id, () => togglePinFolder(userId, f.id))}
-                    className={cn(
-                      'shrink-0 hover:bg-accent',
-                      f.pinned ? 'text-foreground' : 'text-muted-foreground',
-                    )}
+                    className={cn("shrink-0", f.pinned ? 'text-foreground' : 'text-muted-foreground')}
                   >
                     <Pin />
                   </Button>

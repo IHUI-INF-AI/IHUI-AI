@@ -396,7 +396,7 @@ function FileRow({
       {showReview && onToggleReviewed && (
         <Tooltip content={reviewed ? t('diffReview.markedAsViewed') : t('diffReview.markAsViewed')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={(e) => {
@@ -405,12 +405,9 @@ function FileRow({
             }}
             aria-label={reviewed ? t('diffReview.markAsUnviewed') : t('diffReview.markAsViewed')}
             aria-pressed={reviewed}
-            className={cn(
-              'shrink-0',
-              reviewed
+            className={cn("shrink-0", reviewed
                 ? 'text-green-600 dark:text-green-400'
-                : 'text-muted-foreground/40 hover:bg-muted/60 hover:text-foreground',
-            )}
+                : 'text-muted-foreground/40 hover:bg-muted/60 hover:text-foreground')}
             data-testid={`diff-reviewed-toggle-${file.id}`}
           >
             {reviewed ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}

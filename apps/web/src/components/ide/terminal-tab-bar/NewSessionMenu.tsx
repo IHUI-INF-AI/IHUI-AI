@@ -86,14 +86,10 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
     <div className="relative flex items-center" ref={menuRef}>
       {/* 主按钮(默认新建)+ 展开箭头(打开菜单) */}
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
-        className={cn(
-          'flex text-muted-foreground',
-          'hover:bg-background hover:text-foreground',
-          loading && 'pointer-events-none opacity-40',
-        )}
+        className={cn("flex", loading && 'pointer-events-none opacity-40')}
         onClick={handleCreateSession}
         disabled={loading}
         aria-label={t('terminalTabBar.newTerminalAria')}
@@ -101,14 +97,10 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         <Plus className="h-3.5 w-3.5" />
       </Button>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
-        className={cn(
-          'flex text-muted-foreground',
-          'hover:bg-background hover:text-foreground',
-          loading && 'pointer-events-none opacity-40',
-        )}
+        className={cn("flex", loading && 'pointer-events-none opacity-40')}
         onClick={() => setMenuOpen((v) => !v)}
         disabled={loading}
         aria-label={t('terminalTabBar.selectConnectType')}

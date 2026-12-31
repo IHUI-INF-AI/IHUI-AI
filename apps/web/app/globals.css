@@ -1466,7 +1466,7 @@ html[data-first-line-indent='true'] [data-testid='markdown-stream'] p {
 }
 
 html[data-table-zebra='true'] [data-testid='markdown-stream'] tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--color-muted) 55%, transparent);
+  background: var(--color-muted-soft);
 }
 
 /* 仿生阅读:首段加粗的 <b> 只提升字重,不引新字号 */
@@ -2401,7 +2401,7 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
 
 [data-window-controls][data-window-inactive='true'] > button:not(:hover):not(:focus-visible) {
   color: var(--color-muted-foreground);
-  background-color: color-mix(in oklab, var(--color-card) 50%, transparent);
+  background-color: transparent;
 }
 
 /* 关闭询问进行中(data-close-ask='true',GlobalTopBar 收到 desktop-close-ask open=true 时置位):
@@ -4397,7 +4397,7 @@ html.high-contrast .ink-scenery {
   /* 表单/接口错误提示：135 处无边框、89 处带边框，色值与留白不统一。 */
   .form-error {
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+    background: var(--color-destructive-soft);
     padding: 0.5rem 0.75rem;
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -4406,7 +4406,7 @@ html.high-contrast .ink-scenery {
   .form-error-box {
     border: 1px solid var(--color-line-danger);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
+    background: var(--color-destructive-soft);
     padding: 0.75rem;
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -5562,7 +5562,7 @@ main[data-workspace-has-frame] {
   filter: drop-shadow(0 0 1.5px rgba(56, 189, 248, 0.8));
 }
 .ihui-electric-node {
-  background: rgba(240, 249, 255, 0.9);
+  background: #f0f9ff;
   /* 豁免类别：电气节点发光效果光,不是层级投影 */
   box-shadow:
     0 0 6px color-mix(in srgb, #bae6fd 90%, transparent),

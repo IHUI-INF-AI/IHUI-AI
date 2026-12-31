@@ -78,17 +78,15 @@ export function NewsEngineLatest({
               ] as const
             ).map(([value, label]) => (
               <Button
-                variant="bare"
+                size="auto"
+                variant="ghost"
                 key={value}
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className={cn(
-                  'px-2.5 py-1 text-caption font-medium',
-                  filter === value
+                className={cn("px-2.5 py-1 text-caption", filter === value
                     ? 'bg-card text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 {label}
               </Button>

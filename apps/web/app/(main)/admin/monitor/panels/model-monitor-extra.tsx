@@ -2379,28 +2379,24 @@ export function ConnectivityAnalysisPanel({
             {trendOpen ? (
               <div className="ml-auto inline-flex rounded-md border border-line-container bg-muted/30 p-0.5 text-size-badge">
                 <Button
-                  variant="bare"
+                  size="auto"
+                  variant="ghost"
                   type="button"
                   onClick={() => setChartMode('realtime')}
-                  className={cn(
-                    'px-2 py-0.5',
-                    chartMode === 'realtime'
+                  className={cn("px-2 py-0.5", chartMode === 'realtime'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                      : 'text-muted-foreground hover:text-foreground')}
                 >
                   {t('tabRealtime')}
                 </Button>
                 <Button
-                  variant="bare"
+                  size="auto"
+                  variant="ghost"
                   type="button"
                   onClick={() => setChartMode('window')}
-                  className={cn(
-                    'px-2 py-0.5',
-                    chartMode === 'window'
+                  className={cn("px-2 py-0.5", chartMode === 'window'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                      : 'text-muted-foreground hover:text-foreground')}
                 >
                   {t('tabWindow')}
                 </Button>

@@ -212,13 +212,11 @@ function ProviderStatusSummary() {
           </span>
         </Tooltip>
         <Button size="auto"
-          variant="bare"
+          variant="ghost"
           type="button"
           onClick={() => setOpen(true)}
           disabled={!data || isLoading}
-          className={cn('gap-1.5 px-2 py-1 text-size-caption hover:bg-accent/50',
-            summary.tone,
-          )}
+          className={cn("gap-1.5 px-2 py-1 text-size-caption", summary.tone)}
         >
           <Activity className="h-3 w-3" />
           {/* 8px 圆点(装饰点豁免 rounded-full) */}

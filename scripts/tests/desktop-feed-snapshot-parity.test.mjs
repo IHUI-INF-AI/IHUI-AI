@@ -26,6 +26,9 @@ function pick(text, re, label) {
 test('官网下载页快照 desktop-feed.generated.ts 与 v2 更新源同号同值', () => {
   const v2 = readFileSync(resolve(CONFIG_DIR, 'desktop-feed-v2.generated.ts'), 'utf8')
   const snap = readFileSync(resolve(CONFIG_DIR, 'desktop-feed.generated.ts'), 'utf8')
+  // 快照可能被 Prettier 排成多行(signature/url 换行),比对字段组合前先把空白压成单空格;
+  // 签名/URL/sha256 等值本身不含空白,压缩不影响同值核对。
+  const flatSnap = snap.replace(/\s+/g, ' ')
 
   const version = pick(v2, /"version":\s*"([^"]+)"/, 'v2.version')
   const url = pick(v2, /"url":\s*"([^"]+)"/, 'v2.payload.url')
@@ -45,11 +48,11 @@ test('官网下载页快照 desktop-feed.generated.ts 与 v2 更新源同号同�
   )
   assert.equal(snap.split(url).length - 1, 2, 'Windows 资产与更新器条目都应指向 v2 载荷 URL')
   assert.ok(
-    snap.includes(`sizeBytes: ${size}, format: 'Windows ZIP'`),
+    flatSnap.includes(`sizeBytes: ${size}, format: 'Windows ZIP'`),
     'Windows 资产 sizeBytes 应与 v2 一致',
   )
   assert.ok(
-    snap.includes(`size: ${size}, sha256: '${sha}' }`),
+    flatSnap.includes(`size: ${size}, sha256: '${sha}'`),
     'windows-x86_64 更新器条目 size/sha256 应与 v2 一致',
   )
   assert.equal(snap.split(sha).length - 1, 2, 'sha256 应出现两次(Windows 资产 + 更新器条目)')

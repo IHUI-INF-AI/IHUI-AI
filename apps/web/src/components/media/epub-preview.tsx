@@ -259,12 +259,10 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
           {book.chapters.map((item, index) => (
             <Tooltip key={`${item.id}:${item.path}`} content={item.title}>
               <Button
+                size="auto"
                 type="button"
-                variant="bare"
-                className={cn(
-                  'flex w-full items-start px-2 py-1.5 text-left text-label leading-5 hover:bg-muted',
-                  index === chapterIndex && 'bg-muted font-medium text-primary',
-                )}
+                variant="ghost"
+                className={cn("flex w-full items-start px-2 py-1.5 text-left text-label", index === chapterIndex && 'bg-muted font-medium text-primary')}
                 onClick={() => setChapterIndex(index)}
               >
                 <span className="line-clamp-2">{item.title}</span>

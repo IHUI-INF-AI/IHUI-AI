@@ -382,30 +382,26 @@ export function InlineDiffCard({
             data-testid="inline-diff-mode"
           >
             <Button size="auto"
-              variant="bare"
+              variant="ghost"
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
-              className={cn('gap-1 px-1.5 py-0.5 text-size-badge',
-                mode === 'unified'
+              className={cn("gap-1 px-1.5 py-0.5 text-size-badge", mode === 'unified'
                   ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
               data-testid="inline-diff-mode-unified"
             >
               <Rows2 className="h-3 w-3" aria-hidden />
               <span>{tIde('diffStats.unified')}</span>
             </Button>
             <Button size="auto"
-              variant="bare"
+              variant="ghost"
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
-              className={cn('gap-1 px-1.5 py-0.5 text-size-badge',
-                mode === 'split'
+              className={cn("gap-1 px-1.5 py-0.5 text-size-badge", mode === 'split'
                   ? 'bg-muted text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
               data-testid="inline-diff-mode-split"
             >
               <Columns2 className="h-3 w-3" aria-hidden />
@@ -417,7 +413,7 @@ export function InlineDiffCard({
             content={reviewed ? tIde('diffReview.markedAsViewed') : tIde('diffReview.markAsViewed')}
           >
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={toggleReviewed}
@@ -425,12 +421,9 @@ export function InlineDiffCard({
                 reviewed ? tIde('diffReview.markAsUnviewed') : tIde('diffReview.markAsViewed')
               }
               aria-pressed={reviewed}
-              className={cn(
-                'shrink-0',
-                reviewed
+              className={cn("shrink-0", reviewed
                   ? 'text-green-600 hover:bg-green-500/15'
-                  : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground')}
               data-testid="inline-diff-reviewed"
             >
               {reviewed ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}

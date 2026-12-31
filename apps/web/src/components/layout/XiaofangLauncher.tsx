@@ -158,7 +158,7 @@ export function XiaofangLauncher() {
     <Tooltip content={hint} side="bottom">
       <Button
         ref={buttonRef}
-        variant="bare"
+        variant="icon-muted"
         size="icon-lg"
         type="button"
         aria-label={hint}
@@ -171,11 +171,7 @@ export function XiaofangLauncher() {
         onPointerLeave={handlePointerLeave}
         onPointerCancel={handlePointerLeave}
         onClick={() => void handleClick()}
-        className={cn(
-          TOPBAR_BTN_BASE,
-          'xiaofang-entry relative overflow-visible rounded-md p-0 motion-reduce:transition-none',
-          state.working && 'xiaofang-entry--working',
-        )}
+        className={cn("relative", TOPBAR_BTN_BASE, state.working && 'xiaofang-entry--working')}
       >
         {state.working ? (
           <Square className="relative z-[1] h-3.5 w-3.5 fill-current" />

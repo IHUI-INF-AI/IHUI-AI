@@ -287,19 +287,16 @@ export const TimelineTab = React.memo(function TimelineTab({
           return (
             <Button
               size="auto"
-              variant="bare"
+              variant="ghost"
               key={tab.id}
               type="button"
               role="tab"
               aria-selected={active}
               aria-controls={`tab-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'shrink-0 gap-1 whitespace-nowrap px-2 py-0.5 text-size-badge font-medium',
-                active
+              className={cn("shrink-0 gap-1 whitespace-nowrap px-2 py-0.5 text-size-badge", active
                   ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground',
-              )}
+                  : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground')}
               data-testid={`timeline-tab-${tab.id}`}
             >
               <Icon className="h-3 w-3" aria-hidden />

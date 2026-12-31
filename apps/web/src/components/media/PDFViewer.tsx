@@ -497,7 +497,7 @@ export function PDFViewer({
               {pagePins.map((pin, index) => (
                 <Tooltip key={pin.id} content={pin.label}>
                   <Button
-                    variant="bare"
+                    variant="immersive"
                     size="xs"
                     type="button"
                     onClick={(event) => {
@@ -509,12 +509,7 @@ export function PDFViewer({
                     data-annotation-id={pin.id}
                     data-annotation-status={pin.status}
                     data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
-                    className={cn(
-                      '',
-                      'pointer-events-auto flex min-w-7 gap-1 px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
-                      pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                      focusedAnnotationId === pin.id && 'ring-2 ring-line-selected',
-                    )}
+                    className={cn("flex min-w-7 gap-1 text-size-badge", pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600', focusedAnnotationId === pin.id && 'ring-2 ring-line-selected')}
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span className="tabular-nums">{index + 1}</span>

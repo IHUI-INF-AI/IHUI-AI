@@ -145,12 +145,10 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                   })}
                 >
                   <Button size="auto"
-                    variant="bare"
+                    variant="tertiary"
                     key={kind}
                     type="button"
-                    className={cn('shrink-0 cursor-pointer bg-muted/60 px-1 py-0.5 tabular-nums hover:bg-muted',
-                      meta.tone,
-                    )}
+                    className={cn("shrink-0 px-1 py-0.5 tabular-nums", meta.tone)}
                     data-testid={`subagent-batch-failure-dist-${kind}`}
                     aria-label={ariaLabel}
                     onClick={() => onJumpFailedByKind(kind)}

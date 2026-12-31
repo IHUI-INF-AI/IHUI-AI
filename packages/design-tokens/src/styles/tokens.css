@@ -102,6 +102,7 @@
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
+  --color-destructive-soft: #ffebeb;
 
   /* ===== AI 总管中性色板(2026-12-04 立,2026-12-18 李总定档回归纯白/纯黑) =====
    * 由来:总管区(components/master/*)此前把一整套色值写死在 610 处 className 里,亮色下自成一派、
@@ -851,6 +852,7 @@ select:-webkit-autofill:focus {
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
+  --color-destructive-soft: #311d1d;
   /* AI 总管中性色板 —— 暗色档(2026-12-04 立,2026-12-18 回归纯黑)。
    * 李总定档:暗色工作区底色 = 纯黑 #000000,卡片 #0a0a0a 靠描边浮出;文字中性灰阶,不再带棕调;
    * gold/red/green 等语义强调色提亮但降饱和,避免暗底上的荧光感。 */

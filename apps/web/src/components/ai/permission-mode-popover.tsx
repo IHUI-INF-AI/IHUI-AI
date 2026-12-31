@@ -441,7 +441,7 @@ export function PermissionModePopover({
           <span className="inline-flex">
             <Button
               ref={triggerRef}
-              variant="bare"
+              variant="icon-muted"
               size="icon"
               type="button"
               disabled={disabled}
@@ -454,11 +454,7 @@ export function PermissionModePopover({
               // 否则 Esc 关闭后 triggerRef.current?.focus() 触发 focus-visible ring(本组件
               // 无显式 focus-visible:ring,但 globals.css 规则对未来扩展可主动失效 ring)。
               data-state={isOpen ? 'open' : 'closed'}
-              className={cn(
-                // icon-only(2026-09-30 底栏单行化):原"图标+档名"文字按钮改为纯图标方块,
-                // 档名由 Tooltip 承载;档位色彩语义(琥珀=高危/翡翠=替我审批)保留在底色上
-                'relative shrink-0 duration-150 ease-out',
-                currentMode === 'bypass-permissions'
+              className={cn("relative shrink-0", currentMode === 'bypass-permissions'
                   ? cn(
                       'bg-amber-500/10 text-amber-700 dark:text-amber-400',
                       !disabled && 'hover:bg-amber-500/15',
@@ -471,8 +467,7 @@ export function PermissionModePopover({
                     : cn(
                         'bg-muted text-muted-foreground',
                         !disabled && 'hover:bg-accent hover:text-accent-foreground',
-                      ),
-              )}
+                      ))}
               onClick={() => setIsOpen((prev) => !prev)}
             >
               <CurrentIcon

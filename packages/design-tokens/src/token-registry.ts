@@ -90,6 +90,7 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-accent-foreground', type: 'color', defaultValue: 'hsl(0 0% 9%)' },
   { name: '--color-destructive', type: 'color', defaultValue: 'hsl(0 100% 60%)' },
   { name: '--color-destructive-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
+  { name: '--color-destructive-soft', type: 'color', defaultValue: 'hsl(0 100% 94%)' },
   { name: '--color-success', type: 'color', defaultValue: 'hsl(142 71% 45%)' },
   { name: '--color-success-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
   { name: '--color-warning', type: 'color', defaultValue: 'hsl(38 92% 50%)' },

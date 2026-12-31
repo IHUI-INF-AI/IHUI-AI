@@ -33,18 +33,15 @@ export function MasterOperationLogFilters({
         const active = value === item.key
         return (
           <Button
-            variant="bare"
+            size="auto"
+            variant="ghost"
             key={item.key}
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item.key)}
-            className={cn(
-              'px-2 py-1 text-size-caption transition',
-              active
+            className={cn("px-2 py-1 text-size-caption", active
                 ? 'bg-master-ink font-medium text-master-ink-foreground'
-                : 'bg-master-soft text-master-ink-muted hover:text-master-ink',
-              MASTER_FOCUS_RING,
-            )}
+                : 'bg-master-soft text-master-ink-muted hover:text-master-ink', MASTER_FOCUS_RING)}
           >
             {auditFilterLabel(item.key, rootT)}
           </Button>

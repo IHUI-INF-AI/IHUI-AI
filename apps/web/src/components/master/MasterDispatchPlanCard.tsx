@@ -181,17 +181,13 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
 
       <div className="mt-3 flex items-center gap-2">
         <Button
-          variant="bare"
+          variant="ghost"
           size="sm"
           type="button"
           onClick={confirm}
-          className={cn(
-            '',
-            'gap-1 text-body font-medium',
-            copied
+          className={cn("gap-1 text-body", copied
               ? 'bg-master-green-soft text-master-green'
-              : 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft/80',
-          )}
+              : 'bg-master-gold-soft text-master-gold hover:bg-master-gold-soft/80')}
         >
           {copied ? <Check className="h-4 w-4" aria-hidden /> : null}
           {copied ? t('confirmDone') : t('confirmRun')}

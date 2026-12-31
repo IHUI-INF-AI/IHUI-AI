@@ -536,17 +536,13 @@ export function StreamGroup({
       />
       <div className="flex items-center gap-1">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => onOpenChange(!open)}
           aria-expanded={open}
           aria-label={ariaLabel ?? (open ? t('collapseSteps') : t('expandSteps'))}
-          className={cn(
-            // 2026-11-16:组头与思考行/代码块头同走可折叠容器头行唯一档(同几何、无容器)
-            'min-w-0 flex-1',
-            STREAM_HEADER_ROW_CLASS,
-          )}
+          className={cn("min-w-0 flex-1", STREAM_HEADER_ROW_CLASS)}
           data-stream-row="true"
           data-stream-group-trigger="true"
         >

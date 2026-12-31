@@ -111,6 +111,7 @@ export default {
         destructive: {
           DEFAULT: 'var(--color-destructive)',
           foreground: 'var(--color-destructive-foreground)',
+          soft: 'var(--color-destructive-soft)',
         },
         muted: {
           DEFAULT: 'var(--color-muted)',

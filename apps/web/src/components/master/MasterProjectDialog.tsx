@@ -242,18 +242,15 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 const active = item.path === selectedPath
                 return (
                   <Button
-                    variant="bare"
+                    size="auto"
+                    variant="ghost"
                     key={item.path}
                     type="button"
                     aria-pressed={active}
                     onClick={() => selectProject(item.path)}
-                    className={cn(
-                      'gap-1 px-2 py-1 text-size-caption transition',
-                      active
+                    className={cn("gap-1 px-2 py-1 text-size-caption", active
                         ? 'bg-master-ink text-master-ink-foreground'
-                        : 'bg-master-soft text-master-ink-muted hover:text-master-ink',
-                      MASTER_FOCUS_RING,
-                    )}
+                        : 'bg-master-soft text-master-ink-muted hover:text-master-ink', MASTER_FOCUS_RING)}
                   >
                     <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
                     <span>{item.name}</span>
