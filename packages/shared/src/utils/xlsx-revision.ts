@@ -3226,6 +3226,104 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         }
         return '#N/A'
       }
+      case 'PMT':
+      case 'PV':
+      case 'FV': {
+        const rate = xlsxToNumber(scalar(args, 0))
+        const nper = xlsxToNumber(scalar(args, 1))
+        const third = xlsxToNumber(scalar(args, 2))
+        const fourth = xlsxToNumber(scalar(args, 3)) ?? 0
+        const type = xlsxToNumber(scalar(args, 4)) ?? 0
+        if (rate === null || nper === null || third === null) return '#VALUE!'
+        if (rate === 0) {
+          if (name === 'PMT') return nper === 0 ? '#DIV/0!' : -(third + fourth) / nper
+          if (name === 'PV') return -(fourth + third * nper)
+          return -(fourth + third * nper)
+        }
+        const factor = (1 + rate) ** nper
+        const annuity = ((factor - 1) / rate) * (1 + rate * type)
+        if (name === 'PMT') {
+          const denom = (1 + rate * type) * (factor - 1)
+          return denom === 0 ? '#DIV/0!' : -(third * factor + fourth) * rate / denom
+        }
+        if (name === 'PV') return -(fourth + third * annuity) / factor
+        return -(fourth * factor + third * annuity)
+      }
+      case 'NPV': {
+        const rate = xlsxToNumber(scalar(args, 0))
+        if (rate === null || rate <= -1) return rate === null ? '#VALUE!' : '#NUM!'
+        const values = args.slice(1).flatMap((arg) => (isRangeValue(arg) ? arg.values : [scalar(args, 1)]))
+        let total = 0
+        let period = 1
+        for (const value of values) {
+          const n = xlsxToNumber(value)
+          if (n === null) continue
+          total += n / (1 + rate) ** period
+          period += 1
+        }
+        return total
+      }
+      case 'IRR': {
+        const first = args[0]
+        if (!first || !isRangeValue(first)) return '#VALUE!'
+        const flows = first.values.map((value) => xlsxToNumber(value)).filter((value): value is number => value !== null)
+        if (flows.length < 2 || !flows.some((v) => v > 0) || !flows.some((v) => v < 0)) return '#NUM!'
+        const npvAt = (r: number): number => flows.reduce((sum, flow, index) => sum + flow / (1 + r) ** index, 0)
+        let lo = -0.99
+        let hi = -0.99
+        let flo = npvAt(lo)
+        let found = false
+        for (let r = -0.98; r <= 10; r += 0.01) {
+          const fr = npvAt(r)
+          if (flo === 0) { lo = hi; found = true; break }
+          if (flo * fr < 0) { hi = r; found = true; break }
+          lo = r
+          flo = fr
+        }
+        if (!found) return '#NUM!'
+        let a = lo
+        let b = hi
+        for (let i = 0; i < 80; i += 1) {
+          const mid = (a + b) / 2
+          if (npvAt(a) * npvAt(mid) <= 0) b = mid
+          else a = mid
+        }
+        return (a + b) / 2
+      }
+      case 'BIN2DEC': {
+        const raw = xlsxToString(scalar(args, 0)).trim()
+        if (!/^[01]{1,10}$/.test(raw)) return '#NUM!'
+        let value = parseInt(raw, 2)
+        if (raw.length === 10 && raw[0] === '1') value -= 1024
+        return value
+      }
+      case 'DEC2BIN': {
+        const n = xlsxToNumber(scalar(args, 0))
+        if (n === null || !Number.isInteger(n) || n < -512 || n > 511) return '#NUM!'
+        return n < 0 ? (n + 1024).toString(2) : n.toString(2)
+      }
+      case 'HEX2DEC': {
+        const raw = xlsxToString(scalar(args, 0)).trim()
+        if (!/^[0-9A-Fa-f]{1,10}$/.test(raw)) return '#NUM!'
+        let value = parseInt(raw, 16)
+        if (raw.length === 10 && parseInt(raw[0]!, 16) >= 8) value -= 2 ** 40
+        return value
+      }
+      case 'DEC2HEX': {
+        const n = xlsxToNumber(scalar(args, 0))
+        if (n === null || !Number.isInteger(n)) return '#VALUE!'
+        return n < 0 ? (n + 2 ** 40).toString(16).toUpperCase() : n.toString(16).toUpperCase()
+      }
+      case 'OCT2DEC': {
+        const raw = xlsxToString(scalar(args, 0)).trim()
+        if (!/^[0-7]{1,10}$/.test(raw)) return '#NUM!'
+        return parseInt(raw, 8)
+      }
+      case 'DEC2OCT': {
+        const n = xlsxToNumber(scalar(args, 0))
+        if (n === null || !Number.isInteger(n) || n < 0) return '#NUM!'
+        return n.toString(8)
+      }
       default: return '#NAME?'
     }
   }

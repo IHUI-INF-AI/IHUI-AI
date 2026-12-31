@@ -98,6 +98,10 @@
 - **PPTX 动画序列调整**：RN 每条动画增加「前移」「后移」调整播放顺序，写回时按调整后的顺序生成时间轴 XML。
 - 复跑：`pptx-text-model.test.ts` **42/42 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
 
+### 第十七轮补齐
+- **XLSX 财务与进制函数**：新增 `PMT / PV / FV / NPV / IRR` 财务函数与 `BIN2DEC / DEC2BIN / HEX2DEC / DEC2HEX / OCT2DEC / DEC2OCT` 进制转换函数，并补充单测断言。
+- 复跑：`xlsx-revision.test.ts` **50/50 通过**。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。

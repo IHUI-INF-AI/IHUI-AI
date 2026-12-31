@@ -1212,6 +1212,9 @@ describe('xlsx 公式重算引擎', () => {
       D1: 100,
       D2: 200,
       D3: 300,
+      F2: -100,
+      F3: 60,
+      F4: 60,
       '说明!A1': '跨表',
     }
     const ctx = {
@@ -1266,6 +1269,17 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('COUNTBLANK(E1:E4)', ctx)).toBe(4)
     expect(evaluateXlsxFormula('MAXIFS(A1:A3,C1:C3,"乙")', ctx)).toBe(20)
     expect(evaluateXlsxFormula('MINIFS(A1:A3,C1:C3,"甲")', ctx)).toBe(10)
+    expect(evaluateXlsxFormula('PMT(0.1,10,1000)', ctx)).toBeCloseTo(-162.745, 2)
+    expect(evaluateXlsxFormula('PV(0.1,10,-162.745394)', ctx)).toBeCloseTo(1000, 2)
+    expect(evaluateXlsxFormula('FV(0.1,10,-100,1000)', ctx)).toBeCloseTo(-1000, 2)
+    expect(evaluateXlsxFormula('NPV(0.1,A1:A3)', ctx)).toBeCloseTo(10 / 1.1 + 20 / 1.21 + 30 / 1.331, 4)
+    expect(evaluateXlsxFormula('IRR(F2:F4)', ctx)).toBeCloseTo(0.13066, 3)
+    expect(evaluateXlsxFormula('BIN2DEC("1010")', ctx)).toBe(10)
+    expect(evaluateXlsxFormula('DEC2BIN(10)', ctx)).toBe('1010')
+    expect(evaluateXlsxFormula('HEX2DEC("FF")', ctx)).toBe(255)
+    expect(evaluateXlsxFormula('DEC2HEX(255)', ctx)).toBe('FF')
+    expect(evaluateXlsxFormula('OCT2DEC("17")', ctx)).toBe(15)
+    expect(evaluateXlsxFormula('DEC2OCT(15)', ctx)).toBe('17')
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {
