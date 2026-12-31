@@ -357,16 +357,13 @@ export function PermissionHistoryPanel({
       {isSuppressed && (
         <div className="px-1">
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="xs"
             type="button"
             onClick={handleResetSuppressed}
             aria-label={t('resetSuppressedButton')}
             data-testid="reset-full-access-suppressed"
-            className={cn(
-              'gap-0.5 text-size-badge font-medium',
-              'text-muted-foreground hover:text-amber-600',
-            )}
+            className="gap-0.5 text-size-badge"
           >
             <BellRing className="h-3 w-3" aria-hidden="true" />
             <span>{t('resetSuppressedButton')}</span>
