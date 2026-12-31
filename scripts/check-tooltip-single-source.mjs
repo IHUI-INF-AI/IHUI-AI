@@ -39,6 +39,11 @@
  *      或已包统一 <Tooltip>,或由支持 label 透传的共享组件(ActionButton/ToolbarButton/
  *      ToolButton)承担,或内层 img[alt] 提供替代文本;否则自动提示层拿不到文案,
  *      鼠标移入就没有提示窗或只落到泛化图标文案。确属特例在命中行写 `icon-label-exempt: <原因>`。
+ *   T12 唯一实现外观治本锁(2026-12-31 李总「杜绝这种问题再发生 根治」):web 气泡必须保持
+ *      ring-1 ring-inset 内描边(禁回潮 border)、shadow-none(禁外部投影)、16px→leading-4
+ *      固定行高(气泡总高整数 28px)、无箭头/svg/overflow-hidden;RN 同源 shadow-none 映射 +
+ *      Text 显式消费 TOOLTIP_LINE_HEIGHT_PX。判据单源=scripts/lib/tooltip-presentation.mjs,
+ *      推送中继 push-gate-check.mjs 复用同一函数复核(--no-verify 也绕不过)。
  * 原生 HTML title 提示窗由 scripts/check-native-title-tooltip.mjs 另门看管。
  *
  * 取材纪律:--staged 判索引面(pre-commit)、默认判 HEAD、--worktree 仅本地人工自检。
@@ -48,6 +53,11 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
+import {
+  RN_TOOLTIP_FILE,
+  tooltipRnSurfaceProblems,
+  tooltipWebSurfaceProblems,
+} from './lib/tooltip-presentation.mjs'
 
 const ROOT = process.cwd()
 const STAGED = process.argv.includes('--staged')
@@ -491,6 +501,17 @@ function iconControlProblems(src, file = 'x.tsx') {
 
 // ─── 自检 ─────────────────────────────────────────────────────
 function selfTest() {
+  const goodWebSurface = [
+    "const SHADOW_CLASS: Record<typeof TOOLTIP_SHADOW_TIER, string> = { none: 'shadow-none' }",
+    "const LINE_HEIGHT_CLASS: Record<number, string> = { 16: 'leading-4' }",
+    "const TOOLTIP_SURFACE_CHROME_CLASS = cn('bg-popover ring-1 ring-inset ring-line-container-strong', SHADOW_CLASS[TOOLTIP_SHADOW_TIER])",
+    'const TOOLTIP_SURFACE_CLASS = cn(TOOLTIP_SURFACE_CHROME_CLASS, LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX])',
+  ].join('\n')
+  const goodRnSurface = [
+    "const SHADOW_CLASS = { none: 'shadow-none' }",
+    "const SHADOW_ELEVATION = { 'shadow-none': ELEVATION_STEPS.none }",
+    'const x = <Text style={{ lineHeight: TOOLTIP_LINE_HEIGHT_PX }} />',
+  ].join('\n')
   const cases = [
     [
       'T1 正例:纯转出',
@@ -661,6 +682,42 @@ function selfTest() {
         "import { ChevronUp } from 'lucide-react'\nconst x = <SelectPrimitive.ScrollUpButton><ChevronUp /></SelectPrimitive.ScrollUpButton>",
       ).length > 0,
     ],
+    [
+      'T12 正例:web 内描边 + 无投影 + 16px 行高',
+      tooltipWebSurfaceProblems(goodWebSurface).length === 0,
+    ],
+    ['T12 正例:RN 无投影 + 行高档', tooltipRnSurfaceProblems(goodRnSurface).length === 0],
+    [
+      'T12 反例:web 回潮 border 外描边',
+      tooltipWebSurfaceProblems(
+        goodWebSurface.replace('ring-1 ring-inset', 'border border-line-container'),
+      ).length > 0,
+    ],
+    [
+      'T12 反例:web 回潮外部投影 shadow-md',
+      tooltipWebSurfaceProblems(goodWebSurface.replace("none: 'shadow-none'", "none: 'shadow-md'"))
+        .length > 0,
+    ],
+    [
+      'T12 反例:web 删掉整数行高 leading-4',
+      tooltipWebSurfaceProblems(goodWebSurface.replace("16: 'leading-4'", "16: 'leading-normal'"))
+        .length > 0,
+    ],
+    [
+      'T12 反例:web 回潮小尾巴 Arrow',
+      tooltipWebSurfaceProblems(`${goodWebSurface}\nconst x = <TooltipPrimitive.Arrow />`).length >
+        0,
+    ],
+    [
+      'T12 反例:RN 回潮外部投影 shadow-md',
+      tooltipRnSurfaceProblems(goodRnSurface.replace("none: 'shadow-none'", "none: 'shadow-md'"))
+        .length > 0,
+    ],
+    [
+      'T12 反例:RN 未消费行高档',
+      tooltipRnSurfaceProblems(goodRnSurface.replace('lineHeight: TOOLTIP_LINE_HEIGHT_PX', ''))
+        .length > 0,
+    ],
   ]
   let failed = 0
   for (const [name, ok] of cases) {
@@ -818,6 +875,16 @@ for (const file of files) {
   for (const detail of tooltipContentOverrideProblems(src)) add('T10', file, detail)
 }
 
+// T12:唯一实现外观治本锁(web 与 RN 两端,任何取材面都判,不只判本次改动文件)
+for (const [file, judge, label] of [
+  [CANONICAL, tooltipWebSurfaceProblems, 'Web'],
+  [RN_TOOLTIP_FILE, tooltipRnSurfaceProblems, 'RN'],
+]) {
+  const src = readFromFace(file)
+  if (src === null) add('T12', file, `缺少 ${label} 提示气泡唯一实现文件`)
+  else for (const detail of judge(src)) add('T12', file, detail)
+}
+
 // T11:纯图标交互控件必须有可访问名/提示文案（只对会进入候选判据的 JSX 文件做 AST）
 const t11Files = listT11Files()
 const headBlobs = !STAGED && !WORKTREE ? readHeadBlobs(t11Files) : null
@@ -850,7 +917,7 @@ for (const v of violations) {
 }
 if (REPORT) process.exit(0)
 console.error(
-  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐;T11 给纯图标控件补精确 aria-label(或包统一 <Tooltip> / 使用 label 透传组件 / 内层 img alt),特例行内写 icon-label-exempt: <原因>',
+  '修复出口:T1/T4/T5 改回 packages/ui-react/src/components/tooltip.tsx 唯一实现;T2 改从 @ihui/ui-react/tooltip 或 @/components/feedback 导入;T3 复用 TOOLTIP_SURFACE_CLASS 或写 tooltip-exempt: <原因>;T6 改用 ChartTip;T7 改用 EChart;T8 改用统一 <Tooltip> 包裹 SVG 图形;T9 复用 TOOLTIP_MOTION_CLASS / TOOLTIP_HOVER_MOTION_CLASS 或改走 PortalPanel;T10 删除 TooltipContent 上覆盖外观/排版的 className,只保留宽度、换行与对齐;T11 给纯图标控件补精确 aria-label(或包统一 <Tooltip> / 使用 label 透传组件 / 内层 img alt),特例行内写 icon-label-exempt: <原因>;T12 提示气泡外观不得回潮:web 保持 ring-1 ring-inset ring-line-container-strong + shadow-none + LINE_HEIGHT_CLASS[TOOLTIP_LINE_HEIGHT_PX](leading-4,总高整数 28px)+ 无箭头/无 svg/无 overflow-hidden;RN 保持 shadow-none 映射与 lineHeight: TOOLTIP_LINE_HEIGHT_PX',
 )
 process.exit(1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

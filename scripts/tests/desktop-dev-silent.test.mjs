@@ -271,5 +271,21 @@ test('debug 实例的数据目录与投递通道必须随运行期标识隔离�
     /join\(recovery_filename\(crate::app_identity::get\(\)\)\)/,
     '恢复凭据路径必须走运行期标识，debug 不得读写生产凭据',
   )
+  const tauriApp = read('apps/desktop/src-tauri/vendor/tauri-2.11.5/src/app.rs')
+  assert.match(
+    tauriApp,
+    /fn boot_trace\(stage: &str, identifier: &str\)/,
+    'vendored Tauri 启动追踪也必须接收运行期标识，不能写死生产目录',
+  )
+  assert.match(
+    tauriApp,
+    /\.join\(identifier\)\s*\.join\("logs"\)[\s\S]{0,120}startup-timing\.log/,
+    'vendored Tauri 启动追踪目录必须跟随 identifier',
+  )
+  assert.doesNotMatch(
+    tauriApp,
+    /\.join\("com\.ihui\.desktop"\)/,
+    'vendored Tauri 不得再写死 com.ihui.desktop 日志目录',
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

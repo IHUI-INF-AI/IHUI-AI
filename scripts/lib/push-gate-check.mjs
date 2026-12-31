@@ -60,6 +60,12 @@ import {
   normalizeNoticePath,
   parseFileDeletionNotices,
 } from './intentional-file-deletion.mjs'
+import {
+  RN_TOOLTIP_FILE,
+  WEB_TOOLTIP_FILE,
+  tooltipRnSurfaceProblems,
+  tooltipWebSurfaceProblems,
+} from './tooltip-presentation.mjs'
 
 const REQUIRE = createRequire(import.meta.url)
 const TS = REQUIRE('typescript')
@@ -1084,6 +1090,42 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       }
     }
     stats.nativeTitle = nativeTitleCount
+  }
+  // 2026-12-31 立(提示气泡圆角观感根治):pre-commit T12 会被 --no-verify / commit-tree /
+  // 旁路入库器绕过;接收端按新树内容复核唯一实现的外观档(整数高度 + 内描边 + 无投影),
+  // 判据单源复用 scripts/lib/tooltip-presentation.mjs,与 check-tooltip-single-source.mjs 同一把尺子。
+  const tooltipSurfaceFiles = changed.filter(
+    ({ file }) => file === WEB_TOOLTIP_FILE || file === RN_TOOLTIP_FILE,
+  )
+  if (tooltipSurfaceFiles.length) {
+    let tooltipSurfaceIssues = 0
+    for (const { status, file } of tooltipSurfaceFiles) {
+      if (status === 'D') {
+        tooltipSurfaceIssues += 1
+        errors.push(`提示气泡外观红线 ${file}: 唯一实现文件被删除`)
+        continue
+      }
+      let src
+      try {
+        src = await snap.readNew(file)
+      } catch {
+        tooltipSurfaceIssues += 1
+        errors.push(`提示气泡外观守门未判定:新树读不到 ${file}`)
+        continue
+      }
+      if (typeof src !== 'string') {
+        tooltipSurfaceIssues += 1
+        errors.push(`提示气泡外观守门未判定:${file} 不是文本内容`)
+        continue
+      }
+      const problems =
+        file === WEB_TOOLTIP_FILE ? tooltipWebSurfaceProblems(src) : tooltipRnSurfaceProblems(src)
+      for (const problem of problems) {
+        tooltipSurfaceIssues += 1
+        errors.push(`提示气泡外观红线 ${file}: ${problem}`)
+      }
+    }
+    stats.tooltipSurface = tooltipSurfaceIssues
   }
   // 2026-12-30 立(桌面端双版本根治):单版本铁律在推送中继接收端再守一道。
   // 客户端 pre-commit / commit-tree / --no-verify 可能绕开本地门;接收端直接从推送

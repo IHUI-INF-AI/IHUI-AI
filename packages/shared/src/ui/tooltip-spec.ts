@@ -43,7 +43,9 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
  *    2026-12-19 起两端的**进出场时长、位移与缩放**已收敛到本表 `TOOLTIP_MOTION_*`,机制不同但观感同源。
  *  - 裁剪:两端**都不裁**。web 原先挂 overflow-hidden 是为裁剪外溢的 Arrow；2026-12-31 去箭头后
  *    两端统一保持不裁剪,内容靠 break-words 换行,描边/圆角完整可见。
- *  - `border-line-container`(RN:96)vs 裸 `border`(web:24):nativewind 不继承 web tokens 的边框默认色。
+ *  - 描边承载:web 用 1px 内描边 `ring-1 ring-inset ring-line-container-strong`(不占布局高度,四边绘制一致);
+ *    RN 用 `border border-line-container`(nativewind 不继承 web tokens 的边框默认色,且 RN 布局含边框、
+ *    16dp 行高下总高仍是整数 30dp)。两端都不再用外部投影(SHADOW_TIER='none')。
  *  - 字色落点:web 落在 Content 根(`text-popover-foreground`,web:24);RN 落在内层 `Text`(RN:97)。
  *  - 类名字面量:两端都写 Tailwind 风格类,但**字面量必须留在两端壳里** —— spec 文件不在
  *    Tailwind / nativewind 的扫描面内,把类名搬进 spec 会让规则根本不产出。
@@ -100,6 +102,15 @@ export const TOOLTIP_PADDING_Y_PX = rnSpacing['xs-loose']
  * 免得同一语义出现两个可改点。
  */
 export const TOOLTIP_TEXT_TIER = 'xs'
+
+/**
+ * 文本行高 16(2026-12-31 圆角观感治本档):
+ * 原先 web 依赖 text-xs 默认行高 13.6px,加 6px 上下内边距与 1px 描边后气泡总高 26.7px 非整数,
+ * 上下描边落在半像素抗锯齿行、再叠加向下投影,肉眼像「上下圆角直径不同」。
+ * 固定 16px 行高后总高 = 16 + 6×2 = 28px 整数(内描边不占布局高度),四边落在单像素行。
+ * web 映射 `leading-4`;RN 映射 Text 的 lineHeight(与 text-label 同值,显式接走防字号档漂移)。
+ */
+export const TOOLTIP_LINE_HEIGHT_PX = rnSpacing.lg
 
 /**
  * 投影档 'none'(2026-12-31 去箭头后定档):提示气泡改用 1px 内描边浮签,去掉投影。

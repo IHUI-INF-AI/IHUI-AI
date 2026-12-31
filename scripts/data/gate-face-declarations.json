@@ -1331,7 +1331,7 @@
     },
     "scripts/check-tooltip-single-source.mjs": {
       "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;2026-12-19 建门,Web 提示气泡全项目唯一实现+统一外观(T1-T4)"
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;2026-12-19 建门,Web/RN 提示气泡全项目唯一实现+统一外观(T1-T12;T12 为 2026-12-31 外观治本锁:内描边/无投影/整数行高/无箭头,判据单源 scripts/lib/tooltip-presentation.mjs,推送中继同函数复核)"
     },
     "scripts/check-web-empty-state-single-source.mjs": {
       "face": "auto",

@@ -122,6 +122,7 @@ async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'd
       borderTopLeftRadius: cs.borderTopLeftRadius,
       backgroundColor: cs.backgroundColor,
       boxShadow: cs.boxShadow,
+      height: content.getBoundingClientRect().height,
       arrowCount: arrowElements.length,
       debugHtml: content.outerHTML.slice(0, 400),
     }
@@ -145,6 +146,16 @@ async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'd
   // 描边由 border 改为 ring-1 ring-inset 以消除上下边缘抗锯齿差异,故查 box-shadow 内描边)
   expect(data.boxShadow, `${tag}: tooltip 应保留 1px 内描边(ring-inset)`).toContain('inset')
   expect(data.boxShadow, `${tag}: tooltip 应保留可见描边色`).not.toBe('none')
+  // 守卫 4(2026-12-31 圆角观感根治):描边不得回潮占布局的 border;总高必须为整数像素,
+  // 外投影不得回潮(只允许唯一一条 0 0 0 1px inset 内描边),否则上下边缘抗锯齿会再不对称。
+  expect(data.borderTopWidth, `${tag}: tooltip 不应回潮占布局的 border 描边`).toBe('0px')
+  expect(
+    Math.abs(data.height - Math.round(data.height)),
+    `${tag}: tooltip 总高必须为整数像素(实测 ${data.height})`,
+  ).toBeLessThan(0.05)
+  expect(data.boxShadow, `${tag}: tooltip 外投影不得回潮(只允许单条内描边)`).not.toMatch(
+    /0px 2px 8px|0px 1px 2px/,
+  )
   expect(parseFloat(data.borderTopLeftRadius), `${tag}: tooltip 应保留圆角`).toBeGreaterThan(0)
   expect(data.backgroundColor, `${tag}: tooltip 应保留不透明底色`).not.toBe('rgba(0, 0, 0, 0)')
 

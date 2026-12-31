@@ -11,6 +11,7 @@ import { Tappable } from './tappable'
 import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
   TOOLTIP_GAP_PX,
+  TOOLTIP_LINE_HEIGHT_PX,
   TOOLTIP_MOTION_DURATION_MS,
   TOOLTIP_MOTION_TRAVEL_PX,
   TOOLTIP_PADDING_X_PX,
@@ -172,6 +173,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
             >
               <Text
                 className={cn(TEXT_CLASS[TOOLTIP_TEXT_TIER], 'text-popover-foreground')}
+                style={{ lineHeight: TOOLTIP_LINE_HEIGHT_PX }}
                 numberOfLines={2}
               >
                 {content}
