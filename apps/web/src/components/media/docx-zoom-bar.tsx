@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -52,6 +52,12 @@ export interface DocxZoomBarProps {
   readonly onFitPage?: () => void
   readonly onFitWidth?: () => void
   readonly onActualSize?: () => void
+  /** 多页文档页码导航；单页时不显示。 */
+  readonly pageCount?: number
+  readonly currentPage?: number
+  readonly onPageChange?: (page: number) => void
+  /** 预览内查找入口 */
+  readonly onFind?: () => void
   /** 追加定位类：右侧同时打开 AI 解读/会议纪要时，把缩放条收回预览列右下角。 */
   readonly className?: string
 }
@@ -66,6 +72,10 @@ export function DocxZoomBar({
   onFitPage,
   onFitWidth,
   onActualSize,
+  pageCount,
+  currentPage,
+  onPageChange,
+  onFind,
   className,
 }: DocxZoomBarProps) {
   const t = useTranslations('a11y')
@@ -133,6 +143,40 @@ export function DocxZoomBar({
         className,
       )}
     >
+      {pageCount && pageCount > 1 && onPageChange ? (
+        <>
+          <Tooltip content={t('docxPrevPage')}>
+            <Button
+              variant="icon-muted"
+              size="icon-xs"
+              aria-label={t('docxPrevPage')}
+              data-testid="docx-prev-page"
+              disabled={(currentPage ?? 1) <= 1}
+              onClick={() => onPageChange(Math.max(1, (currentPage ?? 1) - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <span
+            data-testid="docx-page-indicator"
+            className="min-w-10 text-center text-label tabular-nums text-muted-foreground"
+          >
+            {currentPage ?? 1}/{pageCount}
+          </span>
+          <Tooltip content={t('docxNextPage')}>
+            <Button
+              variant="icon-muted"
+              size="icon-xs"
+              aria-label={t('docxNextPage')}
+              data-testid="docx-next-page"
+              disabled={(currentPage ?? 1) >= pageCount}
+              onClick={() => onPageChange(Math.min(pageCount, (currentPage ?? 1) + 1))}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+        </>
+      ) : null}
       <Tooltip content={t('zoomOut')}>
         <Button
           variant="icon-muted"
@@ -192,58 +236,67 @@ export function DocxZoomBar({
         </Button>
       </Tooltip>
       <Tooltip content={t('mermaidZoomReset')}>
-        <Button
-          variant="bare"
-          size="auto"
+        <button
+          type="button"
           onClick={() => onZoomChange(1)}
           aria-label={`${t('mermaidZoomLevel')} ${percent}%`}
           className="min-w-11 rounded-md px-1.5 py-0.5 text-center text-label tabular-nums hover:bg-accent"
         >
           {percent}%
-        </Button>
+        </button>
       </Tooltip>
+      {onFind ? (
+        <Tooltip content={t('docxFindPlaceholder')}>
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            aria-label={t('docxFindPlaceholder')}
+            data-testid="docx-find-open"
+            onClick={onFind}
+          >
+            <Search className="h-4 w-4" />
+          </Button>
+        </Tooltip>
+      ) : null}
       {onFitPage || onFitWidth || onActualSize ? (
         <>
           {onFitPage ? (
             <Tooltip content={t('docxFitPageHint')}>
-              <Button
-                variant="bare"
-                size="auto"
+              <button
+                type="button"
                 onClick={onFitPage}
                 aria-label={t('docxFitPageHint')}
                 data-testid="docx-zoom-fit-page"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitPageLabel')}
-              </Button>
+              </button>
             </Tooltip>
           ) : null}
           {onFitWidth ? (
             <Tooltip content={t('docxFitWidthHint')}>
-              <Button
-                variant="bare"
-                size="auto"
+              <button
+                type="button"
                 onClick={onFitWidth}
                 aria-label={t('docxFitWidthHint')}
                 data-testid="docx-zoom-fit-width"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitWidthLabel')}
-              </Button>
+              </button>
             </Tooltip>
           ) : null}
           {onActualSize ? (
             <Tooltip content={t('docxActualSize')}>
-              <Button
-                variant="bare"
-                size="auto"
+              <button
+                type="button"
                 onClick={onActualSize}
                 aria-label={t('docxActualSize')}
                 data-testid="docx-zoom-actual-size"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 1:1
-              </Button>
+              </button>
             </Tooltip>
           ) : null}
         </>

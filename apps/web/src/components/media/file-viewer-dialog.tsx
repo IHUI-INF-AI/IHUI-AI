@@ -8,6 +8,8 @@ import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
+  ChevronDown,
+  ChevronUp,
   Code,
   Download,
   Eye,
@@ -17,6 +19,7 @@ import {
   Pencil,
   Printer,
   Sparkles,
+  X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
@@ -30,6 +33,7 @@ import {
   ShareGlyph,
 } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { Input } from '@/components/form'
 import { cn } from '@/lib/utils'
 import {
   isMeetingMinutesSource,
@@ -98,6 +102,31 @@ const MeetingMinutesPanel = dynamic(
  *  - 工具栏提供原文件下载与全屏切换,尺寸信息取实际 blob;
  *  - 渲染仍交 `UniversalFilePreview`,本组件不管格式。
  */
+
+/** 收集 DOCX 正文中的文本匹配区间（只在渲染出的正文里找，不搜源码/脚本）。 */
+function collectDocxMatches(root: HTMLElement, query: string): Range[] {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return []
+  const ranges: Range[] = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let node = walker.nextNode()
+  while (node) {
+    const parent = node.parentElement
+    if (parent && !parent.closest('style,script,[hidden]')) {
+      const text = (node.textContent ?? '').toLowerCase()
+      let at = text.indexOf(needle)
+      while (at >= 0) {
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + needle.length)
+        ranges.push(range)
+        at = text.indexOf(needle, at + needle.length)
+      }
+    }
+    node = walker.nextNode()
+  }
+  return ranges
+}
 
 export interface FileViewerTarget {
   /** 必须带扩展名:判型靠它(blob URL 自身没有后缀) */
@@ -238,6 +267,7 @@ export function FileViewerDialog({
   const collabT = useTranslations('officeCollab')
   const printT = useTranslations('officePrint')
   const commonT = useTranslations('common')
+  const a11yT = useTranslations('a11y')
   /** 复用既有「预览 / 源码」词条(与 PreviewViewSwitch 同一份五语言文案)。 */
   const chatT = useTranslations('chat')
   const [url, setUrl] = React.useState<string | null>(null)
@@ -261,10 +291,52 @@ export function FileViewerDialog({
    */
   const [officeSourceView, setOfficeSourceView] = React.useState(false)
   const [officeChromeHost, setOfficeChromeHost] = React.useState<HTMLElement | null>(null)
-  /** 工作区 DOCX 纸张整体缩放倍数(1 = 适应宽度)，支持缩放条拖动、加减按钮与 Ctrl/⌘+滚轮。 */
-  const [docxZoom, setDocxZoom] = React.useState(1)
+  /** DOCX 纸张整体缩放倍数(1 = 适应宽度)，工作区与弹窗共用，支持拖动、加减按钮与 Ctrl/⌘+滚轮。 */
+  const [docxZoom, setDocxZoomState] = React.useState(1)
+  const docxZoomRef = React.useRef(1)
+  const docxStorageKey = target
+    ? `ihui:file-viewer:docx-zoom:${target.fileId || target.name}`
+    : ''
+  const setDocxZoom = React.useCallback(
+    (value: number | ((current: number) => number)) => {
+      setDocxZoomState((current) => {
+        const next = clampDocxZoom(typeof value === 'function' ? value(current) : value)
+        docxZoomRef.current = next
+        try {
+          if (docxStorageKey) window.localStorage.setItem(docxStorageKey, String(next))
+        } catch {
+          /* 隐私模式禁用本地存储时不影响缩放 */
+        }
+        return next
+      })
+    },
+    [docxStorageKey],
+  )
+  React.useEffect(() => {
+    let next = 1
+    try {
+      const raw = docxStorageKey ? window.localStorage.getItem(docxStorageKey) : null
+      const saved = raw === null ? Number.NaN : Number(raw)
+      if (Number.isFinite(saved)) next = clampDocxZoom(saved)
+    } catch {
+      next = 1
+    }
+    docxZoomRef.current = next
+    setDocxZoomState(next)
+  }, [docxStorageKey])
+  React.useEffect(() => {
+    docxZoomRef.current = docxZoom
+  }, [docxZoom])
+  const [docxPageCount, setDocxPageCount] = React.useState(0)
+  const [docxCurrentPage, setDocxCurrentPage] = React.useState(1)
+  const [findOpen, setFindOpen] = React.useState(false)
+  const [findQuery, setFindQuery] = React.useState('')
+  const [findCount, setFindCount] = React.useState(0)
+  const [findIndex, setFindIndex] = React.useState(0)
+  const findRangesRef = React.useRef<Range[]>([])
+  const findInputRef = React.useRef<HTMLInputElement | null>(null)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
-  /** 工作区 DOCX 快捷缩放：整页=完整显示整张纸，适宽=适应预览列宽度，实际大小=按 A4 原始尺寸显示。 */
+  /** 工作区与弹窗 DOCX 快捷缩放：整页=完整显示整张纸，适宽=适应预览列宽度，实际大小=按 A4 原始尺寸显示。 */
   const applyDocxZoomPreset = React.useCallback((preset: DocxZoomPreset) => {
     if (preset === 'width') {
       setDocxZoom(1)
@@ -289,7 +361,7 @@ export function FileViewerDialog({
         availableHeight: Math.max(1, node.clientHeight - 12 - 64 - 16),
       }),
     )
-  }, [])
+  }, [setDocxZoom])
   // 工作区全屏阅读时按 Esc 先退出全屏，不直接关闭整个文件查看器；打印弹窗打开时让打印弹窗优先处理 Esc。
   React.useEffect(() => {
     if (!expanded) return
@@ -552,27 +624,50 @@ export function FileViewerDialog({
   }, [autoEdit, blob, target, canEditDocument])
   /** Office 真渲染档(不含转 PDF 的旧格式)：预览工具条由标题栏接管，不再自带一行。 */
   const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
-  /** 工作区 DOCX：按文档纸张尺寸（如 A4）呈现，支持整页同比例缩放。 */
+  /** 工作区与弹窗 DOCX：按文档纸张尺寸（如 A4）呈现，支持整页同比例缩放。 */
   const isDocxFile = editableExt === 'docx'
-  // 工作区 DOCX 支持 Ctrl/⌘ + 滚轮同比例缩放纸张；普通滚轮仍走内容区纵向滚动。打印弹窗打开时不响应背景缩放。
+  const isDocxPaper = isDocxFile && !officeSourceView
+  const docxPaperPreviewClass = cn(
+    'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[4px] [&_section.docx]:!shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20',
+    isWorkspace
+      ? '[&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)]'
+      : '[&_[data-testid=docx-body]]:!min-h-[60vh]',
+  )
+  const goToDocxPage = React.useCallback((pageNumber: number) => {
+    const node = contentRef.current
+    const pages = node?.querySelectorAll<HTMLElement>('section.docx')
+    if (!node || !pages?.length) return
+    const index = Math.min(pages.length, Math.max(1, pageNumber))
+    const page = pages[index - 1]
+    if (!page) return
+    const top = page.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop - 16
+    node.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    setDocxCurrentPage(index)
+  }, [])
+  // DOCX 支持 Ctrl/⌘ + 滚轮同比例缩放纸张（以鼠标指针为锚点）；普通滚轮仍走内容区纵向滚动。打印弹窗打开时不响应背景缩放。
   React.useEffect(() => {
     const node = contentRef.current
-    if (
-      !node ||
-      !isWorkspace ||
-      !isDocxFile ||
-      officeSourceView ||
-      panel ||
-      loading ||
-      failed ||
-      printOpen
-    )
-      return
+    if (!node || !isDocxPaper || panel || loading || failed || printOpen) return
     const handleWheel = (event: WheelEvent): void => {
       if (!event.ctrlKey && !event.metaKey) return
+      if (event.altKey) return
       event.preventDefault()
-      const delta = event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP
-      setDocxZoom((current) => clampDocxZoom(current + delta))
+      const current = docxZoomRef.current
+      const next = clampDocxZoom(
+        current + (event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP),
+      )
+      if (next === current) return
+      const rect = node.getBoundingClientRect()
+      const pointerX = event.clientX - rect.left
+      const pointerY = event.clientY - rect.top
+      const anchorX = node.scrollLeft + pointerX
+      const anchorY = node.scrollTop + pointerY
+      const ratio = next / current
+      setDocxZoom(next)
+      requestAnimationFrame(() => {
+        node.scrollLeft = Math.max(0, anchorX * ratio - pointerX)
+        node.scrollTop = Math.max(0, anchorY * ratio - pointerY)
+      })
     }
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
@@ -599,15 +694,146 @@ export function FileViewerDialog({
       node.removeEventListener('wheel', handleWheel)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isWorkspace, isDocxFile, officeSourceView, panel, loading, failed, url, printOpen])
+  }, [isDocxPaper, panel, loading, failed, url, printOpen, setDocxZoom])
+  // 多页 DOCX 当前页码统计与翻页目标测量。
+  React.useEffect(() => {
+    if (!isDocxPaper || panel || loading || failed) {
+      setDocxPageCount(0)
+      setDocxCurrentPage(1)
+      return
+    }
+    const node = contentRef.current
+    if (!node) return
+    let raf = 0
+    const measure = (): void => {
+      raf = 0
+      const pages = Array.from(node.querySelectorAll<HTMLElement>('section.docx'))
+      setDocxPageCount(pages.length)
+      if (!pages.length) {
+        setDocxCurrentPage(1)
+        return
+      }
+      const nodeRect = node.getBoundingClientRect()
+      const probe = nodeRect.top + Math.min(120, node.clientHeight * 0.35)
+      let current = 1
+      pages.forEach((page, index) => {
+        if (page.getBoundingClientRect().top <= probe) current = index + 1
+      })
+      setDocxCurrentPage(current)
+    }
+    const schedule = (): void => {
+      if (!raf) raf = requestAnimationFrame(measure)
+    }
+    const timer = window.setTimeout(measure, 350)
+    measure()
+    node.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.clearTimeout(timer)
+      if (raf) cancelAnimationFrame(raf)
+      node.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [isDocxPaper, panel, loading, failed, url, docxZoom])
+  // 预览内查找：在渲染正文里收集匹配区间，当前项用浏览器选区高亮并滚动到可视区。
+  React.useEffect(() => {
+    if (!isDocxPaper || panel) {
+      setFindOpen(false)
+      setFindQuery('')
+      setFindCount(0)
+      findRangesRef.current = []
+    }
+  }, [isDocxPaper, panel])
+  React.useEffect(() => {
+    if (!findOpen || !isDocxPaper) {
+      setFindCount(0)
+      findRangesRef.current = []
+      return
+    }
+    const root =
+      contentRef.current?.querySelector<HTMLElement>('.docx-wrapper') ?? contentRef.current
+    if (!root) {
+      setFindCount(0)
+      findRangesRef.current = []
+      return
+    }
+    const ranges = collectDocxMatches(root, findQuery)
+    findRangesRef.current = ranges
+    setFindCount(ranges.length)
+    setFindIndex((current) => (ranges.length ? Math.min(current, ranges.length - 1) : 0))
+  }, [findOpen, findQuery, isDocxPaper, panel, loading, failed, url])
+  React.useEffect(() => {
+    if (!findOpen || findCount === 0) return
+    const range = findRangesRef.current[findIndex]
+    if (!range) return
+    const selection = window.getSelection()
+    try {
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    } catch {
+      /* 选区不可用时只保留下方滚动定位 */
+    }
+    const node = contentRef.current
+    if (!node) return
+    let rect: DOMRect | null = null
+    try {
+      rect = range.getBoundingClientRect()
+    } catch {
+      rect = null
+    }
+    if (!rect || (rect.width === 0 && rect.height === 0)) return
+    const nodeRect = node.getBoundingClientRect()
+    if (rect.top < nodeRect.top + 60 || rect.bottom > nodeRect.bottom - 80) {
+      const delta = rect.top - nodeRect.top - node.clientHeight / 2
+      node.scrollTo({ top: Math.max(0, node.scrollTop + delta), behavior: 'smooth' })
+    }
+  }, [findIndex, findCount, findOpen])
+  React.useEffect(() => {
+    if (!isDocxPaper || printOpen) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+        if (panel || loading || failed) return
+        event.preventDefault()
+        setFindOpen(true)
+        requestAnimationFrame(() => {
+          findInputRef.current?.focus()
+          findInputRef.current?.select()
+        })
+      } else if (event.key === 'Escape' && findOpen) {
+        event.preventDefault()
+        setFindOpen(false)
+        setFindQuery('')
+        setFindCount(0)
+        findRangesRef.current = []
+        try {
+          window.getSelection()?.removeAllRanges()
+        } catch {}
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isDocxPaper, panel, loading, failed, printOpen, findOpen])
+  const moveFindMatch = (delta: number): void => {
+    if (findCount <= 0) return
+    setFindIndex((current) => (current + delta + findCount) % findCount)
+  }
+  const closeFind = (): void => {
+    setFindOpen(false)
+    setFindQuery('')
+    setFindCount(0)
+    findRangesRef.current = []
+    try {
+      window.getSelection()?.removeAllRanges()
+    } catch {}
+  }
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
   const isBoardEdit = editableExt === 'iboard'
   const editLabel = isBoardEdit
-    ? '编辑画板'
+    ? t('editBoard')
     : isMindNoteEdit
-      ? '编辑思维笔记'
+      ? t('editMindNote')
       : isBitableEdit
         ? t('editBitable')
         : isSpreadsheetEdit
@@ -827,7 +1053,9 @@ export function FileViewerDialog({
                     ? 'h-[92vh] max-w-[96vw]'
                     : panel === 'ai' || panel === 'minutes'
                       ? 'h-[88vh] max-w-[min(96vw,78rem)]'
-                      : 'max-w-3xl',
+                      : isDocxFile
+                        ? 'h-[90vh] max-w-[min(96vw,64rem)]'
+                        : 'max-w-3xl',
           )}
         >
           <DialogHeader
@@ -1100,16 +1328,82 @@ export function FileViewerDialog({
               className="min-h-0"
             />
           ) : (
-            <div
-              ref={contentRef}
-              data-file-viewer-content=""
-              className={cn(
-                'min-h-0 overflow-y-auto',
-                isWorkspace && (isDocxFile ? 'p-0' : 'px-4 pt-3 pb-6'),
-                (panel === 'ai' || panel === 'minutes') &&
-                  'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
-              )}
-            >
+            <>
+              {findOpen && isDocxPaper ? (
+                <div
+                  role="search"
+                  data-testid="docx-find-bar"
+                  className="absolute right-4 top-12 z-30 flex items-center gap-1 rounded-md border border-line-container-strong bg-popover px-2 py-1 text-popover-foreground shadow-elevation-md"
+                >
+                  <Input
+                    ref={findInputRef}
+                    value={findQuery}
+                    onChange={(event) => setFindQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        moveFindMatch(event.shiftKey ? -1 : 1)
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault()
+                        closeFind()
+                      }
+                    }}
+                    placeholder={a11yT('docxFindPlaceholder')}
+                    aria-label={a11yT('docxFindPlaceholder')}
+                    data-testid="docx-find-input"
+                    className="!h-7 w-40 text-label"
+                  />
+                  <span className="min-w-10 text-center text-label tabular-nums text-muted-foreground">
+                    {findQuery.trim()
+                      ? findCount > 0
+                        ? `${findIndex + 1}/${findCount}`
+                        : a11yT('docxFindEmpty')
+                      : ''}
+                  </span>
+                  <Tooltip content={a11yT('docxFindPrev')}>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-xs"
+                      aria-label={a11yT('docxFindPrev')}
+                      disabled={findCount <= 0}
+                      onClick={() => moveFindMatch(-1)}
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={a11yT('docxFindNext')}>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-xs"
+                      aria-label={a11yT('docxFindNext')}
+                      disabled={findCount <= 0}
+                      onClick={() => moveFindMatch(1)}
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                  <Tooltip content={a11yT('docxFindClose')}>
+                    <Button
+                      variant="icon-muted"
+                      size="icon-xs"
+                      aria-label={a11yT('docxFindClose')}
+                      onClick={closeFind}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </Tooltip>
+                </div>
+              ) : null}
+              <div
+                ref={contentRef}
+                data-file-viewer-content=""
+                className={cn(
+                  'min-h-0 overflow-y-auto',
+                  isWorkspace && (isDocxFile ? 'p-0' : 'px-3 pt-3 pb-16 !bg-muted'),
+                  (panel === 'ai' || panel === 'minutes') &&
+                    'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
+                )}
+              >
               <div
                 data-file-viewer-preview=""
                 className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}
@@ -1147,11 +1441,13 @@ export function FileViewerDialog({
                     className={
                       isWorkspace
                         ? isDocxFile
-                          ? 'w-full !overflow-visible [&_[data-testid=docx-body]]:!flex [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!min-h-[calc(100dvh_-_102px)] [&_[data-testid=docx-body]]:!flex-col [&_[data-testid=docx-body]]:!justify-center [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-muted [&_[data-testid=docx-body]]:!px-3 [&_[data-testid=docx-body]]:!pt-3 [&_[data-testid=docx-body]]:!pb-16 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section.docx]:!bg-white [&_section.docx]:!rounded-[4px] [&_section.docx]:!shadow-[0_24px_64px_rgba(0,0,0,0.9),0_8px_24px_rgba(0,0,0,0.55),0_0_36px_rgba(255,255,255,0.1)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/20'
-                          : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
-                        : expanded
-                          ? 'max-h-[72vh]'
-                          : 'max-h-[60vh]'
+                          ? docxPaperPreviewClass
+                          : 'mx-auto w-full [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
+                        : isDocxFile
+                          ? docxPaperPreviewClass
+                          : expanded
+                            ? 'max-h-[72vh]'
+                            : 'max-h-[60vh]'
                     }
                     annotationPins={annotations?.pins}
                     focusedAnnotationId={annotations?.focusedId}
@@ -1165,7 +1461,7 @@ export function FileViewerDialog({
                     }
                     onOfficeViewChange={handleOfficeViewChange}
                     officeChromeHost={officeChromeHost}
-                    docxZoom={isWorkspace && isDocxFile ? docxZoom : undefined}
+                    docxZoom={isDocxPaper ? docxZoom : undefined}
                   />
                 ) : null}
               </div>
@@ -1186,10 +1482,9 @@ export function FileViewerDialog({
                 />
               ) : null}
             </div>
+            </>
           )}
-          {isWorkspace &&
-          isDocxFile &&
-          !officeSourceView &&
+          {isDocxPaper &&
           !loading &&
           !failed &&
           (!panel || panel === 'ai' || panel === 'minutes') &&
@@ -1201,8 +1496,20 @@ export function FileViewerDialog({
               onFitPage={() => applyDocxZoomPreset('page')}
               onFitWidth={() => applyDocxZoomPreset('width')}
               onActualSize={() => applyDocxZoomPreset('actual')}
+              pageCount={docxPageCount}
+              currentPage={docxCurrentPage}
+              onPageChange={goToDocxPage}
+              onFind={() => {
+                setFindOpen(true)
+                requestAnimationFrame(() => {
+                  findInputRef.current?.focus()
+                  findInputRef.current?.select()
+                })
+              }}
               className={
-                panel === 'ai' || panel === 'minutes' ? 'max-lg:hidden lg:right-[368px]' : undefined
+                panel === 'ai' || panel === 'minutes'
+                  ? 'max-lg:right-4 lg:right-[368px]'
+                  : undefined
               }
             />
           ) : null}
