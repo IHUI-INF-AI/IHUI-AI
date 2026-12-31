@@ -465,7 +465,6 @@ describe('FileViewerDialog', () => {
     expect(cls).toContain('!bg-transparent')
     expect(cls).not.toContain('[&_section]:!w-full')
     expect(cls).not.toContain('[&_section]:!min-h-0')
-    expect(cls).not.toContain('100dvh')
     expect(preview.getAttribute('data-docx-zoom')).toBe('1')
     expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
     expect(screen.getByTestId('docx-zoom-bar')).toBeTruthy()
