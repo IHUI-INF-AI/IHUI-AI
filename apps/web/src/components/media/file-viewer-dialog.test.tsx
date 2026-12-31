@@ -27,15 +27,21 @@ vi.mock('./universal-file-preview', () => ({
     name,
     officeChrome,
     officeView,
+    docxFluid,
+    className,
   }: {
     name: string
     officeChrome?: string
     officeView?: string
+    docxFluid?: boolean
+    className?: string
   }) => (
     <div
       data-testid="universal-preview"
       data-office-chrome={officeChrome ?? ''}
       data-office-view={officeView ?? ''}
+      data-docx-fluid={docxFluid ? 'true' : 'false'}
+      data-preview-class={className ?? ''}
     >
       {name}
       {name.endsWith('.docx') ? (
@@ -428,6 +434,29 @@ describe('FileViewerDialog', () => {
     await waitFor(() => expect(preview.getAttribute('data-office-view')).toBe('source'))
     fireEvent.click(screen.getByTestId('file-viewer-source-toggle'))
     await waitFor(() => expect(preview.getAttribute('data-office-view')).toBe('preview'))
+  })
+
+  it('工作区 DOCX 预览全幅贴边：不再按 A4 居中留白，白纸铺满且容器去掉 16px 外边距', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.docx', src: '/api/files/docx-fluid' }}
+        onClose={() => {}}
+      />,
+    )
+
+    const preview = await screen.findByTestId('universal-preview')
+    expect(preview.getAttribute('data-docx-fluid')).toBe('true')
+    expect(preview.getAttribute('data-preview-class')).toContain('w-full')
+    expect(preview.getAttribute('data-preview-class')).not.toContain('max-w-4xl')
+    expect(preview.getAttribute('data-preview-class')).toContain('[&_section]:!w-full')
+    expect(preview.getAttribute('data-preview-class')).toContain('!p-0')
+    expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
   })
 
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {

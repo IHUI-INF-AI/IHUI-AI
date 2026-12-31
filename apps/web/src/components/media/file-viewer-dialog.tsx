@@ -428,6 +428,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   /** Office 真渲染档(不含转 PDF 的旧格式)：预览工具条由标题栏接管，不再自带一行。 */
   const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
+  /** 工作区 DOCX：白纸全幅贴边铺满(去掉 A4 固定宽 + 1 英寸页边距的大留白，2026-12-31 李总指出)。 */
+  const isDocxFile = editableExt === 'docx'
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
@@ -886,7 +888,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               data-file-viewer-content=""
               className={cn(
                 'min-h-0 overflow-y-auto',
-                isWorkspace && 'px-4 pt-3 pb-6',
+                isWorkspace && (isDocxFile ? 'p-0' : 'px-4 pt-3 pb-6'),
                 (panel === 'ai' || panel === 'minutes') &&
                   'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
               )}
@@ -927,7 +929,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     name={target.name}
                     className={
                       isWorkspace
-                        ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
+                        ? isDocxFile
+                          ? 'w-full rounded-none [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-0 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_section]:!w-full [&_section]:!max-w-none [&_section]:!px-8 [&_section]:!py-8'
+                          : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
                         : expanded
                           ? 'max-h-[72vh]'
                           : 'max-h-[60vh]'
@@ -944,6 +948,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     }
                     onOfficeViewChange={handleOfficeViewChange}
                     officeChromeHost={officeChromeHost}
+                    docxFluid={isWorkspace && isDocxFile}
                   />
                 ) : null}
               </div>
