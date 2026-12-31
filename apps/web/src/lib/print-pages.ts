@@ -472,18 +472,17 @@ export async function renderDocxElementToPageImages(
   const previousStyle = element.getAttribute('style')
   // 工作区预览会把每页包进定宽定高的适配容器并用 transform 缩放；截图前必须临时还原成自然尺寸，
   // 否则 html2canvas 拿到的边界既不是 A4 原尺寸，缩放后的子页还会直接导致打印页渲染失败。
-  const savedPreviewStyles: Array<{ el: HTMLElement; style: string | null }> = []
+  const savedPreviewStyles = new Map<HTMLElement, string | null>()
   const savePreviewStyle = (el: HTMLElement): void => {
-    savedPreviewStyles.push({ el, style: el.getAttribute('style') })
+    if (!savedPreviewStyles.has(el)) savedPreviewStyles.set(el, el.getAttribute('style'))
   }
   const restorePreviewStyles = (): void => {
-    for (let index = savedPreviewStyles.length - 1; index >= 0; index -= 1) {
-      const saved = savedPreviewStyles[index]
-      if (!saved) continue
-      if (saved.style === null) saved.el.removeAttribute('style')
-      else saved.el.setAttribute('style', saved.style)
+    const entries = Array.from(savedPreviewStyles.entries()).reverse()
+    savedPreviewStyles.clear()
+    for (const [el, style] of entries) {
+      if (style === null) el.removeAttribute('style')
+      else el.setAttribute('style', style)
     }
-    savedPreviewStyles.length = 0
   }
   element.style.setProperty('max-height', 'none', 'important')
   element.style.setProperty('overflow', 'visible', 'important')
@@ -504,6 +503,13 @@ export async function renderDocxElementToPageImages(
     page.style.transformOrigin = 'top left'
     page.style.marginLeft = '0'
     page.style.marginRight = '0'
+  }
+  // 工作区纸张的悬浮阴影/描边用了 oklab 颜色，旧版 html2canvas 无法解析会在截图时直接抛错；
+  // 打印稿不需要页面装饰阴影，截图期间统一压掉盒阴影与文字阴影，结束后按原 style 原样恢复。
+  for (const node of [element, ...Array.from(element.querySelectorAll<HTMLElement>('*'))]) {
+    savePreviewStyle(node)
+    node.style.setProperty('box-shadow', 'none', 'important')
+    node.style.setProperty('text-shadow', 'none', 'important')
   }
   try {
     await waitForDocumentReady(element.ownerDocument)
