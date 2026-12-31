@@ -172,11 +172,11 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
 
       {/* All providers */}
       <Button
-        size="auto"
+        size="sm"
         variant={activeGroup === '__all__' ? 'secondary' : 'ghost'}
         type="button"
         onClick={() => onChange('__all__')}
-        className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"
+        className="flex w-full items-center justify-between gap-2 text-left text-body"
       >
         <span className="flex items-center gap-1.5">
           <ChevronRight className="h-3 w-3" />
@@ -189,11 +189,11 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       {groups.filter((g) => g.group === 'default' || g.group === '' || g.group === null).length >
         0 && (
         <Button
-          size="auto"
+          size="sm"
           variant={activeGroup === '__ungrouped__' ? 'secondary' : 'ghost'}
           type="button"
           onClick={() => onChange('__ungrouped__')}
-          className="flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-body"
+          className="flex w-full items-center justify-between gap-2 text-left text-body"
         >
           <span className="flex items-center gap-1.5">
             <ChevronRight className="h-3 w-3" />
@@ -223,10 +223,10 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
             >
               <Button
                 variant="ghost"
-                size="auto"
+                size="sm"
                 type="button"
                 onClick={() => onChange(g.group)}
-                className="flex flex-1 justify-between gap-2 px-2 py-1.5 text-left"
+                className="flex flex-1 justify-between gap-2 text-left"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <ChevronRight className="h-3 w-3 shrink-0" />
