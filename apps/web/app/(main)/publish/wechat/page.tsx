@@ -398,7 +398,7 @@ export default function WechatPage() {
                 {typeof result.returncode === 'number' && ` (rc=${result.returncode})`}
               </div>
               {result.error && (
-                <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-rose-50 p-2 text-label text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-rose-50 p-2 text-label text-rose-700 dark:bg-danger-tint dark:text-rose-300">
                   {result.error}
                 </pre>
               )}
@@ -408,7 +408,7 @@ export default function WechatPage() {
                 </pre>
               )}
               {result.stderr && (
-                <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-amber-50 p-2 text-label text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                <pre className="thin-scroll max-h-40 overflow-auto rounded-md bg-amber-50 p-2 text-label text-amber-800 dark:bg-warning-tint dark:text-amber-300">
                   {result.stderr}
                 </pre>
               )}

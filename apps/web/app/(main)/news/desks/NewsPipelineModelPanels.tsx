@@ -51,8 +51,8 @@ function StepStatCard({ stat }: { stat: NewsModelStepStats }) {
             rate === null
               ? 'bg-muted text-muted-foreground'
               : rate >= 0.9
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+                : 'bg-warning-tint text-amber-800 dark:text-amber-300',
           )}
         >
           近期成功 {pct(rate)}
@@ -179,7 +179,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
         {statsError ? (
           <p
             role="status"
-            className="rounded-xl bg-amber-500/12 px-3 py-2 text-caption text-amber-800 dark:text-amber-300"
+            className="rounded-xl bg-warning-tint px-3 py-2 text-caption text-amber-800 dark:text-amber-300"
           >
             {statsError}
           </p>
@@ -238,7 +238,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
         {compareError ? (
           <p
             role="status"
-            className="rounded-xl bg-amber-500/12 px-3 py-2 text-caption text-amber-800 dark:text-amber-300"
+            className="rounded-xl bg-warning-tint px-3 py-2 text-caption text-amber-800 dark:text-amber-300"
           >
             {compareError}
           </p>

@@ -517,7 +517,7 @@ export function Leaderboard({ entries }: Props) {
           <div
             role="group"
             aria-label={t('leaderboard.viewSwitchLabel')}
-            className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5"
+            className="flex items-center gap-0.5 rounded-lg bg-muted-soft p-0.5"
           >
             {(['table', 'frontier'] as const).map((mode) => (
               <Button size="xs"

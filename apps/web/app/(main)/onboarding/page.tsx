@@ -99,7 +99,7 @@ export default function OnboardingPage() {
               <div
                 className={cn(
                   'flex items-start gap-3 rounded-xl p-3 transition',
-                  isDone ? 'bg-muted/40' : 'hover:bg-muted/20',
+                  isDone ? 'bg-muted-soft' : 'hover:bg-muted/20',
                 )}
               >
                 <Button

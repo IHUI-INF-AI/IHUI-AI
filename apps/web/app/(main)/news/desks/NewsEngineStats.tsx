@@ -111,7 +111,7 @@ export function NewsEngineStats({ data }: { data: NewsEngineOverview }) {
           {STAT_ITEMS.map((item) => {
             const Icon = item.icon
             return (
-              <div key={item.key} className="rounded-xl bg-muted/50 px-3 py-2.5">
+              <div key={item.key} className="rounded-xl bg-muted-soft px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-caption text-muted-foreground">
                   <Icon className={`h-3.5 w-3.5 ${item.tone}`} aria-hidden />
                   {statLabel(item.labelKey)}

@@ -152,7 +152,7 @@ export function AiNewsCard({
               </span>
             )}
             {selected && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-md bg-warning-tint px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                 <Sparkles className="h-3 w-3" aria-hidden />
                 {t('badgeSelected')}
               </span>
@@ -195,7 +195,7 @@ export function AiNewsCard({
           )}
 
           {!compact && reason && reason !== item.summary && (
-            <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted/55 px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
+            <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-muted-soft px-2.5 py-2 text-caption leading-relaxed text-foreground/80">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden />
               <span className="line-clamp-2">
                 <span className="font-medium text-foreground">

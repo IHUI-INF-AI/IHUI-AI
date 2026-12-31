@@ -217,7 +217,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
               key={g.group}
               className={`group flex items-center justify-between gap-1 rounded-md text-body transition-colors ${
                 activeGroup === g.group
-                  ? 'bg-primary/10 text-primary'
+                  ? 'bg-muted-soft text-primary'
                   : 'text-foreground hover:bg-muted'
               }`}
             >

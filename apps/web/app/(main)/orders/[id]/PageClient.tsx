@@ -248,7 +248,7 @@ export default function OrderDetailPage() {
         )}
       </dl>
 
-      <div className="space-y-2 rounded-lg bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg bg-muted-soft p-3">
         <div className="flex justify-between text-body">
           <span className="text-muted-foreground">{tc('originalPrice')}</span>
           <span className="tabular-nums">{currencyFmt.format(Number(order.originalPrice))}</span>

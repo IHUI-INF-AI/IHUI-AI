@@ -126,7 +126,7 @@ export function AccountStatusCard({
       {expiresSoon && <p className="text-label text-amber-600">{t('expiresSoon')}</p>}
 
       {showQr && (
-        <div className="flex flex-col items-center gap-2 rounded-md bg-muted/40 p-3">
+        <div className="flex flex-col items-center gap-2 rounded-md bg-muted-soft p-3">
           <span className="text-label font-medium">{t('loginTitle')}</span>
           {qrUrl ? (
             <QrImage src={qrUrl} alt="Douyin QR" size="lg" />

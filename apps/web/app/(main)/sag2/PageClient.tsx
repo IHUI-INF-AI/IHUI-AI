@@ -304,7 +304,7 @@ export default function PageClient({
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(min(100%,280px),1fr)_minmax(0,2fr)]">
         <section className={`${CARD_CLASS} gap-3 p-4`}>
-          <div className="flex flex-col gap-2 rounded-md bg-muted/30 p-3">
+          <div className="flex flex-col gap-2 rounded-md bg-muted-soft p-3">
             <Button
               variant="ghost"
               size="auto"

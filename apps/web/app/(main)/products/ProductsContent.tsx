@@ -40,7 +40,7 @@ export function ProductsContent(): React.JSX.Element {
           return (
             <Card key={id} className="relative flex flex-col p-3">
               {popular && <Badge className="absolute right-4 top-4">{t('popular')}</Badge>}
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft">
                 <Icon className="h-5 w-5 text-primary" />
               </div>
               <h3 className="mt-4 section-title">{title}</h3>

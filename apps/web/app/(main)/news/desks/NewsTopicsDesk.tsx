@@ -131,7 +131,7 @@ export function NewsTopicsDesk() {
             <div
               role="group"
               aria-label={t('newsTopics.rangeAria')}
-              className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+              className="flex items-center gap-0.5 rounded-lg bg-muted-soft p-0.5"
             >
               {RANGE_OPTIONS.map((days) => {
                 const active = rangeDays === days
@@ -155,7 +155,7 @@ export function NewsTopicsDesk() {
             <div
               role="group"
               aria-label={t('newsTopics.sortAria')}
-              className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+              className="flex items-center gap-0.5 rounded-lg bg-muted-soft p-0.5"
             >
               {SORT_OPTIONS.map((option) => {
                 const active = sort === option.value

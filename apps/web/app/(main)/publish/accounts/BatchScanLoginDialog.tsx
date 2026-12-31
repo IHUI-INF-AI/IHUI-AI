@@ -668,7 +668,7 @@ export function BatchScanLoginDialog({
 
         <div className="space-y-3">
           {popupBlocked && (
-            <div className="rounded-md bg-destructive/5 p-2 text-label text-destructive">
+            <div className="rounded-md bg-destructive-soft p-2 text-label text-destructive">
               {t('accounts.batchScanPopupBlocked')}
             </div>
           )}
@@ -723,7 +723,7 @@ export function BatchScanLoginDialog({
           )}
 
           {running && activeItem && (
-            <div className="flex flex-col items-center gap-2 rounded-lg bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-2 rounded-lg bg-muted-soft p-3">
               {mode === 'internal' && qrUrl ? (
                 <>
                   {/* 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧),
@@ -761,7 +761,7 @@ export function BatchScanLoginDialog({
           )}
 
           {done && (
-            <div className="rounded-lg bg-muted/30 p-3 text-center">
+            <div className="rounded-lg bg-muted-soft p-3 text-center">
               <p className="text-body font-medium">{t('accounts.batchScanDone')}</p>
               <p className="mt-1 text-label text-muted-foreground">
                 {t('accounts.batchScanSummary', {

@@ -43,8 +43,8 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
               className={cn(
                 'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg',
                 ok
-                  ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300'
-                  : 'bg-rose-500/12 text-rose-600 dark:text-rose-300',
+                  ? 'bg-success-tint text-emerald-600 dark:text-emerald-300'
+                  : 'bg-danger-tint text-rose-600 dark:text-rose-300',
               )}
             >
               {ok ? (
@@ -65,7 +65,7 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-caption">
-        <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-1.5 py-0.5 text-badge font-medium text-muted-foreground">
           <KindIcon className="h-2.5 w-2.5" aria-hidden />
           {sourceKindLabels[source.kind] ?? source.kind}
         </span>
@@ -73,8 +73,8 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
           className={cn(
             'rounded-md px-1.5 py-0.5 text-badge font-medium',
             source.participationMode === 'editorial'
-              ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
-              : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+              ? 'bg-info-tint text-sky-700 dark:text-sky-300'
+              : 'bg-warning-tint text-amber-700 dark:text-amber-300',
           )}
         >
           {source.participationMode === 'editorial'
@@ -86,13 +86,13 @@ function EngineSourceCard({ source }: { source: NewsEngineSource }) {
       </div>
 
       <dl className="grid grid-cols-2 gap-2 text-caption">
-        <div className="rounded-lg bg-muted/50 px-2 py-1.5">
+        <div className="rounded-lg bg-muted-soft px-2 py-1.5">
           <dt className="text-muted-foreground">{t('newsEngine.sourceIngested')}</dt>
           <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
             {t('newsEngine.sourceItemsCount', { count: source.itemCount })}
           </dd>
         </div>
-        <div className="rounded-lg bg-muted/50 px-2 py-1.5">
+        <div className="rounded-lg bg-muted-soft px-2 py-1.5">
           <dt className="text-muted-foreground">{t('newsEngine.sourceLastFetch')}</dt>
           <dd className="mt-0.5 font-medium text-foreground">{time.time(source.lastFetchAt)}</dd>
         </div>

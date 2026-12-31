@@ -85,7 +85,7 @@ export default function RecruitmentPage() {
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <header className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1 text-body text-primary">
+        <div className="inline-flex items-center gap-2 rounded-md bg-muted-soft px-3 py-1 text-body text-primary">
           <Target className="h-4 w-4" />
           {data.subtitle ?? t('defaultSubtitle')}
         </div>
@@ -137,7 +137,7 @@ export default function RecruitmentPage() {
               <ul className="space-y-3">
                 {requirements.map((r, i) => (
                   <li key={r.title} className="flex items-start gap-2 text-body">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-label font-medium text-primary">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-label font-medium text-primary">
                       {i + 1}
                     </span>
                     <div>
@@ -180,7 +180,7 @@ export default function RecruitmentPage() {
         </Card>
       </div>
 
-      <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-lg bg-muted-soft p-3 text-center">
         <h2 className="text-heading font-bold">{t('cta.title')}</h2>
         <p className="text-body text-muted-foreground">{t('cta.subtitle')}</p>
         <Button asChild size="lg">

@@ -97,14 +97,14 @@ export function NewsAgentMcpPanel() {
           {NEWS_AGENT_MCP_TOOLS.map((tool) => (
             <code
               key={tool}
-              className="rounded-md bg-muted/55 px-1.5 py-0.5 font-mono text-badge text-foreground/85"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 font-mono text-badge text-foreground/85"
             >
               {tool}
             </code>
           ))}
         </div>
       </div>
-      <details className="rounded-xl bg-muted/35 px-3 py-2.5">
+      <details className="rounded-xl bg-muted-soft px-3 py-2.5">
         <summary className="cursor-pointer text-body-sm font-medium text-foreground">
           {t('mcpCurlLabel')}
         </summary>
@@ -130,7 +130,7 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
         desc={t('rssDesc')}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-0.5 rounded-xl bg-muted/55 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-xl bg-muted-soft p-0.5">
           {(['atom', 'rss', 'json'] as const).map((item) => (
             <Button
               size="auto"
@@ -160,7 +160,7 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
           {streams.map((stream) => {
             const url = stream[format]?.url ?? stream.atom.url
             return (
-              <div key={stream.id} className="rounded-xl bg-muted/35 p-3">
+              <div key={stream.id} className="rounded-xl bg-muted-soft p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-body-sm font-semibold text-foreground">{stream.label}</span>
                   <span className="text-badge text-muted-foreground">{stream.cadence}</span>
@@ -174,17 +174,17 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
           })}
         </div>
       ) : (
-        <p className="rounded-xl bg-muted/35 px-3 py-4 text-caption text-muted-foreground">
+        <p className="rounded-xl bg-muted-soft px-3 py-4 text-caption text-muted-foreground">
           {t('rssLoading')}
         </p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl bg-muted/35 p-3">
+        <div className="rounded-xl bg-muted-soft p-3">
           <p className="text-caption font-semibold text-foreground">{t('rssOpmlTitle')}</p>
           <p className="mt-0.5 text-caption text-muted-foreground">{t('rssOpmlDesc')}</p>
           <NewsAgentCopyBlock value={opml} className="mt-2 bg-muted-soft" dense />
         </div>
-        <div className="rounded-xl bg-muted/35 p-3">
+        <div className="rounded-xl bg-muted-soft p-3">
           <p className="text-caption font-semibold text-foreground">{t('rssTopicTitle')}</p>
           <p className="mt-0.5 text-caption text-muted-foreground">{t('rssTopicDesc')}</p>
           <NewsAgentCopyBlock value={topicDir} className="mt-2 bg-muted-soft" dense />
@@ -230,7 +230,7 @@ export function NewsAgentApiPanel() {
         title={t('apiTitle')}
         desc={t('apiDesc')}
       />
-      <div className="overflow-hidden rounded-xl bg-muted/35">
+      <div className="overflow-hidden rounded-xl bg-muted-soft">
         {NEWS_AGENT_API_ROWS.map((row, index) => (
           <div
             key={row.key}
@@ -265,7 +265,7 @@ export function NewsAgentApiPanel() {
               href={path}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted/55 px-2 py-1 font-mono text-badge text-foreground/85 transition-colors hover:bg-accent hover:text-foreground"
+              className="rounded-md bg-muted-soft px-2 py-1 font-mono text-badge text-foreground/85 transition-colors hover:bg-accent hover:text-foreground"
             >
               {path}
             </a>

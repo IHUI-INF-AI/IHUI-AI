@@ -269,8 +269,8 @@ export function NewsEnginePipelineDialog({
             className={cn(
               'flex items-start gap-2 rounded-xl px-3 py-2 text-caption',
               tone === 'ok'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+                : 'bg-warning-tint text-amber-800 dark:text-amber-300',
             )}
           >
             {tone === 'ok' ? (
@@ -440,7 +440,7 @@ export function NewsEnginePipelineDialog({
                         className={cn(
                           'rounded-md px-1.5 py-0.5 font-medium',
                           article.selected
-                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
                             : 'bg-muted text-muted-foreground',
                         )}
                       >
@@ -457,8 +457,8 @@ export function NewsEnginePipelineDialog({
                           className={cn(
                             'rounded-md px-1.5 py-0.5',
                             article.prefilterPassed && article.factCheckPassed
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                              ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+                              : 'bg-warning-tint text-amber-800 dark:text-amber-300',
                           )}
                         >
                           {t('statusJoin', {
@@ -562,7 +562,7 @@ export function NewsEnginePipelineDialog({
                 {t('runsTitle')}
               </h3>
               {runs.length === 0 ? (
-                <p className="rounded-xl bg-muted/40 px-3 py-4 text-caption text-muted-foreground">
+                <p className="rounded-xl bg-muted-soft px-3 py-4 text-caption text-muted-foreground">
                   {t('runsEmpty')}
                 </p>
               ) : (
@@ -570,7 +570,7 @@ export function NewsEnginePipelineDialog({
                   {runs.map((run) => (
                     <div
                       key={run.id}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/30 px-3 py-2 text-caption"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted-soft px-3 py-2 text-caption"
                     >
                       <span className="font-medium">{formatTime(run.startedAt, locale)}</span>
                       <span className="rounded-md bg-muted px-1.5 py-0.5">

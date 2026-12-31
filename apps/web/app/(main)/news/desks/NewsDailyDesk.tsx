@@ -168,7 +168,7 @@ export function NewsDailyDesk({
       <div className="news-split news-split-daily">
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5">
+            <div className="flex items-center gap-0.5 rounded-xl bg-muted-soft p-0.5">
               {KINDS.map((item) => (
                 <Button
                   size="sm"
@@ -315,7 +315,7 @@ export function NewsDailyDesk({
                       return (
                         <li
                           key={item.id || `${item.title}-${index}`}
-                          className="flex items-start gap-2 rounded-xl bg-muted/45 p-2.5 text-body-sm"
+                          className="flex items-start gap-2 rounded-xl bg-muted-soft p-2.5 text-body-sm"
                         >
                           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-card text-caption font-semibold text-muted-foreground">
                             {index + 1}
@@ -402,7 +402,7 @@ export function NewsDailyDesk({
                       return (
                         <li
                           key={item.id || `${item.title}-${index}`}
-                          className="rounded-xl bg-muted/40 p-3"
+                          className="rounded-xl bg-muted-soft p-3"
                         >
                           <h3 className="text-body-sm font-semibold leading-snug">
                             {href ? (
@@ -429,7 +429,7 @@ export function NewsDailyDesk({
                               sourceName: item.sourceName,
                               sourceUrl: item.originalUrl,
                             }) && (
-                              <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded-md bg-success-tint px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
                                 {t('newsDaily.firstPartyBadge')}
                               </span>
                             )}

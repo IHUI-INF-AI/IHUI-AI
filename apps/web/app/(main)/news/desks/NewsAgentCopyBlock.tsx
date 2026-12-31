@@ -33,7 +33,7 @@ export function NewsAgentCopyBlock({
   }
 
   return (
-    <div className={cn('relative min-w-0 overflow-hidden rounded-xl bg-muted/55', className)}>
+    <div className={cn('relative min-w-0 overflow-hidden rounded-xl bg-muted-soft', className)}>
       {label ? (
         <div className="px-3 py-1.5 text-badge font-medium text-muted-foreground">{label}</div>
       ) : null}

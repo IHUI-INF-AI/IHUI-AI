@@ -285,7 +285,7 @@ export function ProviderFormDialog({
               // 模板未就绪:显示加载/错误状态,而不是空下拉(避免用户看到"黑不溜秋一条"无内容下拉)
               <div
                 id="providerCode"
-                className="flex h-9 w-full items-center rounded-md bg-muted/30 px-3 text-body text-muted-foreground"
+                className="flex h-9 w-full items-center rounded-md bg-muted-soft px-3 text-body text-muted-foreground"
               >
                 {templatesError ? (
                   <Tooltip content={templatesError}>
@@ -342,7 +342,7 @@ export function ProviderFormDialog({
 
           {/* 选模板即自动填好整组配置:把不可见的高级字段显式亮出来,用户只需粘贴密钥 */}
           {!isEdit && tpl && tpl.code !== 'custom' ? (
-            <div className="space-y-1.5 rounded-md bg-muted/20 p-3">
+            <div className="space-y-1.5 rounded-md bg-muted-soft p-3">
               <p className="flex items-center gap-1.5 text-label font-medium text-foreground">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>{t('autoFilledTitle', { name: tpl.name })}</span>
@@ -369,7 +369,7 @@ export function ProviderFormDialog({
           ) : null}
 
           {!isEdit && tpl && tpl.code !== 'custom' ? (
-            <div className="space-y-1.5 rounded-md bg-muted/20 p-3">
+            <div className="space-y-1.5 rounded-md bg-muted-soft p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-label font-medium text-foreground">
                   {t('stepGetKey', { platform: tpl.name })}
@@ -431,7 +431,7 @@ export function ProviderFormDialog({
             ) : null}
           </div>
 
-          <div className="rounded-md bg-muted/20">
+          <div className="rounded-md bg-muted-soft">
             <Button
               variant="ghost"
               size="sm"

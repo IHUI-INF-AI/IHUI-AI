@@ -258,7 +258,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
 
   return (
     <>
-      <div className="mt-3 space-y-2 rounded-md bg-muted/40 p-3 text-label">
+      <div className="mt-3 space-y-2 rounded-md bg-muted-soft p-3 text-label">
         {total > 0 && (
           <>
             <TaskProgressBar
@@ -411,7 +411,7 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
           </div>
         )}
         {task.error && (
-          <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+          <pre className="thin-scroll max-h-32 overflow-auto rounded-md bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-danger-tint dark:text-rose-300">
             {task.error}
           </pre>
         )}

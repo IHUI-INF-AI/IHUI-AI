@@ -64,7 +64,7 @@ export function OverallAllTable({ data }: { data: Data }) {
   const firstLongtail = shown.findIndex((row) => row.tier === 'longtail')
   if (all.length === 0) {
     return (
-      <div className="font-[weight:inherit] rounded-md bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-4 text-label text-muted-foreground">
         {t('overallEmpty')}
       </div>
     )
@@ -145,9 +145,9 @@ export function OverallAllTable({ data }: { data: Data }) {
                     <span
                       className={`inline-flex items-center rounded px-1.5 py-0.5 text-badge font-medium tabular-nums ${
                         row.coverage >= 5
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          ? 'bg-success-tint text-emerald-700 dark:text-emerald-400'
                           : row.coverage >= 3
-                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                            ? 'bg-warning-tint text-amber-700 dark:text-amber-400'
                             : 'bg-muted text-muted-foreground'
                       }`}
                     >
@@ -169,7 +169,7 @@ export function OverallAllTable({ data }: { data: Data }) {
                               percentile: source.percentile,
                             })}
                           >
-                            <span className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-muted-soft px-1.5 py-0.5 text-badge text-muted-foreground">
                               <span className="font-medium text-foreground">
                                 {SOURCE_LABEL[id]}
                               </span>
@@ -237,8 +237,8 @@ export function CrossTable({ data }: { data: Data }) {
                   <span
                     className={`inline-flex items-center rounded px-1.5 py-0.5 text-badge font-medium tabular-nums ${
                       r.coverage >= 3
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                        ? 'bg-success-tint text-emerald-700 dark:text-emerald-400'
+                        : 'bg-warning-tint text-amber-700 dark:text-amber-400'
                     }`}
                   >
                     {r.coverage}/3
@@ -275,7 +275,7 @@ export function CrossTable({ data }: { data: Data }) {
 
 function DetailMetric({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="rounded-md bg-muted/20 px-2.5 py-2">
+    <div className="rounded-md bg-muted-soft px-2.5 py-2">
       <div className="text-badge text-muted-foreground">{label}</div>
       <div className="mt-0.5 section-title-sm tabular-nums">{value ?? '—'}</div>
     </div>
@@ -430,7 +430,7 @@ export function AaTable({ data }: { data: Data }) {
                   <div className="grid grid-cols-1 gap-1.5 min-[640px]:grid-cols-2">
                     {selected.benchmarks.map((b) => (
                       <Tooltip key={b.key} content={b.key}>
-                        <div className="flex items-center justify-between gap-2 rounded bg-muted/20 px-2 py-1.5">
+                        <div className="flex items-center justify-between gap-2 rounded bg-muted-soft px-2 py-1.5">
                           <span className="truncate text-caption text-muted-foreground">
                             {aaBenchLabels[b.label] ?? b.label}
                           </span>
@@ -810,7 +810,7 @@ export function BoardsTable({ data }: { data: Data }) {
   }, [boardId])
   if (!active) {
     return (
-      <div className="font-[weight:inherit] rounded-md bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md bg-muted-soft px-3 py-4 text-label text-muted-foreground">
         {t('boardEmpty')}
       </div>
     )
@@ -843,8 +843,8 @@ export function BoardsTable({ data }: { data: Data }) {
         <span
           className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
             active.live
-              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-              : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+              ? 'bg-success-tint text-emerald-700 dark:text-emerald-400'
+              : 'bg-warning-tint text-amber-700 dark:text-amber-400'
           }`}
         >
           {active.live ? t('boardLive') : t('boardSnapshot')}
@@ -969,7 +969,7 @@ export function SourcesFooter({ data }: { data: Data }) {
   // 只保留真正指向数据集的第二入口,消除同页同一地址出现两次。
   const datasetSources = data.sources.filter((s) => Boolean(s.dataset))
   return (
-    <div className="rounded-lg bg-muted/20 p-3">
+    <div className="rounded-lg bg-muted-soft p-3">
       <div className="flex items-center gap-1.5 text-label font-semibold">
         <Info className="h-3.5 w-3.5" />
         <span>{t('sourcesTitle')}</span>

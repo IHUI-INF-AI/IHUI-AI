@@ -215,7 +215,7 @@ export default function AiDraftPage() {
             ) : (
               <div className="space-y-2">
                 {connectedPlatforms.size === 0 && (
-                  <p className="rounded-md bg-muted/40 px-3 py-2 text-caption text-muted-foreground">
+                  <p className="rounded-md bg-muted-soft px-3 py-2 text-caption text-muted-foreground">
                     {t('noAccounts', { count: platforms.length })}
                   </p>
                 )}
@@ -291,7 +291,7 @@ export default function AiDraftPage() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/30 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted-soft px-3 py-2">
             <span className="text-caption text-muted-foreground">{t('fixedSpec')}</span>
             <Button onClick={generate} disabled={!canSubmit} >
               {generating ? (
@@ -355,7 +355,7 @@ export default function AiDraftPage() {
               </ul>
             )}
             {result.content && (
-              <div className="space-y-2 rounded-md bg-muted/30 p-3">
+              <div className="space-y-2 rounded-md bg-muted-soft p-3">
                 <p className="text-caption text-muted-foreground">{t('generatedUnstored')}</p>
                 {result.title && <p className="text-body font-medium">{result.title}</p>}
                 <p className="whitespace-pre-wrap text-body leading-relaxed">{result.content}</p>

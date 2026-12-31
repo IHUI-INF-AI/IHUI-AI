@@ -71,7 +71,7 @@ export function NewsAgentDesk() {
       className="news-desk mx-auto w-full max-w-[1120px] space-y-4 px-4 py-4 sm:px-6"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-info-tint text-sky-600 dark:text-sky-300">
           <Bot className="h-4 w-4" aria-hidden />
         </span>
         <NewsDeskActions />
@@ -98,16 +98,16 @@ export function NewsAgentDesk() {
           {t('subtitle')}
         </p>
         <div className="mt-4 flex flex-wrap gap-1.5 text-badge text-muted-foreground">
-          <span className="rounded-md bg-muted/55 px-2 py-1">
+          <span className="rounded-md bg-muted-soft px-2 py-1">
             {t('badgeVersion', { version: NEWS_AGENT_API_VERSION })}
           </span>
-          <span className="rounded-md bg-muted/55 px-2 py-1">
+          <span className="rounded-md bg-muted-soft px-2 py-1">
             {t('badgeMcp', { count: NEWS_AGENT_MCP_TOOL_COUNT })}
           </span>
-          <span className="rounded-md bg-muted/55 px-2 py-1">
+          <span className="rounded-md bg-muted-soft px-2 py-1">
             {t('badgeFeeds', { streams: streamCount, topics: topicCount })}
           </span>
-          <span className="rounded-md bg-muted/55 px-2 py-1">{origin}</span>
+          <span className="rounded-md bg-muted-soft px-2 py-1">{origin}</span>
         </div>
       </header>
 
@@ -132,7 +132,7 @@ export function NewsAgentDesk() {
               <span
                 className={cn(
                   'flex h-7 w-7 items-center justify-center rounded-lg',
-                  active ? 'bg-line-inverse/24 text-background' : 'bg-muted text-foreground',
+                  active ? 'bg-neutral-800 dark:bg-neutral-200 text-background' : 'bg-muted text-foreground',
                 )}
               >
                 {item.icon}
@@ -174,7 +174,7 @@ export function NewsAgentDesk() {
               href={item.href}
               target="_blank"
               rel="noreferrer"
-              className="group rounded-xl bg-muted/40 px-3 py-2.5 transition-colors hover:bg-accent"
+              className="group rounded-xl bg-muted-soft px-3 py-2.5 transition-colors hover:bg-accent"
             >
               <span className="flex items-center justify-between gap-2 text-body-sm font-medium text-foreground">
                 {t(item.titleKey)}

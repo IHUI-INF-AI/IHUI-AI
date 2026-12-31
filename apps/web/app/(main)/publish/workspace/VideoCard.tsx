@@ -146,7 +146,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
       </div>
 
       {expanded && (
-        <div className="mt-3 rounded-md bg-muted/40 p-3">
+        <div className="mt-3 rounded-md bg-muted-soft p-3">
           {transcript?.loading ? (
             <p className="flex items-center gap-2 text-label text-muted-foreground">
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />

@@ -107,7 +107,7 @@ export default function RecruitmentDetailPage() {
       </Link>
 
       <header className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded-md bg-primary/10 px-3 py-1 text-body text-primary">
+        <div className="inline-flex items-center gap-2 rounded-md bg-muted-soft px-3 py-1 text-body text-primary">
           <Target className="h-4 w-4" />
           {data.subtitle ?? t('defaultSubtitle')}
         </div>
@@ -160,10 +160,10 @@ export default function RecruitmentDetailPage() {
                     key={r.title}
                     className={cn(
                       'flex items-start gap-2 rounded-md p-2 text-body transition-colors',
-                      highlightIdx === i && 'bg-primary/5',
+                      highlightIdx === i && 'bg-muted-soft',
                     )}
                   >
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-label font-medium text-primary">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-label font-medium text-primary">
                       {i + 1}
                     </span>
                     <div>

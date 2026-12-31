@@ -79,7 +79,7 @@ export function NewsSubscriptionDiscovery({
             href={item.href}
             target="_blank"
             rel="noreferrer"
-            className="group rounded-xl bg-muted/50 px-3 py-2.5 transition-colors hover:bg-accent"
+            className="group rounded-xl bg-muted-soft px-3 py-2.5 transition-colors hover:bg-accent"
           >
             <span className="flex items-center justify-between gap-2 text-body-sm font-medium text-foreground">
               {item.label}

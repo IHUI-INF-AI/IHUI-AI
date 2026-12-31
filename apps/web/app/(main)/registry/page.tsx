@@ -122,7 +122,7 @@ export default function RegistryPage() {
       {actionError ? (
         <div
           role="alert"
-          className="rounded-lg bg-destructive/10 px-3 py-2 text-body text-destructive"
+          className="rounded-lg bg-destructive-soft px-3 py-2 text-body text-destructive"
         >
           {actionError}
         </div>

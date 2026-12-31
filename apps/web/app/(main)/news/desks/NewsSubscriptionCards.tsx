@@ -78,7 +78,7 @@ export function NewsFeedsOpmlHero({
           <p className="max-w-2xl text-caption leading-relaxed text-muted-foreground">
             {directory.opml.description || t('opmlHero.desc')}
           </p>
-          <p className="truncate rounded-lg bg-muted/60 px-2.5 py-1.5 font-mono text-caption text-muted-foreground">
+          <p className="truncate rounded-lg bg-muted-soft px-2.5 py-1.5 font-mono text-caption text-muted-foreground">
             {absoluteOpml || opmlPath}
           </p>
         </div>

@@ -64,7 +64,7 @@ export function ModelParamsSection({
       />
       <dl className="mt-5 grid grid-cols-2 gap-2.5 tablet:grid-cols-3">
         {rows.map((row) => (
-          <div key={row.label} className="min-w-0 rounded-xl bg-muted/45 px-3.5 py-3">
+          <div key={row.label} className="min-w-0 rounded-xl bg-muted-soft px-3.5 py-3">
             <dt className="text-size-badge text-muted-foreground">{row.label}</dt>
             <dd className="mt-1 break-words font-mono text-body-sm font-semibold tabular-nums">
               {row.value}
@@ -118,13 +118,13 @@ export function ModelPeersSection({ peers }: { peers: LeaderboardEntry[] }) {
               <li key={peer.id}>
                 <Link
                   href={`/news/models/${encodeURIComponent(peer.modelId || peer.id)}`}
-                  className="group flex items-center gap-3 rounded-xl bg-muted/35 p-3 transition-colors hover:bg-accent/70 tablet:gap-4 tablet:px-4"
+                  className="group flex items-center gap-3 rounded-xl bg-muted-soft p-3 transition-colors hover:bg-accent/70 tablet:gap-4 tablet:px-4"
                 >
                   <span
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-size-caption font-semibold tabular-nums',
                       index === 0
-                        ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-200'
+                        ? 'bg-info-tint text-cyan-700 dark:text-cyan-200'
                         : 'bg-muted text-muted-foreground',
                     )}
                   >
@@ -171,7 +171,7 @@ export function ModelPeersSection({ peers }: { peers: LeaderboardEntry[] }) {
           })}
         </ol>
       ) : (
-        <p className="mt-4 rounded-xl bg-muted/40 p-4 text-body-sm text-muted-foreground">
+        <p className="mt-4 rounded-xl bg-muted-soft p-4 text-body-sm text-muted-foreground">
           {t('peersEmpty')}
         </p>
       )}

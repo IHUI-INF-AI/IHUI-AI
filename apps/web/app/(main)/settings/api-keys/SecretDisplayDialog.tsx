@@ -67,13 +67,13 @@ export function SecretDisplayDialog({ open, secret, title, onClose }: Props) {
           <DialogTitle>{title ?? t('secretTitleCreated')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="flex items-start gap-2 rounded-md bg-amber-500/10 p-3 text-label text-amber-700 dark:text-amber-400">
+          <div className="flex items-start gap-2 rounded-md bg-warning-tint p-3 text-label text-amber-700 dark:text-amber-400">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>{t('secretWarning')}</p>
           </div>
           <div className="space-y-1.5">
             <p className="text-label text-muted-foreground">{t('secretLabel')}</p>
-            <div className="flex items-center gap-2 rounded-md bg-muted/30 p-2">
+            <div className="flex items-center gap-2 rounded-md bg-muted-soft p-2">
               <code className="flex-1 break-all font-mono text-label">{secret}</code>
               <Button size="sm" variant="outline" onClick={copy} className="shrink-0">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}

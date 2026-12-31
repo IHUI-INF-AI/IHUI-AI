@@ -149,14 +149,14 @@ export function ApiKeyListCard({
                           : t('apiKeysPage.statusRevoked')}
                       </Badge>
                     </div>
-                    <code className="block break-all rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
+                    <code className="block break-all rounded bg-muted-soft px-2 py-1 font-mono text-label text-muted-foreground">
                       {maskKey(k.key)}
                     </code>
                     <div className="flex flex-wrap gap-1">
                       {k.permissions.map((p) => (
                         <span
                           key={p}
-                          className="inline-flex rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-primary"
+                          className="inline-flex rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-primary"
                         >
                           {t(PERM_LABELS[p] ?? p)}
                         </span>

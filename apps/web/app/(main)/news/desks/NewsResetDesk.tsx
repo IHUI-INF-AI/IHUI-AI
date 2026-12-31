@@ -78,7 +78,7 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
       </p>
 
       {error ? (
-        <div className="rounded-2xl bg-orange-500/10 px-4 py-3 text-body-sm text-orange-700 dark:text-orange-300">
+        <div className="rounded-2xl bg-muted-soft px-4 py-3 text-body-sm text-orange-700 dark:text-orange-300">
           {t('resetMonitor.errorRetry', { error })}
         </div>
       ) : null}

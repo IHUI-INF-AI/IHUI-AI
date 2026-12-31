@@ -104,7 +104,7 @@ export default function SkillEarningsPage() {
     <div className="rounded-lg bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted-soft text-primary">
             <CalendarDays className="h-4 w-4" />
           </div>
           <div>
@@ -156,7 +156,7 @@ export default function SkillEarningsPage() {
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 <MoneyNumberText
@@ -167,7 +167,7 @@ export default function SkillEarningsPage() {
                 />
               </div>
             </div>
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 <MoneyNumberText
@@ -181,7 +181,7 @@ export default function SkillEarningsPage() {
                 {t('settlementRemaining')} {formatPrice(settlementRow.remainingMonthNetCents)}
               </div>
             </div>
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
                 <MoneyNumberText
@@ -192,7 +192,7 @@ export default function SkillEarningsPage() {
                 />
               </div>
             </div>
-            <div className="rounded-md bg-primary/5 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="text-label text-muted-foreground">{t('settlementSuggested')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums text-primary">
                 <MoneyNumberText
@@ -203,7 +203,7 @@ export default function SkillEarningsPage() {
                 />
               </div>
             </div>
-            <div className="rounded-md bg-muted/30 p-3">
+            <div className="rounded-md bg-muted-soft p-3">
               <div className="text-label text-muted-foreground">{t('settlementStatus')}</div>
               <div className="mt-1 text-body font-medium">{settlementStatusLabel}</div>
             </div>
@@ -306,7 +306,7 @@ export default function SkillEarningsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-card p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted-soft text-primary">
                 <Wallet className="h-5 w-5" />
               </div>
               <div>
@@ -346,7 +346,7 @@ export default function SkillEarningsPage() {
             </div>
           </div>
 
-          <div className="rounded-lg bg-muted/30 px-4 py-3 text-label text-muted-foreground">
+          <div className="rounded-lg bg-muted-soft px-4 py-3 text-label text-muted-foreground">
             {t('earningsNote')}
           </div>
 

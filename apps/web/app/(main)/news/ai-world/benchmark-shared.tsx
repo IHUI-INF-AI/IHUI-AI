@@ -226,7 +226,7 @@ export function MetricCard({
   detail: string
 }) {
   return (
-    <div className="min-w-0 rounded-lg bg-muted/20 p-2.5">
+    <div className="min-w-0 rounded-lg bg-muted-soft p-2.5">
       <div className="text-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>

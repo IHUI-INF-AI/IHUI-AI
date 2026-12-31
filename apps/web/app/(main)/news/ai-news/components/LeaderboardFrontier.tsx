@@ -94,7 +94,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
             {t('leaderboard.frontierDesc')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-0.5">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted-soft p-0.5">
           {METRICS.map((item) => (
             <TapTarget
               key={item}
@@ -140,7 +140,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg bg-muted/10">
+      <div className="overflow-x-auto rounded-lg bg-muted-soft">
         <svg
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           className="w-full min-w-[560px]"
@@ -277,7 +277,7 @@ export function LeaderboardFrontier({ entries, onSelect }: Props) {
             key={point.entry.id}
             type="button"
             onClick={() => onSelect(point.entry)}
-            className="flex items-center gap-2.5 rounded-lg bg-muted/40 px-3 py-2 text-left transition-colors hover:bg-accent"
+            className="flex items-center gap-2.5 rounded-lg bg-muted-soft px-3 py-2 text-left transition-colors hover:bg-accent"
           >
             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-card text-size-caption font-semibold tabular-nums text-muted-foreground">
               {point.entry.arenaRank ?? index + 1}

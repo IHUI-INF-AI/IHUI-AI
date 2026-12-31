@@ -157,7 +157,7 @@ export function LeaderboardSliceBar({
               href="/news/leaderboard.md"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
               {t('leaderboardInsights.mdPage')}
             </a>
@@ -165,7 +165,7 @@ export function LeaderboardSliceBar({
               href="/api/model-leaderboard/markdown"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
               {t('leaderboardInsights.mdRaw')}
             </a>
@@ -173,7 +173,7 @@ export function LeaderboardSliceBar({
               href="/api/model-leaderboard/insights"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted/40 px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
             >
               {t('leaderboardInsights.jsonApi')}
             </a>

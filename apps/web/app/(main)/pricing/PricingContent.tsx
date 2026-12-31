@@ -221,7 +221,7 @@ export function PricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="col-span-full rounded-md bg-destructive/10 p-3 text-body text-destructive">
+          <div className="col-span-full rounded-md bg-destructive-soft p-3 text-body text-destructive">
             <p>
               {error.message === 'PRICING_LOAD_FAILED'
                 ? t('loadError')
@@ -350,7 +350,7 @@ export function PricingContent(): React.JSX.Element {
                   </div>
 
                   {savePercent > 0 && (
-                    <span className="mt-1 inline-flex w-fit rounded bg-emerald-500/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
+                    <span className="mt-1 inline-flex w-fit rounded bg-success-tint px-1.5 py-0.5 text-label font-medium text-emerald-600">
                       {t('savePercent', { percent: savePercent })}
                     </span>
                   )}

@@ -360,7 +360,7 @@ export function PluginMarketplace() {
         />
         <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="text-label text-muted-foreground">{t('sortLabel')}</span>
-          <div className="flex rounded-md bg-muted/60 p-0.5">
+          <div className="flex rounded-md bg-muted-soft p-0.5">
             {(['default', 'name', 'installed'] as const).map((s) => (
               <TapTarget
                 key={s}
@@ -387,7 +387,7 @@ export function PluginMarketplace() {
         <div
           role="group"
           aria-label={t('filterSource')}
-          className="flex rounded-md bg-muted/60 p-0.5"
+          className="flex rounded-md bg-muted-soft p-0.5"
         >
           {sourceTabs.map((tab) => (
             <TapTarget
@@ -578,7 +578,7 @@ function SectionHeader({ title, desc, count }: { title: string; desc: string; co
         <h2 className="section-title leading-tight">{title}</h2>
         <p className="page-subtitle">{desc}</p>
       </div>
-      <span className="shrink-0 rounded-md bg-muted/60 px-2 py-1 text-label font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+      <span className="shrink-0 rounded-md bg-muted-soft px-2 py-1 text-label font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <span>{count}</span>
       </span>
     </div>
@@ -661,7 +661,7 @@ function PluginCardActions({
 /** 已安装徽章(右上角,与操作按钮同区) */
 function InstalledBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+    <span className="inline-flex items-center gap-0.5 rounded-md bg-success-tint px-1.5 py-0.5 text-size-badge font-medium text-emerald-600 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
       <span>{label}</span>
     </span>
   )
@@ -736,7 +736,7 @@ function ProjectPluginCard({
           {plugin.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-cta/8 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary"
             >
               {tag}
             </span>
@@ -886,7 +886,7 @@ function MarketPluginCard({
           {plugin.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground"
+              className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground"
             >
               {tag}
             </span>

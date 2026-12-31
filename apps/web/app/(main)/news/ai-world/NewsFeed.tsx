@@ -122,7 +122,7 @@ function DailyBriefPanel({ brief }: { brief: AiWorldNewsBrief | undefined }) {
     <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-body-sm font-semibold">
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-warning-tint text-amber-600 dark:text-amber-300">
             <Radar className="h-3.5 w-3.5" aria-hidden />
           </span>
           {t('dailyTitle')}
@@ -297,28 +297,28 @@ export function NewsFeed() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
-          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted-soft px-2 py-1">
             <Sparkles className="h-3 w-3 text-amber-500" aria-hidden />
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.selected ?? 0)}
             </strong>
             {t('statSelected')}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted-soft px-2 py-1">
             <TrendingUp className="h-3 w-3 text-emerald-500" aria-hidden />
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.aihot24h ?? 0)}
             </strong>
             {t('stat24hShort')}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-muted-soft px-2 py-1">
             <Newspaper className="h-3 w-3" aria-hidden />
             <strong className="font-semibold text-foreground">
               {formatNumber(facets?.total ?? 0)}
             </strong>
             {t('statAllShort')}
           </span>
-          <span className="hidden items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 sm:inline-flex">
+          <span className="hidden items-center gap-1 rounded-lg bg-muted-soft px-2 py-1 sm:inline-flex">
             {t('statSources', { n: facets?.sources ?? 0 })}
           </span>
         </div>

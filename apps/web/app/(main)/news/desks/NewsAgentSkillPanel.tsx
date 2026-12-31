@@ -32,7 +32,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
   return (
     <section className="space-y-4 rounded-xl bg-card p-5 shadow-elevation-sm">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-info-tint text-sky-600 dark:text-sky-300">
           <Bot className="h-4.5 w-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -51,7 +51,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
       </div>
 
       <ol className="space-y-3">
-        <li className="rounded-xl bg-muted/35 p-3">
+        <li className="rounded-xl bg-muted-soft p-3">
           <div className="mb-2 flex items-center gap-2">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-foreground text-badge font-semibold text-background">
               1
@@ -62,7 +62,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           <p className="mt-1.5 text-caption text-muted-foreground">{t('step1Desc')}</p>
         </li>
         <li className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-muted/35 p-3">
+          <div className="rounded-xl bg-muted-soft p-3">
             <div className="mb-1 flex items-center gap-2">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-foreground text-badge font-semibold text-background">
                 2
@@ -71,7 +71,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
             </div>
             <p className="text-caption leading-relaxed text-muted-foreground">{t('step2Desc')}</p>
           </div>
-          <div className="rounded-xl bg-muted/35 p-3">
+          <div className="rounded-xl bg-muted-soft p-3">
             <div className="mb-1 flex items-center gap-2">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-foreground text-badge font-semibold text-background">
                 3
@@ -89,7 +89,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           {samples.map((sample) => (
             <span
               key={sample}
-              className="rounded-lg bg-muted/55 px-2.5 py-1 text-caption text-foreground/85"
+              className="rounded-lg bg-muted-soft px-2.5 py-1 text-caption text-foreground/85"
             >
               {sample}
             </span>
@@ -97,7 +97,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
         </div>
       </div>
 
-      <details className="rounded-xl bg-muted/35 px-3 py-2.5">
+      <details className="rounded-xl bg-muted-soft px-3 py-2.5">
         <summary className="flex cursor-pointer items-center gap-2 text-body-sm font-medium text-foreground">
           <Terminal className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
           {t('cliTitle')}
@@ -135,7 +135,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           href={guideUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-lg bg-muted/55 px-2.5 py-1.5 font-medium text-foreground transition-colors hover:bg-accent"
+          className="inline-flex items-center gap-1 rounded-lg bg-muted-soft px-2.5 py-1.5 font-medium text-foreground transition-colors hover:bg-accent"
         >
           {t('manualGuide')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

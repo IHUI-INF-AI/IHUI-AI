@@ -110,7 +110,7 @@ export function DesktopSettingsCard() {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* 版本信息 */}
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted-soft px-3 py-2">
             <div className="flex min-w-0 items-center gap-2 text-body">
               <span className="shrink-0 whitespace-nowrap text-muted-foreground">
                 {t('desktopVersion')}
@@ -177,7 +177,7 @@ export function DesktopSettingsCard() {
               />
             </>
           ) : (
-            <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-body text-muted-foreground">
+            <div className="flex items-start gap-2 rounded-lg bg-muted-soft px-3 py-2 text-body text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{t('desktopPrefsUnsupported')}</span>
             </div>
@@ -211,7 +211,7 @@ export function DesktopSettingsCard() {
               <span className="whitespace-nowrap">{t('desktopShortcutsTitle')}</span>
             </div>
             <div className="grid grid-cols-1 gap-1.5 text-label">
-              <div className="flex items-center justify-between gap-3 rounded-md bg-muted/30 px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-3 rounded-md bg-muted-soft px-2.5 py-1.5">
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {t('desktopShortcutToggleWindow')}
                 </span>
@@ -219,7 +219,7 @@ export function DesktopSettingsCard() {
                   Ctrl+Shift+I
                 </kbd>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-md bg-muted/30 px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-3 rounded-md bg-muted-soft px-2.5 py-1.5">
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {t('desktopShortcutQuit')}
                 </span>

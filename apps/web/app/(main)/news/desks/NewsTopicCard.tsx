@@ -66,7 +66,7 @@ function TopicSparkline({ counts, days, t }: { counts?: number[]; days: number; 
           key={index}
           className={cn(
             'min-h-[2px] flex-1 rounded-t-xs',
-            count > 0 ? 'bg-sky-500/55' : 'bg-muted',
+            count > 0 ? 'bg-info' : 'bg-muted',
           )}
           style={{ height: `${Math.max(2, Math.round((count / max) * 20))}px` }}
         />
@@ -164,7 +164,7 @@ export function NewsTopicCard({
             {momentum.text}
           </p>
         ) : null}
-        <div className="mt-2 flex-1 rounded-lg bg-muted/40 p-2">
+        <div className="mt-2 flex-1 rounded-lg bg-muted-soft p-2">
           {topic.latest ? (
             <>
               <p className="line-clamp-2 text-caption font-medium leading-snug text-foreground/90">

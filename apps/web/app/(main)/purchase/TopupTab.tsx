@@ -177,7 +177,7 @@ export function TopupTab() {
 
           <div
             className={cn(
-              'flex items-start gap-2 rounded-md bg-muted/40 p-3',
+              'flex items-start gap-2 rounded-md bg-muted-soft p-3',
               'text-label text-muted-foreground',
             )}
           >

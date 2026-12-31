@@ -169,12 +169,12 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 {highlight(entry.modelName, searchQuery)}
               </h3>
               {rankDelta !== null && rankDelta > 0 ? (
-                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-size-badge font-medium text-emerald-600">
+                <span className="inline-flex items-center gap-0.5 rounded bg-success-tint px-1.5 py-0.5 text-size-badge font-medium text-emerald-600">
                   <TrendingUp className="h-2.5 w-2.5" />
                   {rankDelta}
                 </span>
               ) : rankDelta !== null && rankDelta < 0 ? (
-                <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/10 px-1.5 py-0.5 text-size-badge font-medium text-rose-600">
+                <span className="inline-flex items-center gap-0.5 rounded bg-danger-tint px-1.5 py-0.5 text-size-badge font-medium text-rose-600">
                   <TrendingDown className="h-2.5 w-2.5" />
                   {Math.abs(rankDelta)}
                 </span>
@@ -204,7 +204,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                 {capabilityTags.map((tag) => (
                   <span
                     key={tag.key}
-                    className="rounded-md bg-cta/10 px-1.5 py-0.5 text-size-badge font-medium text-primary"
+                    className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-medium text-primary"
                   >
                     {t(tag.label)}
                   </span>
@@ -237,7 +237,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
               ))}
             </div>
             {entry.highlight ? (
-              <div className="mt-3 rounded-md bg-cta/5 px-3 py-2">
+              <div className="mt-3 rounded-md bg-muted-soft px-3 py-2">
                 <p className="text-size-badge font-medium text-muted-foreground">
                   {t('highlight')}
                 </p>
@@ -263,7 +263,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
 
         {/* 官方资源 + 一键导入 */}
         {platform ? (
-          <div className="mx-5 mb-5 rounded-lg bg-muted/20 px-4 py-3">
+          <div className="mx-5 mb-5 rounded-lg bg-muted-soft px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-1.5">
                 <h4 className="text-label font-semibold text-muted-foreground">

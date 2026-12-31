@@ -82,7 +82,7 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
 
   if (!properties || Object.keys(properties).length === 0) {
     return (
-      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/50 p-3 font-mono text-label leading-relaxed text-muted-foreground">
+      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted-soft p-3 font-mono text-label leading-relaxed text-muted-foreground">
         {JSON.stringify(schema, null, 2)}
       </pre>
     )

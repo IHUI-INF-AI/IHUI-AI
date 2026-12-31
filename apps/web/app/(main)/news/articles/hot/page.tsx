@@ -93,7 +93,7 @@ export default function HotArticlesPage() {
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-body font-bold ${
                         idx < 3
-                          ? 'bg-orange-500/10 text-orange-500'
+                          ? 'bg-muted-soft text-orange-500'
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >

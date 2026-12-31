@@ -35,7 +35,7 @@ function Tile({
   children: ReactNode
 }) {
   return (
-    <div className={`rounded-xl bg-muted/30 p-3.5 ${className}`}>
+    <div className={`rounded-xl bg-muted-soft p-3.5 ${className}`}>
       <p className="text-size-badge font-medium text-muted-foreground">{label}</p>
       {children}
     </div>
@@ -127,7 +127,7 @@ export function NewsModelAuthority({
       </div>
 
       {!hasAny ? (
-        <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-muted/30 px-4 py-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-center">
+        <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-muted-soft px-4 py-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] text-center">
           <Radar className="h-5 w-5 text-muted-foreground" aria-hidden />
           <p className="max-w-xl text-body-sm text-muted-foreground">{t('authorityEmpty')}</p>
         </div>
@@ -145,8 +145,8 @@ export function NewsModelAuthority({
                 <span
                   className={`rounded-md px-1.5 py-0.5 font-medium ${
                     profile.overall.tier === 'main'
-                      ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300'
-                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                      ? 'bg-info-tint text-cyan-700 dark:text-cyan-300'
+                      : 'bg-warning-tint text-amber-700 dark:text-amber-400'
                   }`}
                 >
                   {profile.overall.tier === 'main' ? t('mainTier') : t('longtailTier')}

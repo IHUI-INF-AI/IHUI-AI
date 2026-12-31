@@ -54,7 +54,7 @@ export function ServicesContent(): React.JSX.Element {
           return (
             <Card key={key} className="relative flex flex-col transition-colors hover:bg-accent">
               <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h2 className="mt-3 section-title tracking-tight">{t(`cards.${key}.title`)}</h2>

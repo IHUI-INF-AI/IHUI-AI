@@ -102,7 +102,7 @@ export default function AnnouncementDetailPage() {
         {error ? (
           <ErrorState message={toUserFriendlyMessage(error)} onRetry={() => void refetch()} />
         ) : (
-          <div className="rounded-xl bg-muted/40 p-6 text-center text-body text-muted-foreground">
+          <div className="rounded-xl bg-muted-soft p-6 text-center text-body text-muted-foreground">
             {tAnn('notFound')}
           </div>
         )}

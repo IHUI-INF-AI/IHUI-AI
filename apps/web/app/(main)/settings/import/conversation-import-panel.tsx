@@ -592,14 +592,14 @@ export function ConversationImportPanel() {
                 </p>
 
                 {preview.truncated && (
-                  <div className="flex items-start gap-1 rounded-md bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+                  <div className="flex items-start gap-1 rounded-md bg-warning-tint p-2 text-label text-amber-700 dark:text-amber-400">
                     <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                     <span>{t('truncatedWarning')}</span>
                   </div>
                 )}
 
                 {preview.warnings.length > 0 && (
-                  <div className="space-y-1 rounded-md bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+                  <div className="space-y-1 rounded-md bg-warning-tint p-2 text-label text-amber-700 dark:text-amber-400">
                     {preview.warnings.map((w, i) => (
                       <p key={i} className="flex items-start gap-1">
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
@@ -817,10 +817,10 @@ export function ConversationImportPanel() {
                         <span
                           className={`rounded px-1.5 py-0.5 text-size-badge ${
                             h.status === 'success'
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                               : h.status === 'failed'
-                                ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                ? 'bg-danger-tint text-red-600 dark:text-red-400'
+                                : 'bg-warning-tint text-amber-600 dark:text-amber-400'
                           }`}
                         >
                           {statusKey ? t(statusKey) : h.status}

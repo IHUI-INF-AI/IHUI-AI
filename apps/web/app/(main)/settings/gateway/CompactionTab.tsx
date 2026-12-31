@@ -179,7 +179,7 @@ export function CompactionTab() {
 
               <div className="space-y-1">
                 <p className="text-label font-medium">{t('compressedPreview')}</p>
-                <pre className="max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed">
+                <pre className="max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted-soft p-2 text-size-caption leading-relaxed">
                   {expanded ? compressedText : compressedText.slice(0, PREVIEW_LIMIT)}
                   {!expanded && compressedText.length > PREVIEW_LIMIT && '…'}
                 </pre>
@@ -208,7 +208,7 @@ export function CompactionTab() {
                   {showDecompressed ? t('hideDecompressed') : t('showDecompressed')}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <pre className="mt-2 max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-2 text-size-caption leading-relaxed">
+                  <pre className="mt-2 max-h-[180px] overflow-y-auto whitespace-pre-wrap rounded-md bg-muted-soft p-2 text-size-caption leading-relaxed">
                     {decompressedText}
                   </pre>
                 </CollapsibleContent>

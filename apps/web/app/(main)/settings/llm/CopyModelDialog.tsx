@@ -168,7 +168,7 @@ export function CopyModelDialog({
                     value: p.id,
                     indicatorClassName: 'h-3 w-3',
                     className: `flex w-full items-center gap-2 rounded-md px-2 py-1 text-label hover:bg-accent ${
-                      targetId === p.id ? 'bg-primary/10' : ''
+                      targetId === p.id ? 'bg-muted-soft' : ''
                     }`,
                     labelClassName: 'flex flex-1 items-center gap-2 text-label',
                     label: (

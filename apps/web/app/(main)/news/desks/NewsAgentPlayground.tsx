@@ -108,7 +108,7 @@ export function NewsAgentPlayground() {
       className="space-y-3 rounded-lg bg-card p-5 shadow-elevation-sm"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success-tint text-emerald-600 dark:text-emerald-300">
           <Terminal className="h-4.5 w-4.5" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -160,7 +160,7 @@ export function NewsAgentPlayground() {
             wrapperClassName="min-w-[180px] flex-1"
           />
         ) : (
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-muted/55 px-3 py-2 font-mono text-caption text-muted-foreground">
+          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-muted-soft px-3 py-2 font-mono text-caption text-muted-foreground">
             GET {newsAgentPlaygroundPath(endpoint, query)}
           </code>
         )}
@@ -181,14 +181,14 @@ export function NewsAgentPlayground() {
       {error ? (
         <p
           role="alert"
-          className="rounded-xl bg-rose-500/10 px-3 py-2 text-caption leading-relaxed text-rose-700 dark:text-rose-300"
+          className="rounded-xl bg-danger-tint px-3 py-2 text-caption leading-relaxed text-rose-700 dark:text-rose-300"
         >
           {error}
         </p>
       ) : null}
 
       {runResult ? (
-        <div className="overflow-hidden rounded-xl bg-muted/45">
+        <div className="overflow-hidden rounded-xl bg-muted-soft">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-caption text-muted-foreground">
             <span className="font-semibold text-foreground">
               {t('playground.status', { status: runResult.status, ms: runResult.ms })}

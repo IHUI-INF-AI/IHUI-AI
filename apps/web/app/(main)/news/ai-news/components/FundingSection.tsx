@@ -140,7 +140,7 @@ export function FundingSection({ items }: Props) {
 
       <div className="grid grid-cols-1 gap-4 p-3 pt-3 min-[768px]:grid-cols-3">
         {filtered.length === 0 ? (
-          <div className="col-span-full rounded-lg bg-muted/20 p-3 text-center text-label text-muted-foreground">
+          <div className="col-span-full rounded-lg bg-muted-soft p-3 text-center text-label text-muted-foreground">
             {t('funding.empty')}
           </div>
         ) : null}

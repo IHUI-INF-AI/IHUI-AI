@@ -41,7 +41,7 @@ export default function OauthPlatformPage() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-16">
       {/* Hero */}
       <section className="space-y-6 text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1 text-label font-medium text-primary">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-muted-soft px-3 py-1 text-label font-medium text-primary">
           <KeyRound className="h-3.5 w-3.5" />
           {t('heroBadge')}
         </div>
@@ -73,7 +73,7 @@ export default function OauthPlatformPage() {
             return (
               <Card key={f.title}>
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                     <Icon className="h-5 w-5" />
                   </div>
                   <h3 className="text-base font-semibold">{f.title}</h3>
@@ -99,7 +99,7 @@ export default function OauthPlatformPage() {
                 <div className="absolute right-4 top-4 text-display min-[768px]:text-3xl font-bold text-muted/30">
                   {i + 1}
                 </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-base font-semibold">{s.title}</h3>

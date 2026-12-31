@@ -199,7 +199,7 @@ export function NewsEngineEventDialog({
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {brief.coverage.map((item) => (
-              <div key={item.tier} className="rounded-xl bg-muted/40 p-3">
+              <div key={item.tier} className="rounded-xl bg-muted-soft p-3">
                 <div className="flex items-center justify-between gap-2">
                   <EngineTierBadge tier={item.tier} />
                   <span className="text-caption tabular-nums text-muted-foreground">
@@ -226,7 +226,7 @@ export function NewsEngineEventDialog({
           </div>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {brief.sources.map((source) => (
-              <li key={source.sourceId} className="rounded-xl bg-muted/40 p-3">
+              <li key={source.sourceId} className="rounded-xl bg-muted-soft p-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-caption">
                   <EngineTierBadge tier={source.tier} />
                   <span className="font-semibold text-foreground">{source.sourceName}</span>
@@ -273,7 +273,7 @@ export function NewsEngineEventDialog({
             <div
               role="group"
               aria-label={t('orderAria')}
-              className="flex rounded-lg bg-muted/60 p-0.5"
+              className="flex rounded-lg bg-muted-soft p-0.5"
             >
               {ORDER_OPTIONS.map((option) => (
                 <Button
@@ -294,7 +294,7 @@ export function NewsEngineEventDialog({
           </div>
           <ol aria-label={t('timelineListAria')} className="space-y-2">
             {timeline.map((item) => (
-              <li key={item.id} className="rounded-xl bg-muted/40 p-3">
+              <li key={item.id} className="rounded-xl bg-muted-soft p-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-badge text-muted-foreground">
                   <span className="font-semibold tabular-nums text-foreground">
                     {formatClock(item.publishedAt || item.fetchedAt)}
@@ -302,7 +302,7 @@ export function NewsEngineEventDialog({
                   <EngineTierBadge tier={item.sourceTier} />
                   <span>{item.sourceName}</span>
                   {item.participationMode === 'hot_signal' ? (
-                    <span className="rounded bg-amber-500/12 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                    <span className="rounded bg-warning-tint px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
                       {t('hotSignal')}
                     </span>
                   ) : (

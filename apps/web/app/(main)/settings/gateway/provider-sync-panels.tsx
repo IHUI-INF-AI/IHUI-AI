@@ -500,7 +500,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded bg-muted/40 p-2">
+          <div key={s.label} className="rounded bg-muted-soft p-2">
             <p className="text-size-badge text-muted-foreground">{s.label}</p>
             <p
               className={`section-title-sm tabular-nums ${
@@ -519,7 +519,7 @@ function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl
         ))}
       </div>
       {data.by_provider.length > 0 && (
-        <div className="overflow-x-auto rounded bg-muted/30 p-2">
+        <div className="overflow-x-auto rounded bg-muted-soft p-2">
           <div className="min-w-0 min-[768px]:min-w-[400px] space-y-0.5">
             <div className="grid grid-cols-2 gap-2 pb-1 text-size-badge text-muted-foreground min-[640px]:grid-cols-5">
               <span>{tm('provider')}</span>

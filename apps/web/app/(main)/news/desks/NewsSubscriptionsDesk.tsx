@@ -109,7 +109,7 @@ export function NewsSubscriptionsDesk() {
             <div
               role="group"
               aria-label={t('subscriptionDesk.formatAria')}
-              className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5"
+              className="flex items-center gap-0.5 rounded-xl bg-muted-soft p-0.5"
             >
               {NEWS_FEED_FORMAT_OPTIONS.map((option) => {
                 const active = format === option.id

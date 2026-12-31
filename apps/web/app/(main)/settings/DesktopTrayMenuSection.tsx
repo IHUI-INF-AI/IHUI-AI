@@ -61,7 +61,7 @@ export function DesktopTrayMenuSection({ items, disabled, onToggle }: DesktopTra
           return (
             <div
               key={key}
-              className="flex items-center justify-between gap-3 rounded-md bg-muted/30 px-2.5 py-1.5"
+              className="flex items-center justify-between gap-3 rounded-md bg-muted-soft px-2.5 py-1.5"
             >
               <div className="min-w-0">
                 <p className="truncate text-label">{t(MENU_LABEL_KEYS[key])}</p>

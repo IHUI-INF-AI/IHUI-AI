@@ -26,7 +26,7 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
     <>
       {parts.map((part, i) =>
         part.toLowerCase() === kw.toLowerCase() ? (
-          <mark key={`part-${i}`} className="rounded bg-primary/20 px-0.5 text-inherit">
+          <mark key={`part-${i}`} className="rounded bg-muted-soft px-0.5 text-inherit">
             {part}
           </mark>
         ) : (
@@ -148,7 +148,7 @@ export function SearchResultGroups({
               <Link key={u.id} href={`/user/${u.id}`} className="group block">
                 <Card className="transition-colors hover:bg-accent">
                   <CardHeader className="flex-row items-center gap-3 space-y-0 p-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-primary">
                       <User className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">

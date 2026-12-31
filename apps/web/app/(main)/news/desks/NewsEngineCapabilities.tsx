@@ -78,8 +78,8 @@ export function NewsEngineCapabilities({
                 className={cn(
                   'rounded-md px-1.5 py-0.5 text-badge font-semibold',
                   type.fetchMode === 'active'
-                    ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
-                    : 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+                    ? 'bg-info-tint text-sky-700 dark:text-sky-300'
+                    : 'bg-warning-tint text-amber-700 dark:text-amber-300',
                 )}
               >
                 {type.fetchMode === 'active' ? t('newsEngine.capActive') : t('newsEngine.capPush')}
@@ -112,12 +112,12 @@ export function NewsEngineCapabilities({
               })}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg bg-muted/70 px-2.5 py-1.5 text-caption text-muted-foreground">
+          <div className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2.5 py-1.5 text-caption text-muted-foreground">
             <Braces className="h-3.5 w-3.5" aria-hidden />
             <span className="font-mono text-badge">POST /api/news/engine/ingest</span>
           </div>
         </div>
-        <pre className="mt-3 overflow-x-auto rounded-md bg-muted/70 p-3 font-mono text-badge leading-relaxed text-foreground">
+        <pre className="mt-3 overflow-x-auto rounded-md bg-muted-soft p-3 font-mono text-badge leading-relaxed text-foreground">
           {curlExample}
         </pre>
       </div>

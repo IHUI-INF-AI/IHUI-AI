@@ -64,7 +64,7 @@ export function NewsEngineLatest({
           <div
             role="group"
             aria-label={t('newsEngine.latestFilterAria')}
-            className="flex items-center rounded-lg bg-muted/60 p-0.5"
+            className="flex items-center rounded-lg bg-muted-soft p-0.5"
           >
             {(
               [
@@ -96,7 +96,7 @@ export function NewsEngineLatest({
             aria-label={t('newsEngine.latestSourceAria')}
             value={sourceId}
             onChange={(event) => setSourceId(event.target.value)}
-            className="h-8 rounded-md bg-muted/60 px-2.5 text-caption font-medium text-foreground outline-none focus:outline-2 focus:outline-line-focus"
+            className="h-8 rounded-md bg-muted-soft px-2.5 text-caption font-medium text-foreground outline-none focus:outline-2 focus:outline-line-focus"
           >
             <option value="all">{t('newsEngine.latestAllSources')}</option>
             {sourceOptions.map((source) => (
@@ -142,7 +142,7 @@ export function NewsEngineLatest({
                     className={cn(
                       'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-badge font-semibold tabular-nums',
                       item.selected
-                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                        ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
                         : 'bg-muted text-muted-foreground',
                     )}
                   >

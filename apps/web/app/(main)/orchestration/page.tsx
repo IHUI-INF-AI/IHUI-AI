@@ -328,7 +328,7 @@ export default function OrchestrationPage() {
             <>
               <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
                 {/* 事件统计 */}
-                <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+                <div className="space-y-2 rounded-lg bg-muted-soft p-3">
                   <h3 className="flex items-center gap-1.5 text-body font-medium">
                     <Radio className="h-4 w-4 text-primary" />
                     {t('events')}
@@ -362,7 +362,7 @@ export default function OrchestrationPage() {
                 </div>
 
                 {/* 决策统计 */}
-                <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+                <div className="space-y-2 rounded-lg bg-muted-soft p-3">
                   <h3 className="flex items-center gap-1.5 text-body font-medium">
                     <Cpu className="h-4 w-4 text-primary" />
                     {t('status')}
@@ -402,17 +402,17 @@ export default function OrchestrationPage() {
                 </h3>
                 <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">
                   {Object.entries(dashboard.pillar_health ?? {}).map(([pillar, health]) => (
-                    <div key={pillar} className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+                    <div key={pillar} className="space-y-1.5 rounded-lg bg-muted-soft p-3">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-body font-medium">{PILLAR_LABELS[pillar] ?? pillar}</p>
                         <span
                           className={cn(
                             'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label font-medium',
                             health.health === 'healthy'
-                              ? 'bg-emerald-500/10 text-emerald-600'
+                              ? 'bg-success-tint text-emerald-600'
                               : health.health === 'unhealthy'
-                                ? 'bg-rose-500/10 text-rose-600'
-                                : 'bg-amber-500/10 text-amber-600',
+                                ? 'bg-danger-tint text-rose-600'
+                                : 'bg-warning-tint text-amber-600',
                           )}
                         >
                           {health.health === 'healthy' ? (

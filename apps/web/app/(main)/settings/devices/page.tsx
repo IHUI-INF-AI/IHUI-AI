@@ -916,7 +916,7 @@ export default function DevicesPage() {
                             ) : null}
                           </div>
                           {approvalExpanded === f.path && f.patch ? (
-                            <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre rounded bg-muted/40 p-2 text-label text-muted-foreground">
+                            <pre className="mt-2 max-h-[240px] overflow-auto whitespace-pre rounded bg-muted-soft p-2 text-label text-muted-foreground">
                               {f.patch}
                               {f.truncated ? '\n…' : ''}
                             </pre>
@@ -962,7 +962,7 @@ export default function DevicesPage() {
                 </>
               ) : (
                 <>
-                  <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
+                  <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted-soft p-2 text-label text-muted-foreground">
                     {approvalPanel.plan ?? approvalPanel.preview ?? '—'}
                   </pre>
                   <div className="flex items-center gap-2">

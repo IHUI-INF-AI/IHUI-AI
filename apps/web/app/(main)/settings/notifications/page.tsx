@@ -364,7 +364,7 @@ export default function NotificationsPage() {
                   />
                 </div>
                 {prefs.emailEnabled && (
-                  <div className="space-y-3 rounded-md bg-muted/40 p-3">
+                  <div className="space-y-3 rounded-md bg-muted-soft p-3">
                     <div className="flex items-center justify-between gap-3">
                       <span className="min-w-0 flex-1 text-body">{t('systemNotif')}</span>
                       <Switch
@@ -492,7 +492,7 @@ export default function NotificationsPage() {
                   />
                 </div>
                 {delivery.quietHoursEnabled && (
-                  <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3">
+                  <div className="grid grid-cols-2 gap-3 rounded-md bg-muted-soft p-3">
                     <label className="space-y-1 text-label text-muted-foreground">
                       <span>{t('notifPref.quietHoursStart')}</span>
                       <Input

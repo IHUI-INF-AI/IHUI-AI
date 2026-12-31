@@ -117,7 +117,7 @@ export function NewsModelHero({
               <div className="flex flex-wrap items-center gap-1.5">
                 <StatusPill toneClassName="gap-1.5 bg-cyan-950 text-size-badge font-semibold tracking-wide text-cyan-200 whitespace-normal">
                   <span className="relative flex h-1.5 w-1.5" aria-hidden>
-                    <span className="absolute h-1.5 w-1.5 rounded-full bg-cyan-300/60 motion-safe:animate-ping" />
+                    <span className="absolute h-1.5 w-1.5 rounded-full bg-info motion-safe:animate-ping" />
                     <span className="relative h-1.5 w-1.5 rounded-full bg-cyan-200" />
                   </span>
                   {t('eyebrow')}

@@ -238,7 +238,7 @@ export default function AiWorldDetailPage() {
               />
             </div>
           ) : data.coverImage ? (
-            <div className="flex h-40 items-center justify-center rounded-xl bg-muted/40 p-4">
+            <div className="flex h-40 items-center justify-center rounded-xl bg-muted-soft p-4">
               <Image
                 src={data.coverImage}
                 alt={data.title}
@@ -249,7 +249,7 @@ export default function AiWorldDetailPage() {
               />
             </div>
           ) : (
-            <div className="flex h-32 items-center justify-center rounded-xl bg-muted/40">
+            <div className="flex h-32 items-center justify-center rounded-xl bg-muted-soft">
               <Sparkles className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             </div>
           )}
@@ -275,7 +275,7 @@ export default function AiWorldDetailPage() {
           ) : null}
 
           {favMut.error ? (
-            <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-xl bg-destructive-soft p-3 text-body text-destructive">
               {t('aiWorldDetailPage.favoriteFailed')}
               {' · '}
               {toUserFriendlyMessage(favMut.error)}
@@ -310,7 +310,7 @@ export default function AiWorldDetailPage() {
                   href={data.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 p-3 transition-colors hover:bg-muted"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-muted-soft p-3 transition-colors hover:bg-muted"
                 >
                   <span className="min-w-0">
                     <span className="block text-label text-muted-foreground">
@@ -324,7 +324,7 @@ export default function AiWorldDetailPage() {
                 </a>
               ) : null}
               {data.source ? (
-                <div className="rounded-xl bg-muted/50 p-3">
+                <div className="rounded-xl bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">
                     {t('aiWorldDetailPage.source')}
                   </p>
@@ -332,7 +332,7 @@ export default function AiWorldDetailPage() {
                 </div>
               ) : null}
               {data.language ? (
-                <div className="rounded-xl bg-muted/50 p-3">
+                <div className="rounded-xl bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">
                     {t('aiWorldDetailPage.language')}
                   </p>
@@ -340,7 +340,7 @@ export default function AiWorldDetailPage() {
                 </div>
               ) : null}
               {data.license ? (
-                <div className="rounded-xl bg-muted/50 p-3">
+                <div className="rounded-xl bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">
                     {t('aiWorldDetailPage.license')}
                   </p>
@@ -348,7 +348,7 @@ export default function AiWorldDetailPage() {
                 </div>
               ) : null}
               {(data.stars ?? 0) > 0 ? (
-                <div className="rounded-xl bg-muted/50 p-3">
+                <div className="rounded-xl bg-muted-soft p-3">
                   <p className="text-label text-muted-foreground">GitHub Stars</p>
                   <p className="text-body font-medium">{formatNumber(data.stars)}</p>
                 </div>
@@ -417,7 +417,7 @@ export default function AiWorldDetailPage() {
                     <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
                       <Card className="h-full transition-colors hover:bg-accent/40">
                         <CardContent className="space-y-2 p-4">
-                          <div className="flex h-16 items-center justify-center overflow-hidden rounded-md bg-muted/40">
+                          <div className="flex h-16 items-center justify-center overflow-hidden rounded-md bg-muted-soft">
                             <Image
                               src={relatedCover}
                               alt={item.title}

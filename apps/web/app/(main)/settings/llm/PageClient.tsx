@@ -595,7 +595,7 @@ export default function UserLlmConfigsPage() {
                 <p className="flex flex-wrap items-center gap-2 text-body font-medium">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
                   <span>{tV2('platformTitle')}</span>
-                  <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                  <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-normal text-primary">
                     {tV2('platformBadge')}
                   </span>
                 </p>
@@ -627,7 +627,7 @@ export default function UserLlmConfigsPage() {
                         <span
                           className={
                             'h-1.5 w-1.5 shrink-0 rounded-full ' +
-                            (item.enabled ? 'bg-primary' : 'bg-muted-foreground/40')
+                            (item.enabled ? 'bg-primary' : 'bg-neutral-400 dark:bg-neutral-500')
                           }
                         />
                         <span className="truncate text-label font-medium">{item.name}</span>
@@ -703,7 +703,7 @@ export default function UserLlmConfigsPage() {
                 <CardContent className="space-y-3 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="shrink-0 rounded-md bg-primary/10 p-2.5">
+                      <div className="shrink-0 rounded-md bg-muted-soft p-2.5">
                         <MagicIcon className="h-5 w-5 text-primary" />
                       </div>
                       <div className="min-w-0">
@@ -749,7 +749,7 @@ export default function UserLlmConfigsPage() {
                             >
                               <span className="truncate">{item.name}</span>
                               {item.badge === 'recommend' ? (
-                                <span className="ml-1.5 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                                <span className="ml-1.5 shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge font-normal text-primary">
                                   {tV2('quickRecommend')}
                                 </span>
                               ) : null}

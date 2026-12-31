@@ -81,7 +81,7 @@ function Block({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-md bg-muted/40 p-3">
+    <div className="rounded-md bg-muted-soft p-3">
       <div className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         <CenteredText>{label}</CenteredText>
@@ -190,7 +190,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
         </div>
 
         {item.status === 'failed' && item.last_error && (
-          <pre className="thin-scroll mt-2 max-h-28 overflow-auto rounded-md bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+          <pre className="thin-scroll mt-2 max-h-28 overflow-auto rounded-md bg-rose-50 p-2 text-size-badge text-rose-700 dark:bg-danger-tint dark:text-rose-300">
             {item.last_error}
           </pre>
         )}

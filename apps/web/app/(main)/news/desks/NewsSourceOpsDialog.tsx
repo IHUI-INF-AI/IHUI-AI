@@ -279,8 +279,8 @@ export function NewsSourceOpsDialog({
               className={cn(
                 'flex items-start gap-2 rounded-xl px-3 py-2 text-caption',
                 tone === 'ok'
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                  ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+                  : 'bg-warning-tint text-amber-800 dark:text-amber-300',
               )}
             >
               {tone === 'ok' ? (
@@ -329,9 +329,9 @@ export function NewsSourceOpsDialog({
                       className={cn(
                         'rounded-lg px-2 py-1',
                         alert.level === 'error'
-                          ? 'bg-red-500/10 text-red-700 dark:text-red-300'
+                          ? 'bg-danger-tint text-red-700 dark:text-red-300'
                           : alert.level === 'warn'
-                            ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                            ? 'bg-warning-tint text-amber-800 dark:text-amber-300'
                             : 'bg-muted-soft text-muted-foreground',
                       )}
                     >
@@ -502,7 +502,7 @@ export function NewsSourceOpsDialog({
               sources.map((source) => (
                 <div
                   key={source.id}
-                  className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/35 px-3 py-2 text-caption"
+                  className="flex flex-wrap items-center gap-2 rounded-xl bg-muted-soft px-3 py-2 text-caption"
                 >
                   <span
                     className={cn(
@@ -511,7 +511,7 @@ export function NewsSourceOpsDialog({
                         ? source.lastFetchStatus === 'error'
                           ? 'bg-red-500'
                           : 'bg-emerald-500'
-                        : 'bg-muted-foreground/40',
+                        : 'bg-neutral-400 dark:bg-neutral-500',
                     )}
                     aria-hidden
                   />

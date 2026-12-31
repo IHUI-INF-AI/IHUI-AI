@@ -1051,7 +1051,7 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'polling' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted-soft p-3">
               {qrUrl ? (
                 // 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧);
                 // 用 blob 而不是裸 URL,是因为 /qr 那一口要带 Authorization。
@@ -1151,7 +1151,7 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'chrome-import' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted-soft p-3">
               <ImportIcon className="h-10 w-10 text-primary" />
               <p className="max-w-[18rem] text-center text-body text-foreground">
                 {t('accounts.chromeImportHint', { platform: platformName })}

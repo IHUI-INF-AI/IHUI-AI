@@ -164,7 +164,7 @@ function AuthorizeContent() {
         </CardHeader>
         <CardContent className="space-y-4">
           {info && (
-            <div className="rounded-md bg-muted/50 px-3 py-2 text-body">
+            <div className="rounded-md bg-muted-soft px-3 py-2 text-body">
               <span className="font-medium">{info.app.name}</span>
               <span className="ml-2 text-label text-muted-foreground">{info.app.clientId}</span>
             </div>

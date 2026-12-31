@@ -112,7 +112,7 @@ export default function MySkillPurchasesPage() {
           {tc('loading')}
         </div>
       ) : query.error ? (
-        <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg bg-destructive-soft p-4 text-body text-destructive">
           {toFriendlyOr(query.error, t('loadFailed'))}
         </div>
       ) : items.length === 0 ? (

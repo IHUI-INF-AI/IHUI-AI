@@ -225,7 +225,7 @@ export default function BillingPage() {
           {/* 透明性公式:每笔扣费的三个乘数一律可在下方规则里找到出处 */}
           <p
             data-testid="billing-formula"
-            className="rounded-md bg-muted/50 px-3 py-2 text-label font-medium"
+            className="rounded-md bg-muted-soft px-3 py-2 text-label font-medium"
           >
             {t('billing.formula')}
           </p>
@@ -255,7 +255,7 @@ export default function BillingPage() {
                 <div
                   key={rule.id}
                   data-testid={`pricing-rule-${rule.id}`}
-                  className="space-y-2 rounded-lg bg-muted/30 p-3"
+                  className="space-y-2 rounded-lg bg-muted-soft p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-body font-medium">{rule.displayName}</span>

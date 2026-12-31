@@ -602,7 +602,7 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
           wrapperClassName="ml-auto w-44"
         />
       </div>
-      <div className="max-h-64 space-y-1 overflow-y-auto rounded bg-muted/40 p-2">
+      <div className="max-h-64 space-y-1 overflow-y-auto rounded bg-muted-soft p-2">
         {items.length === 0 ? (
           <p className="py-4 text-center text-label text-muted-foreground">{tm('noChanges')}</p>
         ) : (

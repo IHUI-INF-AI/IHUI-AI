@@ -96,8 +96,8 @@ export function AuthoritativeBenchmark({
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
                     data.refresh.mode === 'auto'
                       ? data.refresh.stale
-                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        ? 'bg-warning-tint text-amber-700 dark:text-amber-400'
+                        : 'bg-success-tint text-emerald-700 dark:text-emerald-400'
                       : 'bg-muted text-muted-foreground'
                   }`}
                 >
@@ -178,7 +178,7 @@ export function AuthoritativeBenchmark({
           {view === 'openrouter' ? <OpenRouterTable data={data} /> : null}
           {view === 'boards' ? <BoardsTable data={data} /> : null}
 
-          <div className="flex items-start gap-1.5 rounded-md bg-muted/40 px-2.5 py-2 text-caption leading-relaxed text-muted-foreground">
+          <div className="flex items-start gap-1.5 rounded-md bg-muted-soft px-2.5 py-2 text-caption leading-relaxed text-muted-foreground">
             <Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{t('methodology')}</span>
           </div>

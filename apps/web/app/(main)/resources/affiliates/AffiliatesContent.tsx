@@ -39,7 +39,7 @@ export function AffiliatesContent(): React.JSX.Element {
           return (
             <Card key={id} className="flex flex-col p-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted-soft">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="section-title">{t(`cards.${id}.name`)}</h3>

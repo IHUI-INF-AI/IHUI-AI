@@ -42,17 +42,17 @@ function ClusterCard({
           <div className="flex flex-wrap items-center gap-2">
             <EngineHeatBadge label={cluster.heatLabel} hotness={cluster.hotness} />
             {cluster.isNew ? (
-              <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
+              <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
                 {t('newsEngine.clusterNew')}
               </span>
             ) : null}
             {typeof cluster.growthRate === 'number' && cluster.growthRate > 0 ? (
-              <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-md bg-success-tint px-1.5 py-0.5 text-badge font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
                 {t('newsEngine.clusterGrowth', { rate: cluster.growthRate })}
               </span>
             ) : null}
             {cluster.locked ? (
-              <span className="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
+              <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                 {t('newsEngine.clusterLocked')}
               </span>
             ) : null}
@@ -102,7 +102,7 @@ function ClusterCard({
             {cluster.keywords.slice(0, 4).map((keyword) => (
               <span
                 key={keyword}
-                className="rounded-md bg-muted/70 px-1.5 py-0.5 text-badge text-muted-foreground"
+                className="rounded-md bg-muted-soft px-1.5 py-0.5 text-badge text-muted-foreground"
               >
                 #{keyword}
               </span>
@@ -167,7 +167,7 @@ function ClusterCard({
                 {item.title}
               </a>
               {item.participationMode === 'hot_signal' ? (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-0.5 rounded-md bg-warning-tint px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                   <Flame className="h-2.5 w-2.5" aria-hidden />
                   {t('newsEngine.clusterDiscussion')}
                 </span>

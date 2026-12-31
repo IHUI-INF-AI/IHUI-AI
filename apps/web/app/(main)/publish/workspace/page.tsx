@@ -129,7 +129,7 @@ export default function WorkspacePage() {
         onLogout={() => setLogoutOpen(true)}
       />
 
-      <div className="flex items-center gap-1 rounded-md bg-muted/30 p-1">
+      <div className="flex items-center gap-1 rounded-md bg-muted-soft p-1">
         {(['videos', 'favorites'] as const).map((kind) => (
           <Button size="sm"
             variant={ws.tab === kind ? 'secondary' : 'ghost'}

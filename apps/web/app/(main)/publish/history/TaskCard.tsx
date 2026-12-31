@@ -23,7 +23,7 @@ import { createDateFormatter } from '@/lib/date-format'
 import { STATUS_LABEL, STATUS_STYLE, type TaskCardTask } from './task-card-shared'
 
 const TaskCardDetails = dynamic(() => import('./TaskCardDetails').then((m) => m.TaskCardDetails), {
-  loading: () => <div className="mt-3 h-9 animate-pulse rounded-md bg-muted/40" />,
+  loading: () => <div className="mt-3 h-9 animate-pulse rounded-md bg-muted-soft" />,
 })
 
 interface TaskCardProps {

@@ -224,8 +224,8 @@ export function NewsEngineClusterDialog({
             role="status"
             className={
               tone === 'ok'
-                ? 'rounded-xl bg-emerald-500/10 px-3 py-2 text-caption text-emerald-700 dark:text-emerald-300'
-                : 'rounded-xl bg-amber-500/12 px-3 py-2 text-caption text-amber-700 dark:text-amber-300'
+                ? 'rounded-xl bg-success-tint px-3 py-2 text-caption text-emerald-700 dark:text-emerald-300'
+                : 'rounded-xl bg-warning-tint px-3 py-2 text-caption text-amber-700 dark:text-amber-300'
             }
           >
             {message}
@@ -313,13 +313,13 @@ export function NewsEngineClusterDialog({
             </Button>
           </div>
           {candidates.length === 0 && !loading ? (
-            <p className="rounded-xl bg-muted/30 p-4 text-caption text-muted-foreground">
+            <p className="rounded-xl bg-muted-soft p-4 text-caption text-muted-foreground">
               {t('emptyCandidates')}
             </p>
           ) : null}
           <ul className="space-y-2">
             {candidates.map((c) => (
-              <li key={c.pairKey} className="rounded-xl bg-muted/30 p-3">
+              <li key={c.pairKey} className="rounded-xl bg-muted-soft p-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-badge">
                   <span className="rounded-md bg-foreground px-1.5 py-0.5 font-medium text-background">
                     {t('ruleLabel', {
@@ -329,7 +329,7 @@ export function NewsEngineClusterDialog({
                     })}
                   </span>
                   {c.cachedRelation ? (
-                    <span className="rounded-md bg-primary/12 px-1.5 py-0.5 font-medium text-primary">
+                    <span className="rounded-md bg-muted-soft px-1.5 py-0.5 font-medium text-primary">
                       {t('modelLabel', {
                         relation: RELATION_LABEL_KEYS[c.cachedRelation]
                           ? t(RELATION_LABEL_KEYS[c.cachedRelation]!)
@@ -413,7 +413,7 @@ export function NewsEngineClusterDialog({
         <section className="space-y-2">
           <h3 className="text-body-sm font-semibold">{t('overridesTitle')}</h3>
           {overrides.length === 0 ? (
-            <p className="rounded-xl bg-muted/30 p-4 text-caption text-muted-foreground">
+            <p className="rounded-xl bg-muted-soft p-4 text-caption text-muted-foreground">
               {t('emptyOverrides')}
             </p>
           ) : (
@@ -421,13 +421,13 @@ export function NewsEngineClusterDialog({
               {overrides.map((o) => (
                 <li
                   key={o.articleId}
-                  className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/30 px-3 py-2 text-caption"
+                  className="flex flex-wrap items-center gap-2 rounded-xl bg-muted-soft px-3 py-2 text-caption"
                 >
                   <Lock
                     className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300"
                     aria-hidden
                   />
-                  <span className="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
+                  <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
                     {o.action === 'force_join' ? t('forceJoin') : t('forceIsolate')}
                   </span>
                   <span className="min-w-0 flex-1 font-medium text-foreground">

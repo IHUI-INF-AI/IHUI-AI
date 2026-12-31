@@ -222,7 +222,7 @@ export default function AiWorldEditPage() {
           </div>
 
           {err ? (
-            <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">{err}</div>
+            <div className="rounded-xl bg-destructive-soft p-3 text-body text-destructive">{err}</div>
           ) : null}
 
           <div className="flex flex-wrap gap-2 pt-1">

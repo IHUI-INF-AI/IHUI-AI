@@ -109,7 +109,7 @@ export function NewsModelCenter({
                 >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                      active ? 'bg-cyan-400/15 text-cyan-200' : 'bg-white/[0.06] text-slate-400'
+                      active ? 'bg-info-tint text-cyan-200' : 'bg-neutral-800 text-slate-400'
                     }`}
                   >
                     <Icon className="h-4 w-4" aria-hidden />

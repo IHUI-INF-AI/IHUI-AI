@@ -52,7 +52,7 @@ export function NewsFeedStreamCard({
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-badge text-muted-foreground">
               {stream.cadence}
             </span>
-            <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
+            <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
               {stream.id}
             </span>
           </div>

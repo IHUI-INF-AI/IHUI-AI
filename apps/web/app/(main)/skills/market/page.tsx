@@ -321,7 +321,7 @@ function SkillCard({
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
               v{skill.version}
             </span>
-            <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-semibold text-amber-600">
+            <span className="rounded-md bg-warning-tint px-1.5 py-0.5 text-label font-semibold text-amber-600">
               {(skill.priceCents ?? 0) > 0
                 ? `¥${((skill.priceCents ?? 0) / 100).toFixed(2)}`
                 : t('free')}
@@ -471,7 +471,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
           {ratings && ratings.length > 0 && (
             <div className="space-y-2">
               {ratings.slice(0, 3).map((r) => (
-                <div key={r.id} className="rounded-md bg-muted/60 p-2 text-body">
+                <div key={r.id} className="rounded-md bg-muted-soft p-2 text-body">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{r.userName}</span>
                     <Stars value={r.score} size="h-3 w-3" />
@@ -675,7 +675,7 @@ function NotificationsDialog({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : (
             items.map((n: SkillNotification) => (
-              <div key={n.id} className="rounded-md bg-muted/60 p-2.5 text-body">
+              <div key={n.id} className="rounded-md bg-muted-soft p-2.5 text-body">
                 <div className="flex items-center gap-2">
                   <BellRing className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="font-medium">{n.skillName}</span>

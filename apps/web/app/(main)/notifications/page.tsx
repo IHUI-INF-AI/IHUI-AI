@@ -227,7 +227,7 @@ export default function NotificationsPage() {
               <span
                 className={cn(
                   'h-2 w-2 shrink-0 rounded-full transition-colors',
-                  unreadOnly ? 'bg-primary-foreground' : 'bg-muted-foreground/40',
+                  unreadOnly ? 'bg-primary-foreground' : 'bg-neutral-400 dark:bg-neutral-500',
                 )}
               />
               {t('unreadOnly')}

@@ -217,7 +217,7 @@ export default function RefundDetailPage() {
       )}
 
       {data?.degraded && (
-        <div className="rounded-lg bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
+        <div className="rounded-lg bg-warning-tint p-3 text-body text-amber-700 dark:text-amber-500">
           {t('degradedNotice')}
         </div>
       )}

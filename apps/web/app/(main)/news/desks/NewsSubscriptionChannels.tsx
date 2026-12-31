@@ -64,7 +64,7 @@ export function NewsSubscriptionChannels({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Layers className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" aria-hidden />
                     <h3 className="text-body-sm font-semibold text-foreground">{channel.label}</h3>
-                    <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
+                    <span className="rounded-md bg-info-tint px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
                       {channel.id}
                     </span>
                   </div>

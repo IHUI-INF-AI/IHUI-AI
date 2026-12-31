@@ -179,8 +179,8 @@ export function NewsEngineIssueDialog({
             className={cn(
               'flex items-start gap-2 rounded-xl px-3 py-2 text-caption',
               tone === 'ok'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'bg-amber-500/12 text-amber-800 dark:text-amber-300',
+                ? 'bg-success-tint text-emerald-700 dark:text-emerald-300'
+                : 'bg-warning-tint text-amber-800 dark:text-amber-300',
             )}
           >
             {tone === 'ok' ? (
@@ -271,7 +271,7 @@ export function NewsEngineIssueDialog({
                 aria-label={t('loadingAria')}
               />
             ) : issues.length === 0 ? (
-              <p className="rounded-xl bg-muted/40 p-3 text-caption text-muted-foreground">
+              <p className="rounded-xl bg-muted-soft p-3 text-caption text-muted-foreground">
                 {t('empty')}
               </p>
             ) : (
@@ -350,7 +350,7 @@ export function NewsEngineIssueDialog({
                         {section.items.map((item, index) => (
                           <li key={item.id} className="rounded-xl bg-muted-soft p-3">
                             <div className="flex items-start gap-2">
-                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12 text-size-caption font-semibold text-primary">
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-size-caption font-semibold text-primary">
                                 {index + 1}
                               </span>
                               <div className="min-w-0 flex-1">

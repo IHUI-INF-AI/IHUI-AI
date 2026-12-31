@@ -609,7 +609,7 @@ export default function LoginSecurityPage() {
                 )}
                 <div className="flex-1 space-y-2">
                   <p className="text-label text-muted-foreground">{s('scanQr')}</p>
-                  <div className="flex items-center gap-2 rounded-md bg-muted/30 p-2">
+                  <div className="flex items-center gap-2 rounded-md bg-muted-soft p-2">
                     <code className="flex-1 break-all font-mono text-label">{mfaSetup.secret}</code>
                     <Button
                       size="sm"
@@ -847,7 +847,7 @@ export default function LoginSecurityPage() {
             <DialogTitle>{s('backupCodes')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex items-start gap-2 rounded-md bg-amber-500/10 p-3 text-label text-amber-700 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-md bg-warning-tint p-3 text-label text-amber-700 dark:text-amber-400">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{s('saveCodesWarning')}</p>
             </div>
