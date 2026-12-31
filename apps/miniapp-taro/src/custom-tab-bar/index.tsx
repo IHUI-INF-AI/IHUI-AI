@@ -38,7 +38,7 @@ import {
   TAB_BAR_INDICATOR_H,
   TAB_BAR_INDICATOR_INSET,
   TAB_BAR_GLOW_RADIUS_PX,
-  TAB_BAR_OCCUPIED_CSS,
+  TAB_BAR_OCCUPIED_PX,
 } from '@/constants/tab-bar-metrics'
 import { t as tGlobal } from '@/i18n'
 import { Button } from '@ihui/ui-native'
@@ -114,7 +114,9 @@ export default function CustomTabBar() {
     <>
       {/* 底部胶囊周边遮罩:与 RN BarHaloMask 同几何,见 BottomFadeMask 头注 */}
       <BottomFadeMask
-        bottomOffsetCss={TAB_BAR_OCCUPIED_CSS}
+        mode="capsule"
+        offsetFromBottom={TAB_BAR_OCCUPIED_PX}
+        respectSafeAreaBottom
         capsuleInsetPx={TAB_BAR_MARGIN_H}
         capsuleRadiusPx={rnRadiusFor.panel}
       />

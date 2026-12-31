@@ -54,19 +54,19 @@ interface FadeState {
   topVisible: boolean
   bottomVisible: boolean
   /** 视口矩形(屏幕坐标 px):淡出条按此定位,窄容器(抽屉)也能贴合 */
-  topCss: string
-  bottomCss: string
-  leftCss: string
-  widthCss: string
+  topPx: number
+  bottomPx: number
+  leftPx: number
+  widthPx: number
 }
 
 const HIDDEN: FadeState = {
   topVisible: false,
   bottomVisible: false,
-  topCss: '0px',
-  bottomCss: '0px',
-  leftCss: '0px',
-  widthCss: '100%',
+  topPx: 0,
+  bottomPx: 0,
+  leftPx: 0,
+  widthPx: 0,
 }
 
 /** boundingClientRect 单节点结果的消费字段 */
@@ -149,10 +149,10 @@ export default function ScrollEdgeFades({
         setState({
           topVisible: topOverflow,
           bottomVisible: bottomOverflow,
-          topCss: `${viewport.top}px`,
-          bottomCss: `${Math.max(0, winH - viewport.bottom)}px`,
-          leftCss: `${viewport.left}px`,
-          widthCss: `${viewport.width}px`,
+          topPx: viewport.top,
+          bottomPx: Math.max(0, winH - viewport.bottom),
+          leftPx: viewport.left,
+          widthPx: viewport.width,
         })
       })
     }
@@ -199,25 +199,25 @@ export default function ScrollEdgeFades({
     <>
       {state.topVisible ? (
         <BottomFadeMask
-          pureGradient
+          mode="edge"
           edge="top"
           heightPx={heightPx}
-          topOffsetCss={state.topCss}
-          leftOffsetCss={state.leftCss}
-          widthCss={state.widthCss}
-          bgColorHsl={bgColorHsl}
+          offsetFromTopPx={state.topPx}
+          offsetLeftPx={state.leftPx}
+          widthPx={state.widthPx}
+          color={bgColorHsl}
           zIndex={zIndex}
         />
       ) : null}
       {state.bottomVisible ? (
         <BottomFadeMask
-          pureGradient
+          mode="edge"
           edge="bottom"
           heightPx={heightPx}
-          bottomOffsetCss={state.bottomCss}
-          leftOffsetCss={state.leftCss}
-          widthCss={state.widthCss}
-          bgColorHsl={bgColorHsl}
+          offsetFromBottom={state.bottomPx}
+          offsetLeftPx={state.leftPx}
+          widthPx={state.widthPx}
+          color={bgColorHsl}
           zIndex={zIndex}
         />
       ) : null}

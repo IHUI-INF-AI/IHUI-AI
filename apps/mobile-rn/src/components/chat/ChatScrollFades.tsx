@@ -141,14 +141,14 @@ export function ChatScrollFades({
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {topVisible ? (
         <View style={{ position: 'absolute', left: rnSpacing.none, right: rnSpacing.none, top: topInset, height: heightPx }}>
-          <BottomFadeMask edge="top" heightPx={heightPx} color={color} />
+          <BottomFadeMask mode="edge" edge="top" heightPx={heightPx} color={color} />
         </View>
       ) : null}
       {bottomVisible ? (
         <View
           style={{ position: 'absolute', left: rnSpacing.none, right: rnSpacing.none, bottom: bottomInset, height: heightPx }}
         >
-          <BottomFadeMask edge="bottom" heightPx={heightPx} color={color} />
+          <BottomFadeMask mode="edge" edge="bottom" heightPx={heightPx} color={color} />
         </View>
       ) : null}
     </View>

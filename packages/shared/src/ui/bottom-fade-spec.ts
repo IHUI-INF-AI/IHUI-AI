@@ -103,4 +103,49 @@ export function buildCapsuleFadeStops(heightPx: number, offsetFromBottom: number
   ]
 }
 
+/**
+ * 移动双端 BottomFadeMask 的公共 props 契约(单一真相源)。
+ * 两端组件都直接以本接口约束 props,只把平台渲染通道(react-native-svg / CSS linear-gradient)
+ * 留在各端薄适配里;位置、尺寸、圆角、安全区等语义一律走本契约的同名字段。
+ *
+ * mode:
+ *   - 'capsule' 悬浮胶囊周边遮罩(默认):底栏胶囊顶沿往上渐隐 + 圆角实底,RN 可叠加真背景模糊;
+ *   - 'edge' 滚动视口边缘纯渐变条:边缘实底色 → 内侧透明。
+ */
+export type BottomFadeMaskMode = 'capsule' | 'edge'
+
+export interface BottomFadeMaskProps<TBlurTarget = unknown> {
+  /** 形态:'capsule' 胶囊周边(默认) | 'edge' 纯渐变边缘条 */
+  mode?: BottomFadeMaskMode
+  /** edge 形态:贴哪条边,默认 'bottom' */
+  edge?: 'top' | 'bottom'
+  /** edge 形态:渐变高度(px),默认 EDGE_FADE_HEIGHT_PX(24) */
+  heightPx?: number
+  /** 底色覆盖;不传时用页面背景令牌 */
+  color?: string
+  /** 离底距离(px):capsule = 胶囊顶沿距底;edge='bottom' = 渐变条底边距底 */
+  offsetFromBottom?: number
+  /** 离顶距离(px):edge='top' 渐变条顶边距顶 */
+  offsetFromTopPx?: number
+  /** 左偏移(px),默认 0 */
+  offsetLeftPx?: number
+  /** 宽度(px),不传时贴满可用宽度 */
+  widthPx?: number
+  /** capsule:底部偏移是否叠加底部安全区 env(safe-area-inset-bottom) */
+  respectSafeAreaBottom?: boolean
+  /** capsule:胶囊左右留边(px) */
+  capsuleInsetPx?: number
+  /** capsule:胶囊圆角(px) */
+  capsuleRadiusPx?: number
+  /** capsule:真背景模糊带高度(px),不传退回 offsetFromBottomPx */
+  blurStripHeightPx?: number
+  /** capsule:背景模糊取样目标(无原生模糊通道的平台忽略) */
+  blurTarget?: TBlurTarget | null
+  /** capsule:取样目标就绪代次 */
+  blurVersion?: number
+  /** 层级,默认 40 */
+  zIndex?: number
+}
+
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

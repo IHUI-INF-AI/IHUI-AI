@@ -334,6 +334,7 @@ export default function TabBar({
           不把胶囊拍进模糊源),滚到胶囊下方的内容被糊开而不是生硬露出。
           层级在内容之上、胶囊之下(先挂遮罩再挂 wrapper),pointerEvents 穿透不挡交互。 */}
       <BottomFadeMask
+        mode="capsule"
         offsetFromBottom={capsuleTopOffset}
         blurStripHeightPx={floatGap}
         capsuleInsetPx={TAB_BAR_FLOAT_MARGIN_H}
