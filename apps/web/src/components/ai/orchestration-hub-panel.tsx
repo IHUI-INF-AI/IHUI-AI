@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, DollarSign, Gauge, Shield, Zap } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { EventFeedTab, DecisionsTab, BudgetTab, TelemetryTab } from './orchestration-hub-tabs'
 

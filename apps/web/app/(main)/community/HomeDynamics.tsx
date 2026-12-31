@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { resolveCircleCover } from '@ihui/shared/constants'
-import { cn } from '@/lib/utils'
 import { excerptOf, formatCommunityDate } from './_shared/format'
 import { CommunityCover, LoginRequiredCard } from './_shared/ui'
 import type { CommunityAsk, CommunityCircle } from './_shared/types'

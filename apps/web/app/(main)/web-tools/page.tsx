@@ -9,7 +9,6 @@ import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-me
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, Globe, Link2, FileText } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
