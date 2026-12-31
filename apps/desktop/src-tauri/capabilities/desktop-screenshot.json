@@ -10,6 +10,7 @@
     "allow-screenshot-overlay-ready",
     "allow-screenshot-overlay-done",
     "allow-screenshot-overlay-save",
-    "allow-screenshot-overlay-cancel"
+    "allow-screenshot-overlay-cancel",
+    "allow-screenshot-overlay-window-at"
   ]
 }

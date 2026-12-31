@@ -7,9 +7,13 @@
  *
  * 每块显示器一个本机覆盖层窗口(label `desktop-screenshot-<序号>`),Rust 已把该屏画面冻结
  * 为 PNG 存进会话;本脚本经 `screenshot_overlay_init` 取回画面与几何,铺到画布上,提供:
- *   框选区域(8 个手柄可缩放)→ 矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字标注 → 撤销
- *   → Enter / 双击 / Ctrl+C 完成(成品 PNG 交 Rust 写剪贴板,随后可 Ctrl+V 贴进对话)
- *   → Ctrl+S 另存 PNG → Esc / 右键 / 取消按钮关闭全部覆盖层。
+ *   - 悬停自动识别:鼠标移到某个窗口上自动高亮该完整窗口,单击即截取并复制;
+ *   - 自由框选:按住拖动、松开鼠标即自动完成并复制(按住 Shift 松手则进入标注模式);
+ *   - 标注:矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字 → 撤销 → Enter / 双击 / Ctrl+C 完成;
+ *   - Ctrl+S 另存 PNG;Esc / 右键 / 取消按钮关闭全部覆盖层。
+ *
+ * 窗口复用(2027-01-01):完成/取消后 Rust 不销毁窗口而是隐藏留作暖窗口,
+ * 下次截屏直接 eval `window.__ihuiShotBegin()` 重新走一遍取画面→就绪,不再重建 WebView2。
  *
  * 坐标口径:画布 backing store 与冻结画面同为物理像素(W×H),所有形状坐标都存物理像素;
  * 指针位置按画布实际显示尺寸换算(computeScale),所以 100%/125%/150%/200% 缩放下所见即所得。
@@ -26,6 +30,10 @@
   var HANDLE_SIZE_CSS = 8
   var HANDLE_HIT_CSS = 10
   var MAX_SAVE_EDGE = 16384
+  /** 悬停窗口识别的最小查询间隔(毫秒):鼠标移动时最多这么频繁问一次 Rust。 */
+  var HOVER_POLL_MS = 40
+  /** 按下后位移超过多少 CSS 像素才算「拖动框选」,否则按单击(截取悬停窗口)处理。 */
+  var DRAG_THRESHOLD_CSS = 4
 
   var canvas = document.getElementById('stage')
   var ctx = canvas.getContext('2d')
@@ -47,16 +55,27 @@
     ready: false,
     W: 0,
     H: 0,
+    winW: 0, // 本屏窗口的物理几何(Rust 侧),用于把 hover 结果换算到画布物理像素
+    winH: 0,
     scaleFallback: 1,
     base: null,
     mosaic: null,
     sel: null, // { x, y, w, h } 物理像素
+    hover: null, // { x, y, w, h } 物理像素:鼠标下自动识别到的完整窗口
+    hoverGen: 0, // 每次 beginShot/closeShot 自增:过期的 hover 回调结果据此丢弃
+    hoverBusy: false,
+    hoverQueued: false,
+    hoverTimer: 0,
+    lastHoverQueryAt: 0,
     shapes: [],
     draft: null,
     tool: 'rect',
     action: null, // null | 'select' | 'resize' | 'draw'
     handle: null,
     anchor: null,
+    downPoint: null,
+    downHover: null,
+    dragging: false,
     drawStart: null,
     selStart: null,
     busy: false,
@@ -281,6 +300,17 @@
     ctx.restore()
   }
 
+  function drawHoverFrame(rect) {
+    var s = pxScale()
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)'
+    ctx.lineWidth = Math.max(1, 1.5 * s)
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+    ctx.shadowBlur = 4 * s
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h)
+    ctx.restore()
+  }
+
   function render() {
     S.raf = 0
     if (!S.ready) return
@@ -291,10 +321,12 @@
     ctx.drawImage(S.base, 0, 0, W, H)
 
     var sel = S.sel
+    // 暗化遮罩:有选区就挖出选区,没有选区但悬停识别到窗口就挖出那个窗口(高亮预览)。
+    var hole = sel || S.hover
     ctx.save()
     ctx.beginPath()
     ctx.rect(0, 0, W, H)
-    if (sel) ctx.rect(sel.x, sel.y, sel.w, sel.h)
+    if (hole) ctx.rect(hole.x, hole.y, hole.w, hole.h)
     ctx.fillStyle = sel ? 'rgba(0, 0, 0, 0.46)' : 'rgba(0, 0, 0, 0.34)'
     ctx.fill('evenodd')
     ctx.restore()
@@ -308,6 +340,8 @@
       if (S.draft) drawShape(ctx, S.draft)
       ctx.restore()
       if (S.action !== 'select') drawSelectionFrame(sel)
+    } else if (S.hover) {
+      drawHoverFrame(S.hover)
     }
   }
 
@@ -331,13 +365,13 @@
     )
   }
 
-  function placeBadge() {
-    if (!S.sel) return
+  function placeBadge(rect) {
+    if (!rect) return
     var s = pxScale()
     var bw = badgeEl.offsetWidth || 90
     var bh = badgeEl.offsetHeight || 24
-    var x = S.sel.x / s
-    var y = S.sel.y / s
+    var x = rect.x / s
+    var y = rect.y / s
     var left = clamp(x, 8, Math.max(8, window.innerWidth - bw - 8))
     var top = y - bh - 8
     if (top < 8) top = clamp(y + 8, 8, Math.max(8, window.innerHeight - bh - 8))
@@ -369,14 +403,117 @@
 
   function updateChrome() {
     var hasSel = !!S.sel
+    var box = S.sel || S.hover
     hintEl.hidden = hasSel
-    badgeEl.hidden = !hasSel
-    toolbarEl.hidden = !hasSel || S.action === 'select'
-    if (hasSel) {
-      badgeEl.textContent = Math.round(S.sel.w) + ' × ' + Math.round(S.sel.h)
-      placeBadge()
+    badgeEl.hidden = !box || S.busy
+    toolbarEl.hidden = !hasSel || S.action === 'select' || S.dragging
+    if (box) {
+      badgeEl.textContent = Math.round(box.w) + ' × ' + Math.round(box.h)
+      placeBadge(box)
     }
     if (!toolbarEl.hidden) placeToolbar()
+  }
+
+  /* ============================ 悬停窗口自动识别 ============================ */
+
+  /** 当前是否允许做悬停识别:不在标注/拖动/忙碌/有选区状态。 */
+  function hoverAllowed() {
+    return S.ready && !S.busy && !S.sel && !S.action && !S.editing && !S.dragging
+  }
+
+  function sameRect(a, b) {
+    if (!a || !b) return !a && !b
+    return (
+      Math.abs(a.x - b.x) < 0.5 &&
+      Math.abs(a.y - b.y) < 0.5 &&
+      Math.abs(a.w - b.w) < 0.5 &&
+      Math.abs(a.h - b.h) < 0.5
+    )
+  }
+
+  /** 把 Rust 返回的「本屏局部物理坐标」窗口矩形按画面与窗口比例换算到画布坐标并裁剪到本屏。 */
+  function normalizeHover(hit) {
+    if (!hit) return null
+    var x = Number(hit.x)
+    var y = Number(hit.y)
+    var w = Number(hit.width)
+    var h = Number(hit.height)
+    if (!isFinite(x) || !isFinite(y) || !(w > 0) || !(h > 0)) return null
+    var sx = S.W / (S.winW > 0 ? S.winW : S.W || 1) || 1
+    var sy = S.H / (S.winH > 0 ? S.winH : S.H || 1) || 1
+    var left = Math.max(0, x * sx)
+    var top = Math.max(0, y * sy)
+    var right = Math.min(S.W, (x + w) * sx)
+    var bottom = Math.min(S.H, (y + h) * sy)
+    var rw = right - left
+    var rh = bottom - top
+    if (rw < 2 || rh < 2) return null
+    return { x: left, y: top, w: rw, h: rh }
+  }
+
+  function applyHover(hit) {
+    var next = normalizeHover(hit)
+    if (sameRect(S.hover, next)) return
+    S.hover = next
+    updateChrome()
+    scheduleRender()
+  }
+
+  function clearHover() {
+    if (S.hoverTimer) {
+      clearTimeout(S.hoverTimer)
+      S.hoverTimer = 0
+    }
+    if (!S.hover) return
+    S.hover = null
+    updateChrome()
+    scheduleRender()
+  }
+
+  /** 查一次光标下的顶层窗口(自带节流与并发去重):鼠标移动/就绪后调用。 */
+  function pumpHover() {
+    if (!hoverAllowed()) {
+      S.hoverQueued = false
+      clearHover()
+      return
+    }
+    if (S.hoverBusy) {
+      S.hoverQueued = true
+      return
+    }
+    var now = Date.now()
+    var wait = HOVER_POLL_MS - (now - S.lastHoverQueryAt)
+    if (wait > 0) {
+      if (!S.hoverTimer) {
+        S.hoverTimer = setTimeout(function () {
+          S.hoverTimer = 0
+          pumpHover()
+        }, wait)
+      }
+      return
+    }
+    S.hoverBusy = true
+    S.lastHoverQueryAt = now
+    var gen = S.hoverGen
+    invoke('screenshot_overlay_window_at')
+      .then(function (hit) {
+        if (gen !== S.hoverGen) return
+        S.hoverBusy = false
+        if (!hoverAllowed()) {
+          S.hoverQueued = false
+          return
+        }
+        applyHover(hit)
+        if (S.hoverQueued) {
+          S.hoverQueued = false
+          pumpHover()
+        }
+      })
+      .catch(function () {
+        if (gen !== S.hoverGen) return
+        S.hoverBusy = false
+        S.hoverQueued = false
+      })
   }
 
   function setTool(tool) {
@@ -466,10 +603,19 @@
   function startSelect(p) {
     S.action = 'select'
     S.anchor = p
+    S.downPoint = p
+    // 记住按下瞬间悬停识别到的完整窗口:松开时若没拖动(单击),就截取这个窗口。
+    S.downHover = S.hover ? { x: S.hover.x, y: S.hover.y, w: S.hover.w, h: S.hover.h } : null
+    S.dragging = false
     S.sel = null
     S.shapes = []
     S.draft = null
     S.handle = null
+    S.hover = null
+    if (S.hoverTimer) {
+      clearTimeout(S.hoverTimer)
+      S.hoverTimer = 0
+    }
     updateChrome()
     scheduleRender()
   }
@@ -595,8 +741,12 @@
     S.action = null
     S.handle = null
     S.anchor = null
+    S.downPoint = null
+    S.downHover = null
+    S.dragging = false
     updateChrome()
     scheduleRender()
+    if (!S.sel) pumpHover()
   }
 
   function onPointerDown(e) {
@@ -637,9 +787,17 @@
     if (!S.ready) return
     var p = clampPoint(eventPoint(e))
     if (S.action === 'select') {
-      S.sel = normRect(S.anchor, p)
-      updateChrome()
-      scheduleRender()
+      if (!S.dragging) {
+        var dx = p.x - S.anchor.x
+        var dy = p.y - S.anchor.y
+        var threshold = cssPx(DRAG_THRESHOLD_CSS)
+        if (dx * dx + dy * dy >= threshold * threshold) S.dragging = true
+      }
+      if (S.dragging) {
+        S.sel = normRect(S.anchor, p)
+        updateChrome()
+        scheduleRender()
+      }
     } else if (S.action === 'resize') {
       applyResize(p)
       updateChrome()
@@ -650,21 +808,55 @@
       var h = S.sel ? hitHandle(p) : null
       if (h) canvas.style.cursor = HANDLE_CURSORS[h] || 'crosshair'
       else canvas.style.cursor = 'crosshair'
+      if (!S.sel) pumpHover()
     }
   }
 
   function onPointerUp(e) {
     if (!S.ready) return
+    try {
+      if (e.pointerId != null && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId)
+      }
+    } catch (_) {
+      /* 忽略释放失败 */
+    }
     if (S.action === 'select') {
+      var wasDragging = S.dragging
+      var downPoint = S.downPoint
+      var downHover = S.downHover
       S.action = null
       S.anchor = null
+      S.downPoint = null
+      S.downHover = null
+      S.dragging = false
       var min = cssPx(MIN_SEL_CSS)
-      if (S.sel && (S.sel.w < min || S.sel.h < min)) {
-        S.sel = null
+      if (!wasDragging) {
+        // 单击(没拖动):截取按下瞬间识别到的完整窗口;没有识别到窗口就什么都不做。
+        S.sel = downHover && downPoint && pointInRect(downPoint, downHover)
+          ? { x: downHover.x, y: downHover.y, w: downHover.w, h: downHover.h }
+          : null
+      }
+      if (S.sel && (S.sel.w < min || S.sel.h < min)) S.sel = null
+      if (!S.sel) {
+        updateChrome()
+        scheduleRender()
+        pumpHover()
+        return
+      }
+      if (e.shiftKey) {
+        // 按住 Shift 松手:保留选区和工具栏,进入标注模式,不自动完成。
+        updateChrome()
+        scheduleRender()
+        return
       }
       updateChrome()
       scheduleRender()
-    } else if (S.action === 'resize') {
+      // 松开鼠标即自动完成:框选(或单击窗口)后直接复制到剪贴板。
+      finish()
+      return
+    }
+    if (S.action === 'resize') {
       S.action = null
       S.handle = null
       S.selStart = null
@@ -677,13 +869,6 @@
       S.drawStart = null
       updateChrome()
       scheduleRender()
-    }
-    try {
-      if (e.pointerId != null && canvas.hasPointerCapture(e.pointerId)) {
-        canvas.releasePointerCapture(e.pointerId)
-      }
-    } catch (_) {
-      /* 忽略释放失败 */
     }
   }
 
@@ -728,7 +913,7 @@
   function requireSelection() {
     if (S.editing) commitText()
     if (!S.sel) {
-      showToast('先用鼠标拖动框选要截取的区域', false)
+      showToast('先用鼠标框选要截取的区域，或单击要截取的窗口', false)
       return null
     }
     var dataUrl = composePngDataUrl()
@@ -874,50 +1059,133 @@
     return big
   }
 
-  function boot() {
+  /* ============================ 一次截屏的生命周期 ============================ */
+
+  /** 重置页面全部瞬态状态(每次 beginShot / closeShot 都走这里)。 */
+  function resetShotState() {
+    S.hoverGen++
+    if (S.hoverTimer) {
+      clearTimeout(S.hoverTimer)
+      S.hoverTimer = 0
+    }
+    if (S.toastTimer) {
+      clearTimeout(S.toastTimer)
+      S.toastTimer = 0
+    }
+    S.ready = false
+    S.W = 0
+    S.H = 0
+    S.winW = 0
+    S.winH = 0
+    S.base = null
+    S.mosaic = null
+    S.sel = null
+    S.hover = null
+    S.hoverBusy = false
+    S.hoverQueued = false
+    S.lastHoverQueryAt = 0
+    S.shapes = []
+    S.draft = null
+    S.action = null
+    S.handle = null
+    S.anchor = null
+    S.downPoint = null
+    S.downHover = null
+    S.dragging = false
+    S.drawStart = null
+    S.selStart = null
+    S.editing = null
+    S.editCanceled = false
+    S.busy = false
+    S.lastShapeAt = 0
+    textEditorEl.hidden = true
+    textEditorEl.value = ''
+    toastEl.hidden = true
+    badgeEl.hidden = true
+    toolbarEl.hidden = true
+    hintEl.hidden = false
+    canvas.width = 0
+    canvas.height = 0
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    doneBtn.disabled = false
+    saveBtn.disabled = false
+    cancelBtn.disabled = false
+    undoBtn.disabled = false
+    for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = false
+  }
+
+  /** 关闭(隐藏)前由 Rust 调用:清掉上一次的画面与状态,释放整屏位图,不销毁窗口。 */
+  function closeShot() {
+    resetShotState()
+  }
+
+  function loadShot(data) {
+    if (!data || !data.image) {
+      showToast('没有取到冻结画面', true)
+      return
+    }
+    var gen = S.hoverGen
+    S.scaleFallback = Number(data.scaleFactor) > 0 ? Number(data.scaleFactor) : 1
+    S.winW = Number(data.windowWidth) > 0 ? Number(data.windowWidth) : 0
+    S.winH = Number(data.windowHeight) > 0 ? Number(data.windowHeight) : 0
+    var img = new Image()
+    img.onload = function () {
+      if (gen !== S.hoverGen) return
+      S.W = img.naturalWidth || Number(data.imageWidth) || 1
+      S.H = img.naturalHeight || Number(data.imageHeight) || 1
+      S.base = img
+      canvas.width = S.W
+      canvas.height = S.H
+      S.mosaic = buildMosaic(img, S.W, S.H)
+      S.ready = true
+      setTool(S.tool)
+      updateChrome()
+      render()
+      // 不再等两帧:隐藏的暖窗口里 requestAnimationFrame 可能不触发,直接通知 Rust 显示。
+      invoke('screenshot_overlay_ready').catch(function () {})
+      try {
+        window.focus()
+      } catch (_) {
+        /* 忽略 */
+      }
+      S.lastHoverQueryAt = 0
+      pumpHover()
+    }
+    img.onerror = function () {
+      if (gen !== S.hoverGen) return
+      showToast('截屏画面解码失败', true)
+    }
+    var raw = String(data.image)
+    img.src = /^data:/i.test(raw) ? raw : 'data:image/png;base64,' + raw
+  }
+
+  /** 开始一次截屏(页面首次加载,或 Rust 复用暖窗口时 eval 调用):取画面→就绪。 */
+  function beginShot() {
+    resetShotState()
+    var gen = S.hoverGen
     invoke('screenshot_overlay_init')
       .then(function (data) {
-        if (!data || !data.image) throw new Error('没有取到冻结画面')
-        S.scaleFallback = Number(data.scaleFactor) > 0 ? Number(data.scaleFactor) : 1
-        var img = new Image()
-        img.onload = function () {
-          S.W = img.naturalWidth || Number(data.imageWidth) || 1
-          S.H = img.naturalHeight || Number(data.imageHeight) || 1
-          S.base = img
-          canvas.width = S.W
-          canvas.height = S.H
-          S.mosaic = buildMosaic(img, S.W, S.H)
-          S.ready = true
-          setTool(S.tool)
-          updateChrome()
-          render()
-          // 等两帧确保冻结画面已真正上屏,再请 Rust 把覆盖层显示出来(拿到焦点的屏才激活)。
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              invoke('screenshot_overlay_ready').catch(function () {})
-              try {
-                window.focus()
-              } catch (_) {
-                /* 忽略 */
-              }
-            })
-          })
-        }
-        img.onerror = function () {
-          showToast('截屏画面解码失败', true)
-        }
-        var raw = String(data.image)
-        img.src = /^data:/i.test(raw) ? raw : 'data:image/png;base64,' + raw
+        if (gen !== S.hoverGen) return
+        loadShot(data)
       })
       .catch(function (err) {
+        if (gen !== S.hoverGen) return
         showToast('截屏画面加载失败：' + errorText(err), true)
       })
   }
+
+  // 暖窗口复用入口:Rust 在隐藏着的旧窗口上 eval 这两个全局函数。
+  window.__ihuiShotBegin = beginShot
+  window.__ihuiShotClose = closeShot
 
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
+  canvas.addEventListener('pointerleave', function () {
+    if (S.action || S.sel || S.busy) return
+    clearHover()
+  })
   canvas.addEventListener('dblclick', onDblClick)
   window.addEventListener('contextmenu', onContextMenu)
   window.addEventListener('keydown', onKeyDown)
@@ -960,8 +1228,8 @@
   })
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot)
+    document.addEventListener('DOMContentLoaded', beginShot)
   } else {
-    boot()
+    beginShot()
   }
 })()
