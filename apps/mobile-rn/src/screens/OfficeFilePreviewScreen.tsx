@@ -4452,6 +4452,7 @@ export function OfficeFilePreviewScreen() {
       ...(item.repeatCount !== undefined ? { repeatCount: item.repeatCount } : {}),
       ...(item.pathDx !== undefined ? { pathDx: item.pathDx } : {}),
       ...(item.pathDy !== undefined ? { pathDy: item.pathDy } : {}),
+      ...(item.easing !== undefined ? { easing: item.easing } : {}),
     }))
 
   const addPptxSlideAnimation = (
@@ -4592,6 +4593,14 @@ export function OfficeFilePreviewScreen() {
     )
     const next = order[(currentIndex + 1) % order.length] ?? order[0]!
     updatePptxAnimationAt(slideIndex, index, next)
+  }
+
+  const cyclePptxAnimationEasing = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = ['none', 'easeIn', 'easeOut', 'easeInOut'] as const
+    const currentIndex = order.indexOf((item.easing ?? 'none') as (typeof order)[number])
+    updatePptxAnimationAt(slideIndex, index, { easing: order[(currentIndex + 1) % order.length]! })
   }
 
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
@@ -8269,6 +8278,17 @@ export function OfficeFilePreviewScreen() {
                                 </Text>
                               </Button>
                             ) : null}
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                cyclePptxAnimationEasing(slide.slideIndex, animationIndex)
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {`缓动：${item.easing === 'easeIn' ? '渐入' : item.easing === 'easeOut' ? '渐出' : item.easing === 'easeInOut' ? '渐入渐出' : '无'}`}
+                              </Text>
+                            </Button>
                             {animationIndex > 0 ? (
                               <Button
                                 variant="bare"
