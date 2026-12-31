@@ -4016,6 +4016,14 @@ export interface XlsxPivotTableSpec extends XlsxPivotSummarySpec {
   readonly style?: 'compact' | 'medium' | 'bold'
   /** 仅显示某个分组值（在该分组字段上隐藏其他项）；不传导出全部。 */
   readonly rowFilter?: string
+  /** 透视表样式细节开关（表头、行列条纹、末列加粗），默认沿用内置样式默认值。 */
+  readonly styleOptions?: {
+    readonly rowHeaders?: boolean
+    readonly colHeaders?: boolean
+    readonly rowStripes?: boolean
+    readonly colStripes?: boolean
+    readonly lastColumn?: boolean
+  }
 }
 
 export interface XlsxPivotTableResult extends XlsxPatchResult {
@@ -4145,9 +4153,11 @@ export async function createXlsxPivotTable(
       : spec.style === 'bold'
         ? 'PivotStyleBold1'
         : 'PivotStyleMedium9'
+  const styleFlag = (value: boolean | undefined, fallback: boolean): '1' | '0' =>
+    (value ?? fallback) ? '1' : '0'
   const valueFieldName = `${aggName}:${fieldNames[spec.valueField] ?? '数值'}`
   const lastCol = colLetters(Math.max(1, spec.valueField <= 1 ? 1 : 1))
-  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields><pivotTableStyleInfo name="${pivotStyleName}" showRowHeaders="1" showColHeaders="1" showRowStripes="1" showColStripes="0" showLastColumn="1"/></pivotTableDefinition>`
+  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="${subtotal}"/></dataFields><pivotTableStyleInfo name="${pivotStyleName}" showRowHeaders="${styleFlag(spec.styleOptions?.rowHeaders, true)}" showColHeaders="${styleFlag(spec.styleOptions?.colHeaders, true)}" showRowStripes="${styleFlag(spec.styleOptions?.rowStripes, true)}" showColStripes="${styleFlag(spec.styleOptions?.colStripes, false)}" showLastColumn="${styleFlag(spec.styleOptions?.lastColumn, true)}"/></pivotTableDefinition>`
   const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
   if (!added.bytes) return { bytes: null, reason: added.reason }
   let nextZip: JSZip

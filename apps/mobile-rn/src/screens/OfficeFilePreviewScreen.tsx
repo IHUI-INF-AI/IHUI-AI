@@ -688,6 +688,9 @@ export function OfficeFilePreviewScreen() {
   const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
   const [xlsxPivotStyle, setXlsxPivotStyle] = useState<'compact' | 'medium' | 'bold'>('medium')
   const [xlsxPivotRowFilter, setXlsxPivotRowFilter] = useState('全部')
+  const [xlsxPivotRowStripes, setXlsxPivotRowStripes] = useState(true)
+  const [xlsxPivotColStripes, setXlsxPivotColStripes] = useState(false)
+  const [xlsxPivotLastColumn, setXlsxPivotLastColumn] = useState(true)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [xlsxAddedSheets, setXlsxAddedSheets] = useState<string[]>([])
@@ -847,6 +850,9 @@ export function OfficeFilePreviewScreen() {
     setXlsxPivotAggregate('sum')
     setXlsxPivotStyle('medium')
     setXlsxPivotRowFilter('全部')
+    setXlsxPivotRowStripes(true)
+    setXlsxPivotColStripes(false)
+    setXlsxPivotLastColumn(true)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
     setXlsxAddedSheets([])
@@ -2213,6 +2219,11 @@ export function OfficeFilePreviewScreen() {
         aggregate: xlsxPivotAggregate,
         style: xlsxPivotStyle,
         ...(xlsxPivotRowFilter !== '全部' ? { rowFilter: xlsxPivotRowFilter } : {}),
+        styleOptions: {
+          rowStripes: xlsxPivotRowStripes,
+          colStripes: xlsxPivotColStripes,
+          lastColumn: xlsxPivotLastColumn,
+        },
         targetSheet: '透视分析',
         name: `${sheet.name}透视表`,
       })
@@ -6826,6 +6837,27 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">
                 {`样式：${xlsxPivotStyle === 'compact' ? '浅色' : xlsxPivotStyle === 'bold' ? '加粗' : '中等'}`}
               </Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => setXlsxPivotRowStripes((value) => !value)}
+            >
+              <Text className="text-xs text-primary">{`行条纹：${xlsxPivotRowStripes ? '开' : '关'}`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => setXlsxPivotColStripes((value) => !value)}
+            >
+              <Text className="text-xs text-primary">{`列条纹：${xlsxPivotColStripes ? '开' : '关'}`}</Text>
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => setXlsxPivotLastColumn((value) => !value)}
+            >
+              <Text className="text-xs text-primary">{`末列加粗：${xlsxPivotLastColumn ? '开' : '关'}`}</Text>
             </Button>
             <Button
               variant="bare"

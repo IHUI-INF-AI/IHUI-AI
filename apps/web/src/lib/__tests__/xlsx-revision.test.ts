@@ -1435,6 +1435,21 @@ describe('xlsx 公式重算引擎', () => {
     const filteredZip = await JSZip.loadAsync(filtered.bytes!)
     const filteredPivot = await filteredZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
     expect(filteredPivot).toContain('hidden="1"')
+    const customStyled = await createXlsxPivotTable(original, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      style: 'bold',
+      styleOptions: { rowStripes: false, colStripes: true, lastColumn: false },
+      targetSheet: '样式分析',
+      name: '样式透视表',
+    })
+    const customZip = await JSZip.loadAsync(customStyled.bytes!)
+    const customPivot = await customZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
+    expect(customPivot).toContain('PivotStyleBold1')
+    expect(customPivot).toContain('showRowStripes="0"')
+    expect(customPivot).toContain('showColStripes="1"')
+    expect(customPivot).toContain('showLastColumn="0"')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

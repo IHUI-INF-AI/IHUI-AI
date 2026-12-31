@@ -85,6 +85,10 @@
 - **PPTX 版式/母版主题外观信息**：`extractPptxLayoutSeed` 解析母版主题的标题/正文字体、主题配色表（dk1/lt1/accent1 等）与版式（回退母版）纯色背景色；RN 版式区展示主题字体、背景色圆点与版式预览背景底色。
 - 复跑：`pptx-text-model.test.ts` **42/42 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
 
+### 第十四轮补齐
+- **XLSX 透视表自定义样式面板**：`createXlsxPivotTable` 新增 `styleOptions`（表头/行列条纹/末列加粗开关写入 `pivotTableStyleInfo`）；RN 新增「行条纹 / 列条纹 / 末列加粗」开关控件。
+- 复跑：`xlsx-revision.test.ts` **50/50 通过**；RN `tsc --noEmit` 涉及文件无新增错误。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组内层级调整与递归取消组合已支持；版式提供占位符画布预览，但尚未渲染母版主题字体/背景图等完整外观。
