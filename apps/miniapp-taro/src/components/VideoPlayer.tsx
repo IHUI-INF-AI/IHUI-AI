@@ -82,29 +82,34 @@ export default function VideoPlayer({
   }
 
   return (
-    <VideoPlayerCore
-      url={src}
-      poster={poster}
-      title={title}
-      startPosition={startPosition}
-      autoplay={autoplay}
-      controls={controls}
-      loading={loading}
-      onPlay={onPlay}
-      onPause={onPause}
-      onProgress={(currentTime, duration) => onTimeUpdate?.(currentTime, duration)}
-      onComplete={onEnded}
-      onError={onError}
-      labels={{
-        fullscreen: tt('player.fullscreen', '全屏'),
-        exitFullscreen: tt('player.exitFullscreen', '退出全屏'),
-        play: tt('player.play', '播放'),
-        pause: tt('player.pause', '暂停'),
-        rate: tt('player.rate', '倍速'),
-        seek: tt('player.seek', '跳转'),
-        playError: tt('VideoPlayer.p1', '播放错误'),
-      }}
-      VideoComponent={MiniappVideoComponent}
-    />
+    <View
+      className="w-full overflow-hidden"
+      style={{ borderRadius: rnRadiusFor.card }}
+    >
+      <VideoPlayerCore
+        url={src}
+        poster={poster}
+        title={title}
+        startPosition={startPosition}
+        autoplay={autoplay}
+        controls={controls}
+        loading={loading}
+        onPlay={onPlay}
+        onPause={onPause}
+        onProgress={(currentTime, duration) => onTimeUpdate?.(currentTime, duration)}
+        onComplete={onEnded}
+        onError={onError}
+        labels={{
+          fullscreen: tt('player.fullscreen', '全屏'),
+          exitFullscreen: tt('player.exitFullscreen', '退出全屏'),
+          play: tt('player.play', '播放'),
+          pause: tt('player.pause', '暂停'),
+          rate: tt('player.rate', '倍速'),
+          seek: tt('player.seek', '跳转'),
+          playError: tt('VideoPlayer.p1', '播放错误'),
+        }}
+        VideoComponent={MiniappVideoComponent}
+      />
+    </View>
   )
 }
