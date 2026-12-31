@@ -27,7 +27,7 @@ const DEFAULT_REMOTE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI.git'
 const GIT_ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
 
 function parseArgs(argv) {
-  const out = { source: 'HEAD', apply: false, remote: DEFAULT_REMOTE, maxMb: null, state: STATE_PATH, help: false }
+  const out = { source: 'HEAD', apply: false, remote: DEFAULT_REMOTE, maxMb: null, state: STATE_PATH, help: false, force: false }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--source') out.source = String(argv[(i += 1)] || '')
@@ -36,6 +36,7 @@ function parseArgs(argv) {
     else if (a === '--remote') out.remote = String(argv[(i += 1)] || '')
     else if (a === '--max-mb') out.maxMb = Number(argv[(i += 1)] || '')
     else if (a === '--state') out.state = String(argv[(i += 1)] || '')
+    else if (a === '--force') out.force = true
     else if (a === '--help') out.help = true
   }
   return out
@@ -260,12 +261,41 @@ function applySnapshot(args, commit, snap, summary) {
     console.log(JSON.stringify({ ok: true, skipped: 'same-core-tree', ...summary }, null, 2))
     return 0
   }
+  const minIntervalMs = Math.max(0, Number(process.env.GITEE_CORE_SYNC_MIN_INTERVAL_MS ?? 600000) || 0)
+  if (!args.force && minIntervalMs > 0 && prev && prev.updatedAt) {
+    const prevMs = Date.parse(prev.updatedAt)
+    if (Number.isFinite(prevMs) && Date.now() - prevMs >= 0 && Date.now() - prevMs < minIntervalMs) {
+      console.log(JSON.stringify({ ok: true, skipped: 'throttled-min-interval', ...summary, minIntervalMs }, null, 2))
+      return 0
+    }
+  }
+  const backoffPath = `${args.state}.quota-backoff.json`
+  if (!args.force) {
+    try {
+      const b = JSON.parse(readFileSync(backoffPath, 'utf8'))
+      if (b && Number(b.until) > Date.now()) {
+        console.log(JSON.stringify({ ok: true, skipped: 'quota-backoff', ...summary, until: new Date(Number(b.until)).toISOString() }, null, 2))
+        return 0
+      }
+    } catch {}
+  }
   const pushRemote = authRemote(args.remote)
   const remoteRef = runGit(['ls-remote', pushRemote, 'refs/heads/main']).trim()
   const remoteSha = remoteRef ? remoteRef.split(/\s+/)[0] : ''
   const pushArgs = ['push', '--no-verify', pushRemote, `${snap.commit}:refs/heads/main`]
   if (remoteSha) pushArgs.push(`--force-with-lease=refs/heads/main:${remoteSha}`)
-  runGit(pushArgs)
+  try {
+    runGit(pushArgs)
+  } catch (e) {
+    const msg = String(e?.message || e)
+    if (/exceeds quota|size exceeds limit/i.test(msg)) {
+      try {
+        writeFileSync(backoffPath, JSON.stringify({ until: Date.now() + 30 * 60 * 1000, reason: 'gitee-quota', at: new Date().toISOString() }, null, 2))
+      } catch {}
+    }
+    throw e
+  }
+  try { unlinkSync(backoffPath) } catch {}
   writeFileSync(args.state, JSON.stringify({ ...summary, remoteBefore: remoteSha, updatedAt: new Date().toISOString() }, null, 2))
   console.log(JSON.stringify({ ok: true, pushed: snap.commit, ...summary }, null, 2))
   return 0
