@@ -5079,7 +5079,8 @@ fn encode_rgba_png(
 /// 真的就是黑屏(副屏没内容/锁屏)时不该等满 1.8 秒超时拖慢整个截屏。
 pub(crate) fn capture_monitor_rgba(display_index: usize) -> Result<(u32, u32, Vec<u8>), String> {
     let t_new = Instant::now();
-    let capture = ScreenCapture::new(Some(display_index))?;
+    // 复用进程内共享的 D3D11 设备(省掉每次冷建设备的 500~700ms;两屏并行读回由设备多线程保护兜底)。
+    let capture = ScreenCapture::new_shared(Some(display_index))?;
     let new_ms = t_new.elapsed().as_millis();
     // 冻结画面不带系统鼠标指针(与微信截屏一致);旧系统不支持该属性时忽略,不回退失败。
     let _ = capture.set_cursor_capture(false);

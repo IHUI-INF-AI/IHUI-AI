@@ -6,17 +6,25 @@
 //! 微信式快捷键截屏(平台独占:Windows 桌面端,2026-12-31 立)。
 //!
 //! 按 Alt+A(默认,可在本机「桌面操控设置」改键)或 Ctrl+Shift+S:先冻结全部显示器的当前画面,
-//! 再为每块屏拉起一个铺满屏幕的置顶覆盖层窗口;用户在冻结画面上拖动框选区域,
-//! 用矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字标注,回车或双击把成品复制到剪贴板
-//! (随后可在任意输入框 Ctrl+V 粘贴,包括主窗对话输入框),也可另存为 PNG;Esc 或右键取消。
+//! 再为每块屏拉起一个铺满屏幕的置顶覆盖层窗口;鼠标移过时自动高亮光标下的完整容器窗口,
+//! 单击即截取该窗口;也可拖动自由框选,松开鼠标即把成品复制到剪贴板
+//! (随后可在任意输入框 Ctrl+V 粘贴,包括主窗对话输入框);按住 Shift 松手则进入标注模式,
+//! 用矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字标注后可另存为 PNG 或回车完成;Esc 或右键取消。
 //!
 //! 复用面:`desktop_computer::capture_monitor_rgba`(同一路 WGC 采集 + 读回)、
 //! `crate::clipboard_set("image")`(剪贴板写图唯一出口)、`desktop_xiaofang_settings`
 //! (快捷键改键持久化)。覆盖层窗口能力只在本机 `capabilities/desktop-screenshot.json`,
 //! 不向远程 origin 开放;远程网页只能经既有 `desktop_hud_action("screenshot-open")` 唤起。
+//!
+//! 会话与窗口生命周期(2027-01-01 按李总连续触发失败/响应慢反馈重做):
+//! - 状态机 `STATE`(Idle/Opening/Active)+ 单调 token 保证同一时刻只有一条打开流程,
+//!   重复触发直接忽略;异步回调回来先比对 token,过期结果丢弃——不会再出现两条流程并发
+//!   建同名窗口(`a webview with label ... already exists`)导致整次截屏失败;
+//! - 完成/取消不销毁窗口,而是隐藏留作「暖窗口」(WARM):90 秒内再次截屏直接复用已建好的
+//!   WebView2 窗口(省掉每次重建窗口 0.5~数秒),超时仍空闲才销毁。
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use base64::Engine as _;
 use serde_json::{json, Value};
@@ -29,6 +37,10 @@ pub const OVERLAY_LABEL_PREFIX: &str = "desktop-screenshot-";
 const PROFILE_DIR_PREFIX: &str = "desktop-screenshot-profile-";
 /// 默认快捷键与微信 Windows 版一致(Alt+A);环境变量 `IHUI_SCREENSHOT_SHORTCUT` 可覆盖默认值。
 pub const DEFAULT_SCREENSHOT_SHORTCUT: &str = "Alt+A";
+/// 暖窗口保留时长(毫秒):完成/取消后先隐藏不销毁,期间再次截屏直接复用;超时仍空闲再销毁。
+const WARM_KEEP_MS: u64 = 90_000;
+/// 一次打开流程最长的「无进展」时限(毫秒):超过还没把覆盖层亮出来才判定卡死、允许复位重来。
+const OPEN_STALL_MS: u64 = 15_000;
 
 struct Shot {
     monitor_index: usize,
@@ -44,11 +56,20 @@ struct Shot {
     primary: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Phase {
+    Idle,
+    /// 已受理一次打开:采集或建窗在途,覆盖层尚未 ready。
+    Opening,
+    /// 至少一块屏的覆盖层已 ready 并显示。
+    Active,
+}
+
 struct Session {
     shots: Vec<Shot>,
     prev_foreground: isize,
-    /// 会话建立时刻(Unix 毫秒),用于识别「覆盖层窗口被外部销毁」的失效会话。
-    started_ms: u64,
+    /// 会话代号:每次受理打开时分配;异步回调回来先比对,过期的直接丢弃。
+    token: u64,
 }
 
 #[derive(Clone)]
@@ -62,11 +83,23 @@ struct ShotGeom {
     scale: f64,
 }
 
+/// 截屏会话状态机:phase 记当前阶段,token 是本次打开的代号,since_ms 是进入当前阶段的时刻。
+struct ScreenState {
+    phase: Phase,
+    token: u64,
+    since_ms: u64,
+}
+
+static STATE: Mutex<ScreenState> = Mutex::new(ScreenState {
+    phase: Phase::Idle,
+    token: 0,
+    since_ms: 0,
+});
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
-/// 同一次截屏只允许一个打开流程(在途采集或覆盖层已显示)。
-static OPENING: AtomicBool = AtomicBool::new(false);
-/// OPENING 置位时刻(Unix 毫秒):会话还没建出来(采集在途)时用它判断采集线程是否已异常消失。
-static OPEN_SINCE_MS: AtomicU64 = AtomicU64::new(0);
+/// 暖窗口几何(上次关闭时记下):再次打开时直接复用这些隐藏窗口,不重新建 WebView2。
+static WARM: Mutex<Vec<ShotGeom>> = Mutex::new(Vec::new());
+/// 暖窗口清理代号:每次关闭排一个新的延时销毁,期间再次打开/关闭都会让它作废。
+static WARM_EPOCH: AtomicU64 = AtomicU64::new(0);
 /// 当前已注册的截屏快捷键(供设置页改键时注销旧键)。
 static SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 
@@ -89,31 +122,92 @@ fn flow_ms() -> u64 {
     }
 }
 
-/// OPENING 卡死自愈:①会话建立后覆盖层窗口被外部销毁(全部不存在,且已过宽限期);
-/// ②采集线程异常消失(SESSION 一直为空且 OPENING 置位超过 15 秒)。命中则让 open() 复位重开,
-/// 避免一次异常之后截屏快捷键/入口永久静默失效。
-fn opening_is_stale(app: &tauri::AppHandle) -> bool {
+/// 这次异步回调领到的 token 还是不是当前这次打开的(过期结果一律丢弃,不碰新会话状态)。
+#[cfg(target_os = "windows")]
+fn token_is_current(token: u64) -> bool {
+    STATE.lock().map(|st| st.token == token).unwrap_or(false)
+}
+
+/// 尝试进入打开流程并领一个本次打开的 token;当前不允许重开(重复触发)时返回 `None`。
+/// `Phase::Active` 时只有覆盖层窗口全都不在了(被外部销毁的失效会话)才复位重开。
+#[cfg(target_os = "windows")]
+fn begin_open(app: &tauri::AppHandle) -> Result<Option<u64>, String> {
     let now = now_ms();
-    let guard = match SESSION.lock() {
-        Ok(guard) => guard,
-        Err(_) => return false,
-    };
-    match guard.as_ref() {
-        Some(session) => {
-            now.saturating_sub(session.started_ms) > 1_200
-                && session
-                    .shots
-                    .iter()
-                    .all(|shot| app.get_webview_window(&shot.label).is_none())
+    let mut st = STATE.lock().map_err(|_| "截屏状态锁异常".to_string())?;
+    match st.phase {
+        Phase::Idle => {}
+        Phase::Opening => {
+            if now.saturating_sub(st.since_ms) < OPEN_STALL_MS {
+                log::info!("[screenshot] 忽略重复触发:上一次截屏仍在打开中");
+                return Ok(None);
+            }
+            log::warn!(
+                "[screenshot] 上一次打开已 {}ms 无进展，复位后重新打开",
+                now.saturating_sub(st.since_ms)
+            );
+            if let Ok(mut guard) = SESSION.lock() {
+                *guard = None;
+            }
         }
-        None => {
-            let since = OPEN_SINCE_MS.load(Ordering::SeqCst);
-            since != 0 && now.saturating_sub(since) > 15_000
+        Phase::Active => {
+            let alive = SESSION
+                .lock()
+                .ok()
+                .and_then(|guard| {
+                    guard.as_ref().map(|session| {
+                        session
+                            .shots
+                            .iter()
+                            .any(|shot| app.get_webview_window(&shot.label).is_some())
+                    })
+                })
+                .unwrap_or(false);
+            if alive {
+                log::info!("[screenshot] 忽略重复触发:截屏界面已打开");
+                return Ok(None);
+            }
+            log::warn!("[screenshot] 截屏窗口已被外部销毁，复位后重新打开");
+            if let Ok(mut guard) = SESSION.lock() {
+                *guard = None;
+            }
         }
+    }
+    st.token = st.token.wrapping_add(1).max(1);
+    st.phase = Phase::Opening;
+    st.since_ms = now;
+    // 取消上一轮还没到点的暖窗口清理(这一轮会复用它们)。
+    WARM_EPOCH.fetch_add(1, Ordering::SeqCst);
+    Ok(Some(st.token))
+}
+
+/// 放弃本次打开(隐私拦截/起线程失败):仅当 token 仍是当前时把状态机复位回 Idle。
+/// 若还有上次留下的暖窗口(隐藏着),重新排一次延时销毁——否则这一轮取消了 begin_open 的旧清理、
+/// 又不走 close_session,暖窗口会永远留在后台。
+#[cfg(target_os = "windows")]
+fn abandon_open(app: &tauri::AppHandle, token: u64) {
+    if let Ok(mut st) = STATE.lock() {
+        if st.token == token {
+            st.phase = Phase::Idle;
+            st.since_ms = now_ms();
+        }
+    }
+    let has_warm = WARM.lock().map(|g| !g.is_empty()).unwrap_or(false);
+    if has_warm {
+        schedule_warm_cleanup(app.clone());
     }
 }
 
-/// 打开一次截屏:采集在后台线程做(避免卡住主线程),采集完成后在主线程建覆盖层窗口。
+/// 打开失败:仅当 token 仍是当前时复位状态并提示(过期的失败不影响新会话)。
+#[cfg(target_os = "windows")]
+fn fail_open(app: &tauri::AppHandle, token: u64, err: &str) {
+    if !token_is_current(token) {
+        return;
+    }
+    abandon_open(app, token);
+    crate::auto_refresh::notify(app, "截屏未能打开", err);
+}
+
+/// 打开一次截屏:采集在后台线程做(避免卡住主线程),采集完成后在主线程建/复用覆盖层窗口。
 pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
     #[cfg(not(target_os = "windows"))]
     {
@@ -122,20 +216,10 @@ pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        if OPENING.swap(true, Ordering::SeqCst) {
-            if !opening_is_stale(app) {
-                return Ok(());
-            }
-            log::warn!("[screenshot] 上次截屏会话已失效(覆盖层窗口已不在)，自动复位后重新打开");
-            if let Ok(mut guard) = SESSION.lock() {
-                *guard = None;
-            }
-            OPENING.store(false, Ordering::SeqCst);
-            if OPENING.swap(true, Ordering::SeqCst) {
-                return Ok(());
-            }
-        }
-        OPEN_SINCE_MS.store(now_ms(), Ordering::SeqCst);
+        let token = match begin_open(app)? {
+            Some(token) => token,
+            None => return Ok(()),
+        };
         FLOW_START_MS.store(now_ms(), Ordering::SeqCst);
         // 这里只做毫秒级的窗口级检查(敏感应用/隐私标题);「焦点是否在密码输入框」是跨进程
         // UI Automation 查询,实测对 WebView2 内容能卡 15 秒甚至一直不回,不能放在快捷键
@@ -143,7 +227,7 @@ pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
         log::info!("[screenshot] open: 开始窗口级隐私检查");
         if let Some(reason) = crate::desktop_privacy::active_window_shield_reason() {
             log::info!("[screenshot] open: 隐私检查拦截: {reason}");
-            OPENING.store(false, Ordering::SeqCst);
+            abandon_open(app, token);
             return Err(format!("当前界面受隐私保护，已阻止截屏：{reason}"));
         }
         log::info!("[screenshot] open: 隐私检查通过，启动采集线程");
@@ -151,14 +235,13 @@ pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
         let spawned = std::thread::Builder::new()
             .name("ihui-screenshot-open".to_string())
             .spawn(move || {
-                if let Err(err) = capture_and_create(&handle) {
+                if let Err(err) = capture_and_create(&handle, token) {
                     log::warn!("[screenshot] 打开截屏失败: {err}");
-                    OPENING.store(false, Ordering::SeqCst);
-                    crate::auto_refresh::notify(&handle, "截屏未能打开", &err);
+                    fail_open(&handle, token, &err);
                 }
             });
         if let Err(err) = spawned {
-            OPENING.store(false, Ordering::SeqCst);
+            abandon_open(app, token);
             return Err(format!("启动截屏线程失败: {err}"));
         }
         Ok(())
@@ -166,7 +249,7 @@ pub fn open(app: &tauri::AppHandle) -> Result<(), String> {
 }
 
 #[cfg(target_os = "windows")]
-fn capture_and_create(app: &tauri::AppHandle) -> Result<(), String> {
+fn capture_and_create(app: &tauri::AppHandle, token: u64) -> Result<(), String> {
     let monitors = crate::remote::capture::list_monitors();
     if monitors.is_empty() {
         return Err("没有检测到可用显示器".to_string());
@@ -261,6 +344,10 @@ fn capture_and_create(app: &tauri::AppHandle) -> Result<(), String> {
         log::info!("[screenshot] 隐私检查拦截: 焦点在密码输入框");
         return Err("当前界面受隐私保护，已阻止截屏：密码输入框已拦截截屏".to_string());
     }
+    if !token_is_current(token) {
+        log::info!("[screenshot] 采集完成时本次打开已过期(token={token})，丢弃结果");
+        return Ok(());
+    }
     let geoms: Vec<ShotGeom> = shots
         .iter()
         .map(|shot| ShotGeom {
@@ -277,37 +364,84 @@ fn capture_and_create(app: &tauri::AppHandle) -> Result<(), String> {
         *guard = Some(Session {
             shots,
             prev_foreground,
-            started_ms: now_ms(),
+            token,
         });
     }
     log::info!(
-        "[screenshot] t+{}ms 全部冻结帧就绪(用时 {}ms), 开始建覆盖层窗口",
+        "[screenshot] t+{}ms 全部冻结帧就绪(用时 {}ms), 开始建/复用覆盖层窗口",
         flow_ms(),
         freeze_started.elapsed().as_millis()
     );
-    let app_main = app.clone();
-    app.run_on_main_thread(move || {
-        if let Err(err) = create_overlay_windows(&app_main, &geoms) {
-            log::warn!("[screenshot] 创建截屏覆盖层失败: {err}");
-            close_session(&app_main);
-            crate::auto_refresh::notify(&app_main, "截屏未能打开", &err);
-        }
-    })
-    .map_err(|err| format!("调度覆盖层窗口失败: {err}"))?;
+    schedule_sync(app, token, Arc::new(geoms), 0);
     Ok(())
 }
 
+/// 把「建/复用覆盖层窗口」排到主线程执行;撞上正在销毁的同名旧窗口(label 仍在册)时稍后重试。
 #[cfg(target_os = "windows")]
-fn create_overlay_windows(app: &tauri::AppHandle, geoms: &[ShotGeom]) -> Result<(), String> {
-    log::info!("[screenshot] t+{}ms 开始创建 {} 个覆盖层窗口", flow_ms(), geoms.len());
-    for g in geoms {
-        if let Some(old) = app.get_webview_window(&g.label) {
-            let _ = old.destroy();
+fn schedule_sync(app: &tauri::AppHandle, token: u64, geoms: Arc<Vec<ShotGeom>>, attempt: u32) {
+    let handle = app.clone();
+    let geoms_for_main = geoms.clone();
+    let scheduled = app.run_on_main_thread(move || {
+        if !token_is_current(token) {
+            return;
         }
+        match sync_overlay_windows(&handle, &geoms_for_main) {
+            Ok(()) => {}
+            Err((err, retryable)) if retryable && attempt < 30 => {
+                log::info!("[screenshot] 覆盖层窗口尚在销毁中，稍后重试(第 {} 次): {err}", attempt + 1);
+                let retry_handle = handle.clone();
+                let _ = std::thread::Builder::new()
+                    .name("ihui-screenshot-retry".to_string())
+                    .spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(80));
+                        schedule_sync(&retry_handle, token, geoms_for_main, attempt + 1);
+                    });
+            }
+            Err((err, _)) => {
+                log::warn!("[screenshot] 同步覆盖层窗口失败: {err}");
+                fail_open(&handle, token, &err);
+            }
+        }
+    });
+    if let Err(err) = scheduled {
+        fail_open(app, token, &format!("调度覆盖层窗口失败: {err}"));
     }
+}
+
+/// 同步各屏覆盖层窗口:已有窗口直接复用(摆回本屏几何 + 让页面重新取画面),缺的才新建。
+/// 返回 `Err((原因, 是否可重试))`:新建撞上 `already exists` 时是「同名旧窗口还在异步销毁」,
+/// 稍后重试即可;其它错误不可重试。
+#[cfg(target_os = "windows")]
+fn sync_overlay_windows(
+    app: &tauri::AppHandle,
+    geoms: &[ShotGeom],
+) -> Result<(), (String, bool)> {
+    log::info!(
+        "[screenshot] t+{}ms 开始同步 {} 块屏的覆盖层窗口",
+        flow_ms(),
+        geoms.len()
+    );
+    let warm = WARM.lock().map(|g| g.clone()).unwrap_or_default();
+    let mut reused = 0usize;
     let mut created = 0usize;
-    let mut last_err = String::new();
+    let mut retained: Vec<ShotGeom> = Vec::new();
     for g in geoms {
+        if let Some(win) = app.get_webview_window(&g.label) {
+            // 暖窗口复用:不重建 WebView2(重建又慢又有同名竞态),只把它摆回本屏几何,
+            // 再让页面调 __ihuiShotBegin 重新走 init 取本次的新画面。
+            let _ = win.set_position(tauri::PhysicalPosition::new(g.x, g.y));
+            let _ = win.set_size(tauri::PhysicalSize::new(g.width as u32, g.height as u32));
+            disable_round_corners(&win);
+            let _ = win.eval("window.__ihuiShotBegin&&window.__ihuiShotBegin()");
+            log::info!(
+                "[screenshot] t+{}ms 第 {} 块屏复用暖窗口",
+                flow_ms(),
+                g.monitor_index + 1
+            );
+            reused += 1;
+            retained.push(g.clone());
+            continue;
+        }
         let css_width = (g.width as f64 / g.scale).max(1.0);
         let css_height = (g.height as f64 / g.scale).max(1.0);
         let mut builder = tauri::WebviewWindowBuilder::new(
@@ -345,12 +479,11 @@ fn create_overlay_windows(app: &tauri::AppHandle, geoms: &[ShotGeom]) -> Result<
                 let _ = win.set_position(tauri::PhysicalPosition::new(g.x, g.y));
                 let _ = win.set_size(tauri::PhysicalSize::new(g.width as u32, g.height as u32));
                 disable_round_corners(&win);
-                #[cfg(target_os = "windows")]
                 if let Ok(hwnd) = win.hwnd() {
                     let dpi = unsafe {
-                        windows::Win32::UI::HiDpi::GetDpiForWindow(windows::Win32::Foundation::HWND(
-                            hwnd.0,
-                        ))
+                        windows::Win32::UI::HiDpi::GetDpiForWindow(
+                            windows::Win32::Foundation::HWND(hwnd.0),
+                        )
                     };
                     log::info!(
                         "[screenshot] t+{}ms 第 {} 块屏覆盖层窗口已建: dpi={dpi} scale={:?} inner={:?}",
@@ -360,20 +493,33 @@ fn create_overlay_windows(app: &tauri::AppHandle, geoms: &[ShotGeom]) -> Result<
                         win.inner_size()
                     );
                 }
+                retained.push(g.clone());
             }
             Err(err) => {
-                last_err = format!("创建第 {} 块屏的截屏窗口失败: {err}", g.monitor_index + 1);
-                log::warn!("[screenshot] {last_err}");
+                let text = format!("创建第 {} 块屏的截屏窗口失败: {err}", g.monitor_index + 1);
+                log::warn!("[screenshot] {text}");
+                return Err((text, format!("{err}").contains("already exists")));
             }
         }
     }
-    if created == 0 {
-        return Err(if last_err.is_empty() {
-            "没有创建任何截屏窗口".to_string()
-        } else {
-            last_err
-        });
+    // 显示器变少时多出来的暖窗口顺手销毁(label 不在本次几何里,不会与新建的撞名)。
+    for old in &warm {
+        if !geoms.iter().any(|g| g.label == old.label) {
+            if let Some(win) = app.get_webview_window(&old.label) {
+                let _ = win.destroy();
+            }
+        }
     }
+    if created + reused == 0 {
+        return Err(("没有创建任何截屏窗口".to_string(), false));
+    }
+    if let Ok(mut guard) = WARM.lock() {
+        *guard = retained;
+    }
+    log::info!(
+        "[screenshot] t+{}ms 覆盖层窗口就绪: 复用 {reused} 块屏, 新建 {created} 块屏",
+        flow_ms()
+    );
     Ok(())
 }
 
@@ -477,13 +623,27 @@ fn default_save_filename() -> String {
     )
 }
 
-/// 关闭全部覆盖层窗口、清掉会话并还原截屏前的前台窗口。
+/// 关闭截屏:隐藏覆盖层窗口(留作暖窗口复用,不销毁)、清会话、还原截屏前的前台窗口,
+/// 并排队延时销毁暖窗口(90 秒内没有再次截屏就释放内存)。
 pub fn close_session(app: &tauri::AppHandle) {
     let session = SESSION.lock().ok().and_then(|mut guard| guard.take());
+    let mut warm: Vec<ShotGeom> = Vec::new();
     if let Some(session) = session {
         for shot in &session.shots {
             if let Some(win) = app.get_webview_window(&shot.label) {
-                let _ = win.destroy();
+                #[cfg(target_os = "windows")]
+                hide_overlay_window(&win);
+                // 清空页面状态并释放整屏位图(隐藏窗口留着,下次 __ihuiShotBegin 再重新取画面)。
+                let _ = win.eval("window.__ihuiShotClose&&window.__ihuiShotClose()");
+                warm.push(ShotGeom {
+                    monitor_index: shot.monitor_index,
+                    label: shot.label.clone(),
+                    x: shot.x,
+                    y: shot.y,
+                    width: shot.width,
+                    height: shot.height,
+                    scale: shot.scale,
+                });
             }
         }
         #[cfg(target_os = "windows")]
@@ -491,8 +651,64 @@ pub fn close_session(app: &tauri::AppHandle) {
             crate::desktop_computer::bring_window_to_front(session.prev_foreground);
         }
     }
-    OPENING.store(false, Ordering::SeqCst);
-    OPEN_SINCE_MS.store(0, Ordering::SeqCst);
+    if let Ok(mut st) = STATE.lock() {
+        st.phase = Phase::Idle;
+        st.since_ms = now_ms();
+    }
+    if let Ok(mut guard) = WARM.lock() {
+        *guard = warm.clone();
+    }
+    if !warm.is_empty() {
+        schedule_warm_cleanup(app.clone());
+    }
+}
+
+/// 隐藏覆盖层窗口(不销毁):留作暖窗口,下次截屏直接复用。
+#[cfg(target_os = "windows")]
+fn hide_overlay_window(win: &tauri::WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+    if let Ok(hwnd) = win.hwnd() {
+        unsafe {
+            let _ = ShowWindow(HWND(hwnd.0), SW_HIDE);
+        }
+    } else {
+        let _ = win.hide();
+    }
+}
+
+/// 排一个延时销毁暖窗口的任务:到期时若仍空闲且中途没再截屏/关闭(代号没变)才销毁。
+fn schedule_warm_cleanup(app: tauri::AppHandle) {
+    let epoch = WARM_EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(WARM_KEEP_MS)).await;
+        if WARM_EPOCH.load(Ordering::SeqCst) != epoch {
+            return;
+        }
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if WARM_EPOCH.load(Ordering::SeqCst) != epoch {
+                return;
+            }
+            let idle = STATE.lock().map(|st| st.phase == Phase::Idle).unwrap_or(false);
+            if !idle {
+                return;
+            }
+            let warm = WARM
+                .lock()
+                .map(|mut guard| std::mem::take(&mut *guard))
+                .unwrap_or_default();
+            if warm.is_empty() {
+                return;
+            }
+            for g in warm {
+                if let Some(win) = handle.get_webview_window(&g.label) {
+                    let _ = win.destroy();
+                }
+            }
+            log::info!("[screenshot] 暖窗口保留到期，已销毁并释放内存");
+        });
+    });
 }
 
 /// 截屏快捷键按下后的统一处理:系统热键回调与优先钩子线程共用这一处,不重复写两套。
@@ -650,6 +866,9 @@ pub fn screenshot_overlay_init(window: tauri::WebviewWindow) -> Result<Value, St
         "monitorIndex": shot.monitor_index,
         "monitorCount": session.shots.len(),
         "primary": shot.primary,
+        // 本屏左上角在虚拟桌面里的物理坐标:页面据此把「光标下窗口」的虚拟桌面矩形换算到本屏画布坐标。
+        "monitorX": shot.x,
+        "monitorY": shot.y,
     }))
 }
 
@@ -676,6 +895,12 @@ pub fn screenshot_overlay_ready(
             })
             .unwrap_or(false);
         show_overlay_window(&window, primary);
+        if let Ok(mut st) = STATE.lock() {
+            if st.phase == Phase::Opening {
+                st.phase = Phase::Active;
+                st.since_ms = now_ms();
+            }
+        }
         log::info!("[screenshot] t+{}ms 页面就绪，显示覆盖层", flow_ms());
         let _ = &app;
     }
@@ -755,9 +980,222 @@ pub fn screenshot_overlay_cancel(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+// ================== 悬停窗口自动识别 ==================
+
+/// 把虚拟桌面坐标下的窗口矩形换算成「本屏局部坐标」并与本屏求交;交集不足 2 像素视为无效。
+fn hover_local_rect(
+    win: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+) -> Option<(i32, i32, i32, i32)> {
+    let (wx, wy, ww, wh) = win;
+    let (mx, my, mw, mh) = monitor;
+    let left = wx.max(mx);
+    let top = wy.max(my);
+    let right = wx.saturating_add(ww).min(mx.saturating_add(mw));
+    let bottom = wy.saturating_add(wh).min(my.saturating_add(mh));
+    let w = right - left;
+    let h = bottom - top;
+    if w < 2 || h < 2 {
+        None
+    } else {
+        Some((left - mx, top - my, w, h))
+    }
+}
+
+#[cfg(target_os = "windows")]
+struct HoverWindow {
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    title: String,
+}
+
+#[cfg(target_os = "windows")]
+struct HoverSearch {
+    px: i32,
+    py: i32,
+    exclude: Vec<isize>,
+    found: Option<HoverWindow>,
+}
+
+/// EnumWindows 自上而下(Z 序)枚举顶层窗口:跳过不可见/最小化/点击穿透(WS_EX_TRANSPARENT)/
+/// 被 DWM 遮盖(cloaked)/截屏覆盖层自己的窗口,第一个包含光标的窗口就是用户看到的那个窗口。
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn enum_window_at_point(
+    hwnd: windows::Win32::Foundation::HWND,
+    lparam: windows::Win32::Foundation::LPARAM,
+) -> windows::core::BOOL {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Dwm::{
+        DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible, GWL_EXSTYLE,
+        WS_EX_TRANSPARENT,
+    };
+    let search = &mut *(lparam.0 as *mut HoverSearch);
+    if search.found.is_some() {
+        return BOOL(0);
+    }
+    if hwnd.0.is_null() || search.exclude.contains(&(hwnd.0 as isize)) {
+        return BOOL(1);
+    }
+    if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+        return BOOL(1);
+    }
+    // 桌面本体(Progman/WorkerW)铺满整屏,不算「一个窗口」:悬停在空桌面上不高亮,方便直接拖选。
+    let mut class_buf = [0u16; 64];
+    let class_len = GetClassNameW(hwnd, &mut class_buf);
+    if class_len > 0 {
+        let class = String::from_utf16_lossy(&class_buf[..class_len as usize]);
+        if class == "Progman" || class == "WorkerW" {
+            return BOOL(1);
+        }
+    }
+    let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+    if ex_style & (WS_EX_TRANSPARENT.0 as u32) != 0 {
+        return BOOL(1);
+    }
+    let mut cloaked: u32 = 0;
+    let _ = DwmGetWindowAttribute(
+        hwnd,
+        DWMWA_CLOAKED,
+        &mut cloaked as *mut u32 as *mut core::ffi::c_void,
+        std::mem::size_of::<u32>() as u32,
+    );
+    if cloaked != 0 {
+        return BOOL(1);
+    }
+    let mut rect = RECT::default();
+    let mut ok = DwmGetWindowAttribute(
+        hwnd,
+        DWMWA_EXTENDED_FRAME_BOUNDS,
+        &mut rect as *mut RECT as *mut core::ffi::c_void,
+        std::mem::size_of::<RECT>() as u32,
+    )
+    .is_ok();
+    if !ok || rect.right <= rect.left || rect.bottom <= rect.top {
+        ok = GetWindowRect(hwnd, &mut rect).is_ok();
+    }
+    if !ok || rect.right <= rect.left || rect.bottom <= rect.top {
+        return BOOL(1);
+    }
+    if search.px < rect.left
+        || search.px >= rect.right
+        || search.py < rect.top
+        || search.py >= rect.bottom
+    {
+        return BOOL(1);
+    }
+    let title = crate::desktop_computer::window_title_text(hwnd);
+    search.found = Some(HoverWindow {
+        x: rect.left,
+        y: rect.top,
+        width: rect.right - rect.left,
+        height: rect.bottom - rect.top,
+        title,
+    });
+    BOOL(0)
+}
+
+#[cfg(target_os = "windows")]
+fn top_window_at_point(px: i32, py: i32, exclude: &[isize]) -> Option<HoverWindow> {
+    use windows::Win32::Foundation::LPARAM;
+    use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
+    let mut search = HoverSearch {
+        px,
+        py,
+        exclude: exclude.to_vec(),
+        found: None,
+    };
+    unsafe {
+        let _ = EnumWindows(
+            Some(enum_window_at_point),
+            LPARAM(&mut search as *mut HoverSearch as isize),
+        );
+    }
+    search.found
+}
+
+/// 悬停识别:返回光标下(覆盖层之下)那个顶层窗口在本屏画布物理坐标下的矩形;无命中返回 null。
+/// 只用 Win32 窗口树(枚举 + 矩形,毫秒级),不做跨进程 UIA 查询,避免拖慢鼠标移动;
+/// 覆盖层自己的窗口在枚举时被排除,所以拿到的是用户真正看到的那个窗口。
+#[tauri::command]
+pub fn screenshot_overlay_window_at(window: tauri::WebviewWindow) -> Result<Value, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window;
+        Ok(Value::Null)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let Some((cx, cy)) = crate::desktop_cursor_overlay::cursor_position() else {
+            return Ok(Value::Null);
+        };
+        let mut exclude: Vec<isize> = Vec::new();
+        if let Ok(guard) = SESSION.lock() {
+            if let Some(session) = guard.as_ref() {
+                for shot in &session.shots {
+                    if let Some(win) = window.app_handle().get_webview_window(&shot.label) {
+                        if let Ok(hwnd) = win.hwnd() {
+                            exclude.push(hwnd.0 as isize);
+                        }
+                    }
+                }
+            }
+        }
+        let Some(hit) = top_window_at_point(cx.round() as i32, cy.round() as i32, &exclude) else {
+            return Ok(Value::Null);
+        };
+        let label = window.label().to_string();
+        let monitor = SESSION.lock().ok().and_then(|guard| {
+            guard.as_ref().and_then(|session| {
+                session
+                    .shots
+                    .iter()
+                    .find(|shot| shot.label == label)
+                    .map(|shot| (shot.x, shot.y, shot.width, shot.height))
+            })
+        });
+        let Some(monitor) = monitor else {
+            return Ok(Value::Null);
+        };
+        match hover_local_rect((hit.x, hit.y, hit.width, hit.height), monitor) {
+            Some((x, y, width, height)) => Ok(json!({
+                "x": x,
+                "y": y,
+                "width": width,
+                "height": height,
+                "title": hit.title,
+            })),
+            None => Ok(Value::Null),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hover_rect_is_clipped_to_monitor_local_coords() {
+        // 窗口跨到本屏内:输出本屏局部坐标
+        assert_eq!(
+            hover_local_rect((100, 50, 400, 300), (0, 0, 1920, 1080)),
+            Some((100, 50, 400, 300))
+        );
+        // 窗口从左侧副屏跨进主屏(left<0):裁到主屏边缘
+        assert_eq!(
+            hover_local_rect((-200, 100, 500, 400), (0, 0, 1920, 1080)),
+            Some((0, 100, 300, 400))
+        );
+        // 窗口完全不在本屏:无交集
+        assert_eq!(hover_local_rect((10, 10, 100, 100), (1920, 0, 1920, 1080)), None);
+        // 只有 1 像素的擦边交集视为无效
+        assert_eq!(hover_local_rect((0, 0, 100, 100), (99, 0, 1920, 1080)), None);
+    }
 
     #[test]
     fn decode_png_base64_accepts_data_url_and_rejects_empty() {
