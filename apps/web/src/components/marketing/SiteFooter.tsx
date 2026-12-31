@@ -370,29 +370,29 @@ export function SiteFooter({ className }: { className?: string }) {
                 {t('aboutUs')}
               </Link>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => dlg.open('user')}
-                className={FOOTER_BTN}
+                
               >
                 {t('userAgreement')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => dlg.open('privacy')}
-                className={FOOTER_BTN}
+                
               >
                 {t('privacyPolicy')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => dlg.open('contact')}
-                className={FOOTER_BTN}
+                
               >
                 {t('contactUs')}
               </Button>

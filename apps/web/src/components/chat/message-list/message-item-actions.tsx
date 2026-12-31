@@ -97,13 +97,13 @@ export function MessageActionsBar({
       {!isUser && (
         <Tooltip content={contentVisible ? t('message.hideContent') : t('message.showContent')}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={onToggleVisibility}
             data-testid={`message-visibility-${messageId}`}
             aria-label={contentVisible ? t('message.hideContent') : t('message.showContent')}
-            className={ACTION_BTN_CLASS}
+            
           >
             {contentVisible ? (
               <Eye className="h-4 w-4" aria-hidden />
@@ -116,13 +116,13 @@ export function MessageActionsBar({
       {/* Copy(复制)— AI + 用户,原项目 copyMessage */}
       <Tooltip content={copyLabel} side="top">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={onCopy}
           data-testid={`message-copy-${messageId}`}
           aria-label={copyLabel}
-          className={ACTION_BTN_CLASS}
+          
         >
           {copied ? (
             <Check className="h-4 w-4" aria-hidden />

@@ -755,9 +755,9 @@ function ImagePreview({
           <>
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => go(-1)}
               aria-label={te('imagePreview.prev')}
               data-image-nav="prev"
@@ -766,9 +766,9 @@ function ImagePreview({
             </Button>
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => go(1)}
               aria-label={te('imagePreview.next')}
               data-image-nav="next"
@@ -786,9 +786,9 @@ function ImagePreview({
           <>
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => zoomBy('out')}
               aria-label={te('imagePreview.zoomOut')}
               data-image-zoom-btn="out"
@@ -800,9 +800,9 @@ function ImagePreview({
             </span>
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => zoomBy('in')}
               aria-label={te('imagePreview.zoomIn')}
               data-image-zoom-btn="in"
@@ -827,9 +827,9 @@ function ImagePreview({
             </span>
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => void handleSave()}
               aria-label={te('imagePreview.save')}
               data-image-transfer-btn="save"
@@ -841,9 +841,9 @@ function ImagePreview({
             {transfer?.kind === 'save' && transfer.result === 'failed' ? (
               <Button
                 type="button"
-                variant="bare"
+                variant="icon-muted"
                 size="icon-xs"
-                className={toolBtn}
+                
                 onClick={handleSaveFallback}
                 aria-label={t('download')}
                 data-image-transfer-btn="save-fallback"
@@ -853,9 +853,9 @@ function ImagePreview({
             ) : null}
             <Button
               type="button"
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
-              className={toolBtn}
+              
               onClick={() => void handleCopy()}
               aria-label={te('imagePreview.copy')}
               data-image-transfer-btn="copy"

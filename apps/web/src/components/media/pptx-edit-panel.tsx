@@ -823,6 +823,8 @@ interface PptxEditPanelProps {
       save: () => Promise<boolean>
     } | null,
   ) => void
+  /** 本地关联文件写回原文件模式：保存时由查看器写回原文件，不再额外下载一份编辑稿副本。 */
+  readonly skipDownloadOnSave?: boolean
 }
 
 function editedFileName(name: string, suffix: string): string {
@@ -878,6 +880,7 @@ export function PptxEditPanel({
   onSaved,
   collabFileId,
   registerSaveHandle,
+  skipDownloadOnSave = false,
 }: PptxEditPanelProps) {
   const t = useTranslations('pptxEdit')
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
@@ -3797,13 +3800,15 @@ export function PptxEditPanel({
       copy.set(result.bytes)
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
-      downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
       const adjusted = structuralChanges + shapeChanges + basicShapeChanges + slideSizeChanges
       const summary =
         adjusted > 0
           ? t('summaryBoth', { edits: totalEdits, adjusted })
           : t('summaryEdits', { edits: totalEdits })
-      toast.success(t('generatedCopy', { name: outputName, summary }))
+      if (!skipDownloadOnSave) {
+        downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
+        toast.success(t('generatedCopy', { name: outputName, summary }))
+      }
       onSaved?.(output, outputName)
       return true
     } catch {
