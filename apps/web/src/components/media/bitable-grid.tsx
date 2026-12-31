@@ -1382,7 +1382,7 @@ export function BitableGrid({
               return (
                 <Button
                   size="auto"
-                  variant="bare"
+                  variant={active ? 'default' : 'outline'}
                   key={option}
                   type="button"
                   aria-pressed={active}
@@ -1392,12 +1392,7 @@ export function BitableGrid({
                       active ? selected.filter((item) => item !== option) : [...selected, option],
                     )
                   }
-                  className={cn(
-                    'border px-2 py-0.5 text-label',
-                    active
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
-                  )}
+                  className="px-2 py-0.5 text-label"
                 >
                   {option}
                 </Button>
@@ -1485,7 +1480,7 @@ export function BitableGrid({
                 return (
                   <Button
                     size="auto"
-                    variant="bare"
+                    variant={active ? 'default' : 'outline'}
                     key={item.id}
                     type="button"
                     aria-pressed={active}
@@ -1493,12 +1488,7 @@ export function BitableGrid({
                     onClick={() =>
                       setValue(active ? ids.filter((id) => id !== item.id) : [...ids, item.id])
                     }
-                    className={cn(
-                      'border px-2 py-0.5 text-label',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
-                    )}
+                    className="px-2 py-0.5 text-label"
                   >
                     {target
                       ? bitableRecordTitle(target, item) || t('bitableUntitledRecord')

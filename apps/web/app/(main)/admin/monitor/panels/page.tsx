@@ -632,17 +632,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               ))}
             </div>
             <Button
-              variant="bare"
+              variant={autoRefresh ? 'outline' : 'ghost'}
               size="xs"
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
-              className={cn(
-                '',
-                'flex gap-1 border border-line-container px-2 text-size-caption tabular-nums',
-                autoRefresh
-                  ? 'text-info-text'
-                  : 'border-line-container text-muted-foreground hover:text-foreground',
-              )}
+              className="flex gap-1 text-size-caption tabular-nums"
             >
               <RefreshCw
                 className={cn('h-3 w-3', autoRefresh && 'animate-spin')}

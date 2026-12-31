@@ -206,15 +206,13 @@ export function RepoWikiPanel() {
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
         </Button>
-        <Button size="auto"
-          variant="bare"
+        <Button size="sm"
+          variant={autoCapture ? 'secondary' : 'ghost'}
           type="button"
           data-testid="wiki-auto-toggle"
           onClick={toggleAutoCapture}
           aria-pressed={autoCapture}
-          className={cn('flex gap-1 border border-line-container px-2 py-1.5 text-label hover:bg-accent',
-            autoCapture && 'bg-accent font-medium text-accent-foreground',
-          )}
+          className="flex gap-1 text-label"
         >
           <BookOpen className="h-3 w-3" />
           {autoCapture ? t('autoOn') : t('autoOff')}

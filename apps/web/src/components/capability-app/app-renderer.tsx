@@ -580,8 +580,8 @@ function ButtonBlock({ block, runAction }: BlockProps) {
   const variant = block.variant ?? 'primary'
   return (
     <Button
-      size="auto"
-      variant="bare"
+      size="sm"
+      variant={variant === 'primary' ? 'default' : variant === 'secondary' ? 'tertiary' : 'ghost'}
       type="button"
       disabled={pending}
       onClick={() => {
@@ -589,15 +589,7 @@ function ButtonBlock({ block, runAction }: BlockProps) {
         setPending(true)
         void runAction(block.action).finally(() => setPending(false))
       }}
-      className={cn(
-        'gap-1.5 px-3 py-1.5 text-body font-medium',
-        pending && 'opacity-60',
-        variant === 'primary'
-          ? 'bg-cta text-cta-foreground hover:bg-cta/90'
-          : variant === 'secondary'
-            ? 'bg-muted text-foreground hover:bg-muted/80'
-            : 'text-foreground hover:bg-muted',
-      )}
+      className="gap-1.5 text-body font-medium"
     >
       {block.label}
     </Button>

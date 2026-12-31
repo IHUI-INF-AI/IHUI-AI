@@ -105,14 +105,14 @@ export function RegistryDefinitionList({
               {filtersActive ? t('noMatch') : t('empty')}
             </p>
             {filtersActive && (
-              <Button size="auto"
-                variant="bare"
+              <Button size="sm"
+                variant="outline"
                 type="button"
                 onClick={() => {
                   ctx.setQuery('')
                   ctx.setStatus('active')
                 }}
-                className={`mt-3 inline-flex items-center rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 ${MASTER_FOCUS_RING}`}
+                className="mt-3 items-center text-size-label"
               >
                 {t('clearFilters')}
               </Button>
