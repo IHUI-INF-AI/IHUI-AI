@@ -18378,3 +18378,7 @@
 {"path":"apps/miniapp-taro/src/components/legacy-redirect-page.tsx","reason":"仅被两个旧路由兼容页使用的跳转包装组件；两页改为直接调用唯一跳转钩子 useLegacyRedirect，删除额外组件文件"}
 {"path":"apps/miniapp-taro/src/components/themed-shell.tsx","reason":"仅被4个页面使用的主题根包装辅助组件；withThemeRoot 并入 ThemeRoot 组件模块统一导出，页面改从 @/components/ThemeRoot 取用后删除独立文件"}
 {"path":"apps/miniapp-taro/src/components/CanvasFloatingEntry.tsx","reason":"仅被智能体市场页单点使用的无限画布悬浮按钮包装组件；按钮本体继续复用 @ihui/ui-native Button，实现并入唯一消费页后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/PasswordVisibilityToggle.tsx","reason":"仅找回密码页使用的密码可见性切换局部组件；按钮继续复用 @ihui/ui-native Button、图标走统一 LineIcon，实现并入唯一消费页后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/Catalog.tsx","reason":"仅视频详情页目录 tab 使用的端侧正文组件；与同页简介/评论正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/Comment.tsx","reason":"仅视频详情页评论 tab 使用的端侧正文组件；与同页目录/简介正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/Introduction.tsx","reason":"仅视频详情页简介 tab 使用的端侧正文组件；与同页目录/评论正文收拢为单一 VideoDetailTabs 功能模块后删除独立文件"}

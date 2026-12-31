@@ -18,13 +18,13 @@ export type { ModelConfig } from './ModelConfigDialog'
 
 export { default as VideoPlayer } from './VideoPlayer'
 
-export { default as Catalog } from './Catalog'
-export type { ChapterItem } from './Catalog'
-
-export { default as Introduction } from './Introduction'
-
-export { default as Comment } from './Comment'
-export type { CommentItem } from './Comment'
+export {
+  Catalog,
+  Comment,
+  Introduction,
+  type ChapterItem,
+  type CommentItem,
+} from './VideoDetailTabs'
 
 // ============ P0-2 通用组件(组内件数不写进标题 —— 摘除死件后任何静态计数都会腐烂) ============
 

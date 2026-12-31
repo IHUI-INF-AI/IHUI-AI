@@ -4,9 +4,115 @@
 
 import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
-import { FocusInput } from '@/components/FocusField'
 import { EmptyState } from './ScreenStates.taro'
 import { Button } from '@ihui/ui-native'
+import { FocusInput } from '@/components/FocusField'
+import type { Agent } from '@ihui/api-client'
+export interface ChapterItem {
+  id: string
+  title: string
+  content?: string
+  cover?: string
+  duration?: string
+  createdAt?: string
+  watched?: boolean
+}
+
+interface CatalogProps {
+  chapters?: ChapterItem[]
+  currentId?: string
+  loading?: boolean
+  onSelect?: (chapter: ChapterItem) => void
+  onReachBottom?: () => void
+}
+
+export function Catalog({
+  chapters = [],
+  currentId = '',
+  loading = false,
+  onSelect,
+  onReachBottom,
+}: CatalogProps) {
+  const tt = useTt()
+  if (loading) {
+    return (
+      <View className="py-3xl text-center">
+        <Text className="text-body text-muted-foreground">
+          {tt('common.loadingShort', '加载中...')}
+        </Text>
+      </View>
+    )
+  }
+
+  if (chapters.length === 0) {
+    return <EmptyState appearance="inline" title={tt('catalog.empty', '暂无章节')} />
+  }
+
+  return (
+    <ScrollView
+      scrollY
+      className="px-md py-sm"
+      style={{ maxHeight: '50vh' }}
+      onScrollToLower={() => onReachBottom?.()}
+      lowerThreshold={50}
+    >
+      {chapters.map((chapter, idx) => {
+        const active = chapter.id === currentId
+        return (
+          <View
+            key={chapter.id}
+            className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
+              active ? 'bg-primary/10' : 'bg-muted'
+            } items-start justify-start`}
+            onClick={() => onSelect?.(chapter)}
+            hoverClass="opacity-60"
+          >
+            {chapter.cover ? (
+              <Image
+                className="mr-md rounded bg-muted"
+                style={{ width: '120px', height: '68px' }}
+                src={chapter.cover}
+                mode="aspectFill"
+              />
+            ) : (
+              <View
+                className="flex items-center justify-center mr-md rounded bg-muted"
+                style={{ width: '120px', height: '68px' }}
+              >
+                <Text className="text-label text-muted-foreground">
+                  {tt('catalog.noCover', '无封面')}
+                </Text>
+              </View>
+            )}
+            <View className="flex-1 min-w-none">
+              <Text className="block text-body font-medium text-foreground truncate">
+                {idx + 1}. {chapter.title}
+              </Text>
+              {chapter.content && (
+                <Text className="block text-label text-muted-foreground truncate mt-[4rpx]">
+                  {chapter.content}
+                </Text>
+              )}
+              <View className="flex items-center mt-xs">
+                {chapter.duration && (
+                  <Text className="text-label text-muted-foreground mr-sm">{chapter.duration}</Text>
+                )}
+                {chapter.watched && (
+                  <Text className="text-label text-primary">{tt('catalog.watched', '已观看')}</Text>
+                )}
+                {active && (
+                  <Text className="text-label text-primary ml-auto">
+                    {tt('catalog.playing', '播放中')}
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
+        )
+      })}
+    </ScrollView>
+  )
+}
 
 export interface CommentItem {
   id: string
@@ -28,7 +134,7 @@ interface CommentProps {
   onReachBottom?: () => void
 }
 
-export default function Comment({
+export function Comment({
   comments = [],
   loading = false,
   inputVisible = true,
@@ -124,4 +230,53 @@ export default function Comment({
     </View>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
+type AgentRef = Pick<Agent, 'name'> & { id: string }
+
+interface IntroductionProps {
+  content?: string
+  agents?: AgentRef[]
+  onAgentClick?: (agent: AgentRef) => void
+}
+
+export function Introduction({
+  content = '',
+  agents = [],
+  onAgentClick,
+}: IntroductionProps) {
+  const tt = useTt()
+  return (
+    <View className="px-lg py-md">
+      {content ? (
+        <Text className="block text-body text-foreground leading-relaxed">{content}</Text>
+      ) : (
+        <EmptyState appearance="inline"
+          title={tt('intro.empty', '暂无简介')}
+          aiPrompt="这个智能体还没有简介，帮我看看它能做什么、适合用来解决什么问题"
+        />
+      )}
+      {agents.length > 0 && (
+        <View className="mt-md pt-md">
+          <Text className="block text-label text-muted-foreground mb-sm">
+            {tt('intro.relatedAI', '关联 AI 应用')}
+          </Text>
+          <View className="flex flex-wrap">
+            {agents.map((agent) => (
+              <Button
+                size="xs"
+                variant="brand-outline"
+                key={agent.id}
+                className="mr-sm mb-[12rpx]"
+                onClick={() => onAgentClick?.(agent)}
+                hoverClass="opacity-60"
+              >
+                {agent.name}
+              </Button>
+            ))}
+          </View>
+        </View>
+      )}
+    </View>
+  )
+}

@@ -11,12 +11,46 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCountdown } from '@ihui/shared'
 import { sendSmsCode, post } from '@/api'
 import PhoneAreaCodePicker from '@/components/PhoneAreaCodePicker'
-import PasswordVisibilityToggle from '@/components/PasswordVisibilityToggle'
+import LineIcon from '@/components/LineIcon'
 import ThemeRoot from '@/components/ThemeRoot'
 import BackChevron from '@/components/BackChevron'
 import './index.css'
 import { onToast } from '@/host/on-toast'
 import { Button } from '@ihui/ui-native'
+
+/** 密码可见性切换：仅本页使用，按钮本体走唯一 @ihui/ui-native Button，图标走统一 LineIcon。 */
+function PasswordVisibilityToggle({
+  visible,
+  onToggle,
+  label,
+}: {
+  visible: boolean
+  onToggle: () => void
+  label?: string
+}) {
+  const tt = useTt()
+  return (
+    <Button
+      size={label ? 'xs' : 'icon'}
+      variant="ghost"
+      ariaRole="button"
+      ariaLabel={
+        visible ? tt('a11y.hidePassword', '隐藏密码') : tt('a11y.showPassword', '显示密码')
+      }
+      className="shrink-0"
+      onClick={onToggle}
+      hoverClass="opacity-60"
+    >
+      {label ? <Text className="password-toggle-label">{label}</Text> : null}
+      <LineIcon
+        className="eye-icon"
+        name={visible ? 'eye' : 'eye-off'}
+        size={40}
+        color="var(--color-muted-foreground)"
+      />
+    </Button>
+  )
+}
 
 /**
  * 找回密码页 — 视觉对齐 RN SharedChangePwdScreen(2026-09-08 样式迁移)
