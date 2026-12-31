@@ -1131,6 +1131,7 @@ export function FileViewerDialog({
               : undefined
           }
           className={cn(
+            'grid-cols-[minmax(0,1fr)]',
             isWorkspace
               ? (expanded
                   ? '!fixed !inset-0 !z-[1200]'
