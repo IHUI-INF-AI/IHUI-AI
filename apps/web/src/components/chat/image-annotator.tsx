@@ -440,7 +440,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 (开关语义),容器已是 role="group",子项改用 radio + aria-checked。 */}
             {ANNOTATION_COLORS.map((option) => (
               <Button
-                variant="bare"
+                variant="outline"
                 size="icon-xs"
                 key={option.value}
                 type="button"
@@ -449,10 +449,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 aria-label={option.value}
                 onClick={() => setColor(option.value)}
                 data-testid={`image-annotator-color-${option.value.slice(1)}`}
-                className={cn(
-                  'border border-line-container transition-shadow',
-                  color === option.value && 'ring-2 ring-line-focus ring-offset-1',
-                )}
+                className={cn('transition-shadow', color === option.value && 'ring-2 ring-line-focus ring-offset-1')}
               >
                 <span className={cn('h-5 w-5 rounded-sm', option.className)} />
               </Button>

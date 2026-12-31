@@ -63,10 +63,11 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
         <div className="space-y-2">
           {list.map((t) => (
             <Button
-              variant="bare"
+              size="auto"
+              variant="outline"
               key={t.id}
               onClick={() => openDetail(t)}
-              className="flex w-full gap-3 border border-line-container bg-card p-3 text-left hover:bg-accent/50"
+              className="flex w-full gap-3 p-3 text-left"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Ticket className="h-4 w-4" />
