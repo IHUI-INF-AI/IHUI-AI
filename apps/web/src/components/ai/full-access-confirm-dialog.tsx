@@ -128,13 +128,13 @@ export function FullAccessConfirmDialog({
           >
             {t('firstTimeConfirmCancel')}
           </Button>
-          <Button size="auto"
+          <Button size="default"
             variant={acknowledged ? 'secondary' : 'ghost'}
             type="button"
             onClick={handleConfirm}
             disabled={!acknowledged}
             data-testid="full-access-confirm-button"
-            className="px-4 py-2 text-body"
+            className="text-body"
           >
             {t('firstTimeConfirmProceed')}
           </Button>

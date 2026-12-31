@@ -256,10 +256,10 @@ export function QuantBigScreen({
       {expanded ? (
         <Button
           variant="tertiary"
-          size="auto"
+          size="sm"
           type="button"
           onClick={onToggleExpanded}
-          className="fixed right-4 top-4 z-popover flex gap-1.5 bg-slate-900 px-3 py-1.5 text-label text-slate-100 hover:bg-slate-800"
+          className="fixed right-4 top-4 z-popover flex gap-1.5 bg-slate-900 text-label text-slate-100 hover:bg-slate-800"
         >
           <Minimize2 className="h-3.5 w-3.5" />
           退出全屏

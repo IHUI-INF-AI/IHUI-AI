@@ -25,12 +25,12 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
   return (
     <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
       {TABS.map((tab) => (
-        <Button size="auto"
+        <Button size="sm"
           variant={active === tab.value ? 'outline' : 'ghost'}
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
-          className="whitespace-nowrap min-[768px]:shrink-0 px-3 py-1.5 text-label"
+          className="whitespace-nowrap min-[768px]:shrink-0 text-label"
         >
           {tab.label}
         </Button>

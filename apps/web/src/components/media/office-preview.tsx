@@ -977,14 +977,14 @@ export function OfficePreview({
       >
         <span className="inline-flex">
           <Button
-            size="auto"
+            size="xs"
             variant="outline"
             type="button"
             data-testid="office-ai-full-review"
             onClick={() => void runOfficeFullReview()}
             disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
             aria-label={tv('aiReviewFullBtn')}
-            className="flex gap-1 px-2 py-1 text-brand-ai"
+            className="flex gap-1 text-brand-ai"
           >
             {aiReviewBusy ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />

@@ -41,13 +41,13 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             role="tablist"
             aria-label={t('approvalsAria')}
           >
-            <Button size="auto"
+            <Button size="xs"
               variant={ctx.approvalTab === 'pending' ? 'secondary' : 'ghost'}
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'pending'}
               onClick={() => ctx.switchApprovalTab('pending')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-size-caption"
+              className="inline-flex items-center gap-1 text-size-caption"
             >
               {t('navApprovals')}
               {ctx.pendingApprovalCount > 0 && (
