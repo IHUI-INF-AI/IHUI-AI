@@ -198,15 +198,11 @@ function BuyConfirmContent() {
             <CardContent className="space-y-2">
               {(['wechat', 'alipay'] as PayMethod[]).map((m) => (
                 <Button size="auto"
-                  variant="bare"
+                  variant="{payMethod === m ? 'secondary' : 'outline'}"
                   key={m}
                   type="button"
                   onClick={() => setPayMethod(m)}
-                  className={cn('flex w-full justify-between border border-line-container px-3 py-2 text-body',
-                    payMethod === m
-                      ? 'border-line-selected bg-primary/5 text-foreground'
-                      : 'border-line-container text-muted-foreground hover:text-foreground',
-                  )}
+                  className="flex w-full justify-between px-3 py-2 text-body"
                 >
                   <span>{m === 'wechat' ? t('wechatPay') : t('alipay')}</span>
                   {payMethod === m && <Check className="h-4 w-4 text-primary" />}

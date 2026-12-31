@@ -53,14 +53,10 @@ export function CoursesSection() {
           const active = activePhase === id
           return (
             <Button size="auto"
-              variant="bare"
+              variant="{active ? 'secondary' : 'ghost'}"
               key={id}
               onClick={() => setActivePhase(id)}
-              className={cn('flex gap-2 border border-line-container px-3 py-2 text-body',
-                active
-                  ? 'outline outline-1 outline-line-selected bg-primary/5 text-primary'
-                  : 'hover:bg-accent',
-              )}
+              className="flex gap-2 px-3 py-2 text-body"
             >
               <span className="text-label font-bold text-muted-foreground">
                 {String(i + 1).padStart(2, '0')}

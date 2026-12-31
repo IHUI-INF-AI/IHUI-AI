@@ -247,15 +247,12 @@ export function ImportAnalysisDialog({
                     <div className="grid grid-cols-1 gap-1 min-[480px]:grid-cols-2">
                       {inCategory.map((s) => (
                         <Button size="auto"
-                          variant="bare"
+                          variant="{selectedId === s.id ? 'secondary' : 'outline'}"
                           key={s.id}
                           type="button"
                           data-testid="import-analysis-browse-item"
                           onClick={() => handleSelect(s)}
-                          className={cn(selectedId === s.id
-                              ? 'rounded-md border border-line-selected bg-primary/10 p-1.5 text-left text-size-caption'
-                              : 'rounded-md border border-line-container p-1.5 text-left text-size-caption hover:bg-accent',
-                          )}
+                          className="p-1.5 text-left text-size-caption"
                         >
                           {s.title}
                         </Button>

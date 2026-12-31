@@ -126,20 +126,13 @@ export function QrTab({
               <Button
                 key={tab.key}
                 type="button"
-                variant="bare"
+                variant="{active ? 'secondary' : 'ghost'}"
                 size="auto"
                 role="tab"
                 aria-selected={active}
                 data-testid={`qr-tab-${tab.key}`}
                 onClick={() => setPlatform(tab.key)}
-                className={cn(
-                  // 2026-09-19 竖排(图标上/文字下):5 平台单行网格列宽 ~71px,
-                  // 横排 icon+文字会让"App 扫码/企业微信"换行挤压,竖排永不换行
-                  'flex flex-col gap-1 px-1 py-1.5 text-size-caption leading-none',
-                  active
-                    ? 'bg-card text-foreground shadow-elevation-sm font-medium ring-1 ring-line-container'
-                    : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
-                )}
+                className="flex flex-col gap-1 px-1 py-1.5 text-size-caption leading-none"
               >
                 {typeof tab.icon === 'string' ? (
                   <span aria-hidden="true" className="text-sm leading-none">

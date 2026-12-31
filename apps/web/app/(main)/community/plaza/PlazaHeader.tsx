@@ -32,13 +32,9 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1 w-fit">
         <Button size="auto"
-          variant="bare"
+          variant="{tab === 'circles' ? 'secondary' : 'ghost'}"
           onClick={() => setTab('circles')}
-          className={cn('flex gap-1.5 px-4 py-1.5 text-body font-medium',
-            tab === 'circles'
-              ? 'bg-background text-foreground shadow-elevation-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
+          className="flex gap-1.5 px-4 py-1.5 text-body"
         >
           <Circle className="h-4 w-4" />
           {t('circlesTab')}
@@ -47,13 +43,9 @@ export function PlazaHeader({ tab, setTab, circlesTotal, asksTotal }: Props) {
           )}
         </Button>
         <Button size="auto"
-          variant="bare"
+          variant="{tab === 'asks' ? 'secondary' : 'ghost'}"
           onClick={() => setTab('asks')}
-          className={cn('flex gap-1.5 px-4 py-1.5 text-body font-medium',
-            tab === 'asks'
-              ? 'bg-background text-foreground shadow-elevation-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
+          className="flex gap-1.5 px-4 py-1.5 text-body"
         >
           <HelpCircle className="h-4 w-4" />
           {t('asksTab')}

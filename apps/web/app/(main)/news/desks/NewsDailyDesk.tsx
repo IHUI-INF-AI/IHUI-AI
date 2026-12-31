@@ -104,14 +104,12 @@ export function NewsDailyDesk({
     return (
       <li key={entry.reportKey || entry.period}>
         <Button
-          variant="bare"
+          size="auto"
+          variant="{active ? 'secondary' : 'ghost'}"
           type="button"
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
-          className={cn(
-            'w-full px-2.5 text-left',
-            active ? 'bg-foreground text-background' : 'hover:bg-accent',
-          )}
+          className="w-full px-2.5 text-left"
         >
           <span className="block truncate text-caption font-medium">
             {entry.title || entry.period}
@@ -173,17 +171,13 @@ export function NewsDailyDesk({
             <div className="flex items-center gap-0.5 rounded-xl bg-muted/60 p-0.5">
               {KINDS.map((item) => (
                 <Button
-                  variant="bare"
+                  size="auto"
+                  variant="{kind === item ? 'secondary' : 'ghost'}"
                   key={item}
                   type="button"
                   aria-pressed={kind === item}
                   onClick={() => selectReport(item, undefined)}
-                  className={cn(
-                    'px-3 py-1.5 text-caption font-medium',
-                    kind === item
-                      ? 'bg-card text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                  className="px-3 py-1.5 text-caption"
                 >
                   {kindLabel(item)}
                 </Button>

@@ -119,7 +119,7 @@ export function PersonalityPresetPicker({
         const selected = active === id
         return (
           <Button
-            variant="bare"
+            variant="{selected ? 'secondary' : 'outline'}"
             size="auto"
             key={id}
             type="button"
@@ -127,13 +127,7 @@ export function PersonalityPresetPicker({
             aria-checked={selected}
             data-testid={`${testIdPrefix}-${id}`}
             onClick={() => onChange(item.prompt)}
-            className={cn(
-              'border px-2.5 py-2 text-left',
-              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              selected
-                ? 'border-line-selected bg-accent text-foreground'
-                : 'border-line-container bg-transparent hover:bg-accent',
-            )}
+            className="px-2.5 py-2 text-left"
           >
             <span className="flex items-center gap-1.5">
               <span className="text-label font-medium">{item.label}</span>

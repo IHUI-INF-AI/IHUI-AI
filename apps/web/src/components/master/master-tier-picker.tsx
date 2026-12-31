@@ -314,17 +314,14 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
               />
               <div className="max-h-64 space-y-1 overflow-y-auto">
                 <Button
-                  variant="bare"
+                  variant="{!pickedModel ? 'secondary' : 'ghost'}"
                   size="auto"
                   type="button"
                   role="option"
                   aria-selected={!pickedModel}
                   disabled={blocked}
                   onClick={() => void saveTierModel(null)}
-                  className={cn(
-                    'flex w-full justify-between gap-2 px-2.5 py-2 text-left disabled:opacity-50',
-                    !pickedModel ? 'bg-muted' : 'hover:bg-muted/60',
-                  )}
+                  className="flex w-full justify-between gap-2 px-2.5 py-2 text-left"
                 >
                   <span className="flex flex-col items-start">
                     <span className="text-body font-medium">{t('modelDefault')}</span>
@@ -357,7 +354,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                       const active = pickedModel === choice.value
                       return (
                         <Button
-                          variant="bare"
+                          variant="{active ? 'secondary' : 'ghost'}"
                           size="auto"
                           key={choice.value}
                           type="button"
@@ -365,10 +362,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                           aria-selected={active}
                           disabled={blocked}
                           onClick={() => void saveTierModel(choice.value)}
-                          className={cn(
-                            'flex w-full gap-2 px-2.5 py-2 text-left text-body disabled:opacity-50',
-                            active ? 'bg-muted' : 'hover:bg-muted/60',
-                          )}
+                          className="flex w-full gap-2 px-2.5 py-2 text-left text-body"
                         >
                           <BrandIconDeferred
                             vendor={choice.vendor}

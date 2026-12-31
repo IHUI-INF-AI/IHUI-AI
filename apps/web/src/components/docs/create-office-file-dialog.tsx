@@ -232,18 +232,14 @@ export function CreateOfficeFileDialog({
                 <Button size="auto"
                   key={option.kind}
                   type="button"
-                  variant="bare"
+                  variant="{active ? 'secondary' : 'outline'}"
                   aria-pressed={active}
                   data-testid={`create-office-kind-${option.kind}`}
                   onClick={() => {
                     setKind(option.kind)
                     setTemplateId('blank')
                   }}
-                  className={`justify-start gap-2 whitespace-normal rounded-md border p-3 text-left font-normal transition-colors ${
-                    active
-                      ? 'border-primary bg-primary/5'
-                      : 'border-line-container hover:bg-muted/50'
-                  }`}
+                  className="justify-start gap-2 whitespace-normal p-3 text-left"
                 >
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span className="min-w-0">
@@ -263,15 +259,11 @@ export function CreateOfficeFileDialog({
               <div className="grid grid-cols-2 gap-2">
                 <Button size="auto"
                   type="button"
-                  variant="bare"
+                  variant="{templateId === 'blank' ? 'secondary' : 'outline'}"
                   aria-pressed={templateId === 'blank'}
                   data-testid="create-office-template-blank"
                   onClick={() => selectTemplate('blank')}
-                  className={`justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
-                    templateId === 'blank'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-line-container hover:bg-muted/50'
-                  }`}
+                  className="justify-start whitespace-normal px-3 py-2 text-left"
                 >
                   <span className="block text-body font-medium">{t('templateBlank')}</span>
                 </Button>
@@ -281,15 +273,11 @@ export function CreateOfficeFileDialog({
                     <Button size="auto"
                       key={item.id}
                       type="button"
-                      variant="bare"
+                      variant="{active ? 'secondary' : 'outline'}"
                       aria-pressed={active}
                       data-testid={`create-office-template-${item.id}`}
                       onClick={() => selectTemplate(item.id)}
-                      className={`justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
-                        active
-                          ? 'border-primary bg-primary/5'
-                          : 'border-line-container hover:bg-muted/50'
-                      }`}
+                      className="justify-start whitespace-normal px-3 py-2 text-left"
                     >
                       <span className="min-w-0">
                         <span className="block text-body font-medium">{t(item.labelKey)}</span>

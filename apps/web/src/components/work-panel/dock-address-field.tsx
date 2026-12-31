@@ -373,7 +373,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         >
           {suggestItems.map((item, index) => (
             <Button
-              variant="bare"
+              variant="{activeIndex === index ? 'secondary' : 'ghost'}"
               size="auto"
               key={`${item.kind}:${item.url}`}
               id={optionId(index)}
@@ -385,10 +385,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => navigateNormalized(item.url)}
-              className={cn(
-                'flex w-full gap-2 px-2 py-1.5 text-left',
-                activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
-              )}
+              className="flex w-full gap-2 px-2 py-1.5 text-left"
             >
               {item.kind === 'bookmark' ? (
                 <Bookmark aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -412,7 +409,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
             <div role="presentation" className="mt-1 pt-1">
               <div role="presentation" className="flex items-center gap-1">
                 <Button
-                  variant="bare"
+                  variant="{activeIndex === suggestItems.length ? 'secondary' : 'ghost'}"
                   size="auto"
                   id={optionId(suggestItems.length)}
                   type="button"
@@ -423,10 +420,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActiveIndex(suggestItems.length)}
                   onClick={() => navigateNormalized(query, true)}
-                  className={cn(
-                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 px-2 py-1.5 text-left text-label text-foreground',
-                    activeIndex === suggestItems.length ? 'bg-muted' : 'hover:bg-muted/60',
-                  )}
+                  className="flex min-w-0 flex-1 gap-2 px-2 py-1.5 text-left text-label"
                 >
                   <Globe aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate">

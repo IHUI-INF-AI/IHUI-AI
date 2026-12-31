@@ -131,7 +131,8 @@ export function NewsAgentPlayground() {
           const active = endpoint === item.id
           return (
             <Button
-              variant="bare"
+              size="auto"
+              variant="{active ? 'secondary' : 'ghost'}"
               key={item.id}
               type="button"
               aria-pressed={active}
@@ -139,12 +140,7 @@ export function NewsAgentPlayground() {
                 setEndpoint(item.id)
                 setError('')
               }}
-              className={cn(
-                'px-2.5 py-1.5 text-caption font-medium',
-                active
-                  ? 'bg-foreground text-background'
-                  : 'bg-muted/55 text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+              className="px-2.5 py-1.5 text-caption"
             >
               {endpointLabel(item.labelKey)}
             </Button>

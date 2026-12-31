@@ -133,15 +133,11 @@ export function MasterAgentEditor({
         <div className="flex shrink-0 gap-1 px-4 pt-2">
           {(['edit', 'versions'] as const).map((key) => (
             <Button size="auto"
-              variant="bare"
+              variant="{tab === key ? 'secondary' : 'ghost'}"
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
-                tab === key
-                  ? 'bg-master-canvas font-medium text-master-ink'
-                  : 'text-master-ink-muted hover:bg-master-soft-2'
-              }`}
+              className="inline-flex items-center gap-1 px-3 py-2 text-size-label"
             >
               {key === 'edit' ? (
                 <Save className="h-3.5 w-3.5" />

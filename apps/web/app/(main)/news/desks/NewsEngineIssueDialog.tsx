@@ -281,13 +281,11 @@ export function NewsEngineIssueDialog({
                   return (
                     <li key={`${issue.kind}:${issue.period}`}>
                       <Button
-                        variant="bare"
+                        size="auto"
+                        variant="{selected ? 'secondary' : 'ghost'}"
                         type="button"
                         onClick={() => setActive(issue)}
-                        className={cn(
-                          'w-full px-3 text-left text-caption',
-                          selected ? 'bg-primary/12 text-primary' : 'bg-muted/40 hover:bg-muted',
-                        )}
+                        className="w-full px-3 text-left text-caption"
                       >
                         <span className="flex items-center justify-between gap-2 font-medium">
                           <span>{issue.title}</span>

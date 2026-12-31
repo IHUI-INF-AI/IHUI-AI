@@ -286,14 +286,11 @@ export function ReplyAnnotationLayer({
                 >
                   <div className="flex items-start gap-1.5">
                     <Button size="auto"
-                      variant="bare"
+                      variant="{isInvalid ? 'secondary' : 'ghost'}"
                       type="button"
                       onClick={() => focusAnnotation(ann)}
                       aria-label={annotationLabel(ann, i + 1, t)}
-                      className={cn(isInvalid
-                          ? 'shrink-0 rounded-md bg-muted px-1 py-2 text-muted-foreground/60 line-through'
-                          : 'shrink-0 rounded-md bg-primary/10 px-1 py-2 text-primary',
-                      )}
+                      className="shrink-0 px-1 py-2"
                       data-testid={`annotation-marker-${ann.id}`}
                     >
                       {annotationLabel(ann, i + 1, t)}

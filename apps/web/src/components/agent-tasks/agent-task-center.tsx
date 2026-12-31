@@ -431,15 +431,11 @@ export function AgentTaskCenter({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg bg-muted/30 p-1">
                   <Button size="auto"
-                    variant="bare"
+                    variant="{!historyMode ? 'secondary' : 'ghost'}"
                     type="button"
                     onClick={() => changeMode('current')}
                     data-testid="agent-task-mode-current"
-                    className={cn('gap-1.5 px-3 py-1.5 text-label font-medium',
-                      !historyMode
-                        ? 'bg-background text-foreground shadow-elevation-sm'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    className="gap-1.5 px-3 py-1.5 text-label"
                   >
                     {t('currentTab')}
                     {!historyMode ? (
@@ -449,15 +445,11 @@ export function AgentTaskCenter({
                     ) : null}
                   </Button>
                   <Button size="auto"
-                    variant="bare"
+                    variant="{historyMode ? 'secondary' : 'ghost'}"
                     type="button"
                     onClick={() => changeMode('history')}
                     data-testid="agent-task-mode-history"
-                    className={cn('gap-1.5 px-3 py-1.5 text-label font-medium',
-                      historyMode
-                        ? 'bg-background text-foreground shadow-elevation-sm'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    className="gap-1.5 px-3 py-1.5 text-label"
                   >
                     {t('historyTab')}
                     {historyMode ? (

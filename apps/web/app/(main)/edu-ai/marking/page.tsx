@@ -232,19 +232,14 @@ export default function EduAiMarkingPage() {
       <nav className="flex flex-wrap gap-1 rounded-lg bg-muted p-1" role="tablist">
         {MARKING_TABS.map(({ key, labelKey, Icon }) => (
           <Button
-            variant="bare"
+            variant="{tab === key ? 'secondary' : 'ghost'}"
             size="auto"
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={cn(
-              'flex-1 gap-1.5 whitespace-nowrap px-3 py-1.5 text-label',
-              tab === key
-                ? 'bg-card font-medium text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className="flex-1 gap-1.5 whitespace-nowrap px-3 py-1.5 text-label"
           >
             <Icon className="h-4 w-4" />
             {t(labelKey)}
