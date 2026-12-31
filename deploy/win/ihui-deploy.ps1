@@ -4783,6 +4783,52 @@ try {
     }
 } catch { }
 
+# ── 部署步骤进程白名单(单一真相源)+ 本轮自清洁([BG-SELF-CLEAN],2026-12-31 李总「自清洁」定规)──
+# 立因:成功轮收尾时,后台并行步骤(并行 tsc 包装器 / dist-async / G-204 门98 / preflight 等)往往仍在跑;
+# 旧设计只靠下一轮 BG-SWEEP 兜底,两轮之间(攒批 10 分钟 / 失败退避)实测留下过 5030MB 的 tsc。
+# => 本轮成功收尾自己清:沿 $PID 子孙树、按与 BG-SWEEP 完全同一份步骤脚本白名单收掉残留,
+# 不碰跨轮合法常驻(git-sync-converge / 灰度实例 / 排空 / 疏导循环 / 已登记服务的 node 等)。
+$script:BgStepSweepRegex = 'run-tsc-with-result\.mjs|check-dangling-local-imports\.mjs|ihui-dist-async\.mjs|push-gate-preflight\.mjs|edge-bundle-prebuild\.mjs|edge-bundle-watch\.mjs|ihui-tsbuildinfo-guard\.mjs|check-i18n-production-preflight\.mjs|clean-build-purge\.ps1|__nextstale-|typescript[\\/]bin[\\/]tsc'
+function Invoke-OwnBgStepSelfClean {
+    try {
+        $re = $script:BgStepSweepRegex
+        if (-not $re) { return }
+        $snap = @(Get-CimInstance Win32_Process -ErrorAction Stop)
+        $kids = @{}
+        foreach ($sp in $snap) {
+            $pp = [int]$sp.ParentProcessId
+            if (-not $kids.ContainsKey($pp)) { $kids[$pp] = [System.Collections.Generic.List[object]]::new() }
+            $kids[$pp].Add($sp)
+        }
+        $victims = [System.Collections.Generic.List[object]]::new()
+        $seen = [System.Collections.Generic.HashSet[int]]::new()
+        $queue = [System.Collections.Generic.Queue[int]]::new()
+        $queue.Enqueue($PID); [void]$seen.Add($PID)
+        while ($queue.Count -gt 0) {
+            $cur = $queue.Dequeue()
+            if (-not $kids.ContainsKey($cur)) { continue }
+            foreach ($k in $kids[$cur]) {
+                $kid = [int]$k.ProcessId
+                if (-not $seen.Add($kid)) { continue }
+                $queue.Enqueue($kid)
+                $kc = [string]$k.CommandLine
+                if ($kc -and $kc -match $re) { $victims.Add($k) }
+            }
+        }
+        if ($victims.Count -gt 0) {
+            $mb = 0; $desc = @()
+            foreach ($v in $victims) {
+                $vmb = [math]::Round(($v.WorkingSetSize / 1MB), 0); $mb += $vmb
+                $desc += ("{0}({1},{2}MB)" -f $v.Name, $v.ProcessId, $vmb)
+                try { & taskkill /PID ([int]$v.ProcessId) /T /F 2>&1 | Out-Null } catch { }
+            }
+            Log ("[BG-SELF-CLEAN] 成功收尾自清洁:回收本轮遗留部署步骤进程 {0} 个(约 {1}MB):{2}" -f $victims.Count, $mb, (($desc | Select-Object -First 8) -join ' '))
+        } else {
+            Log "[BG-SELF-CLEAN] 成功收尾自清洁:本轮无遗留部署步骤进程"
+        }
+    } catch { Log "[BG-SELF-CLEAN] WARN 自清洁异常(不阻断收尾):$_" }
+}
+
 # ── 部署后台任务管家:上一轮遗留后台子进程回收([BG-SWEEP],2026-12-31 立)──────────
 # 立因:部署链多处把慢步骤「后台启动、不阻塞主链」(并行 tsc 包装器 / G-204 门98 / dist-async / 预热…),
 # 而 Windows 父进程退出不回收子进程。原设计全靠「它们自己跑完退出」,一旦卡住(2026-12-31 01:46 把
@@ -4841,7 +4887,7 @@ if (-not $dryrun) {
                         #   后台删除器,无等待) / __nextstale-*(旧构建目录后台清理 pwsh -Command) /
                         #   typescript/bin/tsc(包装器缺失时直启 tsc 的回退分支)。其余后台件(备份 ThreadJob、
                         #   robocopy、pg_dump、ApiPrewarm、web 编排器、扩展补建)都有轮内 Wait/Kill 兜底或属合法跨轮。
-                        $__sweepRe = 'run-tsc-with-result\.mjs|check-dangling-local-imports\.mjs|ihui-dist-async\.mjs|push-gate-preflight\.mjs|edge-bundle-prebuild\.mjs|edge-bundle-watch\.mjs|ihui-tsbuildinfo-guard\.mjs|check-i18n-production-preflight\.mjs|clean-build-purge\.ps1|__nextstale-|typescript[\\/]bin[\\/]tsc'
+                        $__sweepRe = $script:BgStepSweepRegex  # 单一真相源:与 Invoke-OwnBgStepSelfClean 共用同一份白名单
                         while ($__queue.Count -gt 0) {
                             $__curPid = $__queue.Dequeue()
                             if ($__kidsMap.ContainsKey($__curPid)) {
@@ -7618,6 +7664,7 @@ if (-not (Test-HealthGate)) {
         # 回滚轮同样收尾:失败路径最容易留下半截净面,不清就等下一轮 add 撞 already registered。
         # 顺序与正常收尾一致 —— 先回收再放锁,避免放锁后新起的一轮重建的净面被这条删掉。
         Invoke-CleanBuildWorktreeSweep
+        Invoke-OwnBgStepSelfClean
         Release-DeployLock
         exit 0
     }
@@ -8268,6 +8315,9 @@ try {
 # 既不能构建又整份占盘,还挂在 worktree 登记表里 ⇒ 现改为每轮无条件回收(含空分支)。
 # **必须在 Release-DeployLock 之前**:放锁后再回收,下一轮可能已重建净面,这条会把它删掉。
 Invoke-CleanBuildWorktreeSweep
+# 2026-12-31 自清洁(李总「自清洁」定规):成功收尾也把本轮仍在跑的后台步骤进程当场清掉(与 BG-SWEEP 同一份白名单),
+# 不再等下一轮兜底 —— 攒批 10 分钟/失败退避时实测留过 5030MB 的 tsc 孤儿。必须在放锁前,下一轮还没起来抢。
+Invoke-OwnBgStepSelfClean
 Release-DeployLock
 # ── [2026-11-17] 部署成功后失效 EdgeOne HTML 缓存 ───────────────────────────────
 # 为什么必须做:EdgeOne 对 HTML 返回的是源站 Next 发出的 `s-maxage=300, stale-while-revalidate=86400`,
