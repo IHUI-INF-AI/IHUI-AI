@@ -288,8 +288,8 @@ export async function extractPptxTextSeed(data: Uint8Array): Promise<PptxTextSee
     if (seed.reason) {
       return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
     }
-    const slides: PptxTextSeedSlide[] = seed.slides.map((slide) => ({
-      slideIndex: slide.index,
+    const slides: PptxTextSeedSlide[] = seed.slides.map((slide, slideIndex) => ({
+      slideIndex,
       blocks: slide.blocks.map((block) => ({ sourceIndex: block.sourceIndex, text: block.text })),
       tables: slide.tables.map((table) => ({
         sourceIndex: table.sourceIndex,
@@ -4982,28 +4982,13 @@ export interface PptxSlideHiddenSeed {
 
 /** 读取每页幻灯片隐藏状态（p:sld show="0"）。 */
 export async function extractPptxSlideHiddenSeed(data: Uint8Array): Promise<PptxSlideHiddenSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxSlideHiddenSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const open = new RegExp(`^<${P}sld\\b[^>]*>`).exec(xml)?.[0] ?? ''
-      slides.push({ slideIndex, hidden: /\bshow="0"/.test(open) })
-    }
-    return { slides }
-  } catch {
-    return { slides: [], reason: 'zip-failed' }
-  }
+    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const seed = await extractPptxEditorSeed(buffer)
+    if (seed.reason) return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
+    if (seed.slides.length === 0) return { slides: [], reason: 'no-slides' }
+    return { slides: seed.slides.map((slide, slideIndex) => ({ slideIndex, hidden: slide.hidden })) }
+  } catch { return { slides: [], reason: 'zip-failed' } }
 }
 
 export interface PptxLayoutPlaceholderInfo {
