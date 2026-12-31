@@ -165,17 +165,15 @@ export default function DistributionCompanyScreen() {
 
         <Button
           variant="secondary"
-          size="auto"
-          style={styles.linkRow}
-          onPress={() => navigation.navigate('Distribution')}
+          size="lg"
+                    onPress={() => navigation.navigate('Distribution')}
         >
           <Text style={styles.linkText}>{t('distributionCompany.openDistribution')}</Text>
         </Button>
         <Button
           variant="secondary"
-          size="auto"
-          style={styles.linkRow}
-          onPress={() => navigation.navigate('Withdraw')}
+          size="lg"
+                    onPress={() => navigation.navigate('Withdraw')}
         >
           <Text style={styles.linkText}>{t('distributionCompany.openWithdraw')}</Text>
         </Button>
@@ -224,14 +222,6 @@ function makeStyles() {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,
       fontWeight: FONT_WEIGHTS.semibold,
-    },
-    linkRow: {
-      ...cardSurface(tokens),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      paddingVertical: rnSpacing['md-loose'],
-      paddingHorizontal: rnSpacing.lg,
     },
     linkText: { fontSize: rnType.strong.size, color: tokens.text.primary },
   })
