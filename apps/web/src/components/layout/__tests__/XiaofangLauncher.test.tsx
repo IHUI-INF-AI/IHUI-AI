@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   state: vi.fn(),
   toggle: vi.fn(),
   action: vi.fn(),
+  /** 是否桌面壳:浏览器端(isDesktop=false)走本地实时语音胶囊开关。 */
+  desktop: { value: true },
   peek: vi.fn(
     (
       rect: { left: number; top: number; width: number; height: number },
@@ -30,6 +32,33 @@ const LABELS: Record<string, string> = {
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => LABELS[key] ?? key,
+}))
+
+vi.mock('@/hooks/use-desktop', () => ({
+  useTauriIpcReady: () => h.desktop.value,
+}))
+
+// 浏览器端点击打开的实时语音胶囊只验开关接线(语音栈本身有独立测试,不在这里加载)。
+vi.mock('@/components/chat/realtime-voice-dialog', () => ({
+  RealtimeVoiceDialog: ({
+    open,
+    onClose,
+    showBackgroundWatch,
+    anchorRef,
+  }: {
+    open: boolean
+    onClose?: () => void
+    showBackgroundWatch?: boolean
+    anchorRef?: unknown
+  }) => (
+    <div
+      data-testid="realtime-voice-dialog-mock"
+      data-open={String(open)}
+      data-show-background-watch={String(showBackgroundWatch)}
+      data-has-anchor={String(anchorRef !== undefined)}
+      onClick={() => onClose?.()}
+    />
+  ),
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
@@ -56,6 +85,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     h.action.mockReset()
     h.peek.mockClear()
     h.action.mockResolvedValue(true)
+    h.desktop.value = true
   })
 
   afterEach(() => {
@@ -273,6 +303,42 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     fireEvent.pointerEnter(disabledButton, { pointerType: 'mouse' })
     await new Promise((resolve) => setTimeout(resolve, 190))
     expect(h.peek).not.toHaveBeenCalled()
+  })
+
+  it('浏览器端(无桌面壳)照常显示:文案不带桌面快捷键,点一下打开实时语音胶囊、再点收起,不调桌面壳动作', async () => {
+    h.desktop.value = false
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    expect(button.getAttribute('aria-label')).toBe('打开小方')
+    expect(button.getAttribute('data-state')).toBe('closed')
+    expect(button.getAttribute('data-topbar-lead')).toBe('')
+    expect(button.className).toContain('xiaofang-entry')
+    expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull()
+
+    fireEvent.click(button)
+    const dialog = await screen.findByTestId('realtime-voice-dialog-mock')
+    // 浏览器端胶囊不传顶栏按钮当锚点(锚点逻辑面向底部入口,会算到视口外),并隐藏桌面专属「后台看屏」
+    expect(dialog.getAttribute('data-has-anchor')).toBe('false')
+    expect(dialog.getAttribute('data-show-background-watch')).toBe('false')
+    await waitFor(() => expect(button.getAttribute('data-state')).toBe('visible'))
+    expect(button.getAttribute('aria-label')).toBe('隐藏小方')
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(h.action).not.toHaveBeenCalled()
+    expect(h.state).not.toHaveBeenCalled()
+
+    fireEvent.click(button)
+    await waitFor(() => expect(screen.queryByTestId('realtime-voice-dialog-mock')).toBeNull())
+    await waitFor(() => expect(button.getAttribute('data-state')).toBe('closed'))
+  })
+
+  it('浏览器端悬停不向桌面壳发 peek-start(没有 HUD 可唤)', async () => {
+    h.desktop.value = false
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    await new Promise((resolve) => setTimeout(resolve, 190))
+    expect(h.peek).not.toHaveBeenCalled()
+    expect(h.action).not.toHaveBeenCalled()
   })
 
   it('Web/RN/小程序五语言界面统一使用小方/Xiaofang,不混入英文别名', () => {
