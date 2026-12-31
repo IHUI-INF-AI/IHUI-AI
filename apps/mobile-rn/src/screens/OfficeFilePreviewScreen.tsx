@@ -8168,6 +8168,15 @@ export function OfficeFilePreviewScreen() {
                             </View>
                             {active ? (
                               <View className="gap-1 rounded-md border border-border p-2">
+                                {(() => {
+                                  const previewUri = pptxImageEdits.get(imageKey) ?? info.previewDataUrl
+                                  return previewUri ? (
+                                    <AppImage
+                                      source={{ uri: previewUri }}
+                                      style={{ width: 120, height: 90, borderRadius: 6 }}
+                                    />
+                                  ) : null
+                                })()}
                                 <View className="flex-row flex-wrap items-center gap-1">
                                   <Text className="text-xs text-muted-foreground">
                                     {`位置 ${(geometry.x / 914400).toFixed(1)},${(geometry.y / 914400).toFixed(1)} 尺寸 ${(geometry.width / 914400).toFixed(1)}×${(geometry.height / 914400).toFixed(1)} 英寸`}

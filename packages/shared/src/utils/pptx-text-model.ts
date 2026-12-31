@@ -14,6 +14,7 @@
 
 import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
+import { arrayBufferToBase64 } from './base64'
 import { parsePptxChartXml, buildPptxChartXml, patchPptxChartTypeXml, type PptxChartData, type PptxChartType } from './pptx-chart'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
@@ -2053,6 +2054,8 @@ export interface PptxImageInfo {
   readonly rotation?: number
   /** 裁剪比例；无裁剪时省略 */
   readonly crop?: PptxImageCrop
+  /** 选中预览用 data URL；仅小图（≤1.5MB、常见位图格式）提供，总量上限 8MB。 */
+  readonly previewDataUrl?: string
 }
 
 export interface PptxImageSeedSlide {
@@ -2181,6 +2184,16 @@ export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageS
     const slidePaths = await resolveSlidePaths(zip)
     if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
     const slides: PptxImageSeedSlide[] = []
+    const previewCache = new Map<string, string | undefined>()
+    let previewBudget = 8 * 1024 * 1024
+    const previewMimeByFormat: Record<string, string> = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      webp: 'image/webp',
+      bmp: 'image/bmp',
+    }
     for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
       const slidePath = slidePaths[slideIndex]!
       const entry = zip.file(slidePath)
@@ -2200,6 +2213,19 @@ export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageS
         const geometry = readShapeGeometry(block)
         const rotation = readPictureRotation(block)
         const crop = readPictureCrop(block)
+        let previewDataUrl = mediaPath ? previewCache.get(mediaPath) : undefined
+        if (mediaPath && !previewCache.has(mediaPath)) {
+          const mime = previewMimeByFormat[format]
+          const mediaFile = mime ? zip.file(mediaPath) : null
+          if (mime && mediaFile) {
+            const buffer = await mediaFile.async('arraybuffer')
+            if (buffer.byteLength <= 1.5 * 1024 * 1024 && buffer.byteLength <= previewBudget) {
+              previewBudget -= buffer.byteLength
+              previewDataUrl = `data:${mime};base64,${arrayBufferToBase64(buffer)}`
+            }
+          }
+          previewCache.set(mediaPath, previewDataUrl)
+        }
         images.push({
           imageIndex,
           name: readPictureName(block, imageIndex),
@@ -2208,6 +2234,7 @@ export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageS
           ...(geometry ?? {}),
           ...(rotation !== undefined ? { rotation } : {}),
           ...(crop ? { crop } : {}),
+          ...(previewDataUrl ? { previewDataUrl } : {}),
         })
       }
       slides.push({ slideIndex, images })

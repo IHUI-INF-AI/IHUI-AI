@@ -682,6 +682,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
         y: 914400,
         width: 1828800,
         height: 1828800,
+        previewDataUrl: expect.stringMatching(/^data:image\/png;base64,/),
       },
     ])
     const pngDataUrl =
