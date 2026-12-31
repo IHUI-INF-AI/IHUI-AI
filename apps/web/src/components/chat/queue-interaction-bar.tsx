@@ -298,10 +298,10 @@ export function QueueInteractionBar({
       data-queue-ops=""
     >
       <Button
-        size="auto"
+        size="xs"
         variant="ghost"
         type="button"
-        className="flex w-full px-3 text-left text-size-caption"
+        className="flex w-full text-left text-size-caption"
         aria-expanded={expanded}
         aria-label={t(expanded ? 'collapseQueue' : 'expandQueue')}
         data-queue-header=""

@@ -262,13 +262,13 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                           {option.hint}
                         </span>
                       </Button>
-                      <Button size="auto"
+                      <Button size="xs"
                         variant="ghost"
                         type="button"
                         aria-label={t('chooseModel', { label: option.label })}
                         disabled={blocked}
                         onClick={() => openModelChooser(option.value)}
-                        className="flex w-full justify-between gap-2 px-2.5 text-left text-label"
+                        className="flex w-full justify-between gap-2 text-left text-label"
                       >
                         <Tooltip content={tierModels[option.value] ?? ''}>
                           <span className="min-w-0 truncate">

@@ -203,14 +203,14 @@ export function ContextChipsRow({
           className="flex flex-col overflow-hidden rounded-xl border border-line-container bg-background"
         >
           <Button
-            size="auto"
+            size="xs"
             variant="ghost"
             type="button"
             data-testid="input-queue-title"
             aria-expanded={queueExpanded}
             aria-label={tq(queueExpanded ? 'collapseQueue' : 'expandQueue')}
             onClick={() => setQueueExpanded((prev) => !prev)}
-            className="flex w-full px-3 text-left text-size-caption"
+            className="flex w-full text-left text-size-caption"
           >
             <ListTodo className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 truncate">

@@ -2353,12 +2353,12 @@ export function ConnectivityAnalysisPanel({
         <div className="px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               type="button"
               onClick={() => setTrendOpen((v) => !v)}
               aria-expanded={trendOpen}
-              className="flex min-w-0 flex-1 gap-1.5 px-1 py-0.5 text-left"
+              className="flex min-w-0 flex-1 gap-1.5 text-left"
             >
               <ChevronDown
                 className={cn(
