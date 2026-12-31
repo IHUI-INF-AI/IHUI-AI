@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-31T15:40:16.006Z",
+  "sealedAt": "2026-12-31T18:32:24.090Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2026-12-31 复核 b7857a6cef（守护规则改用通用仓库根模式、清除旧仓库名残留，guardian-runner.mjs 2 行）为正当改动，按 HEAD 面重封根护栏清单",
+  "reason": "2027-01-01 复核 0551c3f8c5:仅更新门 362 文案/提示(选择器改从 FocusField 的 FormPicker 导出),属正当改动;按 HEAD 面重封根护栏清单",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "503ab6f146810ee1fd5bfc170acd5be02cc0565cae8ae3530af5616c126f8d6c"
+      "sha256": "67787e22cc48385b9d993a0289f3fd9d5d637e2cb021a9f1a2b8684777e599c8"
     },
     {
       "id": "judgement-libs",
