@@ -419,17 +419,14 @@ export function PluginMarketplace() {
               { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
             ].map((tab) => (
               <Button size="auto"
-                variant="bare"
+                variant="ghost"
                 key={tab.key}
                 type="button"
                 aria-pressed={status === tab.key}
                 onClick={() => updatePrefs({ status: status === tab.key ? 'all' : tab.key })}
-                className={cn(
-                  'gap-1 px-2.5 py-1 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset)]',
-                  status === tab.key
+                className={cn("gap-1 px-2.5 py-1 text-label", status === tab.key
                     ? 'bg-foreground/10 text-foreground'
-                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
+                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground')}
               >
                 <span>{tab.label}</span>
                 <span className="text-size-badge opacity-70">{tab.count}</span>
@@ -617,7 +614,7 @@ function PluginCardActions({
       <Tooltip content={isPinned ? unpinLabel : pinLabel}>
         <span className="inline-flex">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={(e) => {
@@ -627,13 +624,9 @@ function PluginCardActions({
           }}
           disabled={!isInstalled}
           aria-label={isPinned ? unpinLabel : pinLabel}
-          className={cn(
-            'flex [&>span]:translate-y-[var(--text-vcenter-offset)]',
-            isPinned
+          className={cn("flex", isPinned
               ? 'text-amber-500 hover:bg-amber-500/10'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            !isInstalled && 'cursor-not-allowed opacity-40',
-          )}
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground', !isInstalled && 'cursor-not-allowed opacity-40')}
         >
           {isPinned ? (
             <Pin className="h-3.5 w-3.5 fill-current" />
@@ -645,7 +638,7 @@ function PluginCardActions({
       </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={(e) => {
@@ -654,12 +647,9 @@ function PluginCardActions({
             onToggleInstall()
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
-          className={cn(
-            'flex [&>span]:translate-y-[var(--text-vcenter-offset)]',
-            isInstalled
+          className={cn("flex", isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
         >
           <Power className="h-3.5 w-3.5" />
         </Button>

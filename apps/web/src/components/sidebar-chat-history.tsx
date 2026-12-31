@@ -1480,20 +1480,20 @@ function SidebarChatHistoryContent({
           <span className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
             {/* V3 #62:搜索开关(收起态放大镜,激活态 X + 高亮;展开的输入框渲染在标题行下方) */}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               aria-label={t2('searchAriaLabel')}
               aria-expanded={searchOpen}
               data-testid="conversation-search-toggle"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              className={cn('flex hover:bg-accent', searchOpen && 'bg-muted text-primary')}
+              className={cn("flex", searchOpen && 'bg-muted text-primary')}
             >
               {searchOpen ? <X /> : <Search />}
             </Button>
             {/* 2026-12-31:归档视图开关（点击查看已归档任务,再点回到进行中任务列表） */}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               aria-label={tChat('viewArchived')}
@@ -1503,24 +1503,21 @@ function SidebarChatHistoryContent({
                 if (selection.selectionMode) selection.toggleSelectionMode()
                 setShowArchived((v) => !v)
               }}
-              className={cn('flex hover:bg-accent', showArchived && 'bg-muted text-primary')}
+              className={cn("flex", showArchived && 'bg-muted text-primary')}
             >
               <Archive />
             </Button>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               aria-label={t('selectModeAriaLabel')}
               aria-pressed={selection.selectionMode}
               data-testid="conversation-select-toggle"
               onClick={selection.toggleSelectionMode}
-              className={cn(
-                'flex hover:bg-accent',
-                selection.selectionMode && 'bg-muted text-primary',
-              )}
+              className={cn("flex", selection.selectionMode && 'bg-muted text-primary')}
             >
               <ListChecks />
             </Button>
@@ -1529,16 +1526,13 @@ function SidebarChatHistoryContent({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-xs"
                   type="button"
                   aria-label={tCommon('more')}
                   data-testid="conversation-more-actions"
-                  className={cn(
-                    'flex hover:bg-accent',
-                    (folderFilter !== undefined || sortMode !== 'pinnedFirst') &&
-                      'bg-muted text-primary',
-                  )}
+                  className={cn("flex", (folderFilter !== undefined || sortMode !== 'pinnedFirst') &&
+                      'bg-muted text-primary')}
                 >
                   <MoreVertical />
                 </Button>
@@ -1591,7 +1585,7 @@ function SidebarChatHistoryContent({
                               <span className="min-w-0 truncate">{f}</span>
                             </DropdownMenuItem>
                             <Button
-                              variant="bare"
+                              variant="icon-muted"
                               size="icon-xs"
                               type="button"
                               onClick={() => handleGroupPinToggle(f)}
@@ -1599,10 +1593,7 @@ function SidebarChatHistoryContent({
                               aria-pressed={pinned}
                               data-state={pinned ? 'on' : 'off'}
                               data-testid={`conversation-group-pin-toggle-${f}`}
-                              className={cn(
-                                'flex shrink-0 hover:bg-accent hover:text-accent-foreground',
-                                pinned ? 'text-primary' : 'text-muted-foreground',
-                              )}
+                              className={cn("flex shrink-0", pinned ? 'text-primary' : 'text-muted-foreground')}
                             >
                               {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                               <PinToggleIcon pressed={pinned} />

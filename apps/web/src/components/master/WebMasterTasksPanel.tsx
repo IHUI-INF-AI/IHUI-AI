@@ -203,18 +203,14 @@ export function WebMasterTasksPanel({
                       return onSelectStatusGroup ? (
                         <Button
                           key={key}
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           type="button"
                           aria-pressed={active}
                           onClick={() => onSelectStatusGroup(active ? null : key)}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-label transition',
-                            active
+                          className={cn("items-center gap-1.5 px-2.5 py-1 text-label", active
                               ? 'bg-master-ink text-master-ink-foreground'
-                              : 'bg-muted hover:bg-master-soft',
-                            MASTER_FOCUS_RING,
-                          )}
+                              : 'bg-muted hover:bg-master-soft', MASTER_FOCUS_RING)}
                         >
                           {content}
                         </Button>
@@ -229,18 +225,14 @@ export function WebMasterTasksPanel({
                     })}
                     {onSelectStatusGroup ? (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
                         aria-pressed={!statusGroup}
                         onClick={() => onSelectStatusGroup(null)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-label transition',
-                          !statusGroup
+                        className={cn("items-center gap-1.5 px-2.5 py-1 text-label", !statusGroup
                             ? 'bg-master-ink text-master-ink-foreground'
-                            : 'bg-muted hover:bg-master-soft',
-                          MASTER_FOCUS_RING,
-                        )}
+                            : 'bg-muted hover:bg-master-soft', MASTER_FOCUS_RING)}
                       >
                         <span
                           className={

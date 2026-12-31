@@ -1730,15 +1730,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             ) : null}
           </span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="sm"
             type="button"
             onClick={() => setPaused((v) => !v)}
             aria-pressed={paused}
-            className={cn(
-              'gap-1 px-1.5 text-size-caption',
-              paused ? 'text-warning-text' : 'text-muted-foreground',
-            )}
+            className={cn("gap-1 text-size-caption", paused ? 'text-warning-text' : 'text-muted-foreground')}
           >
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             {paused ? t('resume') : t('pause')}
@@ -2356,7 +2353,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                     <div className="flex min-w-0 items-center gap-1">
                                       <Button
                                         size="icon-xs"
-                                        variant="bare"
+                                        variant="icon-muted"
                                         type="button"
                                         onClick={() => togglePin(rowKey)}
                                         aria-label={
@@ -2368,12 +2365,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         data-tooltip={
                                           isPinned ? t('pinRemoveTitle') : t('pinAddTitle')
                                         }
-                                        className={cn(
-                                          'shrink-0 hover:bg-muted',
-                                          isPinned
+                                        className={cn("shrink-0", isPinned
                                             ? 'text-warning-text'
-                                            : 'text-muted-foreground/50 hover:text-foreground',
-                                        )}
+                                            : 'text-muted-foreground/50 hover:text-foreground')}
                                       >
                                         <Pin
                                           className={cn('h-3 w-3', isPinned && 'fill-current')}

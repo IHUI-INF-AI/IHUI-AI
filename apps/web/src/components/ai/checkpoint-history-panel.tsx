@@ -99,16 +99,13 @@ export function CheckpointHistoryPanel({
                   <div className="min-w-0 flex-1 pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
                         onClick={() =>
                           hasDiff && setExpanded((prev) => toggleSetValue(prev, cp.id))
                         }
-                        className={cn(
-                          'flex min-w-0 gap-1 text-left text-body font-medium',
-                          hasDiff && 'cursor-pointer hover:text-primary',
-                        )}
+                        className={cn("flex min-w-0 gap-1 text-left text-body", hasDiff && 'cursor-pointer hover:text-primary')}
                       >
                         <span className="break-words">{cp.label}</span>
                         {hasDiff && (

@@ -140,13 +140,11 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
         <div className="flex max-h-[540px] flex-col overflow-auto rounded-md border border-line-container bg-background p-1">
           {database.tables.map((table) => (
             <Button
+              size="auto"
               key={`${table.type}:${table.name}`}
               type="button"
-              variant="bare"
-              className={cn(
-                'flex w-full px-2 py-1.5 text-left text-body hover:bg-muted',
-                selected === table.name && 'bg-muted text-primary',
-              )}
+              variant="ghost"
+              className={cn("flex w-full px-2 py-1.5 text-left text-body", selected === table.name && 'bg-muted text-primary')}
               onClick={() => setSelected(table.name)}
             >
               <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-label text-muted-foreground">

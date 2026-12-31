@@ -75,7 +75,7 @@ const CollapsibleTrigger = React.forwardRef<HTMLButtonElement, CollapsibleTrigge
     return (
       <Button
         ref={ref}
-        variant="bare"
+        variant="ghost"
         size="auto"
         aria-expanded={open}
         aria-controls={contentId}
@@ -83,7 +83,7 @@ const CollapsibleTrigger = React.forwardRef<HTMLButtonElement, CollapsibleTrigge
           onClick?.(e)
           if (!e.defaultPrevented) toggle()
         }}
-        className={cn('flex w-full justify-start gap-0', className)}
+        className={cn("flex w-full justify-start gap-0", className)}
         {...props}
       >
         {children}

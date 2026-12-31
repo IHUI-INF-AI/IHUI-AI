@@ -45,14 +45,10 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
     <div className="relative flex items-center" ref={drawerRef}>
       <Tooltip content={t('terminalTabBar.recordingList')}>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
-          className={cn(
-            'flex text-muted-foreground',
-            'hover:bg-background hover:text-foreground',
-            open && 'bg-background text-foreground',
-          )}
+          className={cn("flex", open && 'bg-background text-foreground')}
           onClick={() => setOpen((v) => !v)}
           aria-label={t('terminalTabBar.recordingList')}
         >

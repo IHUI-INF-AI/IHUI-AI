@@ -272,17 +272,15 @@ export default function NotificationsPage() {
           <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             {(['active', 'archived'] as const).map((p) => (
               <Button
-                variant="bare"
+                size="auto"
+                variant="ghost"
                 key={p}
                 type="button"
                 aria-pressed={partition === p}
                 onClick={() => setPartition(p)}
-                className={cn(
-                  'shrink-0 whitespace-nowrap px-2.5 py-1 text-body font-medium',
-                  partition === p
+                className={cn("shrink-0 whitespace-nowrap px-2.5 py-1 text-body", partition === p
                     ? 'bg-background text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
                 <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
@@ -292,17 +290,15 @@ export default function NotificationsPage() {
           <div className="flex min-w-0 flex-1 flex-nowrap gap-0.5 overflow-x-auto table-shell border bg-muted/30 p-0.5">
             {TABS.map((tabItem) => (
               <Button
-                variant="bare"
+                size="auto"
+                variant="ghost"
                 key={tabItem.value}
                 type="button"
                 aria-pressed={tab === tabItem.value}
                 onClick={() => setTab(tabItem.value)}
-                className={cn(
-                  'shrink-0 whitespace-nowrap px-2.5 py-1 text-body font-medium',
-                  tab === tabItem.value
+                className={cn("shrink-0 whitespace-nowrap px-2.5 py-1 text-body", tab === tabItem.value
                     ? 'bg-background text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
               </Button>
@@ -310,30 +306,26 @@ export default function NotificationsPage() {
           </div>
           <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               aria-pressed={view === 'list'}
               onClick={() => setView('list')}
-              className={cn(
-                'px-2.5 py-1 text-body font-medium',
-                view === 'list'
+              className={cn("px-2.5 py-1 text-body", view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
             >
               {t('viewList')}
             </Button>
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               aria-pressed={view === 'timeline'}
               onClick={() => setView('timeline')}
-              className={cn(
-                'px-2.5 py-1 text-body font-medium',
-                view === 'timeline'
+              className={cn("px-2.5 py-1 text-body", view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
             >
               {t('viewTimeline')}
             </Button>

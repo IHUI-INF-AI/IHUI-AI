@@ -172,7 +172,7 @@ export function AgentProgressTrigger({
     const StatusIcon = leftIcon ?? ListTodo
     return (
       <Button
-        variant="bare"
+        variant="tertiary"
         size="sm"
         type="button"
         onClick={() => {
@@ -186,12 +186,7 @@ export function AgentProgressTrigger({
         }
         aria-expanded={paneOpen}
         aria-haspopup="dialog"
-        className={cn(
-          '',
-          'flex max-w-[11rem] shrink-0 border border-line-divider bg-muted/40 px-2 text-label text-muted-foreground duration-150 ease-out hover:bg-accent hover:text-accent-foreground',
-          hasLiveActivity && 'border-line-selected text-primary',
-          className,
-        )}
+        className={cn("flex shrink-0 text-label", hasLiveActivity && 'border-line-selected text-primary', className)}
         data-testid="agent-progress-status"
         data-variant="status"
         data-popover-open={paneOpen}

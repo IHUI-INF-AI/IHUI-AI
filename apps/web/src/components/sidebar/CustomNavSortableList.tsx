@@ -88,16 +88,13 @@ function SortableCustomItem({
       >
         <Tooltip content={dragLabel}>
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             {...attributes}
             {...listeners}
             aria-label={dragLabel}
             data-testid={`nav-custom-drag-${item.href}`}
-            className={cn(
-              'cursor-grab touch-none active:cursor-grabbing',
-              SIDEBAR_ICON_ACTION_CLASS,
-            )}
+            className={cn(SIDEBAR_ICON_ACTION_CLASS)}
           >
             <GripVertical />
           </Button>

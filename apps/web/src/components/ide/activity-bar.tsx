@@ -60,19 +60,16 @@ export function ActivityBar() {
                 content={<ShortcutHint label={t(item.labelKey)} shortcut={item.shortcut} />}
               >
                 <Button
-                  variant="bare"
+                  variant="icon-muted"
                   size="icon-lg"
                   onClick={() => setActiveView(item.id)}
                   // 图标钮无文字(名称只在 hover tooltip 里)→ 必须显式 aria-label;
                   // 选中态原本只有底色 + 2px 竖条可见,AT 读不到 → 补 aria-pressed
                   aria-label={t(item.labelKey)}
                   aria-pressed={isActive}
-                  className={cn(
-                    'relative',
-                    isActive
+                  className={cn("relative", isActive
                       ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-                  )}
+                      : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground')}
                 >
                   {isActive && (
                     <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-md bg-cta" />

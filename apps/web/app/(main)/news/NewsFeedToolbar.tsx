@@ -73,16 +73,14 @@ export function NewsFeedToolbar({
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
           {onOnlyUnreadChange && (
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               aria-pressed={onlyUnread}
               onClick={() => onOnlyUnreadChange(!onlyUnread)}
-              className={cn(
-                'px-2 py-1 text-caption',
-                onlyUnread
+              className={cn("px-2 py-1 text-caption", onlyUnread
                   ? 'bg-foreground font-medium text-background'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
             >
               {t('onlyUnread')}
               {unreadCount > 0 ? ` ${formatUnreadBadgeText(unreadCount)}` : ''}
@@ -94,30 +92,26 @@ export function NewsFeedToolbar({
             className="flex items-center gap-1 text-caption"
           >
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               aria-pressed={sort === 'latest'}
               onClick={() => onSortChange('latest')}
-              className={cn(
-                'px-2 py-1',
-                sort === 'latest'
+              className={cn("px-2 py-1", sort === 'latest'
                   ? 'font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
             >
               {t('sortLatest')}
             </Button>
             <Button
-              variant="bare"
+              size="auto"
+              variant="ghost"
               type="button"
               aria-pressed={sort === 'score'}
               onClick={() => onSortChange('score')}
-              className={cn(
-                'px-2 py-1',
-                sort === 'score'
+              className={cn("px-2 py-1", sort === 'score'
                   ? 'font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+                  : 'text-muted-foreground hover:text-foreground')}
             >
               {t('sortScore')}
             </Button>

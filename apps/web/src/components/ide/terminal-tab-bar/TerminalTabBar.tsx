@@ -155,16 +155,12 @@ export function TerminalTabBar({
         >
           <span className="inline-flex">
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
-            className={cn(
-              'flex',
-              isCurrentRecording
+            className={cn("flex", isCurrentRecording
                 ? 'bg-red-500/15 text-red-600 dark:text-red-400'
-                : 'text-muted-foreground hover:bg-background hover:text-foreground',
-              !activeSessionId && 'pointer-events-none opacity-40',
-            )}
+                : 'text-muted-foreground hover:bg-background hover:text-foreground', !activeSessionId && 'pointer-events-none opacity-40')}
             onClick={handleToggleRecording}
             disabled={!activeSessionId}
             aria-label={

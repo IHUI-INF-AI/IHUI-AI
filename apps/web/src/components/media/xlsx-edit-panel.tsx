@@ -3841,20 +3841,16 @@ export function XlsxEditPanel({
                   <Button
                     size="auto"
                     type="button"
-                    variant="bare"
+                    variant="ghost"
                     data-testid="xlsx-edit-sheet-tab"
                     aria-label={
                       sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name
                     }
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
-                    className={cn(
-                      'gap-1 px-2 py-0.5 text-size-badge',
-                      sheet.id === activeSheet?.id
+                    className={cn("gap-1 px-2 py-0.5 text-size-badge", sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
-                        : 'text-muted-foreground hover:bg-muted',
-                      sheet.hidden && 'italic opacity-60',
-                    )}
+                        : 'text-muted-foreground hover:bg-muted', sheet.hidden && 'italic opacity-60')}
                   >
                     {sheet.tabColor ? (
                       <span
@@ -5543,7 +5539,7 @@ export function XlsxEditPanel({
                             <Button
                               size="icon-xs"
                               type="button"
-                              variant="bare"
+                              variant="icon-muted"
                               aria-label={t('filterColAria', { index: col + 1 })}
                               data-tooltip={t('filterColTitle')}
                               data-testid={`xlsx-edit-filter-${col}`}
@@ -5552,10 +5548,7 @@ export function XlsxEditPanel({
                                 event.stopPropagation()
                                 openFilterPopover(col)
                               }}
-                              className={cn(
-                                'shrink-0 text-muted-foreground hover:bg-background hover:text-foreground [&_svg]:size-3',
-                                filterColumns[col] && 'bg-primary/15 text-foreground',
-                              )}
+                              className={cn("shrink-0", filterColumns[col] && 'bg-primary/15 text-foreground')}
                             >
                               <Filter className="h-3 w-3" />
                             </Button>

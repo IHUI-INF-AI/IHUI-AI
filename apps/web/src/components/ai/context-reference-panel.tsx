@@ -94,16 +94,13 @@ export function ContextReferencePanel({
                     <Icon className={cn('h-4 w-4 shrink-0', ref.iconColor ?? meta.cls)} />
                   )}
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() =>
                       hasPreview && setExpanded((prev) => toggleSetValue(prev, ref.id))
                     }
-                    className={cn(
-                      'min-w-0 flex-1 text-left text-body',
-                      hasPreview && 'cursor-pointer hover:text-primary',
-                    )}
+                    className={cn("min-w-0 flex-1 text-left text-body", hasPreview && 'cursor-pointer hover:text-primary')}
                   >
                     <span className="break-words">{ref.label}</span>
                   </Button>

@@ -52,16 +52,12 @@ export const CopyButton = React.memo(function CopyButton({
   return (
     <Tooltip content={copied ? t('copied') : resolvedLabel}>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-xs"
         type="button"
         onClick={onCopy}
         aria-label={resolvedLabel}
-        className={cn(
-          'shrink-0 text-muted-foreground/60 hover:bg-accent hover:text-foreground',
-          copied && 'text-emerald-500',
-          className,
-        )}
+        className={cn("shrink-0", copied && 'text-emerald-500', className)}
         data-testid={testId}
       >
         <Icon className="h-2.5 w-2.5" />

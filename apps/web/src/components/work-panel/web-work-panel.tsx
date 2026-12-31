@@ -3054,16 +3054,13 @@ export function WebWorkPanel() {
               </TapTarget>
             </Tooltip>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
               tabIndex={t.active ? 0 : -1}
               onClick={() => handleDockTabClose(t.id)}
-              className={cn(
-                'shrink-0 hover:bg-muted',
-                !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
-              )}
+              className={cn("shrink-0", !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100')}
             >
               <X aria-hidden className="h-3 w-3" />
             </Button>

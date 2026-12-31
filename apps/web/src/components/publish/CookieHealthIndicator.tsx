@@ -180,15 +180,12 @@ export function CookieHealthIndicator({
         <Tooltip content={t('cookieHealth.refresh')}>
           <span className="inline-flex">
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={handleRefresh}
               disabled={refreshing}
-              className={cn(
-                'text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50',
-                showBadge && 'ml-1',
-              )}
+              className={cn(showBadge && 'ml-1')}
               aria-label={t('cookieHealth.refresh')}
             >
               {refreshing ? (

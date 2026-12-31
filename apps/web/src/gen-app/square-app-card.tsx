@@ -78,15 +78,12 @@ export function SquareAppCard({
           </Link>
           <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
             <Button
-              variant="bare"
+              variant="icon-muted"
               size="icon-xs"
               type="button"
               onClick={() => onFavorite(item)}
               aria-label={item.favorited ? '取消收藏' : '收藏'}
-              className={cn(
-                'shrink-0 transition',
-                item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400',
-              )}
+              className={cn("shrink-0", item.favorited ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400')}
             >
               <Heart className={cn('h-4 w-4', item.favorited && 'fill-current')} />
             </Button>

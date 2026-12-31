@@ -427,13 +427,10 @@ export function RealtimeVoiceDialog({
           <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
             <Button
               size="xs"
-              variant="bare"
+              variant="ghost"
               aria-pressed={voice.backgroundWatchEnabled === true}
               data-testid="realtime-voice-background-watch"
-              className={cn(
-                'px-1.5 text-size-caption hover:bg-background/10',
-                voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
-              )}
+              className={cn("text-size-caption", voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65')}
               onClick={() => voice.toggleBackgroundWatch?.()}
             >
               {voice.backgroundWatchEnabled ? (
@@ -462,15 +459,12 @@ export function RealtimeVoiceDialog({
                 <span className="inline-flex">
                   <Button
                     size="xs"
-                    variant="bare"
+                    variant="ghost"
                     type="button"
                     aria-pressed={voice.backgroundActionEnabled === true}
                     data-testid="realtime-voice-background-action-toggle"
                     disabled={!voice.backgroundActionGoal?.trim()}
-                    className={cn(
-                      'shrink-0 gap-1 px-1 text-size-caption hover:bg-background/10 disabled:opacity-40',
-                      voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65',
-                    )}
+                    className={cn("shrink-0 gap-1 text-size-caption", voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65')}
                     onClick={() => voice.toggleBackgroundAction?.()}
                   >
                     <span>

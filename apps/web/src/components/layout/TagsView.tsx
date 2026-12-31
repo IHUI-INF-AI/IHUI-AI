@@ -173,7 +173,7 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
   return (
     <Tooltip content={tNav('search')} side="bottom">
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon-lg"
         type="button"
         // 2026-08-01 立:GlobalTopBar 用此标识 querySelector 定位搜索按钮(勿改名)。
@@ -193,7 +193,7 @@ export const TagsViewSearchButton = React.memo(function TagsViewSearchButton() {
           }
         }}
         // 2026-07-30 用户规则:背景色设 hover 突出;暗色下与服务端工作区卡片同底色。
-        className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
+        className={cn(TOPBAR_BTN_BASE)}
       >
         <Search className="h-4 w-4" />
       </Button>
@@ -286,10 +286,10 @@ export const TagsViewChevronButton = React.memo(function TagsViewChevronButton()
         // 2026-08-01 用户规则:"暗色模式下背景色应该跟工作内容展示区底背景色一致"
         //   - 暗色用 bg-shell-panel(与 MainShell 工作区卡片同色),亮色保留 bg-card
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-lg"
           type="button"
-          className={cn(TOPBAR_BTN_BASE, 'dark:bg-shell-panel')}
+          className={cn(TOPBAR_BTN_BASE)}
           aria-label={tCommon('moreActions')}
         >
           <ChevronDown className="h-4 w-4" />
@@ -1208,18 +1208,15 @@ export function TagsView() {
           </Button>
           <div className="my-1" aria-hidden="true" />
           <Button
-            variant="bare"
-            size="auto"
+            variant="outline"
+            size="xs"
             type="button"
             role="menuitem"
             onClick={() => {
               requestCloseAll()
               setCtxMenu(null)
             }}
-            className={cn(
-              MENU_ITEM_CLASS,
-              'text-destructive hover:text-destructive focus:text-destructive',
-            )}
+            className={cn("text-destructive hover:text-destructive", MENU_ITEM_CLASS)}
           >
             <XCircle className="h-4 w-4" />
             {tCommon('closeAll')}

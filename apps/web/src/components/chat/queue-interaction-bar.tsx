@@ -412,13 +412,10 @@ export function QueueInteractionBar({
                       <Tooltip content={blockedTitleOf('undo') ?? t('sendNowAria')}>
                         <span className="inline-flex">
                           <Button
-                            variant="bare"
+                            variant="icon-muted"
                             size="icon-xs"
                             type="button"
-                            className={cn(
-                              'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
-                              !actionAllowed('undo') && 'opacity-40',
-                            )}
+                            className={cn("shrink-0", !actionAllowed('undo') && 'opacity-40')}
                             aria-label={t('sendNowAria')}
                             aria-disabled={!actionAllowed('undo')}
                             data-blocked-reason={blockedReasonOf('undo')}
@@ -434,13 +431,10 @@ export function QueueInteractionBar({
                     <Tooltip content={blockedTitleOf('undo') ?? t('undo')}>
                       <span className="inline-flex">
                         <Button
-                          variant="bare"
+                          variant="icon-muted"
                           size="icon-xs"
                           type="button"
-                          className={cn(
-                            'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
-                            !actionAllowed('undo') && 'opacity-40',
-                          )}
+                          className={cn("shrink-0", !actionAllowed('undo') && 'opacity-40')}
                           aria-label={t('undo')}
                           aria-disabled={!actionAllowed('undo')}
                           data-blocked-reason={blockedReasonOf('undo')}
@@ -455,13 +449,10 @@ export function QueueInteractionBar({
                     <Tooltip content={blockedTitleOf('edit') ?? t('edit')}>
                       <span className="inline-flex">
                         <Button
-                          variant="bare"
+                          variant="icon-muted"
                           size="icon-xs"
                           type="button"
-                          className={cn(
-                            'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
-                            !actionAllowed('edit') && 'opacity-40',
-                          )}
+                          className={cn("shrink-0", !actionAllowed('edit') && 'opacity-40')}
                           aria-label={t('edit')}
                           aria-disabled={!actionAllowed('edit')}
                           data-blocked-reason={blockedReasonOf('edit')}

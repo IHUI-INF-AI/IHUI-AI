@@ -122,13 +122,10 @@ export function ApplicationsPanel() {
       <div className="flex items-center gap-1 px-2 py-1.5">
         <span className="text-label font-medium">{t('applications.title')}</span>
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           onClick={() => setShowForm(!showForm)}
-          className={cn(
-            'ml-auto',
-            showForm ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50',
-          )}
+          className={cn("ml-auto", showForm ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50')}
           aria-label={t('applications.newConfig')}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -148,14 +145,12 @@ export function ApplicationsPanel() {
               const Icon = TYPE_META[typeKey].icon
               return (
                 <Button size="auto"
-                  variant="bare"
+                  variant="ghost"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
-                  className={cn('flex gap-1 px-1.5 py-0.5 text-label',
-                    form.type === typeKey
+                  className={cn("flex gap-1 px-1.5 py-0.5 text-label", form.type === typeKey
                       ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/50',
-                  )}
+                      : 'text-muted-foreground hover:bg-muted/50')}
                 >
                   <Icon className={cn('h-3 w-3', TYPE_META[typeKey].color)} />
                   <span>{getTypeLabel(typeKey, t)}</span>

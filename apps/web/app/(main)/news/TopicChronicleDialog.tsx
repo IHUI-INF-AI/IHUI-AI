@@ -206,17 +206,15 @@ export function TopicChronicleDialog({
           >
             {NEWS_TOPIC_CHRONICLE_RANGES.map((range) => (
               <Button
-                variant="bare"
+                size="auto"
+                variant="ghost"
                 key={range}
                 type="button"
                 aria-pressed={days === range}
                 onClick={() => setDays(range)}
-                className={cn(
-                  'px-2.5 py-1 text-caption font-medium tabular-nums',
-                  days === range
+                className={cn("px-2.5 py-1 text-caption tabular-nums", days === range
                     ? 'bg-card text-foreground shadow-elevation-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                    : 'text-muted-foreground hover:text-foreground')}
               >
                 {t('lastDays', { count: range })}
               </Button>
@@ -230,17 +228,15 @@ export function TopicChronicleDialog({
             >
               {SORT_OPTIONS.map((option) => (
                 <Button
-                  variant="bare"
+                  size="auto"
+                  variant="ghost"
                   key={option.value}
                   type="button"
                   aria-pressed={sort === option.value}
                   onClick={() => setSort(option.value)}
-                  className={cn(
-                    'px-2 py-1 text-badge font-medium',
-                    sort === option.value
+                  className={cn("px-2 py-1", sort === option.value
                       ? 'bg-card text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
+                      : 'text-muted-foreground hover:text-foreground')}
                 >
                   {t(option.labelKey)}
                 </Button>

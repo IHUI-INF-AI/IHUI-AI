@@ -74,7 +74,7 @@ export function MasterScheduleItemRow({
           </span>
         ) : null}
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={() => onTogglePause(item)}
@@ -82,12 +82,9 @@ export function MasterScheduleItemRow({
           aria-label={t(item.enabled === false ? 'resumeAria' : 'pauseAria', {
             name: item.title || item.text || item.taskId,
           })}
-          className={cn(
-            'flex transition disabled:opacity-40',
-            item.enabled === false
+          className={cn("flex", item.enabled === false
               ? 'text-master-green hover:bg-master-soft'
-              : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
-          )}
+              : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink')}
         >
           {toggleBusyId === item.taskId ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

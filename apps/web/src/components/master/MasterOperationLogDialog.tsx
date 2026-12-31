@@ -146,29 +146,23 @@ export function MasterOperationLogDialog({
             {guest ? null : (
               <Button
                 size="icon-xs"
-                variant="bare"
+                variant="icon-muted"
                 type="button"
                 onClick={() => setRefreshTick((tick) => tick + 1)}
                 disabled={loading}
                 aria-label={t('auditRefreshAria')}
-                className={cn(
-                  'flex text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
-                  MASTER_FOCUS_RING,
-                )}
+                className={cn("flex", MASTER_FOCUS_RING)}
               >
                 <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden />
               </Button>
             )}
             <Button
               size="icon-xs"
-              variant="bare"
+              variant="icon-muted"
               type="button"
               onClick={onClose}
               aria-label={t('auditCloseAria')}
-              className={cn(
-                'flex text-master-ink-muted hover:bg-master-soft',
-                MASTER_FOCUS_RING,
-              )}
+              className={cn("flex", MASTER_FOCUS_RING)}
             >
               <X className="h-4 w-4" aria-hidden />
             </Button>
@@ -199,13 +193,11 @@ export function MasterOperationLogDialog({
                 testId="master-operation-log-error"
                 action={
                   <Button
-                    variant="bare"
+                    size="auto"
+                    variant="ghost"
                     type="button"
                     onClick={() => setRefreshTick((tick) => tick + 1)}
-                    className={cn(
-                      'px-2 py-1 text-size-caption font-medium',
-                      MASTER_FOCUS_RING,
-                    )}
+                    className={cn("px-2 py-1 text-size-caption", MASTER_FOCUS_RING)}
                   >
                     {t('auditRetry')}
                   </Button>
