@@ -9989,6 +9989,7 @@ pub fn run() {
         {
             let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
                 &app_identifier,
+                !hidden_broker,
             );
         }
     }
