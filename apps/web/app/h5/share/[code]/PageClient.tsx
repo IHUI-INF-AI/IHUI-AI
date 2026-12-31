@@ -126,7 +126,7 @@ export default function H5SharePage(): React.JSX.Element {
   const toolCalls = answer.toolCalls ?? []
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-gradient-to-b from-muted/40 to-background px-4 py-4">
+    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background px-4 py-4">
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col">
         <PageShell backFallbackHref="/" className="space-y-4">
           <header className="space-y-1">
