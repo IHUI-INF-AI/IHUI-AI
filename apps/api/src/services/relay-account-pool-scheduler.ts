@@ -70,7 +70,9 @@ import {
 } from './relay-token-rotation-journal.js'
 import {
   CHECKIN_RECONCILE_MAX_PER_ROUND,
+  checkinPlatformFor,
   checkinReconcileIntervalMs,
+  pushPoolState,
   reconcileCheckinEnabledState,
   retryPendingCheckinSyncs,
 } from './relay-account-pool-checkin-sync.js'
@@ -286,6 +288,37 @@ export function keepAliveForeverCondition() {
 export const RT_DEAD_CRED_VERSION_KEY = 'rtDeadCredVersion'
 const RT_DEAD_CRED_VERSION_KEY_SQL = sql.raw(`'${RT_DEAD_CRED_VERSION_KEY}'`)
 
+/** 死号待清理台账键(全部落在 extraMetadata.keepalive 下,不新增 schema) */
+export const AUTO_PURGE_AFTER_KEY = 'autoPurgeAfter'
+export const AUTO_PURGE_SCHEDULED_AT_KEY = 'autoPurgeScheduledAt'
+export const AUTO_PURGE_CRED_VERSION_KEY = 'autoPurgeCredVersion'
+const AUTO_PURGE_AFTER_KEY_SQL = sql.raw(`'${AUTO_PURGE_AFTER_KEY}'`)
+const AUTO_PURGE_SCHEDULED_AT_KEY_SQL = sql.raw(`'${AUTO_PURGE_SCHEDULED_AT_KEY}'`)
+const AUTO_PURGE_CRED_VERSION_KEY_SQL = sql.raw(`'${AUTO_PURGE_CRED_VERSION_KEY}'`)
+
+/**
+ * 终端死号自动清理的宽限期(2027-01-01 立):
+ * 「刷新令牌确认吊销 + 访问令牌也失效」⇒ 立即自动停用并进入待清理;满 24h 仍无新凭据
+ * 进池(credVersion 未前进)⇒ 自动从号池物理删除,并推送签到侧 pool_deleted。
+ * 24h 是留给同账号重新插件授权/回灌新票的窗口;新票一到清台账,不再删。
+ */
+export const TERMINAL_AUTO_PURGE_AFTER_HOURS = 24
+
+/**
+ * 允许自动清理的平台白名单(单一真相源)。
+ * 只放 WorkBuddy:它是跨环境同步的「生产权威平台」(relay-account-pool-sync 的
+ * prodAuthoritativeProviders),生产删行不会被本地旧镜像 missing-in-prod 推回复活。
+ * 其它平台尚无删除墓碑传播,贸然自动删会被本地同步每 2 分钟推回来,故不纳入口径。
+ */
+const TERMINAL_AUTO_PURGE_PROVIDERS: ReadonlySet<string> = new Set(['workbuddy'])
+
+export function terminalAutoPurgeAfterHours(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = (env.RELAY_TERMINAL_AUTO_PURGE_HOURS ?? '').trim()
+  if (!raw) return TERMINAL_AUTO_PURGE_AFTER_HOURS
+  const n = Number(raw)
+  return Number.isFinite(n) && n > 0 ? n : TERMINAL_AUTO_PURGE_AFTER_HOURS
+}
+
 export interface KeepAliveRtDeadMark {
   at: string
   credVersion: number | null
@@ -329,7 +362,7 @@ export function rtDeadAtCurrentCredential(row: {
 
 /** 换票成功时清掉 RT/访问票判死台账一组键(保留 keepalive 其它键,jsonb 原子叠加不整对象覆盖) */
 function keepaliveRtDeadClearPatch() {
-  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - 'accessTokenRejectedTokenHash' - ${RT_DEAD_CRED_VERSION_KEY_SQL})`
+  return sql`jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - 'rtDeadAt' - 'rtError' - 'rtFailureCount' - 'accessTokenAliveUntil' - 'accessTokenRejectedAt' - 'accessTokenRejectedCredVersion' - 'accessTokenRejectedTokenHash' - ${RT_DEAD_CRED_VERSION_KEY_SQL} - ${AUTO_PURGE_AFTER_KEY_SQL} - ${AUTO_PURGE_SCHEDULED_AT_KEY_SQL} - ${AUTO_PURGE_CRED_VERSION_KEY_SQL})`
 }
 
 function accessTokenMarkerHash(token: string | null | undefined): string | null {
@@ -395,6 +428,140 @@ export function accessTokenRejectedPatch(
 /** 换票成功统一 extraMetadata 补丁:摘掉旧判死留痕 + 清掉 RT 判死台账(两处成功写库共用) */
 export function refreshSuccessExtraMetadataPatch() {
   return sql`${terminalVerdictRemovalPatch()} || ${keepaliveRtDeadClearPatch()}`
+}
+
+/** 终端死号自动清理的判据行面(纯判据导出给单测,零 DB 依赖) */
+export interface TerminalAutoPurgeEvidenceRow {
+  providerCode?: unknown
+  cookiesEnc?: unknown
+  healthStatus?: unknown
+  tokenExpiresAt?: unknown
+  credVersion?: unknown
+  extraMetadata?: unknown
+}
+
+export interface KeepAliveAutoPurgeMark {
+  after: string
+  scheduledAt: string
+  credVersion: number
+}
+
+function finiteCredVersionOf(row: { credVersion?: unknown }): number | null {
+  return typeof row.credVersion === 'number' && Number.isFinite(row.credVersion)
+    ? row.credVersion
+    : null
+}
+
+function dateValueOf(v: unknown): Date | null {
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v : null
+  if (typeof v === 'string' && v.trim() !== '') {
+    const d = new Date(v)
+    return Number.isFinite(d.getTime()) ? d : null
+  }
+  return null
+}
+
+/** keepalive.accessTokenAliveUntil(访问票仍有效至)读值;坏形态 ⇒ null(不猜) */
+function keepaliveAccessTokenAliveUntilOf(row: { extraMetadata?: unknown }): Date | null {
+  const meta = row.extraMetadata
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null
+  const keepalive = (meta as Record<string, unknown>).keepalive
+  if (!keepalive || typeof keepalive !== 'object' || Array.isArray(keepalive)) return null
+  return dateValueOf((keepalive as Record<string, unknown>).accessTokenAliveUntil)
+}
+
+/** terminalVerdict 判死留痕是否仍指向当前凭据代次(credVersion 前进 = 新票已进池 ⇒ 失效) */
+function terminalVerdictAtCurrentCredential(row: {
+  extraMetadata?: unknown
+  credVersion?: unknown
+}): boolean {
+  const snap = terminalVerdictOf(row as RevivalEvidenceRow)
+  if (!snap) return false
+  const cur = finiteCredVersionOf(row)
+  return cur !== null && cur <= snap.credVersion
+}
+
+/**
+ * 「终端死号」唯一判据(2027-01-01 立,纯函数):
+ *  - 只认生产权威且无 cookie 备用通道的平台(当前 = WorkBuddy);
+ *  - 刷新令牌确认吊销:keepalive.rtDeadAt 当前代次,或 terminalVerdict 当前代次;
+ *  - 访问令牌也失效:healthStatus=down,且 token_expires_at 不晚于 now、
+ *    keepalive.accessTokenAliveUntil 也不晚于 now(任一仍在未来 ⇒ 访问票还能用,不判死)。
+ * 判不了/缺证据一律 false(fail-closed:宁可下一轮再看,绝不误删可恢复号)。
+ */
+export function terminalDeadForAutoPurge(
+  row: TerminalAutoPurgeEvidenceRow,
+  now: Date = new Date(),
+): boolean {
+  const provider = typeof row.providerCode === 'string' ? row.providerCode : ''
+  if (!TERMINAL_AUTO_PURGE_PROVIDERS.has(provider)) return false
+  if (
+    row.cookiesEnc !== null &&
+    row.cookiesEnc !== undefined &&
+    String(row.cookiesEnc).trim() !== ''
+  ) {
+    return false
+  }
+  if (row.healthStatus !== 'down') return false
+  const credVersion = finiteCredVersionOf(row)
+  const rtDead = rtDeadAtCurrentCredential({
+    extraMetadata: row.extraMetadata,
+    credVersion,
+  })
+  const verdictDead = terminalVerdictAtCurrentCredential({
+    extraMetadata: row.extraMetadata,
+    credVersion,
+  })
+  if (!rtDead && !verdictDead) return false
+  const aliveMarker = keepaliveAccessTokenAliveUntilOf(row)
+  if (aliveMarker !== null && aliveMarker.getTime() > now.getTime()) return false
+  const tokenExp = dateValueOf(row.tokenExpiresAt)
+  if (tokenExp !== null && tokenExp.getTime() > now.getTime()) return false
+  return true
+}
+
+/** 读 keepalive.autoPurge* 待清理台账;缺键/坏形态 ⇒ null(不猜) */
+export function keepAliveAutoPurgeMarkOf(row: {
+  extraMetadata?: unknown
+}): KeepAliveAutoPurgeMark | null {
+  const meta = row.extraMetadata
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null
+  const keepalive = (meta as Record<string, unknown>).keepalive
+  if (!keepalive || typeof keepalive !== 'object' || Array.isArray(keepalive)) return null
+  const k = keepalive as Record<string, unknown>
+  const after = typeof k[AUTO_PURGE_AFTER_KEY] === 'string' ? k[AUTO_PURGE_AFTER_KEY].trim() : ''
+  if (!after || !Number.isFinite(Date.parse(after))) return null
+  const rawVer = k[AUTO_PURGE_CRED_VERSION_KEY]
+  const credVersion = typeof rawVer === 'number' && Number.isFinite(rawVer) ? rawVer : null
+  if (credVersion === null) return null
+  const scheduledRaw =
+    typeof k[AUTO_PURGE_SCHEDULED_AT_KEY] === 'string'
+      ? k[AUTO_PURGE_SCHEDULED_AT_KEY].trim()
+      : ''
+  const scheduledAt =
+    scheduledRaw && Number.isFinite(Date.parse(scheduledRaw)) ? scheduledRaw : after
+  return { after, scheduledAt, credVersion }
+}
+
+/** 待清理台账是否仍对应当前凭据代次(版本前进 = 新票已回池 ⇒ 旧台账作废) */
+export function keepAliveAutoPurgeMarkCurrent(
+  row: { extraMetadata?: unknown; credVersion?: unknown },
+  mark: KeepAliveAutoPurgeMark | null,
+): boolean {
+  if (!mark) return false
+  const cur = finiteCredVersionOf(row)
+  return cur !== null && cur === mark.credVersion
+}
+
+/** 是否已到自动删除时刻(台账存在 ∧ 当前代次 ∧ 宽限期已满) */
+export function terminalAutoPurgeDue(
+  row: { extraMetadata?: unknown; credVersion?: unknown },
+  now: Date = new Date(),
+): boolean {
+  const mark = keepAliveAutoPurgeMarkOf(row)
+  if (!mark || !keepAliveAutoPurgeMarkCurrent(row, mark)) return false
+  const due = Date.parse(mark.after)
+  return Number.isFinite(due) && due <= now.getTime()
 }
 
 /** 一枚「续期已被上游判死」的永久保活号(事实来源 = refresh 失败分支写的 keepalive.rtDeadAt)。 */
@@ -2185,6 +2352,205 @@ export async function recoverPendingRotations(): Promise<number> {
   return recovered
 }
 
+/** 单账号同步签到侧启停态;失败只留痕不阻断清理(对账器/重推腿兜底) */
+async function pushCheckinPoolStateForCleanup(
+  row: Pick<AiRelayAccountPool, 'id' | 'providerCode' | 'ownerUserId' | 'uid'>,
+  state: 'disabled' | 'pool_deleted',
+): Promise<void> {
+  const platform = checkinPlatformFor(row.providerCode)
+  if (!platform) return
+  try {
+    const res = await pushPoolState(
+      platform,
+      { poolAccountId: row.id, ownerUserId: row.ownerUserId, uid: row.uid },
+      state,
+    )
+    if (!res.ok && !res.peerMissing) {
+      logger.warn('[relay-account-pool] 死号清理同步签到侧状态失败,待对账兜底', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        state,
+        error: res.error,
+      })
+    }
+  } catch (e) {
+    logger.warn('[relay-account-pool] 死号清理同步签到侧状态异常,待对账兜底', {
+      accountId: row.id,
+      providerCode: row.providerCode,
+      state,
+      error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+    })
+  }
+}
+
+/**
+ * 终端死号自动清理腿(2027-01-01 立,李总定规):
+ * ① 刷新令牌确认吊销 + 访问令牌也失效 ⇒ 自动停用(isEnabled=false)并写入待清理台账
+ *    (keepalive.autoPurgeAfter = now + 24h、autoPurgeCredVersion = 当前 credVersion),
+ *    同步签到侧 disabled;
+ * ② 满 24h 仍无新凭据进池(credVersion 未前进)⇒ CAS 物理删除该行,并推送签到侧
+ *    pool_deleted(停用保历史);多实例由巡检分布式锁串行,删除带 credVersion + isEnabled
+ *    条件,不会误删刚回灌的新票;
+ * ③ 宽限期内新票进池(换票成功/重登/回灌会清台账或推进 credVersion)⇒ 旧台账自动失效,
+ *    另行清键,不删号。
+ * 只扫 WorkBuddy(生产权威平台,删行不被本地镜像推回);其它平台待删除墓碑就绪后再纳入。
+ */
+export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()): Promise<{
+  examined: number
+  scheduled: number
+  redisabled: number
+  deleted: number
+  cleared: number
+}> {
+  const stats = { examined: 0, scheduled: 0, redisabled: 0, deleted: 0, cleared: 0 }
+  const rows = await dbRead
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.providerCode, 'workbuddy'),
+        or(
+          eq(aiRelayAccountPool.healthStatus, 'down'),
+          sql`${aiRelayAccountPool.extraMetadata}->'keepalive'->>${AUTO_PURGE_AFTER_KEY_SQL} is not null`,
+        ),
+      ),
+    )
+    .limit(200)
+  const hours = terminalAutoPurgeAfterHours()
+  const purgeAfterIso = new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString()
+  const nowIso = now.toISOString()
+
+  for (const row of rows) {
+    stats.examined++
+    if (row.providerCode !== 'workbuddy') continue
+    const credVersion = finiteCredVersionOf(row)
+    const mark = keepAliveAutoPurgeMarkOf(row)
+    const markCurrent = keepAliveAutoPurgeMarkCurrent(row, mark)
+
+    // 新票已进池(credVersion 前进)或台账坏形态 ⇒ 先摘掉旧台账;若仍是终端死号下面会重排
+    if (mark && !markCurrent) {
+      await db
+        .update(aiRelayAccountPool)
+        .set({
+          extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - ${AUTO_PURGE_AFTER_KEY_SQL} - ${AUTO_PURGE_SCHEDULED_AT_KEY_SQL} - ${AUTO_PURGE_CRED_VERSION_KEY_SQL})`,
+        })
+        .where(eq(aiRelayAccountPool.id, row.id))
+      stats.cleared++
+      logger.info('[relay-account-pool] 死号待清理台账已随新凭据作废', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        oldCredVersion: mark.credVersion,
+        currentCredVersion: credVersion,
+      })
+    }
+
+    const dead = terminalDeadForAutoPurge(row, now)
+    const activeMark = markCurrent ? mark : null
+
+    if (activeMark) {
+      if (!dead) {
+        await db
+          .update(aiRelayAccountPool)
+          .set({
+            extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) - ${AUTO_PURGE_AFTER_KEY_SQL} - ${AUTO_PURGE_SCHEDULED_AT_KEY_SQL} - ${AUTO_PURGE_CRED_VERSION_KEY_SQL})`,
+          })
+          .where(eq(aiRelayAccountPool.id, row.id))
+        stats.cleared++
+        logger.info('[relay-account-pool] 死号待清理台账撤销:终端条件已不成立', {
+          accountId: row.id,
+          providerCode: row.providerCode,
+        })
+        continue
+      }
+      if (row.isEnabled !== false) {
+        const redisabled = await db
+          .update(aiRelayAccountPool)
+          .set({ isEnabled: false, updatedAt: now })
+          .where(
+            and(
+              eq(aiRelayAccountPool.id, row.id),
+              eq(aiRelayAccountPool.credVersion, activeMark.credVersion),
+            ),
+          )
+          .returning({ id: aiRelayAccountPool.id })
+        if (redisabled.length > 0) {
+          stats.redisabled++
+          await pushCheckinPoolStateForCleanup(row, 'disabled')
+          logger.warn('[relay-account-pool] 终端死号被重新启用,已再次自动停用', {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            uid: row.uid,
+          })
+        }
+        continue
+      }
+      const dueAt = Date.parse(activeMark.after)
+      if (Number.isFinite(dueAt) && dueAt <= now.getTime()) {
+        const deleted = await db
+          .delete(aiRelayAccountPool)
+          .where(
+            and(
+              eq(aiRelayAccountPool.id, row.id),
+              eq(aiRelayAccountPool.credVersion, activeMark.credVersion),
+              eq(aiRelayAccountPool.isEnabled, false),
+            ),
+          )
+          .returning({
+            id: aiRelayAccountPool.id,
+            providerCode: aiRelayAccountPool.providerCode,
+            ownerUserId: aiRelayAccountPool.ownerUserId,
+            uid: aiRelayAccountPool.uid,
+          })
+        if (deleted.length > 0) {
+          const removed = deleted[0]!
+          stats.deleted++
+          markPoolSyncDirty()
+          await pushCheckinPoolStateForCleanup(removed, 'pool_deleted')
+          logger.warn('[relay-account-pool] 终端死号满宽限期自动删除', {
+            accountId: removed.id,
+            providerCode: removed.providerCode,
+            uid: removed.uid,
+            scheduledAt: activeMark.scheduledAt,
+            purgeAfter: activeMark.after,
+            credVersion: activeMark.credVersion,
+          })
+        }
+      }
+      continue
+    }
+
+    if (!dead || credVersion === null) continue
+    const scheduled = await db
+      .update(aiRelayAccountPool)
+      .set({
+        isEnabled: false,
+        updatedAt: now,
+        extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(${AUTO_PURGE_AFTER_KEY_SQL}, ${purgeAfterIso}::text, ${AUTO_PURGE_SCHEDULED_AT_KEY_SQL}, ${nowIso}::text, ${AUTO_PURGE_CRED_VERSION_KEY_SQL}, ${credVersion}::int))`,
+      })
+      .where(
+        and(
+          eq(aiRelayAccountPool.id, row.id),
+          eq(aiRelayAccountPool.credVersion, credVersion),
+        ),
+      )
+      .returning({ id: aiRelayAccountPool.id })
+    if (scheduled.length === 0) continue
+    stats.scheduled++
+    markPoolSyncDirty()
+    await pushCheckinPoolStateForCleanup(row, 'disabled')
+    logger.warn('[relay-account-pool] 终端死号自动停用并进入待清理', {
+      accountId: row.id,
+      providerCode: row.providerCode,
+      uid: row.uid,
+      credVersion,
+      scheduledAt: nowIso,
+      purgeAfter: purgeAfterIso,
+      graceHours: hours,
+    })
+  }
+  return stats
+}
+
 export async function sweepAccountPool(
   clientRunningProbe?: ClientRunningProbe,
   options?: { ids?: string[] },
@@ -2654,6 +3020,19 @@ async function runSweepOnce(
     if (await refreshOne(row, egress)) out.healthRecovered++
   }
 
+  // 3.5 终端死号自动停用/清理(只整池轮跑,点名轮不碰全池)
+  if (!scope) {
+    try {
+      const cleanup = await enforceTerminalDeadAccountCleanup(new Date())
+      if (cleanup.scheduled > 0 || cleanup.deleted > 0 || cleanup.cleared > 0) {
+        logger.info('[relay-account-pool] 终端死号自动清理腿完成', cleanup)
+      }
+    } catch (e) {
+      logger.warn('[relay-account-pool] 终端死号自动清理腿异常(不影响巡检)', {
+        error: e instanceof Error ? e.message.slice(0, 200) : '未知错误',
+      })
+    }
+  }
   // ── 4. O64 号池↔签到对账收敛(断链自愈;失败不中断 sweep,下轮继续) ──
   // 结果走日志留痕,不进返回键集(见接口处注记:两条分支同键 + 全标量契约)。
   if (!scope) {
