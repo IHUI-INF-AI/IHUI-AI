@@ -57,6 +57,36 @@ def _ahead_hours() -> float:
         return 0.25
 
 
+def _expires_in_seconds(raw: Any) -> int | None:
+    """把上游 expires_in 归一成整数秒(兼容 JSON 字符串;非正数视为无效)。"""
+    if isinstance(raw, bool) or raw is None:
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def _effective_ttl_seconds(expires_in: Any) -> int | None:
+    """实际可用的 access/refresh 寿命(秒)。
+
+    上游响应写 expires_in=43200(12h),但 mcode OAuth 票实测约 30min 就被判
+    invalid_grant;若按 12h 落库,提前 15min 的续期条件永远不触发,整条 grant
+    会静默死掉。落库到期时间必须取 min(上游声明值, 有效寿命上限)。
+    """
+    declared = _expires_in_seconds(expires_in)
+    if declared is None:
+        return None
+    raw_cap = os.environ.get("CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES", "30")
+    try:
+        cap_minutes = float(raw_cap)
+    except ValueError:
+        cap_minutes = 30.0
+    cap_seconds = max(int(cap_minutes * 60), 60)
+    return min(declared, cap_seconds)
+
+
 def _expires_at(device_map: dict[str, Any]) -> datetime | None:
     raw = device_map.get("expires_at")
     if not isinstance(raw, str) or not raw:
@@ -130,12 +160,11 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
     new_rt = body.get("refresh_token")
     if not isinstance(token, str) or not token:
         return False
-    exp_s = body.get("expires_in")
-    exp = (
-        datetime.now(UTC) + timedelta(seconds=int(exp_s))
-        if isinstance(exp_s, (int, float))
-        else None
-    )
+    now = datetime.now(UTC)
+    exp_s = _expires_in_seconds(body.get("expires_in"))
+    server_exp = now + timedelta(seconds=exp_s) if exp_s is not None else None
+    ttl_s = _effective_ttl_seconds(exp_s)
+    exp = now + timedelta(seconds=ttl_s) if ttl_s is not None else None
     pool = await _get_shared_pool()
     async with pool.acquire() as conn:
         async with conn.transaction():
@@ -160,7 +189,10 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                             else {}
                         ),
                         "expires_at": exp.isoformat().replace("+00:00", "Z") if exp else None,
-                        "last_server_refresh_at": datetime.now(UTC).isoformat(),
+                        "server_expires_at": server_exp.isoformat().replace("+00:00", "Z")
+                        if server_exp
+                        else None,
+                        "last_server_refresh_at": now.isoformat(),
                         "rotation_wal": True,
                     },
                     ensure_ascii=False,
@@ -192,12 +224,14 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                                    last_error_message='',
                                    last_refresh_at=now(),
                                    cred_version=coalesce(cred_version, 0) + 1,
-                                   extra_metadata=case
-                                     when $5::bigint is not null then jsonb_set(
-                                       coalesce(extra_metadata, '{}'::jsonb),
-                                       '{expiresAtMs}', to_jsonb($5::bigint), true)
-                                     else extra_metadata
-                                   end,
+                                   extra_metadata=(
+                                     case
+                                       when $5::bigint is not null then jsonb_set(
+                                         coalesce(extra_metadata, '{}'::jsonb),
+                                         '{expiresAtMs}', to_jsonb($5::bigint), true)
+                                       else coalesce(extra_metadata, '{}'::jsonb)
+                                     end
+                                   ) || '{"minimaxBrokerManaged": true}'::jsonb,
                                    updated_at=now()
                              where id=$1::uuid
                             """,

@@ -35,6 +35,7 @@ const {
   revivePatchOf,
   buildSecretsPatch,
   clientAuthDeadOf,
+  isBrokerManaged,
 } = __test__
 
 const RECORD_KEY =
@@ -315,6 +316,17 @@ describe('死票守卫 · clientAuthDeadOf(载荷缺省放行,已知死态全 sk
       expect(clientAuthDeadOf(s)).toBe(true)
       expect(clientAuthDeadOf(` ${s} `)).toBe(true)
     }
+  })
+})
+
+describe('生产 broker 单写行保护', () => {
+  it('只有 extraMetadata.minimaxBrokerManaged === true 才判 broker 托管', () => {
+    expect(isBrokerManaged({ minimaxBrokerManaged: true })).toBe(true)
+    expect(isBrokerManaged('{"minimaxBrokerManaged":true}')).toBe(true)
+    expect(isBrokerManaged({ minimaxBrokerManaged: 'true' })).toBe(false)
+    expect(isBrokerManaged({ keepAliveForever: true })).toBe(false)
+    expect(isBrokerManaged(null)).toBe(false)
+    expect(isBrokerManaged('not-json')).toBe(false)
   })
 })
 

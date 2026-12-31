@@ -25,11 +25,17 @@ import { runProcess } from './relay-account-pool.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOG_FILE = path.join(ROOT, '.tmp', 'client-session-sync.log')
 
-/** 与用户态回灌批次同源(9 条;WorkBuddy 2026-12-30 恢复为 client-first 双向收敛,CodeArts 2026-12-31 接入)。 */
+/**
+ * 与用户态回灌批次同源(8 条;WorkBuddy 2026-12-30 恢复为 client-first 双向收敛,CodeArts 2026-12-31 接入)。
+ *
+ * MiniMax 已改由生产侧 `minimax_token_broker` 唯一续期(真实约 30 分钟有效寿命,提前 15 分钟换票)。
+ * 本机 mcode auth.json 是旧会话槽位,expiresAtMs 是上游展示的 12 小时假寿命,mtime 更旧却会被
+ * decideSync 判成 client-newer;2026-12-31 实测它每 10 分钟把旧票写回本地再经 pool-sync 覆盖生产,
+ * 冲掉 broker 刚换出的新票。现从用户态回灌腿移除 MiniMax,不再参与轮换竞争。
+ */
 const LEGS = [
   { name: 'trae', script: 'sync-trae-client-session.mjs', args: [] },
   { name: 'qoder', script: 'sync-qoder-client-session.mjs', args: [] },
-  { name: 'minimax', script: 'sync-minimax-client-session.mjs', args: [] },
   { name: 'workbuddy', script: 'sync-workbuddy-client-session.mjs', args: [] },
   { name: 'loomy', script: 'sync-loomy-client-session.mjs', args: [] },
   { name: 'zcode', script: 'sync-zcode-client-session.mjs', args: [] },
@@ -84,7 +90,7 @@ async function main(argv) {
   if (options.help) {
     process.stdout.write(
       '用法: node scripts/relay-account-local-session-sync.mjs [--log] [--json]\n' +
-        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 9 条客户端会话腿(含 CodeArts)。\n',
+        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 8 条客户端会话腿(含 CodeArts;MiniMax 由生产 broker 单写)。\n',
     )
     return 0
   }
