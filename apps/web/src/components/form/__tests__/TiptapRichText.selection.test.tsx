@@ -58,5 +58,35 @@ describe('TiptapRichText 选区句柄', () => {
     expect(ok).toBe(false)
     expect(ref.current?.getHTML()).toContain('旧方案其实还行')
   })
+
+  it('枚举匹配项并选中指定命中区间', async () => {
+    const ref = React.createRef<TiptapEditorHandle>()
+    const { container } = render(
+      <TiptapRichText ref={ref} value="<p>方案一 方案二 方案三</p>" />,
+    )
+    await waitFor(() => expect(container.querySelector('.ProseMirror')).toBeTruthy())
+
+    const matches = ref.current!.findMatches('方案')
+    expect(matches.length).toBe(3)
+    expect(matches[0]!.to).toBeLessThanOrEqual(matches[1]!.from)
+    const selected = matches[1]
+    let ok = false
+    act(() => {
+      ok = ref.current!.selectRange(selected!.from, selected!.to)
+    })
+    expect(ok).toBe(true)
+    expect(ref.current!.getTextSelection()?.text).toBe('方案')
+  })
+
+  it('按区分大小写枚举；非法区间拒绝选中', async () => {
+    const ref = React.createRef<TiptapEditorHandle>()
+    const { container } = render(<TiptapRichText ref={ref} value="<p>Ab abc Ab</p>" />)
+    await waitFor(() => expect(container.querySelector('.ProseMirror')).toBeTruthy())
+
+    expect(ref.current!.findMatches('Ab', true).length).toBe(2)
+    expect(ref.current!.findMatches('Ab', false).length).toBe(3)
+    expect(ref.current!.selectRange(999, 1000)).toBe(false)
+    expect(ref.current!.getTextSelection()).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -43,6 +43,8 @@ mod embedded_browser_agent_tools;
 mod embedded_browser_workflows;
 mod embedded_browser_dock;
 mod embedded_browser_dock_saved_data;
+mod cold_prefetch;
+mod cold_preview;
 mod borderless_main;
 mod browser_store;
 // 2026-12-01 立:正式发布壳的“桌面工作台”页面不挂 useAgentControl,能力上报/WS 消费
@@ -10290,7 +10292,7 @@ pub fn run() {
         let mut effective_identifier =
             crate::app_identity::effective_identifier(&configured_identifier, cfg!(debug_assertions));
         if crate::app_identity::test_isolation_active() {
-            effective_identifier = crate::app_identity::TEST_IDENTIFIER.to_string();
+            effective_identifier = crate::app_identity::test_isolation_identifier();
         }
         if effective_identifier != configured_identifier {
             context.config_mut().identifier = effective_identifier;
@@ -10406,6 +10408,19 @@ pub fn run() {
         // debug 构建仍带生产标识：宁可静默拒绝启动，也绝不允许碰生产客户端的单实例锁/数据目录。
         startup_trace("debug-identifier-refused");
         return;
+    }
+    // 纯冷启动外链：在创建任何窗口/WebView2 之前就并行预解码首屏缓存图并预取首文档 HTML，
+    // 让网络/解码等待与窗口、控制器创建重叠（只对自有公开页面生效，失败静默回落）。
+    {
+        let early_args: Vec<String> = std::env::args().collect();
+        if let Some(raw_url) = crate::default_browser::url_from_args(&early_args) {
+            if let Ok(parsed) = raw_url.parse::<tauri::Url>() {
+                let target = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&parsed)
+                    .unwrap_or(parsed);
+                crate::cold_preview::preload_for_url_async(&target);
+                crate::cold_prefetch::start_for_url(&target);
+            }
+        }
     }
     // 2026-12-30(三十五压·定位到冷启动最长尾)：外链冷启动**不再**在后台线程做“只建环境
     // 句柄再 drop”的预热。实测这条预热与主线程真实的 add_child 建控制器使用同一 dock-profile，

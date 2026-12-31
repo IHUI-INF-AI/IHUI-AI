@@ -21420,6 +21420,36 @@ fn create_tab_locked(
                 && cold_direct_nav
             {
                 crate::mark_cold_external_first_page_finished();
+                // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
+                crate::cold_preview::schedule_hide(420);
+                if let Ok(preview_url) = url.parse::<Url>() {
+                    if crate::cold_preview::preview_key(&preview_url).is_some() {
+                        let app_shot = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            // Finished 后 380ms 抓图：此时入场动画已落定、整窗仍是冷启动全幅布局；
+                            // 再晚主界面挂载会把停靠区缩成最终小窗（截出来只有 2 列卡片，与首屏整窗预览比例对不上）。
+                            tokio::time::sleep(Duration::from_millis(380)).await;
+                            if let Some(wv_shot) = app_shot.get_webview(&tab_label(id)) {
+                                if let Ok(shot) = call_dock_cdp_method(
+                                    &wv_shot,
+                                    "Page.captureScreenshot",
+                                    r#"{"format":"jpeg","quality":82,"fromSurface":true}"#.to_string(),
+                                )
+                                .await
+                                {
+                                    if let Some(b64) = shot.get("data").and_then(|v| v.as_str()) {
+                                        use base64::Engine as _;
+                                        if let Ok(bytes) = base64::engine::general_purpose::STANDARD
+                                            .decode(b64)
+                                        {
+                                            crate::cold_preview::save_screenshot(&preview_url, &bytes);
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
             }
             if matches!(payload.event(), PageLoadEvent::Finished)
                 && !url.starts_with("about:blank")
@@ -21774,6 +21804,12 @@ fn create_tab_locked(
             .unwrap_or_default()
             .any();
     let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
+    if cold_direct_nav {
+        crate::cold_preview::show_for_cold_tab(app, rect, &url);
+        if let Some(wait) = crate::cold_prefetch::take_wry_hint(url.as_str()) {
+            wry::set_document_prefetch_hint(url.as_str().to_string(), wait);
+        }
+    }
     crate::startup_trace("dock-add-child-call");
     match host.add_child(
         builder,
@@ -21799,6 +21835,9 @@ fn create_tab_locked(
                 && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
             place_host(app, &host, rect, initial_show, Some(id));
             crate::startup_trace("dock-host-placed");
+            if cold_direct_nav {
+                crate::cold_preview::raise_if_visible();
+            }
             install_dock_accelerator(app, &wv, id, &container, has_css_rewrite);
             crate::startup_trace("dock-accelerator-installed");
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
@@ -21887,6 +21926,9 @@ fn create_tab_locked(
             // 先隐藏再关闭，且从总账摘除；否则异步 close 落地前，空壳仍在
             // 最上层把已有真页面盖黑，后续重试还会多出一个重复停靠窗。
             close_host(app, id);
+            if cold_direct_nav {
+                crate::cold_preview::schedule_hide(0);
+            }
             return Err(format!("创建右侧浏览器标签失败: {e}"));
         }
     }

@@ -237,6 +237,40 @@ describe('DocEditPanel 文档图片编辑', () => {
     )
   })
 
+  it('上一处/下一处在命中之间循环定位，序号跟随切换', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="定位文档.docx"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    )
+    await screen.findByTestId('doc-edit-image-0')
+    fireEvent.click(screen.getByTestId('doc-edit-find-toggle'))
+    const findInput = screen.getByTestId('doc-edit-find-input')
+    fireEvent.change(findInput, { target: { value: '段' } })
+    await waitFor(() =>
+      expect(screen.getByTestId('doc-edit-find-count').textContent).toBe('找到 2 处'),
+    )
+    expect(screen.getByTestId('doc-edit-find-index').textContent).toBe('第 1 / 共 2 处')
+
+    fireEvent.click(screen.getByTestId('doc-edit-find-next'))
+    expect(screen.getByTestId('doc-edit-find-index').textContent).toBe('第 2 / 共 2 处')
+    fireEvent.click(screen.getByTestId('doc-edit-find-next'))
+    expect(screen.getByTestId('doc-edit-find-index').textContent).toBe('第 1 / 共 2 处')
+    fireEvent.click(screen.getByTestId('doc-edit-find-prev'))
+    expect(screen.getByTestId('doc-edit-find-index').textContent).toBe('第 2 / 共 2 处')
+
+    fireEvent.change(findInput, { target: { value: '不存在' } })
+    await waitFor(() =>
+      expect(screen.getByTestId('doc-edit-find-count').textContent).toBe('找到 0 处'),
+    )
+    expect((screen.getByTestId('doc-edit-find-next') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('doc-edit-find-prev') as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('支持撤销与重做正文和页面设置修改，并支持快捷键', async () => {
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
     const saved: { blob: Blob; name: string }[] = []

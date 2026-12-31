@@ -1,0 +1,542 @@
+//! 纯冷启动外链「首屏预览」：停靠浏览器加载过的自有公开页面，在页面稳定后抓一张
+//! WebView2 视口截图缓存到本机；下次进程尚未启动（纯冷）点同一外链时，主窗纯原生壳
+//! 一亮就把缓存图贴进停靠内容区，真正的 WebView2 页面仍在后台照常加载并在完成后接管。
+//!
+//! 约束：
+//! - 只缓存 `aizhs.top` / `fast.aizhs.top` 的公开营销/文档路径（忽略查询参数），
+//!   不缓存 `/chat` 等登录态页面，也不缓存任何第三方页面，避免把私人内容落盘或回显。
+//! - 绝不冒充"实时页面已加载"：缓存图是独立的临时静态子窗，真实页面 Finished 后
+//!   立即销毁；任何失败（无缓存/解码失败/窗口不可见）都无声跳过，不影响正常链路。
+
+use std::sync::Mutex;
+use std::time::{Duration, SystemTime};
+
+use tauri::AppHandle;
+use tauri::Url;
+
+use crate::embedded_browser_dock::DockRect;
+
+struct Preloaded {
+    key: String,
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+    decode_ms: u128,
+}
+
+static PRELOAD: Mutex<Option<Preloaded>> = Mutex::new(None);
+
+#[cfg(target_os = "windows")]
+struct OverlayState {
+    hwnd: isize,
+    hbmp: isize,
+    app: AppHandle,
+}
+
+#[cfg(target_os = "windows")]
+static OVERLAY: Mutex<Option<OverlayState>> = Mutex::new(None);
+
+fn preview_disabled() -> bool {
+    matches!(
+        std::env::var("IHUI_COLD_PREVIEW").as_deref(),
+        Ok("0") | Ok("off") | Ok("false")
+    )
+}
+
+fn preview_root() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    let dir = std::path::PathBuf::from(base)
+        .join(crate::app_identity::get())
+        .join("cold-preview");
+    let _ = std::fs::create_dir_all(&dir);
+    Some(dir)
+}
+
+fn path_key(path: &str) -> Option<String> {
+    let path = path.trim().to_ascii_lowercase();
+    let trimmed = path.trim_end_matches('/');
+    let allowed = trimmed.is_empty()
+        || trimmed == "/pricing"
+        || trimmed.starts_with("/pricing/")
+        || trimmed == "/download"
+        || trimmed.starts_with("/download/")
+        || trimmed == "/enterprise"
+        || trimmed.starts_with("/enterprise/")
+        || trimmed == "/product"
+        || trimmed.starts_with("/product/")
+        || trimmed == "/docs"
+        || trimmed.starts_with("/docs/")
+        || trimmed == "/about"
+        || trimmed == "/help"
+        || trimmed == "/terms"
+        || trimmed == "/privacy"
+        || trimmed == "/agreement";
+    if !allowed {
+        return None;
+    }
+    let mut key = String::new();
+    if trimmed.is_empty() {
+        key.push_str("index");
+    } else {
+        for ch in trimmed.trim_start_matches('/').chars() {
+            if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+                key.push(ch);
+            } else {
+                key.push('_');
+            }
+        }
+    }
+    Some(key)
+}
+
+/// 缓存键：仅 `aizhs.top` 系主机的公开页面，返回 eg `pricing`；其它一律 None。
+pub(crate) fn preview_key(url: &Url) -> Option<String> {
+    if !matches!(url.scheme(), "https" | "http") {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    if host != "www.aizhs.top" && host != "aizhs.top" && host != "fast.aizhs.top" {
+        return None;
+    }
+    path_key(url.path())
+}
+
+fn preview_file(key: &str) -> Option<std::path::PathBuf> {
+    Some(preview_root()?.join(format!("{key}.jpg")))
+}
+
+/// 极早期（run() 里、窗口诞生前）在后台线程读图解码为 BGRA，主线程到点只做一次
+/// 内存拷贝建 DIB，不把 JPEG 解码压在建窗关键路径上。
+pub(crate) fn preload_for_url_async(url: &Url) {
+    if preview_disabled() {
+        return;
+    }
+    let Some(key) = preview_key(url) else {
+        return;
+    };
+    let Some(file) = preview_file(&key) else {
+        return;
+    };
+    if !file.is_file() {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("ihui-cold-preview-load".into())
+        .spawn(move || {
+            if let Some(pre) = decode_cached_key(&key) {
+                log::info!(
+                    "[cold-preview] 预解码完成 {}x{} 用时 {}ms",
+                    pre.width,
+                    pre.height,
+                    pre.decode_ms
+                );
+                if let Ok(mut slot) = PRELOAD.lock() {
+                    *slot = Some(pre);
+                }
+            }
+        });
+}
+
+fn decode_cached_key(key: &str) -> Option<Preloaded> {
+    let start = std::time::Instant::now();
+    let file = preview_file(key)?;
+    let bytes = std::fs::read(&file).ok()?;
+    let img = image::load_from_memory(&bytes).ok()?;
+    let rgba = img.to_rgba8();
+    let (width, height) = (rgba.width(), rgba.height());
+    if width == 0 || height == 0 || width > 8192 || height > 8192 {
+        return None;
+    }
+    let mut rgba = rgba.into_raw();
+    for px in rgba.chunks_exact_mut(4) {
+        px[3] = 255;
+    }
+    Some(Preloaded {
+        key: key.to_string(),
+        width,
+        height,
+        rgba,
+        decode_ms: start.elapsed().as_millis(),
+    })
+}
+
+/// 停靠页稳定后落一张当前视口 JPEG（仅公开白名单路径，且同键 15 分钟内不重复抓）。
+pub(crate) fn save_screenshot(url: &Url, jpeg: &[u8]) -> bool {
+    let Some(key) = preview_key(url) else {
+        return false;
+    };
+    let Some(file) = preview_file(&key) else {
+        return false;
+    };
+    if jpeg.len() < 512 || jpeg.len() > 8 * 1024 * 1024 {
+        return false;
+    }
+    if let Ok(meta) = std::fs::metadata(&file) {
+        if let Ok(modified) = meta.modified() {
+            if SystemTime::now()
+                .duration_since(modified)
+                .map(|d| d < Duration::from_secs(900))
+                .unwrap_or(false)
+            {
+                return false;
+            }
+        }
+    }
+    let tmp = file.with_extension(format!("tmp{}", std::process::id()));
+    if std::fs::write(&tmp, jpeg).is_err() {
+        return false;
+    }
+    if std::fs::rename(&tmp, &file).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return false;
+    }
+    log::info!("[cold-preview] 已缓存页面预览 {key}.jpg ({} bytes)", jpeg.len());
+    true
+}
+
+/// 冷启动首条外链挂停靠 WebView2 之前调用：纯原生主窗一出现就把缓存预览贴到停靠
+/// 内容区，随后由 `raise_if_visible` 在宿位落位后再抬到最上层，真实页面 Finished
+/// 后由 `schedule_hide` 收起销毁。
+#[cfg(target_os = "windows")]
+pub(crate) fn show_for_cold_tab(app: &AppHandle, rect: DockRect, url: &Url) {
+    use windows::Win32::Foundation::{HWND, POINT, RECT};
+    use windows::Win32::Graphics::Gdi::{
+        ClientToScreen, CreateDIBSection, DeleteObject, SetWindowRgn, UpdateWindow,
+        BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+    };
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, GetClientRect, IsWindowVisible, SendMessageW, SetWindowPos, ShowWindow,
+        HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, WS_EX_NOACTIVATE,
+        WS_EX_TOOLWINDOW, WS_POPUP,
+    };
+    use windows::core::w;
+
+    if preview_disabled() {
+        return;
+    }
+    let Some(key) = preview_key(url) else {
+        return;
+    };
+    let pre = match PRELOAD.lock() {
+        Ok(mut slot) => match slot.take() {
+            Some(p) if p.key == key => Some(p),
+            other => {
+                *slot = other;
+                None
+            }
+        },
+        Err(_) => None,
+    };
+    // 后台预解码线程若被开机高峰挤占（有时几百毫秒才跑完），这里同步兜底一次，
+    // 把首屏预览的等待上限锁死在一次 JPEG 解码（约 40ms），不让首屏继续空窗。
+    let pre = match pre {
+        Some(p) => p,
+        None => match decode_cached_key(&key) {
+            Some(p) => {
+                log::info!(
+                    "[cold-preview] 同步兜底解码 {}x{} 用时 {}ms",
+                    p.width,
+                    p.height,
+                    p.decode_ms
+                );
+                p
+            }
+            None => return,
+        },
+    };
+    let Some(main_hwnd) = crate::main_window_hwnd() else {
+        return;
+    };
+    if !unsafe { IsWindowVisible(main_hwnd).as_bool() } {
+        return;
+    }
+    let dpi = unsafe { GetDpiForWindow(main_hwnd) };
+    if dpi <= 0 {
+        return;
+    }
+    let scale = dpi as f64 / 96.0;
+    let mut client_rect = RECT::default();
+    if unsafe { GetClientRect(main_hwnd, &mut client_rect) }.is_err() {
+        return;
+    }
+    let mut origin = POINT::default();
+    if !unsafe { ClientToScreen(main_hwnd, &mut origin) }.as_bool() {
+        return;
+    }
+    let x = (rect.x * scale).round() as i32;
+    let y = (rect.y * scale).round() as i32;
+    let w = (rect.width * scale).round().max(1.0) as i32;
+    let h = (rect.height * scale).round().max(1.0) as i32;
+    let (w, h) = (
+        w.min((client_rect.right - client_rect.left - x).max(1)),
+        h.min((client_rect.bottom - client_rect.top - y).max(1)),
+    );
+    if w < 8 || h < 8 {
+        return;
+    }
+
+    let (src_w, src_h) = (pre.width, pre.height);
+    let mut bgra = if src_w == w as u32 && src_h == h as u32 {
+        let mut bgra = pre.rgba;
+        for px in bgra.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+        bgra
+    } else if (src_w as i64 - w as i64).abs() <= 1 && (src_h as i64 - h as i64).abs() <= 1 {
+        // 1px 级舍入差直接居中裁切，免掉整幅重采样，首屏更快。
+        let src = match image::RgbaImage::from_raw(src_w, src_h, pre.rgba) {
+            Some(img) => img,
+            None => return,
+        };
+        let cx = (src_w - w as u32) / 2;
+        let cy = (src_h - h as u32) / 2;
+        let cropped = image::imageops::crop_imm(&src, cx, cy, w as u32, h as u32).to_image();
+        let mut bgra = cropped.into_raw();
+        for px in bgra.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+        bgra
+    } else {
+        // 窗口尺寸与截图时不一致时按等比铺满裁切（cover），绝不拉伸变形。
+        let src = match image::RgbaImage::from_raw(pre.width, pre.height, pre.rgba) {
+            Some(img) => img,
+            None => return,
+        };
+        let src_ar = pre.width as f64 / pre.height.max(1) as f64;
+        let dst_ar = w as f64 / h.max(1) as f64;
+        let (cw, ch) = if src_ar > dst_ar {
+            (
+                ((pre.height as f64 * dst_ar).round() as u32).clamp(1, pre.width),
+                pre.height,
+            )
+        } else {
+            (
+                pre.width,
+                ((pre.width as f64 / dst_ar).round() as u32).clamp(1, pre.height),
+            )
+        };
+        let cx = (pre.width - cw) / 2;
+        let cy = (pre.height - ch) / 2;
+        let cropped = image::imageops::crop_imm(&src, cx, cy, cw, ch).to_image();
+        let resized = image::imageops::resize(
+            &cropped,
+            w as u32,
+            h as u32,
+            image::imageops::FilterType::Triangle,
+        );
+        let mut bgra = resized.into_raw();
+        for px in bgra.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+        bgra
+    };
+
+    let mut bmi = BITMAPINFO::default();
+    bmi.bmiHeader = BITMAPINFOHEADER {
+        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+        biWidth: w,
+        biHeight: -h,
+        biPlanes: 1,
+        biBitCount: 32,
+        biCompression: BI_RGB.0,
+        ..Default::default()
+    };
+    let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+    let hbmp = match unsafe {
+        CreateDIBSection(None, &bmi, DIB_RGB_COLORS, &mut bits, None, 0)
+    } {
+        Ok(b) => b,
+        Err(_) => return,
+    };
+    if bits.is_null() || bgra.len() < (w as usize * h as usize * 4) {
+        let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
+        return;
+    }
+    unsafe {
+        std::ptr::copy_nonoverlapping(
+            bgra.as_ptr(),
+            bits as *mut u8,
+            w as usize * h as usize * 4,
+        );
+    }
+
+    let Ok(module) = (unsafe { windows::Win32::System::LibraryLoader::GetModuleHandleW(None) }) else {
+        let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
+        return;
+    };
+    // 顶层 WS_POPUP 归属主窗（owner=main_hwnd）：WebView2 运行期会创建自己的子窗
+    // 盖住同主窗下的普通子窗（实测预览会被黑色未绘表面顶掉约 0.4s），顶层归属弹窗
+    // 天然压在 owner 所有子窗之上，真实页面首帧落定后再隐藏销毁，不再出现黑闪。
+    // SS_BITMAP (0x0E) | SS_REALSIZECONTROL (0x40)：位图按当前物理尺寸铺满。
+    let style = WS_POPUP.0 | 0x000E | 0x0040;
+    let ex_style = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    let hwnd = match unsafe {
+        CreateWindowExW(
+            ex_style,
+            w!("Static"),
+            w!(""),
+            windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(style),
+            origin.x + x,
+            origin.y + y,
+            w,
+            h,
+            Some(main_hwnd),
+            None,
+            Some(windows::Win32::Foundation::HINSTANCE(module.0)),
+            None,
+        )
+    } {
+        Ok(h) => h,
+        Err(_) => {
+            let _ = unsafe { DeleteObject(HGDIOBJ(hbmp.0)) };
+            return;
+        }
+    };
+    // STM_SETIMAGE = 0x0172, IMAGE_BITMAP = 0
+    let old = unsafe { SendMessageW(hwnd, 0x0172, Some(windows::Win32::Foundation::WPARAM(0)), Some(windows::Win32::Foundation::LPARAM(hbmp.0 as isize))) };
+    if old.0 != 0 {
+        let _ = unsafe { DeleteObject(HGDIOBJ(old.0 as *mut core::ffi::c_void)) };
+    }
+    // 停靠容器统一 12 CSS 像素圆角；预览窗与真实宿位同一圆角边界，接管时不出现直角跳变。
+    let radius = (12.0 * scale).round().max(0.0) as i32;
+    let region = unsafe { windows::Win32::Graphics::Gdi::CreateRoundRectRgn(0, 0, w + 1, h + 1, radius * 2, radius * 2) };
+    if !region.is_invalid() {
+        let _ = unsafe { SetWindowRgn(hwnd, Some(region), true) };
+    }
+    let _ = unsafe {
+        SetWindowPos(
+            hwnd,
+            Some(HWND_TOP),
+            origin.x + x,
+            origin.y + y,
+            w,
+            h,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
+    };
+    // 静态控件默认窗口底色是白色，显示后立刻同步重绘一次，避免首帧闪白。
+    let _ = unsafe { UpdateWindow(hwnd) };
+    let main_hwnd_isize = main_hwnd.0 as isize;
+    let _ = main_hwnd_isize;
+    let mut slot = match OVERLAY.lock() {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    if let Some(prev) = slot.take() {
+        let _ = unsafe { ShowWindow(windows::Win32::Foundation::HWND(prev.hwnd as *mut core::ffi::c_void), windows::Win32::UI::WindowsAndMessaging::SW_HIDE) };
+        let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::DestroyWindow(windows::Win32::Foundation::HWND(prev.hwnd as *mut core::ffi::c_void)) };
+        let _ = unsafe { DeleteObject(HGDIOBJ(prev.hbmp as *mut core::ffi::c_void)) };
+    }
+    *slot = Some(OverlayState {
+        hwnd: hwnd.0 as isize,
+        hbmp: hbmp.0 as isize,
+        app: app.clone(),
+    });
+    drop(slot);
+    schedule_hide(6000);
+    crate::startup_trace("cold-preview-shown");
+    log::info!("[cold-preview] 已显示冷启动首屏预览 {key}.jpg 区域=({x},{y},{w},{h})");
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn show_for_cold_tab(_app: &AppHandle, _rect: DockRect, _url: &Url) {}
+
+/// 宿位 place_host 把真实 WebView2 宿主抬到最上层之后调用，再次把预览窗抬到同区最上层
+/// （两者同一主窗子窗，Z 序只在兄弟间竞争，不碰其它窗口）。
+#[cfg(target_os = "windows")]
+pub(crate) fn raise_if_visible() {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IsWindow, SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+    };
+    let hwnd_isize = OVERLAY
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|s| s.hwnd));
+    let Some(raw) = hwnd_isize else { return };
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    if unsafe { IsWindow(Some(hwnd)).as_bool() } {
+        let _ = unsafe {
+            SetWindowPos(
+                hwnd,
+                Some(HWND_TOP),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            )
+        };
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn raise_if_visible() {}
+
+/// 真实页面加载完成后延迟一小段（让浏览器把首帧组合上去）再收起销毁预览窗。
+/// 销毁 Win32 窗口必须回到创建它的主线程，后台线程只负责计时再投递。
+pub(crate) fn schedule_hide(delay_ms: u64) {
+    #[cfg(target_os = "windows")]
+    let app = OVERLAY
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|s| s.app.clone()));
+    #[cfg(target_os = "windows")]
+    let Some(app) = app else { return };
+    let _ = std::thread::Builder::new()
+        .name("ihui-cold-preview-hide".into())
+        .spawn(move || {
+            std::thread::sleep(Duration::from_millis(delay_ms));
+            #[cfg(target_os = "windows")]
+            let _ = app.run_on_main_thread(hide_now);
+            #[cfg(not(target_os = "windows"))]
+            hide_now();
+        });
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn hide_now() {
+    use windows::Win32::Graphics::Gdi::{DeleteObject, HGDIOBJ};
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyWindow, ShowWindow, SW_HIDE};
+    use windows::Win32::Foundation::HWND;
+    let state = OVERLAY.lock().ok().and_then(|mut g| g.take());
+    let Some(state) = state else { return };
+    let hwnd = HWND(state.hwnd as *mut core::ffi::c_void);
+    let _ = unsafe {
+        ShowWindow(hwnd, SW_HIDE);
+        DestroyWindow(hwnd);
+        DeleteObject(HGDIOBJ(state.hbmp as *mut core::ffi::c_void))
+    };
+    crate::startup_trace("cold-preview-hidden");
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn hide_now() {}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn show_overlay_active() -> bool {
+    OVERLAY.lock().ok().map(|g| g.is_some()).unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn show_overlay_active() -> bool {
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_key_only_public_own_pages() {
+        let ok: Url = "https://fast.aizhs.top:8443/pricing?from=cold".parse().unwrap();
+        assert_eq!(preview_key(&ok).as_deref(), Some("pricing"));
+        let root: Url = "https://www.aizhs.top/".parse().unwrap();
+        assert_eq!(preview_key(&root).as_deref(), Some("index"));
+        let private: Url = "https://www.aizhs.top/chat/123".parse().unwrap();
+        assert_eq!(preview_key(&private), None);
+        let third: Url = "https://example.com/pricing".parse().unwrap();
+        assert_eq!(preview_key(&third), None);
+    }
+}

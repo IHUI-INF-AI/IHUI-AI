@@ -109,7 +109,7 @@ export function OfficeFileVersionsPanel({
                 .join(' · ') || '无说明'}
             </Text>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               disabled={busy}
               onPress={() => void rollback(version.id)}

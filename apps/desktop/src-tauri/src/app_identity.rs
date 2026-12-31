@@ -27,6 +27,24 @@ pub(crate) fn test_isolation_active() -> bool {
     )
 }
 
+/// 隔离自测标识：默认 `com.ihui.desktop.selftest`；多个会话并行压测时可用
+/// `IHUI_DESKTOP_TEST_IDENTIFIER` 指定独立标识，避免单实例锁/WebView 缓存互相抢占。
+pub(crate) fn test_isolation_identifier() -> String {
+    if let Ok(raw) = std::env::var("IHUI_DESKTOP_TEST_IDENTIFIER") {
+        let trimmed = raw.trim();
+        let valid = !trimmed.is_empty()
+            && trimmed != PROD_IDENTIFIER
+            && trimmed != DEV_IDENTIFIER
+            && trimmed
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_');
+        if valid {
+            return trimmed.to_string();
+        }
+    }
+    TEST_IDENTIFIER.to_string()
+}
+
 /// 计算本次构建实际使用的运行期标识。
 ///
 /// 2026-12-31 根治：部分调试/验证流程直接 `cargo build` / `tauri build --debug` 或手工运行

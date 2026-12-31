@@ -213,6 +213,12 @@ export interface TiptapTextSelection {
   text: string
 }
 
+export interface TiptapTextMatch {
+  from: number
+  to: number
+  text: string
+}
+
 export interface TiptapEditorHandle {
   getHTML: () => string
   focus: () => void
@@ -220,6 +226,10 @@ export interface TiptapEditorHandle {
   getTextSelection: () => TiptapTextSelection | null
   /** 用纯文本替换指定区间；区间内容与 expected 不一致时拒绝替换，避免异步结果覆盖错位。 */
   replaceTextRange: (from: number, to: number, expected: string, text: string) => boolean
+  /** 在每个文本块内枚举匹配项（不跨段落），返回文档偏移区间。 */
+  findMatches: (needle: string, matchCase?: boolean) => ReadonlyArray<TiptapTextMatch>
+  /** 选中指定文档区间并滚动到可视区；区间非法时返回 false。 */
+  selectRange: (from: number, to: number) => boolean
 }
 
 function escapeTextForEditor(text: string): string {
@@ -331,6 +341,35 @@ export const TiptapRichText = React.memo(
             .focus()
             .insertContentAt({ from, to }, escapeTextForEditor(text))
             .run()
+        },
+        findMatches: (needle, matchCase) => {
+          if (!editor || !needle) return []
+          const matches: TiptapTextMatch[] = []
+          const target = matchCase ? needle : needle.toLowerCase()
+          editor.state.doc.descendants((node, pos) => {
+            if (!node.isTextblock) return true
+            const text = node.textContent
+            if (!text) return false
+            const haystack = matchCase ? text : text.toLowerCase()
+            let cursor = haystack.indexOf(target)
+            while (cursor >= 0) {
+              matches.push({
+                from: pos + 1 + cursor,
+                to: pos + 1 + cursor + needle.length,
+                text: text.slice(cursor, cursor + needle.length),
+              })
+              cursor = haystack.indexOf(target, cursor + needle.length)
+            }
+            return false
+          })
+          return matches
+        },
+        selectRange: (from, to) => {
+          if (!editor) return false
+          const docSize = editor.state.doc.content.size
+          if (from < 0 || to > docSize || from > to) return false
+          editor.chain().focus().setTextSelection({ from, to }).scrollIntoView().run()
+          return true
         },
       }),
       [editor],
