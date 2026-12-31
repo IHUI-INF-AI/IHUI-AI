@@ -1548,6 +1548,7 @@ function ConnectivityTrendChart({ series }: { series: LiveConnectivityReport['se
                       />
                     ) : null}
                     {p.errors > 0 ? (
+                      /* 豁免类别：图表错误率数据条渐变，非结构面背景 */
                       <div
                         className="absolute bottom-0 w-full rounded-t bg-gradient-to-t from-destructive/65 to-destructive/85"
                         style={{ height: `${errorHeight}%` }}
@@ -1751,7 +1752,7 @@ function RealtimePulseStrip({ series }: { series: LiveConnectivityReport['realti
                   p.errors > 0
                     ? 'bg-gradient-to-t from-destructive/35 to-destructive/75'
                     : p.tokens > 0
-                      ? 'bg-gradient-to-t from-info/30 to-info/80'
+                      ? 'bg-gradient-to-t from-info/30 to-info/80' /* 豁免类别：图表趋势数据条渐变，非结构面背景 */
                       : 'bg-info/20',
                 )}
                 style={{ height: `${height}%` }}

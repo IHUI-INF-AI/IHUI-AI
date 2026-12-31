@@ -400,7 +400,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
       data-testid="meeting-minutes-panel"
       aria-label={t('minutesTitle')}
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/80 via-background to-background dark:from-violet-950/30',
+        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-gradient-to-b from-[color-mix(in_srgb,var(--color-violet-50)_80%,var(--color-background))] via-background to-background dark:from-[color-mix(in_srgb,var(--color-violet-950)_30%,var(--color-background))]',
         className,
       )}
     >

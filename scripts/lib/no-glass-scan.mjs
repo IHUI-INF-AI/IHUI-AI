@@ -478,6 +478,51 @@ export function scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries) {
   return violations
 }
 
+/** 渐变停靠点(from / via / to 类)里的近实心透明色同样是假底:结构面板渐变、浮层渐变、任意色值都不得透底。 */
+export function scanNearOpaqueGradientStops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const stopRe = /((?:[a-z0-9-]+:)*)(?:from|via|to)-(?:\[[^\]]+\]|[a-z0-9][a-z0-9.-]*)\/([0-9]{1,3}|\[[0-9.]+\])/g
+  const stopBracketRe = /((?:[a-z0-9-]+:)*)(?:from|via|to)-(\[[^\]]+\])(?!\/)/g
+  const isOverlay = (line) =>
+    /\boverlayClassName\s*=/.test(line) ||
+    (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
+  const isHoverScoped = (line) => /\b(?:group-hover|group-focus-within|peer-[a-z0-9-]+):/.test(line)
+  for (const { rel, source, raw } of list) {
+    if (!/(?:from|via|to)-/.test(raw)) continue
+    stopRe.lastIndex = 0
+    let match
+    while ((match = stopRe.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const rawToken = match[2].replace(/^\[|\]$/g, '')
+      const pct = parseAlphaValue(rawToken)
+      const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
+      if (percent < 80 || percent >= 100) continue
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || isOverlay(lineText) || isHoverScoped(lineText) || /豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心渐变底色] ${match[0]}`)
+    }
+    stopBracketRe.lastIndex = 0
+    while ((match = stopBracketRe.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const inner = match[2].slice(1, -1).replace(/_/g, ' ')
+      if (!nearOpaqueColorTokens(inner).length) continue
+      const lineStart = raw.lastIndexOf('\n', match.index) + 1
+      const nextNl = raw.indexOf('\n', match.index)
+      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+      if (isCodeComment(lineText) || isOverlay(lineText) || isHoverScoped(lineText) || /豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心渐变底色] ${match[0]}`)
+    }
+  }
+  return violations
+}
+
 /** Canvas 矩形填充里的近实心半透明底色(如打印页码底板)必须改实色;文字色 fillText 不在此列。 */
 export function scanNearOpaqueCanvasFills(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
@@ -541,6 +586,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanNearOpaqueConstants(repoRoot, entries),
     scanNearOpaqueUtilityClasses(repoRoot, entries),
     scanNearOpaqueAlphaTokenSurfaces(repoRoot, entries),
+    scanNearOpaqueGradientStops(repoRoot, entries),
     scanNearOpaqueCanvasFills(repoRoot, entries)
   )
 }

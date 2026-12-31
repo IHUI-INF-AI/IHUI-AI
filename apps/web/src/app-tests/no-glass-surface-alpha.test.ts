@@ -263,5 +263,34 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('渐变停靠点近实心透明类与方括号色值同样是假底,悬停遮罩与豁免标注除外', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-gradient-stop-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'const a = <section className="rounded-xl bg-gradient-to-b from-card/95 via-background to-background" />',
+          'const b = <span className="via-[rgba(0,0,0,0.92)]" />',
+          'const okHover = <span className="hover:from-card/95" />',
+          'const okGroupHover = <span className="from-black/80 group-hover:opacity-100" />',
+          'const okOverlay = <div className="fixed inset-0 from-black/90" />',
+          '/* 豁免类别：图表数据条渐变，非结构面背景 */',
+          'const okChart = <span className="from-info/30 to-info/85" />',
+          'const okSolid = <span className="from-violet-50 to-background" />',
+        ].join('\n'),
+      )
+      const gradientViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('近实心渐变底色'),
+      )
+      expect(gradientViolations).toEqual([
+        'apps/web/app/fixture.tsx:1 [近实心渐变底色] from-card/95',
+        'apps/web/app/fixture.tsx:2 [近实心渐变底色] via-[rgba(0,0,0,0.92)]',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
