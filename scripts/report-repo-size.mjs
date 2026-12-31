@@ -5,7 +5,7 @@
 
 /* eslint-disable no-console -- CLI 工具需要输出诊断信息 */
 /**
- * 远端仓库体积报告（Gitee 已彻底弃用，仅统计 GitHub 与本地仓库）。
+ * 远端仓库体积报告（旧平台 已彻底弃用，仅统计 GitHub 与本地仓库）。
  *
  * 用法:
  *   node scripts/report-repo-size.mjs

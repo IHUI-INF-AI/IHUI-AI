@@ -7,7 +7,7 @@
  * 桌面端本机一键发版(旧平台 已彻底弃用，本机只构建并签名，不上传任何平台):
  *   node scripts/release-desktop-local.mjs [--no-install] [--no-push] [--no-upload] [--allow-unsigned-upload] [--minor|--major]
  * 流程:bump 版本 → tauri build(薄壳+签名,~2.5 分钟)→ 产物留本机 → 提交推送 → 本机静默自装。
- *   --no-upload / --upload-gitee / --allow-unsigned-upload:历史旗标，保留兼容但不再触发上传。
+ *   --no-upload / --allow-unsigned-upload:历史旗标，保留兼容但不再触发上传。
  * 仅发 Windows(本机通道);全平台走 CI(tag → release-desktop.yml)。
  * 前置:~/.tauri/ 更新签名密钥。
  */

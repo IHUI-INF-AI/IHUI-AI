@@ -4969,7 +4969,6 @@
       "traceCompletionTokens": "補完",
       "changeRequests": {
         "providerGithub": "GitHub",
-        "providerGitee": "Gitee",
         "providerGitlab": "GitLab",
         "providerOther": "その他",
         "stateOpen": "オープン",

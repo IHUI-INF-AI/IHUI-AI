@@ -14,7 +14,7 @@
 //   ① fetch origin;HEAD 含 origin ⇒ 无事可做(退出 0)
 //   ② 不含 ⇒ merge-tree 索引层并合(不碰工作区)+ commit-tree + CAS 推进(锁残留先改名)
 //   ③ 对将要推的树查推送门凭证;命中即跳过,未命中才跑 guardian-runner --push-gate(带硬超时)
-//   ④ 门过 ⇒ --no-verify 直推 origin 与 gitee(凭证已在本地留痕,钩子不必重跑),回读远端 SHA 自证
+//   ④ 门过 ⇒ --no-verify 直推 origin 与 旧平台(凭证已在本地留痕,钩子不必重跑),回读远端 SHA 自证
 // 只读门不持写锁;只有 CAS/推送这两个秒级动作前后才抢锁,提交侧不会被门堵住。
 //
 // 用法:node scripts/push-queue.mjs [--once] [--loop <秒>] [--gate-timeout <秒>] [--json]

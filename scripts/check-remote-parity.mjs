@@ -5,7 +5,7 @@
 
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
- * check-remote-parity.mjs — 本地 HEAD 与 origin(GitHub) 同源一致性守门（Gitee 已彻底弃用）
+ * check-remote-parity.mjs — 本地 HEAD 与 origin(GitHub) 同源一致性守门（旧平台 已彻底弃用）
  *
  * 历史事故:本地已有提交但远端长期落后,收尾却按"已推送"报完成。
  *

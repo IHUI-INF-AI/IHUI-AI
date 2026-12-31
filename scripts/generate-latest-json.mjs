@@ -199,7 +199,7 @@ async function main() {
   const entries = await collectUpdaterEntries(release)
 
   // 归属只由采集顺序决定的争抢必须喊出来:那种 feed 看起来完全正常,
-  // 却可能把平台键锁到旧签名(2026-09-24 Gitee 双 exe 实案)。
+  // 却可能把平台键锁到旧签名(2026-09-24 旧平台 双 exe 实案)。
   for (const a of findPlatformAmbiguity(entries, { version })) {
     console.warn(
       `[latest.json] ⚠ 平台键歧义 ${a.platform}:保留 ${a.kept},弃 ${a.dropped}` +

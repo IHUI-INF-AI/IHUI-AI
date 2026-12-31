@@ -3004,7 +3004,7 @@
       "keys": [
         "openOnGitcode"
       ],
-      "reason": "openOnGitcode 随 GitCode 镜像渠道废弃删除(该渠道已不再提供)。同条曾一并声明 openOnGitee,但 2026-11-11 机主令恢复 Gitee 国内主通道,openOnGitee 已在五语言全部补回(SiteFooter 的 Gitee 行消费),故从声明中撤出、仅保留 GitCode。回潮判据:若恢复 GitCode 镜像须先推翻弃用令。",
+      "reason": "openOnGitcode 随旧代码镜像渠道废弃删除(该渠道已不再提供)。同条历史声明中的旧平台链接键已随渠道弃用裁决撤出并清理，仅保留本项。回潮判据:若恢复旧镜像须先推翻弃用令。",
       "until": "2027-10-24"
     },
     {
@@ -27982,6 +27982,86 @@
       ],
       "reason": "2026-12-26 死键清零（mobile-rn）：scan-dead-i18n-keys 在 HEAD 面确认这 105 键零静态/动态引用（无命名空间取词、无契约键声明），五语言同批摘除并剪空节点；不涉及在线渲染路径，不删任何页面或入口。",
       "until": "2027-06-30"
+    },
+    {
+      "file": "packages/i18n/messages/web/en.json",
+      "keys": [
+        "openOnGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/web/ja.json",
+      "keys": [
+        "openOnGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/web/ko.json",
+      "keys": [
+        "openOnGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-CN.json",
+      "keys": [
+        "openOnGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/web/zh-TW.json",
+      "keys": [
+        "openOnGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/shared/en.json",
+      "keys": [
+        "providerGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ja.json",
+      "keys": [
+        "providerGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/shared/ko.json",
+      "keys": [
+        "providerGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-CN.json",
+      "keys": [
+        "providerGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
+    },
+    {
+      "file": "packages/i18n/messages/shared/zh-TW.json",
+      "keys": [
+        "providerGitee"
+      ],
+      "reason": "旧平台链接/平台名称标签已无消费方，按彻底停用旧平台裁决从五语言同批清理；迁移值改用通用其他/分支文案。回潮判据:恢复旧平台入口须按当次 UI 重新接线并五语言补齐，不得只补回键。",
+      "until": "2028-01-01"
     }
   ]
 }

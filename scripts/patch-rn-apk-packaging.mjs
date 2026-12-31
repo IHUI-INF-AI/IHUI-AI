@@ -7,7 +7,7 @@
  * patch-rn-apk-packaging.mjs — 把 RN release APK 的打包/资源收缩开关幂等写入 gradle.properties。
  *
  * 为什么要有这一步(2026-12-17 立):
- *   - Gitee Release 单附件上限 100MB,超限无法作为单文件直链;旧客户端(1.34.1)升级只能走单文件,
+ *   - 旧平台 Release 单附件上限 100MB,超限无法作为单文件直链;旧客户端(1.34.1)升级只能走单文件,
  *     所以 APK 必须压进 100MB 以内才能给存量用户一条国内快腿。
  *   - `expo.useLegacyPackaging=true` 让 Gradle 以 deflate 压缩 `lib/arm64-v8a/*.so` 并声明
  *     extractNativeLibs=true(安装时解压到应用 lib 目录),113MB → 80MB 左右。

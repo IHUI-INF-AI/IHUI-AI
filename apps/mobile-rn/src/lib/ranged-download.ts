@@ -348,7 +348,7 @@ interface RangedDownloadOptions {
   stallTimeoutMs?: number
   /**
    * 首字节探针超时(默认 30s)。自建直出源用它做快速降级:设备无 IPv6/链路不通时
-   * 5s 内就换 Gitee 分片,不把用户按在 30s 的探针等待里。
+   * 5s 内就换 旧平台 分片,不把用户按在 30s 的探针等待里。
    */
   probeTimeoutMs?: number
 }

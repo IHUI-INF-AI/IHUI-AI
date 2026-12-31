@@ -5083,7 +5083,6 @@
       "traceCompletionTokens": "補全",
       "changeRequests": {
         "providerGithub": "GitHub",
-        "providerGitee": "Gitee",
         "providerGitlab": "GitLab",
         "providerOther": "其他",
         "stateOpen": "開啟",

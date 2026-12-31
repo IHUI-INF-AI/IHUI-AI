@@ -162,7 +162,7 @@ function forward(update) {
   // 立即收手并交给后台补推 worker 继续重试，主干推送先返回。
   const peerTimeoutMs = Math.max(1000, Number(process.env.IHUI_PUSH_GATE_PEER_PUSH_TIMEOUT_MS) || 12000);
   let skipPeer = false;
-  // 双远端同源：主远端转发前先确认对端也能快进接收，避免 Gitee/GitHub 各自接受并发提交后分叉。
+  // 双远端同源：主远端转发前先确认对端也能快进接收，避免 旧平台/GitHub 各自接受并发提交后分叉。
   // 对端网络不可达/鉴权异常属于暂时性未判定：先推主远端并尝试补推对端，留 PEER-DEFER 待恢复后补齐；
   // 只有对端明确快进拒绝（已有未合并提交）才拦截，防止把历史推成分叉。
   // 对端预检必须限时，且网络失败后进入 60s 冷却：GitHub 不可达时每次推送白等 4s×2 会把主干前移竞态放大到必败。
