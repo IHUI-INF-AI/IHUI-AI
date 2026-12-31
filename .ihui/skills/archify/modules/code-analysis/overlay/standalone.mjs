@@ -9,7 +9,7 @@ export function standaloneShell({ locale = 'en', title = 'Repository' } = {}) {
 <html lang="${locale}" data-theme="dark" data-analysis-mode="standalone">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · ${esc(t('Code Analysis'))}</title>
 <style>
-:root{color-scheme:dark;--bg:#020617;--text:#ffffff;--text-muted:#94a3b8;--panel:rgba(15,23,42,.5);--panel-border:#1e293b;--backend-stroke:#34d399}
+:root{color-scheme:dark;--bg:#020617;--text:#ffffff;--text-muted:#94a3b8;--panel:#090f21;--panel-border:#1e293b;--backend-stroke:#34d399}
 [data-theme="light"]{color-scheme:light;--bg:#f4f5f7;--text:#111827;--text-muted:#596476;--panel:#ffffff;--panel-border:#dce1e8;--backend-stroke:#159f88}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 .header{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:20px;margin:0;overflow-wrap:anywhere}.toolbar{display:flex;gap:8px;flex:none}button{font:inherit;color:var(--text);border:1px solid var(--panel-border);background:var(--panel);border-radius:7px;padding:7px 11px;cursor:pointer}button:focus-visible{outline:2px solid var(--backend-stroke);outline-offset:2px}.theme-icon{display:grid;place-items:center;width:34px;height:34px;padding:0;border-color:transparent;background:none;color:var(--text-muted)}.theme-icon:hover{color:var(--text);background:color-mix(in srgb,var(--text) 5%,transparent)}
