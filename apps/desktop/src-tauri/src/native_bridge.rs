@@ -42,6 +42,7 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "remote_transport_status",
     "set_tray_always_visible",
     "set_caption_button_theme",
+    "set_caption_buttons_suppressed",
     "open_admin_window",
     "toggle_devtools",
     "quit_app",

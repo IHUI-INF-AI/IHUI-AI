@@ -96,12 +96,14 @@ const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档�
 // 解析失败时才用它,缺项会让合法档位在兜底路径上被误报「不在档位表」。
 // 它只是"解析不到时的最后一道防线",不是第二真相源 —— 真源仍是 button.tsx。
 const FALLBACK_SIZES = [
+  '2xs',
   'xs',
   'sm',
   'default',
   'lg',
   'auto',
   'icon-xs',
+  'icon-sm',
   'icon',
   'icon-lg',
   'icon-xl',
@@ -584,6 +586,123 @@ function scanFace(root, face) {
 function emptyFaceVerdict(face) {
   return face === 'staged' ? 'pass' : 'fail'
 }
+// ── 改动区间审计(2026-12-31 立,李总"所有可能都要堵死") ──
+// 供推送中继 pre-receive、旁路落地器、生产净面构建与统一区间 CLI 复用同一份判据:
+// 对比 base..target 改动文件的违规多重集差值,只拦新增/扩大违规;存量与单纯挪行不误伤。
+const BUTTON_RANGE_EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+function buttonRangeGit(root, args, env, { allowFail = false } = {}) {
+  const res = spawnSync('git', args, {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    windowsHide: true,
+  })
+  if (res.error) throw res.error
+  if (res.status !== 0) {
+    if (allowFail) return null
+    throw new Error(
+      `git ${args.slice(0, 4).join(' ')} 失败(status=${res.status}):${String(res.stderr ?? '')
+        .trim()
+        .slice(0, 400)}`,
+    )
+  }
+  return res.stdout
+}
+
+/**
+ * 区间审计:base..target 改动文件只拦新增/扩大的 Button 高度档违规。
+ * @param {{root?: string, base?: string, target?: string, only?: string|string[]|null, env?: NodeJS.ProcessEnv}} opts
+ */
+export function checkButtonHeightRange({
+  root = SCRIPT_REPO_ROOT,
+  base,
+  target,
+  only = null,
+  env = process.env,
+} = {}) {
+  const violations = []
+  if (!base || !target) {
+    return { ok: false, violations, scanned: 0, error: '缺少 base/target 修订' }
+  }
+  try {
+    const onlyList = Array.isArray(only)
+      ? only.map((p) => String(p).replace(/\\/g, '/')).filter(Boolean)
+      : typeof only === 'string' && only.trim()
+        ? only
+            .split(/[;\n]/)
+            .map((p) => p.trim().replace(/\\/g, '/'))
+            .filter(Boolean)
+        : null
+    const onlySet = onlyList ? new Set(onlyList) : null
+    let candidates
+    if (onlyList) {
+      candidates = [...new Set(onlyList)]
+    } else {
+      const raw = buttonRangeGit(
+        root,
+        ['diff', '--name-only', '--diff-filter=ACMR', '--no-renames', base, target, '--'],
+        env,
+      )
+      candidates = String(raw ?? '')
+        .split(/\r?\n/)
+        .map((s) => s.trim().replace(/\\/g, '/'))
+        .filter(Boolean)
+    }
+    const scoped = [...new Set(candidates)]
+      .filter((f) => /\.(tsx|jsx)$/.test(f) && isScannedFile(f))
+      .filter((f) => !onlySet || onlySet.has(f))
+    if (scoped.length === 0) return { ok: true, violations, scanned: 0, error: null }
+
+    let validSizes = new Set(FALLBACK_SIZES)
+    const btnSrc = buttonRangeGit(root, ['show', `${target}:${EXCLUDE_FILE}`], env, {
+      allowFail: true,
+    })
+    if (typeof btnSrc === 'string' && btnSrc.trim()) validSizes = parseValidSizes(btnSrc)
+
+    for (const file of scoped) {
+      const targetText = buttonRangeGit(root, ['show', `${target}:${file}`], env, {
+        allowFail: true,
+      })
+      if (typeof targetText !== 'string') continue
+      const baseText =
+        base === BUTTON_RANGE_EMPTY_TREE
+          ? ''
+          : (buttonRangeGit(root, ['show', `${base}:${file}`], env, { allowFail: true }) ?? '')
+      const baseViolations = baseText
+        ? collectViolationsInSource(baseText, validSizes, file)
+        : []
+      const targetViolations = collectViolationsInSource(targetText, validSizes, file)
+      const baseCounts = new Map()
+      for (const v of baseViolations) {
+        const key = `${v.file}::${[...v.bad].sort().join(',')}`
+        baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1)
+      }
+      const seen = new Map()
+      for (const v of targetViolations) {
+        const key = `${v.file}::${[...v.bad].sort().join(',')}`
+        const idx = (seen.get(key) ?? 0) + 1
+        seen.set(key, idx)
+        if (idx > (baseCounts.get(key) ?? 0)) {
+          violations.push({
+            ...v,
+            detail: `新增按钮高度/宽度违规:${v.bad.join('；')}`,
+          })
+        }
+      }
+    }
+    return { ok: violations.length === 0, violations, scanned: scoped.length, error: null }
+  } catch (e) {
+    return {
+      ok: false,
+      violations,
+      scanned: 0,
+      error: e instanceof Error ? e.message : String(e),
+    }
+  }
+}
+
 function report(violations, fileCount, validSizes) {
   if (violations.length) {
     console.error(`❌ Button 高度/宽度覆盖守门:发现 ${violations.length} 处违规\n`)
@@ -608,17 +727,32 @@ async function main() {
   const known = new Set()
   argv.forEach((a, i) => {
     if (a === '--staged' || a === '--worktree' || a === '--self-test') known.add(i)
-    if (a === '--root' || a.startsWith('--root=')) {
+    if (a === '--root' || a === '--rev' || a === '--target' || a === '--base' || a === '--only') {
       known.add(i)
-      if (a === '--root') known.add(i + 1)
+      known.add(i + 1)
+    }
+    if (
+      a.startsWith('--root=') ||
+      a.startsWith('--rev=') ||
+      a.startsWith('--target=') ||
+      a.startsWith('--base=') ||
+      a.startsWith('--only=')
+    ) {
+      known.add(i)
     }
   })
   const unknown = argv.filter((_, i) => !known.has(i))
   if (unknown.length) {
     console.error(
-      `❌ 未知参数:${unknown.join(' ')}(用法:--staged | --worktree | --root <dir|--root=<dir>> | --self-test)`,
+      `❌ 未知参数:${unknown.join(' ')}(用法:--staged | --worktree | --root <dir|--root=<dir>> | --rev <rev> --base <rev> [--only a;b] | --self-test)`,
     )
     return 2
+  }
+  const rangeFlag = (name) => {
+    const eq = argv.find((a) => a === name || a.startsWith(`${name}=`))
+    if (eq === undefined) return undefined
+    if (eq.startsWith(`${name}=`)) return eq.slice(name.length + 1)
+    return argv[argv.indexOf(eq) + 1]
   }
   let parsed
   try {
@@ -628,6 +762,52 @@ async function main() {
     return 2
   }
   const { root, explicitCli } = parsed
+  const rangeTarget = rangeFlag('--rev') ?? rangeFlag('--target')
+  const rangeBase = rangeFlag('--base')
+  if (rangeTarget !== undefined || rangeBase !== undefined) {
+    if (!rangeTarget || !rangeBase) {
+      console.error('❌ 区间模式必须同时提供 --rev/--target 与 --base')
+      return 2
+    }
+    if (argv.includes('--staged') || argv.includes('--worktree')) {
+      console.error('❌ 区间模式不得与 --staged/--worktree 并用')
+      return 2
+    }
+    let rangeRootOk = false
+    try {
+      rangeRootOk = statSync(root).isDirectory()
+    } catch {
+      rangeRootOk = false
+    }
+    if (!rangeRootOk) {
+      console.error(`❌ 扫描根不存在或不是目录:${root}`)
+      return 2
+    }
+    const rangeResult = checkButtonHeightRange({
+      root,
+      base: rangeBase,
+      target: rangeTarget,
+      only: rangeFlag('--only') ?? null,
+    })
+    if (rangeResult.error) {
+      console.error(`❌ 未判定(区间 ${rangeBase}..${rangeTarget}):${rangeResult.error}`)
+      return 2
+    }
+    if (rangeResult.violations.length) {
+      console.error(
+        `❌ Button 高度/宽度区间守门:发现 ${rangeResult.violations.length} 处新增违规(${rangeBase}..${rangeTarget})\n`,
+      )
+      for (const v of rangeResult.violations) {
+        console.error(`  ${v.file}:${v.line}  →  ${v.bad.join(', ')}`)
+      }
+      console.error('\n修复:改用 size 档位,需要新高度先在 button.tsx size 表立档。')
+      return 1
+    }
+    console.log(
+      `✅ Button 高度/宽度区间守门通过(0 新增违规,扫描 ${rangeResult.scanned} 个 tsx/jsx)`,
+    )
+    return 0
+  }
   const staged = argv.includes('--staged')
   const worktree = argv.includes('--worktree')
   if (staged && explicitCli) {

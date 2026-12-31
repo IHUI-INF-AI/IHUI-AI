@@ -230,6 +230,36 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       )
       process.exit(1)
     }
+    // 2026-12-31 立(李总"所有可能都要堵死"):分割线 + Button 高度档同为无条件硬门,--no-guard 不可绕过。
+    for (const [script, label, fix] of [
+      [
+        'scripts/check-no-divider.mjs',
+        '分割线红线',
+        '删掉新增的分割线(单边 border-t/b/l/r、divide-y/x、<hr> 等),用间距或背景色对比区分区块',
+      ],
+      [
+        'scripts/check-button-height.mjs',
+        'Button 高度档红线',
+        '按钮高度/宽度改用 size 档位(xs/sm/default/lg/auto 等),不要在 className 覆盖 h-*/w-*',
+      ],
+    ]) {
+      try {
+        execFileSync(process.execPath, [script, '--staged'], {
+          cwd: CWD,
+          env,
+          encoding: 'utf8',
+          stdio: 'pipe',
+          maxBuffer: 32 * 1024 * 1024,
+          windowsHide: true,
+        })
+      } catch (e) {
+        console.error(`❌ ${label}守门拦下本次入库(无条件硬门,--no-guard 不可绕过):`)
+        console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
+        console.error(String(e.stderr ?? '').trim())
+        console.error(`处置:${fix}。`)
+        process.exit(1)
+      }
+    }
     // 2026-12-14 立(实证):commit-tree 不跑 git 钩子 —— 这条「写即入库」的捷径此前是
     // **闸门盲区**。当日两枚实证:①`WebPortalScreen.tsx` 裸 `Linking.openURL` 被并发腿的
     // 陈旧树写回 HEAD,单源守门 R18 判 1 却没人拦;②根目录错拼目录 `.iihui-agent/` 进树后

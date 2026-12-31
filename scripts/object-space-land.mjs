@@ -3671,6 +3671,87 @@ function runTextGlyphClipGate({ root, tree, base, paths }) {
   }
 }
 
+/**
+ * 分割线红线涉事判据(2026-12-31 李总"所有可能都要堵死",门体
+ * `--rev <tree> --base <head> --only <清单> --root <root>`):旁路入库通道(commit-tree + CAS)
+ * 不跑 pre-commit 与 pre-push 钩子,必须在造树处硬拦;不设任何跳过变量。
+ */
+function runNoDividerGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-no-divider.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_NO_DIVIDER_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: '分割线红线涉事判据判红(改动行新增了项目禁止的分割线),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `分割线红线涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
+/**
+ * Button 高度档红线涉事判据(2026-12-31 李总"所有可能都要堵死",门体
+ * `--rev <tree> --base <head> --only <清单> --root <root>`):旁路入库通道同样硬拦;不设跳过变量。
+ */
+function runButtonHeightGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-button-height.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_BUTTON_HEIGHT_TIMEOUT_MS || 180000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1) {
+      return {
+        pass: false,
+        why: 'Button 高度档红线涉事判据判红(新增按钮用 className 覆盖了高度/宽度或不在档位表),拒绝落盘',
+        out,
+      }
+    }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `Button 高度档红线涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3729,6 +3810,8 @@ async function main() {
   let marketingVisualGate = null
   let canvasVisualGate = null
   let textGlyphClipGate = null
+  let noDividerGate = null
+  let buttonHeightGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4292,6 +4375,27 @@ async function main() {
           textGlyphClipGate = r
           if (!r.pass) return r.why
         }
+        // 分割线红线 + Button 高度档红线(2026-12-31 李总"所有可能都要堵死"):不设跳过变量,commit-tree 通道同样硬拦。
+        {
+          const r = runNoDividerGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          noDividerGate = r
+          if (!r.pass) return r.why
+        }
+        {
+          const r = runButtonHeightGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          buttonHeightGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4359,6 +4463,30 @@ async function main() {
             '本门不设跳过变量(规范 docs/UI_GUIDELINES.md §4.7)。',
         )
         process.exit(textGlyphClipGate.undetermined ? 2 : 1)
+      }
+      if (noDividerGate && !noDividerGate.pass) {
+        console.error(`❌ ${noDividerGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(noDividerGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:删掉新增的分割线(单边 border-t/b/l/r、divide-y/x、<hr> 等),用间距或背景色对比区分区块;' +
+            '本门不设跳过变量。',
+        )
+        process.exit(noDividerGate.undetermined ? 2 : 1)
+      }
+      if (buttonHeightGate && !buttonHeightGate.pass) {
+        console.error(`❌ ${buttonHeightGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(buttonHeightGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:按钮高度/宽度改用 size 档位(xs/sm/default/lg/auto 等),不要在 className 覆盖 h-*/w-*;' +
+            '需要新高度先在 button.tsx size 表立档。本门不设跳过变量。',
+        )
+        process.exit(buttonHeightGate.undetermined ? 2 : 1)
       }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {

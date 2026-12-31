@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkUiRedlinesForBuild } from './lib/ui-redline-range.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const isWin = process.platform === 'win32';
@@ -79,6 +80,29 @@ function run(label, command, args, { optional = false, cwd = root } = {}) {
 const degraded = [];
 // 2026-12-31 李总复验:全站液态玻璃零残留纳入构建硬门,任何产品面回潮直接中止构建
 run('no-glass-check', process.execPath, [resolve(root, 'scripts/check-no-glass.mjs')], { cwd: root })
+// 2026-12-31 李总"所有可能都要堵死":生产净面构建按干净提交对象复核 UI 红线(分割线/Button 高度档),
+// 本地钩子被 --no-verify/commit-tree 绕开也漏不到线上;普通开发/CI 无净面标记时跳过,不误伤浅克隆。
+{
+  let redline;
+  try {
+    redline = checkUiRedlinesForBuild({ root, env: process.env });
+  } catch (e) {
+    console.error(`[web-prebuild] ui-redline-check 未判定(模块异常),拒绝构建: ${e?.message ?? e}`);
+    process.exit(2);
+  }
+  if (!redline.ok) {
+    console.error('[web-prebuild] UI 红线守门未通过,拒绝构建:');
+    for (const line of redline.errors || []) console.error(`  - ${line}`);
+    process.exit(redline.undetermined ? 2 : 1);
+  }
+  if (redline.skipped) {
+    console.log('[web-prebuild] ui-redline-check 跳过(普通开发/CI 构建无净面标记)');
+  } else {
+    console.log(
+      `[web-prebuild] ui-redline-check 通过(审计 ${String(redline.base).slice(0, 10)}..${String(redline.target).slice(0, 10)})`,
+    );
+  }
+}
 // 2026-12-31 李总定规:中文截断文字禁止 leading-none 叠加 truncate/overflow-hidden(会裁掉字顶),构建硬门无跳过变量
 run(
   'text-glyph-clip-check',
