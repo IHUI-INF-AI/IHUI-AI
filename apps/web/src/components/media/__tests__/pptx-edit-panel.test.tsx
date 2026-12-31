@@ -817,10 +817,10 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     )
 
     await screen.findByTestId('pptx-edit-slideshow-card-1')
-    const checkbox = screen.getByTestId('pptx-edit-hidden-1') as HTMLInputElement
-    expect(checkbox.checked).toBe(false)
+    const checkbox = screen.getByTestId('pptx-edit-hidden-1')
+    expect(checkbox.getAttribute('data-state')).toBe('unchecked')
     fireEvent.click(checkbox)
-    expect(checkbox.checked).toBe(true)
+    expect(checkbox.getAttribute('data-state')).toBe('checked')
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
     await waitFor(() => expect(saved).toHaveLength(1))
     const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())

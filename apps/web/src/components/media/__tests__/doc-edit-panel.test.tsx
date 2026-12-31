@@ -658,13 +658,13 @@ describe('DocEditPanel 文档表格编辑', () => {
 
     await screen.findByTestId('doc-edit-table-0')
     const alignSelect = screen.getByTestId('doc-edit-table-align-0') as HTMLSelectElement
-    const repeatBox = screen.getByTestId('doc-edit-table-repeat-header-0') as HTMLInputElement
+    const repeatBox = screen.getByTestId('doc-edit-table-repeat-header-0')
     expect(alignSelect.value).toBe('')
-    expect(repeatBox.checked).toBe(false)
+    expect(repeatBox.getAttribute('data-state')).toBe('unchecked')
     fireEvent.change(alignSelect, { target: { value: 'right' } })
     fireEvent.click(repeatBox)
     expect(alignSelect.value).toBe('right')
-    expect(repeatBox.checked).toBe(true)
+    expect(repeatBox.getAttribute('data-state')).toBe('checked')
     expect(screen.getByText('已修改 1 张')).toBeTruthy()
 
     fireEvent.click(screen.getByText('保存为 Word'))
