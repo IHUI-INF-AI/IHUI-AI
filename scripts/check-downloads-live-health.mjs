@@ -236,7 +236,7 @@ async function probeResolver({ fetchImpl = fetch, arm, fileName } = {}) {
   }
 }
 
-/** 从桌面资产直链反解文件名(与分流侧 assetNameFromHref 同形态,gitee 那份要先解百分号) */
+/** 从桌面资产直链反解文件名(URL 编码形态要先解百分号) */
 function desktopAssetName(doc) {
   const href = doc?.downloads?.desktop?.assets?.[0]?.href
   if (typeof href !== 'string' || !href) return ''
@@ -386,7 +386,7 @@ async function selfTest() {
   })
   t('17 解析器 302 ⇒ 一维都不报', p4.state === 'ok' && p4.findings.length === 0)
   t(
-    '18 落点与 payload 同臂只换路径 + 文件名要编码(gitee 那份是百分号形态)',
+    '18 落点与 payload 同臂只换路径 + 文件名要编码(百分号形态)',
     resolverUrl(
       { url: 'http://127.0.0.1:80/downloads.json', headers: { host: 'www.aizhs.top' } },
       'AI 0.1.77_x64-setup.exe',
@@ -394,7 +394,7 @@ async function selfTest() {
       desktopAssetName({
         downloads: {
           desktop:
-            { assets: [{ href: 'https://gitee.com/o/r/releases/download/desktop-v0.1.77/AI_0.1.77_x64-setup.exe' }] },
+            { assets: [{ href: 'https://www.aizhs.top/downloads/desktop/AI_0.1.77_x64-setup.exe' }] },
         },
       }) === 'AI_0.1.77_x64-setup.exe',
   )
