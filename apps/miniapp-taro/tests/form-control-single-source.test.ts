@@ -83,6 +83,16 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     }
   })
 
+  it('LineIcon 实现收在 FocusField 统一适配壳，旧目录仅保留无实现的 .ts 转出与图标数据', () => {
+    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    expect(focusField).toContain('export function LineIcon')
+    expect(focusField).toContain('export function isIconName')
+    expect(focusField).toContain('ICONS')
+    const facade = readFileSync(resolve(SRC, 'components/LineIcon/index.ts'), 'utf8')
+    expect(facade).toContain("from '../FocusField'")
+    expect(facade).not.toMatch(/\bfunction\s+LineIcon\b/)
+  })
+
   it('SearchBar 收在 FocusField 唯一适配壳，三个直接消费方与 barrel 统一从新宿主导出', () => {
     const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
     expect(focusField).toContain('export function SearchBar')
