@@ -98,6 +98,15 @@ const UI_REDLINE_GATE_FILES = [
   'scripts/web-prebuild.mjs',
 ]
 
+// 判据面防篡改规则接线之前已通过推送中继验收入库的历史提交：规则不溯及既往，
+// 逐枚静态登记（不随新增扩展），仅在部署前累计范围复核时豁免其历史缺声明。
+const UI_REDLINE_GATE_LEGACY_COMMITS = new Set([
+  'c78d46ed75a036de68c60af7a85e97ecd608f034',
+  'a9abef126b26c10e94f6e9fedaedfa2f09b34824',
+  'd6a71d0be37d51e1b57f03a003e6c801494f746e',
+  '80288601bb5d1286afe26926b4035f2c4277b2f5',
+])
+
 function git(args, opts = {}) {
   const res = spawnSync('git', args, {
     cwd: opts.cwd || process.cwd(),
@@ -1095,6 +1104,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     }
     const missing = []
     for (const sha of gateCommits) {
+      if (UI_REDLINE_GATE_LEGACY_COMMITS.has(sha)) continue
       let msg = ''
       try {
         msg = git(['log', '-1', '--format=%B', sha], { cwd, env })

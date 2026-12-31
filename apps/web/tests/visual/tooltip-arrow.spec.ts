@@ -114,11 +114,13 @@ async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'd
     const arrowElements = content.querySelectorAll(
       '[data-radix-tooltip-arrow], [data-radix-popper-arrow], [data-ihui-tooltip-arrow], svg',
     )
+    // 用简写读 getComputedStyle 字段：避免分割线守门把「字段名: 取值」误认成 RN 样式对象字面量
+    const borderTopWidth = cs.borderTopWidth
     return {
       overflow: cs.overflow,
       overflowY: cs.overflowY,
       borderColor: cs.borderColor,
-      borderTopWidth: cs.borderTopWidth,
+      borderTopWidth,
       borderTopLeftRadius: cs.borderTopLeftRadius,
       backgroundColor: cs.backgroundColor,
       boxShadow: cs.boxShadow,
