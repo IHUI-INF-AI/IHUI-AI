@@ -83,5 +83,15 @@ describe('桌面端内置优化被控端接线锁', () => {
     expect(wf).toContain('remote-host/python.exe')
     expect(wf).toContain('remote-host/host.py')
   })
+
+  it('自动更新载荷打包与客户端解包上限能容纳内置被控端', () => {
+    const payload = read('scripts/desktop-payload-v2.mjs')
+    expect(payload).toContain('ZipFile]::CreateFromDirectory')
+    expect(payload).toContain('timeout: 600000')
+    const upd = read('apps/desktop/src-tauri/src/update_v2.rs')
+    expect(upd).toContain('MAX_TOTAL_UNCOMPRESSED: u64 = 1536 * 1024 * 1024')
+    expect(upd).toContain('MAX_ZIP_BYTES: u64 = 512 * 1024 * 1024')
+    expect(upd).toContain('MAX_ENTRIES: usize = 50_000')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

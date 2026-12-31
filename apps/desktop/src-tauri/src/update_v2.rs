@@ -47,10 +47,12 @@ const UPDATE_PUBKEYS_B64: [&str; 2] = [
 ];
 const DEFAULT_FEED_URL: &str = "https://aizhs.top/desktop-feed.json";
 const MAX_FEED_BYTES: u64 = 2 * 1024 * 1024;
-const MAX_ZIP_BYTES: u64 = 300 * 1024 * 1024;
-const MAX_TOTAL_UNCOMPRESSED: u64 = 500 * 1024 * 1024;
-const MAX_FILE_BYTES: u64 = 300 * 1024 * 1024;
-const MAX_ENTRIES: usize = 10_000;
+// 2026-12-31:内置 Python 被控端运行时(remote-host)约 280MB/3892 文件随 v2 包分发,
+// 加现有 node/cli/tool-host/wallboard 后总解压量可超过 500MB;上限放宽到能稳稳装下。
+const MAX_ZIP_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED: u64 = 1536 * 1024 * 1024;
+const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ENTRIES: usize = 50_000;
 const MIN_FREE_MARGIN: u64 = 120 * 1024 * 1024;
 const RESTART_EXIT_CODE: i32 = 42;
 const EVENT_NAME: &str = "update-v2";

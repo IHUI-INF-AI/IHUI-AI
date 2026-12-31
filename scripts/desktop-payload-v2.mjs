@@ -19,7 +19,7 @@
  *   --platform 默认 windows-x86_64；--print-json 只输出结果对象给 CI 消费。
  *
  * 为什么不在 Node 里手写 zip：仓库没有 zip 依赖；Windows runner/本机自带
- * PowerShell 的 Compress-Archive，产物由客户端 Rust 侧的真实解压器验收。
+ * PowerShell 调用 .NET ZipFile，产物由客户端 Rust 侧的真实解压器验收。
  * 非 Windows 主机直接拒绝，避免发出一个布局不同的包。
  */
 import {
@@ -56,7 +56,8 @@ function runCompressArchive(sourceDir, outFile) {
   const script = [
     `$ErrorActionPreference = 'Stop'`,
     `if (Test-Path ${psQuote(outFile)}) { Remove-Item -LiteralPath ${psQuote(outFile)} -Force }`,
-    `Compress-Archive -Path ${psQuote(join(sourceDir, '*'))} -DestinationPath ${psQuote(outFile)} -CompressionLevel Optimal -Force`,
+    `Add-Type -AssemblyName System.IO.Compression.FileSystem`,
+    `[System.IO.Compression.ZipFile]::CreateFromDirectory(${psQuote(sourceDir)}, ${psQuote(outFile)}, [System.IO.Compression.CompressionLevel]::Optimal, $false)`,
   ].join('; ')
   const shells = ['pwsh', 'powershell']
   let last = null
@@ -65,7 +66,7 @@ function runCompressArchive(sourceDir, outFile) {
       stdio: ['ignore', 'pipe', 'pipe'],
       encoding: 'utf8',
       windowsHide: true,
-      timeout: 180000,
+      timeout: 600000,
     })
     if (result.status === 0) return
     last = result
@@ -73,7 +74,7 @@ function runCompressArchive(sourceDir, outFile) {
   const detail = last
     ? `status=${last.status} stderr=${String(last.stderr || '').slice(0, 400)}`
     : '找不到 pwsh/powershell'
-  throw new Error(`Compress-Archive 失败：${detail}`)
+  throw new Error(`压缩载荷失败：${detail}`)
 }
 
 function collectResourceFiles(root, rel = '') {
