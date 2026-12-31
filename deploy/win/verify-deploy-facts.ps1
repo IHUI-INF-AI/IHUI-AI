@@ -217,6 +217,20 @@ if ($SkipCheckinMidnight) {
     $hits = @($facts.Checkin | Where-Object { $_.Ts -and $_.Ts -ge $since })
     $oldHits = @($facts.Checkin | Where-Object { $_.Ts -and $_.Ts -lt $since })
     $hasTs = @($facts.Checkin | Where-Object { $_.Ts }).Count -gt 0
+    if ($hits.Count -eq 0 -and $hasTs) {
+        # 2026-12-31 竞态修复:重启后的服务要等调度器起来才打注册行(实测 11:54:46 重启 → 11:56:43 才落
+        # "checkin_daily_midnight=5 0 * * *"),而本脚本在重启后约 1 分钟就读日志,曾把"还没写出来"误判成
+        # "没注册"整轮 FAIL(11:57:18 only_before_restart 时 11:56:43 的新行其实已经写了)。这里每 5s 重读,最长等 150s。
+        $ckDeadline = (Get-Date).AddSeconds(150)
+        while ((Get-Date) -lt $ckDeadline) {
+            Start-Sleep -Seconds 5
+            $facts = Read-AiLogFacts -Paths @($logPaths | Select-Object -Unique)
+            $hits = @($facts.Checkin | Where-Object { $_.Ts -and $_.Ts -ge $since })
+            $oldHits = @($facts.Checkin | Where-Object { $_.Ts -and $_.Ts -lt $since })
+            $hasTs = @($facts.Checkin | Where-Object { $_.Ts }).Count -gt 0
+            if ($hits.Count -gt 0 -or -not $hasTs) { break }
+        }
+    }
     if ($hits.Count -gt 0) {
         $latest = ($hits | Sort-Object { $_.Ts } | Select-Object -Last 1)
         Emit-Pass $idA 'ok' "hits=$($hits.Count); latest=$($latest.Ts.ToString('o')); pattern=checkin_daily_midnight=5 0 * * *"
