@@ -46,7 +46,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 预算 41→42;壳侧强制平台白名单+uid 校验+原生确认窗,不收任意命令/路径。
 // 2026-12-30:增 main_window_action / ack_close_ask(桌面主窗原生最大化/还原/最小化/关闭
 // 动作与关窗询问已接住应答;绕开 tao 对 visible:false 主窗的隐藏缺陷),预算 42→44。
-const BRIDGE_BUDGET = 44
+// 2026-12-31:增 set_caption_buttons_suppressed(模态/全屏遮罩压顶时收起原生窗控三键,
+// 遮罩关闭恢复;同一窗控主题桥的窄命令,只带 bool);并入当时注册表现有 45 枚 → 预算 46。
+const BRIDGE_BUDGET = 46
 
 function gitGrepLines(pattern, paths) {
   try {

@@ -727,7 +727,7 @@ pub fn enable_native_caption_buttons<W: CaptionWindowOps>(window: &W) {
 
     unsafe {
         sync_overlay_initial(overlay);
-        if IsWindowVisible(owner).as_bool() {
+        if IsWindowVisible(owner).as_bool() && !is_suppressed(&label) {
             let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
         }
     }
@@ -792,12 +792,15 @@ pub fn refresh_on_maximize_toggle<W: CaptionWindowOps>(window: &W) {
         .map(|h| unsafe { IsWindowVisible(h).as_bool() })
         .unwrap_or(false);
     let overlay = HWND(raw as *mut core::ffi::c_void);
+    let suppressed = is_suppressed(&label);
     // 2026-12-30 修正(最小化时原生窗控幽灵可见):窗口最小化/隐藏时 owner 被系统移到
     // -32000 屏外,其 owned overlay 本应随之隐藏;但旧逻辑一看到"最大化 false"就把
     // overlay 重新 ShowWindow(SW_SHOWNOACTIVATE),结果最小化后 overlay 仍 vis=True 跟着
     // 跑到屏外(-31935,-31986),从任务栏恢复时又会和宿主显隐不同步。所有显示分支
     // 必须先过 owner 可见且未最小化这一关。
-    if now_full || owner_iconic || !owner_visible {
+    // 2026-12-31 追加:网页模态/全屏遮罩压住顶栏期间(suppressed)同样一律隐藏,
+    // 否则窗口最小化恢复/最大化切换会把三键重新亮到遮罩最前。
+    if now_full || owner_iconic || !owner_visible || suppressed {
         if unsafe { IsWindowVisible(overlay).as_bool() } {
             unsafe {
                 let _ = ShowWindow(overlay, SW_HIDE);
@@ -805,7 +808,7 @@ pub fn refresh_on_maximize_toggle<W: CaptionWindowOps>(window: &W) {
         }
         if max_flipped || full_flipped {
             log::info!(
-                "[window-chrome] 窗控字形同步:最大化={now_max} 全屏={now_full} iconic={owner_iconic} owner可见={owner_visible} 重绘=false(overlay 已隐藏)"
+                "[window-chrome] 窗控字形同步:最大化={now_max} 全屏={now_full} iconic={owner_iconic} owner可见={owner_visible} suppressed={suppressed} 重绘=false(overlay 已隐藏)"
             );
         }
         return;
@@ -832,6 +835,51 @@ pub fn refresh_on_maximize_toggle<W: CaptionWindowOps>(window: &W) {
         !now_full
     );
 }
+
+/// 模态/全屏遮罩打开时收起原生三键,遮罩关闭后按宿主状态恢复(2026-12-31 立,李总实报
+/// 「右上角三个按钮不分层级,任何界面都高亮最前显示」)。
+///
+/// 立因:三键是独立 `WS_EX_LAYERED` 顶层窗,天然压在网页所有层级之上;网页侧
+/// `modal-overlay-watcher` 已能实时判出「全视口模态遮罩正在显示」(HTML 兜底按钮靠
+/// `data-window-controls-dim` 等效压暗),但原生 overlay 窗不认这条状态 ⇒ 遮罩越亮它越
+/// 显眼。桥接单一真相源 = 网页 modalDim.active:遮罩在网页里本就铺满整个视口(含按钮区),
+/// 这里把 overlay 整窗隐藏,露出来的正是被遮罩压暗的顶栏(与普通内容同层);遮罩一关立刻恢复。
+/// 恢复显示必须与 `refresh_on_maximize_toggle` 同规则:非全屏、宿主未最小化且可见。
+#[cfg(target_os = "windows")]
+pub fn set_caption_buttons_suppressed(label: &str, suppressed: bool) {
+    let prev = suppressed_slot(label).swap(suppressed, std::sync::atomic::Ordering::Relaxed);
+    if prev == suppressed {
+        return;
+    }
+    let raw = overlay_slot(label).load(std::sync::atomic::Ordering::Relaxed);
+    if raw == 0 {
+        return;
+    }
+    let overlay = HWND(raw as *mut core::ffi::c_void);
+    unsafe {
+        if suppressed {
+            if IsWindowVisible(overlay).as_bool() {
+                let _ = ShowWindow(overlay, SW_HIDE);
+            }
+            return;
+        }
+        let now_full = fullscreen_slot(label).load(std::sync::atomic::Ordering::Relaxed);
+        let owner_ok = state_of(overlay)
+            .map(|p| {
+                let owner = (*p).owner;
+                IsWindowVisible(owner).as_bool() && !IsIconic(owner).as_bool()
+            })
+            .unwrap_or(false);
+        if !now_full && owner_ok {
+            let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
+            sync_overlay(overlay, true);
+        }
+    }
+}
+
+/// 非 Windows 平台没有原生分层窗控 ⇒ 无操作。
+#[cfg(not(target_os = "windows"))]
+pub fn set_caption_buttons_suppressed(_label: &str, _suppressed: bool) {}
 
 #[cfg(target_os = "windows")]
 fn fullscreen_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
@@ -861,6 +909,31 @@ fn active_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
         "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
         _ => MAIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
     }
+}
+
+/// 模态/全屏遮罩压住顶栏时,原生三键是否应整窗收起(2026-12-31 立)。
+/// 状态由网页 `set_caption_buttons_suppressed` 命令写入;所有"该不该显示 overlay"的
+/// 分支都必须先问这一维,否则宿主移动/恢复显示时又会把被遮罩压住的三键重新亮到最前。
+#[cfg(target_os = "windows")]
+fn suppressed_slot(label: &str) -> &'static std::sync::atomic::AtomicBool {
+    static MAIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    static ADMIN: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    match label {
+        "admin" => ADMIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+        _ => MAIN.get_or_init(|| std::sync::atomic::AtomicBool::new(false)),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn is_suppressed(label: &str) -> bool {
+    suppressed_slot(label).load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn overlay_is_suppressed(overlay: HWND) -> bool {
+    state_of(overlay)
+        .map(|p| is_suppressed(&(*p).label))
+        .unwrap_or(false)
 }
 
 #[cfg(target_os = "windows")]
@@ -1637,7 +1710,8 @@ unsafe extern "system" fn owner_subclass_proc(
                 // WM_SHOWWINDOW 是"即将显示"通知,此刻 IsWindowVisible(hwnd) 仍可能为
                 // false;不能再拿它当条件,否则恢复显示时反而把 overlay 藏掉(从托盘/
                 // 隐藏恢复后顶栏三钮消失)。只认 wparam 显示意图 + 非最小化。
-                if wparam.0 != 0 && !IsIconic(hwnd).as_bool() {
+                // 2026-12-31:模态/全屏遮罩压住顶栏期间(suppressed)不许补亮,保持隐藏。
+                if wparam.0 != 0 && !IsIconic(hwnd).as_bool() && !overlay_is_suppressed(overlay) {
                     let _ = ShowWindow(overlay, SW_SHOWNOACTIVATE);
                     sync_overlay(overlay, true);
                 } else {
