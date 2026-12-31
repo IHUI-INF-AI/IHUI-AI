@@ -410,7 +410,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         >
           <div className="flex flex-col sm:flex-row">
             {/* 左侧：纸面预览 + 文档信息 */}
-            <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[400px] sm:shrink-0 sm:border-b-0 sm:border-r">
+            <aside className="flex flex-col items-center border-b border-line-divider bg-card px-5 pb-5 pt-6 text-center sm:w-[420px] sm:shrink-0 sm:border-b-0 sm:border-r">
               <div className="flex w-full flex-1 items-center justify-center">
                 <Button
                   variant="bare"
@@ -428,7 +428,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     setPreviewOpen(true)
                   }}
                   style={{
-                    height: 380,
+                    height: 440,
                     maxWidth: '100%',
                     aspectRatio: orientation === 'landscape' ? '297 / 210' : '210 / 297',
                   }}
