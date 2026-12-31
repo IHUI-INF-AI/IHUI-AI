@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.46.4",
+  "version": "1.46.5",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.46.4：修复普通启动被强制铺满屏幕的问题，按上次窗口大小恢复，双击标题栏还原位置正常；同时包含外链直达和远控内置被控端更新。",
+  "notes": "智汇AI 桌面端 1.46.5：外链秒开优化——自有链接在客户端直接改走高速直连入口，跳过慢主站首包与整页重载，点击外链更快亮出目标页；同时包含 1.46.4 的窗口还原与远控被控端更新。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.4-windows-x86_64.zip",
-    "size": 192586893,
-    "sha256": "fd8e26681b668fe7ffa376ed56c7d8b8dd2c21519ac39e09a38de60281e145e9",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEtMNnN3MWRFWHMvT3NHZEozMkFWcWthUnZJTHlyd2o3cDNxNFJKRnVDM1Nqc000L0l1TlhGNzdnSk80bm5QK2dJRmZxRHpxbXZBNmFuRUxScW9UaXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Njg0ODUwCWZpbGU6aWh1aS0xLjQ2LjQtd2luZG93cy14ODZfNjQuemlwCkpnRlVZclFrdHBuaTYxLy9Tek1jV1hsWjEyOTFUVUI1NG9aN1JRYzRYWWlvTzdGYlZOZVBTdFQ1TzFkaC9MeU1VSUdkOEdBRTdIckpucFFCeHYzK0FnPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.5-windows-x86_64.zip",
+    "size": 192602242,
+    "sha256": "7ff971aa4753ed13c234d43deadfe5b918dfd7c894cf8429fb2bb2bb7cb16764",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhVSDZpdjJLUCtMNVllVzE0UE9RSGJIUDdYRUZrUGN5YzErMElaM2g5eEVRbVcydWhERlM4bUx3eVJ2TVlOT212dnFtTmEyQ1ZlRTlwOEtBN0FjK3dJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Njg1ODQ1CWZpbGU6aWh1aS0xLjQ2LjUtd2luZG93cy14ODZfNjQuemlwCjB5eVR5TDBWTDB6TUxJWThsRFo4YUdNb1VxUjArMHNjYkM2dXBJZzZTUjgydklDQ3F2Y3p1WXYwYW9mQkxCemFKbk81SktqbGl0QkNteFF2enZrVURnPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

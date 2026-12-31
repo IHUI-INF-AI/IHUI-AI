@@ -23339,12 +23339,134 @@ fn warm_dock_network_on_tab(app: &AppHandle, tab_id: u64) {
                 }
                 if let Some(wv) = app_t.get_webview(&label) {
                     let js = format!(
-                        "fetch('http://127.0.0.1:{port}/warm',{{mode:'no-cors',cache:'no-store'}}).catch(function(){{}});"
+                        "fetch('http://127.0.0.1:{port}/warm',{{mode:'no-cors',cache:'no-store'}}).catch(function(){{}});\
+                         fetch('{FAST_DIRECT_HEALTH_URL}',{{mode:'no-cors',cache:'no-store'}}).catch(function(){{}});"
                     );
                     let _ = wv.eval(js);
                 }
             }
         });
+}
+
+// ---------- 2026-12-31 外链直连入口（www/apex → fast.aizhs.top:8443） ----------
+//
+// 实网复测：本机访问 `https://www.aizhs.top/pricing` 走 Cloudflare 边缘，
+// DNS+TCP+TLS+首字节常见 1.5~4.7s（三次实测 total 2.5~5.1s）；而同一路径在
+// `https://fast.aizhs.top:8443/pricing` 只要 ~0.10~0.14s。网页自身的 direct-route-boot
+// 脚本要等 www 的 HTML + 内联 JS 全部到位后才探测 fast 并 location.replace，天然被
+// 慢首包拖住、还要整页再加载一遍。这里在桌面端外链入口直接做同一决策（仅当 fast
+// 健康探测通过时改写），把等待从「秒级」压回「百毫秒级」；健康结论短时缓存并可在
+// 后台刷新，探测失败/超时一律不改写，保持走原主域。
+const FAST_DIRECT_HOST: &str = "fast.aizhs.top";
+const FAST_DIRECT_PORT: u16 = 8443;
+const FAST_DIRECT_HEALTH_URL: &str = "https://fast.aizhs.top:8443/api/health";
+const FAST_DIRECT_HEALTH_UNKNOWN: u8 = 0;
+const FAST_DIRECT_HEALTH_UP: u8 = 1;
+const FAST_DIRECT_HEALTH_DOWN: u8 = 2;
+const FAST_DIRECT_HEALTH_TTL_MS: u64 = 120_000;
+const FAST_DIRECT_HEALTH_WAIT_MS: u64 = 260;
+
+static FAST_DIRECT_HEALTH_STATE: AtomicU8 = AtomicU8::new(FAST_DIRECT_HEALTH_UNKNOWN);
+static FAST_DIRECT_HEALTH_CHECKED_AT: AtomicU64 = AtomicU64::new(0);
+static FAST_DIRECT_HEALTH_PROBING: AtomicBool = AtomicBool::new(false);
+
+/// 纯函数：外链是否为可改写到桌面直连入口的线上自有地址（www 主域 / 裸域，https
+/// 默认端口）。其余域名、协议、端口一律不动，避免把第三方链接或 API 调试地址卷进来。
+fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
+    if parsed.scheme() != "https" {
+        return None;
+    }
+    let host = parsed.host_str()?.to_ascii_lowercase();
+    if host != "www.aizhs.top" && host != "aizhs.top" {
+        return None;
+    }
+    if parsed.port().is_some() && parsed.port() != Some(443) {
+        return None;
+    }
+    let mut rewritten = parsed.clone();
+    rewritten.set_host(Some(FAST_DIRECT_HOST)).ok()?;
+    rewritten.set_port(Some(FAST_DIRECT_PORT)).ok()?;
+    Some(rewritten)
+}
+
+fn probe_fast_direct_health_async() {
+    if FAST_DIRECT_HEALTH_PROBING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let healthy = async {
+            let client = reqwest::Client::builder()
+                .no_proxy()
+                .connect_timeout(std::time::Duration::from_millis(700))
+                .timeout(std::time::Duration::from_millis(1100))
+                .build()
+                .ok()?;
+            let resp = client
+                .get(FAST_DIRECT_HEALTH_URL)
+                .header("Cache-Control", "no-store")
+                .send()
+                .await
+                .ok()?;
+            Some(resp.status().is_success())
+        }
+        .await
+        .unwrap_or(false);
+        FAST_DIRECT_HEALTH_STATE.store(
+            if healthy {
+                FAST_DIRECT_HEALTH_UP
+            } else {
+                FAST_DIRECT_HEALTH_DOWN
+            },
+            Ordering::SeqCst,
+        );
+        FAST_DIRECT_HEALTH_CHECKED_AT.store(dock_now_ms(), Ordering::SeqCst);
+        FAST_DIRECT_HEALTH_PROBING.store(false, Ordering::SeqCst);
+        log::info!(
+            "[embedded-browser-dock] 外链直连入口探测 fast.aizhs.top:8443 healthy={healthy}"
+        );
+    });
+}
+
+/// 启动待命时顺带预热一次直连入口探测，避免第一次点击时还在等探测结果。
+pub(crate) fn warm_fast_direct_route_probe() {
+    let checked = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
+    let fresh = checked != 0
+        && dock_now_ms().saturating_sub(checked) < FAST_DIRECT_HEALTH_TTL_MS;
+    if !fresh {
+        probe_fast_direct_health_async();
+    }
+}
+
+/// 取直连入口健康结论：缓存新鲜直接返回；过期/未知时发起探测并最多等 wait_ms，
+/// 任何异常都返回 false（调用方保留原主域 URL，绝不阻断打开链接）。
+fn fast_direct_route_ready(wait_ms: u64) -> bool {
+    let before = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
+    if before != 0 && dock_now_ms().saturating_sub(before) < FAST_DIRECT_HEALTH_TTL_MS {
+        return FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP;
+    }
+    probe_fast_direct_health_async();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(wait_ms);
+    loop {
+        let after = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
+        if after != 0 && after != before {
+            return FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP;
+        }
+        if std::time::Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP
+}
+
+/// 外链入口的直连改写：只在候选命中且直连入口确认健康时返回新 URL，否则 None。
+fn maybe_fast_direct_external_url(parsed: &Url) -> Option<Url> {
+    let rewritten = fast_direct_rewrite_candidate(parsed)?;
+    if fast_direct_route_ready(FAST_DIRECT_HEALTH_WAIT_MS) {
+        Some(rewritten)
+    } else {
+        None
+    }
 }
 /// 2026-12-30(稳定两位数再压·亮窗让路):预暖接管路径把「排亮窗」闭包暂存到
 /// 这里，等 WebView2 的 NavigationStarting 回调真正到达后再执行。实测原先把亮窗
@@ -24192,6 +24314,8 @@ fn external_url_intake_slot(
 pub(crate) fn warm_external_url_intake(app: &AppHandle) {
     let _ = external_url_intake_slot(app);
     spawn_external_link_intake_window(app);
+    // 启动待命即预热直连入口健康结论，第一次外链点击直接用缓存。
+    warm_fast_direct_route_probe();
 }
 
 /// 把运行中收到外链交给常驻接收线程；返回 false 表示队列不可用，调用方走旧快路径兜底。
@@ -24257,6 +24381,9 @@ fn open_link_core(
     mode: OpenLinkMode,
 ) -> Result<Value, String> {
     let inline_on_main = mode.inline_on_main();
+    // 冷启动由 URL 直接拉起时 setup 还没走到 warm_external_url_intake，这里先拉一次
+    // 后台健康探测，让它与跨屏摆位/解析并行跑，后面的改写判断尽量命中缓存、不空等。
+    warm_fast_direct_route_probe();
     // 2026-12-31 外链跨屏:用户从别的程序(如 MiniMax Code)点登录时,主窗应先出现在
     // 触发程序(取不到则鼠标)所在的显示器,不能沿用上次停在副屏/虚拟屏的位置把登录页藏起来;
     // 校正后立即把新几何落盘,避免下次启动/还原又回到旧副屏坐标。
@@ -24267,10 +24394,24 @@ fn open_link_core(
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
-    let parsed: Url = url
+    let parsed_input: Url = url
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
+    // 2026-12-31 外链秒开：线上自有链接（www/裸域）若桌面直连入口健康，直接改写导航到
+    // fast.aizhs.top:8443，跳过 Cloudflare 慢首包与页面脚本整页重定向；探测失败保持原样。
+    let parsed: Url = match maybe_fast_direct_external_url(&parsed_input) {
+        Some(fast) => {
+            log::info!(
+                "[embedded-browser-dock] 外链命中桌面直连入口，直接导航 {} -> {}",
+                parsed_input.host_str().unwrap_or(""),
+                fast
+            );
+            crate::startup_trace("open-link-direct-route-rewrite");
+            fast
+        }
+        None => parsed_input,
+    };
     // 对标 Chrome：先把主窗亮出来，再建标签，不等 WebView2/页面就绪，用户立刻看到响应。
     // 2026-12-28:置前动作已改为投递主线程执行(见 reveal_window_to_front),这里不再阻塞。
     // 2026-12-28 二次实测:曾尝试隐藏主窗时先建标签再亮窗，结果停靠 WebView2 在父窗隐藏态
@@ -30541,6 +30682,27 @@ mod tests {
         let moved = site_mode_fingerprint("fast.aizhs.top:8443", false, None);
         assert_eq!(moved.split_once('|').map(|x| x.1), applied.split_once('|').map(|x| x.1));
         assert!(!site_mode_state_matches_applied(None, false, None));
+    }
+
+    #[test]
+    fn fast_direct_rewrite_candidate_only_touches_own_https_pages() {
+        let u = |s: &str| Url::parse(s).unwrap();
+        let rew = fast_direct_rewrite_candidate(&u("https://www.aizhs.top/pricing?plan=pro#faq"))
+            .expect("www 主域应命中直连改写");
+        assert_eq!(
+            rew.as_str(),
+            "https://fast.aizhs.top:8443/pricing?plan=pro#faq"
+        );
+        let apex = fast_direct_rewrite_candidate(&u("https://aizhs.top/checkin"))
+            .expect("裸域同样命中直连改写");
+        assert_eq!(apex.as_str(), "https://fast.aizhs.top:8443/checkin");
+        // 已是直连入口、第三方域、http、非默认端口、相似后缀域一律不改写。
+        assert!(fast_direct_rewrite_candidate(&u("https://fast.aizhs.top:8443/pricing")).is_none());
+        assert!(fast_direct_rewrite_candidate(&u("http://www.aizhs.top/pricing")).is_none());
+        assert!(fast_direct_rewrite_candidate(&u("https://www.aizhs.top:8443/pricing")).is_none());
+        assert!(fast_direct_rewrite_candidate(&u("https://evil.aizhs.top/pricing")).is_none());
+        assert!(fast_direct_rewrite_candidate(&u("https://www.aizhs.top.evil.com/pricing")).is_none());
+        assert!(fast_direct_rewrite_candidate(&u("https://www.example.com/pricing")).is_none());
     }
 
 }
