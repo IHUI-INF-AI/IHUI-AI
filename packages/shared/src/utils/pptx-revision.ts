@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type JSZip from 'jszip'
+import { parseOfficeXml, serializeOfficeXml } from './office-xml'
 import {
   DEFAULT_PPTX_TABLE_CELL_STYLE,
   parsePptxVisual,
@@ -1286,12 +1287,7 @@ function loadZip() {
 }
 
 function parseXml(xml: string): Document | null {
-  if (typeof DOMParser === 'undefined') return null
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  const errors = Array.from(doc.getElementsByTagName('*')).filter(
-    (el) => el.localName === 'parsererror',
-  )
-  return errors.length > 0 ? null : doc
+  return parseOfficeXml(xml)
 }
 
 function descendants(root: Element | Document, localName: string): Element[] {
@@ -1303,7 +1299,7 @@ function directChildren(root: Element, localName: string): Element[] {
 }
 
 function serializeXml(doc: Document, originalXml: string): string {
-  const serialized = new XMLSerializer().serializeToString(doc)
+  const serialized = serializeOfficeXml(doc)
   const declaration = /^<\?xml[^>]*\?>/.exec(originalXml.trimStart())?.[0]
   if (declaration && !serialized.trimStart().startsWith('<?xml')) {
     return `${declaration}\n${serialized}`

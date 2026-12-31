@@ -8,6 +8,7 @@
 import type JSZip from 'jszip'
 import { imageMimeOfFile } from './file-mime'
 import { parsePptxChartXml, type PptxChartData } from './pptx-chart'
+import { parseOfficeXml } from './office-xml'
 
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const DEFAULT_CX = 12192000
@@ -337,8 +338,7 @@ interface RawBox {
 }
 
 function parseXml(xml: string): Document | null {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  return descendants(doc.documentElement, 'parsererror').length > 0 ? null : doc
+  return parseOfficeXml(xml)
 }
 
 function descendants(root: Element | Document, localName: string): Element[] {

@@ -2148,7 +2148,7 @@ describe('pptx-revision', () => {
     const zip = await JSZip.loadAsync(result.bytes!)
     const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slide).toContain('<a:alpha val="60000"/>')
-    expect(slide).toMatch(/<alpha val="40000"\s*\/>/)
+    expect(slide).toMatch(/<(?:a:)?alpha val="40000"\s*\/>/)
     expect(slide).toMatch(/prstDash val="dash"/)
     expect(slide).toMatch(/prstDash val="dot"/)
     expect(slide.match(/outerShdw\s+blurRad/g)).toHaveLength(2)
