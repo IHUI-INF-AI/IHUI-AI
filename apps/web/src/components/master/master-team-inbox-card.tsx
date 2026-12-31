@@ -107,12 +107,12 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
               />
               <Button
                 type="button"
-                variant="bare"
+                variant="outline"
                 size="sm"
                 aria-label={t('teamsSendAria')}
                 disabled={!msgPick || !msgText.trim() || sending || discussing}
                 onClick={() => void sendMessage()}
-                className="shrink-0 gap-1 border border-line-container bg-master-canvas text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
+                className="shrink-0 gap-1 text-size-label [&_svg]:size-3.5"
               >
                 <Send className="h-3.5 w-3.5" />
                 {sending ? t('teamsSending') : t('teamsSend')}
@@ -123,11 +123,11 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Button
                   type="button"
-                  variant="bare"
+                  variant="outline"
                   size="sm"
                   disabled={!msgText.trim() || discussing || sending}
                   onClick={() => void discuss()}
-                  className="shrink-0 gap-1 border border-line-container bg-master-canvas text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40 [&_svg]:size-3.5"
+                  className="shrink-0 gap-1 text-size-label [&_svg]:size-3.5"
                 >
                   <Users className="h-3.5 w-3.5" />
                   {discussing ? t('teamsDiscussing') : t('teamsDiscuss')}

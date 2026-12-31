@@ -1441,11 +1441,11 @@ export default function RemotePage() {
         >
           <span>{tr('devicesListStale')}</span>
           <Button
-            variant="bare"
-            size="auto"
+            variant="outline"
+            size="xs"
             type="button"
             onClick={refreshDevices}
-            className="items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="items-center gap-1.5 text-inherit"
           >
             {tr('refreshDevicesLabel')}
           </Button>

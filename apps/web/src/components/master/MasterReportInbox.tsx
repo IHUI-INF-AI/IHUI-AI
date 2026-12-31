@@ -177,10 +177,10 @@ export function MasterReportInbox({
             <div className="px-3 py-5 text-center">
               <p className="text-label leading-5 text-master-ink-muted">{t('guestHint')}</p>
               <Button size="xs"
-                variant="bare"
+                variant="outline"
                 type="button"
                 onClick={() => openLoginDialogOnce('/master')}
-                className="mt-2 gap-1 border border-line-container text-label text-master-ink hover:bg-master-soft"
+                className="mt-2 gap-1 text-label"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden />
                 {t('guestLogin')}
@@ -192,10 +192,10 @@ export function MasterReportInbox({
             <div className="px-3 py-5 text-center">
               <p className="text-label text-master-ink-muted">{t('loadFailed')}</p>
               <Button size="xs"
-                variant="bare"
+                variant="outline"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
-                className="mt-1.5 border border-line-container text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                className="mt-1.5 text-label"
               >
                 {t('reload')}
               </Button>

@@ -90,10 +90,10 @@ export function MasterSessionHistoryDropdown({
           {t('sessionListFailed')}
         </p>
         <Button size="xs"
-          variant="bare"
+          variant="outline"
           type="button"
           onClick={onRetry}
-          className="mt-1.5 border border-line-container text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="mt-1.5 text-label"
         >
           {t('sessionRetry')}
         </Button>

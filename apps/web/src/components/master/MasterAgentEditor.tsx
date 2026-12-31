@@ -193,11 +193,11 @@ export function MasterAgentEditor({
         {tab === 'edit' && detail && !readOnly && (
           <footer className="flex shrink-0 justify-end gap-2 px-5 py-3">
             <Button size="default"
-              variant="bare"
+              variant="outline"
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="border border-line-container text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="text-size-label"
             >
               {t('cancel')}
             </Button>
@@ -219,10 +219,10 @@ export function MasterAgentEditor({
         {tab === 'edit' && detail && readOnly && (
           <footer className="flex shrink-0 justify-end px-5 py-3">
             <Button size="default"
-              variant="bare"
+              variant="outline"
               type="button"
               onClick={onClose}
-              className="border border-line-container text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+              className="text-size-label"
             >
               {t('closeBtn')}
             </Button>

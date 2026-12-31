@@ -122,10 +122,10 @@ export function FullAccessConfirmDialog({
       footer={
         <>
           <Button size="default"
-            variant="bare"
+            variant="tertiary"
             type="button"
             onClick={onCancel}
-            className="border border-line-container bg-foreground/5 text-body font-medium text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+            className="text-body"
           >
             {t('firstTimeConfirmCancel')}
           </Button>

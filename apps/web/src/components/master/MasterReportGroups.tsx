@@ -42,27 +42,27 @@ export function MasterReportGroups({
         </p>
         {v.trimmedSearch ? (
           <Button
-            variant="bare"
+            variant="outline"
             type="button"
             size="xs"
             onClick={() => {
               v.setSearch('')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 text-size-caption"
           >
             {t('clearSearch')}
           </Button>
         ) : v.filter !== 'all' ? (
           <Button
-            variant="bare"
+            variant="outline"
             type="button"
             size="xs"
             onClick={() => {
               v.setFilter('all')
               v.setExpandedKey(null)
             }}
-            className="mt-1.5 border border-line-container text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="mt-1.5 text-size-caption"
           >
             {t('backToAll')}
           </Button>

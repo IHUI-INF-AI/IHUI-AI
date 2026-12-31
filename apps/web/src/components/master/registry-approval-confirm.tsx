@@ -114,22 +114,22 @@ function ApprovalConfirmDialogBody({
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button
-            variant="bare"
+            variant="tertiary"
             size="xs"
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="border border-line-container bg-foreground/5 text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="text-label"
           >
             {t('handleLater')}
           </Button>
           <Button
-            variant="bare"
+            variant="outline"
             size="xs"
             type="button"
             onClick={onReject}
             disabled={busy}
-            className="border border-line-container bg-master-canvas text-label font-medium text-master-ink-muted hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className="text-label"
           >
             {deciding === 'reject' ? t('rejecting') : t('rejectDelete')}
           </Button>

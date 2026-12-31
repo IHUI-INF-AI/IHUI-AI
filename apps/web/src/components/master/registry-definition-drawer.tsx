@@ -27,9 +27,9 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
             </h2>
           </div>
           <Button size="xs"
-            variant="bare"
+            variant="outline"
             type="button"
-            className="border border-line-container text-size-caption text-master-ink-muted"
+            className="text-size-caption"
             onClick={() => ctx.setSelected(null)}
           >
             {t('close')}

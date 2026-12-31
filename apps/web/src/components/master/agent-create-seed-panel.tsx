@@ -53,14 +53,14 @@ export function AgentCreateSeedPanel({
       <div className="mt-2 flex flex-wrap gap-1">
         {templates.map((template) => (
           <Button size="xs"
-            variant="bare"
+            variant="outline"
             key={template.id}
             type="button"
             onClick={() => {
               setOneLiner(template.oneLiner)
               applySeed(seedAgentDraft(template.oneLiner, draftT))
             }}
-            className="border border-line-container bg-master-canvas text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+            className="text-size-badge"
           >
             {template.label}
           </Button>

@@ -75,11 +75,11 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             </TapTarget>
           </div>
           <Button size="default"
-            variant="bare"
+            variant="outline"
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="gap-1.5 border border-line-container bg-master-surface text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="gap-1.5 text-size-label"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
@@ -167,12 +167,12 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                   </div>
                   {ctx.approvalTab === 'pending' && (
                     <Button size="sm"
-                      variant="bare"
+                      variant="outline"
                       type="button"
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="border border-line-container bg-master-surface text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="text-size-label"
                     >
                       {t('goConfirm')}
                     </Button>
