@@ -612,7 +612,7 @@ const BAR_JS: &str = r#"(function () {
     position: 'absolute', left: '34px', top: '28px',
     display: 'inline-flex', 'align-items': 'center', gap: '4px',
     height: '22px', padding: '0 8px', 'border-radius': '999px',
-    background: 'rgba(15,23,42,0.88)', color: '#e0f2fe',
+    background: '#0f172a', color: '#e0f2fe',
     border: '1px solid rgba(125,211,252,0.48)',
     'font-size': '11px', 'line-height': '20px', 'white-space': 'nowrap',
     'box-shadow': '0 4px 14px rgba(2,6,23,0.35)', 'box-sizing': 'border-box'

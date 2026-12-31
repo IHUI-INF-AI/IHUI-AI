@@ -1753,8 +1753,14 @@ export function checkNoDividerRange({
         base === RANGE_EMPTY_TREE
           ? ''
           : rangeGit(root, ['show', `${base}:${file}`], env, { allowFail: true }) ?? ''
-      const baseBlockers = baseText
-        ? scanSource(file, baseText).single.filter((x) => x.level === 'blocking').length
+      const baseScan = baseText ? scanSource(file, baseText) : null
+      const baseBlockers = baseScan
+        ? baseScan.single.filter((x) => x.level === 'blocking').length
+        : 0
+      // 生成式 CSS 单行模板(超长压缩行)只要改一个字符整行都会被算进 added：
+      // 同一条改动行在基线里已有的 warn 命中不算本次新增，只拦超出基线的份额。
+      let carriedWarnBudget = baseScan
+        ? baseScan.single.filter((x) => x.level === 'warn' && added.has(x.line)).length
         : 0
       const scan = scanSource(file, targetText)
 
@@ -1786,6 +1792,10 @@ export function checkNoDividerRange({
 
       for (const f of scan.single) {
         if (f.level !== 'warn' || !added.has(f.line)) continue
+        if (carriedWarnBudget > 0) {
+          carriedWarnBudget -= 1
+          continue
+        }
         violations.push({
           file,
           line: f.line,

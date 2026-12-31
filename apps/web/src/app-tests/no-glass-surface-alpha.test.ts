@@ -52,5 +52,31 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('浮层/提示标签的直接 rgba 与 color-mix 近实心底必须改为实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-floating-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/api/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/api/src/fixture.ts'),
+        [
+          'const css = `',
+          '.tip{background:rgba(18,20,24,.94)}',
+          '.badge{background:color-mix(in srgb,var(--x) 94%,transparent)}',
+          '.mask{position:fixed;inset:0;background:rgba(0,0,0,.9)}',
+          '`',
+        ].join('\n'),
+      )
+      const floatingViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('浮层背景近实心半透明'),
+      )
+      expect(floatingViolations).toEqual([
+        'apps/api/src/fixture.ts:2 [浮层背景近实心半透明] background:rgba(18,20,24,.94)',
+        'apps/api/src/fixture.ts:3 [浮层背景近实心半透明] background:color-mix(in srgb,var(--x) 94%,transparent)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

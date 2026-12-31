@@ -1645,7 +1645,7 @@ const CINEMA_HTML: &str = r####"<!doctype html>
   .spinner { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#fff; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   #veilText { font-size:15px; color:rgba(255,255,255,.9); text-shadow:0 1px 4px rgba(0,0,0,.6); }
-  #soundTip { position:fixed; left:50%; bottom:74px; transform:translateX(-50%); padding:8px 16px; border-radius:999px; background:rgba(0,0,0,.66); border:1px solid rgba(255,255,255,.16); font-size:13px; color:rgba(255,255,255,.92); z-index:4; cursor:pointer; user-select:none; white-space:nowrap; }
+  #soundTip { position:fixed; left:50%; bottom:74px; transform:translateX(-50%); padding:8px 16px; border-radius:999px; background:#000; border:1px solid rgba(255,255,255,.16); font-size:13px; color:rgba(255,255,255,.92); z-index:4; cursor:pointer; user-select:none; white-space:nowrap; }
   #soundTip.hidden { display:none; }
 </style></head>
 <body>
