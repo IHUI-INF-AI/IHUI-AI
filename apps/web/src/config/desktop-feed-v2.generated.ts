@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.46.6",
+  "version": "1.46.7",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.46.6：冷启动外链极速优化——客户端未打开时点击外链，乐观直连高速入口，外链页整窗首屏直接呈现（消除左侧黑栏与双壳过渡），主界面首页同样直连，首个预暖避让首屏资源；同时补齐窗控层级同步命令授权。",
+  "notes": "智汇AI 桌面端 1.46.7：冷启动外链稳定极速优化——恢复单控制器稳定路径，冷启动首外链的预暖补位池推迟到 30 秒，主界面第二套 WebView2 的挂载等待目标页加载完成再延后挂载（12 秒兜底），目标页未就绪时绝不并发建控制器抢首屏；保留高速入口直连与整窗首屏直出。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.6-windows-x86_64.zip",
-    "size": 192602359,
-    "sha256": "6e3610d87e8a4d0990675b2a891c8ff76f16c81125d1f99aff736057fb8d3198",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9PY21DcU9uQW03ZmZLVGtqWVYrZUluL215Y1hUQVlBemtEcGQ0aGE5bUJkekozcDRZNVFDMFBTU1ZLdmNyMlBVNThVVUJ5VjBFU3h1NjBRbitOSmdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjkxOTgxCWZpbGU6aWh1aS0xLjQ2LjYtd2luZG93cy14ODZfNjQuemlwCnVOdkg0UE96T0Vwd1pGSDdrcHpLUlhUc0FhSDdTc1NRWlBzOER1UlF6R1BQbEJ6MERiaXBtWng5YVhuTGY4QjZQOVVOM1pwbm5YcFladHZLeGF0M0FBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.7-windows-x86_64.zip",
+    "size": 192559567,
+    "sha256": "45e86d731f748decdc65d620001de9c5195731e6bbe3f7222853e4aae78e9c18",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEo2TGNCT2h4SVZVeEhrQURqL3JReTg2RVZSTXNuSnF6U2wxQjBGWGk3cTB2NnBJekZVbmV1NlVIQUR3M2tCWVBMVDF4MUs4dU45QlRkcnpsOUcyeUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NzEyMjIxCWZpbGU6aWh1aS0xLjQ2Ljctd2luZG93cy14ODZfNjQuemlwClR6OFV4a3VmU05CbFp2aER0YnpnTEN1YkRCVnFrVm55MklYaHZhNmVWZWRPWG9vVW9ENkNXd3EyUUNQc2hSc28ycm1jN3hpUXVsQVNZN0libWZGMkJnPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
