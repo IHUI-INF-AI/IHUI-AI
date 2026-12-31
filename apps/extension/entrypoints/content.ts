@@ -28,6 +28,7 @@ import {
 import { sendMessage } from '../lib/message-router'
 import { isTrustedTopLevelExtensionSender, type RuntimeSenderLike } from '../lib/message-trust'
 import { ContentToolbar, ensureContentStyles } from './content/content-toolbar'
+import { IHUI_CONTENT_FONT_STACK } from './content/content-fonts'
 import { computePositionWithMemory, type RectLike } from '../src/content/position-memory'
 import { executeDomAction } from '../lib/agent-control'
 import {
@@ -203,6 +204,8 @@ function insertTranslation(_original: string, translated: string) {
   if (!sel || sel.rangeCount === 0) return
   const range = sel.getRangeAt(0)
   const doc = range.commonAncestorContainer.ownerDocument || document
+  // 译文节点挂在 shadow DOM 里,@font-face 必须先在所属文档注册才能命中项目字体。
+  ensureContentStyles(doc)
 
   const host = doc.createElement('span')
   host.className = TX_CLASS
@@ -228,7 +231,7 @@ function insertTranslation(_original: string, translated: string) {
       border-radius: ${RADIUS_CSS_PX.md};
       font-size: var(--text-label, 12px);
       line-height: 1.5;
-      font-family: var(--font-brand, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      font-family: ${IHUI_CONTENT_FONT_STACK};
       box-sizing: border-box;
     }
   `
