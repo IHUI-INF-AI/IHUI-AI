@@ -74,7 +74,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             type="button"
             variant="link"
             onClick={onManual}
-            className="px-0 py-0 font-[weight:inherit] text-label text-muted-foreground underline-offset-2"
+            className="text-label"
           >
             {t('fillManually')}
           </Button>

@@ -123,7 +123,7 @@ export default function FeatureCenterPage() {
                   <CardDescription>{t(entry.descKey)}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button asChild variant="ghost" size="sm" className="px-0">
+                  <Button asChild variant="link" size="auto">
                     <Link href={entry.href}>
                       {t('enterMarketplace')} <ArrowRight className="ml-1 h-4 w-4" />
                     </Link>

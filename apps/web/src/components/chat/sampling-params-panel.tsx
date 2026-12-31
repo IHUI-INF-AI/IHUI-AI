@@ -130,7 +130,7 @@ export function SamplingParamsPanel({
               type="button"
               data-testid="sampling-promote-defaults"
               onClick={() => promoteToDefaults(conversationId)}
-              className="px-0 py-0 gap-0 justify-start shrink-0 text-size-caption font-medium"
+              className="gap-0 justify-start shrink-0 text-size-caption font-medium"
             >
               {t('promoteToDefaults')}
             </Button>

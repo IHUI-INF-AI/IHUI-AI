@@ -202,7 +202,6 @@ export function QrTab({
               variant="link"
               size="sm"
               onClick={onSwitchMethod}
-              className="px-2"
             >
               {t('auth.qrSwitchMethod')}
             </Button>

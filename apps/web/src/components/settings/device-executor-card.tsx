@@ -226,12 +226,11 @@ export function DeviceExecutorCard() {
         ) : null}
         {status && status.supported && status.paired ? (
           <Button
-            variant="ghost"
-            size="xs"
+            variant="link"
+            size="auto"
             data-testid="executor-change-workspace"
             disabled={busy}
             onClick={() => void enable()}
-            className="px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
           >
             {t('devices.executorChangeWorkspace')}
           </Button>
