@@ -3,16 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * PPTX 纯文本级读写（无 DOM 环境，RN 办公编辑底座，2026-12-30 立）。
+ * PPTX 文本模型兼容适配层（无 DOM 环境，RN 办公编辑底座，2026-12-30 立）。
  *
- * 与 pptx-revision 的完整 DOM 编辑器互补：Web 端用 DOMParser 做全量样式/表格/图片编辑；
- * 移动端（Hermes，无 DOMParser）无法运行 DOM 版，这里只做文本块读取与文本改写——
- * 直接基于 JSZip + 字符串替换修改 slide XML，不触碰样式、版式、图片与关系。
+ * 全部读取与写回统一委托共享无 DOM 引擎 pptx-revision（extractPptxEditorSeed / patchPptxEdits），
+ * 本文件只保留对外兼容接口、类型与输入校验，不再自行解析或改写 slide XML。
  *
  * sourceIndex 口径与 pptx-revision 完全一致：该页文档顺序中第几个 `<p:sp>`（0 基，含无文本形状）。
  */
 
-import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl } from './office-image'
 import { type PptxChartData, type PptxChartType } from './pptx-chart'
 import {
@@ -88,8 +86,6 @@ export interface PptxCellPatchResult {
   readonly changedCells?: number
 }
 
-const P = '(?:[A-Za-z0-9_]+:)?'
-
 function toArrayBuffer(data: Uint8Array): ArrayBuffer {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
 }
@@ -98,162 +94,6 @@ function editorSeedReason(reason: string | undefined): PptxTextSeedReason | unde
   if (!reason) return undefined
   return reason === 'zip-failed' ? 'not-pptx' : (reason as PptxTextSeedReason)
 }
-
-function escapeXmlText(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function normalizeZipPath(path: string): string {
-  const parts: string[] = []
-  for (const part of path.split('/')) {
-    if (!part || part === '.') continue
-    if (part === '..') parts.pop()
-    else parts.push(part)
-  }
-  return parts.join('/')
-}
-
-/** 按 presentation.xml 的 sldIdLst 顺序解析幻灯片路径；缺关系时回退按文件名序号排序。 */
-async function resolveSlidePaths(zip: JSZip): Promise<string[]> {
-  const paths: string[] = []
-  const presentation = zip.file('ppt/presentation.xml')
-  const rels = zip.file('ppt/_rels/presentation.xml.rels')
-  if (presentation && rels) {
-    const presentationXml = await presentation.async('string')
-    const relsXml = await rels.async('string')
-    const targets = new Map<string, string>()
-    for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
-      const tag = match[0]
-      const id = /\bId="([^"]+)"/.exec(tag)?.[1]
-      const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
-      if (id && target) targets.set(id, target.replace(/&amp;/g, '&'))
-    }
-    const list =
-      /<(?:(?:[A-Za-z0-9_]+):)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:(?:[A-Za-z0-9_]+):)?sldIdLst>/.exec(
-        presentationXml,
-      )?.[1] ?? ''
-    for (const match of list.matchAll(/<(?:(?:[A-Za-z0-9_]+):)?sldId\b[^>]*\/?>/g)) {
-      const tag = match[0]
-      const rid = /\br:id="([^"]+)"/.exec(tag)?.[1]
-      const target = rid ? targets.get(rid) : undefined
-      if (!target) continue
-      const path = normalizeZipPath(target.startsWith('/') ? target.slice(1) : `ppt/${target}`)
-      if (zip.file(path)) paths.push(path)
-    }
-  }
-  if (paths.length > 0) return paths
-  return Object.keys(zip.files)
-    .map((name) => ({ name, match: /^ppt\/slides\/slide(\d+)\.xml$/.exec(name) }))
-    .filter((item): item is { name: string; match: RegExpExecArray } => item.match !== null)
-    .sort((a, b) => Number(a.match[1]) - Number(b.match[1]))
-    .map((item) => item.name)
-}
-
-interface ShapeSpan {
-  readonly start: number
-  readonly end: number
-  readonly block: string
-}
-
-function listTagSpans(xml: string, tag: string): ShapeSpan[] {
-  const spans: ShapeSpan[] = []
-  const re = new RegExp(
-    `<${P}${tag}\\b[^>]*\\/>|<${P}${tag}\\b[^>]*>[\\s\\S]*?<\\/${P}${tag}>`,
-    'g',
-  )
-  for (const match of xml.matchAll(re)) {
-    if (match.index === undefined) continue
-    spans.push({ start: match.index, end: match.index + match[0].length, block: match[0] })
-  }
-  return spans
-}
-
-function listShapeSpans(xml: string): ShapeSpan[] {
-  return listTagSpans(xml, 'sp')
-}
-
-interface TxBodySpan {
-  readonly index: number
-  readonly length: number
-  readonly openTag: string
-  readonly body: string
-  readonly closeTag: string
-}
-
-function findTxBody(block: string): TxBodySpan | null {
-  const match = new RegExp(`<${P}txBody\\b[^>]*>[\\s\\S]*?<\\/${P}txBody>`).exec(block)
-  if (!match || match.index === undefined) return null
-  const whole = match[0]
-  const openEnd = whole.indexOf('>') + 1
-  const closeStart = whole.lastIndexOf('</')
-  if (openEnd <= 0 || closeStart < openEnd) return null
-  return {
-    index: match.index,
-    length: whole.length,
-    openTag: whole.slice(0, openEnd),
-    body: whole.slice(openEnd, closeStart),
-    closeTag: whole.slice(closeStart),
-  }
-}
-
-function listParagraphs(body: string): string[] {
-  const paragraphs: string[] = []
-  const re = new RegExp(`<${P}p\\b[^>]*\\/>|<${P}p\\b[^>]*>[\\s\\S]*?<\\/${P}p>`, 'g')
-  for (const match of body.matchAll(re)) paragraphs.push(match[0])
-  return paragraphs
-}
-
-interface ParagraphParts {
-  readonly attrs: string
-  readonly pPr: string
-  readonly rPr: string
-  readonly endParaRPr: string
-}
-
-function paragraphParts(paragraphXml: string): ParagraphParts {
-  const open = new RegExp(`^<${P}p\\b([^>]*?)(\\/?)>`).exec(paragraphXml)
-  const attrs = (open?.[1] ?? '').replace(/\/$/, '')
-  let inner = ''
-  if (open && open[2] !== '/') {
-    const openEnd = paragraphXml.indexOf('>') + 1
-    const closeStart = paragraphXml.lastIndexOf('</')
-    if (closeStart > openEnd) inner = paragraphXml.slice(openEnd, closeStart)
-  }
-  const pPr =
-    new RegExp(`<${P}pPr\\b[^>]*\\/>|<${P}pPr\\b[^>]*>[\\s\\S]*?<\\/${P}pPr>`).exec(inner)?.[0] ??
-    ''
-  const endParaRPr =
-    new RegExp(
-      `<${P}endParaRPr\\b[^>]*\\/>|<${P}endParaRPr\\b[^>]*>[\\s\\S]*?<\\/${P}endParaRPr>`,
-    ).exec(inner)?.[0] ?? ''
-  const firstRun = new RegExp(`<${P}r\\b[^>]*>[\\s\\S]*?<\\/${P}r>`).exec(inner)?.[0] ?? ''
-  const rPr = firstRun
-    ? (new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(
-        firstRun,
-      )?.[0] ?? '')
-    : ''
-  return { attrs, pPr, rPr, endParaRPr }
-}
-
-function buildParagraph(parts: ParagraphParts, line: string): string {
-  const preserve = /^\s|\s$/.test(line) ? ' xml:space="preserve"' : ''
-  const run =
-    line.length > 0 ? `<a:r>${parts.rPr}<a:t${preserve}>${escapeXmlText(line)}</a:t></a:r>` : ''
-  return `<a:p${parts.attrs}>${parts.pPr}${run}${parts.endParaRPr}</a:p>`
-}
-
-/** 与 Web 端 rewriteParagraphTexts 同语义：按换行拆段、复用首段/首 run 的样式模板、多余段删除。 */
-function rewriteShapeBody(body: string, text: string): string {
-  const desired = text.split('\n')
-  const paragraphs = listParagraphs(body)
-  const firstP = body.search(new RegExp(`<${P}p\\b`))
-  const prefix = firstP >= 0 ? body.slice(0, firstP) : body
-  const parts = paragraphs.map(paragraphParts)
-  const template = parts[0] ?? { attrs: '', pPr: '', rPr: '', endParaRPr: '' }
-  const output = desired.map((line, index) => buildParagraph(parts[index] ?? template, line))
-  return prefix + output.join('')
-}
-
 /** 读取 PPTX 每页的可编辑文本块：直接复用共享 pptx-revision 引擎。 */
 export async function extractPptxTextSeed(data: Uint8Array): Promise<PptxTextSeed> {
   try {
@@ -285,50 +125,14 @@ export async function patchPptxTextBlocks(
   edits: readonly PptxTextBlockEdit[],
 ): Promise<PptxTextPatchResult> {
   if (edits.length === 0) return { bytes: data, changedBlocks: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
-        return { bytes: null, reason: 'slide-missing' }
-      }
-      const entry = zip.file(slidePaths[edit.slideIndex]!)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
-      const span =
-        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
-          ? spans[edit.sourceIndex]
-          : undefined
-      if (!span) return { bytes: null, reason: 'shape-missing' }
-    }
-    const buffer = data.buffer.slice(
-      data.byteOffset,
-      data.byteOffset + data.byteLength,
-    ) as ArrayBuffer
     const result = await patchPptxText(
-      buffer,
+      toArrayBuffer(data),
       edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
     )
     if (!result.bytes) {
       const reason =
-        result.reason === 'zip-failed' || result.reason === 'slide-missing'
+        result.reason === 'slide-missing' || result.reason === 'shape-missing'
           ? result.reason
           : 'not-pptx'
       return { bytes: null, reason }
@@ -338,91 +142,18 @@ export async function patchPptxTextBlocks(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
-
-function rewriteTableCell(
-  frameBlock: string,
-  row: number,
-  col: number,
-  text: string,
-): string | null {
-  const tableMatch = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(frameBlock)
-  if (!tableMatch || tableMatch.index === undefined) return null
-  const table = tableMatch[0]
-  const rows = listTagSpans(table, 'tr')
-  const targetRow = Number.isInteger(row) && row >= 0 ? rows[row] : undefined
-  if (!targetRow) return null
-  const cols = listTagSpans(targetRow.block, 'tc')
-  const targetCell = Number.isInteger(col) && col >= 0 ? cols[col] : undefined
-  if (!targetCell) return null
-  const tx = findTxBody(targetCell.block)
-  if (!tx) return null
-  const nextCell =
-    targetCell.block.slice(0, tx.index) +
-    tx.openTag +
-    rewriteShapeBody(tx.body, text) +
-    tx.closeTag +
-    targetCell.block.slice(tx.index + tx.length)
-  const nextRow =
-    targetRow.block.slice(0, targetCell.start) + nextCell + targetRow.block.slice(targetCell.end)
-  const nextTable = table.slice(0, targetRow.start) + nextRow + table.slice(targetRow.end)
-  return (
-    frameBlock.slice(0, tableMatch.index) +
-    nextTable +
-    frameBlock.slice(tableMatch.index + table.length)
-  )
-}
-
 /** 按 slideIndex + graphicFrame/sourceIndex + row/col 改写 PPTX 表格单元格文本（无 DOM 环境）。 */
 export async function patchPptxTableCells(
   data: Uint8Array,
   edits: readonly PptxTableCellEdit[],
 ): Promise<PptxCellPatchResult> {
   if (edits.length === 0) return { bytes: data, changedCells: 0 }
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { bytes: null, reason: 'not-pptx' }
-  }
-  let slidePaths: string[]
-  try {
-    slidePaths = await resolveSlidePaths(zip)
-  } catch {
-    return { bytes: null, reason: 'zip-failed' }
-  }
-  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  try {
-    for (const edit of edits) {
-      if (
-        !Number.isInteger(edit.slideIndex) ||
-        edit.slideIndex < 0 ||
-        edit.slideIndex >= slidePaths.length
-      ) {
-        return { bytes: null, reason: 'slide-missing' }
-      }
-      const entry = zip.file(slidePaths[edit.slideIndex]!)
-      if (!entry) return { bytes: null, reason: 'slide-missing' }
-      const xml = await entry.async('string')
-      const frames = listTagSpans(xml, 'graphicFrame')
-      const frame =
-        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
-          ? frames[edit.sourceIndex]
-          : undefined
-      if (!frame) return { bytes: null, reason: 'table-missing' }
-      const cells = rewriteTableCell(frame.block, edit.row, edit.col, edit.text)
-      if (cells === null) return { bytes: null, reason: 'cell-missing' }
-    }
-    const buffer = data.buffer.slice(
-      data.byteOffset,
-      data.byteOffset + data.byteLength,
-    ) as ArrayBuffer
-    const result = await patchPptxEdits(buffer, {
+    const result = await patchPptxEdits(toArrayBuffer(data), {
       cellEdits: edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
     })
     if (!result.bytes) {
       const reason =
-        result.reason === 'zip-failed' ||
         result.reason === 'slide-missing' ||
         result.reason === 'table-missing' ||
         result.reason === 'cell-missing'
@@ -435,7 +166,6 @@ export async function patchPptxTableCells(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
-
 export interface PptxTextBoxAppend {
   readonly slideIndex: number
   readonly text: string

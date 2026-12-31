@@ -5149,7 +5149,7 @@ export async function patchPptxEdits(
       const spElements = descendants(doc.documentElement, 'sp')
       for (const edit of slideTextEdits) {
         const sp = spElements[edit.sourceIndex]
-        if (!sp) return { changed: 0, reason: 'slide-missing' }
+        if (!sp) return { changed: 0, reason: 'shape-missing' }
         const txBody = directChildren(sp, 'txBody')[0]
         if (!txBody) return { changed: 0, reason: 'xml-failed' }
         rewriteParagraphTexts(doc, txBody, edit.text)
