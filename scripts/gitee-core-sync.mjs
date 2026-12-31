@@ -224,6 +224,8 @@ function main() {
   }
   const pendingPath = `${args.state}.pending.json`
   if (args.drainPending) {
+    // 给父进程留出写入 workerPid 的时间，避免刚 spawn 就误读旧 pending / 抢走新 worker 的任务。
+    sleepSync(200)
     let pending = readJsonFile(pendingPath)
     if (!pending || !pending.source) {
       try { unlinkSync(pendingPath) } catch {}
@@ -232,6 +234,9 @@ function main() {
     const waitMs = Math.max(0, Number(pending.dueAt) - Date.now())
     if (waitMs > 0) sleepSync(Math.min(waitMs, 15 * 60 * 1000))
     pending = readJsonFile(pendingPath) || pending
+    // 老补尾进程醒来时若 pending 已归属新 worker（例如 force 同步后又有新推送），直接退出，不抢任务。
+    const ownerPid = Number(pending.workerPid) || 0
+    if (ownerPid > 0 && ownerPid !== process.pid) return 0
     try { unlinkSync(pendingPath) } catch {}
     args.source = String(pending.source)
     args.apply = true
