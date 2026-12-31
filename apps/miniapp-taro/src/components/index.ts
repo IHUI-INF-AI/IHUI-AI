@@ -18,14 +18,6 @@ export type { ModelConfig } from './ModelConfigDialog'
 
 export { default as VideoPlayer } from './VideoPlayer'
 
-export {
-  Catalog,
-  Comment,
-  Introduction,
-  type ChapterItem,
-  type CommentItem,
-} from './VideoDetailTabs'
-
 // ============ P0-2 通用组件(组内件数不写进标题 —— 摘除死件后任何静态计数都会腐烂) ============
 
 export { default as SearchBar } from './SearchBar'

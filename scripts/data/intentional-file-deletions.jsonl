@@ -18386,3 +18386,4 @@
 {"path":"apps/miniapp-taro/src/components/BusinessFormCard.tsx","reason":"仅 chat-list-extras 单点使用的业务表单卡组件；实现并入唯一消费文件 chat-list-extras 并保留同名局部组件与独立 BusinessFormCard.css 样式文件，判据改核唯一承载文件后删除独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/AppUpdateBanner.tsx","reason":"仅 app.tsx 根入口单点挂载的应用更新横幅组件；AppUpdateBanner/AppUpdateRoot 实现并入唯一消费入口 app.tsx，底层更新状态机仍在 lib/app-update，删除独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/NetworkBanner.tsx","reason":"仅 ThemeRoot 单点挂载的小程序连通性浮层；实现并入唯一承载文件 ThemeRoot.tsx（命名导出 NetworkBanner 及形态函数），测试同步改核 ThemeRoot，删除独立组件文件"}
+{"path":"apps/miniapp-taro/src/components/VideoDetailTabs.tsx","reason":"仅学习视频详情页消费的目录/简介/评论正文组件；实现整体并入唯一消费页 pages/study/video-detail/index.tsx 为局部组件，组件桶移除端内专用导出后删除独立文件"}
