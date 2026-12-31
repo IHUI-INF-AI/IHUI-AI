@@ -100,6 +100,81 @@ function rewriteUpdaterLine(line, p) {
   return out
 }
 
+/** 从 openIdx 的 '{' 起找到配对的 '}' 下标(跳过字符串字面量里的括号)。 */
+function findObjectEnd(text, openIdx) {
+  let depth = 0
+  let quote = ''
+  for (let i = openIdx; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quote) {
+      if (ch === '\\') i += 1
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === "'" || ch === '"') quote = ch
+    else if (ch === '{') depth += 1
+    else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+
+/** 在多行对象收尾 '}' 前补字段(保持缩进与尾逗号风格,用于历史缺字段快照)。 */
+function insertFieldsBeforeClose(block, fields) {
+  const closeIdx = block.lastIndexOf('}')
+  if (closeIdx < 0) throw new Error('条目缺少收尾括号')
+  const headRaw = block.slice(0, closeIdx)
+  const closeIndentMatch = headRaw.match(/\n([ \t]*)$/)
+  const closeIndent = closeIndentMatch ? closeIndentMatch[1] : ''
+  const fieldIndentMatch = block.match(/\n([ \t]+)(?:href|url):/)
+  const fieldIndent = fieldIndentMatch ? fieldIndentMatch[1] : `${closeIndent}  `
+  let head = headRaw.replace(/\s*$/, '')
+  if (!/,$/.test(head)) head += ','
+  return `${head}\n${fields.map((f) => `${fieldIndent}${f}`).join('\n')}\n${closeIndent}}`
+}
+
+/** 多行(Prettier 排版)的 Windows 资产块改写:保留原有换行/缩进,只替换字段值。 */
+function rewriteAssetBlockMultiline(block, p) {
+  if (
+    !/href:\s*'[^']*'/.test(block) ||
+    !/sizeBytes:\s*\d+/.test(block) ||
+    !/signature:\s*'[^']*'/.test(block)
+  ) {
+    throw new Error('Windows 资产块结构不可识别，拒绝改写')
+  }
+  let out = block.replace(/(href:\s*)'[^']*'/, (_, pre) => `${pre}'${p.url}'`)
+  out = out.replace(/(sizeBytes:\s*)\d+/, (_, pre) => `${pre}${p.size}`)
+  out = out.replace(/(signature:\s*)'[^']*'/, (_, pre) => `${pre}'${p.signature}'`)
+  if (/sha256:\s*'[^']*'/.test(out)) {
+    out = out.replace(/(sha256:\s*)'[^']*'/, (_, pre) => `${pre}'${p.sha256}'`)
+  } else {
+    out = insertFieldsBeforeClose(out, [`sha256: '${p.sha256}',`])
+  }
+  return out
+}
+
+/** 多行(Prettier 排版)的 windows-x86_64 更新器块改写:只替换字段值/缺字段补行。 */
+function rewriteUpdaterBlockMultiline(block, p) {
+  if (!/url:\s*'[^']*'/.test(block) || !/signature:\s*'[^']*'/.test(block)) {
+    throw new Error('windows-x86_64 更新器块结构不可识别，拒绝改写')
+  }
+  let out = block.replace(/(url:\s*)'[^']*'/, (_, pre) => `${pre}'${p.url}'`)
+  out = out.replace(/(signature:\s*)'[^']*'/, (_, pre) => `${pre}'${p.signature}'`)
+  const hasSize = /\bsize:\s*\d+/.test(out)
+  const hasSha = /sha256:\s*'[^']*'/.test(out)
+  if (hasSize) out = out.replace(/(\bsize:\s*)\d+/, (_, pre) => `${pre}${p.size}`)
+  if (hasSha) out = out.replace(/(sha256:\s*)'[^']*'/, (_, pre) => `${pre}'${p.sha256}'`)
+  if (!hasSize || !hasSha) {
+    const adds = []
+    if (!hasSize) adds.push(`size: ${p.size},`)
+    if (!hasSha) adds.push(`sha256: '${p.sha256}',`)
+    out = insertFieldsBeforeClose(out, adds)
+  }
+  return out
+}
+
 /**
  * 把官网下载页快照文本同步到 v2 更新源版本。
  * @param {string} text desktop-feed.generated.ts 原文
@@ -132,14 +207,56 @@ export function syncDownloadSnapshotText(text, feed, opts = {}) {
       /^\s*\{\s*href:/.test(l) &&
       (l.includes("format: 'Windows ZIP'") || l.includes('windows-x86_64.zip')),
   )
-  if (assetIdx < 0) throw new Error('快照文本找不到 Windows 资产行')
   const updaterIdx = lines.findIndex((l) => /^\s*'windows-x86_64':\s*\{/.test(l))
-  if (updaterIdx < 0) throw new Error('快照文本找不到 windows-x86_64 更新器条目')
-
-  const out = [...lines]
-  out[assetIdx] = rewriteAssetLine(out[assetIdx], p)
-  out[updaterIdx] = rewriteUpdaterLine(out[updaterIdx], p)
-  let next = out.join('\n')
+  // 单行老形态:沿用逐行改写(错误文案与输出格式与历史测试逐字节一致);
+  // Prettier 排版后的多行形态:按对象块边界定位后改写块内字段(2026-12-31 修)。
+  const singleLine =
+    assetIdx >= 0 &&
+    updaterIdx >= 0 &&
+    lines[assetIdx].includes('signature:') &&
+    lines[assetIdx].includes('sizeBytes:') &&
+    lines[updaterIdx].includes('signature:') &&
+    lines[updaterIdx].includes('url:')
+  let next
+  if (singleLine) {
+    const out = [...lines]
+    out[assetIdx] = rewriteAssetLine(out[assetIdx], p)
+    out[updaterIdx] = rewriteUpdaterLine(out[updaterIdx], p)
+    next = out.join('\n')
+  } else {
+    const updaterMatch = text.match(/'windows-x86_64'\s*:\s*\{/)
+    if (!updaterMatch) throw new Error('快照文本找不到 windows-x86_64 更新器条目')
+    const updaterOpen = updaterMatch.index + updaterMatch[0].lastIndexOf('{')
+    const updaterEnd = findObjectEnd(text, updaterOpen)
+    if (updaterEnd < 0) throw new Error('windows-x86_64 更新器条目缺少收尾括号')
+    const head = text.slice(0, updaterMatch.index)
+    const markerMatch =
+      head.match(/format:\s*'Windows ZIP'/) || head.match(/href:\s*'[^']*windows-x86_64\.zip'/)
+    if (!markerMatch) throw new Error('快照文本找不到 Windows 资产行')
+    const assetMarkerIdx = markerMatch.index
+    const assetOpen = head.lastIndexOf('{', assetMarkerIdx)
+    const assetEnd = assetOpen >= 0 ? findObjectEnd(text, assetOpen) : -1
+    if (assetOpen < 0 || assetEnd < 0) throw new Error('Windows 资产块缺少收尾括号')
+    const assetBlock = text.slice(assetOpen, assetEnd + 1)
+    const updaterBlock = text.slice(updaterOpen, updaterEnd + 1)
+    if (!assetBlock.includes('\n') || !updaterBlock.includes('\n')) {
+      if (assetIdx < 0) throw new Error('快照文本找不到 Windows 资产行')
+      if (updaterIdx < 0) throw new Error('快照文本找不到 windows-x86_64 更新器条目')
+      const out = [...lines]
+      out[assetIdx] = rewriteAssetLine(out[assetIdx], p)
+      out[updaterIdx] = rewriteUpdaterLine(out[updaterIdx], p)
+      next = out.join('\n')
+    } else {
+      const newAsset = rewriteAssetBlockMultiline(assetBlock, p)
+      const newUpdater = rewriteUpdaterBlockMultiline(updaterBlock, p)
+      next =
+        text.slice(0, assetOpen) +
+        newAsset +
+        text.slice(assetEnd + 1, updaterOpen) +
+        newUpdater +
+        text.slice(updaterEnd + 1)
+    }
+  }
 
   if (cmp > 0) {
     const bump = (re, repl, label) => {

@@ -9,8 +9,23 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { syncDownloadSnapshotText } from '../lib/desktop-download-snapshot-sync.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const SNAPSHOT_FILE = resolve(
+  HERE,
+  '..',
+  '..',
+  'apps',
+  'web',
+  'src',
+  'config',
+  'desktop-feed.generated.ts',
+)
 
 const OLD_SHA = '6e3610d87e8a4d0990675b2a891c8ff76f16c81125d1f99aff736057fb8d3198'
 const NEW_SHA = '45e86d731f748decdc65d620001de9c5195731e6bbe3f7222853e4aae78e9c18'
@@ -208,5 +223,52 @@ test('坏 feed 或坏快照一律显式报错,不静默写坏', () => {
   )
   const noUpdater = SNAPSHOT.replace(/^\s*'windows-x86_64':.*\n/m, '')
   assert.throws(() => syncDownloadSnapshotText(noUpdater, FEED), /windows-x86_64/)
+})
+
+test('多行(Prettier 排版)快照同样可同步、幂等，且缺 size/sha256 字段能补齐', () => {
+  const real = readFileSync(SNAPSHOT_FILE, 'utf8')
+  assert.ok(real.includes("format: 'Windows ZIP'"), '真实快照应含 Windows 资产')
+  const feed = {
+    schema: 2,
+    version: '99.99.99',
+    payload: {
+      url: 'https://www.aizhs.top/dl/update?file=ihui-99.99.99-windows-x86_64.zip',
+      size: 192000000,
+      sha256: 'a'.repeat(64),
+      signature: 'MULTILINE_SIG',
+      format: 'zip',
+      platform: 'windows-x86_64',
+    },
+  }
+  const now = new Date('2026-12-31T12:00:00.000Z')
+  const r = syncDownloadSnapshotText(real, feed, { now })
+  assert.equal(r.changed, true)
+  assert.equal(r.reason, 'updated')
+  assert.equal(r.toVersion, '99.99.99')
+  assert.match(r.text, /^\s*version: '99\.99\.99',$/m)
+  assert.match(r.text, /^\s*resolvedFromTag: 'desktop-v99\.99\.99',$/m)
+  assert.equal((r.text.match(/ihui-99\.99\.99-windows-x86_64\.zip/g) || []).length, 2)
+  assert.equal((r.text.match(new RegExp('a'.repeat(64), 'g')) || []).length, 2)
+  assert.equal((r.text.match(/MULTILINE_SIG/g) || []).length, 2)
+  const macBefore = real.split('\n').filter((l) => l.includes('macos'))
+  const macAfter = r.text.split('\n').filter((l) => l.includes('macos'))
+  assert.deepEqual(macAfter, macBefore, 'macOS 资产应原样保留')
+  const again = syncDownloadSnapshotText(r.text, feed, {
+    now: new Date('2027-01-01T00:00:00.000Z'),
+  })
+  assert.equal(again.changed, false)
+  assert.equal(again.reason, 'already-synced')
+  assert.equal(again.text, r.text)
+
+  // 抹掉 windows-x86_64 更新器块里的 size 与 sha256 两行，验证多行缺失字段补齐
+  const stripped = real.replace(
+    /(\n[ \t]*size:\s*\d+,\n[ \t]*sha256:\s*'[^']+',)(\n[ \t]*\},\n[ \t]*'darwin-x86_64')/,
+    '$2',
+  )
+  assert.notEqual(stripped, real)
+  const r2 = syncDownloadSnapshotText(stripped, feed, { now })
+  assert.equal(r2.changed, true)
+  assert.ok(r2.text.includes('size: 192000000,'))
+  assert.equal((r2.text.match(new RegExp('a'.repeat(64), 'g')) || []).length, 2)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
