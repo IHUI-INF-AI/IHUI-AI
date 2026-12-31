@@ -367,12 +367,12 @@ export default function AccountsPage() {
               // 2026-12-05:扫码发布不通的平台仍然完整展示(只排不藏),只把入口措辞改成"需官方授权"
               const blocked = isScanLoginBlocked(s.platformId)
               return (
-                <Button size="auto"
-                  variant="bare"
+                <Button size="xs"
+                  variant="outline"
                   key={s.platformId}
                   type="button"
                   onClick={() => openScanLogin(s.platformId)}
-                  className="gap-1 border border-line-container bg-background px-2 py-1 text-label hover:bg-accent"
+                  className="gap-1 text-label"
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span

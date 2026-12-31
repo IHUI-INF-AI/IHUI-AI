@@ -1033,11 +1033,12 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Button
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="gap-1 border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 text-muted-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown
@@ -1998,11 +1999,12 @@ export function ConnectivityAnalysisPanel({
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-1 text-size-badge">
           <Button
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="gap-1 border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 text-muted-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown

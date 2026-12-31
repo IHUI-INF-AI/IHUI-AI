@@ -1051,12 +1051,12 @@ export function OfficePreview({
           {status === 'lazy' && (
             <div className="flex items-center justify-center p-6">
               <Button
-                size="auto"
-                variant="bare"
+                size="xs"
+                variant="outline"
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="border border-line-container px-2.5 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="text-label text-muted-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

@@ -551,13 +551,13 @@ export function InlineDiffCard({
         )}
         {/* P3 #30:文件级评论入口(整体性意见,不绑定具体行)。已终止态下仍可评论(返工需求常在拒绝后提出) */}
         {!isApplying && (
-          <Button size="auto"
-            variant="bare"
+          <Button size="sm"
+            variant="outline"
             type="button"
             onClick={() =>
               setCommentTarget((prev) => (prev && prev.line === undefined ? null : {}))
             }
-            className="gap-1.5 border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
+            className="gap-1.5 text-label font-medium text-muted-foreground"
             data-testid="diff-comment-file-action"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />

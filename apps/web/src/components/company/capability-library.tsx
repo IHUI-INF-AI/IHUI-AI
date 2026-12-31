@@ -279,11 +279,11 @@ export function CapabilityLibrary() {
           </p>
           <div className="mt-4 flex justify-center">
             {activeDept ? (
-              <Button size="auto"
-                variant="bare"
+              <Button size="default"
+                variant="outline"
                 type="button"
                 onClick={() => setDeptId('all')}
-                className="gap-1 border border-line-container bg-background px-3 py-2 text-label text-foreground hover:bg-accent"
+                className="gap-1 text-label"
               >
                 <span>{t('backAllDepts')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />

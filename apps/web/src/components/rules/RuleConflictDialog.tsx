@@ -172,12 +172,12 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                     {conflict.detail}
                   </span>
                   {conflict.ruleIds.length >= 2 && (
-                    <Button size="auto"
-                      variant="bare"
+                    <Button size="xs"
+                      variant="outline"
                       type="button"
                       onClick={() => handleArbitrate(idx, conflict.ruleIds)}
                       disabled={arbitrating !== null || !arbitrationContext.trim()}
-                      className="shrink-0 border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-accent disabled:opacity-50"
+                      className="shrink-0 text-size-badge text-muted-foreground disabled:opacity-50"
                     >
                       {arbitrating === idx ? t('negotiating') : t('llmNegotiate')}
                     </Button>

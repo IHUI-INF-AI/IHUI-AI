@@ -374,22 +374,22 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
             <div className="flex gap-2">
               {onRetry && (
                 <Button
-                  variant="bare"
+                  variant="outline"
                   size="sm"
                   type="button"
                   onClick={onRetry}
-                  className="border border-line-container py-1.5 text-xs hover:bg-muted"
+                  className="text-xs"
                 >
                   {labels.retry}
                 </Button>
               )}
               {onOpenExternal && (
                 <Button
-                  variant="bare"
+                  variant="default"
                   size="sm"
                   type="button"
                   onClick={() => onOpenExternal(url)}
-                  className="bg-cta py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
+                  className="text-xs"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{labels.openExternal}</span>

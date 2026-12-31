@@ -313,14 +313,14 @@ export function CustomRolesPanel() {
           {t('customRolesCount', { n: roles.length })}
         </span>
         <Button
-          variant="bare"
-          size="auto"
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => {
             setEditingRole(null)
             setShowForm(true)
           }}
-          className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+          className="whitespace-nowrap text-size-badge"
         >
           {t('manualCreate')}
         </Button>
@@ -346,14 +346,14 @@ export function CustomRolesPanel() {
                 </div>
                 <div className="flex gap-1">
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="outline"
+                    size="xs"
                     type="button"
                     onClick={() => {
                       setEditingRole(role)
                       setShowForm(true)
                     }}
-                    className="whitespace-nowrap border border-line-container bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
+                    className="whitespace-nowrap text-size-badge"
                   >
                     {t('edit')}
                   </Button>

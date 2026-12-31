@@ -121,11 +121,11 @@ export function ConversationOrgDialog({
                 {folders.map((f) => (
                   <Button
                     size="xs"
-                    variant="bare"
+                    variant="outline"
                     key={f}
                     type="button"
                     onClick={() => setFolderInput(f)}
-                    className="max-w-full border border-line-container text-size-caption hover:bg-muted"
+                    className="max-w-full text-size-caption"
                   >
                     <span className="min-w-0 truncate">{f}</span>
                   </Button>

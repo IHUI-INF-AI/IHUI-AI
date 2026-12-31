@@ -931,14 +931,14 @@ function MarketPluginCard({
             </Link>
           ) : isDialogMode ? (
             <Button
-              variant="bare"
+              variant="default"
               size="sm"
               type="button"
               onClick={() => {
                 onRecordClick()
                 onInvoke()
               }}
-              className="shrink-0 gap-1 bg-cta text-label font-medium text-cta-foreground hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="shrink-0 gap-1 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <Zap className="h-3.5 w-3.5" />
               <span>{invokeLabel}</span>

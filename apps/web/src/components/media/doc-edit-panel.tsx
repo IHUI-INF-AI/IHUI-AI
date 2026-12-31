@@ -2711,9 +2711,9 @@ export function DocEditPanel({
                 </label>
                 {pageLayout.backgroundColor ? (
                   <Button
-                    size="auto"
+                    size="xs"
                     type="button"
-                    variant="bare"
+                    variant="outline"
                     onClick={() =>
                       setPageLayout((prev) => ({
                         ...prev,
@@ -2721,7 +2721,7 @@ export function DocEditPanel({
                       }))
                     }
                     data-testid="doc-edit-page-background-clear"
-                    className="border border-line-container px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="text-size-badge text-muted-foreground"
                   >
                     {t('colorDefault')}
                   </Button>
@@ -3954,29 +3954,29 @@ export function DocEditPanel({
                             </span>
                             {comment.paragraphIndex !== null ? (
                               <Button
-                                size="auto"
+                                size="xs"
                                 type="button"
-                                variant="bare"
+                                variant="outline"
                                 onClick={() =>
                                   setCommentParagraph((comment.paragraphIndex ?? 0) + 1)
                                 }
                                 data-testid={`doc-edit-comment-jump-${comment.id}`}
-                                className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="shrink-0 text-muted-foreground"
                               >
                                 {t('commentAnchorJump')}
                               </Button>
                             ) : null}
                             <Button
-                              size="auto"
+                              size="xs"
                               type="button"
-                              variant="bare"
+                              variant="outline"
                               onClick={() =>
                                 setDeletedCommentIds((prev) =>
                                   prev.includes(comment.id) ? prev : [...prev, comment.id],
                                 )
                               }
                               data-testid={`doc-edit-comment-delete-${comment.id}`}
-                              className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 text-muted-foreground hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </Button>
@@ -4026,8 +4026,8 @@ export function DocEditPanel({
                     </span>
                     {commentMentionNames.map((peerName, index) => (
                       <Button
-                        size="auto"
-                        variant="bare"
+                        size="xs"
+                        variant="outline"
                         key={peerName}
                         type="button"
                         data-testid={`doc-edit-comment-mention-${index}`}
@@ -4038,7 +4038,6 @@ export function DocEditPanel({
                             return `${prefix}@${peerName} `
                           })
                         }
-                        className="border border-line-container px-1.5 py-0.5 text-foreground hover:bg-muted"
                       >
                         @{peerName}
                       </Button>
@@ -4073,16 +4072,16 @@ export function DocEditPanel({
                               className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             />
                             <Button
-                              size="auto"
+                              size="xs"
                               type="button"
-                              variant="bare"
+                              variant="outline"
                               onClick={() =>
                                 setDeletedFootnoteIds((prev) =>
                                   prev.includes(footnote.id) ? prev : [...prev, footnote.id],
                                 )
                               }
                               data-testid={`doc-edit-footnote-delete-${footnote.id}`}
-                              className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                              className="shrink-0 text-muted-foreground hover:text-destructive"
                             >
                               {t('deleteComment')}
                             </Button>
@@ -4303,14 +4302,14 @@ export function DocEditPanel({
                               : ''}
                         </span>
                         <Button
-                          size="auto"
+                          size="xs"
                           type="button"
-                          variant="bare"
+                          variant="outline"
                           onClick={() =>
                             setPendingControls((prev) => prev.filter((_, i) => i !== index))
                           }
                           data-testid={`doc-edit-control-remove-${index}`}
-                          className="shrink-0 border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                          className="shrink-0 text-muted-foreground hover:text-destructive"
                         >
                           {t('removeControl')}
                         </Button>

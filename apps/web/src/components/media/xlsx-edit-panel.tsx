@@ -5595,11 +5595,11 @@ export function XlsxEditPanel({
                                 {t('clearCol')}
                               </Button>
                               <Button
-                                size="auto"
+                                size="xs"
                                 type="button"
-                                variant="bare"
+                                variant="default"
                                 onClick={() => applyColumnFilter(col)}
-                                className="bg-cta px-2 py-0.5 text-size-badge text-cta-foreground hover:opacity-90"
+                                className="text-size-badge"
                               >
                                 {t('confirm')}
                               </Button>

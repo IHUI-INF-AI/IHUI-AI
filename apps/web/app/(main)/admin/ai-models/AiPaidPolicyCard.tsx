@@ -149,10 +149,11 @@ export function AiPaidPolicyCard() {
             </StatusPill>
           </CardTitle>
           <Button
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             onClick={() => (expanded ? setExpanded(false) : openEditor())}
-            className="gap-1 border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
+            className="gap-1 text-label"
           >
             {expanded ? t('collapse') : t('configure')}
             {expanded ? (
@@ -188,10 +189,10 @@ export function AiPaidPolicyCard() {
                     </Link>
                   )}
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="outline"
                     type="button"
                     onClick={() => void refetch()}
-                    className="border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                   >
                     {t('reload')}
                   </Button>
@@ -267,19 +268,21 @@ export function AiPaidPolicyCard() {
 
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="outline"
                     type="button"
                     onClick={() => setExpanded(false)}
-                    className="border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
+                    className="text-label"
                   >
                     {t('cancel')}
                   </Button>
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="default"
                     type="button"
                     disabled={saveMut.isPending}
                     onClick={() => saveMut.mutate()}
-                    className="bg-cta px-3 py-1 text-label text-cta-foreground disabled:opacity-50"
+                    className="text-label disabled:opacity-50"
                   >
                     {saveMut.isPending ? t('saving') : t('save')}
                   </Button>

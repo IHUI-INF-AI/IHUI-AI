@@ -308,11 +308,11 @@ export function NewsSourceOpsDialog({
                 </div>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="default"
                   type="button"
                   onClick={handleIngest}
                   disabled={busy !== ''}
-                  className="bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="text-caption font-medium disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'ingest' && 'animate-spin')}
@@ -450,11 +450,11 @@ export function NewsSourceOpsDialog({
               </label>
               <Button
                 size="sm"
-                variant="bare"
+                variant="default"
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim() || !newUrl.trim() || busy !== ''}
-                className="bg-cta text-caption font-medium text-cta-foreground disabled:opacity-50"
+                className="text-caption font-medium disabled:opacity-50"
               >
                 {busy === 'add' ? t('saving') : t('saveSource')}
               </Button>

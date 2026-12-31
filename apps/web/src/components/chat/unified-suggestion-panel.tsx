@@ -467,8 +467,8 @@ export function UnifiedPasteReferencePreview({
         </div>
         <div className="mt-1.5 flex items-center gap-1.5">
           <Button
-            size="auto"
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             data-testid="unified-paste-editor-select"
             onClick={() =>
@@ -476,17 +476,17 @@ export function UnifiedPasteReferencePreview({
                 prev ? `${prev} ${SAMPLE_CAPABILITY_TOKEN}` : SAMPLE_CAPABILITY_TOKEN,
               )
             }
-            className="border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="text-size-badge text-muted-foreground"
           >
             {tc('referencePreview.select')}
           </Button>
           <Button
-            size="auto"
-            variant="bare"
+            size="xs"
+            variant="outline"
             type="button"
             data-testid="unified-paste-editor-clear"
             onClick={() => setDraft('')}
-            className="border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            className="text-size-badge text-muted-foreground"
           >
             {tc('referencePreview.clear')}
           </Button>

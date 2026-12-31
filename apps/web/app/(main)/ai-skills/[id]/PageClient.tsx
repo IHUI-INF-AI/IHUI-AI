@@ -237,8 +237,8 @@ export default function AiSkillDetailPage() {
           </a>
         )}
         {/* 导出按钮 */}
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="outline"
           type="button"
           onClick={async () => {
             try {
@@ -261,7 +261,7 @@ export default function AiSkillDetailPage() {
               toast.error(t('exportError'))
             }
           }}
-          className="gap-1 border border-line-container bg-background px-2.5 py-1 text-label text-foreground hover:bg-accent"
+          className="gap-1 text-label"
         >
           <Download className="h-3.5 w-3.5" />
           {t('exportBtn')}

@@ -136,12 +136,13 @@ export function LoginRequiredCard({
       <p className="text-body font-medium text-foreground">{title}</p>
       {hint ? <p className="text-label text-muted-foreground">{hint}</p> : null}
       <Button
-        variant="bare"
+        size="default"
+        variant="default"
         type="button"
         onClick={() => {
           openLoginDialogOnce(pathname || '/community')
         }}
-        className="mt-2 gap-1.5 bg-cta text-body font-medium text-cta-foreground transition-opacity hover:opacity-90"
+        className="mt-2 gap-1.5 text-body font-medium transition-opacity"
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         {actionLabel}

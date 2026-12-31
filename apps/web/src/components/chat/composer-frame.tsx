@@ -108,11 +108,11 @@ export function ComposerSendStopActions({
       {isStreaming ? (
         <Tooltip content={stopLabel}>
           <Button
-            variant="bare"
+            variant="default"
             size="icon-xs"
             type="button"
             onClick={onStop}
-            className="relative bg-cta text-cta-foreground hover:bg-cta/90"
+            className="relative"
             aria-label={stopLabel}
             data-stream-slot={streamSlot}
             data-testid={stopTestId}

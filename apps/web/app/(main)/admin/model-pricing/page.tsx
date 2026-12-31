@@ -114,11 +114,11 @@ export default function ModelPricingPage() {
         {isError && (
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-body text-muted-foreground">
             <p>{tc('loadFailed')}{t('priceUnavailableSuffix')}</p>
-            <Button size="auto"
-              variant="bare"
+            <Button size="sm"
+              variant="outline"
               type="button"
               onClick={() => refetch()}
-              className="gap-1.5 border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+              className="gap-1.5 text-body transition"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {tc('retry')}

@@ -372,11 +372,11 @@ export function NewsEnginePipelineDialog({
                 </Button>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="default"
                   type="button"
                   onClick={handleRun}
                   disabled={busy !== ''}
-                  className="bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="text-caption font-medium disabled:opacity-60"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'run' ? t('running') : t('runOne')}

@@ -508,10 +508,11 @@ function AllTrafficOverview({
           {t('overviewSplit', { external, internal, success: internalSuccess })}
         </span>
         <Button
-          variant="bare"
+          size="xs"
+          variant="outline"
           type="button"
           onClick={onOpenModels}
-          className="ml-auto gap-1 border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="ml-auto gap-1 text-size-badge text-muted-foreground"
         >
           {t('overviewOpenDetail')}
         </Button>
@@ -1082,11 +1083,12 @@ function BusinessFunnel({
           <span className="text-size-badge text-muted-foreground">{t('funnelRefundNote')}</span>
         )}
         <Button
-          variant="bare"
+          size="xs"
+          variant="outline"
           type="button"
           onClick={() => setCollapsed((v) => !v)}
           aria-expanded={!collapsed}
-          className="ml-auto gap-1 border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="ml-auto gap-1 text-size-badge text-muted-foreground"
         >
           {collapsed ? t('expandModule') : t('collapseModule')}
           <ChevronDown className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')} />

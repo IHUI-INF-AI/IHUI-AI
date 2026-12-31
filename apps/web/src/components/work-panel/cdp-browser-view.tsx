@@ -847,11 +847,11 @@ export function CdpBrowserView({
         </div>
       )}
       {/* 开发者工具(F12):浮动按钮 + 控制台日志 + JS 执行(2026-08-17) */}
-      <Button size="auto"
-        variant="bare"
+      <Button size="xs"
+        variant="outline"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="absolute right-2 top-2 z-20 gap-1 border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 gap-1 text-size-badge text-muted-foreground shadow-elevation-sm"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>

@@ -440,13 +440,13 @@ function DataTable<TData>({
           </span>
           <div className="flex items-center gap-1">
             <Button
-              variant="bare"
+              variant="outline"
               size="icon"
               type="button"
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="text-muted-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -476,13 +476,13 @@ function DataTable<TData>({
               ),
             )}
             <Button
-              variant="bare"
+              variant="outline"
               size="icon"
               type="button"
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="text-muted-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
