@@ -4917,6 +4917,51 @@ if (-not $dryrun) {
                 }
             } catch { Log "[BG-SWEEP] WARN 上一轮遗留清扫异常(不阻断本轮):$_" }
         }
+        # ── 全局父死孤儿清扫(2027-01-01 立;与 BG-SWEEP/BG-SELF-CLEAN 同一份白名单)──
+        # 台账认不到更早遗留(台账被覆盖 / 部署环停摆后重启 / 其他入口起的同款步骤):凡
+        # 父进程已不在 + 命令行命中 $script:BgStepSweepRegex + 不在役监听端口 + 不在本轮
+        # 进程祖先链的,整树回收。放在本轮任何步骤启动之前执行(此刻在跑的都只能是被上一轮
+        # 遗留下来的),所以不会误伤本轮后台件。
+        try {
+            $__orphSnap = if ($__bgSnapReady) { $__snap } else { @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue) }
+            $__orphAlive = @{}
+            $__orphByPid = @{}
+            foreach ($__op in $__orphSnap) { $__orphAlive[[int]$__op.ProcessId] = $true; $__orphByPid[[int]$__op.ProcessId] = $__op }
+            $__orphSelf = @{}
+            $__curOrph = [int]$PID
+            for ($__oi = 0; $__oi -lt 32; $__oi++) {
+                $__orphSelf[$__curOrph] = $true
+                $__on = $__orphByPid[$__curOrph]
+                if (-not $__on) { break }
+                $__opp = [int]$__on.ParentProcessId
+                if ($__opp -le 0 -or $__orphSelf.ContainsKey($__opp)) { break }
+                $__curOrph = $__opp
+            }
+            $__listenPids = @{}
+            try {
+                $__netstatExe = Join-Path $env:SystemRoot 'System32\netstat.exe'
+                foreach ($__ln in @(& $__netstatExe -ano 2>$null)) {
+                    if ([string]$__ln -match '^\s*TCP\s+\S+\s+\S+\s+LISTENING\s+(\d+)\s*$') { $__listenPids[[int]$Matches[1]] = $true }
+                }
+            } catch {}
+            $__orphVictims = [System.Collections.Generic.List[string]]::new()
+            foreach ($__op in $__orphSnap) {
+                $__opid = [int]$__op.ProcessId
+                if ($__orphSelf.ContainsKey($__opid)) { continue }
+                $__oppid = [int]$__op.ParentProcessId
+                if ($__oppid -le 0 -or $__orphAlive.ContainsKey($__oppid)) { continue }
+                if ($__listenPids.ContainsKey($__opid)) { continue }
+                $__ocmd = [string]$__op.CommandLine
+                if (-not $__ocmd -or $__ocmd -notmatch $script:BgStepSweepRegex) { continue }
+                try {
+                    & taskkill /PID $__opid /T /F 2>&1 | Out-Null
+                    $__orphVictims.Add(("{0}({1})" -f $__op.Name, $__opid))
+                } catch {}
+            }
+            if ($__orphVictims.Count -gt 0) {
+                Log ("[BG-SWEEP] 父进程已死的白名单孤儿清扫 {0} 个:{1}" -f $__orphVictims.Count, (($__orphVictims | Select-Object -First 8) -join ' '))
+            }
+        } catch { Log "[BG-SWEEP] WARN 父死孤儿清扫异常(不阻断本轮):$_" }
         # 记本轮根(PID),供下一轮清扫认领;写不出只 WARN,不挡部署
         try {
             New-Item -ItemType Directory -Path $__bgStateDir -Force | Out-Null
