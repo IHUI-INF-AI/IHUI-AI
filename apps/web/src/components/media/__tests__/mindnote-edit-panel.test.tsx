@@ -3,6 +3,19 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const MESSAGES: Record<string, string> = {
+  mindnoteNodeText: '节点文案',
+  mindnoteNewNode: '新节点',
+}
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, values?: Record<string, unknown>) => {
+    const tpl = MESSAGES[key] ?? key
+    return values ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`)) : tpl
+  },
+}))
+
 import {
   addMindNoteChild,
   createMindNoteDoc,

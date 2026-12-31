@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, Plus, Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, Input, Loading, StatusPill } from '@ihui/ui-react'
@@ -51,6 +52,7 @@ export function MindNoteEditPanel({
   onSaved,
   registerSaveHandle,
 }: MindNoteEditPanelProps) {
+  const t = useTranslations('docs.projectFiles')
   const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
@@ -140,7 +142,7 @@ export function MindNoteEditPanel({
   const addChildAndFocus = (parentId: string): void => {
     const current = docRef.current
     if (!current) return
-    const next = addMindNoteChild(current, parentId, '新节点')
+    const next = addMindNoteChild(current, parentId, t('mindnoteNewNode'))
     if (next === current) return
     const knownIds = new Set(flattenMindNoteOutline(current).map(({ node }) => node.id))
     apply(() => next)
@@ -152,7 +154,7 @@ export function MindNoteEditPanel({
   const addSiblingAndFocus = (nodeId: string): void => {
     const current = docRef.current
     if (!current) return
-    const next = addMindNoteSibling(current, nodeId, '新节点')
+    const next = addMindNoteSibling(current, nodeId, t('mindnoteNewNode'))
     if (next === current) return
     const knownIds = new Set(flattenMindNoteOutline(current).map(({ node }) => node.id))
     apply(() => next)
@@ -213,7 +215,7 @@ export function MindNoteEditPanel({
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${(doc.title || name || '思维笔记').replace(/\.imind$/i, '')}.md`
+    link.download = `${(doc.title || name || t('mindnoteUntitled')).replace(/\.imind$/i, '')}.md`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -225,7 +227,7 @@ export function MindNoteEditPanel({
         data-testid="mindnote-edit-error"
         className="m-4 rounded-xl border border-destructive/20 bg-destructive-soft px-3 py-3 text-body text-destructive"
       >
-        思维笔记文件格式无效，无法编辑。
+        {t('mindnoteEditInvalidFile')}
       </div>
     )
   }
@@ -238,7 +240,7 @@ export function MindNoteEditPanel({
         className="empty-state-center"
       >
         <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
-        加载中…
+        {t('loading')}
       </div>
     )
   }
@@ -253,15 +255,15 @@ export function MindNoteEditPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{doc.title || name}</span>
-        {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
+        {dirty ? <StatusPill className="bg-primary/10 text-foreground">{t('mindnoteUnsaved')}</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
-          <Tooltip content="撤销 · Ctrl+Z">
+          <Tooltip content={`${t('mindnoteUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="icon-xs"
                 data-testid="mindnote-undo"
-                aria-label="撤销"
+                aria-label={t('mindnoteUndo')}
                 disabled={!doc || history.past.length === 0}
                 onClick={undo}
               >
@@ -269,13 +271,13 @@ export function MindNoteEditPanel({
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="重做 · Ctrl+Y">
+          <Tooltip content={`${t('mindnoteRedo')} · Ctrl+Y`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="icon-xs"
                 data-testid="mindnote-redo"
-                aria-label="重做"
+                aria-label={t('mindnoteRedo')}
                 disabled={!doc || history.future.length === 0}
                 onClick={redo}
               >
@@ -289,17 +291,17 @@ export function MindNoteEditPanel({
             data-testid="mindnote-export-md"
             onClick={exportMarkdown}
           >
-            导出 Markdown
+            {t('mindnoteExportMarkdown')}
           </Button>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="mr-1 h-3.5 w-3.5" />
-            取消
+            {t('mindnoteCancel')}
           </Button>
-          <Tooltip content="保存 · Ctrl+S">
+          <Tooltip content={`${t('mindnoteSave')} · Ctrl+S`}>
             <span className="inline-flex">
               <Button size="sm" data-testid="mindnote-save" disabled={!dirty} onClick={save}>
                 <Save className="mr-1 h-3.5 w-3.5" />
-                保存
+                {t('mindnoteSave')}
               </Button>
             </span>
           </Tooltip>
@@ -313,14 +315,14 @@ export function MindNoteEditPanel({
             style={{ paddingLeft: depth * 18 }}
           >
             {hasChildren ? (
-              <Tooltip content={node.collapsed ? '展开子项' : '折叠子项'}>
+              <Tooltip content={node.collapsed ? t('mindnoteExpandChildren') : t('mindnoteCollapseChildren')}>
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
                     size="auto"
                     type="button"
                     className="w-4 text-label"
-                    aria-label={node.collapsed ? '展开' : '折叠'}
+                    aria-label={node.collapsed ? t('mindnoteExpand') : t('mindnoteCollapse')}
                     onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
                   >
                     {node.collapsed ? (
@@ -342,7 +344,7 @@ export function MindNoteEditPanel({
                 else nodeInputRefs.current.delete(node.id)
               }}
               type="text"
-              aria-label="节点文案"
+              aria-label={t('mindnoteNodeText')}
               value={node.text}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return
@@ -364,13 +366,13 @@ export function MindNoteEditPanel({
               }
               className="h-8 min-w-0 flex-1 bg-background px-2 text-body"
             />
-            <Tooltip content="添加子项（Enter）">
+            <Tooltip content={`${t('mindnoteAddChild')}（Enter）`}>
               <span className="inline-flex">
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="添加子项"
-                  onClick={() => apply((current) => addMindNoteChild(current, node.id, '新节点'))}
+                  aria-label={t('mindnoteAddChild')}
+                  onClick={() => apply((current) => addMindNoteChild(current, node.id, t('mindnoteNewNode')))}
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </Button>
@@ -378,30 +380,38 @@ export function MindNoteEditPanel({
             </Tooltip>
             {depth > 0 ? (
               <>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  type="button"
-                  className="text-label"
-                  onClick={() => apply((current) => indentMindNoteNode(current, node.id))}
-                >
-                  缩进
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  type="button"
-                  className="text-label"
-                  onClick={() => apply((current) => outdentMindNoteNode(current, node.id))}
-                >
-                  反缩进
-                </Button>
-                <Tooltip content="删除节点">
+                <Tooltip content={`${t('mindnoteIndent')}（Tab）`}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      className="text-label"
+                      onClick={() => apply((current) => indentMindNoteNode(current, node.id))}
+                    >
+                      {t('mindnoteIndent')}
+                    </Button>
+                  </span>
+                </Tooltip>
+                <Tooltip content={`${t('mindnoteOutdent')}（Shift+Tab）`}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      type="button"
+                      className="text-label"
+                      onClick={() => apply((current) => outdentMindNoteNode(current, node.id))}
+                    >
+                      {t('mindnoteOutdent')}
+                    </Button>
+                  </span>
+                </Tooltip>
+                <Tooltip content={t('mindnoteDeleteNode')}>
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="删除节点"
+                      aria-label={t('mindnoteDeleteNode')}
                       onClick={() => apply((current) => removeMindNoteNode(current, node.id))}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -414,7 +424,7 @@ export function MindNoteEditPanel({
         ))}
       </div>
       <p className="text-label text-muted-foreground">
-        根节点文案即笔记标题；点 + 给当前节点添加子项。
+        {t('mindnoteHint')}
       </p>
     </div>
   )
