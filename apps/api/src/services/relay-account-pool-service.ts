@@ -2744,6 +2744,11 @@ const POOL_PROVIDER_CATALOG_CACHE_TTL_MS = 30 * 60 * 1000
 const POOL_MODEL_CACHE_MAX = 500
 /** 单平台上游清单超时:拉清单不该把选择器拖到十几秒 */
 const POOL_MODEL_UPSTREAM_TIMEOUT_MS = 8_000
+/** 周期预热节拍:每 5 分钟检查一次共享目录;只刷新临近过期的平台,不重复打新鲜缓存 */
+const POOL_PROVIDER_CATALOG_WARM_INTERVAL_MS = 5 * 60 * 1000
+/** 提前 10 分钟续期:共享缓存 30 分钟 TTL,在到期前刷新完,fast 档读取时永不掉进过期空窗 */
+const POOL_PROVIDER_CATALOG_REFRESH_BEFORE_EXPIRY_MS = 10 * 60 * 1000
+let poolCatalogWarmTimer: ReturnType<typeof setInterval> | null = null
 /**
  * qoder 清单超时放宽(2026-11-24):qoder 走 SDK available_models_update 帧,
  * 桥缓存过期时要跑一次真实 query(实测 7~15s)才会推送清单,8s 会把首轮误判为"取不到"。
@@ -2941,7 +2946,10 @@ function refreshProviderCatalogSingleFlight(providerCode: RelayProviderCode): Pr
  * 因此进程启动或蓝绿切换后必须先跑这一轮,否则首屏会暂时看不到号池行。
  * 永不抛,失败时由 15 分钟模型同步任务继续回填。
  */
-export async function warmRelayPoolProviderCatalogCache(): Promise<void> {
+export async function warmRelayPoolProviderCatalogCache(
+  opts: { refreshBeforeExpiryMs?: number } = {},
+): Promise<void> {
+  const refreshBeforeExpiryMs = Math.max(0, opts.refreshBeforeExpiryMs ?? 0)
   let rows: Array<{ providerCode: string | null }> = []
   try {
     const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
@@ -2966,10 +2974,34 @@ export async function warmRelayPoolProviderCatalogCache(): Promise<void> {
   await Promise.all(
     providers.map(async (code) => {
       const cached = poolProviderCatalogCache.get(code)
-      if (cached && cached.expiresAt > Date.now()) return
+      if (cached && cached.expiresAt - Date.now() > refreshBeforeExpiryMs) return
       await refreshProviderCatalogSingleFlight(code)
     }),
   )
+}
+
+/**
+ * 周期预热共享目录(每个 API 实例各自持有进程内缓存,活跃色与待命色都必须持续保鲜)。
+ * - 只读账号表 + 上游清单,不写库;单飞防重入,失败留待下一拍/同步任务重试。
+ * - 待命色转正时缓存已是近 20 分钟内的真实探测快照,不会因 30 分钟 TTL 过期而首屏缺号。
+ * - 覆盖被 15 分钟同步跳过的仅发现表平台(如 qwenwork)与同步临时失败的平台。
+ */
+export function startRelayPoolProviderCatalogWarmScheduler(): void {
+  if (poolCatalogWarmTimer) return
+  poolCatalogWarmTimer = setInterval(() => {
+    void warmRelayPoolProviderCatalogCache({
+      refreshBeforeExpiryMs: POOL_PROVIDER_CATALOG_REFRESH_BEFORE_EXPIRY_MS,
+    }).catch((err: unknown) => {
+      logger.warn(`[relay-account-pool] 周期预热号池上游目录失败: ${errorMessage(err)}`)
+    })
+  }, POOL_PROVIDER_CATALOG_WARM_INTERVAL_MS)
+  poolCatalogWarmTimer.unref?.()
+}
+
+export function stopRelayPoolProviderCatalogWarmScheduler(): void {
+  if (!poolCatalogWarmTimer) return
+  clearInterval(poolCatalogWarmTimer)
+  poolCatalogWarmTimer = null
 }
 
 /** 上游模型富条目(带能力元数据;2026-12-07 立,补「类型层丢能力」根因) */

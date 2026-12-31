@@ -81,6 +81,8 @@ import {
   listUserPoolModels,
   poolModelHiddenReason,
   resetPoolModelCatalogCachesForTest,
+  startRelayPoolProviderCatalogWarmScheduler,
+  stopRelayPoolProviderCatalogWarmScheduler,
   warmRelayPoolProviderCatalogCache,
 } from '../src/services/relay-account-pool-service.js'
 import {
@@ -321,6 +323,58 @@ describe('listUserPoolModels 连通过滤', () => {
     expect(rows2.map((m) => m.id)).toEqual(['Doubao-A'])
     expect(rows2[0]!.verifiedAt).toBe(rows[0]!.verifiedAt)
     expect(detailedCalls).toBe(1)
+  })
+
+  it('预热按到期前阈值提前刷新:跨过首次 30 分钟 TTL 后 fast 仍持续命中', async () => {
+    const base = Date.now()
+    let now = base
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+    try {
+      accountRows = [poolAccount('acct-refresh')]
+      presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+      detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+      await warmRelayPoolProviderCatalogCache()
+      expect(detailedCalls).toBe(1)
+      const first = await listUserPoolModels('u-refresh-1', { fast: true })
+      expect(first.map((m) => m.id)).toEqual(['Doubao-A'])
+      expect(first[0]!.verifiedAt).toBe(base)
+      // 首次探测 20 分钟后只剩 10 分钟寿命:带阈值的周期预热必须提前续期,不能等过期后出现空窗
+      now += 20 * 60 * 1000
+      await warmRelayPoolProviderCatalogCache({ refreshBeforeExpiryMs: 10 * 60 * 1000 })
+      expect(detailedCalls).toBe(2)
+      const refreshedAt = now
+      // 已越过首次探测的 30 分钟 TTL,但新快照仍在有效期内,fast 照常命中并沿用真实探测时刻
+      now += 10 * 60 * 1000 + 1
+      const rows = await listUserPoolModels('u-refresh-2', { fast: true })
+      expect(rows.map((m) => m.id)).toEqual(['Doubao-A'])
+      expect(rows[0]!.verifiedAt).toBe(refreshedAt)
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
+  it('周期预热调度器每 5 分钟检查:到期前续期,停止后不再触发', async () => {
+    vi.useFakeTimers()
+    try {
+      accountRows = [poolAccount('acct-timer')]
+      presetRows = [{ providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' }]
+      detailedResult = { ok: true, models: [{ id: 'Doubao-A', name: 'Doubao-A' }] }
+      startRelayPoolProviderCatalogWarmScheduler()
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+      expect(detailedCalls).toBe(1)
+      // 10 分钟与 15 分钟两拍:剩余寿命仍大于 10 分钟阈值,不重复打上游
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+      expect(detailedCalls).toBe(1)
+      // 25 分钟拍:距到期只剩 5 分钟(≤10 分钟阈值)⇒ 提前刷新一次
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+      expect(detailedCalls).toBe(2)
+      stopRelayPoolProviderCatalogWarmScheduler()
+      await vi.advanceTimersByTimeAsync(30 * 60 * 1000)
+      expect(detailedCalls).toBe(2)
+    } finally {
+      stopRelayPoolProviderCatalogWarmScheduler()
+      vi.useRealTimers()
+    }
   })
 })
 
