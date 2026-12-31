@@ -5048,6 +5048,14 @@ export interface PptxLayoutInfo {
   /** 占位符类型、名称与几何位置（EMU），供界面绘制版式结构概览。 */
   readonly placeholders: readonly PptxLayoutPlaceholderInfo[]
   readonly masterPath?: string
+  /** 版式或母版纯色背景（6 位十六进制 RGB）。 */
+  readonly background?: string
+  /** 母版主题标题字体。 */
+  readonly themeMajorFont?: string
+  /** 母版主题正文字体。 */
+  readonly themeMinorFont?: string
+  /** 母版主题配色表（dk1/lt1/accent1... → 6 位十六进制 RGB）。 */
+  readonly themeColors?: Readonly<Record<string, string>>
 }
 
 export interface PptxLayoutSeedSlide {
@@ -5098,6 +5106,33 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
       .filter((name) => /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(name))
       .sort((a, b) => Number(/(\d+)\.xml$/.exec(a)?.[1] ?? 0) - Number(/(\d+)\.xml$/.exec(b)?.[1] ?? 0))
     const layouts: PptxLayoutInfo[] = []
+    const themeByMaster = new Map<
+      string,
+      {
+        majorFont?: string
+        minorFont?: string
+        colors?: Record<string, string>
+        masterBackground?: string
+      }
+    >()
+    const normalizeRgb = (raw: string | undefined): string | undefined => {
+      const value = (raw ?? '').trim().replace(/^#/, '').toUpperCase()
+      return /^[0-9A-F]{6}$/.test(value) ? value : undefined
+    }
+    const solidBackgroundOf = (
+      xml: string,
+      colors: Readonly<Record<string, string>> | undefined,
+    ): string | undefined => {
+      const bg = /<[A-Za-z0-9_:]*bg\b[^>]*>[\s\S]*?<\/[A-Za-z0-9_:]*bg>/.exec(xml)?.[0]
+      if (!bg) return undefined
+      const rgb = /\bsrgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"/.exec(bg)?.[1]
+      if (rgb) return normalizeRgb(rgb)
+      const scheme = /\bschemeClr\b[^>]*\bval="([A-Za-z0-9]+)"/.exec(bg)?.[1]
+      if (!scheme || !colors) return undefined
+      const key =
+        scheme === 'bg1' ? 'lt1' : scheme === 'tx1' ? 'dk1' : scheme === 'bg2' ? 'lt2' : scheme === 'tx2' ? 'dk2' : scheme
+      return normalizeRgb(colors[key])
+    }
     for (let index = 0; index < layoutPaths.length; index += 1) {
       const layoutPath = layoutPaths[index]!
       const xml = await zip.file(layoutPath)!.async('string')
@@ -5130,12 +5165,52 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
           ...(geometry ?? {}),
         })
       }
+      let themeInfo = masterPath ? themeByMaster.get(masterPath) : undefined
+      if (masterPath && !themeInfo) {
+        themeInfo = {}
+        const masterXml = (await zip.file(masterPath)?.async('string')) ?? ''
+        const masterRels = (await zip.file(slideRelsPathOf(masterPath))?.async('string')) ?? ''
+        let themePath: string | undefined
+        for (const match of masterRels.matchAll(/<Relationship\b[^>]*>/g)) {
+          const type = xmlAttrValue(match[0], 'Type') ?? ''
+          if (!type.endsWith('/theme')) continue
+          const target = xmlAttrValue(match[0], 'Target')
+          if (target) themePath = resolveRelTarget(masterPath, target.replace(/&amp;/g, '&'))
+          break
+        }
+        const themeXml = themePath ? ((await zip.file(themePath)?.async('string')) ?? '') : ''
+        if (themeXml) {
+          const major = /<[A-Za-z0-9_:]*majorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(themeXml)?.[1]
+          const minor = /<[A-Za-z0-9_:]*minorFont\b[^>]*>[\s\S]*?<[A-Za-z0-9_:]*latin\b[^>]*\btypeface="([^"]*)"/.exec(themeXml)?.[1]
+          if (major) themeInfo.majorFont = decodeXmlText(major)
+          if (minor) themeInfo.minorFont = decodeXmlText(minor)
+          const schemeBlock = /<[A-Za-z0-9_:]*clrScheme\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*clrScheme>/.exec(themeXml)?.[1] ?? ''
+          const colors: Record<string, string> = {}
+          for (const entry of schemeBlock.matchAll(/<([A-Za-z0-9_:]+)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+            const tag = (entry[1]?.split(':').pop() ?? '').trim()
+            const body = entry[2] ?? ''
+            if (!tag || tag === 'extLst') continue
+            const hex = /<[A-Za-z0-9_:]*srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
+              ?? /<[A-Za-z0-9_:]*sysClr\b[^>]*\blastClr="([0-9A-Fa-f]{6})"/.exec(body)?.[1]
+            const rgb = normalizeRgb(hex)
+            if (rgb) colors[tag] = rgb
+          }
+          if (Object.keys(colors).length > 0) themeInfo.colors = colors
+        }
+        themeInfo.masterBackground = solidBackgroundOf(masterXml, themeInfo.colors)
+        themeByMaster.set(masterPath, themeInfo)
+      }
+      const layoutBackground = solidBackgroundOf(xml, themeInfo?.colors) ?? themeInfo?.masterBackground
       layouts.push({
         layoutPath,
         name: name || `版式 ${index + 1}`,
         placeholderCount: placeholders.length,
         placeholders,
         ...(masterPath ? { masterPath } : {}),
+        ...(layoutBackground ? { background: layoutBackground } : {}),
+        ...(themeInfo?.majorFont ? { themeMajorFont: themeInfo.majorFont } : {}),
+        ...(themeInfo?.minorFont ? { themeMinorFont: themeInfo.minorFont } : {}),
+        ...(themeInfo?.colors ? { themeColors: themeInfo.colors } : {}),
       })
     }
     const slides: PptxLayoutSeedSlide[] = []

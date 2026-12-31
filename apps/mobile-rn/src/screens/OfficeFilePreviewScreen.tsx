@@ -7838,6 +7838,17 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-muted-foreground">
                           {`版式：${slideLayoutName}（${slideLayoutPlaceholderCount} 个占位符）`}
                         </Text>
+                        {slideLayoutInfo?.themeMajorFont || slideLayoutInfo?.themeMinorFont ? (
+                          <Text className="text-xs text-muted-foreground">
+                            {`主题字体：${slideLayoutInfo?.themeMajorFont ?? '默认'}（标题）/ ${slideLayoutInfo?.themeMinorFont ?? '默认'}（正文）`}
+                          </Text>
+                        ) : null}
+                        {slideLayoutInfo?.background ? (
+                          <View
+                            className="h-3 w-3 rounded-full border border-border"
+                            style={{ backgroundColor: `#${slideLayoutInfo.background}` }}
+                          />
+                        ) : null}
                         <Button
                           variant="bare"
                           size="auto"
@@ -7850,7 +7861,12 @@ export function OfficeFilePreviewScreen() {
                         <View>
                           <View
                             className="w-full overflow-hidden rounded-md border border-border bg-muted"
-                            style={{ height: 120 }}
+                            style={{
+                              height: 120,
+                              ...(slideLayoutInfo?.background
+                                ? { backgroundColor: `#${slideLayoutInfo.background}` }
+                                : {}),
+                            }}
                           >
                             {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
                               <View
