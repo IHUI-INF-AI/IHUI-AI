@@ -136,11 +136,11 @@ async function runScriptJson(relScript, scriptArgs, envExtra = {}, timeoutMs = 5
       maxBuffer: 16 * 1024 * 1024,
       windowsHide: true,
     })
-    stdout = r.stdout
-    stderr = r.stderr
+    stdout = typeof r === 'string' ? r : String(r?.stdout ?? '')
+    stderr = typeof r === 'string' ? '' : String(r?.stderr ?? '')
   } catch (e) {
-    stdout = String(e?.stdout ?? '')
-    stderr = String(e?.stderr ?? '')
+    stdout = typeof e?.stdout === 'string' ? e.stdout : ''
+    stderr = typeof e?.stderr === 'string' ? e.stderr : String(e?.message ?? '')
     exitCode = Number.isInteger(e?.code) ? e.code : 1
   }
   const start = stdout.indexOf('{')
@@ -688,12 +688,13 @@ async function collectAll() {
 }
 
 async function mintAdminToken() {
-  const { stdout } = await execFileAsync(
+  const res = await execFileAsync(
     process.execPath,
     ['benchmarks/tool-use/mint_e2e_token.mjs', '--print', '--ttl-sec', '300', '--identity-file', ADMIN_IDENTITY_FILE],
     { cwd: ROOT, encoding: 'utf8', timeout: 30000, windowsHide: true },
   )
-  const token = stdout
+  const raw = typeof res === 'string' ? res : String(res?.stdout ?? '')
+  const token = raw
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean)
@@ -753,14 +754,19 @@ async function main() {
   }
   console.log(JSON.stringify(summary, null, 2))
   if (DRY_RUN) return 0
-  try {
-    const res = await pushSnapshot(snapshot)
-    console.log(`[app-release-board] 已推送 ${JSON.stringify(res)}`)
-    return 0
-  } catch (e) {
-    console.error(`[app-release-board] 推送未完成:${e instanceof Error ? e.message : String(e)}`)
-    return 2
+  let lastError = null
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const res = await pushSnapshot(snapshot)
+      console.log(`[app-release-board] 已推送 ${JSON.stringify(res)}`)
+      return 0
+    } catch (e) {
+      lastError = e
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt))
+    }
   }
+  console.error(`[app-release-board] 推送未完成:${lastError instanceof Error ? lastError.message : String(lastError)}`)
+  return 2
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
