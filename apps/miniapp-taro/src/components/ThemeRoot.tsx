@@ -4,7 +4,7 @@
 
 import { View } from '@tarojs/components'
 import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'
-import { createContext, useContext, type CSSProperties, type PropsWithChildren } from 'react'
+import { createContext, useContext, type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
 import NetworkBanner from '@/components/NetworkBanner'
 import { themeWindowBg, useThemeRoot } from '@/lib/theme'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
@@ -74,4 +74,15 @@ export default function ThemeRoot({
       </ThemeRootNestedContext.Provider>
     </AppColorSchemeProvider>
   )
+}
+
+/** 用统一主题根包裹共享屏，避免每个小程序页面重复套壳。 */
+export function withThemeRoot(Shell: ComponentType): ComponentType {
+  return function ThemedShellPage() {
+    return (
+      <ThemeRoot>
+        <Shell />
+      </ThemeRoot>
+    )
+  }
 }

@@ -11,7 +11,7 @@
  */
 // 镜像 packages/app/src/features/exam/ExamScreen.tsx
 import { ExamScreen as Shell } from '@rn-shells/ExamScreen'
-import { withThemeRoot } from '@/components/themed-shell'
+import { withThemeRoot } from '@/components/ThemeRoot'
 
 const ListPage = withThemeRoot(Shell)
 export default ListPage
