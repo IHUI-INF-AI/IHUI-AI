@@ -277,15 +277,18 @@ export function NewsEngineEventDialog({
             >
               {ORDER_OPTIONS.map((option) => (
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="ghost"
                   key={option.value}
                   type="button"
                   aria-pressed={order === option.value}
                   onClick={() => setOrder(option.value)}
-                  className={cn("px-2.5 py-1 text-caption", order === option.value
+                  className={cn(
+                    'text-caption',
+                    order === option.value
                       ? 'bg-card text-foreground shadow-elevation-sm'
-                      : 'text-muted-foreground hover:text-foreground')}
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
                   {t(option.labelKey)}
                 </Button>

@@ -197,7 +197,6 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
             type="button"
             onClick={onClose}
             aria-label={t('projectCloseAria')}
-            
           >
             <X className="h-4 w-4" aria-hidden />
           </Button>
@@ -242,15 +241,19 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 const active = item.path === selectedPath
                 return (
                   <Button
-                    size="auto"
+                    size="xs"
                     variant="ghost"
                     key={item.path}
                     type="button"
                     aria-pressed={active}
                     onClick={() => selectProject(item.path)}
-                    className={cn("gap-1 px-2 py-1 text-size-caption", active
+                    className={cn(
+                      'gap-1 text-size-caption',
+                      active
                         ? 'bg-master-ink text-master-ink-foreground'
-                        : 'bg-master-soft text-master-ink-muted hover:text-master-ink', MASTER_FOCUS_RING)}
+                        : 'bg-master-soft text-master-ink-muted hover:text-master-ink',
+                      MASTER_FOCUS_RING,
+                    )}
                   >
                     <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
                     <span>{item.name}</span>
@@ -275,7 +278,6 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                   type="button"
                   onClick={refresh}
                   aria-label={t('projectRefreshAria')}
-
                 >
                   <RefreshCw
                     className={cn('h-3 w-3', (catalogLoading || briefLoading) && 'animate-spin')}
@@ -292,7 +294,6 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                   }}
                   disabled={!brief?.brief}
                   aria-label={t('projectCopyAria')}
-
                 >
                   {copied ? (
                     <Check className="h-3 w-3" aria-hidden />
@@ -394,7 +395,6 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 type="button"
                 onClick={() => brief && askAboutProject(brief)}
                 disabled={!brief || briefLoading}
-
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 {t('projectAskButton')}

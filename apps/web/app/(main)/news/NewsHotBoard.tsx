@@ -112,15 +112,18 @@ export function NewsHotBoard({ topics, meta, isLoading, error, onRetry }: Props)
           const active = filter === item.key
           return (
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               key={item.key}
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(item.key)}
-              className={cn("gap-1 px-2.5 py-1 text-caption", active
+              className={cn(
+                'gap-1 text-caption',
+                active
                   ? 'bg-foreground text-background'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground')}
+                  : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
             >
               {item.labelKey === 'filterAll'
                 ? ht('newsHot.filterAll')

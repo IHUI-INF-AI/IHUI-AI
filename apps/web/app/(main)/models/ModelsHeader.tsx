@@ -211,12 +211,13 @@ function ProviderStatusSummary() {
             </Button>
           </span>
         </Tooltip>
-        <Button size="auto"
+        <Button
+          size="xs"
           variant="ghost"
           type="button"
           onClick={() => setOpen(true)}
           disabled={!data || isLoading}
-          className={cn("gap-1.5 px-2 py-1 text-size-caption", summary.tone)}
+          className={cn('gap-1.5 text-size-caption', summary.tone)}
         >
           <Activity className="h-3 w-3" />
           {/* 8px 圆点(装饰点豁免 rounded-full) */}
@@ -297,12 +298,7 @@ function ProviderStatusDialog({
           </div>
           {/* 重新检测按钮 */}
           <div className="flex justify-end">
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-            >
+            <Button variant="outline" size="xs" onClick={onRefresh} disabled={isRefreshing}>
               {isRefreshing ? (
                 <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
               ) : (

@@ -175,15 +175,18 @@ export function NewsAlertRuleForm({
                 const active = topics.includes(topic.slug)
                 return (
                   <Button
-                    size="auto"
+                    size="xs"
                     variant="ghost"
                     key={topic.slug}
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleTopic(topic.slug)}
-                    className={cn("px-2 py-1 text-caption", active
+                    className={cn(
+                      'text-caption',
+                      active
                         ? 'bg-foreground text-background'
-                        : 'bg-muted text-muted-foreground hover:text-foreground')}
+                        : 'bg-muted text-muted-foreground hover:text-foreground',
+                    )}
                   >
                     {topic.label}
                   </Button>

@@ -398,15 +398,18 @@ export function NewsFeed() {
               const active = category === option.key
               return (
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="ghost"
                   key={option.key || 'all'}
                   type="button"
                   aria-pressed={active}
                   onClick={() => setCategory(option.key)}
-                  className={cn("shrink-0 gap-1.5 px-2.5 py-1 text-caption", active
+                  className={cn(
+                    'shrink-0 gap-1.5 text-caption',
+                    active
                       ? 'bg-foreground font-medium text-background'
-                      : 'bg-muted-soft text-muted-foreground hover:bg-accent hover:text-foreground')}
+                      : 'bg-muted-soft text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
                 >
                   <span className={cn('h-1.5 w-1.5 rounded-full', option.dot)} aria-hidden />
                   {t(option.labelKey)}

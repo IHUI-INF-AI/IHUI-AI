@@ -74,15 +74,18 @@ export function NewsSubscriptionTopics({
                 return (
                   <Button
                     variant="ghost"
-                    size="auto"
+                    size="xs"
                     key={group.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
                     onClick={() => onGroupFilterChange(group.id)}
-                    className={cn("shrink-0 px-2.5 py-1 text-caption", active
+                    className={cn(
+                      'shrink-0 text-caption',
+                      active
                         ? 'bg-foreground text-background shadow-elevation-sm'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
                   >
                     {label}
                   </Button>

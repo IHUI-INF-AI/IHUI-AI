@@ -766,12 +766,17 @@ export function RemoteConsole() {
                       <Tooltip key={q.id} content={q.command}>
                         <Button
                           variant="ghost"
-                          size="auto"
+                          size="xs"
                           type="button"
                           onClick={() => runQuick(q)}
-                          className={cn("flex gap-1 px-2 py-1 text-size-caption", q.danger
+                          className={cn(
+                            'flex gap-1 text-size-caption',
+                            q.danger
                               ? 'text-destructive hover:bg-red-50 dark:hover:bg-red-950'
-                              : 'text-muted-foreground hover:bg-accent hover:text-foreground', pendingCommandId === q.id && 'bg-red-100 text-destructive dark:bg-red-950')}
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            pendingCommandId === q.id &&
+                              'bg-red-100 text-destructive dark:bg-red-950',
+                          )}
                         >
                           {COMMAND_ICON_BY_ID[q.id] ?? <Command className="h-3.5 w-3.5" />}
                           {pendingCommandId === q.id ? t('confirmAgain') : q.label}

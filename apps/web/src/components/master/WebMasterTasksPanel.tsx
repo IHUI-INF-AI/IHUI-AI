@@ -204,13 +204,17 @@ export function WebMasterTasksPanel({
                         <Button
                           key={key}
                           variant="ghost"
-                          size="auto"
+                          size="xs"
                           type="button"
                           aria-pressed={active}
                           onClick={() => onSelectStatusGroup(active ? null : key)}
-                          className={cn("items-center gap-1.5 px-2.5 py-1 text-label", active
+                          className={cn(
+                            'items-center gap-1.5 text-label',
+                            active
                               ? 'bg-master-ink text-master-ink-foreground'
-                              : 'bg-muted hover:bg-master-soft', MASTER_FOCUS_RING)}
+                              : 'bg-muted hover:bg-master-soft',
+                            MASTER_FOCUS_RING,
+                          )}
                         >
                           {content}
                         </Button>
@@ -226,13 +230,17 @@ export function WebMasterTasksPanel({
                     {onSelectStatusGroup ? (
                       <Button
                         variant="ghost"
-                        size="auto"
+                        size="xs"
                         type="button"
                         aria-pressed={!statusGroup}
                         onClick={() => onSelectStatusGroup(null)}
-                        className={cn("items-center gap-1.5 px-2.5 py-1 text-label", !statusGroup
+                        className={cn(
+                          'items-center gap-1.5 text-label',
+                          !statusGroup
                             ? 'bg-master-ink text-master-ink-foreground'
-                            : 'bg-muted hover:bg-master-soft', MASTER_FOCUS_RING)}
+                            : 'bg-muted hover:bg-master-soft',
+                          MASTER_FOCUS_RING,
+                        )}
                       >
                         <span
                           className={

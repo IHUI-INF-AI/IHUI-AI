@@ -133,15 +133,18 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
         <div className="flex items-center gap-0.5 rounded-xl bg-muted-soft p-0.5">
           {(['atom', 'rss', 'json'] as const).map((item) => (
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               key={item}
               type="button"
               aria-pressed={format === item}
               onClick={() => setFormat(item)}
-              className={cn("px-2.5 py-1 text-caption", format === item
+              className={cn(
+                'text-caption',
+                format === item
                   ? 'bg-card text-foreground shadow-elevation-sm'
-                  : 'text-muted-foreground hover:text-foreground')}
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
             >
               {newsFeedFormatLabel(item)}
             </Button>

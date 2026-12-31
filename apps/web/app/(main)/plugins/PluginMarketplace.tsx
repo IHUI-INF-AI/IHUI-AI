@@ -418,15 +418,19 @@ export function PluginMarketplace() {
               },
               { key: 'pinned' as StatusFilter, label: t('catPinned'), count: counts.pinned },
             ].map((tab) => (
-              <Button size="auto"
+              <Button
+                size="xs"
                 variant="ghost"
                 key={tab.key}
                 type="button"
                 aria-pressed={status === tab.key}
                 onClick={() => updatePrefs({ status: status === tab.key ? 'all' : tab.key })}
-                className={cn("gap-1 px-2.5 py-1 text-label", status === tab.key
+                className={cn(
+                  'gap-1 text-label',
+                  status === tab.key
                     ? 'bg-muted text-foreground'
-                    : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground')}
+                    : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
               >
                 <span>{tab.label}</span>
                 <span className="text-size-badge opacity-70">{tab.count}</span>
@@ -468,7 +472,8 @@ export function PluginMarketplace() {
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <p className="text-body font-medium text-muted-foreground">{t('emptyTitle')}</p>
           <p className="mt-1 text-label text-muted-foreground/70">{t('emptyDesc')}</p>
-          <Button size="sm"
+          <Button
+            size="sm"
             variant="tertiary"
             type="button"
             onClick={() => {
@@ -555,7 +560,8 @@ export function PluginMarketplace() {
           </div>
           {remainingMarketCount > 0 && (
             <div className="mt-4 flex justify-center">
-              <Button size="sm"
+              <Button
+                size="sm"
                 variant="outline"
                 type="button"
                 onClick={() => setMarketLimit((n) => n + MARKET_PAGE_SIZE)}
@@ -613,27 +619,31 @@ function PluginCardActions({
     <div className="flex items-center gap-1">
       <Tooltip content={isPinned ? unpinLabel : pinLabel}>
         <span className="inline-flex">
-        <Button
-          variant="icon-muted"
-          size="icon-xs"
-          type="button"
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            onTogglePinned()
-          }}
-          disabled={!isInstalled}
-          aria-label={isPinned ? unpinLabel : pinLabel}
-          className={cn("flex", isPinned
-              ? 'text-amber-500 hover:bg-amber-500/10'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground', !isInstalled && 'cursor-not-allowed opacity-40')}
-        >
-          {isPinned ? (
-            <Pin className="h-3.5 w-3.5 fill-current" />
-          ) : (
-            <Pin className="h-3.5 w-3.5" />
-          )}
-        </Button>
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onTogglePinned()
+            }}
+            disabled={!isInstalled}
+            aria-label={isPinned ? unpinLabel : pinLabel}
+            className={cn(
+              'flex',
+              isPinned
+                ? 'text-amber-500 hover:bg-amber-500/10'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              !isInstalled && 'cursor-not-allowed opacity-40',
+            )}
+          >
+            {isPinned ? (
+              <Pin className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Pin className="h-3.5 w-3.5" />
+            )}
+          </Button>
         </span>
       </Tooltip>
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
@@ -647,9 +657,12 @@ function PluginCardActions({
             onToggleInstall()
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
-          className={cn("flex", isInstalled
+          className={cn(
+            'flex',
+            isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground')}
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+          )}
         >
           <Power className="h-3.5 w-3.5" />
         </Button>
