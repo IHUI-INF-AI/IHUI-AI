@@ -104,6 +104,7 @@ import {
   startRelayModelsSyncScheduler,
   stopRelayModelsSyncScheduler,
 } from './jobs/relay-models-sync.js'
+import { warmRelayPoolProviderCatalogCache } from './services/relay-account-pool-service.js'
 // Magpie Daily warm-up（第 194 批）：每日按设定 UTC 时刻对号池做一次预热巡检
 import {
   startMagpieDailyWarmupScheduler,
@@ -782,6 +783,15 @@ async function start() {
     await listenWithinDeadline(server)
     isListening = true
     server.log.info(`🚀 API server listening on http://${HOST}:${PORT}`)
+    // 监听成功即预热号池上游目录共享缓存(不等调度器所有权判定):
+    // 选择器 fast 档只读已验证缓存,缺失即 fail-closed 隐藏;蓝绿切换时新色实例
+    // 在接管前就已完成预热,首屏才不会暂时少掉号池行。同秒仅拉一次平台清单,幂等。
+    void warmRelayPoolProviderCatalogCache().catch((err: unknown) => {
+      server.log.warn(
+        { err },
+        '[relay-account-pool] 号池上游目录缓存预热失败(由 15 分钟同步回填)',
+      )
+    })
   } catch (err) {
     // P0 修复(2026-07-31):listen 失败时必须清理已启动的 workers / schedulers,
     // 否则 BullMQ worker 持有的 ioredis 连接、scheduler cron 句柄会泄露,
