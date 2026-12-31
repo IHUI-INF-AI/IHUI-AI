@@ -13,16 +13,16 @@
  *   社区 tab 改为跳转本镜像页,直接承载 RN 同一份壳(顶栏/NavChrome/分类胶囊/最近使用/推荐卡/RN TabBar 全同源),
  *   原 1507 行自绘旧页退役;源头(RN 屏或壳)改一笔,这一页自动跟随。
  */
-import RnShellPage from '@/components/RnShellPage'
+import ThemeRoot from '@/components/ThemeRoot'
 import { NotificationProvider } from '@ihui/shared/notifications/notification-store'
 import CommunityMainShell from '@rn-shells/CommunityMainScreen'
 
 export default function CommunityMirrorPage() {
   return (
-    <RnShellPage viewport>
+    <ThemeRoot safeArea viewport>
       <NotificationProvider>
         <CommunityMainShell />
       </NotificationProvider>
-    </RnShellPage>
+    </ThemeRoot>
   )
 }

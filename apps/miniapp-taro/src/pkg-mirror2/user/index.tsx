@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react'
 import Taro from '@tarojs/taro'
-import RnShellPage from '@/components/RnShellPage'
+import ThemeRoot from '@/components/ThemeRoot'
 import LoginPopUp, { DEFAULT_AVATAR } from '@/components/LoginPopUp'
 import { NotificationProvider } from '@ihui/shared/notifications/notification-store'
 import { ProfileScreen as ProfileScreenShell } from '@rn-shells/ProfileScreen'
@@ -48,7 +48,7 @@ export default function UserMirrorPage() {
     : undefined
 
   return (
-    <RnShellPage viewport>
+    <ThemeRoot safeArea viewport>
       <NotificationProvider>
         <ProfileScreenShell />
       </NotificationProvider>
@@ -115,6 +115,6 @@ export default function UserMirrorPage() {
           onToast('登录成功', { kind: 'success' })
         }}
       />
-    </RnShellPage>
+    </ThemeRoot>
   )
 }

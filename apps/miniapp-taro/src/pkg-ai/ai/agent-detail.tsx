@@ -7,15 +7,15 @@
 // 页面 config 同步改 custom nav:RN 壳自带页内 header,避免原生导航 + 页内 header 双头。
 // 小程序专属入口参数/端内 tabBar 由壳的可选 props 承接,不复制布局。
 import AuthReadyGate from '@/components/AuthReadyGate'
-import RnShellPage from '@/components/RnShellPage'
+import ThemeRoot from '@/components/ThemeRoot'
 import { AgentDetailScreen as AgentDetailScreenShell } from '@rn-shells/AgentDetailScreen'
 
 export default function Page() {
   return (
-    <RnShellPage>
+    <ThemeRoot safeArea>
       <AuthReadyGate>
         <AgentDetailScreenShell />
       </AuthReadyGate>
-    </RnShellPage>
+    </ThemeRoot>
   )
 }

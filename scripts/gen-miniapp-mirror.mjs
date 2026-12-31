@@ -712,8 +712,7 @@ export function buildShellPage({
     )
   }
   L.push(' */')
-  const rootSymbol = customNav ? 'RnShellPage' : 'ThemeRoot'
-  L.push(`import ${rootSymbol} from '@/components/${rootSymbol}'`)
+  L.push("import ThemeRoot from '@/components/ThemeRoot'")
   if (authGate) L.push("import AuthReadyGate from '@/components/AuthReadyGate'")
   L.push(binding)
   // 只设导航标题的生命周期钩子由调用方以 navTitle 传入时原样保留(标题是端内事实,
@@ -780,7 +779,7 @@ export function buildShellPage({
     L.push('  useDidShow(() => showShareMenu())')
   }
   L.push('  return (')
-  L.push(`    <${rootSymbol}>`)
+  L.push(customNav ? '    <ThemeRoot safeArea>' : '    <ThemeRoot>')
   // 宿主把自己的分享槽包在屏外面:屏的 usePublishShareIntent 才落得到这一页
   const wrapOpen = withShare ? ['ShareWrap'] : []
   if (authGate) wrapOpen.push('AuthReadyGate')
@@ -794,7 +793,7 @@ export function buildShellPage({
     depth -= 1
     L.push(`${'  '.repeat(depth)}</${wrapOpen[i]}>`)
   }
-  L.push(`    </${rootSymbol}>`)
+  L.push('    </ThemeRoot>')
   L.push('  )')
   L.push('}')
   return `${L.join('\n')}\n`

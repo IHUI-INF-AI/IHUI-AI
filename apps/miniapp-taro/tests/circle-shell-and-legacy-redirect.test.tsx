@@ -24,10 +24,10 @@ vi.mock('@rn-shells/CircleIndexScreen', () => ({
   },
 }))
 
-vi.mock('@/components/RnShellPage', () => {
+vi.mock('@/components/ThemeRoot', () => {
   const Stub = (props: { children?: ReactNode }) =>
-    createElement('div', { 'data-rn-shell-page': '' }, props.children)
-  Stub.displayName = 'RnShellPageStub'
+    createElement('div', { 'data-theme-root': '' }, props.children)
+  Stub.displayName = 'ThemeRootStub'
   return { default: Stub }
 })
 
@@ -38,14 +38,15 @@ const read = (path: string) => readFileSync(resolve(path), 'utf8')
 describe('小程序圈子入口', () => {
   it('新入口直引 RN 圈子壳,不端内取数/自绘', () => {
     const source = read('src/pkg-user/circle-index/index.tsx')
-    expect(source).toContain("from '@/components/RnShellPage'")
+    expect(source).toContain("from '@/components/ThemeRoot'")
+    expect(source).toMatch(/<ThemeRoot\s+safeArea\b/)
     expect(source).toContain("from '@rn-shells/CircleIndexScreen'")
     expect(source).not.toContain('getCircleList(')
     expect(source).not.toContain('Taro.request')
   })
 
-  it('RnShellPage 为自定义导航壳页垫状态栏顶距', () => {
-    const source = read('src/components/RnShellPage.tsx')
+  it('ThemeRoot safeArea 为自定义导航壳页垫状态栏顶距', () => {
+    const source = read('src/components/ThemeRoot.tsx')
     expect(source).toContain('getTopBarMetrics()')
     expect(source).toContain('paddingTop: statusBarHeight')
   })

@@ -5,7 +5,7 @@
 /**
  * 自定义导航 RN 壳页安全区锁(2026-11-27)。
  *
- * 判据:`navigationStyle: 'custom'` 去掉原生导航栏后,页面必须用 `RnShellPage` 垫
+ * 判据:`navigationStyle: 'custom'` 去掉原生导航栏后,页面必须用 `<ThemeRoot safeArea>` 垫
  * 状态栏高度;若退回裸 `ThemeRoot`,RN 的 NavBar/页内返回头会落到状态栏下面。
  * 本测试覆盖当前全部 8 枚 custom-nav 壳页。
  */
@@ -27,16 +27,17 @@ const CUSTOM_NAV_SHELL_PAGES = [
 ] as const
 
 describe('custom-nav RN 壳页状态栏安全区', () => {
-  it('8 枚壳页全部走 RnShellPage,不再直接包 ThemeRoot', () => {
+  it('8 枚壳页全部走 ThemeRoot safeArea,不再另起壳容器', () => {
     for (const path of CUSTOM_NAV_SHELL_PAGES) {
       const source = read(path)
-      expect(source, path).toContain("from '@/components/RnShellPage'")
-      expect(source, path).not.toContain("from '@/components/ThemeRoot'")
+      expect(source, path).toContain("from '@/components/ThemeRoot'")
+      expect(source, path).toMatch(/<ThemeRoot\s+safeArea\b/)
+      expect(source, path).not.toContain('RnShellPage')
     }
   })
 
-  it('RnShellPage 以系统状态栏高度作 paddingTop', () => {
-    const source = read('src/components/RnShellPage.tsx')
+  it('ThemeRoot safeArea 以系统状态栏高度作 paddingTop', () => {
+    const source = read('src/components/ThemeRoot.tsx')
     expect(source).toContain('getTopBarMetrics()')
     expect(source).toContain('paddingTop: statusBarHeight')
   })

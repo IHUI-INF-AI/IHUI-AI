@@ -14,6 +14,7 @@ import { themeWindowBg, useAppTheme, useThemeRoot } from '@/lib/theme'
 import { getNetworkStatus, subscribeNetworkStatus } from '@/lib/network-status'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
 import { toUnit as unit } from '@/utils/rpx'
+import { getTopBarMetrics } from '@/utils/system-info'
 import type { ConnectivityBannerKind } from '@ihui/shared/utils/connectivity'
 
 interface ThemeRootProps extends PropsWithChildren<unknown> {
@@ -25,6 +26,16 @@ interface ThemeRootProps extends PropsWithChildren<unknown> {
    * - 嵌套场景由下方 ThemeRootNestedContext 自动去重,不靠人工传参。
    */
   banner?: boolean
+  /**
+   * 自定义导航 RN 壳页：把系统状态栏高度垫在顶部，避免 NavBar 被状态栏/胶囊压住。
+   * 仅 custom nav 壳页使用；原生导航页保持默认 false，避免多垫一层。
+   */
+  safeArea?: boolean
+  /**
+   * 首页/社区/我的这类承载 RN 壳的 tab 页：外层补 `rn-home-viewport` 整页视口壳，
+   * 给 flex:1 子屏确定父高度。需与 safeArea 搭配用于 RN 壳页。
+   */
+  viewport?: boolean
 }
 
 /**
@@ -164,13 +175,16 @@ export default function ThemeRoot({
   className = '',
   style,
   banner = true,
+  safeArea = false,
+  viewport = false,
 }: ThemeRootProps) {
   const { resolved, themeClass } = useThemeRoot()
   // 整屏皮肤(2026-12-01):与 .dark 同构的类名开关;CSS 变量块在 app.css 的 .skin-ink
   const skinClass = useSkinClass()
   const nested = useContext(ThemeRootNestedContext)
   const cls = ['theme-root', themeClass, skinClass, className].filter(Boolean).join(' ')
-  return (
+  const statusBarHeight = safeArea ? getTopBarMetrics().statusBarHeight : 0
+  const root = (
     <AppColorSchemeProvider scheme={resolved}>
       <ThemeRootNestedContext.Provider value>
         <View
@@ -178,6 +192,10 @@ export default function ThemeRoot({
           style={{
             // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
             backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
+            // 自定义导航壳页：给 flex:1 子屏确定视口高度，并把状态栏高度计入盒内
+            ...(safeArea
+              ? { height: '100vh', boxSizing: 'border-box', paddingTop: statusBarHeight }
+              : null),
             ...style,
           }}
         >
@@ -188,6 +206,7 @@ export default function ThemeRoot({
       </ThemeRootNestedContext.Provider>
     </AppColorSchemeProvider>
   )
+  return viewport ? <View className="rn-home-viewport">{root}</View> : root
 }
 
 /** 用统一主题根包裹共享屏，避免每个小程序页面重复套壳。 */

@@ -87,7 +87,7 @@ export function equivalentEntry(text, declaredSpecs) {
 //   - 根容器(return 树最外层且 className/style 命中高度/背景基准,只豁免节点自身)。
 const HOST_NAV_TAGS = new Set(['NavBar', 'NavChrome'])
 /** 宿主骨架包装:鉴权门/RN 壳根容器/通知 Provider/加载屏。它们不是业务 UI,不占业务 JSX 配额。 */
-const HOST_SHELL_TAGS = new Set(['RnShellPage', 'AuthReadyGate', 'NotificationProvider', 'PageLoading'])
+const HOST_SHELL_TAGS = new Set(['AuthReadyGate', 'NotificationProvider', 'PageLoading'])
 const HOST_NAV_CLASS_RE = /(^|[^a-z0-9])(header|nav|tabbar)([^a-z0-9]|$)/i
 const ROOT_BASIS_RE = /(?:min-h-screen|h-screen|min-h-full|h-full|height|bg-background|bg-default)/i
 const FINGERPRINT_CACHE = new Map()
