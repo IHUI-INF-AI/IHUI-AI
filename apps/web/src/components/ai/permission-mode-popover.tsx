@@ -407,9 +407,13 @@ export function PermissionModePopover({
           data-testid="permission-mode-trigger"
           data-variant="row"
           data-state={isOpen ? 'open' : 'closed'}
-          className={cn("w-full justify-start gap-2 px-2.5 text-left font-normal", currentMode === 'bypass-permissions' &&
-              'text-amber-700 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400', currentMode === 'accept-edits' &&
-              'text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-400')}
+          className={cn(
+            'w-full justify-start gap-2 text-left font-normal',
+            currentMode === 'bypass-permissions' &&
+              'text-amber-700 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400',
+            currentMode === 'accept-edits' &&
+              'text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-400',
+          )}
           onClick={() => setIsOpen((prev) => !prev)}
         >
           <CurrentIcon
@@ -449,7 +453,9 @@ export function PermissionModePopover({
               // 否则 Esc 关闭后 triggerRef.current?.focus() 触发 focus-visible ring(本组件
               // 无显式 focus-visible:ring,但 globals.css 规则对未来扩展可主动失效 ring)。
               data-state={isOpen ? 'open' : 'closed'}
-              className={cn("relative shrink-0", currentMode === 'bypass-permissions'
+              className={cn(
+                'relative shrink-0',
+                currentMode === 'bypass-permissions'
                   ? cn(
                       'bg-warning-tint text-amber-700 dark:text-amber-400',
                       !disabled && 'hover:bg-amber-500/15',
@@ -462,7 +468,8 @@ export function PermissionModePopover({
                     : cn(
                         'bg-muted text-muted-foreground',
                         !disabled && 'hover:bg-accent hover:text-accent-foreground',
-                      ))}
+                      ),
+              )}
               onClick={() => setIsOpen((prev) => !prev)}
             >
               <CurrentIcon

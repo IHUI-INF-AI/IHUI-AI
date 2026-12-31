@@ -32,15 +32,18 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
         return (
           <Button
             variant="ghost"
-            size="auto"
+            size="sm"
             key={item.id}
             type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={cn("gap-2 px-3 py-2 text-body-sm", active
+            className={cn(
+              'gap-2 text-body-sm',
+              active
                 ? (ACCENT_ACTIVE[item.accent] ?? 'bg-foreground text-background')
-                : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground')}
+                : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+            )}
           >
             <span className="whitespace-nowrap">{item.label}</span>
             <span

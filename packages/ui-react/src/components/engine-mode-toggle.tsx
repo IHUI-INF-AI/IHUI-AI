@@ -67,14 +67,17 @@ export function EngineModeToggle({
             key={m}
             type="button"
             variant="ghost"
-            size="auto"
+            size="xs"
             role="radio"
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(m)}
-            className={cn("px-2.5 py-1", active
+            className={cn(
+              '',
+              active
                 ? 'bg-selection text-selection-foreground'
-                : 'text-muted-foreground hover:text-foreground')}
+                : 'text-muted-foreground hover:text-foreground',
+            )}
           >
             {/* 2026-11-15 契约:语言包标签由调用方经 labelMap 注入(共享组件不引 next-intl);
                 未注入时回落内置兜底(旧调用面零行为变化)。 */}

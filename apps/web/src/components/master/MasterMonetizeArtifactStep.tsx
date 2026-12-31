@@ -36,9 +36,7 @@ export function MasterMonetizeArtifactStep({
           <h3 className="text-size-label font-medium text-master-ink">{t('artifactTitle')}</h3>
           <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
             {t('artifactSubtitle')}
-            {artifactItems.length > 1
-              ? t('artifactSubtitleHint')
-              : ''}
+            {artifactItems.length > 1 ? t('artifactSubtitleHint') : ''}
           </p>
         </div>
         <Button
@@ -66,7 +64,7 @@ export function MasterMonetizeArtifactStep({
                   aria-pressed={focused}
                   aria-label={t('pinAria', { name: item.name })}
                   className={cn(
-                    'w-full justify-between gap-2 px-2 py-1 hover:bg-master-surface',
+                    'w-full justify-between gap-2 hover:bg-master-surface',
                     focused ? 'bg-master-surface' : 'bg-master-soft',
                   )}
                 >

@@ -123,9 +123,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
       <CardContent className="space-y-1">
         {customMode ? (
           <div className="space-y-2 py-2">
-            <p className="text-label text-muted-foreground">
-              {t('customHint')}
-            </p>
+            <p className="text-label text-muted-foreground">{t('customHint')}</p>
             <Input
               value={customExpr}
               onChange={(e) => setCustomExpr(e.target.value)}
@@ -133,11 +131,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
               spellCheck={false}
             />
             {canVisualizeCron(customExpr) && (
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={trySwitchToVisual}
-              >
+              <Button size="xs" variant="ghost" onClick={trySwitchToVisual}>
                 {t('switchToVisual')}
               </Button>
             )}
@@ -158,7 +152,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                       size="xs"
                       variant="ghost"
                       className={cn(
-                        'px-2 text-label hover:bg-muted',
+                        'text-label hover:bg-muted',
                         f.mode === mode && 'bg-muted-soft text-primary hover:bg-primary/15',
                       )}
                       onClick={() => update(cfg.key, { mode })}
@@ -255,7 +249,9 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
         <div className="mt-3 rounded-md bg-muted-soft p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code className="font-mono text-base font-semibold">{output}</code>
-            <span className="text-label text-muted-foreground">{describeCron(output, t, locale)}</span>
+            <span className="text-label text-muted-foreground">
+              {describeCron(output, t, locale)}
+            </span>
           </div>
           {runs.length > 0 && (
             <div className="mt-2">

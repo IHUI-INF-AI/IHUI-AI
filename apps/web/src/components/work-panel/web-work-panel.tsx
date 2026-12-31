@@ -3060,7 +3060,10 @@ export function WebWorkPanel() {
               aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
               tabIndex={t.active ? 0 : -1}
               onClick={() => handleDockTabClose(t.id)}
-              className={cn("shrink-0", !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100')}
+              className={cn(
+                'shrink-0',
+                !t.active && 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
+              )}
             >
               <X aria-hidden className="h-3 w-3" />
             </Button>
@@ -3089,7 +3092,7 @@ export function WebWorkPanel() {
             aria-expanded={containerMenu !== null}
             data-testid="dock-containers-trigger"
             className={cn(
-              'max-w-28 gap-1 px-1.5 text-label',
+              'max-w-28 gap-1 text-label',
               containerMenu && 'bg-accent text-foreground hover:bg-accent',
               dockActiveContainer !== 'default' && 'text-brand',
             )}

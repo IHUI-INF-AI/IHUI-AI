@@ -107,7 +107,7 @@ export function ExpandBoardKitCard({
               : t('kitFillAria', { name: kit.name, count: missing.length })
           }
           className={cn(
-            'gap-1 px-2 text-size-caption',
+            'gap-1 text-size-caption',
             missing.length === 0 &&
               'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
           )}

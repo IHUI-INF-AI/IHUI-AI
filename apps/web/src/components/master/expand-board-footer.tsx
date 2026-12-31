@@ -58,7 +58,7 @@ export function ExpandBoardFooter({
             disabled={alwaysOnState.status === 'saving' || alwaysOnState.status === 'ok'}
             onClick={() => void onStartAlwaysOn()}
             className={cn(
-              'w-full justify-between gap-1 px-0 py-1 text-size-caption',
+              'w-full justify-between gap-1 text-size-caption',
               alwaysOnState.status === 'ok'
                 ? 'text-master-green'
                 : 'text-master-ink-muted hover:text-master-ink',

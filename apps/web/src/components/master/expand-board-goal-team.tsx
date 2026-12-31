@@ -54,9 +54,7 @@ export function ExpandBoardGoalTeam({
         <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
         {t('goalTitle')}
       </h3>
-      <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-        {t('goalDesc')}
-      </p>
+      <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">{t('goalDesc')}</p>
       <Textarea
         value={goal}
         onChange={(e) => onGoalChange(e.target.value)}
@@ -157,7 +155,7 @@ export function ExpandBoardGoalTeam({
                   : t('hireTeamAria', { count: teamMissing.length })
               }
               className={cn(
-                'gap-1 px-2 text-size-caption',
+                'gap-1 text-size-caption',
                 teamMissing.length === 0 &&
                   'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
               )}
