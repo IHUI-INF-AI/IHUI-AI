@@ -381,13 +381,13 @@ const CodeBlockImpl = function CodeBlock({
               由外层 span 承接 trigger(守门 18 Tooltip+disabled 规则) */}
           <span className="inline-flex h-full items-center">
             <Button
-              variant="bare"
+              variant="ghost"
               size="icon-xs"
               type="button"
               onClick={handleRun}
               disabled={isRunning}
               data-testid="run-code-button"
-              className={STREAM_HEADER_ACTION_CLASS}
+              
               aria-label={isRunning ? t('codeRun.running') : t('codeRun.run')}
             >
               {isRunning ? (
@@ -404,13 +404,13 @@ const CodeBlockImpl = function CodeBlock({
         <Tooltip content={t('codeBlock.applyToFile')}>
           <span className="inline-flex h-full items-center">
             <Button
-              variant="bare"
+              variant="ghost"
               size="icon-xs"
               type="button"
               onClick={handleApplyToFile}
               disabled={applyState === 'applying'}
               data-testid="apply-to-file-button"
-              className={STREAM_HEADER_ACTION_CLASS}
+              
               aria-label={t('codeBlock.applyToFile')}
             >
               {applyState === 'done' ? (
@@ -428,12 +428,12 @@ const CodeBlockImpl = function CodeBlock({
       {!isStreaming && (
         <Tooltip content={t('codeBlock.insertAtCursor')}>
           <Button
-            variant="bare"
+            variant="ghost"
             size="icon-xs"
             type="button"
             onClick={handleInsertAtCursor}
             data-testid="insert-at-cursor-button"
-            className={STREAM_HEADER_ACTION_CLASS}
+            
             aria-label={t('codeBlock.insertAtCursor')}
           >
             <TextCursorInput className={actionIconClass} aria-hidden="true" />
@@ -443,12 +443,12 @@ const CodeBlockImpl = function CodeBlock({
       {/* D197:自动换行开关(偏好持久化;aria-pressed 表达当前态,文案随态切换 开启/关闭) */}
       <Tooltip content={wrap ? t('codeBlock.wrapOff') : t('codeBlock.wrapOn')}>
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           type="button"
           onClick={toggleWrap}
           data-testid="wrap-toggle-button"
-          className={STREAM_HEADER_ACTION_CLASS}
+          
           aria-label={wrap ? t('codeBlock.wrapOff') : t('codeBlock.wrapOn')}
           aria-pressed={wrap}
         >
@@ -458,12 +458,12 @@ const CodeBlockImpl = function CodeBlock({
       {/* D198:复制为图片(代码块文本 canvas 绘制为 PNG 写入剪贴板) */}
       <Tooltip content={t('codeBlock.copyImage')}>
         <Button
-          variant="bare"
+          variant="ghost"
           size="icon-xs"
           type="button"
           onClick={handleCopyImage}
           data-testid="copy-image-button"
-          className={STREAM_HEADER_ACTION_CLASS}
+          
           aria-label={t('codeBlock.copyImage')}
         >
           {imageCopied ? (
@@ -474,12 +474,12 @@ const CodeBlockImpl = function CodeBlock({
         </Button>
       </Tooltip>
       <Button
-        variant="bare"
+        variant="ghost"
         size="icon-xs"
         type="button"
         onClick={() => copy(code)}
         data-testid="copy-button"
-        className={STREAM_HEADER_ACTION_CLASS}
+        
         aria-label={copied ? tA11y('codeCopied') : tA11y('copyCode')}
       >
         {copied ? (
