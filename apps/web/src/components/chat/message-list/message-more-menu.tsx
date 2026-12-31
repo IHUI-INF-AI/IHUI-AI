@@ -66,14 +66,14 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
     <div ref={anchorRef} className={cn('relative', className)}>
       <Tooltip content={label} side="top">
         <Button
-          variant="bare"
+          variant="icon-muted"
           size="icon-xs"
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={label}
           aria-expanded={open}
           data-testid={testId}
-          className={cn(ACTION_BTN_CLASS, open && 'text-primary bg-muted/60')}
+          className={cn(open && 'text-primary bg-muted/60')}
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden />
         </Button>

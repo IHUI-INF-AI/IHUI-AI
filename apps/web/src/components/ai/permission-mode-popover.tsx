@@ -397,8 +397,8 @@ export function PermissionModePopover({
         /* + 菜单内的统一设置行(2026-11-04 第三轮):不再与模式/Agent 混排成迷你工具栏,
            左图标 + 「权限模式」标签 + 当前档位名 + 尾箭头;档位色彩语义仍保留 */
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="sm"
           ref={triggerRef}
           type="button"
           disabled={disabled}
@@ -408,13 +408,9 @@ export function PermissionModePopover({
           data-testid="permission-mode-trigger"
           data-variant="row"
           data-state={isOpen ? 'open' : 'closed'}
-          className={cn(
-            COMPOSER_MENU_ROW_CLASS,
-            currentMode === 'bypass-permissions' &&
-              'text-amber-700 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400',
-            currentMode === 'accept-edits' &&
-              'text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-400',
-          )}
+          className={cn("w-full justify-start gap-2 px-2.5 text-left font-normal", currentMode === 'bypass-permissions' &&
+              'text-amber-700 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-400', currentMode === 'accept-edits' &&
+              'text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-400')}
           onClick={() => setIsOpen((prev) => !prev)}
         >
           <CurrentIcon

@@ -4192,17 +4192,14 @@ export function PptxEditPanel({
                   const isActive = slide.key === active?.key
                   return (
                     <Button
-                      variant="bare"
+                      size="sm"
+                      variant={isActive ? 'secondary' : 'ghost'}
                       key={slide.key}
                       type="button"
                       data-testid={`pptx-edit-slide-${position + 1}`}
                       onClick={() => setActiveSlideKey(slide.key)}
                       aria-current={isActive ? 'true' : undefined}
-                      className={
-                        isActive
-                          ? 'flex items-start gap-2 rounded-md border border-line-selected bg-primary/10 px-2 py-1.5 text-left text-label text-foreground'
-                          : 'flex items-start gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-label text-muted-foreground hover:bg-muted hover:text-foreground'
-                      }
+                      className="flex items-start gap-2 text-left"
                     >
                       <span className="mt-0.5 shrink-0 tabular-nums text-size-badge">
                         {position + 1}

@@ -3425,10 +3425,10 @@ export function DocEditPanel({
                                   const active = activeStyle?.align === align
                                   return (
                                     <Button
-                                      size="auto"
+                                      size="xs"
                                       key={align}
                                       type="button"
-                                      variant="bare"
+                                      variant={active ? 'secondary' : 'ghost'}
                                       onClick={() =>
                                         setTableCellAlign(
                                           table,
@@ -3439,11 +3439,6 @@ export function DocEditPanel({
                                       }
                                       aria-pressed={active}
                                       data-testid={`doc-edit-table-cell-align-${align}-${table.sourceIndex}`}
-                                      className={
-                                        active
-                                          ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
-                                          : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
-                                      }
                                     >
                                       {align === 'left'
                                         ? t('alignLeft')
@@ -3455,9 +3450,9 @@ export function DocEditPanel({
                                 })}
                               </span>
                               <Button
-                                size="auto"
+                                size="xs"
                                 type="button"
-                                variant="bare"
+                                variant={activeStyle?.bold === true ? 'secondary' : 'ghost'}
                                 onClick={() =>
                                   toggleTableCellBold(
                                     table,
@@ -3467,11 +3462,6 @@ export function DocEditPanel({
                                 }
                                 aria-pressed={activeStyle?.bold === true}
                                 data-testid={`doc-edit-table-cell-bold-${table.sourceIndex}`}
-                                className={
-                                  activeStyle?.bold === true
-                                    ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-semibold text-foreground'
-                                    : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
-                                }
                               >
                                 {t('bold')}
                               </Button>
@@ -3483,10 +3473,10 @@ export function DocEditPanel({
                                 ] as const
                               ).map(([key, labelKey, testId]) => (
                                 <Button
-                                  size="auto"
+                                  size="xs"
                                   key={key}
                                   type="button"
-                                  variant="bare"
+                                  variant={activeStyle?.[key] === true ? 'secondary' : 'ghost'}
                                   onClick={() =>
                                     toggleTableCellMark(
                                       table,
@@ -3497,11 +3487,6 @@ export function DocEditPanel({
                                   }
                                   aria-pressed={activeStyle?.[key] === true}
                                   data-testid={`${testId}-${table.sourceIndex}`}
-                                  className={
-                                    activeStyle?.[key] === true
-                                      ? 'rounded-md bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
-                                      : 'rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
-                                  }
                                 >
                                   {t(labelKey)}
                                 </Button>
