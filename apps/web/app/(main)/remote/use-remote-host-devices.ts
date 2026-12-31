@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -16,6 +16,11 @@ import {
 } from '@ihui/api-client'
 import * as React from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import {
+  ensureRemoteHostEngine,
+  getRemoteHostEngineStatus,
+  stopRemoteHostEngine,
+} from '@/lib/remote-host-engine'
 import { fetchApi } from '@/lib/api'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import {
@@ -58,6 +63,21 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     setHostState('connecting')
     if (!silent) setMessage('')
     try {
+      const engine = await getRemoteHostEngineStatus()
+      if (engine?.available) {
+        const me = deviceIdentity()
+        const ensured = await ensureRemoteHostEngine({
+          deviceId: me.id,
+          name: me.name,
+          apiBase: window.location.origin,
+          wsBase: wsBaseUrl(),
+        })
+        if (ensured?.running) {
+          setHostInfo(null)
+          setHostState('online')
+          return
+        }
+      }
       const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
         method: 'POST',
       })
@@ -89,6 +109,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
   }, [])
 
   const hostOffline = React.useCallback(async () => {
+    await stopRemoteHostEngine()
     try {
       await invoke(DESKTOP_COMMANDS.remoteTransportDisconnect)
     } catch {
@@ -102,6 +123,11 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     if (hostState !== 'online') return
     const tick = async () => {
       try {
+        const engine = await getRemoteHostEngineStatus()
+        if (engine?.running) {
+          setHostInfo(null)
+          return
+        }
         const s = await invoke<HostStatus>(DESKTOP_COMMANDS.remoteTransportStatus)
         setHostInfo(s)
         if (!s?.connected) setHostState('off')
@@ -115,6 +141,18 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
 
   // 自动挂起待命由全局组件 AutoHostStandby 负责（任何页面登录后都会上线），
   // 这里不再重复触发，否则两处同时 invoke 会让被控端连了又断。
+
+  // 自动待命可能已在内置 Python 被控端上线：进入远控页时把面板状态对齐，
+  // 避免实际在线却显示“未开启”。
+  React.useEffect(() => {
+    let alive = true
+    void getRemoteHostEngineStatus().then((engine) => {
+      if (alive && engine?.available && engine.running) setHostState('online')
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // 控制端设备列表：3 秒一轮，在线 + 服务端已知离线设备一起拉取（不再从 localStorage 缓存 MAC）。
   const [devices, setDevices] = React.useState<OnlineDevice[]>([])
@@ -201,23 +239,30 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
 
   const offlineKnown = offlineDevices
 
-  const wakeDevice = React.useCallback(async (k: KnownDevice) => {
-    setWakingId(k.deviceId)
-    setWakeMsg(tr('wakeSending', { name: k.name }))
-    try {
-      const result = await wakeRemoteDevice(k.deviceId)
-      if (result.online) {
-        setWakeMsg(tr('wakeOnline', { name: k.name }))
-      } else {
-        setWakeMsg(tr('wakeRequested', { name: k.name, via: result.via || tr('sameLanDevice') }))
+  const wakeDevice = React.useCallback(
+    async (k: KnownDevice) => {
+      setWakingId(k.deviceId)
+      setWakeMsg(tr('wakeSending', { name: k.name }))
+      try {
+        const result = await wakeRemoteDevice(k.deviceId)
+        if (result.online) {
+          setWakeMsg(tr('wakeOnline', { name: k.name }))
+        } else {
+          setWakeMsg(tr('wakeRequested', { name: k.name, via: result.via || tr('sameLanDevice') }))
+        }
+      } catch (e) {
+        const code = errorCodeOf(e)
+        setWakeMsg(
+          code
+            ? remotePowerErrorMessageZh(code)
+            : tr('wakeRequestFailed', { error: powerErrorText(e, tr) }),
+        )
+      } finally {
+        setWakingId('')
       }
-    } catch (e) {
-      const code = errorCodeOf(e)
-      setWakeMsg(code ? remotePowerErrorMessageZh(code) : tr('wakeRequestFailed', { error: powerErrorText(e, tr) }))
-    } finally {
-      setWakingId('')
-    }
-  }, [tr])
+    },
+    [tr],
+  )
 
   const submitPower = React.useCallback(
     async (deviceId: string, action: RemotePowerAction, delaySec: number): Promise<boolean> => {
@@ -234,7 +279,12 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
           prev.map((d) => {
             if (d.deviceId !== deviceId) return d
             if (action === 'lock') {
-              return { ...d, powerState: 'online', lastPowerAction: action, activePowerRequest: null }
+              return {
+                ...d,
+                powerState: 'online',
+                lastPowerAction: action,
+                activePowerRequest: null,
+              }
             }
             return {
               ...d,
@@ -252,7 +302,11 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
             }
           }),
         )
-        setPowerMsg(tr('powerRequested', { action: tr(`powerAction${action.charAt(0).toUpperCase()}${action.slice(1)}`) }))
+        setPowerMsg(
+          tr('powerRequested', {
+            action: tr(`powerAction${action.charAt(0).toUpperCase()}${action.slice(1)}`),
+          }),
+        )
         return true
       } catch (e) {
         setPowerMsg(tr('powerRequestFailed', { error: powerErrorText(e, tr) }))
@@ -312,3 +366,4 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
     cancelPower,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

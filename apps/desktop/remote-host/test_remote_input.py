@@ -628,6 +628,51 @@ class P2POutboxTests(unittest.TestCase):
         self.assertFalse(host.preserve_p2p_on_lane_failure(1, False, True))
 
 
+class DesktopEngineIsolationTests(unittest.TestCase):
+    def test_token_source_uses_in_memory_host_token_without_disk_or_network(self) -> None:
+        source = host.TokenSource("https://example.invalid", "", host_token="HOST-TICKET")
+        self.assertTrue(source.uses_host_token)
+        self.assertEqual(source.ticket("https://example.invalid"), "HOST-TICKET")
+        self.assertEqual(source.ticket(), "HOST-TICKET")
+
+    def test_memory_host_token_skips_password_login(self) -> None:
+        self.assertFalse(host.needs_password_login("", "HOST-TICKET", ""))
+        self.assertFalse(host.needs_password_login("", "", r"C:\cred.json"))
+        self.assertFalse(host.needs_password_login("ACCESS", "", ""))
+        self.assertTrue(host.needs_password_login("", "", ""))
+
+    def test_pair_code_file_can_be_isolated_for_desktop_engine(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "state", "pair.txt")
+            old = os.environ.get("IHUI_REMOTE_PAIR_FILE")
+            os.environ["IHUI_REMOTE_PAIR_FILE"] = target
+            try:
+                self.assertEqual(host._pair_code_file(), target)
+                host._record_pair_code("ABCD2345")
+                self.assertEqual(host._load_last_pair_code(), "ABCD2345")
+            finally:
+                if old is None:
+                    os.environ.pop("IHUI_REMOTE_PAIR_FILE", None)
+                else:
+                    os.environ["IHUI_REMOTE_PAIR_FILE"] = old
+
+    def test_heartbeat_map_name_can_be_isolated_for_desktop_engine(self) -> None:
+        import heartbeat_bus
+
+        old = os.environ.get("IHUI_REMOTE_HEARTBEAT_MAP")
+        os.environ["IHUI_REMOTE_HEARTBEAT_MAP"] = r"Local\IHUI-Test-Heartbeat-Desktop"
+        try:
+            self.assertEqual(heartbeat_bus.map_name(), r"Local\IHUI-Test-Heartbeat-Desktop")
+        finally:
+            if old is None:
+                os.environ.pop("IHUI_REMOTE_HEARTBEAT_MAP", None)
+            else:
+                os.environ["IHUI_REMOTE_HEARTBEAT_MAP"] = old
+        self.assertEqual(heartbeat_bus.map_name(), heartbeat_bus.MAP_NAME)
+
+
 if __name__ == "__main__":
     unittest.main()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

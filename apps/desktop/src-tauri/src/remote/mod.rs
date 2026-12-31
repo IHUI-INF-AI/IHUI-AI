@@ -10,6 +10,7 @@
 pub mod avcc;
 pub mod capture;
 pub mod encoder;
+pub mod engine;
 pub mod input;
 pub mod session;
 pub mod transport;
@@ -20,6 +21,7 @@ use std::time::Duration;
 use capture::MonitorDescriptor;
 use encoder::{probe_nvenc, Codec};
 use session::{SessionConfig, SessionHandle, SessionStats};
+use tauri::AppHandle;
 
 static ACTIVE: OnceLock<Mutex<Option<SessionHandle>>> = OnceLock::new();
 
@@ -137,5 +139,30 @@ pub fn remote_transport_disconnect() {
 #[tauri::command]
 pub fn remote_transport_status() -> transport::TransportStatus {
     transport::status()
+}
+
+/// 查询桌面端内置 Python 被控端是否可用、是否在跑。
+#[tauri::command]
+pub fn remote_host_engine_status(app: AppHandle) -> engine::EngineStatus {
+    engine::status(&app)
+}
+
+/// 幂等确保内置被控端在跑：已用同一张主机票运行则直接返回；换票时平滑重启。
+#[tauri::command]
+pub fn remote_host_engine_ensure(
+    app: AppHandle,
+    host_token: String,
+    device_id: String,
+    name: String,
+    api_base: String,
+    ws_base: String,
+) -> Result<engine::EngineStatus, String> {
+    engine::ensure(&app, &host_token, &device_id, &name, &api_base, &ws_base)
+}
+
+/// 停掉内置被控端（用户手动关闭本机被控端时使用）。
+#[tauri::command]
+pub fn remote_host_engine_stop() -> Result<(), String> {
+    engine::stop()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,9 +16,12 @@ import { invoke } from '@tauri-apps/api/core'
 
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { isFastDirectWindow } from '@/lib/direct-route'
+import { ensureRemoteHostEngine, getRemoteHostEngineStatus } from '@/lib/remote-host-engine'
 import { isTauri } from '@/lib/tauri-bridge'
 
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
+/** 主机票 30 天有效：第 25 天提前续期，既留 5 天故障余量又把重启次数降到最低。 */
+const ENGINE_TICKET_REFRESH_MS = 25 * 24 * 60 * 60 * 1000
 
 function wsBaseUrl(): string {
   const { protocol, hostname, port, host } = window.location
@@ -76,42 +79,95 @@ export function AutoHostStandby() {
     let timer = 0
     let failures = 0
 
+    /** 旧版本可能已把 Rust 待命连上：停掉它，避免同一台电脑重复上线。 */
+    const dropLegacyRustTransport = async () => {
+      try {
+        const rust = await invoke<{ connected: boolean }>(DESKTOP_COMMANDS.remoteTransportStatus)
+        if (rust?.connected) await invoke(DESKTOP_COMMANDS.remoteTransportDisconnect)
+      } catch {
+        // 旧桌面端没有 Rust 传输命令不影响内置引擎
+      }
+    }
+
+    /** 优先走安装包内置的 Python 被控端（与高负载压测版同一份源码）。 */
+    const engineRound = async (): Promise<boolean> => {
+      const status = await getRemoteHostEngineStatus()
+      if (!status?.available) return false
+      // startedAt 来自 Rust 侧真实进程启动时刻，刷新页面/重挂载后仍准确，不会误重启。
+      const age = status.startedAt ? Date.now() - status.startedAt : 0
+      if (status.running && age < ENGINE_TICKET_REFRESH_MS) {
+        await dropLegacyRustTransport()
+        return true
+      }
+      const me = deviceIdentity(t('desktopSuffix'))
+      const ensured = await ensureRemoteHostEngine({
+        deviceId: me.id,
+        name: me.name,
+        apiBase: window.location.origin,
+        wsBase: wsBaseUrl(),
+        forceRefresh: true,
+      })
+      if (ensured?.running) {
+        await dropLegacyRustTransport()
+        return true
+      }
+      if (status.running) {
+        // 续期换票/重启失败但旧进程仍活着：旧票还有 5 天余量，继续沿用，下轮再续；
+        // 绝不能回落到 Rust 再挂一条同 deviceId 的连接。
+        const after = await getRemoteHostEngineStatus()
+        if (after?.running) {
+          await dropLegacyRustTransport()
+          return true
+        }
+      }
+      return false
+    }
+
+    const rustStandbyRound = async () => {
+      const status = await invoke<{ connected: boolean }>(DESKTOP_COMMANDS.remoteTransportStatus)
+      if (!status?.connected) {
+        // 换票必须带 X-Requested-With：后端 CSRF 防线认这个头，裸 POST 一律 403。
+        // 同源相对路径，桌面 dev 壳与生产壳都靠 WebView 自带凭据（cookie）。
+        const res = await fetch('/ws/ticket', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'content-type': 'application/json' },
+        })
+        const body = (await res.json().catch(() => null)) as {
+          data?: { wsToken?: string }
+        } | null
+        const wsToken = body?.data?.wsToken
+        if (wsToken) {
+          const me = deviceIdentity(t('desktopSuffix'))
+          const params = new URLSearchParams({
+            role: 'host',
+            token: wsToken,
+            deviceId: me.id,
+            name: me.name,
+            platform: me.platform,
+            width: String(me.width),
+            height: String(me.height),
+          })
+          await invoke(DESKTOP_COMMANDS.remoteTransportConnect, {
+            url: `${wsBaseUrl()}/ws/remote?${params.toString()}`,
+          })
+          failures = 0
+        } else {
+          // 没换到票 = 这台机器还没登录，按退避再来，不写登录态也不弹窗
+          failures += 1
+        }
+      } else {
+        failures = 0
+      }
+    }
+
     const round = async () => {
       try {
-        const status = await invoke<{ connected: boolean }>(DESKTOP_COMMANDS.remoteTransportStatus)
-        if (!status?.connected) {
-          // 换票必须带 X-Requested-With：后端 CSRF 防线认这个头，裸 POST 一律 403。
-          // 同源相对路径，桌面 dev 壳与生产壳都靠 WebView 自带凭据（cookie）。
-          const res = await fetch('/ws/ticket', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', 'content-type': 'application/json' },
-          })
-          const body = (await res.json().catch(() => null)) as {
-            data?: { wsToken?: string }
-          } | null
-          const wsToken = body?.data?.wsToken
-          if (wsToken) {
-            const me = deviceIdentity(t('desktopSuffix'))
-            const params = new URLSearchParams({
-              role: 'host',
-              token: wsToken,
-              deviceId: me.id,
-              name: me.name,
-              platform: me.platform,
-              width: String(me.width),
-              height: String(me.height),
-            })
-            await invoke(DESKTOP_COMMANDS.remoteTransportConnect, {
-              url: `${wsBaseUrl()}/ws/remote?${params.toString()}`,
-            })
-            failures = 0
-          } else {
-            // 没换到票 = 这台机器还没登录，按退避再来，不写登录态也不弹窗
-            failures += 1
-          }
-        } else {
+        if (await engineRound()) {
           failures = 0
+        } else {
+          // 内置引擎不可用/启动失败：回落到旧 Rust 待命，保证设备仍在线。
+          await rustStandbyRound()
         }
       } catch {
         failures += 1
@@ -126,7 +182,7 @@ export function AutoHostStandby() {
       disposed = true
       window.clearTimeout(timer)
     }
-  }, [])
+  }, [t])
 
   return null
 }

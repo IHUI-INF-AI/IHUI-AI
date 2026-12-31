@@ -7,3 +7,6 @@
 ihui-desktop.key
 ihui-desktop.key.pub
 .env
+
+# 桌面端内置 Python 被控端构建产物（由 scripts/desktop-remote-host-bundle.mjs 生成，与 bundle-node 同规）
+bundle-remote-host/

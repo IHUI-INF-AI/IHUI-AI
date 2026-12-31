@@ -65,6 +65,19 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev
 
+      - name: Setup Python 3.12 (Windows remote-host bundle)
+        if: matrix.os == 'windows-latest'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Point remote-host bundle at setup Python (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $py = (python -c "import sys; print(sys.executable)").Trim()
+          "IHUI_BUNDLE_PYTHON=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 

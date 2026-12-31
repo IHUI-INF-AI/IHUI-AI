@@ -55,14 +55,18 @@ export const DESKTOP_COMMANDS = {
   remoteTransportDisconnect: 'remote_transport_disconnect',
   /** 查询远程传输状态(owner: remote-transport) */
   remoteTransportStatus: 'remote_transport_status',
+  /** 查询内置 Python 被控端状态(owner: remote-engine) */
+  remoteHostEngineStatus: 'remote_host_engine_status',
+  /** 确保内置 Python 被控端在跑(owner: remote-engine) */
+  remoteHostEngineEnsure: 'remote_host_engine_ensure',
+  /** 停止内置 Python 被控端(owner: remote-engine) */
+  remoteHostEngineStop: 'remote_host_engine_stop',
   /** 托盘图标常驻开关(owner: tauri-bridge) */
   setTrayAlwaysVisible: 'set_tray_always_visible',
   /** 一键设置/取消「首页常驻桌面」(owner: tauri-bridge) */
   setHomeWallpaperMode: 'set_home_wallpaper_mode',
   /** 标题栏按钮明暗主题(owner: tauri-bridge) */
   setCaptionButtonTheme: 'set_caption_button_theme',
-  /** 模态/全屏遮罩打开时收起原生窗口三键,关闭后恢复(owner: tauri-bridge) */
-  setCaptionButtonsSuppressed: 'set_caption_buttons_suppressed',
   /** 打开管理后台窗口(owner: tauri-bridge) */
   openAdminWindow: 'open_admin_window',
   /** 开/关开发者工具(owner: tauri-bridge) */
@@ -91,9 +95,11 @@ export const DESKTOP_COMMANDS = {
   setSleepPrevention: 'set_sleep_prevention',
   /** 同步"开机自启"开关到更新器(owner: tauri-bridge) */
   updateV2SyncAutostart: 'update_v2_sync_autostart',
+  /** 关闭外链常驻 broker 自启并清掉安装目录 Run 值(owner: tauri-bridge) */
+  updateV2DisableBrokerAutostart: 'update_v2_disable_broker_autostart',
   /** 把已下载更新包置为待安装(owner: tauri-bridge) */
   updateV2Stage: 'update_v2_stage',
-  /** 用户点“一会再说”，取消壳侧兜底自动重启(owner: tauri-bridge) */
+  /** 用户点“一会再说”,取消壳侧兜底自动重启(owner: tauri-bridge) */
   updateV2DeferAutoRestart: 'update_v2_defer_auto_restart',
   /** 重启并安装更新(owner: tauri-bridge) */
   updateV2Restart: 'update_v2_restart',

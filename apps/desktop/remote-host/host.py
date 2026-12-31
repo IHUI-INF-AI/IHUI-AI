@@ -678,7 +678,9 @@ _LOOP_HEARTBEAT_INTERVAL_SEC = 0.5
 # 把仍会恢复的被控端反复杀掉重启，形成重启循环。60 秒足够覆盖整机卡顿，又能在
 # 事件循环真正卡死（Python 层无法自愈）时由进程内看门狗兜底重启。
 _LOOP_WATCHDOG_STALL_SEC = 60.0
-_HEARTBEAT_FILE = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host.heartbeat")
+_HEARTBEAT_FILE = os.environ.get("IHUI_REMOTE_HEARTBEAT_FILE", "").strip() or os.path.join(
+    os.path.expanduser("~"), ".ihui", "remote-host.heartbeat"
+)
 _HEARTBEAT_MMAP = None
 _HEARTBEAT_MMAP_TRIED = False
 
@@ -1026,10 +1028,17 @@ def _new_pair_code(length: int = 8) -> str:
     return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
 
 
+def _pair_code_file() -> str:
+    """协助码文件路径：桌面端内置被控端用独立路径，避免覆盖独立安装版的协助码。"""
+    return os.environ.get("IHUI_REMOTE_PAIR_FILE", "").strip() or os.path.join(
+        os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt"
+    )
+
+
 def _record_pair_code(code: str) -> None:
     """把当前协助码落到固定小文件，供远程被控端 -Status 与用户随时查看（不含任何凭据）。"""
     try:
-        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        path = _pair_code_file()
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -1046,7 +1055,7 @@ def _load_last_pair_code(max_age_sec: int = 86400) -> str | None:
     若重启按 mtime 丢弃旧码，正在重连的控制端会报 4003。这里只要文件里是
     合法协助码就一直沿用，真正轮换由空闲时的 pair_code_loop 负责。"""
     try:
-        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        path = _pair_code_file()
         if not os.path.isfile(path):
             return None
         with open(path, encoding="utf-8") as fh:
@@ -3627,6 +3636,11 @@ class HostTokenInvalid(RuntimeError):
     """长效被控端票据被服务端拒绝；主进程退出，由守护进程刷新票据后重启。"""
 
 
+def needs_password_login(token: str, host_token: str, host_token_file: str) -> bool:
+    """没有任何现成凭据时才走账号密码登录；内存主机票（stdin）同样免登录。"""
+    return not token and not host_token and not host_token_file
+
+
 class TokenSource:
     """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。
 
@@ -3641,6 +3655,7 @@ class TokenSource:
         account: str = "",
         password: str = "",
         host_token_file: str = "",
+        host_token: str = "",
     ):
         bases = [part.strip().rstrip("/") for part in str(api_base).split(",") if part.strip()]
         self.api_bases = bases or [api_base.rstrip("/")]
@@ -3649,9 +3664,12 @@ class TokenSource:
         self.account = account
         self.password = password
         self.host_token_file = host_token_file
-        self.uses_host_token = bool(host_token_file)
+        self.host_token = str(host_token or "").strip()
+        self.uses_host_token = bool(host_token_file or self.host_token)
 
     def _host_token(self) -> str:
+        if self.host_token:
+            return self.host_token
         try:
             cred = cred_store.load_cred(self.host_token_file) or {}
             token = str(cred.get("hostToken") or "").strip()
@@ -6515,6 +6533,11 @@ def main() -> int:
         help="长效主机凭据 JSON 文件（含 hostToken 字段；守护进程按需刷新）",
     )
     parser.add_argument(
+        "--host-token-stdin",
+        action="store_true",
+        help="从标准输入读取一枚长效主机票（桌面端内置引擎使用，不落盘、不进命令行）",
+    )
+    parser.add_argument(
         "--api",
         default="http://127.0.0.1:8802",
         help="API 地址；可用逗号分隔多个入口按顺序故障转移（直连入口,备用入口）",
@@ -6568,20 +6591,29 @@ def main() -> int:
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")
     token = args.token or os.environ.get("IHUI_ACCESS_TOKEN", "")
-    host_token_file = args.host_token_file or os.environ.get("IHUI_HOST_TOKEN_FILE", "")
+    host_token_file = "" if args.host_token_stdin else (args.host_token_file or os.environ.get("IHUI_HOST_TOKEN_FILE", ""))
+    host_token = ""
+    if args.host_token_stdin:
+        try:
+            host_token = sys.stdin.read().strip()
+        except Exception:  # noqa: BLE001
+            host_token = ""
+        if not host_token:
+            print("标准输入未提供长效主机票", file=sys.stderr)
+            return 2
     if host_token_file and not os.path.isfile(host_token_file):
         print(f"找不到长效主机凭据文件：{host_token_file}", file=sys.stderr)
         return 2
-    if not token and not host_token_file and not (account and password):
+    if not token and not host_token and not host_token_file and not (account and password):
         print(
-            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN、--host-token-file，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
+            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN、--host-token-file、--host-token-stdin，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
             file=sys.stderr,
         )
         return 2
 
-    tokens = TokenSource(args.api, token, account, password, host_token_file)
+    tokens = TokenSource(args.api, token, account, password, host_token_file, host_token=host_token)
     login_base = ""
-    if not token and not host_token_file:
+    if needs_password_login(token, host_token, host_token_file):
         try:
             tokens.token, login_base = login_any(tokens.api_bases, account, password)
             print("[host] 已用账号密码换到 access token", flush=True)

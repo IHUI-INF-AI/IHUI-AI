@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import mmap
+import os
 import threading
 
 MAP_NAME = r"Local\IHUI-RemoteHost-Heartbeat-V2"
@@ -18,9 +19,15 @@ MAP_SIZE = 32
 _WRITE_LOCK = threading.Lock()
 
 
-def open_map():
+def map_name() -> str:
+    """允许桌面端内置被控端用独立映射名，避免与独立安装版守护互读心跳。"""
+    override = os.environ.get("IHUI_REMOTE_HEARTBEAT_MAP", "").strip()
+    return override or MAP_NAME
+
+
+def open_map(name: str | None = None):
     """打开/创建跨进程共享内存映射；失败时抛异常交给调用方兜底。"""
-    return mmap.mmap(-1, MAP_SIZE, tagname=MAP_NAME)
+    return mmap.mmap(-1, MAP_SIZE, tagname=name or map_name())
 
 
 def write_tick(handle, value_ns: int) -> None:

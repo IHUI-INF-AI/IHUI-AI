@@ -1,0 +1,14 @@
+# 桌面端内置被控端（bundle-remote-host）依赖锁定：版本与生产独立被控端实测一致。
+# 仅 Windows 打包使用；由 scripts/desktop-remote-host-bundle.mjs 安装到内置 Python 的 Lib/site-packages。
+numpy==2.5.4
+opencv-python-headless==5.1.0.95
+av==19.1.0
+dxcam==0.3.0
+soundcard==0.4.6
+aiortc==1.18.0
+pillow==13.0.0
+cryptography==50.0.2
+comtypes==1.5.0
+mss==10.2.0
+psutil==7.2.2
+websockets==17.4

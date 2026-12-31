@@ -344,6 +344,19 @@ jobs:
       # pnpm 天然认 workspace: 协议,`--filter ihui-ai` 把根包(sharp 的声明处)装齐,
       # sharp 落在仓库根 node_modules —— 正是 createRequire 从 apps/desktop 向上会命中的位置。
       # 版本不写死:装的是 lockfile 里那份(与 devDependencies 一致,frozen 保证不漂)。
+      - name: Setup Python 3.12 (Windows remote-host bundle)
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Point remote-host bundle at setup Python (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $py = (python -c "import sys; print(sys.executable)").Trim()
+          "IHUI_BUNDLE_PYTHON=$py" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Setup Node.js (Windows NSIS assets)
         if: runner.os == 'Windows'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
