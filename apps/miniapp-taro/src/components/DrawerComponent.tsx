@@ -42,7 +42,7 @@ import { COLORS } from '@/constants/style'
 const choutilogoH = aizhsUrl('remote-images/choutilogo_h.png')
 // icon-bitmap-exempt: 用户头像兜底插画(非 UI 图标;RN 侧同一张图见 IntroducePopup.tsx DECOR_AVATAR_FALLBACK) until 2027-01-15
 const daixaodimingPng = aizhsUrl('remote-images/daixaodiming.png')
-import { rpx } from '@/utils/rpx'
+import { rpx, toUnit } from '@/utils/rpx'
 
 import { getTopBarMetrics } from '@/utils/system-info'
 
@@ -293,7 +293,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             background: 'var(--color-card)',
             borderTopLeftRadius: 0,
             borderBottomLeftRadius: 0,
-            ...drawerSideSheetStyle(rpx),
+            ...drawerSideSheetStyle(toUnit),
             paddingTop: `${statusBarHeight}px`,
             overflow: 'hidden',
           }}
@@ -645,7 +645,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
       />
       <View
         className="relative bg-card ui-panel overflow-hidden transition-transform"
-        style={{ maxHeight: '80vh', height, ...drawerBottomSheetStyle(rpx) }}
+        style={{ maxHeight: '80vh', height, ...drawerBottomSheetStyle(toUnit) }}
         onClick={handleStop}
         hoverClass="opacity-60"
       >

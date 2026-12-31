@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 模型列表的结构与几何单一源(小程序端与 RN 端共用),模式同 `back-chevron-spec.ts`。
@@ -222,3 +222,20 @@ export const MODEL_LIST_SKELETON_BAR_WIDTH_PX = 80
 export const MODEL_LIST_SKELETON_BAR_HEIGHT_PX = 8
 export const MODEL_LIST_SKELETON_BAR_GAP_PX = rnSpacing.xs
 export const MODEL_LIST_SKELETON_RADIUS_PX = 6
+
+/** 逻辑 px 到端内单位的注入器(RN 恒等,小程序 rpx)。 */
+type ModelListUnit<U extends string | number> = (px: number) => U
+
+/** 可点列表行圆角:角色 control(6),两端列表/弹层行与选中态同形。 */
+export function modelListRowRadiusStyle<U extends string | number>(
+  toUnit: ModelListUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.control) }
+}
+
+/** 模型列表卡片槽位圆角:角色 card(8) —— logo 块、面板、计数徽章与弹层容器共用。 */
+export function modelListCardRadiusStyle<U extends string | number>(
+  toUnit: ModelListUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.card) }
+}
