@@ -287,6 +287,36 @@ export function collectDeadTokens(
   return dead
 }
 
+/** 管理员发送时从 device_tokens.push_provider 还原的显式厂商路由。 */
+type HuaweiTargetProvider = 'huawei' | 'huawei-harmony'
+
+function huaweiProviderOf(
+  pushProvider: string | null | undefined,
+): HuaweiTargetProvider | undefined {
+  return pushProvider === 'huawei' || pushProvider === 'huawei-harmony' ? pushProvider : undefined
+}
+
+/** 按 token 批量查注册时记录的厂商；查询失败时降级为旧自动分流，不阻断投递。 */
+async function loadHuaweiTokenProviders(
+  tokens: readonly string[],
+): Promise<Map<string, HuaweiTargetProvider>> {
+  const providers = new Map<string, HuaweiTargetProvider>()
+  if (tokens.length === 0) return providers
+  try {
+    const rows = await db
+      .select({ token: deviceTokens.token, pushProvider: deviceTokens.pushProvider })
+      .from(deviceTokens)
+      .where(inArray(deviceTokens.token, [...tokens]))
+    for (const row of rows) {
+      const provider = huaweiProviderOf(row.pushProvider)
+      if (provider) providers.set(row.token, provider)
+    }
+  } catch (e) {
+    console.warn(`[push] 管理端发送读取设备厂商失败，按旧逻辑自动分流: ${(e as Error).message}`)
+  }
+  return providers
+}
+
 /** 批量置失效。失败只 warn：清理是卫生动作，绝不因它让推送响应失败或 500。 */
 async function deactivateDeadTokens(tokens: readonly string[]): Promise<number> {
   if (tokens.length === 0) return 0
@@ -327,8 +357,14 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
     //    `default`(等价历史行为),不带 sound;不按铃声分渠道。
     if (tokens && tokens.length > 0) {
       const defaultMessage: PushMessage = { ...message, channelId: ANDROID_DEFAULT_CHANNEL_ID }
+      // 注册时写入的厂商必须带回目标：HMS token 与 FCM token 都是长随机串，
+      // 缺 provider 会把华为 token 送进 FCM 并被拒收（O51 真机验收实测）。
+      const providersByToken = await loadHuaweiTokenProviders(tokens)
       const results = await sendPushBatch(
-        tokens.map((t) => ({ token: t })),
+        tokens.map((t) => {
+          const provider = providersByToken.get(t)
+          return provider ? { token: t, provider } : { token: t }
+        }),
         defaultMessage,
       )
       const deactivated = await deactivateDeadTokens(collectDeadTokens(tokens, results))
@@ -350,7 +386,11 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
       // F-682:收件人查询必须有上限,避免超大群发把结果集与内存一次打满;
       // 多取 1 条用于判断是否被截断,并在响应中如实标注(不静默截断)。
       const rows = await db
-        .select({ token: deviceTokens.token, userId: deviceTokens.userId })
+        .select({
+          token: deviceTokens.token,
+          userId: deviceTokens.userId,
+          pushProvider: deviceTokens.pushProvider,
+        })
         .from(deviceTokens)
         .where(and(inArray(deviceTokens.userId, memberIds), eq(deviceTokens.isActive, true)))
         .limit(PUSH_RECIPIENT_LIMIT + 1)
@@ -383,7 +423,11 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
       // 渠道与音源;静音渠道不带 sound。结果合并回原响应形状,条数不丢。
       const groups = new Map<
         string,
-        { targets: Array<{ token: string }>; channelId: string; sound?: string }
+        {
+          targets: Array<{ token: string; provider?: HuaweiTargetProvider }>
+          channelId: string
+          sound?: string
+        }
       >()
       for (const row of activeRows) {
         const prefs = prefByUser.get(row.userId)
@@ -398,7 +442,8 @@ export const adminPushRoutes: FastifyPluginAsync = async (server) => {
           group = { targets: [], channelId: target.channelId, sound: target.sound }
           groups.set(target.channelId, group)
         }
-        group.targets.push({ token: row.token })
+        const provider = huaweiProviderOf(row.pushProvider)
+        group.targets.push({ token: row.token, ...(provider ? { provider } : {}) })
       }
 
       const results: PushResult[] = []

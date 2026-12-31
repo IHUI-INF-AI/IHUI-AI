@@ -57,6 +57,9 @@ const PROGUARD = `# 本文件由 plugins/withReleaseR8.cjs 在 prebuild 阶段�
   java.lang.Object writeReplace();
   java.lang.Object readResolve();
 }
+# 华为 HMS SDK：RequestHeader 等内部请求/响应实体用 @Packed 字段名反射序列化；
+# 字段被 R8 改名后 baseRequest 解析不到 api_name，getToken 在真机会报 -5: Core error。
+-keep class com.huawei.hms.** { *; }
 
 # R8 缺失类抑制：华为设备侧可选类，非华为机器本就不存在
 -dontwarn android.telephony.HwTelephonyManager
