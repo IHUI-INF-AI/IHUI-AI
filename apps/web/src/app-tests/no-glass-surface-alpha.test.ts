@@ -637,11 +637,17 @@ describe('结构面不允许半透明玻璃底', () => {
           'const ok = `body.tone-ok { --status-bg: #e4f8ec; --status-border: #b4ebc8; }`',
         ].join('\n'),
       )
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/offline'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/offline/index.html'),
+        '<style>body.tone-ok {--status-bg: color-mix(in srgb, var(--color-success) 12%, transparent);}</style>',
+      )
       const surface = scanSurfaceAlpha(fixture)
       expect(surface.filter((item: string) => item.includes('CSS 结构面半透明底'))).toEqual([
         "apps/web/app/fixture.css:1 [CSS 结构面半透明底] html[data-skin='ink'] nav a.bg-cta { background:color-mix(in srgb, var(--ink-vermilion) 7%, transparent) }",
       ])
       expect(surface.filter((item: string) => item.includes('离线模板半透明底'))).toEqual([
+        'apps/desktop/src-tauri/offline/index.html:1 [离线模板半透明底] --status-bg: color-mix(in srgb, var(--color-success) 12%, transparent)',
         'apps/desktop/scripts/build-offline-page.mjs:1 [离线模板半透明底] --status-bg: color-mix(in srgb, var(--color-info) 12%, transparent)',
         'apps/desktop/scripts/build-offline-page.mjs:1 [离线模板半透明底] --status-border: color-mix(in srgb, var(--color-info) 34%, transparent)',
       ])

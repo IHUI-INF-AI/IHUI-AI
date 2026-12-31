@@ -770,7 +770,7 @@ const SHELL_FLAT_BG_RE = /background(?:-color)?\s*:\s*rgba\(([^)]*)\)/g
  * 但 rgba 白底叠在深色面板上仍会透出下层内容或被背景色带偏。
  * 只豁免显式“豁免类别”批注叠层;渐变背景不在此函数范围。
  */
-const OFFLINE_TEMPLATE_RE = /^apps\/desktop\/scripts\/(?:build-offline-page|sync-offline-shell)\.mjs$/
+const OFFLINE_TEMPLATE_RE = /^(?:apps\/desktop\/scripts\/(?:build-offline-page|sync-offline-shell)\.mjs|apps\/desktop\/src-tauri\/offline\/index\.html)$/
 const OFFLINE_STATUS_BACKDROP_RE = /--status-(?:bg|border)\s*:\s*color-mix\([^;]*?transparent\)/g
 
 /** 桌面端离线兜底页模板的状态底/描边同样不得用 color-mix(..., transparent) 透底。 */
