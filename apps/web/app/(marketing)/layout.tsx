@@ -7,8 +7,8 @@ import type { Metadata } from 'next'
 import { WorkspacePortalScope } from '@ihui/ui-react'
 import { readPreferredLocale, type LocaleKey } from '@/lib/localized-meta'
 
-// 营销首页窄子集字体(2026-11-03 FEO 落地):@font-face('HarmonyOS Sans SC Home')+
-// .font-scope-marketing 作用域类。只在本路由组生效,后台/用户路由仍用 globals.css 的全量子集。
+// 全站统一字体作用域：保留 .font-scope-marketing 类名供首页/聊天页复用，
+// 字体栈与根布局同源 --font-sans（HarmonyOS Sans SC UI / HarmonyOS Sans SC 全量 slices）。
 import './marketing-fonts.css'
 
 /**
