@@ -26,7 +26,7 @@ export const EXTRA_FILES = []
 
 const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
-  '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs',
+  '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs', 'vs',
 ])
 const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
