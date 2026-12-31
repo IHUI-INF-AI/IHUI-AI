@@ -90,7 +90,11 @@ import {
   zcodePlanJwtFromSecrets,
 } from './relay-account-pool-checkin-sync.js'
 import { encryptAccountProxyUrl, resolveAccountProxyUrl } from './relay-proxy-pool.js'
-import { isModelDown, normalizePoolUpstreamModelId } from './relay-pool-model-health.js'
+import {
+  isModelDown,
+  normalizePoolUpstreamModelId,
+  syncPoolModelHealthFromSharedState,
+} from './relay-pool-model-health.js'
 
 // =============================================================================
 // 类型
@@ -754,32 +758,6 @@ function mapSessionEntryImport(
 const mapLoomyImport = (acc: ImportAccountInput) => mapSessionEntryImport('loomy', 'loomy', acc)
 const mapDoubaoImport = (acc: ImportAccountInput) => mapSessionEntryImport('doubao', 'doubao', acc)
 
-/** 灵码:raw 凭证记录(字段级形状未实证,token 按常见键名探测,取不到如实 null) */
-function mapLingmaImport(acc: ImportAccountInput): {
-  token: string
-  refreshToken: string | null
-  uid: string
-  name: string | null
-  expiresAt: Date | null
-  secrets: Record<string, unknown>
-} | null {
-  const a = acc as Record<string, unknown>
-  const { hits } = resolveRelayCredentialSlots(a, 'lingma')
-  const token = hits[0]?.value ?? ''
-  if (!token) return null
-  return {
-    token,
-    refreshToken: cstr(a['refreshToken']) || cstr(a['refresh_token']) || null,
-    uid: cstr(a['uid']) || cstr(a['user_id']) || autoUid(token),
-    name: cstr(a['name']) || cstr(a['user_name']) || null,
-    expiresAt:
-      parseFlexibleExpiry(a['expiresAt']) ??
-      parseFlexibleExpiry(a['expires_at']) ??
-      parseFlexibleExpiry(a['expiration']),
-    secrets: a,
-  }
-}
-
 /** GrokBot:凭证全为密封串 ⇒ 映射恒 null,导入在分派处按点名原因失败(不猜不解封) */
 function mapGrokbotImport(_acc: ImportAccountInput): null {
   return null
@@ -813,11 +791,9 @@ function mapImportedAccount(providerCode: RelayProviderCode, acc: ImportAccountI
                 ? mapLoomyImport(acc)
                 : providerCode === 'doubao'
                   ? mapDoubaoImport(acc)
-                  : providerCode === 'lingma'
-                    ? mapLingmaImport(acc)
-                    : providerCode === 'grokbot'
-                      ? mapGrokbotImport(acc)
-                      : null
+                  : providerCode === 'grokbot'
+                    ? mapGrokbotImport(acc)
+                    : null
 }
 
 /**
@@ -2524,13 +2500,6 @@ export function buildExportPayload(
       }
       break
     }
-    case 'lingma': {
-      // mapLingmaImport 把整份载荷存进 secrets ⇒ 独立分析 = 摊平 secrets 再覆盖凭据列
-      for (const [k, v] of Object.entries(s)) base[k] = v
-      base['token'] = creds.token
-      if (creds.refreshToken) base['refreshToken'] = creds.refreshToken
-      break
-    }
     case 'raccoon': {
       // auth.json 形状 {access_token, refresh_token};导入侧只认顶层 token
       // (RELAY_IMPORT_CREDENTIAL_SLOTS.raccoon = [{top:['token']}])。uid 由 JWT 的 sub 复现,
@@ -3191,6 +3160,8 @@ export async function listUserPoolModels(
     .where(and(ownerCond, accountSchedulableCondition()))
     .orderBy(aiRelayAccountPool.providerCode)
   if (accounts.length === 0) return []
+  // 选择器过滤判据前先同步 Redis 共享 down 态:重启/蓝绿切换/另一实例写下的结论立即生效。
+  await syncPoolModelHealthFromSharedState()
 
   // 每平台保留全部可调度号:清单语义是「这平台有哪些模型」,与具体哪枚号无关,
   // 但号的凭据/会话质量参差(2026-11-25: doubao 坏 cookie / trae 失效会话实测),
