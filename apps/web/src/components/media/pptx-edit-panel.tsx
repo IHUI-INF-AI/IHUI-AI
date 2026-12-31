@@ -37,7 +37,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
-import { Tooltip } from '@/components/feedback'
+import { Tooltip, confirmDialog } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
@@ -3195,7 +3195,7 @@ export function PptxEditPanel({
     insertAfterActive(nextSlide)
   }
 
-  const deleteSlide = () => {
+  const applyDeleteSlide = () => {
     if (!active) return
     if (slides.length <= 1) {
       toast.error(t('keepOneSlide'))
@@ -3263,6 +3263,22 @@ export function PptxEditPanel({
       return next
     })
     if (neighbor) setActiveSlideKey(neighbor.key)
+  }
+
+  const deleteSlide = () => {
+    if (!active) return
+    if (slides.length <= 1) {
+      applyDeleteSlide()
+      return
+    }
+    void confirmDialog({
+      title: t('deleteSlideConfirmTitle'),
+      description: t('deleteSlideConfirmDescription'),
+      confirmText: t('deleteSlideConfirmConfirm'),
+      variant: 'danger',
+    }).then((ok) => {
+      if (ok) applyDeleteSlide()
+    })
   }
 
   const moveSlide = (direction: -1 | 1) => {
