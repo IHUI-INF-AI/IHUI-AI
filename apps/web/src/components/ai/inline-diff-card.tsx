@@ -125,7 +125,7 @@ const STATUS_BADGE: Record<
   },
   applied: {
     labelKey: 'diffStatus.applied',
-    className: 'bg-green-500/15 text-green-600',
+    className: 'bg-success-tint text-green-600',
     icon: semanticIconComponent('success'),
   },
   rejected: {
@@ -135,7 +135,7 @@ const STATUS_BADGE: Record<
   },
   error: {
     labelKey: 'diffStatus.error',
-    className: 'bg-red-500/15 text-red-600',
+    className: 'bg-danger-tint text-red-600',
     icon: semanticIconComponent('error'),
   },
 }

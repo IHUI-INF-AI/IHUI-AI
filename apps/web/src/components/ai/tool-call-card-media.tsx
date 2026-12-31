@@ -70,7 +70,7 @@ export function CitationsBlock({ citations }: { citations: string[] }) {
         {shown.map((c) => {
           const url = c.match(CITATION_URL_RE)?.[0]
           const chipCls =
-            'rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
+            'rounded-md bg-warning-tint px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
           return url ? (
             <Tooltip key={c} content={url}>
               <a

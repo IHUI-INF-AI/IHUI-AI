@@ -49,12 +49,12 @@ const TYPE_ICON: Partial<Record<string, React.ComponentType<{ className?: string
 
 /** 未读图标的类型色阶:未读一眼可辨类型,已读统一收成中性灰,不抢未读注意力。 */
 const TYPE_TONE: Record<string, string> = {
-  system: 'bg-primary/10 text-primary',
-  order: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  project: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  comment: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  mention: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  follow: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  system: 'bg-muted-soft text-primary',
+  order: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  project: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  comment: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  mention: 'bg-info-tint text-sky-600 dark:text-sky-400',
+  follow: 'bg-danger-tint text-rose-600 dark:text-rose-400',
 }
 
 /** 行级状态:文案 + 语气 + 是否在飞(在飞时按钮禁用,避免同一行叠两次迁移)。 */
@@ -437,7 +437,7 @@ export function NotificationFeed({
         iconTone={
           n.isRead
             ? 'bg-muted text-muted-foreground'
-            : (TYPE_TONE[n.type] ?? 'bg-primary/10 text-primary')
+            : (TYPE_TONE[n.type] ?? 'bg-muted-soft text-primary')
         }
         title={n.title}
         content={n.content ?? undefined}

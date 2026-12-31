@@ -510,7 +510,7 @@ export function Leaderboard({ entries }: Props) {
       className="overflow-hidden rounded-lg bg-card shadow-elevation-sm"
     >
       {/* 头部 */}
-      <div className="flex flex-wrap items-center gap-2 bg-cta/5 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 bg-muted-soft px-5 py-3">
         <Trophy className="h-4 w-4 text-primary" />
         <h2 className="section-title-sm">{t('leaderboard.title')}</h2>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -537,7 +537,7 @@ export function Leaderboard({ entries }: Props) {
       </div>
 
       {/* 分类 Tab */}
-      <div className="flex flex-wrap items-center gap-1 bg-muted/20 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-1 bg-muted-soft px-3 py-2">
         {CATEGORY_TABS.map((tab) => (
           <Button size="xs"
             variant={activeCategory === tab.key ? 'default' : 'ghost'}
@@ -557,7 +557,7 @@ export function Leaderboard({ entries }: Props) {
 
       {/* LLM 子分类 Tab */}
       {activeCategory === 'llm' ? (
-        <div className="flex items-center gap-1 bg-muted/10 px-3 py-1.5">
+        <div className="flex items-center gap-1 bg-muted-soft px-3 py-1.5">
           <span className="mr-1 text-size-badge text-muted-foreground">
             {t('leaderboard.llmSubcatLabel')}
           </span>
@@ -590,7 +590,7 @@ export function Leaderboard({ entries }: Props) {
       />
 
       {/* 搜索 + 厂商筛选 */}
-      <div className="space-y-2 bg-muted/10 px-3 py-2">
+      <div className="space-y-2 bg-muted-soft px-3 py-2">
         <SearchInput
           size="sm"
           clearable
@@ -721,7 +721,7 @@ export function Leaderboard({ entries }: Props) {
       <div className="overflow-x-auto" hidden={viewMode !== 'table'}>
         <table className="w-full min-w-[920px] border-collapse text-body">
           <thead>
-            <tr className="bg-muted/30 text-size-badge uppercase tracking-wide text-muted-foreground">
+            <tr className="bg-muted-soft text-size-badge uppercase tracking-wide text-muted-foreground">
               <th className="w-8 px-2 py-2 text-center">
                 <GitCompare className="inline h-3 w-3 text-muted-foreground" />
               </th>
@@ -778,7 +778,7 @@ export function Leaderboard({ entries }: Props) {
                     onClick={() => setSelectedEntry(entry)}
                     className={`cursor-pointer transition-colors hover:bg-accent/30 ${
                       highlightedModelId === entry.modelId
-                        ? 'bg-amber-100 dark:bg-amber-950/40'
+                        ? 'bg-amber-100 dark:bg-warning-tint'
                         : ''
                     }`}
                   >
@@ -922,7 +922,7 @@ export function Leaderboard({ entries }: Props) {
 
       {/* 底部说明 */}
       <div
-        className="flex items-center gap-2 bg-muted/10 px-4 py-2 text-size-badge text-muted-foreground"
+        className="flex items-center gap-2 bg-muted-soft px-4 py-2 text-size-badge text-muted-foreground"
         hidden={viewMode !== 'table'}
       >
         <span>{t('leaderboard.footerDataRef')}</span>

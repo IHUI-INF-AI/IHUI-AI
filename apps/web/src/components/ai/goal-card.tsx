@@ -35,14 +35,14 @@ import { formatGoalDuration } from '@ihui/shared/utils/format'
  */
 
 const STATUS_BADGE: Record<GoalStatus, string> = {
-  active: 'bg-emerald-500/15 text-emerald-600',
-  paused: 'bg-amber-500/15 text-amber-600',
-  blocked: 'bg-destructive/10 text-destructive',
-  done: 'bg-primary/15 text-primary',
+  active: 'bg-success-tint text-emerald-600',
+  paused: 'bg-warning-tint text-amber-600',
+  blocked: 'bg-destructive-soft text-destructive',
+  done: 'bg-muted-soft text-primary',
   // D152(2026-09-29 拍板六态):两档"受限"各占一色,不与 paused 的琥珀混档 ——
   // 同一屏同时出现"已暂停"和"额度受限"时,同色就是同义,而它们的原因完全不同。
-  usageLimited: 'bg-orange-500/15 text-orange-600',
-  budgetLimited: 'bg-violet-500/15 text-violet-600',
+  usageLimited: 'bg-warning-tint text-orange-600',
+  budgetLimited: 'bg-muted-soft text-violet-600',
 }
 
 /**

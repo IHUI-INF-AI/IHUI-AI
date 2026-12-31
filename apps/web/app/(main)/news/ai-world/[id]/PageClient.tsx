@@ -284,7 +284,7 @@ export default function AiWorldDetailPage() {
 
           <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
             {data.categoryName ? (
-              <StatusPill toneClassName="bg-muted/60 font-normal whitespace-normal">
+              <StatusPill toneClassName="bg-muted-soft font-normal whitespace-normal">
                 <Tag className="h-3 w-3" aria-hidden="true" />
                 {data.categoryName}
               </StatusPill>

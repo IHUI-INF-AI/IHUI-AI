@@ -53,10 +53,10 @@ export const SOURCE_ORDER: AiWorldLeaderboardSourceId[] = [
 ]
 
 function rankClass(rank: number): string {
-  if (rank === 1) return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-400'
-  if (rank === 2) return 'bg-gray-200 text-gray-600 dark:bg-gray-800/60 dark:text-gray-300'
-  if (rank === 3) return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-500'
-  return 'bg-muted/50 text-muted-foreground'
+  if (rank === 1) return 'bg-yellow-100 text-yellow-700 dark:bg-warning-tint dark:text-yellow-400'
+  if (rank === 2) return 'bg-gray-200 text-gray-600 dark:bg-muted-foreground dark:text-gray-300'
+  if (rank === 3) return 'bg-orange-100 text-orange-700 dark:bg-warning-tint dark:text-orange-500'
+  return 'bg-muted-soft text-muted-foreground'
 }
 
 export function RankBadge({ rank }: { rank: number }) {
@@ -78,9 +78,9 @@ function Tag({
 }) {
   const cls =
     tone === 'open'
-      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+      ? 'bg-success-tint text-emerald-700 dark:text-emerald-400'
       : tone === 'cn'
-        ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+        ? 'bg-danger-tint text-red-700 dark:text-red-400'
         : 'bg-muted text-muted-foreground'
   return (
     <span

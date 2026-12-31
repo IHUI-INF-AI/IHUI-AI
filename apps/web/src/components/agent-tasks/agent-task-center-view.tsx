@@ -62,17 +62,17 @@ const STATUS_META = {
   running: {
     labelKey: 'statusRunning',
     dot: 'bg-amber-500',
-    chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    chip: 'bg-warning-tint text-amber-700 dark:text-amber-300',
   },
   completed: {
     labelKey: 'statusCompleted',
     dot: 'bg-emerald-500',
-    chip: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    chip: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
   },
   failed: {
     labelKey: 'statusFailed',
     dot: 'bg-destructive',
-    chip: 'bg-destructive/10 text-destructive',
+    chip: 'bg-destructive-soft text-destructive',
   },
   canceled: {
     labelKey: 'statusCanceled',
@@ -140,11 +140,11 @@ function StepIcon({ kind }: { kind: StepKind }) {
 }
 
 function stepIconTone(kind: StepKind): string {
-  if (kind === 'write') return 'bg-sky-500/10 text-sky-600'
-  if (kind === 'read') return 'bg-blue-500/10 text-blue-600'
-  if (kind === 'command') return 'bg-amber-500/10 text-amber-600'
-  if (kind === 'done') return 'bg-emerald-500/10 text-emerald-600'
-  if (kind === 'think') return 'bg-violet-500/10 text-violet-600'
+  if (kind === 'write') return 'bg-info-tint text-sky-600'
+  if (kind === 'read') return 'bg-info-tint text-blue-600'
+  if (kind === 'command') return 'bg-warning-tint text-amber-600'
+  if (kind === 'done') return 'bg-success-tint text-emerald-600'
+  if (kind === 'think') return 'bg-muted-soft text-violet-600'
   return 'bg-muted text-muted-foreground'
 }
 
@@ -353,14 +353,14 @@ function ApprovalChip({ state }: { state: NonNullable<AgentStepView['approval']>
     state === 'pending'
       ? {
           label: t('approvalPending'),
-          className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+          className: 'bg-warning-tint text-amber-700 dark:text-amber-300',
         }
       : state === 'allowed'
         ? {
             label: t('approvalAllowed'),
-            className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+            className: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
           }
-        : { label: t('approvalDenied'), className: 'bg-destructive/10 text-destructive' }
+        : { label: t('approvalDenied'), className: 'bg-destructive-soft text-destructive' }
   return (
     <span
       className={cn(

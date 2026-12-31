@@ -117,12 +117,12 @@ const TERMINAL_STATUSES = new Set(['success', 'failed', 'timeout', 'cancelled', 
 const MAX_NETWORK_RETRIES = 3
 
 const ITEM_STATUS_STYLE: Record<ItemStatus, string> = {
-  pending: 'bg-muted/40 text-muted-foreground',
-  active: 'bg-primary/10 text-primary',
-  success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  timeout: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  error: 'bg-destructive/10 text-destructive',
-  skipped: 'bg-muted/40 text-muted-foreground line-through',
+  pending: 'bg-muted-soft text-muted-foreground',
+  active: 'bg-muted-soft text-primary',
+  success: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  timeout: 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  error: 'bg-destructive-soft text-destructive',
+  skipped: 'bg-muted-soft text-muted-foreground line-through',
 }
 
 /** 可中断等待:每 100ms 检查取消标记,停止队列/关闭弹窗时立即返回(不再傻等 3s 轮询间隔)。 */

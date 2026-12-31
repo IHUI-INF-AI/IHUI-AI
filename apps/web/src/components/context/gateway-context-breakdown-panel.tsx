@@ -71,9 +71,9 @@ const BUCKET_COLOR: Record<Category, string> = {
 }
 
 function scoreClass(score: number): string {
-  if (score >= 80) return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-  if (score >= 50) return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-  return 'bg-red-500/10 text-red-600 dark:text-red-400'
+  if (score >= 80) return 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+  if (score >= 50) return 'bg-warning-tint text-amber-600 dark:text-amber-400'
+  return 'bg-danger-tint text-red-600 dark:text-red-400'
 }
 
 function fmtTokens(n: number): string {

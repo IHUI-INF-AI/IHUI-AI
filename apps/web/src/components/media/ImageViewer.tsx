@@ -213,7 +213,7 @@ export function ImageViewer({
               variant="icon-muted"
               onClick={prev}
               aria-label={t('previous')}
-              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white [&_svg]:size-5"
+              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black text-white hover:bg-black/80 hover:text-white [&_svg]:size-5"
             >
               <ChevronLeft />
             </Button>
@@ -222,7 +222,7 @@ export function ImageViewer({
               variant="icon-muted"
               onClick={next}
               aria-label={t('next')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/60 text-white hover:bg-black/80 hover:text-white [&_svg]:size-5"
+              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black text-white hover:bg-black/80 hover:text-white [&_svg]:size-5"
             >
               <ChevronRight />
             </Button>

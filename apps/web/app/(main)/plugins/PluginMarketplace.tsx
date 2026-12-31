@@ -425,8 +425,8 @@ export function PluginMarketplace() {
                 aria-pressed={status === tab.key}
                 onClick={() => updatePrefs({ status: status === tab.key ? 'all' : tab.key })}
                 className={cn("gap-1 px-2.5 py-1 text-label", status === tab.key
-                    ? 'bg-foreground/10 text-foreground'
-                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground')}
+                    ? 'bg-muted text-foreground'
+                    : 'bg-muted-soft text-muted-foreground hover:bg-muted hover:text-foreground')}
               >
                 <span>{tab.label}</span>
                 <span className="text-size-badge opacity-70">{tab.count}</span>
@@ -816,13 +816,13 @@ function MarketPluginCard({
     if (integrationLevel === true) {
       return {
         label: realIntegratedLabel,
-        className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+        className: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
       }
     }
     if (integrationLevel === 'model') {
       return {
         label: modelIntegratedLabel,
-        className: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+        className: 'bg-info-tint text-blue-700 dark:text-blue-400',
       }
     }
     return null

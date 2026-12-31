@@ -440,7 +440,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
                   {newIds.map((id) => (
                     <Badge
                       key={`new-${id}`}
-                      className="border-transparent bg-emerald-500/15 font-mono text-size-badge text-emerald-600 dark:text-emerald-500"
+                      className="border-transparent bg-success-tint font-mono text-size-badge text-emerald-600 dark:text-emerald-500"
                     >
                       {id}
                     </Badge>
@@ -455,7 +455,7 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
                   {removedIds.map((id) => (
                     <Badge
                       key={`rm-${id}`}
-                      className="border-transparent bg-red-500/15 font-mono text-size-badge text-red-600 dark:text-red-500"
+                      className="border-transparent bg-danger-tint font-mono text-size-badge text-red-600 dark:text-red-500"
                     >
                       {id}
                     </Badge>
@@ -519,7 +519,7 @@ function ProviderRow({
           <span className="text-size-caption text-muted-foreground">{provider.free_quota}</span>
         )}
         {provider.is_in_cooldown && (
-          <Badge className="border-transparent bg-red-500/15 text-size-caption text-red-600 dark:text-red-500">
+          <Badge className="border-transparent bg-danger-tint text-size-caption text-red-600 dark:text-red-500">
             {t('cooldown')} · {provider.consecutive_failures ?? 0} {t('failures')}
           </Badge>
         )}
@@ -653,10 +653,10 @@ function DryRunDialog({
         {preview ? (
           <div className="space-y-3 text-body">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-500">
+              <Badge className="border-transparent bg-success-tint text-emerald-600 dark:text-emerald-500">
                 {tm('willAddModels', { count: preview.totalNew })}
               </Badge>
-              <Badge className="border-transparent bg-red-500/15 text-red-600 dark:text-red-500">
+              <Badge className="border-transparent bg-danger-tint text-red-600 dark:text-red-500">
                 {tm('willRemoveModels', { count: preview.totalRemoved })}
               </Badge>
             </div>

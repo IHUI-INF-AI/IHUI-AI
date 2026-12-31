@@ -51,7 +51,7 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
     >
       <NewsDeskTop
         icon={<CalendarClock className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-emerald-500/12 text-emerald-600 dark:text-emerald-300"
+        iconClassName="bg-success-tint text-emerald-600 dark:text-emerald-300"
         title={t('resetMonitor.title')}
         subtitle={t('resetMonitor.subtitle')}
         onRefresh={refresh}

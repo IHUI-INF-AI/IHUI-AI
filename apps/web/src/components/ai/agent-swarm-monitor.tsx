@@ -26,16 +26,16 @@ interface AgentSwarmMonitorProps {
 
 const STATUS_CLASS: Record<AgentStatus, string> = {
   idle: 'bg-muted text-muted-foreground',
-  pending: 'bg-amber-500/10 text-amber-600',
-  thinking: 'bg-amber-500/10 text-amber-600',
-  acting: 'bg-violet-500/10 text-violet-600',
-  reflecting: 'bg-cyan-500/10 text-cyan-600',
-  waiting: 'bg-amber-500/10 text-amber-600',
-  running: 'bg-amber-500/10 text-amber-600',
-  completed: 'bg-emerald-500/10 text-emerald-600',
-  failed: 'bg-red-500/10 text-red-600',
+  pending: 'bg-warning-tint text-amber-600',
+  thinking: 'bg-warning-tint text-amber-600',
+  acting: 'bg-muted-soft text-violet-600',
+  reflecting: 'bg-info-tint text-cyan-600',
+  waiting: 'bg-warning-tint text-amber-600',
+  running: 'bg-warning-tint text-amber-600',
+  completed: 'bg-success-tint text-emerald-600',
+  failed: 'bg-danger-tint text-red-600',
   cancelled: 'bg-muted text-muted-foreground',
-  stub: 'bg-amber-500/10 text-amber-600',
+  stub: 'bg-warning-tint text-amber-600',
 }
 
 /**
@@ -168,10 +168,10 @@ export function AgentSwarmMonitor({
                           <tr
                             key={`${a.name}-${idx}`}
                             className={cn(
-                              'even:bg-muted/[0.03]',
+                              'even:bg-muted-soft',
                               a.name === bottleneckName &&
                                 a.status === 'running' &&
-                                'bg-amber-500/[0.07]',
+                                'bg-warning-tint',
                             )}
                             data-bottleneck={a.name === bottleneckName && a.status === 'running'}
                           >

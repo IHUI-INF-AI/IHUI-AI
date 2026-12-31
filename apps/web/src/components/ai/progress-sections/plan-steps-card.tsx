@@ -48,11 +48,11 @@ const STATUS_BAR_CLS: Record<PlanStepStatus, string> = {
   // 修复 #8:容器是 bg-muted/40,pending 段原来用 bg-muted-foreground/20 对比度不足,
   // 浅色模式下几乎不可见。改用 bg-muted-foreground/25 + dashed border 提高对比度,
   // 同时 dashed 暗示"待执行"状态(完整描边,非单边分割线,符合 AGENTS.md §4)
-  pending: 'bg-muted-foreground/25 border border-dashed border-line-container-strong',
-  in_progress: 'bg-primary/70',
-  completed: 'bg-emerald-500/70',
-  failed: 'bg-red-500/70',
-  skipped: 'bg-muted-foreground/40',
+  pending: 'bg-muted border border-dashed border-line-container-strong',
+  in_progress: 'bg-primary',
+  completed: 'bg-success',
+  failed: 'bg-danger',
+  skipped: 'bg-muted-foreground',
 }
 
 /** 长 reasoning 阈值:超过此长度用 MarkdownViewer 渲染(支持代码块/列表) */

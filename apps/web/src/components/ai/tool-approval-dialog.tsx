@@ -414,7 +414,7 @@ export function ToolApprovalDialog() {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 dark:bg-warning-tint">
             <span className="truncate font-mono text-body font-medium">{current.toolName}</span>
-            <StatusPill className="shrink-0 bg-amber-500/15 uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <StatusPill className="shrink-0 bg-warning-tint uppercase tracking-wide text-amber-700 dark:text-amber-400">
               {current.dangerLevel}
             </StatusPill>
           </div>
@@ -484,7 +484,7 @@ export function ToolApprovalDialog() {
               <summary className="cursor-pointer px-2.5 py-1.5 text-label text-muted-foreground">
                 {t('rawArgs')}
               </summary>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all bg-muted-soft p-2.5 font-mono text-label leading-relaxed">
                 {current.argsPreview || '{}'}
               </pre>
             </details>

@@ -499,7 +499,7 @@ export default function DevicesPage() {
                         {device.online ? (
                           <Badge
                             variant="outline"
-                            className="border-transparent bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+                            className="border-transparent bg-green-100 text-green-700 dark:bg-success-tint dark:text-green-300"
                           >
                             {t('devices.online')}
                           </Badge>

@@ -33,17 +33,17 @@ function deltaOf(topic: NewsTrendCatalogTopic, t: Translate): { text: string; to
   if (topic.previousCount === 0 && topic.count > 0) {
     return {
       text: t('newsTopics.cardNew', { count: topic.count }),
-      tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+      tone: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
     }
   }
   if (topic.delta > 0) {
     return {
       text: `+${topic.delta}`,
-      tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+      tone: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
     }
   }
   if (topic.delta < 0) {
-    return { text: `${topic.delta}`, tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-300' }
+    return { text: `${topic.delta}`, tone: 'bg-danger-tint text-rose-600 dark:text-rose-300' }
   }
   return { text: t('newsTopics.cardFlat'), tone: 'bg-muted text-muted-foreground' }
 }

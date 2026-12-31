@@ -49,7 +49,7 @@ export function NotificationItem({
       className={cn(
         'group flex items-start gap-2.5 px-3 py-2 transition-colors',
         onClick && 'cursor-pointer hover:bg-muted/50',
-        !read && 'bg-primary/5',
+        !read && 'bg-muted-soft',
         className,
       )}
     >

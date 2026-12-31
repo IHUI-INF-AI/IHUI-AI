@@ -191,7 +191,7 @@ export function UnifiedSuggestionPanel({
       <p
         data-testid="unified-suggestion-degradation"
         data-degradation-kind={degradation.kind}
-        className="bg-muted/40 px-3 py-1.5 text-label text-muted-foreground"
+        className="bg-muted-soft px-3 py-1.5 text-label text-muted-foreground"
       >
         {text}
       </p>
@@ -225,7 +225,7 @@ export function UnifiedSuggestionPanel({
       {capRejected && (
         <p
           data-testid="unified-suggestion-cap-notice"
-          className="bg-muted/40 px-3 py-1.5 text-label text-muted-foreground"
+          className="bg-muted-soft px-3 py-1.5 text-label text-muted-foreground"
         >
           {t('referenceCapFull', { max: MAX_PANEL_REFERENCES })}
         </p>
@@ -328,7 +328,7 @@ export function UnifiedSuggestionPanel({
         })}
       </div>
       {/* 底部:键盘提示行 + 引用计数 + 「引用标签不新增执行授权」安全声明(可见文本,非 aria-only)。 */}
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted-soft px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
           <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             ↑↓
@@ -355,7 +355,7 @@ export function UnifiedSuggestionPanel({
       </div>
       <p
         data-testid="unified-suggestion-authorization-notice"
-        className="bg-muted/20 px-3 pb-2 text-size-badge leading-snug text-muted-foreground"
+        className="bg-muted-soft px-3 pb-2 text-size-badge leading-snug text-muted-foreground"
       >
         {t('authorizationNotice')}
       </p>

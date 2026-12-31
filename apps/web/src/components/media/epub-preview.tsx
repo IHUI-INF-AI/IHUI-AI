@@ -236,7 +236,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
         className,
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-container bg-muted/20 px-4 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-container bg-muted-soft px-4 py-2.5">
         <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
         <span className="truncate text-body font-medium">{book.title}</span>
         {book.author ? (
@@ -292,7 +292,7 @@ export function EpubPreview({ src, name, ext, className }: EpubPreviewProps) {
           )}
         </main>
       </div>
-      <div className="flex shrink-0 items-center gap-2 border-t border-line-container bg-muted/20 px-3 py-2">
+      <div className="flex shrink-0 items-center gap-2 border-t border-line-container bg-muted-soft px-3 py-2">
         <Button
           type="button"
           variant="outline"

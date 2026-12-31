@@ -242,7 +242,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
               </div>
               {hasRevisions ? (
                 <StatusPill
-                  toneClassName="bg-primary/10 text-size-badge text-foreground font-normal whitespace-normal"
+                  toneClassName="bg-muted-soft text-size-badge text-foreground font-normal whitespace-normal"
                   data-testid="docx-review-count"
                 >
                   {t('revisionsCount', {

@@ -87,10 +87,10 @@ export function CapabilityAppIcon({ name, className }: { name?: string; classNam
 }
 
 const TONE_CLASS: Record<CapabilityAppTone, string> = {
-  info: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  warn: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  error: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  info: 'bg-info-tint text-sky-700 dark:text-sky-300',
+  success: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
+  warn: 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  error: 'bg-danger-tint text-red-700 dark:text-red-300',
 }
 
 // ===========================================================================
@@ -521,7 +521,7 @@ function TableBlock({ block, bindings }: BlockProps) {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={index} className="even:bg-muted/30">
+            <tr key={index} className="even:bg-muted-soft">
               {block.columns.map((column) => (
                 <td key={column.key} className="px-3 py-2 align-top">
                   {formatCell((row as Record<string, unknown>)[column.key])}

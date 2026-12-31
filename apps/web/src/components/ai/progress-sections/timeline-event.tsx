@@ -53,12 +53,12 @@ const TYPE_ICON: Record<TimelineEventType, TypeIconComponent> = {
 }
 
 const TYPE_CLS: Record<TimelineEventType, { icon: string; bar: string }> = {
-  plan: { icon: 'text-primary/70', bar: 'bg-primary/50' },
-  subagent: { icon: 'text-cyan-500', bar: 'bg-cyan-500/50' },
-  question: { icon: 'text-amber-500', bar: 'bg-amber-500/50' },
-  tool: { icon: 'text-violet-500', bar: 'bg-violet-500/50' },
-  thinking: { icon: 'text-amber-400', bar: 'bg-amber-400/50' },
-  reference: { icon: 'text-blue-500', bar: 'bg-blue-500/50' },
+  plan: { icon: 'text-primary/70', bar: 'bg-primary' },
+  subagent: { icon: 'text-cyan-500', bar: 'bg-info' },
+  question: { icon: 'text-amber-500', bar: 'bg-warning' },
+  tool: { icon: 'text-violet-500', bar: 'bg-muted-soft' },
+  thinking: { icon: 'text-amber-400', bar: 'bg-warning' },
+  reference: { icon: 'text-blue-500', bar: 'bg-info' },
 }
 
 const STATUS_CLS: Record<TimelineEventStatus, string> = {
@@ -469,7 +469,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
       data-i18n-key={renderedI18nKey}
     >
       {depth > 0 && (
-        <div className="absolute left-0 top-1 bottom-1 w-px bg-line-container/40" aria-hidden />
+        <div className="absolute left-0 top-1 bottom-1 w-px bg-line-container" aria-hidden />
       )}
       {depth === 0 && (
         <div
@@ -585,14 +585,14 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                   className="overflow-hidden rounded-md border border-line-divider"
                   data-testid="timeline-evidence-diff"
                 >
-                  <div className="truncate bg-muted/30 px-1.5 py-0.5 text-size-badge text-muted-foreground/60">
+                  <div className="truncate bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground/60">
                     {evidence!.diff.path}
                   </div>
                   <div className="grid grid-cols-2 font-mono text-size-badge leading-snug">
-                    <pre className="m-0 break-all whitespace-pre-wrap bg-destructive/5 p-1 text-destructive/90">
+                    <pre className="m-0 break-all whitespace-pre-wrap bg-destructive-soft p-1 text-destructive/90">
                       {evidence!.diff.before}
                     </pre>
-                    <pre className="m-0 break-all whitespace-pre-wrap bg-emerald-500/5 p-1 text-emerald-600 dark:text-emerald-400">
+                    <pre className="m-0 break-all whitespace-pre-wrap bg-success-tint p-1 text-emerald-600 dark:text-emerald-400">
                       {evidence!.diff.after}
                     </pre>
                   </div>

@@ -174,7 +174,7 @@ export function PlanReviewPanel({
               className={cn(
                 '      text-size-badge  transition-colors',
                 i < phaseIdx
-                  ? 'bg-primary/10 text-primary'
+                  ? 'bg-muted-soft text-primary'
                   : i === phaseIdx
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground',

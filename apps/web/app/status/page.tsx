@@ -228,9 +228,9 @@ function formatDateTime(iso: string): string {
 
 function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
   const styles: Record<IncidentSeverity, string> = {
-    minor: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    major: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    critical: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    minor: 'bg-info-tint text-sky-600 dark:text-sky-400',
+    major: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+    critical: 'bg-danger-tint text-rose-600 dark:text-rose-400',
   }
   const labels: Record<IncidentSeverity, string> = {
     minor: '轻微',

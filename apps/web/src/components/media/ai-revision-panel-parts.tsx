@@ -81,7 +81,7 @@ export function HunkBar({
       data-accepted={accepted ? 'true' : 'false'}
       data-active={active ? 'true' : 'false'}
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-y bg-violet-50/70 px-3 py-1.5 text-size-caption dark:bg-violet-950/25',
+        'flex flex-wrap items-center justify-between gap-2 border-y bg-muted-soft px-3 py-1.5 text-size-caption dark:bg-muted-soft',
         compact && 'pl-[calc(var(--spacing-3xl)_+_var(--spacing-xs))]',
         active && 'ring-2 ring-inset ring-line-selected',
       )}

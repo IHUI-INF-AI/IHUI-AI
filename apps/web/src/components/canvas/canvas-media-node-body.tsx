@@ -386,7 +386,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
               src={displayUrl}
               alt={node.title}
               draggable={false}
-              className="h-full w-full bg-muted/40 object-contain"
+              className="h-full w-full bg-muted-soft object-contain"
             />
           ) : (
             <MediaPlaceholder icon={<ImageIcon className="h-5 w-5" />} text={t('imageEmptyHint')} />

@@ -42,7 +42,7 @@ export const ResourceBudget = React.memo(function ResourceBudget({
 
   if (variant === 'block') {
     const fillCls =
-      pct >= 90 ? 'bg-destructive/60' : pct >= 70 ? 'bg-amber-500/60' : 'bg-primary/60'
+      pct >= 90 ? 'bg-destructive' : pct >= 70 ? 'bg-warning' : 'bg-primary'
     return (
       <div
         className={cn('space-y-1', className)}

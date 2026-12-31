@@ -56,7 +56,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
               </div>
 
               <div className="flex min-h-[190px] overflow-hidden rounded-lg border border-line-container bg-card">
-                <div className="hidden w-20 shrink-0 flex-col gap-2 border-r border-line-divider bg-muted/30 p-2.5 sm:flex">
+                <div className="hidden w-20 shrink-0 flex-col gap-2 border-r border-line-divider bg-muted-soft p-2.5 sm:flex">
                   <div className="h-1.5 w-10 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                   <div className="h-1.5 w-14 rounded-xs bg-neutral-300 dark:bg-neutral-700" />
                   <div className="rounded-xs bg-muted px-1.5 py-1">

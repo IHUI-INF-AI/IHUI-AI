@@ -203,7 +203,7 @@ export function McpPane() {
   return (
     <div className="flex h-full w-full overflow-hidden ui-card rounded-lg bg-card">
       {/* 左侧:垂直分类 tab 栏 */}
-      <div className="flex w-14 shrink-0 flex-col gap-0.5 bg-muted/20 p-1">
+      <div className="flex w-14 shrink-0 flex-col gap-0.5 bg-muted-soft p-1">
         {TABS.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.key
@@ -330,7 +330,7 @@ export function McpPane() {
 
             {/* 底部结果区 */}
             {result && (
-              <div className="flex max-h-48 min-h-0 flex-col overflow-hidden bg-muted/20">
+              <div className="flex max-h-48 min-h-0 flex-col overflow-hidden bg-muted-soft">
                 <div className="flex items-center justify-between px-2 py-1">
                   <span className="text-size-badge uppercase tracking-wide text-muted-foreground">
                     {t('mcpPane.result')}

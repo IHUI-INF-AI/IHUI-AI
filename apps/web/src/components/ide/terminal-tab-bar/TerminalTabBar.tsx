@@ -107,7 +107,7 @@ export function TerminalTabBar({
   const isCurrentRecording = activeSessionId ? !!recordingBySession[activeSessionId] : false
 
   return (
-    <div className="flex items-center gap-1 bg-muted/30 px-2 py-1">
+    <div className="flex items-center gap-1 bg-muted-soft px-2 py-1">
       {sessions.map((session, index) => (
         <TerminalTab
           key={session.id}
@@ -159,7 +159,7 @@ export function TerminalTabBar({
             size="icon-xs"
             type="button"
             className={cn("flex", isCurrentRecording
-                ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                ? 'bg-danger-tint text-red-600 dark:text-red-400'
                 : 'text-muted-foreground hover:bg-background hover:text-foreground', !activeSessionId && 'pointer-events-none opacity-40')}
             onClick={handleToggleRecording}
             disabled={!activeSessionId}

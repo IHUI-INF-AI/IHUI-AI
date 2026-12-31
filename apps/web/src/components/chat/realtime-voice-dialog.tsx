@@ -71,7 +71,7 @@ const STATE_TONE: Record<RealtimeVoiceState, { dot: string; wave: string }> = {
   listening: { dot: 'bg-emerald-400', wave: 'bg-emerald-400' },
   thinking: { dot: 'bg-sky-400', wave: 'bg-sky-400' },
   speaking: { dot: 'bg-violet-400', wave: 'bg-violet-400' },
-  error: { dot: 'bg-red-400', wave: 'bg-red-400/70' },
+  error: { dot: 'bg-red-400', wave: 'bg-danger' },
 }
 
 /** 声纹竖条的固定权重:中间高两侧低,不做每帧随机乱跳。 */
@@ -392,7 +392,7 @@ export function RealtimeVoiceDialog({
               disabled={voice.state === 'connecting'}
               className={cn(
                 'shrink-0 hover:bg-background/10 hover:text-background disabled:opacity-40',
-                typing ? 'bg-line-inverse/30 text-background' : 'text-background/70',
+                typing ? 'bg-line-inverse text-background' : 'text-background/70',
               )}
               onClick={() => {
                 setDraftNotice('')

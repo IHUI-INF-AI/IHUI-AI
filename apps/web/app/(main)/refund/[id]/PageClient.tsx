@@ -67,26 +67,26 @@ const STATUS_CONFIG: Record<string, { labelKey: string; icon: typeof Clock; cls:
   pending: {
     labelKey: 'status.pending',
     icon: Clock,
-    cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+    cls: 'bg-warning-tint text-amber-600 dark:text-amber-500',
   },
   approved: {
     labelKey: 'status.approved',
     icon: CheckCircle,
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   },
   rejected: {
     labelKey: 'status.rejected',
     icon: XCircle,
-    cls: 'bg-destructive/10 text-destructive',
+    cls: 'bg-destructive-soft text-destructive',
   },
   completed: {
     labelKey: 'status.completed',
     icon: Wallet,
-    cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+    cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500',
   },
 }
 
-const PENDING_CLS = 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
+const PENDING_CLS = 'bg-warning-tint text-amber-600 dark:text-amber-500'
 
 export default function RefundDetailPage() {
   const params = useParams<{ id: string }>()

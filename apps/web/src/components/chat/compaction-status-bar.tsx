@@ -219,10 +219,10 @@ export function CompactionStatusBar() {
 
 /** 消息 role 徽标配色(user/assistant/tool/system 简单区分样式) */
 const ARCHIVE_ROLE_BADGE: Record<string, string> = {
-  user: 'bg-primary/10 text-primary',
-  assistant: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  user: 'bg-muted-soft text-primary',
+  assistant: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   tool: 'bg-muted text-muted-foreground',
-  system: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  system: 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 /** 压缩归档查看弹层(2026-09-01 立):

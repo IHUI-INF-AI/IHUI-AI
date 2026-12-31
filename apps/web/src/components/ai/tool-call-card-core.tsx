@@ -181,17 +181,17 @@ const ROLLBACK_BADGE_STYLE: Record<
   { chip: string; key: 'rollbackAdded' | 'rollbackModified' | 'rollbackDeleted'; testId: string }
 > = {
   added: {
-    chip: 'bg-green-500/10 text-green-700 dark:text-green-400',
+    chip: 'bg-success-tint text-green-700 dark:text-green-400',
     key: 'rollbackAdded',
     testId: 'rollback-badge-added',
   },
   modified: {
-    chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    chip: 'bg-warning-tint text-amber-700 dark:text-amber-400',
     key: 'rollbackModified',
     testId: 'rollback-badge-modified',
   },
   deleted: {
-    chip: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    chip: 'bg-danger-tint text-red-700 dark:text-red-400',
     key: 'rollbackDeleted',
     testId: 'rollback-badge-deleted',
   },

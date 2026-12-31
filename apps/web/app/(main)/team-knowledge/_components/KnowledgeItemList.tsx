@@ -35,8 +35,8 @@ const STATUSES: TeamKnowledgeStatus[] = ['draft', 'published', 'archived']
 /** 状态徽章:draft 灰 / published 绿(§4);archived 用中性深色区分 */
 const STATUS_BADGE: Record<TeamKnowledgeStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
-  published: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  archived: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
+  published: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  archived: 'bg-muted-soft text-zinc-600 dark:text-zinc-400',
 }
 
 export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {

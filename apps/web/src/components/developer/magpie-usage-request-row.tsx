@@ -12,9 +12,9 @@ import { fmtUsageTime, fmtUsageTokens } from './magpie-usage-format'
 import { StatusPill } from '@ihui/ui-react'
 
 function attemptTone(status: UsageAttempt['status']): string {
-  if (status === 'success') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-  if (status === 'failed') return 'bg-red-500/10 text-red-600 dark:text-red-400'
-  if (status === 'skipped') return 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+  if (status === 'success') return 'bg-success-tint text-emerald-600 dark:text-emerald-400'
+  if (status === 'failed') return 'bg-danger-tint text-red-600 dark:text-red-400'
+  if (status === 'skipped') return 'bg-warning-tint text-amber-600 dark:text-amber-400'
   return 'bg-muted text-muted-foreground'
 }
 
@@ -60,8 +60,8 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
           <StatusPill
             className={`    ${
               row.failed
-                ? 'bg-red-500/10 text-red-600 dark:text-red-400'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-danger-tint text-red-600 dark:text-red-400'
+                : 'bg-success-tint text-emerald-600 dark:text-emerald-400'
             }`}
           >
             {row.failed ? t('failed') : t('success')}

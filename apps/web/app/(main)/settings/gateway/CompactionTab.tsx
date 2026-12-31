@@ -75,12 +75,12 @@ export function CompactionTab() {
     ratioPct >= 80
       ? {
           label: t('excellent'),
-          class: 'border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-500',
+          class: 'border-transparent bg-success-tint text-emerald-600 dark:text-emerald-500',
         }
       : ratioPct >= 50
         ? {
             label: t('good'),
-            class: 'border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-500',
+            class: 'border-transparent bg-warning-tint text-amber-600 dark:text-amber-500',
           }
         : { label: t('poor'), class: 'border-transparent bg-muted text-muted-foreground' }
 

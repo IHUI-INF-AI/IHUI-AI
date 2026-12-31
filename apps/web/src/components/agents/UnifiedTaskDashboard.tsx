@@ -156,11 +156,11 @@ function cloudKind(status: string): UnifiedKind {
 
 /** 状态徽标配色(与 AgentTasksPanel STATUS_CLASS 同风格) */
 const KIND_CLASS: Record<UnifiedKind, string> = {
-  running: 'border-transparent bg-amber-500/15 text-amber-600 hover:bg-amber-500/15',
-  pending: 'border-transparent bg-sky-500/15 text-sky-600 hover:bg-sky-500/15',
+  running: 'border-transparent bg-warning-tint text-amber-600 hover:bg-amber-500/15',
+  pending: 'border-transparent bg-info-tint text-sky-600 hover:bg-sky-500/15',
   blocked: 'border-transparent bg-muted text-muted-foreground hover:bg-muted',
-  done: 'border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15',
-  error: 'border-transparent bg-destructive/15 text-destructive hover:bg-destructive/15',
+  done: 'border-transparent bg-success-tint text-emerald-600 hover:bg-emerald-500/15',
+  error: 'border-transparent bg-destructive-soft text-destructive hover:bg-destructive/15',
 }
 
 /** 运行态排序优先级(running 最前) */

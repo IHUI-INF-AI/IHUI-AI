@@ -31,9 +31,9 @@ import { TapTarget } from '@ihui/ui-react'
 /** 语义色档 → 样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_CLASS: Record<string, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  info: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400',
-  warning: 'bg-amber-500/25 text-amber-700 dark:text-amber-400',
-  danger: 'bg-red-500/30 text-red-700 dark:text-red-400',
+  info: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
+  warning: 'bg-warning-tint text-amber-700 dark:text-amber-400',
+  danger: 'bg-danger-tint text-red-700 dark:text-red-400',
 }
 
 interface CreditsHeatmapCardProps {

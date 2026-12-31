@@ -228,10 +228,10 @@ export function AtomicRollbackPanel() {
         <div className="space-y-2 rounded-md bg-warning-tint p-3">
           <div className="text-body font-medium">{t('planTitle')}</div>
           <div className="flex flex-wrap gap-2 text-label">
-            <Badge className="border-transparent bg-primary/10 text-primary hover:bg-primary/10">
+            <Badge className="border-transparent bg-muted-soft text-primary hover:bg-primary/10">
               {t('restoreCount', { count: plan.restore.length })}
             </Badge>
-            <Badge className="border-transparent bg-destructive/15 text-destructive hover:bg-destructive/15">
+            <Badge className="border-transparent bg-destructive-soft text-destructive hover:bg-destructive/15">
               {t('removeCount', { count: plan.remove.length })}
             </Badge>
             <Badge className="border-transparent bg-muted text-muted-foreground hover:bg-muted">
@@ -278,8 +278,8 @@ export function AtomicRollbackPanel() {
             <Badge
               className={
                 result.ok
-                  ? 'border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15'
-                  : 'border-transparent bg-destructive/15 text-destructive hover:bg-destructive/15'
+                  ? 'border-transparent bg-success-tint text-emerald-600 hover:bg-emerald-500/15'
+                  : 'border-transparent bg-destructive-soft text-destructive hover:bg-destructive/15'
               }
             >
               {result.ok ? t('runOk') : t('runFail')}

@@ -159,7 +159,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
                       variant="ghost"
                       className={cn(
                         'px-2 text-label hover:bg-muted',
-                        f.mode === mode && 'bg-primary/10 text-primary hover:bg-primary/15',
+                        f.mode === mode && 'bg-muted-soft text-primary hover:bg-primary/15',
                       )}
                       onClick={() => update(cfg.key, { mode })}
                     >

@@ -224,8 +224,8 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
                         className={cn(
                           'block',
                           d.type === 'add' &&
-                            'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-                          d.type === 'del' && 'bg-destructive/10 text-destructive line-through',
+                            'bg-success-tint text-emerald-700 dark:text-emerald-400',
+                          d.type === 'del' && 'bg-destructive-soft text-destructive line-through',
                         )}
                       >
                         {d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  '}

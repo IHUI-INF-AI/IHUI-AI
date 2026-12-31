@@ -111,7 +111,7 @@ export function OverallAllTable({ data }: { data: Data }) {
               <React.Fragment key={row.key}>
                 {index === firstLongtail ? (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={5} className="bg-muted/30 py-2">
+                    <TableCell colSpan={5} className="bg-muted-soft py-2">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="text-label font-semibold text-foreground">
                           {t('longtailTitle')}

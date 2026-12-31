@@ -75,13 +75,13 @@ const WB_SWEEP_MESSAGE_KEYS: Record<WbSweepMessageKey, string> = {
 }
 
 const WB_SWEEP_TONE_CLASS: Record<WbSweepTone, string> = {
-  on: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
-  dry: 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'cron-blocked': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'not-registered': 'bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'tasks-off': 'border-line-container bg-muted/40 text-muted-foreground',
-  loading: 'border-line-container bg-muted/40 text-muted-foreground',
-  unknown: 'border-line-container bg-muted/40 text-muted-foreground',
+  on: 'bg-success-tint text-emerald-700 dark:text-emerald-400',
+  dry: 'bg-warning-tint text-amber-700 dark:text-amber-500',
+  'cron-blocked': 'bg-warning-tint text-amber-700 dark:text-amber-500',
+  'not-registered': 'bg-warning-tint text-amber-700 dark:text-amber-500',
+  'tasks-off': 'border-line-container bg-muted-soft text-muted-foreground',
+  loading: 'border-line-container bg-muted-soft text-muted-foreground',
+  unknown: 'border-line-container bg-muted-soft text-muted-foreground',
 }
 
 export function WorkbuddyTaskExpanded({ wbAccounts }: { wbAccounts: TaskPanelAccount[] }) {

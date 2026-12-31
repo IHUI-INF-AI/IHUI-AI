@@ -74,7 +74,7 @@ export function NewsSubscriptionsDesk() {
     >
       <NewsDeskTop
         icon={<Radio className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-sky-500/12 text-sky-600 dark:text-sky-300"
+        iconClassName="bg-info-tint text-sky-600 dark:text-sky-300"
         title={t('subscriptionDesk.title')}
         subtitle={t('subscriptionDesk.subtitle')}
         onRefresh={refresh}

@@ -36,9 +36,9 @@ interface DeliveryReviewPanelProps {
 
 /** 文件变更 kind → 徽章配色(D27 钉死:add=emerald/delete=rose/update=amber) */
 export const FILE_KIND_BADGE_CLS: Record<DeliverableFileChange['kind'], string> = {
-  add: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  delete: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  update: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  add: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  delete: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  update: 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 
 /** toolsSummary.byTool → 调用量降序 top5 条目 */

@@ -223,10 +223,10 @@ function formatPivotNumber(value: number): string {
 }
 
 const CONDITIONAL_STYLE_CLASSES: Record<BitableConditionalStyle, string> = {
-  danger: 'bg-red-100 dark:bg-red-950/40',
-  warning: 'bg-amber-100 dark:bg-amber-950/40',
-  success: 'bg-emerald-100 dark:bg-emerald-950/40',
-  info: 'bg-sky-100 dark:bg-sky-950/40',
+  danger: 'bg-red-100 dark:bg-danger-tint',
+  warning: 'bg-amber-100 dark:bg-warning-tint',
+  success: 'bg-emerald-100 dark:bg-success-tint',
+  info: 'bg-sky-100 dark:bg-info-tint',
 }
 
 /**
@@ -4340,13 +4340,13 @@ export function BitableGrid({
             <table className="w-full min-w-max border-separate border-spacing-0 text-body">
               <thead>
                 <tr>
-                  <th className="border-b border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                  <th className="border-b border-line-container bg-muted-soft px-2 py-1.5 text-left text-label font-medium">
                     {table.fields.find((field) => field.id === pivotData.rowFieldId)?.name ?? ''}
                   </th>
                   {pivotData.columns.map((columnKey) => (
                     <th
                       key={columnKey}
-                      className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium"
+                      className="border-b border-l border-line-container bg-muted-soft px-2 py-1.5 text-left text-label font-medium"
                       data-testid={`bitable-pivot-col-${columnKey}`}
                     >
                       {columnKey === '__all__'
@@ -4354,7 +4354,7 @@ export function BitableGrid({
                         : columnKey || t('bitablePivotEmptyKey')}
                     </th>
                   ))}
-                  <th className="border-b border-l border-line-container bg-muted/60 px-2 py-1.5 text-left text-label font-medium">
+                  <th className="border-b border-l border-line-container bg-muted-soft px-2 py-1.5 text-left text-label font-medium">
                     {t('bitablePivotTotal')}
                   </th>
                 </tr>
@@ -4385,7 +4385,7 @@ export function BitableGrid({
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-muted/30 font-medium">
+                <tr className="bg-muted-soft font-medium">
                   <th className="px-2 py-1.5 text-left">{t('bitablePivotTotal')}</th>
                   {pivotData.columns.map((columnKey) => (
                     <td
@@ -4653,7 +4653,7 @@ export function BitableGrid({
                 className="w-64 shrink-0 rounded-md border border-line-container bg-background"
                 data-testid={`bitable-kanban-col-${group.key || 'ungrouped'}`}
               >
-                <div className="flex items-center justify-between gap-2 border-b border-line-container bg-muted/40 px-2 py-1.5 text-label font-medium">
+                <div className="flex items-center justify-between gap-2 border-b border-line-container bg-muted-soft px-2 py-1.5 text-label font-medium">
                   <span>{group.key || t('bitableUngrouped')}</span>
                   <span className="text-muted-foreground">{group.records.length}</span>
                 </div>
@@ -4925,7 +4925,7 @@ export function BitableGrid({
                         key={`group:${groupKey}`}
                         data-testid="bitable-group-header"
                         data-group-key={groupKey}
-                        className="bg-muted/40"
+                        className="bg-muted-soft"
                       >
                         <td
                           colSpan={displayFields.length + (editable ? 3 : 1)}

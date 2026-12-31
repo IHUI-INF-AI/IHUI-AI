@@ -66,7 +66,7 @@ export function LeaderboardSliceBar({
   const activeDef = LEADERBOARD_SLICES.find((slice) => slice.key === activeSlice)
 
   return (
-    <div className="space-y-2 bg-muted/10 px-3 py-2">
+    <div className="space-y-2 bg-muted-soft px-3 py-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-0.5 text-size-badge font-medium text-muted-foreground">
           {t('leaderboardInsights.sliceBarLabel')}

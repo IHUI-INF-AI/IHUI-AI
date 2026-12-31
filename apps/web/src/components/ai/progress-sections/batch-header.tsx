@@ -45,26 +45,26 @@ const STATUS_ICON: Record<BatchStatus, React.ComponentType<{ className?: string 
 const STATUS_CLS: Record<BatchStatus, { icon: string; bar: string; bg: string; border: string }> = {
   running: {
     icon: 'text-primary',
-    bar: 'bg-primary/60',
-    bg: 'bg-primary/[0.04]',
+    bar: 'bg-primary',
+    bg: 'bg-muted-soft',
     border: 'border-line-selected',
   },
   completed: {
     icon: 'text-emerald-500',
-    bar: 'bg-emerald-500/60',
-    bg: 'bg-emerald-500/[0.04]',
+    bar: 'bg-success',
+    bg: 'bg-success-tint',
     border: '',
   },
   failed: {
     icon: 'text-destructive',
-    bar: 'bg-destructive/60',
-    bg: 'bg-destructive/[0.04]',
+    bar: 'bg-destructive',
+    bg: 'bg-destructive-soft',
     border: '',
   },
   partial: {
     icon: 'text-amber-500',
-    bar: 'bg-amber-500/60',
-    bg: 'bg-amber-500/[0.04]',
+    bar: 'bg-warning',
+    bg: 'bg-warning-tint',
     border: '',
   },
 }

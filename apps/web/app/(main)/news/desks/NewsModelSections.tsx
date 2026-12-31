@@ -191,7 +191,7 @@ export function ModelOfficialSection({
   const td = useTranslations('aiNews.detailDialog')
 
   const actionClass =
-    'flex items-center justify-between gap-3 rounded-xl bg-muted/40 px-3.5 py-3 text-body-sm font-medium transition-colors hover:bg-accent'
+    'flex items-center justify-between gap-3 rounded-xl bg-muted-soft px-3.5 py-3 text-body-sm font-medium transition-colors hover:bg-accent'
 
   return (
     <section className="flex flex-col rounded-2xl bg-card p-5 shadow-elevation-sm sm:p-6">

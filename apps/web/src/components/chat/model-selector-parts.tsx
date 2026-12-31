@@ -269,7 +269,7 @@ export function ModelOptionRow({
             {publicModelLabel(opt.label)}
           </span>
           {active && (
-            <ModelRowBadge className="bg-primary/10 text-primary">
+            <ModelRowBadge className="bg-muted-soft text-primary">
               {t('modelSelected')}
             </ModelRowBadge>
           )}
@@ -279,20 +279,20 @@ export function ModelOptionRow({
           {unusable && (
             <ModelRowBadge
               data-model-unusable={unusable}
-              className="bg-destructive/10 text-destructive"
+              className="bg-destructive-soft text-destructive"
             >
               {unusableLabel}
             </ModelRowBadge>
           )}
           {/* 智汇AI 官方模型徽章 */}
           {opt.vendor === 'ihui_relay' && (
-            <ModelRowBadge className="bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+            <ModelRowBadge className="bg-info-tint text-blue-600 dark:bg-info-tint dark:text-blue-400">
               {t('modelOfficialBadge')}
             </ModelRowBadge>
           )}
           {/* 智汇 Auto-Model 专属卖点徽章:服务端随机低档池,标称倍率全场最低,省钱入口(2026-08-31 立) */}
           {opt.id?.toLowerCase() === 'ihui/auto-model' && (
-            <ModelRowBadge className="bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <ModelRowBadge className="bg-success-tint text-emerald-600 dark:bg-success-tint dark:text-emerald-400">
               {t('modelSmartSaveBadge')}
             </ModelRowBadge>
           )}
@@ -375,7 +375,7 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
       {items.map((item) => (
         <ModelRowBadge
           key={item.key}
-          className="bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+          className="bg-muted-soft text-violet-700 dark:bg-muted-soft dark:text-violet-300"
         >
           {item.label}
         </ModelRowBadge>
@@ -474,7 +474,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
       {/* 专属补贴(橙红徽章) */}
       {opt.subsidy && (
         <ModelRowBadge
-          className="bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400"
+          className="bg-warning-tint text-orange-600 dark:bg-warning-tint dark:text-orange-400"
           aria-label={t('modelTagSubsidy')}
         >
           {t('modelTagSubsidy')}

@@ -112,14 +112,14 @@ interface RiskView {
 }
 
 // 账号卡片操作按钮统一样式:淡底色 + 细描边、无投影,悬停时显现浅投影
-const CARD_ACTION_CLS = 'border border-line-container bg-muted/40 shadow-none hover:bg-muted/60'
+const CARD_ACTION_CLS = 'border border-line-container bg-muted-soft shadow-none hover:bg-muted/60'
 
 const STATUS_STYLE: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  active: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   disabled: 'bg-muted text-muted-foreground',
-  expired: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  expired: 'bg-danger-tint text-rose-600 dark:text-rose-400',
   // 凭证已清除待重扫:琥珀色提示,与"人工禁用"的灰底区分开
-  cleared: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  cleared: 'bg-warning-tint text-amber-600 dark:text-amber-400',
 }
 const ACCOUNTS_STATUS_KEY: Record<PublishAccount['status'], string> = {
   active: 'accounts.statusActive',
@@ -356,7 +356,7 @@ export default function AccountsPage() {
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>
-              <CountBadge toneClassName="bg-white/20" count={quickScanQueue.length} />
+              <CountBadge toneClassName="bg-neutral-700" count={quickScanQueue.length} />
             </Button>
             <span className="text-label font-medium text-orange-600 dark:text-orange-400">
               待配置平台 — 也可点击下方平台逐个配置

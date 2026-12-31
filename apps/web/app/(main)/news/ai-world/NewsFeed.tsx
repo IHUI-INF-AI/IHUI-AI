@@ -406,7 +406,7 @@ export function NewsFeed() {
                   onClick={() => setCategory(option.key)}
                   className={cn("shrink-0 gap-1.5 px-2.5 py-1 text-caption", active
                       ? 'bg-foreground font-medium text-background'
-                      : 'bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground')}
+                      : 'bg-muted-soft text-muted-foreground hover:bg-accent hover:text-foreground')}
                 >
                   <span className={cn('h-1.5 w-1.5 rounded-full', option.dot)} aria-hidden />
                   {t(option.labelKey)}

@@ -162,7 +162,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
         onClick={(e) => e.stopPropagation()}
       >
         {/* 头部 */}
-        <div className="flex items-start gap-3 bg-muted/30 px-5 py-4">
+        <div className="flex items-start gap-3 bg-muted-soft px-5 py-4">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-semibold leading-tight">

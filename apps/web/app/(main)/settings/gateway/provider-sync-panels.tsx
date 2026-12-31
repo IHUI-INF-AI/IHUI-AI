@@ -150,7 +150,7 @@ export function SyncHistoryTimeline() {
       {open && (
         <div className="relative ml-2 mt-2 space-y-2 pl-4">
           {/* 时间轴线(absolute span,非单边 border) */}
-          <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-line-container/60" />
+          <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-line-container" />
           {isLoading ? (
             <div className="flex items-center gap-2 py-2 text-label text-muted-foreground">
               <Loading iconOnly size="md" className="h-3 w-3" />

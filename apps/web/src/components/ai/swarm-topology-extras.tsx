@@ -104,25 +104,25 @@ const COLLAB_TYPE_STYLE: Record<
   CollaborationMessageType,
   { color: string; bg: string; labelKey: string }
 > = {
-  question: { color: 'text-blue-600', bg: 'bg-blue-500/15', labelKey: 'collabType.question' },
-  answer: { color: 'text-green-600', bg: 'bg-green-500/15', labelKey: 'collabType.answer' },
-  result: { color: 'text-emerald-600', bg: 'bg-emerald-500/15', labelKey: 'collabType.result' },
+  question: { color: 'text-blue-600', bg: 'bg-info-tint', labelKey: 'collabType.question' },
+  answer: { color: 'text-green-600', bg: 'bg-success-tint', labelKey: 'collabType.answer' },
+  result: { color: 'text-emerald-600', bg: 'bg-success-tint', labelKey: 'collabType.result' },
   request_help: {
     color: 'text-orange-600',
-    bg: 'bg-orange-500/15',
+    bg: 'bg-warning-tint',
     labelKey: 'collabType.request_help',
   },
   propose_plan: {
     color: 'text-violet-600',
-    bg: 'bg-violet-500/15',
+    bg: 'bg-muted-soft',
     labelKey: 'collabType.propose_plan',
   },
-  object: { color: 'text-red-600', bg: 'bg-red-500/15', labelKey: 'collabType.object' },
-  accept: { color: 'text-teal-600', bg: 'bg-teal-500/15', labelKey: 'collabType.accept' },
-  delegate: { color: 'text-amber-600', bg: 'bg-amber-500/15', labelKey: 'collabType.delegate' },
+  object: { color: 'text-red-600', bg: 'bg-danger-tint', labelKey: 'collabType.object' },
+  accept: { color: 'text-teal-600', bg: 'bg-muted-soft', labelKey: 'collabType.accept' },
+  delegate: { color: 'text-amber-600', bg: 'bg-warning-tint', labelKey: 'collabType.delegate' },
   share_context: {
     color: 'text-cyan-600',
-    bg: 'bg-cyan-500/15',
+    bg: 'bg-info-tint',
     labelKey: 'collabType.share_context',
   },
 }
@@ -195,7 +195,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
             msg.collaborationType
           ] ?? {
             color: 'text-emerald-600',
-            bg: 'bg-emerald-500/15',
+            bg: 'bg-success-tint',
             labelKey: 'collabType.result',
           }
           return (
@@ -261,7 +261,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
                     type
                   ] ?? {
                     color: 'text-emerald-600',
-                    bg: 'bg-emerald-500/15',
+                    bg: 'bg-success-tint',
                     labelKey: 'collabType.result',
                   }
                   return (
@@ -293,15 +293,15 @@ interface TopologyRecommendationProps {
 
 /** 编排模式 → 颜色 + i18n 键名(渲染处取词) */
 const ORCH_MODE_STYLE: Record<string, { color: string; bg: string; labelKey: string }> = {
-  pipeline: { color: 'text-slate-600', bg: 'bg-slate-500/15', labelKey: 'orchMode.pipeline' },
-  parallel: { color: 'text-slate-600', bg: 'bg-slate-500/15', labelKey: 'orchMode.parallel' },
-  debate: { color: 'text-red-600', bg: 'bg-red-500/15', labelKey: 'orchMode.debate' },
-  vote: { color: 'text-green-600', bg: 'bg-green-500/15', labelKey: 'orchMode.vote' },
-  critique: { color: 'text-orange-600', bg: 'bg-orange-500/15', labelKey: 'orchMode.critique' },
-  decomposed: { color: 'text-violet-600', bg: 'bg-violet-500/15', labelKey: 'orchMode.decomposed' },
+  pipeline: { color: 'text-slate-600', bg: 'bg-muted-soft', labelKey: 'orchMode.pipeline' },
+  parallel: { color: 'text-slate-600', bg: 'bg-muted-soft', labelKey: 'orchMode.parallel' },
+  debate: { color: 'text-red-600', bg: 'bg-danger-tint', labelKey: 'orchMode.debate' },
+  vote: { color: 'text-green-600', bg: 'bg-success-tint', labelKey: 'orchMode.vote' },
+  critique: { color: 'text-orange-600', bg: 'bg-warning-tint', labelKey: 'orchMode.critique' },
+  decomposed: { color: 'text-violet-600', bg: 'bg-muted-soft', labelKey: 'orchMode.decomposed' },
   with_communication: {
     color: 'text-blue-600',
-    bg: 'bg-blue-500/15',
+    bg: 'bg-info-tint',
     labelKey: 'orchMode.with_communication',
   },
 }
@@ -312,7 +312,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
     plan.orchestration
   ] ?? {
     color: 'text-slate-600',
-    bg: 'bg-slate-500/15',
+    bg: 'bg-muted-soft',
     labelKey: 'orchMode.parallel',
   }
 

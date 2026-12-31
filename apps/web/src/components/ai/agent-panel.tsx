@@ -435,7 +435,7 @@ export function AgentPanel() {
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
-                      className="bg-primary/5 text-badge text-primary hover:bg-primary/10"
+                      className="bg-muted-soft text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
                     </Button>

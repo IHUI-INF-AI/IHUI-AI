@@ -148,7 +148,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 onClick={() => setSubject(item.value)}
                 className={
                   item.value === subject
-                    ? `${SUBJECT_CHIP} bg-primary/10 border-line-selected text-primary hover:text-primary`
+                    ? `${SUBJECT_CHIP} bg-muted-soft border-line-selected text-primary hover:text-primary`
                     : SUBJECT_CHIP
                 }
               >

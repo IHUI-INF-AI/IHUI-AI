@@ -83,7 +83,7 @@ export function NewsAgentDesk() {
           <StatusPill className="bg-foreground text-badge font-semibold tracking-wider text-background">
             {t('eyebrow')}
           </StatusPill>
-          <StatusPill className="bg-emerald-500/12 text-badge text-emerald-700 dark:text-emerald-300">
+          <StatusPill className="bg-success-tint text-badge text-emerald-700 dark:text-emerald-300">
             <ShieldCheck className="h-3 w-3" aria-hidden />
             {t('badgeReadOnly')}
           </StatusPill>

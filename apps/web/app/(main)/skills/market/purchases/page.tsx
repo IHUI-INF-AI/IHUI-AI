@@ -148,7 +148,7 @@ export default function MySkillPurchasesPage() {
                 return (
                   <tr
                     key={item.id}
-                    className="transition-colors hover:bg-muted/30 even:bg-muted/20"
+                    className="transition-colors hover:bg-muted/30 even:bg-muted-soft"
                   >
                     <td className="px-4 py-3">
                       <div className="font-medium">{item.skillName}</div>

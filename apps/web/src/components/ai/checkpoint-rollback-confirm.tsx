@@ -155,10 +155,10 @@ export function CheckpointRollbackConfirm({
                           <span className="min-w-0 flex-1 truncate font-mono text-label">
                             {f.path}
                           </span>
-                          <Badge className="border-transparent bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/15">
+                          <Badge className="border-transparent bg-success-tint text-emerald-600 hover:bg-emerald-500/15">
                             {t('rollbackConfirmAdded', { count: f.added })}
                           </Badge>
-                          <Badge className="border-transparent bg-rose-500/15 text-rose-600 hover:bg-rose-500/15">
+                          <Badge className="border-transparent bg-danger-tint text-rose-600 hover:bg-rose-500/15">
                             {t('rollbackConfirmDeleted', { count: f.deleted })}
                           </Badge>
                           <Button

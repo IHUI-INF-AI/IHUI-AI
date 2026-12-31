@@ -545,7 +545,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
       </div>
       <div className="flex min-h-0 flex-1">
         {showList && (
-          <div className="w-56 shrink-0 overflow-auto bg-muted/20 p-1">
+          <div className="w-56 shrink-0 overflow-auto bg-muted-soft p-1">
             <DiffFileList
               filter={filter}
               selectable
@@ -626,7 +626,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               切走再切回缺省态不丢;同屏**不得**再渲染伪 diff(见下方渲染守卫)。 */}
           {contentLoadFailed && (
             <div
-              className="flex items-center gap-1.5 bg-red-500/10 px-3 py-1.5 text-label text-red-600 dark:text-red-400"
+              className="flex items-center gap-1.5 bg-danger-tint px-3 py-1.5 text-label text-red-600 dark:text-red-400"
               data-testid="diff-content-error"
             >
               <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -737,7 +737,7 @@ function ChangeSummary({ file }: { file: DiffFile }) {
   )
 
   return (
-    <div className="flex flex-col gap-1 bg-muted/20 px-3 py-1.5 text-label">
+    <div className="flex flex-col gap-1 bg-muted-soft px-3 py-1.5 text-label">
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-0.5 text-green-600 dark:text-green-400">
           <Plus className="h-3 w-3" />
@@ -749,8 +749,8 @@ function ChangeSummary({ file }: { file: DiffFile }) {
         </span>
         <div className="flex items-center gap-1.5">
           <div className="flex h-1 w-16 overflow-hidden rounded-xs bg-muted">
-            <div className="h-full bg-green-500/70" style={{ width: `${pct}%` }} />
-            <div className="h-full bg-red-500/70" style={{ width: `${100 - pct}%` }} />
+            <div className="h-full bg-success" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-danger" style={{ width: `${100 - pct}%` }} />
           </div>
           <span className="text-muted-foreground">{t('diffViewer.addPct', { pct })}</span>
         </div>

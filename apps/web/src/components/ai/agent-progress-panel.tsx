@@ -79,7 +79,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
                 <span
                   className={cn(
                     'absolute left-[11px] top-7 h-[calc(100%-1.5rem)] w-px',
-                    step.status === 'done' ? 'bg-emerald-500/40' : 'bg-line-container',
+                    step.status === 'done' ? 'bg-success-tint' : 'bg-line-container',
                   )}
                 />
               )}

@@ -10,10 +10,12 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
 import {
   scanAlphaBlurGlow,
+  scanAlphaStructuralBlocks,
   scanApiArtifactFlatBackdrops,
   scanLargeFilterBlur,
   scanNoGlass,
   scanSemanticAlphaGradientStops,
+  scanStaticAlphaBackgrounds,
   scanSurfaceAlpha,
 } from '../../../../scripts/lib/no-glass-scan.mjs'
 
@@ -982,6 +984,48 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/src/StructAlphaFixture.tsx:13 [圆角结构块半透明底] bg-success/10',
       ])
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('圆角结构块半透明底'))).toHaveLength(6)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('全站静止态半透明背景工具类必须清零(round31)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round31-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/StaticAlphaFixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <tr className="bg-muted/40">bad</tr>',
+          '      <div className="bg-muted-soft">ok</div>',
+          "      <div className=\"bg-emerald-500/10 bg-red-500/15 dark:bg-amber-950/40\">bad</div>",
+          '      <div className="bg-black/40">bad</div>',
+          '      <div className="hover:bg-muted/50">ok</div>',
+          '      <div className="fixed inset-0 bg-black/40">ok</div>',
+          '      <div className="bg-muted-foreground/40">bad</div>',
+          '      <div className="bg-card">ok</div>',
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/status-colors.ts'),
+        "export const tones = { ok: 'bg-emerald-500/10', hover: 'hover:bg-emerald-500/20', solid: 'bg-emerald-500' }\n",
+      )
+      expect(scanStaticAlphaBackgrounds(fixture)).toEqual([
+        'apps/web/src/StaticAlphaFixture.tsx:4 [静止态半透明底] bg-muted/40',
+        'apps/web/src/StaticAlphaFixture.tsx:6 [静止态半透明底] bg-emerald-500/10',
+        'apps/web/src/StaticAlphaFixture.tsx:6 [静止态半透明底] bg-red-500/15',
+        'apps/web/src/StaticAlphaFixture.tsx:6 [静止态半透明底] dark:bg-amber-950/40',
+        'apps/web/src/StaticAlphaFixture.tsx:7 [静止态半透明底] bg-black/40',
+        'apps/web/src/StaticAlphaFixture.tsx:10 [静止态半透明底] bg-muted-foreground/40',
+        'apps/web/src/status-colors.ts:1 [静止态半透明底] bg-emerald-500/10',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('静止态半透明底'))).toHaveLength(7)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

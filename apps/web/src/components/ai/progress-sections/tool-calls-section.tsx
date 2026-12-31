@@ -73,10 +73,10 @@ const CATEGORY_CLS: Record<ToolCategory, string> = {
 }
 /** v15: 类别徽章色(对齐 AI 工作台)— bg 5% + text 100% 紧凑徽章 */
 const CATEGORY_BADGE_CLS: Record<ToolCategory, string> = {
-  read: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  search: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  write: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  exec: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  read: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  search: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  write: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  exec: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   other: 'bg-muted text-muted-foreground',
 }
 const CATEGORY_TKEY: Record<ToolCategory, string> = {

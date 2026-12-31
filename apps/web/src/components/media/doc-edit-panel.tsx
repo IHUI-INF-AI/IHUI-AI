@@ -3659,7 +3659,7 @@ export function DocEditPanel({
                                 {Array.from({ length: colCount }, (_, colIndex) => (
                                   <th
                                     key={colIndex}
-                                    className="border border-line-container bg-muted/30 p-1 align-middle"
+                                    className="border border-line-container bg-muted-soft p-1 align-middle"
                                   >
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                                       <Button
@@ -3710,7 +3710,7 @@ export function DocEditPanel({
                                     </div>
                                   </th>
                                 ))}
-                                <th className="w-px border border-line-container bg-muted/30 p-1 text-size-badge font-normal text-muted-foreground">
+                                <th className="w-px border border-line-container bg-muted-soft p-1 text-size-badge font-normal text-muted-foreground">
                                   {t('rowHeader')}
                                 </th>
                               </tr>
@@ -3832,7 +3832,7 @@ export function DocEditPanel({
                                       </td>
                                     )
                                   })}
-                                  <td className="border border-line-container bg-muted/20 p-1 align-middle">
+                                  <td className="border border-line-container bg-muted-soft p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
                                       <Button
                                         size="xs"

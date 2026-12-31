@@ -488,7 +488,7 @@ export default function UserLlmConfigsPage() {
               </div>
             </div>
 
-            <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto bg-muted/20 p-4 text-body min-[560px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+            <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto bg-muted-soft p-4 text-body min-[560px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
               <div className="space-y-3">
                 <section className="space-y-1">
                   <p className="text-label font-medium text-foreground">{tV2('byok.whyTitle')}</p>

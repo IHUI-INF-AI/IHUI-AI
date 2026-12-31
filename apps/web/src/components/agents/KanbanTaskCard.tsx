@@ -38,17 +38,17 @@ const UNRECOGNIZED_LABEL_LEAF = i18nLeafKey(UNRECOGNIZED_STATUS_LABEL_KEY)
 
 export const STATUS_BADGE_CLASS: Record<AgentTaskStatus, string> = {
   triage: 'bg-muted text-muted-foreground',
-  todo: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  ready: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-  in_progress: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  blocked: 'bg-red-500/15 text-red-600 dark:text-red-400',
+  todo: 'bg-info-tint text-blue-600 dark:text-blue-400',
+  ready: 'bg-info-tint text-cyan-600 dark:text-cyan-400',
+  in_progress: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  blocked: 'bg-danger-tint text-red-600 dark:text-red-400',
   // G-462 拆档(2026-10-07 拍板):四终态脱离 blocked 独立成档,视觉必须与 blocked(红)可分 ——
   // 「已取消/被抢占/配额超限」重跑大概率就好,「待解阻塞」要先解阻塞;「执行失败」看 errorMessage。
-  cancelled: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  execution_failed: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  quota_exceeded: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
-  preempted: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400',
-  done: 'bg-green-500/15 text-green-600 dark:text-green-400',
+  cancelled: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  execution_failed: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  quota_exceeded: 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  preempted: 'bg-muted-soft text-fuchsia-600 dark:text-fuchsia-400',
+  done: 'bg-success-tint text-green-600 dark:text-green-400',
 }
 
 /**

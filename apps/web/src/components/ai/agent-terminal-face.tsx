@@ -64,7 +64,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* 状态条:一块终端一行(多块时点击切换),不画分割线,靠背景对比分区 */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 bg-muted/40 px-2 py-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 bg-muted-soft px-2 py-1">
         {terminals.map((term) => {
           const on = term.terminal_id === activeId
           return (

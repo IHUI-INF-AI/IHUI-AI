@@ -57,22 +57,22 @@ const KIND_META: Record<
   update: {
     badgeKey: 'kinds.update',
     icon: Sparkles,
-    className: 'bg-success/10 text-success-text',
+    className: 'bg-success-tint text-success-text',
   },
   'app-update': {
     badgeKey: 'kinds.appUpdate',
     icon: Download,
-    className: 'bg-info/10 text-info-text',
+    className: 'bg-info-tint text-info-text',
   },
   'activity-live': {
     badgeKey: 'kinds.activityLive',
     icon: Flame,
-    className: 'bg-danger/10 text-danger-text',
+    className: 'bg-danger-tint text-danger-text',
   },
   'activity-soon': {
     badgeKey: 'kinds.activitySoon',
     icon: CalendarClock,
-    className: 'bg-warning/15 text-warning-text',
+    className: 'bg-warning-tint text-warning-text',
   },
   notice: {
     badgeKey: 'kinds.notice',
@@ -82,12 +82,12 @@ const KIND_META: Record<
   warning: {
     badgeKey: 'kinds.warning',
     icon: AlertTriangle,
-    className: 'bg-warning/15 text-warning-text',
+    className: 'bg-warning-tint text-warning-text',
   },
   maintenance: {
     badgeKey: 'kinds.maintenance',
     icon: Wrench,
-    className: 'bg-warning/10 text-warning-text',
+    className: 'bg-warning-tint text-warning-text',
   },
 }
 

@@ -452,12 +452,12 @@ export function PermissionModePopover({
               data-state={isOpen ? 'open' : 'closed'}
               className={cn("relative shrink-0", currentMode === 'bypass-permissions'
                   ? cn(
-                      'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+                      'bg-warning-tint text-amber-700 dark:text-amber-400',
                       !disabled && 'hover:bg-amber-500/15',
                     )
                   : currentMode === 'accept-edits'
                     ? cn(
-                        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                        'bg-success-tint text-emerald-700 dark:text-emerald-400',
                         !disabled && 'hover:bg-emerald-500/15',
                       )
                     : cn(

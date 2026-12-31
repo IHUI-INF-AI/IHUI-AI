@@ -120,8 +120,8 @@ const PILLAR_LABELS: Record<string, string> = {
 /** 事件严重程度样式 */
 const SEVERITY_CLASSES: Record<string, string> = {
   info: 'bg-muted text-muted-foreground',
-  warning: 'bg-amber-500/10 text-amber-600',
-  critical: 'bg-rose-500/10 text-rose-600',
+  warning: 'bg-warning-tint text-amber-600',
+  critical: 'bg-danger-tint text-rose-600',
 }
 
 /**
@@ -198,7 +198,7 @@ export default function OrchestrationPage() {
   const status = dashboard?.status
 
   const statItemClass =
-    'flex flex-col items-center justify-center gap-1 rounded-lg border border-line-container bg-muted/40 p-3'
+    'flex flex-col items-center justify-center gap-1 rounded-lg border border-line-container bg-muted-soft p-3'
 
   return (
     <PageShell className="space-y-4">
@@ -264,7 +264,7 @@ export default function OrchestrationPage() {
                     cn(
                       '',
                       status.running
-                        ? 'bg-emerald-500/10 text-emerald-600'
+                        ? 'bg-success-tint text-emerald-600'
                         : 'bg-muted text-muted-foreground',
                     ),
                   )}
@@ -291,8 +291,8 @@ export default function OrchestrationPage() {
                     cn(
                       '',
                       status.redis_mode
-                        ? 'bg-emerald-500/10 text-emerald-600'
-                        : 'bg-amber-500/10 text-amber-600',
+                        ? 'bg-success-tint text-emerald-600'
+                        : 'bg-warning-tint text-amber-600',
                     ),
                   )}
                 >

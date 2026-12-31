@@ -41,9 +41,9 @@ const isActiveAlert = (entry: {
 
 /** 强度 → 色档:info 蓝 / warning 琥珀 / critical 红(与 ContextBudgetBar 的 warning/critical 同族) */
 const SEVERITY_STYLES: Record<string, string> = {
-  info: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  critical: 'bg-red-500/10 text-red-700 dark:text-red-400',
+  info: 'bg-info-tint text-blue-700 dark:text-blue-400',
+  warning: 'bg-warning-tint text-amber-700 dark:text-amber-400',
+  critical: 'bg-danger-tint text-red-700 dark:text-red-400',
 }
 
 export function StreamAlertBar() {

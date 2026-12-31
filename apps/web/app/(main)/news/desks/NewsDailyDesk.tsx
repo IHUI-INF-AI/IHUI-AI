@@ -160,7 +160,7 @@ export function NewsDailyDesk({
     >
       <NewsDeskTop
         icon={<FileText className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-amber-500/12 text-amber-600 dark:text-amber-300"
+        iconClassName="bg-warning-tint text-amber-600 dark:text-amber-300"
         title={kindLabel(kind)}
         subtitle={t('newsDaily.subtitle')}
       />

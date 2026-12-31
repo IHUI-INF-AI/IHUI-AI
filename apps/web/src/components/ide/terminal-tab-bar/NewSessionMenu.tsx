@@ -120,7 +120,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         className="w-64 max-w-[calc(100cqw-1rem)] overflow-hidden rounded-xl border border-line-container-strong bg-popover shadow-elevation-md"
       >
         {/* 连接类型单选 */}
-        <div className="bg-muted/40 px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
+        <div className="bg-muted-soft px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
           {t('terminalTabBar.connectType')}
         </div>
         <div className="flex gap-1 px-2 py-1.5">
@@ -149,7 +149,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         {/* 本地:Shell 类型选择 */}
         {connectKind === 'local' && (
           <>
-            <div className="bg-muted/40 px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
+            <div className="bg-muted-soft px-2.5 py-1 text-size-badge uppercase tracking-wide text-muted-foreground">
               {t('terminalTabBar.shellType')}
             </div>
             <div className="py-0.5">
@@ -293,7 +293,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         )}
 
         {/* 新建会话按钮 */}
-        <div className="bg-muted/40 py-0.5">
+        <div className="bg-muted-soft py-0.5">
           <TapTarget
             type="button"
             className="flex w-full items-center gap-2 px-2.5 py-1 text-left text-label font-medium transition-colors hover:bg-accent hover:text-accent-foreground"

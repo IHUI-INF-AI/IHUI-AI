@@ -61,11 +61,11 @@ export interface MonitorItem {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  failed: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  running: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  success: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  failed: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  running: 'bg-warning-tint text-amber-600 dark:text-amber-400',
   pending: 'bg-muted text-muted-foreground',
-  partial: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  partial: 'bg-warning-tint text-amber-600 dark:text-amber-400',
   skipped: 'bg-muted text-muted-foreground',
 }
 

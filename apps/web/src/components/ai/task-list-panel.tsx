@@ -32,8 +32,8 @@ const STATUS_CLS: Record<TaskItem['status'], string> = {
 
 const PRIORITY_CLS: Record<NonNullable<TaskItem['priority']>, string> = {
   low: 'bg-muted text-muted-foreground',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  high: 'bg-destructive/10 text-destructive',
+  medium: 'bg-warning-tint text-amber-600 dark:text-amber-500',
+  high: 'bg-destructive-soft text-destructive',
 }
 
 const PRIORITY_LABEL_KEY: Record<NonNullable<TaskItem['priority']>, string> = {

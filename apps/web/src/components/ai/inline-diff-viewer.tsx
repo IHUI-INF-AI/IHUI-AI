@@ -59,8 +59,8 @@ import { TapTarget, Button } from '@ihui/ui-react'
 const GUTTER_CLS = 'w-10 shrink-0 select-none px-2 text-right tabular-nums text-muted-foreground/70'
 const TEXT_CLS = 'min-w-0 flex-1 whitespace-pre text-foreground'
 /** 与既有 diff 面同色档(新增绿 / 删除红),不引入新色值 */
-const ADD_BG = 'bg-green-500/15'
-const DEL_BG = 'bg-red-500/15'
+const ADD_BG = 'bg-success-tint'
+const DEL_BG = 'bg-danger-tint'
 
 /** 折叠条:必须可就地展开 —— 折叠不给出口等于静默隐藏内容 */
 function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JSX.Element {
@@ -79,7 +79,7 @@ function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JS
         <TapTarget
           type="button"
           onClick={() => setOpen(false)}
-          className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+          className="w-full bg-muted-soft px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
           data-testid={`${testId}-collapse`}
         >
           <span>{t('diffViewer.collapseContext')}</span>
@@ -91,7 +91,7 @@ function FoldBar({ fold, testId }: { fold: FoldInfo; testId: string }): React.JS
     <TapTarget
       type="button"
       onClick={() => setOpen(true)}
-      className="w-full bg-muted/40 px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+      className="w-full bg-muted-soft px-2 py-0.5 text-left text-size-badge text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
       data-testid={testId}
     >
       <span>{t('diffViewer.foldedLines', { count: fold.skipped })}</span>
@@ -226,7 +226,7 @@ function SplitCellView({
   if (!cell) {
     // 空侧占位:必须产出一格等高空白,否则两栏行高逐行错开(对齐判据的一半)
     return (
-      <div aria-hidden className="flex bg-muted/25" data-testid={`diff-empty-${side}`}>
+      <div aria-hidden className="flex bg-muted-soft" data-testid={`diff-empty-${side}`}>
         <span className={GUTTER_CLS} />
         <span className={TEXT_CLS} />
       </div>
@@ -285,14 +285,14 @@ export function SplitDiffBody({
     rendered.push(
       <div
         key="label-left"
-        className="bg-muted/50 px-2 py-0.5 text-center text-size-badge text-muted-foreground"
+        className="bg-muted-soft px-2 py-0.5 text-center text-size-badge text-muted-foreground"
         data-testid="diff-split-label-left"
       >
         <span>{columnLabels.left}</span>
       </div>,
       <div
         key="label-right"
-        className="bg-muted/50 px-2 py-0.5 text-center text-size-badge text-muted-foreground"
+        className="bg-muted-soft px-2 py-0.5 text-center text-size-badge text-muted-foreground"
         data-testid="diff-split-label-right"
       >
         <span>{columnLabels.right}</span>
@@ -451,7 +451,7 @@ export function InlineDiffViewer({
   return (
     <div className="overflow-hidden rounded-md bg-background">
       {filename && (
-        <div className="bg-muted/40 px-3 py-1.5">
+        <div className="bg-muted-soft px-3 py-1.5">
           <span className="text-label font-medium text-muted-foreground">{filename}</span>
         </div>
       )}
@@ -518,7 +518,7 @@ function ConflictPanel({
     lines: string[]
     cls: string
   }> = [
-    { key: 'base', label: labels.base, lines: sideText(block.base), cls: 'bg-muted/30' },
+    { key: 'base', label: labels.base, lines: sideText(block.base), cls: 'bg-muted-soft' },
     { key: 'ours', label: labels.ours, lines: sideText(block.ours), cls: ADD_BG },
     { key: 'theirs', label: labels.theirs, lines: sideText(block.theirs), cls: DEL_BG },
   ]
@@ -762,7 +762,7 @@ export function ThreeWayMergeView({
       })}
       {merged === null ? (
         <div
-          className="bg-amber-500/10 px-2 py-1 text-size-badge text-amber-700 dark:text-amber-400"
+          className="bg-warning-tint px-2 py-1 text-size-badge text-amber-700 dark:text-amber-400"
           data-testid="diff-3way-unresolved"
         >
           <span>{t('diffViewer.unresolvedConflicts', { count: unresolvedCount })}</span>

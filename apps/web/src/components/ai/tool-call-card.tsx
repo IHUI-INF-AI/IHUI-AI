@@ -851,7 +851,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                         </StreamLabel>
                         <StreamCode
                           text={error}
-                          className="bg-red-500/8 text-red-500/80"
+                          className="bg-danger-tint text-red-500/80"
                           testId="tool-call-error"
                         />
                       </div>

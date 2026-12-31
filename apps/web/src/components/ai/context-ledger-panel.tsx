@@ -24,7 +24,7 @@ const CATEGORY_META: Record<
   messages: { labelKey: 'messages', colorClass: 'bg-emerald-500' },
   other: { labelKey: 'other', colorClass: 'bg-rose-500' },
   // 剩余空间是"未占用"的中性态，刻意不与前五类同色系，避免读成占用。
-  free_space: { labelKey: 'freeSpace', colorClass: 'bg-muted-foreground/40', neutral: true },
+  free_space: { labelKey: 'freeSpace', colorClass: 'bg-muted-foreground', neutral: true },
   auto_compact: { labelKey: 'autoCompact', colorClass: 'bg-slate-500' },
 }
 

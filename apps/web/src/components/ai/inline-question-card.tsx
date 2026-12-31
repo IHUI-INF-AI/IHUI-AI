@@ -248,7 +248,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     cn(
       'flex cursor-pointer items-start gap-2 rounded-lg border border-line-container px-2.5 py-2 transition-colors',
       checked
-        ? 'border-line-selected bg-primary/5'
+        ? 'border-line-selected bg-muted-soft'
         : 'border-line-divider hover:border-line-container-strong hover:bg-accent/40',
       disabled && 'cursor-default opacity-80',
       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-line-focus',
@@ -362,10 +362,10 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                   ? autoAdoptAvailable
                     ? // 「正在按推荐项继续」是过渡态而非失败,别用报错红吓人
                       'bg-muted text-muted-foreground'
-                    : 'bg-destructive/10 text-destructive'
+                    : 'bg-destructive-soft text-destructive'
                   : phase === 'withdrawn'
                     ? 'bg-muted text-muted-foreground'
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                    : 'bg-success-tint text-emerald-600 dark:text-emerald-400',
               )}
             >
               {terminalLabel}
