@@ -13,7 +13,7 @@
  */
 
 import { Eye } from '@/components/icons/lucide-safe'
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { fileExtOf, toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -67,47 +67,52 @@ const SKIP_DIRS = new Set([
   '.vscode',
 ])
 
-/** 视为文本的扩展名(用于判断是否读取内容) */
+/** 视为文本的扩展名(用于判断是否读取内容;无点,与 fileExtOf 同口径) */
 const TEXT_EXTENSIONS = new Set([
-  '.md',
-  '.txt',
-  '.json',
-  '.yaml',
-  '.yml',
-  '.toml',
-  '.ini',
-  '.cfg',
-  '.ts',
-  '.tsx',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-  '.py',
-  '.rb',
-  '.go',
-  '.rs',
-  '.java',
-  '.kt',
-  '.swift',
-  '.css',
-  '.scss',
-  '.less',
-  '.html',
-  '.vue',
-  '.svelte',
-  '.sh',
-  '.bash',
-  '.zsh',
-  '.ps1',
-  '.sql',
-  '.graphql',
-  '.proto',
-  '.gitignore',
+  'md',
+  'txt',
+  'json',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'cfg',
+  'ts',
+  'tsx',
+  'js',
+  'jsx',
+  'mjs',
+  'cjs',
+  'py',
+  'rb',
+  'go',
+  'rs',
+  'java',
+  'kt',
+  'swift',
+  'css',
+  'scss',
+  'less',
+  'html',
+  'vue',
+  'svelte',
+  'sh',
+  'bash',
+  'zsh',
+  'ps1',
+  'sql',
+  'graphql',
+  'proto',
 ])
 
-/** 无扩展名的文本文件名 */
-const EXACT_TEXT_NAMES = new Set(['Dockerfile', 'Makefile', 'Procfile', '.env.example'])
+/** 无标准后缀但属于文本的精确文件名(dotfile 走精确名匹配,fileExtOf 对其返回空串) */
+const EXACT_TEXT_NAMES = new Set([
+  'Dockerfile',
+  'Makefile',
+  'Procfile',
+  '.env.example',
+  '.gitignore',
+])
 
 /** 目录遍历最大深度 */
 const MAX_DEPTH = 8
@@ -118,16 +123,10 @@ const MAX_FILE_CHARS = 64 * 1024
 /** 前端收集总量上限(900KB,防浏览器卡顿;后端预算 120KB) */
 const MAX_TOTAL_CHARS = 900 * 1024
 
-function getExtension(path: string): string {
-  const idx = path.lastIndexOf('.')
-  if (idx < 0) return ''
-  return path.slice(idx).toLowerCase()
-}
-
 function isTextFile(path: string): boolean {
   const baseName = path.slice(path.lastIndexOf('/') + 1)
   if (EXACT_TEXT_NAMES.has(baseName)) return true
-  return TEXT_EXTENSIONS.has(getExtension(path))
+  return TEXT_EXTENSIONS.has(fileExtOf(path))
 }
 
 /** 遍历目录收集文本文件内容(前端先做一层截断防卡) */

@@ -12,6 +12,7 @@ import { TruncatedText } from '@/components/common/TruncatedText'
 import { parseEml, type ParsedEmail } from '@/lib/eml-parser'
 import { parseMsg } from '@/lib/msg-parser'
 import { blobForBytes, fetchPreviewBytes, formatPreviewBytes } from '@/lib/preview-source'
+import { fileExtOf } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 
 interface EmailPreviewProps {
@@ -96,8 +97,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
   const attachmentLinks = React.useMemo(() => {
     if (!email || typeof window === 'undefined') return []
     return email.attachments.map((file) => {
-      const dot = file.filename.lastIndexOf('.')
-      const ext = dot >= 0 ? file.filename.slice(dot + 1) : ''
+      const ext = fileExtOf(file.filename)
       return { file, url: URL.createObjectURL(blobForBytes(file.data, ext)) }
     })
   }, [email])

@@ -10,6 +10,7 @@
  */
 
 import JSZip from 'jszip'
+import { fileExtOf } from '@ihui/shared/utils'
 
 export interface IworkPreviewResult {
   readonly kind: 'pdf' | 'image' | 'none'
@@ -34,7 +35,7 @@ const IMAGE_MIME: Record<string, string> = {
 function previewPriority(name: string): number | null {
   const lower = name.toLowerCase()
   const base = lower.split('/').pop() ?? ''
-  const ext = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1) : ''
+  const ext = fileExtOf(name)
   if (!ext || (!(ext in IMAGE_MIME) && ext !== 'pdf')) return null
   const stem = ext === 'pdf' ? base.slice(0, -4) : base.slice(0, -(ext.length + 1))
   if (stem !== 'preview' && stem !== 'thumbnail') return null
@@ -72,7 +73,7 @@ export async function openIworkPreview(bytes: Uint8Array): Promise<IworkPreviewR
     if (!file) continue
     const data = await file.async('uint8array')
     if (data.length === 0) continue
-    const ext = candidate.name.toLowerCase().split('.').pop() ?? ''
+    const ext = fileExtOf(candidate.name)
     if (ext === 'pdf') {
       if (data.length < 5) continue
       return {
