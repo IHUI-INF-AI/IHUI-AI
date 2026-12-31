@@ -16,12 +16,16 @@
  *     --out apps/web/public/desktop-feed-v2.json \
  *     --ts-out apps/web/src/config/desktop-feed-v2.generated.ts
  *
+ * 带 --ts-out 烘焙进 Web 仓库时,顺带把同目录的 desktop-feed.generated.ts(官网下载页快照)的
+ * Windows 资产与更新器条目同步为同一版本号;--no-download-snapshot 可跳过,其它平台资产原样保留。
+ *
  * feed 只认 schema=2 + payload（zip/sha256/minisign），不再混入安装器 legacy 字段。
  * --url 必须是 https 且与 zip 字节一致；--signature 是 tauri signer 生成的 .sig 文本。
  * --rollout 1..100；--revoked 可重复；--rollback-to 只影响已撤版机器的本地回退。
  * --min-supported 低于它的客户端会显示强制安全更新（仍不自动退出）。
  */
 import { takeFlagValue } from './lib/flag-value.mjs'
+import { syncDownloadSnapshotText } from './lib/desktop-download-snapshot-sync.mjs'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -153,6 +157,24 @@ function watermark(path) {
   }
 }
 
+/**
+ * 官网下载页快照同号(2026-12-31):v2 更新源烘焙进 Web 仓库后,把同目录的
+ * desktop-feed.generated.ts(官网下载页读的快照)Windows 资产与更新器条目刷成同一版本,
+ * 免得每发一版都要人另补(2026-12-31 一天三版每次都漏);幂等,其它平台资产原样保留。
+ */
+function syncDownloadSnapshot(snapshotPath, feed) {
+  if (!existsSync(snapshotPath)) return
+  const before = readFileSync(snapshotPath, 'utf8')
+  const result = syncDownloadSnapshotText(before, feed)
+  if (!result.changed) {
+    console.log(`ℹ 官网下载页快照无需改写(${result.reason}): ${snapshotPath}`)
+    return
+  }
+  writeFileSync(snapshotPath, result.text, 'utf8')
+  watermark(snapshotPath)
+  console.log(`✅ 官网下载页快照已同步至 ${feed.version}: ${snapshotPath}`)
+}
+
 function main() {
   const args = process.argv.slice(2)
   const zip = resolve(takeFlagValue(args, '--zip'))
@@ -187,6 +209,8 @@ function main() {
     writeFileSync(absTs, serializeTs(feed), 'utf8')
     watermark(absTs)
     console.log(`✅ baked ${absTs}`)
+    if (!args.includes('--no-download-snapshot'))
+      syncDownloadSnapshot(join(dirname(absTs), 'desktop-feed.generated.ts'), feed)
   }
   if (args.includes('--print-json')) process.stdout.write(`${JSON.stringify(feed)}\n`)
 }

@@ -126,6 +126,9 @@ node scripts/desktop-release-v2.mjs `
 - `desktop-payload-v2.mjs` 生成固定布局：根目录 `ihui-app.exe` + `manifest.json`。
 - `desktop-feed-v2.mjs` 生成 `schema=2` feed，写入 `payload{url,size,sha256,signature}`；
   `--ts-out` 烘焙进 Web 仓库后，`/desktop-feed.json` 优先返回 v2。
+- `--ts-out` 烘焙 v2 时会自动把同目录的 `desktop-feed.generated.ts`（官网下载页快照）里的
+  Windows 资产与更新器条目同步成同一版本号，官网下载页与更新源始终同号，无需再手补；
+  macOS 等其它平台资产不动，`--no-download-snapshot` 可跳过。
 - 灰度从 1%→5%→25%→100%，`--revoked` 撤版；单版本策略下撤版后发布更高版本修复包，
   `--rollback-to` 仅保留旧客户端兼容语义。
 - 低于 `minSupported` 的客户端显示强制更新胶囊，但仍**不自动退出/重启**。
