@@ -664,6 +664,7 @@ export function BoardEditPanel({
                 >
                   {t('boardBringToFront')}
                 </Button>
+                {/* back-label-exempt: boardSendToBack 是画布图层置底操作，不是返回导航 */}
                 <Button
                   variant="outline"
                   size="sm"

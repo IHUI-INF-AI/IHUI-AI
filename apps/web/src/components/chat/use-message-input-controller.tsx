@@ -23,7 +23,7 @@ import {
   type VoiceDraftConsumeDetail,
   type VoiceDraftQueryDetail,
 } from '@/lib/realtime-voice-draft'
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 
 import { readHandsFree } from '@/components/chat/voice-stream-speaker'
 

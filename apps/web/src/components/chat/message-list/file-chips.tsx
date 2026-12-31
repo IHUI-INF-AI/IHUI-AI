@@ -13,7 +13,6 @@ import { normalizePath } from '@/lib/normalize-path'
 import type { ToolCall } from '@/stores/chat'
 import { useIDEWorkspace, EXT_LANG } from '@/stores/ide-workspace'
 import type { FileNode } from '@ihui/types'
-import { cn } from '@/lib/utils'
 import { StreamDelta } from '@/components/chat/stream/stream-ui'
 import { Button } from '@ihui/ui-react'
 

@@ -14,7 +14,7 @@ import { Input, InputShellProvider, Button, QuickActionButton } from '@ihui/ui-r
 
 import { cn } from '@/lib/utils'
 
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 import { RealtimeVoiceButton } from './realtime-voice-button'
 import { VoiceCompanion } from './voice-companion'
 

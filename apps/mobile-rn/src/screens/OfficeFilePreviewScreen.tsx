@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Diamond, Dot, Square } from 'lucide-react-native'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Dot, Square, X } from 'lucide-react-native'
 import { OfficePreviewZoomBar } from '../components/OfficePreviewZoomBar'
 import { PanResponder, ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
@@ -5841,7 +5841,7 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">←</Text>
+                    <ChevronLeft size={ICON_SIZES.md} color={tk.text.primary} />
                   </Button>
                   <Button
                     variant="ghost"
@@ -5855,7 +5855,7 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">→</Text>
+                    <ChevronRight size={ICON_SIZES.md} color={tk.text.primary} />
                   </Button>
                   <Button
                     variant="ghost"
@@ -10126,7 +10126,7 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <Text className="ml-1 text-xs text-destructive">×</Text>
+                              <X size={ICON_SIZES.md} color={tk.danger.DEFAULT} style={{ marginLeft: rnSpacing.xs }} />
                             </Button>
                           </>
                         )}

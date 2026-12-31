@@ -29,7 +29,6 @@ import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { ACTION_BTN_CLASS } from '@/components/chat/message-list/message-item-parts'
 
 interface MessageFeedbackActionsProps {
   messageId: string
