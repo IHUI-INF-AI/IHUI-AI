@@ -25,6 +25,7 @@ import {
   githubDownloadUrl,
   resolveLiveDesktopFeed,
 } from '@/config/desktop-feed-live'
+import { preferMirroredDesktopAsset } from '@/config/downloads.config'
 import { isSafeNavigationTarget } from '@/lib/sso-redirect-guard'
 import {
   assetNameFromHref,
@@ -35,17 +36,21 @@ import {
 
 const FALLBACK_PAGE = '/download/desktop'
 
-function toPage(request: Request, reason: string): NextResponse {
+function publicBase(request: Request): string {
   // NextResponse.redirect 只吃绝对 URL,所以必须定一个"这台访客真能打开"的 origin。
   // 直接拿 request.url 的 origin 是错的:蓝绿/路由把它转到内网 web 进程后那就是
   // http://localhost:8852 —— 公网用户点兜底会得到一条打不开的跳转(2026-11-04 实测)。
   // 取值次序与防伪造 Host 的规则都住在 pageBaseOrigin 里,本处只喂头、不复算(§0.6)。
-  const base = pageBaseOrigin({
+  return pageBaseOrigin({
     requestOrigin: new URL(request.url).origin,
     forwardedHost: request.headers.get('x-forwarded-host') ?? request.headers.get('forwarded'),
     forwardedProto: request.headers.get('x-forwarded-proto'),
     mainDomainOrigin: getMainDomainOrigin(),
   })
+}
+
+function toPage(request: Request, reason: string): NextResponse {
+  const base = publicBase(request)
   const res = NextResponse.redirect(new URL(FALLBACK_PAGE, base), 302)
   res.headers.set('Cache-Control', 'private, no-store')
   res.headers.set('X-Desktop-Leg', `fallback:${reason.slice(0, 40)}`)
@@ -65,7 +70,15 @@ export async function GET(request: Request): Promise<NextResponse> {
   const asset = (live.data.assets ?? []).find((a) => assetNameFromHref(a.href) === wanted)
   if (!asset) return toPage(request, 'unknown-asset')
 
-  // Gitee 已彻底弃用：桌面安装包统一 302 到 GitHub Releases；现行桌面 feed 走自有 /dl/update 直连，不受影响。
+  // Gitee 已彻底弃用：优先同域自建直连（Windows zip → /dl/update，已镜像安装包 → /downloads/desktop），
+  // 未镜像的资产再回退 GitHub Releases 权威源。
+  const mirrored = preferMirroredDesktopAsset(wanted)
+  if (mirrored.startsWith('/')) {
+    const res = NextResponse.redirect(new URL(mirrored, publicBase(request)), 302)
+    res.headers.set('Cache-Control', 'private, no-store')
+    res.headers.set('X-Desktop-Leg', 'mirror')
+    return res
+  }
   const target = githubDownloadUrl(tag, wanted)
   if (
     !isSafeNavigationTarget(target, { allowedOrigins: [...RELEASE_TARGET_ALLOWED_ORIGINS] })
