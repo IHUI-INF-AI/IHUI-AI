@@ -22,7 +22,6 @@ import { MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
-import { ACTION_BTN_CLASS } from './message-item-parts'
 import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 菜单图标:lucide 图标或共享 ShareGlyph 均可 */

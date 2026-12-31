@@ -54,7 +54,6 @@ import {
 } from '@/components/chat/personality-preset-picker'
 import {
   COMPOSER_MENU_ROW_CHEVRON_CLASS,
-  COMPOSER_MENU_ROW_CLASS,
   COMPOSER_MENU_ROW_ICON_CLASS,
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'

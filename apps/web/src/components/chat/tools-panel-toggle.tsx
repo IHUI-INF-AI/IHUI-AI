@@ -9,7 +9,6 @@ import { Check, ListChecks } from 'lucide-react'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
 import { cn } from '@/lib/utils'
 import {
-  COMPOSER_MENU_ROW_CLASS,
   COMPOSER_MENU_ROW_ICON_CLASS,
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'

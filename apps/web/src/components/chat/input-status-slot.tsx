@@ -50,7 +50,7 @@ import {
   type ConnectionState,
 } from '@/components/ai/progress-sections/connection-status'
 import { PortalPanel } from '@/components/feedback/portal-panel'
-import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 
 import {
   clearStreamConnection,
