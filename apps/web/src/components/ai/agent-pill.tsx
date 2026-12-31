@@ -27,17 +27,11 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
 
   return (
     <Button size="auto"
-      variant="bare"
+      variant={active ? 'secondary' : 'outline'}
       type="button"
       onClick={onClick}
       disabled={!interactive}
-      className={cn('gap-1.5 border border-line-container px-2.5 py-1 text-label font-medium',
-        active
-          ? 'outline outline-1 outline-line-selected bg-primary/10 text-primary'
-          : 'border-line-container bg-card text-foreground',
-        interactive && 'cursor-pointer hover:bg-accent',
-        !interactive && 'cursor-default',
-      )}
+      className="gap-1.5 px-2.5 py-1 text-label"
     >
       <span className={cn('h-2 w-2 shrink-0 rounded-full', STATUS_DOT[status])} />
       <span className="break-words max-w-[12rem]">{name}</span>
