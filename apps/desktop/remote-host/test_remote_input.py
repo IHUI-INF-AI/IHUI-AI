@@ -247,8 +247,68 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("initializer=_raise_current_thread_priority", src)
         self.assertIn("_resize_rgb_split_into(", src)
         self.assertIn("dst=prep_small_buf", src)
-        self.assertIn("yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)", src)
+        self.assertIn("dst=yuv_slot.arr", src)
+        self.assertIn("yuv_pool.checkout()", src)
+        self.assertIn("yuv_pool.pin_cache(yuv_slot)", src)
         self.assertNotIn("_scale_to_i420_parallel", src)
+
+    def test_parallel_third_scale_matches_full_frame_and_prep_thread_does_third(self) -> None:
+        try:
+            import cv2 as cv2_mod
+            import numpy as np_mod
+        except Exception:  # noqa: BLE001
+            self.skipTest("需要 OpenCV 与 numpy")
+        from concurrent.futures import ThreadPoolExecutor
+
+        rng = np_mod.random.default_rng(321)
+        frame = rng.integers(0, 256, size=(144, 320, 3), dtype=np_mod.uint8)
+        out_w, out_h = 240, 60
+        ref = cv2_mod.cvtColor(
+            cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR),
+            cv2_mod.COLOR_RGB2YUV_I420,
+        )
+        dst = np_mod.empty((out_h, out_w, 3), dtype=np_mod.uint8)
+        with mock.patch.object(host, "np", np_mod):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                host._resize_rgb_thirds_into(frame, out_w, out_h, dst, pool, cv2_mod)
+            got = cv2_mod.cvtColor(dst, cv2_mod.COLOR_RGB2YUV_I420)
+        self.assertTrue(np_mod.array_equal(got, ref))
+        src = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("_resize_rgb_thirds_into(", src)
+        self.assertIn("frame.shape[0] % 3 == 0", src)
+        self.assertIn("_resize_rgb_split_into(", src)
+
+    def test_yuv_buffer_pool_never_reuses_pinned_or_inflight_slot(self) -> None:
+        try:
+            import numpy as np_mod
+        except Exception:  # noqa: BLE001
+            self.skipTest("需要 numpy")
+        with mock.patch.object(host, "np", np_mod):
+            pool = host.YuvBufferPool((6, 4), 1)
+            first = pool.checkout()
+            pool.pin_cache(first)
+            pool.retain(first)
+            pool.release(first)  # 还有一帧在编码，不能回池
+            self.assertEqual(first.in_flight, 1)
+            pool.release(first)
+            self.assertEqual(first.in_flight, 0)
+            self.assertFalse(first.in_pool)  # 仍被静屏缓存 pin 住，不能回池
+            second = pool.checkout()
+            self.assertIsNot(second, first)
+            pool.pin_cache(second)  # 旧缓存解除 pin 后立即回池
+            self.assertTrue(first.in_pool)
+            reused = pool.checkout()
+            self.assertIs(reused, first)
+            self.assertTrue(np_mod.array_equal(reused.arr, first.arr))
+            # 在飞计数归零且未 pin 的缓冲才回池，重复 release 不会重复入池
+            pool.pin_cache(reused)  # 解除 second 的缓存 pin
+            pool.release(second)
+            pool.release(second)
+            self.assertEqual(sum(1 for s in pool._free if s is second), 1)
+        # 编码线程解析三元组并在 finally 归还槽位
+        src = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("frame_pts, yuv, yuv_slot = item", src)
+        self.assertIn("yuv_pool.release(yuv_slot)", src)
 
     def test_parallel_real_cursor_path_matches_full_frame_pipeline(self) -> None:
         try:

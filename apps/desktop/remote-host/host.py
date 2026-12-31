@@ -1809,6 +1809,116 @@ def _resize_rgb_split_into(
         raise err
 
 
+def _resize_rgb_thirds_into(
+    frame, out_w: int, out_h: int, dst, pool, cv2_module
+) -> None:
+    """三段并行缩放：两个工作线程各一段，准备线程自己缩放第三段后统一收尾。
+
+    不新增线程、不扩大核槽占用，三颗既有性能核同时干活；任一失败也先等已提交
+    任务收尾再抛出，由调用方整帧回退单线程缩放，避免留下半张旧图。
+    """
+    in_band = frame.shape[0] // 3
+    out_band = out_h // 3
+    bands = (
+        (0, in_band, 0, out_band),
+        (in_band, in_band * 2, out_band, out_band * 2),
+        (in_band * 2, frame.shape[0], out_band * 2, out_h),
+    )
+    futs = []
+    err: BaseException | None = None
+    try:
+        for b0, b1, o0, o1 in bands[:2]:
+            futs.append(
+                pool.submit(
+                    _resize_rgb_band_into,
+                    cv2_module,
+                    frame[b0:b1],
+                    dst[o0:o1],
+                    out_w,
+                    o1 - o0,
+                )
+            )
+    except BaseException as exc:  # noqa: BLE001 - 提交失败回退单线程
+        err = exc
+    b0, b1, o0, o1 = bands[2]
+    try:
+        _resize_rgb_band_into(cv2_module, frame[b0:b1], dst[o0:o1], out_w, o1 - o0)
+    except BaseException as exc:  # noqa: BLE001
+        if err is None:
+            err = exc
+    for fut in futs:
+        try:
+            fut.result()
+        except BaseException as exc:  # noqa: BLE001
+            if err is None:
+                err = exc
+    if err is not None:
+        raise err
+
+
+class _YuvSlot:
+    """一块可复用 I420 输出缓冲；pinned 表示仍被静屏缓存引用，in_flight 表示编码线程持有。"""
+
+    __slots__ = ("arr", "in_flight", "pinned", "in_pool")
+
+    def __init__(self, arr) -> None:
+        self.arr = arr
+        self.in_flight = 0
+        self.pinned = False
+        self.in_pool = False
+
+
+class YuvBufferPool:
+    """预分配 I420 输出缓冲池：写入不再每帧分配 2.3MB，又保证在飞编码帧不被覆盖。"""
+
+    def __init__(self, shape: tuple[int, int], count: int = 3) -> None:
+        self._shape = shape
+        self._lock = threading.Lock()
+        self._free: list[_YuvSlot] = []
+        self._cache: _YuvSlot | None = None
+        for _ in range(max(1, count)):
+            slot = _YuvSlot(np.empty(shape, dtype=np.uint8))
+            slot.in_pool = True
+            self._free.append(slot)
+
+    def checkout(self) -> _YuvSlot:
+        with self._lock:
+            if self._free:
+                slot = self._free.pop()
+                slot.in_pool = False
+            else:
+                slot = _YuvSlot(np.empty(self._shape, dtype=np.uint8))
+            slot.in_flight += 1
+            return slot
+
+    def retain(self, slot: _YuvSlot) -> None:
+        with self._lock:
+            slot.in_flight += 1
+
+    def release(self, slot: _YuvSlot) -> None:
+        with self._lock:
+            if slot.in_flight > 0:
+                slot.in_flight -= 1
+            if slot.in_flight == 0 and not slot.pinned and not slot.in_pool:
+                slot.in_pool = True
+                self._free.append(slot)
+
+    def pin_cache(self, slot: _YuvSlot) -> None:
+        with self._lock:
+            old = self._cache
+            self._cache = slot
+            slot.pinned = True
+            if old is not None and old is not slot:
+                old.pinned = False
+                if old.in_flight == 0 and not old.in_pool:
+                    old.in_pool = True
+                    self._free.append(old)
+
+    def cached(self) -> _YuvSlot | None:
+        with self._lock:
+            return self._cache
+
+
 def _qpc_frequency() -> int:
     """Windows 性能计数器频率（DXGI 呈现时间戳与 perf_counter 同源）；非 Windows 返回 0。"""
     if os.name != "nt":
@@ -2154,6 +2264,9 @@ class CapturePipeline:
         prep_small_buf = (
             np.empty((out_h, out_w, 3), dtype=np.uint8) if _has_cv2 and need_scale else None
         )
+        # 预分配 I420 输出缓冲：整帧转色直接写入池中缓冲，省掉每帧分配/缺页；
+        # 编码线程用完才归还，静屏缓存使用 pin 计数，绝不覆盖仍在编码的帧。
+        yuv_pool = YuvBufferPool((out_h * 3 // 2, out_w), 3) if _has_cv2 else None
         prep_pool: ThreadPoolExecutor | None = None
         parallel_fail_logged = [False]
         worker_thread: threading.Thread | None = None
@@ -2172,7 +2285,7 @@ class CapturePipeline:
                     if entry_gap_ms > avcc_state["begin_gap_max_ms"]:
                         avcc_state["begin_gap_max_ms"] = entry_gap_ms
                 last_entry = entry_now
-                frame_pts, yuv = item
+                frame_pts, yuv, yuv_slot = item
                 work_started = time.perf_counter()
                 work_cpu_started = time.thread_time()
                 frame_pkts = 0
@@ -2350,6 +2463,9 @@ class CapturePipeline:
                         avcc_state["stale_n"] = 0
                 except Exception as exc:  # noqa: BLE001
                     print(f"[host] 编码异常：{exc}", flush=True)
+                finally:
+                    if yuv_slot is not None:
+                        yuv_pool.release(yuv_slot)
 
         def prepare_tick(frame, fresh):
             nonlocal pts
@@ -2358,6 +2474,7 @@ class CapturePipeline:
             resize_ms = 0.0
             cursor_ms = 0.0
             cvt_ms = 0.0
+            yuv_slot: _YuvSlot | None = None
             if _has_cv2:
                 if self.client_cursor:
                     cursor_key = None
@@ -2375,7 +2492,12 @@ class CapturePipeline:
                 ):
                     # 真静屏：DXGI 没有新画面（fresh=False）且光标也没动，直接复用上一份 I420。
                     # 绝不能用帧数组对象身份判静屏：dxcam 的新画面也复用同一个内部数组。
-                    yuv = avcc_yuv_cache["yuv"]
+                    yuv_slot = yuv_pool.cached()
+                    if yuv_slot is not None:
+                        yuv_pool.retain(yuv_slot)
+                        yuv = yuv_slot.arr
+                    else:
+                        yuv = avcc_yuv_cache["yuv"]
                 elif not fresh and not self.client_cursor and avcc_yuv_cache["frame"] is not None:
                     # 静屏但光标在动：只复用无光标的缩放底图，拷一份叠新光标再转色，
                     # 省掉每帧 4.7ms 的整屏缩放；底图只在首次需要时懒生成一次。
@@ -2404,8 +2526,11 @@ class CapturePipeline:
                         )
                         cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
                         _t_cv = time.perf_counter()
-                        yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                        yuv_slot = yuv_pool.checkout()
+                        cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420, dst=yuv_slot.arr)
                         cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
+                        yuv = yuv_slot.arr
+                        yuv_pool.pin_cache(yuv_slot)
                         avcc_yuv_cache["yuv"] = yuv
                         avcc_yuv_cache["cursor"] = cursor_key
                 else:
@@ -2423,9 +2548,19 @@ class CapturePipeline:
                             and _can_parallel_scale(frame, out_w, out_h)
                         ):
                             try:
-                                _resize_rgb_split_into(
-                                    frame, out_w, out_h, prep_small_buf, prep_pool, cv2
-                                )
+                                if (
+                                    frame.shape[0] % 3 == 0
+                                    and out_h % 3 == 0
+                                    and frame.shape[0] >= 12
+                                    and out_h >= 12
+                                ):
+                                    _resize_rgb_thirds_into(
+                                        frame, out_w, out_h, prep_small_buf, prep_pool, cv2
+                                    )
+                                else:
+                                    _resize_rgb_split_into(
+                                        frame, out_w, out_h, prep_small_buf, prep_pool, cv2
+                                    )
                                 resized_parallel = True
                             except Exception as exc:  # noqa: BLE001 - 并行失败回退单线程
                                 if not parallel_fail_logged[0]:
@@ -2454,8 +2589,11 @@ class CapturePipeline:
                         small = frame
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
                     _t_cv = time.perf_counter()
-                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    yuv_slot = yuv_pool.checkout()
+                    cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420, dst=yuv_slot.arr)
                     cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
+                    yuv = yuv_slot.arr
+                    yuv_pool.pin_cache(yuv_slot)
                     avcc_yuv_cache["frame"] = frame
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
@@ -2463,17 +2601,22 @@ class CapturePipeline:
                 avcc_state["last_resize_ms"] = resize_ms
                 avcc_state["last_cursor_ms"] = cursor_ms
                 avcc_state["last_cvt_ms"] = cvt_ms
-                item = (pts, yuv)
+                item = (pts, yuv, yuv_slot)
                 pts += 1
                 if enc_q.full():
                     try:
-                        enc_q.get_nowait()
+                        old_item = enc_q.get_nowait()
+                        old_slot = old_item[2] if old_item is not None else None
+                        if old_slot is not None:
+                            yuv_pool.release(old_slot)
                         avcc_state["dropped"] += 1
                     except queue.Empty:
                         pass
                 try:
                     enc_q.put_nowait(item)
                 except queue.Full:
+                    if yuv_slot is not None:
+                        yuv_pool.release(yuv_slot)
                     avcc_state["dropped"] += 1
                 prep_elapsed = (time.perf_counter() - prep_started) * 1000.0
                 if prep_elapsed > avcc_state["prep_max_ms"]:
