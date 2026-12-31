@@ -3452,6 +3452,13 @@ fn load_monitor_size(
             if !monitor_memory_matches(Some((ww, wh)), (cur_w, cur_h)) {
                 return None;
             }
+            if size_fills_work_area(w, h, cur_w, cur_h) {
+                log::info!(
+                    "[desktop] 丢弃疑似旧版铺满遗留的每屏记忆:{}x{}(可用区 {}x{}),改按自适应默认尺寸",
+                    w, h, cur_w, cur_h
+                );
+                return None;
+            }
         }
     }
     Some((w, h))
@@ -4145,6 +4152,18 @@ fn monitor_memory_matches(saved: Option<(f64, f64)>, current: (f64, f64)) -> boo
     dw <= 0.02 && dh <= 0.02
 }
 
+/// 是否为「几乎铺满整个可用区」的普通窗尺寸。
+///
+/// 2026-12-31 立:旧版启动链路的 `fit_main_to_work_area` 会把非最大化主窗强制铺满
+/// 可用区,并把外框/客户区尺寸写进 window-state.json(全局几何与每屏记忆都会中招)。
+/// 去掉铺满逻辑后,如果仍把这份「假全屏」记录当用户上次的正常尺寸恢复,升级后的
+/// 前几次启动看起来还是满屏。这里用宽≥97%、高≥93% 双条件识别旧版铺满遗留值:
+/// 正常自适应默认是宽 90%/高 92%,不会误伤;真正的最大化有独立的 maximized 标志,
+/// 不走本分支。命中后丢弃这份几何,重新按当前屏记忆或自适应默认尺寸恢复。
+fn size_fills_work_area(w: f64, h: f64, ww: f64, wh: f64) -> bool {
+    ww > 0.0 && wh > 0.0 && w >= ww * 0.97 && h >= wh * 0.93
+}
+
 /// 选尺寸的纯函数(便于单测):有该显示器的记忆值就夹进区间用记忆值,
 /// 没有就退回自适应默认值;两种来源都要过同一套 [min, cap] 夹取。
 fn choose_size_for_monitor(
@@ -4238,24 +4257,43 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
     if let (Some(x), Some(y), Some(w), Some(h)) = (x, y, w, h) {
         use tauri::PhysicalPosition;
         use tauri::PhysicalSize;
-        // 2026-09-01 修复"窗口过窄":旧版本遗留的 window-state.json 可能保存过
-        // 比当前 minWidth 还小的尺寸,直接恢复会让窗口异常窄;同时屏幕分辨率变化
-        // 后旧尺寸可能超屏。统一 clamp 到 [min_inner_size, 屏幕可用区 92%]。
-        // 2026-12-14 根治启动“右侧先缺 77px 再补满”:restore 不能用自适应
-        // clamp_dynamic 的 96% 上限(1920×0.96=1843),否则每次启动都会先恢复成
-        // 1843 宽、再由 2s 后的铺满线程补到 1920。恢复只允许按真实可用区夹取。
-        let (cw, ch) = clamp_to_work_area(&window, w as u32, h as u32);
         let mut geometry_corrected = false;
-        if cw != w as u32 || ch != h as u32 {
+        // 2026-12-31:先识别旧版启动强制铺满写下的「假全屏」全局几何(非最大化但几乎
+        // 占满整个可用区)。命中时不要按它恢复,直接走当前屏记忆/自适应默认尺寸,
+        // 否则升级后前几次启动仍会看起来满屏。
+        let saved_fills_work_area = current_work_area(&window)
+            .map(|(_, _, ww, wh)| {
+                let scale = window.scale_factor().unwrap_or(1.0).max(0.01);
+                size_fills_work_area(w as f64, h as f64, ww * scale, wh * scale)
+            })
+            .unwrap_or(false);
+        if saved_fills_work_area {
             log::info!(
-                "[desktop] restore window state clamped: {}x{} -> {}x{}",
-                w, h, cw, ch
+                "[desktop] 检测到旧版启动铺满遗留的满幅普通窗几何 {}x{},改按当前屏记忆/自适应恢复",
+                w,
+                h
             );
+            let _ = adapt_window_to_screen(&window);
             geometry_corrected = true;
+        } else {
+            // 2026-09-01 修复"窗口过窄":旧版本遗留的 window-state.json 可能保存过
+            // 比当前 minWidth 还小的尺寸,直接恢复会让窗口异常窄;同时屏幕分辨率变化
+            // 后旧尺寸可能超屏。统一 clamp 到 [min_inner_size, 屏幕可用区 92%]。
+            // 2026-12-14 根治启动“右侧先缺 77px 再补满”:restore 不能用自适应
+            // clamp_dynamic 的 96% 上限(1920×0.96=1843),否则每次启动都会先恢复成
+            // 1843 宽、再由 2s 后的铺满线程补到 1920。恢复只允许按真实可用区夹取。
+            let (cw, ch) = clamp_to_work_area(&window, w as u32, h as u32);
+            if cw != w as u32 || ch != h as u32 {
+                log::info!(
+                    "[desktop] restore window state clamped: {}x{} -> {}x{}",
+                    w, h, cw, ch
+                );
+                geometry_corrected = true;
+            }
+            // 先设置 size,再设置 position,避免最大化状态下 set_position 失效
+            let _ = window.set_size(PhysicalSize::new(cw, ch));
+            let _ = window.set_position(PhysicalPosition::new(x as i32, y as i32));
         }
-        // 先设置 size,再设置 position,避免最大化状态下 set_position 失效
-        let _ = window.set_size(PhysicalSize::new(cw, ch));
-        let _ = window.set_position(PhysicalPosition::new(x as i32, y as i32));
         // 多显示器校验:窗口中心点不在任何显示器内时 fallback 到 center()
         // 场景:上次关闭时窗口在外接显示器,本次启动未接外接显示器
         if !is_window_visible_on_any_monitor(&window) {
@@ -4335,28 +4373,25 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
             );
         }
     } else {
-        // 无持久化记录(首次安装 / reset_window_state 后):按当前显示器推导默认尺寸
-        // (见 adaptive_default_size),而不是沿用 tauri.conf.json 的写死值。
-        // 2026-09-01 接入 adapt_window_to_screen;2026-11-30 改为自适应推导。
-        // 2026-12-29(外链秒开·启动几何单一收敛):Windows 主窗随后由 setup 的
-        // fit_main_to_work_area 按系统可用区一次铺满；这里再跑自适应推导 + 1.5s
-        // 延时二次自适应，会在首次显示/首条外链到达时与 ShowWindow、导航派发抢主线程
-        // (实测延时自适应把窗口从 3440x1344 改回 3096x1440 并触发整窗重绘，首次亮窗
-        // ShowWindow 被拖 800ms、导航被拖到 2.5s)。主窗只保留可用区铺满这一条几何来源，
-        // 非 Windows 与 admin 窗口维持原自适应逻辑。
+        // 2026-12-31(启动恢复尺寸根治):只有「盘面无持久化记录」时才推导默认尺寸;
+        // 有记录时上面已经按上次关闭时的窗口几何(或最大化标志)恢复,绝不能再用
+        // 「可用区铺满」覆盖。Windows 主窗曾为「外链秒开」在无记录分支跳过自适应、
+        // 改由 setup 的 fit_main_to_work_area 无条件铺满,结果每次普通启动都变成
+        // 满屏(用户反馈「默认打开尺寸还是全屏」)。现统一走自适应尺寸:无记录时
+        // 按可用区推导,有记录时走上面的持久化恢复;冷启动外链引导阶段仍按原样
+        // 跳过(由纯原生两段式窗口自己铺满)。
         let is_windows_main = cfg!(target_os = "windows") && label == "main";
         let cold_boot_layout = crate::cold_external_boot_active();
-        if !cold_boot_layout && !is_windows_main {
+        if !cold_boot_layout {
             let _ = adapt_window_to_screen(&window);
-        } else if is_windows_main {
-            // 2026-12-29(外链秒开·首显去阻塞):几何由 setup 的 fit_main_to_work_area 一次铺满,
-            // 这里立刻把启动结算标记置真——否则在无持久化窗口状态的首次启动里,首次 ShowWindow
-            // 触发 Focused 事件时会进入 settle_before_show → reclamp_to_current_monitor(同步
-            // Tauri monitor/size/position 调用),把首次亮窗拖慢约 0.9s(21压实测 show=889ms)。
-            STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
-            log::info!(
-                "[desktop] Windows 主窗几何交由可用区铺满单一落定：跳过自适应推导与延时二次自适应"
-            );
+            if is_windows_main {
+                // 2026-12-29(外链秒开·首显去阻塞):几何已在此落定,立刻标记启动结算,
+                // 避免首次 ShowWindow 触发 Focused 事件时同步 reclamp 拖慢首显。
+                STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+                log::info!(
+                    "[desktop] Windows 主窗首次启动按可用区自适应尺寸落定（不再无条件铺满）"
+                );
+            }
         } else {
             log::info!(
                 "[desktop] 冷启动外链引导阶段：跳过自适应尺寸推导，主窗保持工作区满幅落定"
@@ -4366,7 +4401,7 @@ fn restore_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<
         // (WebView/窗口刚创建,monitor 枚举未就绪),此时 adaptive_default_size 会退回
         // conf 最小尺寸(=1280x720),开出来的窗口偏窄。这里在 1.5s 后再补一次:
         // 只在"盘面无持久化记录"的这次启动补,用户自己拖过的尺寸不会被动。
-        if !cold_boot_layout && !is_windows_main {
+        if !cold_boot_layout {
             let win = window.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(1500));
@@ -4852,36 +4887,6 @@ fn maximize_main_window(win: &tauri::WebviewWindow) {
     log::info!("[clip] 补 Win32 SW_MAXIMIZE root={hwnd:?}");
 }
 
-#[cfg(target_os = "windows")]
-fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
-    // 2026-12-29(外链秒开):启动期多个兜底线程会重复调用本函数，旧实现每次都先走
-    // Tauri 阻塞 getter(hwnd/scale_factor)并 unmaximize + SetWindowPos，即使几何早已
-    // 正确也会触发 Resized/整窗重绘，恰好撞在首次亮窗/外链导航派发上。主窗 HWND 与
-    // DPI 直接走 Win32（缓存 HWND + GetDpiForWindow），完全不进主线程消息队列。
-    let raw = main_window_hwnd().or_else(|| win.hwnd().ok());
-    let Some(raw) = raw else { return };
-    let hwnd = unsafe {
-        windows::Win32::UI::WindowsAndMessaging::GetAncestor(
-            raw,
-            windows::Win32::UI::WindowsAndMessaging::GA_ROOT,
-        )
-    };
-    if hwnd.0.is_null() {
-        return;
-    }
-    let dpi = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) };
-    let scale = if dpi > 0 { dpi as f64 / 96.0 } else { 1.0 }.max(0.01);
-    if unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(hwnd).as_bool() } {
-        unsafe {
-            let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(
-                hwnd,
-                windows::Win32::UI::WindowsAndMessaging::SW_RESTORE,
-            );
-        }
-    }
-    fit_root_hwnd_to_work_area(hwnd, scale, None);
-}
-
 /// 冷启动外链两段式主窗第一段(纯原生 Window,尚无 webview)也走这一份可用区铺满实现:
 /// 调用方只补 HWND/DPI,不再复制第二套边框反推与 SetWindowPos 公式。
 #[cfg(target_os = "windows")]
@@ -5070,22 +5075,6 @@ fn clip_main_to_client(win: &tauri::WebviewWindow) {
 
 #[cfg(not(target_os = "windows"))]
 fn clip_main_to_client(_win: &tauri::WebviewWindow) {}
-
-#[cfg(not(target_os = "windows"))]
-fn fit_main_to_work_area(win: &tauri::WebviewWindow) {
-    let _ = win.unmaximize();
-    let scale = win.scale_factor().unwrap_or(1.0).max(0.01);
-    if let Some((wx, wy, ww, wh)) = current_work_area(win) {
-        let _ = win.set_size(tauri::PhysicalSize::new(
-            (ww * scale).round() as u32,
-            (wh * scale).round() as u32,
-        ));
-        let _ = win.set_position(tauri::PhysicalPosition::new(
-            (wx * scale).round() as i32,
-            (wy * scale).round() as i32,
-        ));
-    }
-}
 
 
 fn enforce_work_area(window: &tauri::WebviewWindow) -> Result<(), String> {
@@ -5347,6 +5336,22 @@ mod adaptive_size_tests {
         assert!(monitor_memory_matches(Some((2270.0, 905.0)), cur), "差 1% 视为同一配置");
         assert!(!monitor_memory_matches(Some((1848.0, 805.0)), cur), "差 20% 必须丢弃");
         assert!(!monitor_memory_matches(Some((2293.0, 1080.0)), cur), "高度差 18% 必须丢弃");
+    }
+
+    /// 2026-12-31:旧版启动链路强制把非最大化主窗铺满可用区并把满幅尺寸写进
+    /// 持久化几何。升级后必须识别这种「假全屏」记录并丢弃,否则普通启动仍满屏。
+    #[test]
+    fn 旧版铺满遗留的假全屏尺寸必须被识别() {
+        use super::size_fills_work_area;
+        // 李总当前主屏:3440×1440 @175%(逻辑可用区 1966×775);旧版铺满写下的外框
+        // 物理尺寸 3440×1324、客户区记忆约 1957×731(逻辑)。
+        assert!(size_fills_work_area(3440.0, 1324.0, 3440.0, 1356.0));
+        assert!(size_fills_work_area(1957.0, 731.0, 1966.0, 775.0));
+        // 正常恢复的小窗(逻辑 1137×560)与自适应默认(90%/92%)不得误伤
+        assert!(!size_fills_work_area(1989.0, 980.0, 3440.0, 1356.0));
+        assert!(!size_fills_work_area(1769.0, 713.0, 1966.0, 775.0));
+        // 仅宽度满、高度不满不能算旧版铺满(可能是用户手动拉宽)
+        assert!(!size_fills_work_area(3440.0, 900.0, 3440.0, 1356.0));
     }
 
     /// 每屏位置记忆要夹进可用区:既不能留一截在屏外,也不能把另一块屏的坐标照搬过来。
@@ -10786,24 +10791,17 @@ pub fn run() {
                 let auto_app = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(6));
-                    // 先把主窗夹回可用区（含任务栏）再看有没有浏览器会话：
-                    // 用户报过“窗口比工作区高、任务栏被吃掉”。最大化是用户上次的
-                    // 窗口状态，直接恢复最大化，页面随 reflow 铺到任务栏上方。
+                    // 2026-12-31:启动几何只由 restore_window_state(有记录)或自适应
+                    // (无记录)决定;这里不再调用 fit_main_to_work_area(会 unmaximize
+                    // 并按物理可用区铺满,覆盖用户上次的正常窗口尺寸/最大化状态)。
+                    // 只保留对「真正最大化」窗口的客户区裁剪,确保不盖住任务栏。
                     if let Some(main) = auto_app.get_webview_window("main") {
-                        // fit 内部先 unmaximize，再按 Win32 物理可用区把外框精确铺满
-                        // (非最大化);不再走 maximize/set_size/set_position —— 那条链路
-                        // 在 125% 缩放下把内尺寸当外尺寸,还会重新触发最大化,是启动
-                        // 阶段尺寸跳动/露边的来源。
-                        fit_main_to_work_area(&main);
-                        std::thread::sleep(std::time::Duration::from_millis(300));
                         clip_main_to_client(&main);
                     }
                     // Tauri 的 maximize() 返回时 is_maximized 可能还没翻转，第一次
                     // clip 会被当成“非最大化”清掉。等窗口真的进入最大化再裁一次。
                     std::thread::sleep(std::time::Duration::from_secs(3));
                     if let Some(main) = auto_app.get_webview_window("main") {
-                        fit_main_to_work_area(&main);
-                        std::thread::sleep(std::time::Duration::from_millis(200));
                         clip_main_to_client(&main);
                     }
                     // 2026-12-09:已改为可用区精确铺满（非最大化），不再需要
@@ -11142,33 +11140,27 @@ pub fn run() {
                     let _ = crate::store_browser::auto_open_store_accounts(&bg_app);
                 });
             }
-            // 2026-12-14 根治启动烟囱:restore 之后立刻按物理可用区铺满，不能等
-            // 2s 兜底线程——那一等会让用户先看到 1843 宽(右侧露出其他窗口/桌面)，
-            // 再“漂移”到 1920。这里在首次 show 之前把几何一次定死。
+            // 2026-12-31(启动恢复尺寸根治):不再在首次 show 前铺满工作区。
+            // restore_window_state 已按持久化几何/最大化标志或首次自适应尺寸落定;
+            // 这里仅对真正最大化的窗口做客户区裁剪,防止盖住任务栏。
             #[cfg(target_os = "windows")]
             if let Some(main) = app.get_webview_window("main") {
-                startup_trace("setup-before-fit");
-                fit_main_to_work_area(&main);
-                startup_trace("setup-after-fit");
+                startup_trace("setup-before-clip");
+                clip_main_to_client(&main);
+                startup_trace("setup-after-clip");
             }
-            // 2026-12-09 立(任务栏被盖死的根因):restore_window_state 发生在 setup
-            // 末尾，比上面 6 秒线程更晚；它会把窗口恢复成历史非最大化尺寸（如
-            // 1489×824），从而把刚做好的最大化/裁剪全部推翻。这里在恢复之后
-            // 再做一次“真最大化 + 区域裁剪 + 强制重绘”，确保每次启动都落在
-            // 任务栏上方的可用区，而不是靠历史窗口状态。
+            // 2026-12-09 立(任务栏被盖死的根因):启动后等系统完成显示/最大化状态
+            // 切换,再对真正最大化的主窗补一次客户区裁剪;普通窗口由 clip 函数直接
+            // 跳过,不会改变用户上次关闭时保存的尺寸。
             {
                 let fix_app = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(2));
                     if let Some(main) = fix_app.get_webview_window("main") {
-                        fit_main_to_work_area(&main);
-                        std::thread::sleep(std::time::Duration::from_millis(300));
                         clip_main_to_client(&main);
                     }
                     std::thread::sleep(std::time::Duration::from_secs(8));
                     if let Some(main) = fix_app.get_webview_window("main") {
-                        fit_main_to_work_area(&main);
-                        std::thread::sleep(std::time::Duration::from_millis(200));
                         clip_main_to_client(&main);
                     }
                 });
