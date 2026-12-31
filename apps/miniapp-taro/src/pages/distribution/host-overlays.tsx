@@ -80,6 +80,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
         <Text className="dist-verify-copyright">{props.copyright}</Text>
         <SharedButton
           size="lg"
+          variant="default"
           className="dist-verify-btn"
           onClick={props.onConfirm}
           hoverClass="opacity-60"
