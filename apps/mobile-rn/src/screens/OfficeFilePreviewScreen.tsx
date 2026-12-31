@@ -5510,10 +5510,10 @@ export function OfficeFilePreviewScreen() {
         className="flex-row justify-end gap-4 px-2"
         style={{ paddingTop: rnSpacingFor.pagePadTop }}
       >
-        <Button variant="bare" size="auto" onPress={() => setShowVersions((v) => !v)}>
+        <Button variant="ghost" size="auto" onPress={() => setShowVersions((v) => !v)}>
           <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
         </Button>
-        <Button variant="bare" size="auto" onPress={() => setShowMembers((v) => !v)}>
+        <Button variant="ghost" size="auto" onPress={() => setShowMembers((v) => !v)}>
           <Text className="text-xs text-primary">{showMembers ? '收起协作成员' : '协作成员'}</Text>
         </Button>
       </View>
@@ -5534,7 +5534,7 @@ export function OfficeFilePreviewScreen() {
       ) : status === 'error' ? (
         <View className="flex-1 items-center justify-center gap-2 p-6">
           <Text className="text-center text-sm text-destructive">{error}</Text>
-          <Button variant="bare" size="auto" onPress={() => void load()}>
+          <Button variant="ghost" size="auto" onPress={() => void load()}>
             <Text className="text-center text-sm text-primary">点击重试</Text>
           </Button>
         </View>
@@ -5552,11 +5552,11 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '思维笔记')}
             </Text>
-            <Button variant="bare" size="auto" onPress={() => void exportMindnoteMarkdown()}>
+            <Button variant="ghost" size="auto" onPress={() => void exportMindnoteMarkdown()}>
               <Text className="text-sm text-primary">导出 MD</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 if (dirty && !saving) void saveMindnote()
@@ -5592,7 +5592,7 @@ export function OfficeFilePreviewScreen() {
               style={{ paddingLeft: depth * 16 }}
             >
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   setMindnote((current) =>
@@ -5627,7 +5627,7 @@ export function OfficeFilePreviewScreen() {
                 }}
               />
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -5640,7 +5640,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-xs text-primary">＋</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -5653,7 +5653,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-xs text-primary">同级</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -5667,7 +5667,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-xs text-primary">⇥</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -5682,7 +5682,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
               {depth > 0 ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => {
                     setDirty(true)
@@ -5711,11 +5711,11 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '画板')}
             </Text>
-            <Button variant="bare" size="auto" onPress={() => void exportBoardSvg()}>
+            <Button variant="ghost" size="auto" onPress={() => void exportBoardSvg()}>
               <Text className="text-sm text-primary">导出 SVG</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 if (dirty && !saving) saveBoard()
@@ -5830,7 +5830,7 @@ export function OfficeFilePreviewScreen() {
                 )}
                 <View className="flex-row flex-wrap gap-3">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5844,7 +5844,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">←</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5858,7 +5858,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">→</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5872,7 +5872,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">↑</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5886,7 +5886,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">↓</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5902,7 +5902,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">宽−</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5916,7 +5916,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">宽＋</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5932,7 +5932,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">高−</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5948,7 +5948,7 @@ export function OfficeFilePreviewScreen() {
                 </View>
                 <View className="flex-row flex-wrap gap-3">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5964,7 +5964,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">换色</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       if (linkFromId && linkFromId !== el.id) {
@@ -5984,7 +5984,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -5997,7 +5997,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">复制</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -6010,7 +6010,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">置顶</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -6023,7 +6023,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">置底</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setDirty(true)
@@ -6065,7 +6065,7 @@ export function OfficeFilePreviewScreen() {
                       }}
                     />
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => {
                         setDirty(true)
@@ -6082,7 +6082,7 @@ export function OfficeFilePreviewScreen() {
               </View>
             ) : null}
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 setDirty(true)
@@ -6104,7 +6104,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-sm text-primary">＋ 添加便签</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 setDirty(true)
@@ -6127,7 +6127,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-sm text-primary">＋ 添加文本</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 setDirty(true)
@@ -6175,7 +6175,7 @@ export function OfficeFilePreviewScreen() {
                     : `Word 文档 · ${docxSeed.bodyParagraphIndexes.length} 段`)}
             </Text>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 if (dirty && !saving) void saveDocx()
@@ -6245,7 +6245,7 @@ export function OfficeFilePreviewScreen() {
                   />
                   <View className="flex-row flex-wrap items-center gap-1">
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => toggleDocxParagraphMark(paragraphIndex, 'bold')}
                     >
@@ -6256,7 +6256,7 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => toggleDocxParagraphMark(paragraphIndex, 'italic')}
                     >
@@ -6267,7 +6267,7 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => toggleDocxParagraphMark(paragraphIndex, 'underline')}
                     >
@@ -6278,7 +6278,7 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => adjustDocxParagraphFontSize(paragraphIndex, -2)}
                     >
@@ -6288,14 +6288,14 @@ export function OfficeFilePreviewScreen() {
                       {`字号 ${docxSeed.paragraphTextStyles[paragraphIndex]?.fontSize ?? 12}`}
                     </Text>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => adjustDocxParagraphFontSize(paragraphIndex, 2)}
                     >
                       <Text className="text-xs text-primary">字号+</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => cycleDocxParagraphColor(paragraphIndex)}
                     >
@@ -6304,7 +6304,7 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => cycleDocxParagraphFont(paragraphIndex)}
                     >
@@ -6313,14 +6313,14 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => applyDocxCustomColor(paragraphIndex)}
                     >
                       <Text className="text-xs text-primary">应用自定义色</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => cycleDocxParagraphAlign(paragraphIndex)}
                     >
@@ -6329,7 +6329,7 @@ export function OfficeFilePreviewScreen() {
                       </Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => deleteDocxParagraph(paragraphIndex)}
                     >
@@ -6350,7 +6350,7 @@ export function OfficeFilePreviewScreen() {
                               {`片段 ${run.runIndex + 1}「${docxRunSnippet(run.text)}」`}
                             </Text>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => toggleDocxRunMark(run, 'bold')}
                             >
@@ -6359,7 +6359,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => toggleDocxRunMark(run, 'italic')}
                             >
@@ -6368,7 +6368,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => toggleDocxRunMark(run, 'underline')}
                             >
@@ -6377,7 +6377,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => adjustDocxRunFontSize(run, -2)}
                             >
@@ -6387,14 +6387,14 @@ export function OfficeFilePreviewScreen() {
                               {`${effective.fontSize ?? 12}`}
                             </Text>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => adjustDocxRunFontSize(run, 2)}
                             >
                               <Text className="text-xs text-primary">字号+</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => cycleDocxRunColor(run)}
                             >
@@ -6416,7 +6416,7 @@ export function OfficeFilePreviewScreen() {
             })
           )}
           {docxSeed.bodyParagraphIndexes.length > 0 ? (
-            <Button variant="bare" size="auto" onPress={addDocxParagraph}>
+            <Button variant="ghost" size="auto" onPress={addDocxParagraph}>
               <Text className="text-sm text-primary">＋ 新增段落</Text>
             </Button>
           ) : null}
@@ -6427,28 +6427,28 @@ export function OfficeFilePreviewScreen() {
               </Text>
               <View className="flex-row flex-wrap items-center gap-1">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => patchDocxTableLevel(table.sourceIndex, { tableAlign: 'left' })}
                 >
                   <Text className="text-xs text-primary">整表左对齐</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => patchDocxTableLevel(table.sourceIndex, { tableAlign: 'center' })}
                 >
                   <Text className="text-xs text-primary">整表居中</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => patchDocxTableLevel(table.sourceIndex, { tableAlign: 'right' })}
                 >
                   <Text className="text-xs text-primary">整表右对齐</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() =>
                     patchDocxTableLevel(table.sourceIndex, {
@@ -6465,7 +6465,7 @@ export function OfficeFilePreviewScreen() {
                   </Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => toggleDocxTableBorders(table.sourceIndex)}
                 >
@@ -6485,7 +6485,7 @@ export function OfficeFilePreviewScreen() {
                   </Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => adjustDocxTableCellPadding(table.sourceIndex, -60)}
                 >
@@ -6495,7 +6495,7 @@ export function OfficeFilePreviewScreen() {
                   {`内边距 ${Math.round(docxTableEffectivePadding(table.sourceIndex) / 20)} 磅`}
                 </Text>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => adjustDocxTableCellPadding(table.sourceIndex, 60)}
                 >
@@ -6508,7 +6508,7 @@ export function OfficeFilePreviewScreen() {
                     {`当前单元格 ${docxActiveCell.row + 1} 行 ${docxActiveCell.col + 1} 列`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6524,7 +6524,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6540,7 +6540,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       const base = activeDocxCellStyle.fontSize ?? 12
@@ -6558,7 +6558,7 @@ export function OfficeFilePreviewScreen() {
                     {`字号 ${activeDocxCellStyle.fontSize ?? 12}`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       const base = activeDocxCellStyle.fontSize ?? 12
@@ -6573,7 +6573,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">字号+</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6589,7 +6589,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6603,7 +6603,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">左对齐</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6617,7 +6617,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">居中</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6631,7 +6631,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">右对齐</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6645,7 +6645,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">靠上</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6659,7 +6659,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">垂直居中</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       patchDocxTableCellStyle(
@@ -6673,7 +6673,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">靠下</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       const borders = activeDocxCellStyle.borders
@@ -6710,7 +6710,7 @@ export function OfficeFilePreviewScreen() {
                     </Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       mergeDocxTableCellRight(
@@ -6723,7 +6723,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">向右合并</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       mergeDocxTableCellDown(
@@ -6736,7 +6736,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">向下合并</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       unmergeDocxTableCell(
@@ -6751,28 +6751,28 @@ export function OfficeFilePreviewScreen() {
                   {(docxTableEdits.get(table.sourceIndex)?.merges ?? table.merges).length === 0 ? (
                     <>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => addDocxTableRow(table.sourceIndex)}
                       >
                         <Text className="text-xs text-primary">＋ 末尾加行</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => addDocxTableColumn(table.sourceIndex)}
                       >
                         <Text className="text-xs text-primary">＋ 末尾加列</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => deleteDocxTableRow(table.sourceIndex, docxActiveCell.row)}
                       >
                         <Text className="text-xs text-destructive">删除当前行</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => deleteDocxTableColumn(table.sourceIndex, docxActiveCell.col)}
                       >
@@ -6825,7 +6825,7 @@ export function OfficeFilePreviewScreen() {
                 (dirty ? '有未保存修改' : `电子表格 · ${xlsxSeed.sheets.length} 张工作表`)}
             </Text>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 if (dirty && !saving && xlsxCanSave) void saveXlsx()
@@ -6844,7 +6844,7 @@ export function OfficeFilePreviewScreen() {
           </View>
           <View className="flex-row flex-wrap items-center gap-1">
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               disabled={saving}
               onPress={() => {
@@ -6854,7 +6854,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">重算公式</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               disabled={saving}
               onPress={() => {
@@ -6864,7 +6864,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">生成透视表</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 const colCount = Math.max(
@@ -6878,7 +6878,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">{`分组列：第${xlsxPivotRowField + 1}列`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 const colCount = Math.max(
@@ -6892,7 +6892,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">{`数值列：第${xlsxPivotValueField + 1}列`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 const colCount = Math.max(
@@ -6916,7 +6916,7 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 const colCount = Math.max(
@@ -6943,7 +6943,7 @@ export function OfficeFilePreviewScreen() {
             </Button>
             {xlsxPivotSecondRowField !== null ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   const first = xlsxPivotRowField
@@ -6957,7 +6957,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 const sheet = xlsxSeed.sheets[xlsxSheetIndex]
@@ -6976,7 +6976,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-primary">{`筛选：${xlsxPivotRowFilter}`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() =>
                 setXlsxPivotStyle((current) =>
@@ -6989,28 +6989,28 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => setXlsxPivotRowStripes((value) => !value)}
             >
               <Text className="text-xs text-primary">{`行条纹：${xlsxPivotRowStripes ? '开' : '关'}`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => setXlsxPivotColStripes((value) => !value)}
             >
               <Text className="text-xs text-primary">{`列条纹：${xlsxPivotColStripes ? '开' : '关'}`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => setXlsxPivotLastColumn((value) => !value)}
             >
               <Text className="text-xs text-primary">{`末列加粗：${xlsxPivotLastColumn ? '开' : '关'}`}</Text>
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() =>
                 setXlsxPivotAggregate((current) =>
@@ -7022,7 +7022,7 @@ export function OfficeFilePreviewScreen() {
                 {`汇总：${xlsxPivotAggregate === 'sum' ? '求和' : xlsxPivotAggregate === 'average' ? '平均值' : '计数'}`}
               </Text>
             </Button>
-            <Button variant="bare" size="auto" onPress={addXlsxChart}>
+            <Button variant="ghost" size="auto" onPress={addXlsxChart}>
               <Text className="text-xs text-primary">＋图表</Text>
             </Button>
             {xlsxChartObjectOps.length > 0 ? (
@@ -7145,7 +7145,7 @@ export function OfficeFilePreviewScreen() {
                     {`图表 ${chart.chartIndex + 1}：${chart.data.title || '无标题'}（${pptxChartTypeLabel(chart.data.chartType)}）`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       cycleXlsxChartType(
@@ -7158,7 +7158,7 @@ export function OfficeFilePreviewScreen() {
                     <Text className="text-xs text-primary">切换类型</Text>
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() =>
                       removeXlsxChart(xlsxSeed.sheets[xlsxSheetIndex]!.name, chart.chartIndex)
@@ -7174,7 +7174,7 @@ export function OfficeFilePreviewScreen() {
             {xlsxSeed.sheets.map((sheet, index) => (
               <Button
                 key={sheet.name}
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setXlsxRenameDraft(null)
@@ -7194,12 +7194,12 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
             ))}
-            <Button variant="bare" size="auto" onPress={addXlsxSheet}>
+            <Button variant="ghost" size="auto" onPress={addXlsxSheet}>
               <Text className="text-sm text-primary">＋ 新建工作表</Text>
             </Button>
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setSaveError('')
@@ -7211,7 +7211,7 @@ export function OfficeFilePreviewScreen() {
             ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSheetIndex > 0 ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => moveXlsxSheet(xlsxSheetIndex, xlsxSheetIndex - 1)}
               >
@@ -7220,7 +7220,7 @@ export function OfficeFilePreviewScreen() {
             ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSheetIndex < xlsxSeed.sheets.length - 1 ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => moveXlsxSheet(xlsxSheetIndex, xlsxSheetIndex + 1)}
               >
@@ -7229,7 +7229,7 @@ export function OfficeFilePreviewScreen() {
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => toggleXlsxSheetHidden(xlsxSeed.sheets[xlsxSheetIndex]!.name)}
               >
@@ -7239,7 +7239,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
-              <Button variant="bare" size="auto" onPress={() => toggleXlsxFrozen('row')}>
+              <Button variant="ghost" size="auto" onPress={() => toggleXlsxFrozen('row')}>
                 <Text className="text-sm text-primary">
                   {(xlsxSeed.sheets[xlsxSheetIndex]!.frozenRows ?? 0) > 0
                     ? '取消冻结首行'
@@ -7248,7 +7248,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
-              <Button variant="bare" size="auto" onPress={() => toggleXlsxFrozen('col')}>
+              <Button variant="ghost" size="auto" onPress={() => toggleXlsxFrozen('col')}>
                 <Text className="text-sm text-primary">
                   {(xlsxSeed.sheets[xlsxSheetIndex]!.frozenCols ?? 0) > 0
                     ? '取消冻结首列'
@@ -7257,21 +7257,21 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
-              <Button variant="bare" size="auto" onPress={toggleXlsxAutoFilter}>
+              <Button variant="ghost" size="auto" onPress={toggleXlsxAutoFilter}>
                 <Text className="text-sm text-primary">
                   {xlsxSeed.sheets[xlsxSheetIndex]!.autoFilter ? '关闭筛选' : '开启筛选'}
                 </Text>
               </Button>
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
-              <Button variant="bare" size="auto" onPress={toggleXlsxProtected}>
+              <Button variant="ghost" size="auto" onPress={toggleXlsxProtected}>
                 <Text className="text-sm text-primary">
                   {xlsxSeed.sheets[xlsxSheetIndex]!.protected ? '取消保护' : '保护工作表'}
                 </Text>
               </Button>
             ) : null}
             {xlsxSeed.sheets[xlsxSheetIndex] ? (
-              <Button variant="bare" size="auto" onPress={cycleXlsxTabColor}>
+              <Button variant="ghost" size="auto" onPress={cycleXlsxTabColor}>
                 <Text className="text-sm text-primary">
                   {xlsxTabColorLabel(xlsxSeed.sheets[xlsxSheetIndex]!.tabColor)}
                 </Text>
@@ -7279,7 +7279,7 @@ export function OfficeFilePreviewScreen() {
             ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSeed.sheets[xlsxSheetIndex] ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => deleteXlsxSheet(xlsxSeed.sheets[xlsxSheetIndex]!.name)}
               >
@@ -7297,7 +7297,7 @@ export function OfficeFilePreviewScreen() {
                   placeholder="当前单元格下拉选项（用逗号分隔）"
                   onChangeText={setXlsxValidationDraft}
                 />
-                <Button variant="bare" size="auto" onPress={addXlsxDataValidation}>
+                <Button variant="ghost" size="auto" onPress={addXlsxDataValidation}>
                   <Text className="text-sm text-primary">设为下拉</Text>
                 </Button>
               </View>
@@ -7309,10 +7309,10 @@ export function OfficeFilePreviewScreen() {
                   placeholder="范围（最小值,最大值）"
                   onChangeText={setXlsxNumberRangeDraft}
                 />
-                <Button variant="bare" size="auto" onPress={() => addXlsxRangeValidation(false)}>
+                <Button variant="ghost" size="auto" onPress={() => addXlsxRangeValidation(false)}>
                   <Text className="text-sm text-primary">数值范围</Text>
                 </Button>
-                <Button variant="bare" size="auto" onPress={() => addXlsxRangeValidation(true)}>
+                <Button variant="ghost" size="auto" onPress={() => addXlsxRangeValidation(true)}>
                   <Text className="text-sm text-primary">整数范围</Text>
                 </Button>
               </View>
@@ -7324,7 +7324,7 @@ export function OfficeFilePreviewScreen() {
                   placeholder="文本长度上限（1~255）"
                   onChangeText={setXlsxTextLengthDraft}
                 />
-                <Button variant="bare" size="auto" onPress={addXlsxTextLengthValidation}>
+                <Button variant="ghost" size="auto" onPress={addXlsxTextLengthValidation}>
                   <Text className="text-sm text-primary">限定文本长度</Text>
                 </Button>
               </View>
@@ -7334,7 +7334,7 @@ export function OfficeFilePreviewScreen() {
                     {`数据验证 ${rule.range}：${xlsxDataValidationSummary(rule)}`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => removeXlsxDataValidation(rule.range)}
                   >
@@ -7357,28 +7357,28 @@ export function OfficeFilePreviewScreen() {
               </View>
               <View className="flex-row flex-wrap items-center gap-1">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => addXlsxConditionalFormat('duplicate')}
                 >
                   <Text className="text-xs text-primary">重复值标红</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => addXlsxConditionalFormat('greaterThan')}
                 >
                   <Text className="text-xs text-primary">大于标红</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => addXlsxConditionalFormat('lessThan')}
                 >
                   <Text className="text-xs text-primary">小于标红</Text>
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => addXlsxConditionalFormat('contains')}
                 >
@@ -7394,7 +7394,7 @@ export function OfficeFilePreviewScreen() {
                     {`条件 ${rule.range}：${xlsxConditionalSummary(rule)}`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => removeXlsxConditionalFormat(rule.range, rule.kind)}
                   >
@@ -7414,7 +7414,7 @@ export function OfficeFilePreviewScreen() {
                   placeholder="链接地址（http/https/mailto 或 # 开头）"
                   onChangeText={setXlsxHyperlinkDraft}
                 />
-                <Button variant="bare" size="auto" onPress={addXlsxHyperlink}>
+                <Button variant="ghost" size="auto" onPress={addXlsxHyperlink}>
                   <Text className="text-sm text-primary">设为链接</Text>
                 </Button>
               </View>
@@ -7422,7 +7422,7 @@ export function OfficeFilePreviewScreen() {
                 ([ref, target]) => (
                   <View key={ref} className="flex-row items-center justify-between">
                     <Text className="text-xs text-muted-foreground">{`链接 ${ref}：${target}`}</Text>
-                    <Button variant="bare" size="auto" onPress={() => removeXlsxHyperlink(ref)}>
+                    <Button variant="ghost" size="auto" onPress={() => removeXlsxHyperlink(ref)}>
                       <Text className="text-xs text-destructive">清除</Text>
                     </Button>
                   </View>
@@ -7442,16 +7442,16 @@ export function OfficeFilePreviewScreen() {
                 />
               </View>
               <View className="flex-row flex-wrap items-center gap-1">
-                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('line')}>
+                <Button variant="ghost" size="auto" onPress={() => addXlsxSparkline('line')}>
                   <Text className="text-xs text-primary">折线图</Text>
                 </Button>
-                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('column')}>
+                <Button variant="ghost" size="auto" onPress={() => addXlsxSparkline('column')}>
                   <Text className="text-xs text-primary">柱形图</Text>
                 </Button>
-                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('winLoss')}>
+                <Button variant="ghost" size="auto" onPress={() => addXlsxSparkline('winLoss')}>
                   <Text className="text-xs text-primary">盈亏图</Text>
                 </Button>
-                <Button variant="bare" size="auto" onPress={cycleXlsxSparklineColor}>
+                <Button variant="ghost" size="auto" onPress={cycleXlsxSparklineColor}>
                   <Text className="text-xs text-primary">
                     {`颜色 ${xlsxSparklineColorLabel(xlsxSparklineColor)}`}
                   </Text>
@@ -7463,7 +7463,7 @@ export function OfficeFilePreviewScreen() {
                     {`迷你图 ${rule.target}：${xlsxSparklineSummary(rule)}`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => removeXlsxSparkline(rule.target)}
                   >
@@ -7483,7 +7483,7 @@ export function OfficeFilePreviewScreen() {
                 onChangeText={setXlsxRenameDraft}
               />
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   const currentName = xlsxSeed.sheets[xlsxSheetIndex]!.name
@@ -7495,7 +7495,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">确定</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setXlsxRenameDraft(null)
@@ -7512,7 +7512,7 @@ export function OfficeFilePreviewScreen() {
                 {`当前单元格 ${xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)}`}
               </Text>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({ bold: !(xlsxActiveCellStyle?.bold === true) })
@@ -7523,7 +7523,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({ italic: !(xlsxActiveCellStyle?.italic === true) })
@@ -7534,7 +7534,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7547,7 +7547,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7558,7 +7558,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">左对齐</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7569,7 +7569,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">居中</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7580,7 +7580,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">右对齐</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7593,7 +7593,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7604,7 +7604,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">字号+</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   const currentSize = xlsxActiveCellStyle?.fontSize ?? 12
@@ -7615,7 +7615,7 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-sm text-primary">字号-</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({
@@ -7628,7 +7628,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() =>
                   patchXlsxActiveCellStyle({ wrap: !(xlsxActiveCellStyle?.wrap === true) })
@@ -7639,7 +7639,7 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setSaveError('')
@@ -7662,39 +7662,39 @@ export function OfficeFilePreviewScreen() {
                 }`}
               </Text>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => adjustXlsxColumnWidth(xlsxActiveCell.col, -12)}
               >
                 <Text className="text-sm text-primary">列宽-</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => adjustXlsxColumnWidth(xlsxActiveCell.col, 12)}
               >
                 <Text className="text-sm text-primary">列宽+</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => adjustXlsxRowHeight(xlsxActiveCell.row, -6)}
               >
                 <Text className="text-sm text-primary">行高-</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => adjustXlsxRowHeight(xlsxActiveCell.row, 6)}
               >
                 <Text className="text-sm text-primary">行高+</Text>
               </Button>
-              <Button variant="bare" size="auto" onPress={toggleXlsxActiveRowHidden}>
+              <Button variant="ghost" size="auto" onPress={toggleXlsxActiveRowHidden}>
                 <Text className="text-sm text-primary">
                   {xlsxActiveRowHidden ? '取消隐藏此行' : '隐藏当前行'}
                 </Text>
               </Button>
-              <Button variant="bare" size="auto" onPress={toggleXlsxActiveColHidden}>
+              <Button variant="ghost" size="auto" onPress={toggleXlsxActiveColHidden}>
                 <Text className="text-sm text-primary">
                   {xlsxActiveColHidden ? '取消隐藏此列' : '隐藏当前列'}
                 </Text>
@@ -7706,10 +7706,10 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-muted-foreground">
                 {`合并选区 ${xlsxMergeRangeText ?? ''}`}
               </Text>
-              <Button variant="bare" size="auto" onPress={mergeXlsxSelection}>
+              <Button variant="ghost" size="auto" onPress={mergeXlsxSelection}>
                 <Text className="text-sm text-primary">合并</Text>
               </Button>
-              <Button variant="bare" size="auto" onPress={() => setXlsxMergeAnchor(null)}>
+              <Button variant="ghost" size="auto" onPress={() => setXlsxMergeAnchor(null)}>
                 <Text className="text-sm text-muted-foreground">取消选区</Text>
               </Button>
             </View>
@@ -7717,7 +7717,7 @@ export function OfficeFilePreviewScreen() {
           {(xlsxSeed.sheets[xlsxSheetIndex]?.merges ?? []).map((range) => (
             <View key={range} className="flex-row items-center justify-between">
               <Text className="text-xs text-muted-foreground">{`合并区域 ${range}`}</Text>
-              <Button variant="bare" size="auto" onPress={() => removeXlsxMerge(range)}>
+              <Button variant="ghost" size="auto" onPress={() => removeXlsxMerge(range)}>
                 <Text className="text-xs text-destructive">取消合并</Text>
               </Button>
             </View>
@@ -7725,7 +7725,7 @@ export function OfficeFilePreviewScreen() {
           {(xlsxSeed.sheets[xlsxSheetIndex]?.hiddenRows ?? []).map((rowNumber) => (
             <View key={`hr-${rowNumber}`} className="flex-row items-center justify-between">
               <Text className="text-xs text-muted-foreground">{`隐藏行 第 ${rowNumber} 行`}</Text>
-              <Button variant="bare" size="auto" onPress={() => unhideXlsxRow(rowNumber)}>
+              <Button variant="ghost" size="auto" onPress={() => unhideXlsxRow(rowNumber)}>
                 <Text className="text-xs text-primary">取消隐藏</Text>
               </Button>
             </View>
@@ -7733,7 +7733,7 @@ export function OfficeFilePreviewScreen() {
           {(xlsxSeed.sheets[xlsxSheetIndex]?.hiddenCols ?? []).map((col) => (
             <View key={`hc-${col}`} className="flex-row items-center justify-between">
               <Text className="text-xs text-muted-foreground">{`隐藏列 第 ${col + 1} 列`}</Text>
-              <Button variant="bare" size="auto" onPress={() => unhideXlsxCol(col)}>
+              <Button variant="ghost" size="auto" onPress={() => unhideXlsxCol(col)}>
                 <Text className="text-xs text-primary">取消隐藏</Text>
               </Button>
             </View>
@@ -7791,7 +7791,7 @@ export function OfficeFilePreviewScreen() {
                 (dirty ? '有未保存修改' : `演示文稿 · ${pptxSeed.slides.length} 页`)}
             </Text>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 if (dirty && !saving && pptxCanSave) void savePptx()
@@ -7809,7 +7809,7 @@ export function OfficeFilePreviewScreen() {
             </Button>
           </View>
           <View className="flex-row items-center gap-1">
-            <Button variant="bare" size="auto" onPress={markPptxBlankSlideAdded}>
+            <Button variant="ghost" size="auto" onPress={markPptxBlankSlideAdded}>
               <Text className="text-sm text-primary">＋ 新增空白页</Text>
             </Button>
           </View>
@@ -7818,7 +7818,7 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-muted-foreground">
                 {`已标记新增 ${pptxAddedBlankSlides} 页空白幻灯片（保存后生效）`}
               </Text>
-              <Button variant="bare" size="auto" onPress={undoPptxBlankSlideAdded}>
+              <Button variant="ghost" size="auto" onPress={undoPptxBlankSlideAdded}>
                 <Text className="text-xs text-destructive">撤销</Text>
               </Button>
             </View>
@@ -7830,7 +7830,7 @@ export function OfficeFilePreviewScreen() {
                   <Text className="text-xs text-muted-foreground">
                     {`已标记复制第 ${item.slideIndex + 1} 页（保存后生成新页）`}
                   </Text>
-                  <Button variant="bare" size="auto" onPress={() => removePptxDuplicate(item.key)}>
+                  <Button variant="ghost" size="auto" onPress={() => removePptxDuplicate(item.key)}>
                     <Text className="text-xs text-destructive">撤销</Text>
                   </Button>
                 </View>
@@ -7845,7 +7845,7 @@ export function OfficeFilePreviewScreen() {
                     {`已标记删除第 ${slideIndex + 1} 页（保存后生效）`}
                   </Text>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => markPptxSlideRemoved(slideIndex)}
                   >
@@ -7872,49 +7872,49 @@ export function OfficeFilePreviewScreen() {
                       {`页面尺寸 ${inchW}×${inchH} 英寸`}
                     </Text>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cx: 12192000, cy: 6858000 })}
                     >
                       <Text className="text-xs text-primary">16:9 宽屏</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cx: 9144000, cy: 6858000 })}
                     >
                       <Text className="text-xs text-primary">4:3 标准</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cx: 12192000, cy: 7620000 })}
                     >
                       <Text className="text-xs text-primary">16:10 宽屏</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cx: size.cx - step })}
                     >
                       <Text className="text-xs text-primary">宽-</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cx: size.cx + step })}
                     >
                       <Text className="text-xs text-primary">宽+</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cy: size.cy - step })}
                     >
                       <Text className="text-xs text-primary">高-</Text>
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => updatePptxSlideSize({ cy: size.cy + step })}
                     >
@@ -7999,7 +7999,7 @@ export function OfficeFilePreviewScreen() {
                     <View className="flex-row items-center gap-1">
                       {slide.slideIndex > 0 ? (
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           onPress={() => movePptxSlide(slide.slideIndex, slide.slideIndex - 1)}
                         >
@@ -8008,7 +8008,7 @@ export function OfficeFilePreviewScreen() {
                       ) : null}
                       {slide.slideIndex < pptxSeed.slides.length - 1 ? (
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           onPress={() => movePptxSlide(slide.slideIndex, slide.slideIndex + 1)}
                         >
@@ -8016,14 +8016,14 @@ export function OfficeFilePreviewScreen() {
                         </Button>
                       ) : null}
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => addPptxDuplicate(slide.slideIndex)}
                       >
                         <Text className="text-xs text-primary">复制此页</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => markPptxSlideRemoved(slide.slideIndex)}
                       >
@@ -8032,7 +8032,7 @@ export function OfficeFilePreviewScreen() {
                         </Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => togglePptxSlideHidden(slide.slideIndex)}
                       >
@@ -8055,7 +8055,7 @@ export function OfficeFilePreviewScreen() {
                         ) : null,
                       )}
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         disabled={pptxImageBusyKey !== null}
                         onPress={() => {
@@ -8079,7 +8079,7 @@ export function OfficeFilePreviewScreen() {
                       {`切换效果：${pptxTransitionLabel(slideTransition?.effect ?? null)}`}
                     </Text>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => cyclePptxTransitionEffect(slide.slideIndex)}
                     >
@@ -8087,7 +8087,7 @@ export function OfficeFilePreviewScreen() {
                     </Button>
                     {slideTransition ? (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => cyclePptxTransitionSpeed(slide.slideIndex)}
                       >
@@ -8098,7 +8098,7 @@ export function OfficeFilePreviewScreen() {
                     ) : null}
                     {slideTransition ? (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => cyclePptxTransitionAdvance(slide.slideIndex)}
                       >
@@ -8141,7 +8141,7 @@ export function OfficeFilePreviewScreen() {
                           </Text>
                         ) : null}
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           onPress={() => cyclePptxSlideLayout(slide.slideIndex)}
                         >
@@ -8229,7 +8229,7 @@ export function OfficeFilePreviewScreen() {
                         {`对象动画（形状 ${activeShapeSource + 1}）：${slideAnimations.length === 0 ? '无' : slideAnimations.map((item) => `${pptxAnimationEffectLabel(item.effect)}·${item.sourceIndex + 1}`).join('、')}`}
                       </Text>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'fade')
@@ -8238,7 +8238,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋淡出</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'appear')
@@ -8247,7 +8247,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋出现</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'flyIn')
@@ -8256,7 +8256,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋飞入</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'dissolve')
@@ -8265,7 +8265,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋溶解</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'bounce')
@@ -8274,7 +8274,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋弹跳</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'wheel')
@@ -8283,7 +8283,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="text-xs text-primary">＋轮辐</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           addPptxSlideAnimation(slide.slideIndex, activeShapeSource, 'path')
@@ -8298,7 +8298,7 @@ export function OfficeFilePreviewScreen() {
                             className="flex-row flex-wrap items-center gap-1"
                           >
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxAnimationTrigger(slide.slideIndex, animationIndex)
@@ -8309,7 +8309,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxAnimationDuration(slide.slideIndex, animationIndex)
@@ -8320,7 +8320,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxAnimationDelay(slide.slideIndex, animationIndex)
@@ -8331,7 +8331,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxAnimationRepeat(slide.slideIndex, animationIndex)
@@ -8343,7 +8343,7 @@ export function OfficeFilePreviewScreen() {
                             </Button>
                             {item.effect === 'path' ? (
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   cyclePptxAnimationPath(slide.slideIndex, animationIndex)
@@ -8355,7 +8355,7 @@ export function OfficeFilePreviewScreen() {
                               </Button>
                             ) : null}
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxAnimationEasing(slide.slideIndex, animationIndex)
@@ -8367,7 +8367,7 @@ export function OfficeFilePreviewScreen() {
                             </Button>
                             {animationIndex > 0 ? (
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   movePptxAnimationAt(slide.slideIndex, animationIndex, -1)
@@ -8378,7 +8378,7 @@ export function OfficeFilePreviewScreen() {
                             ) : null}
                             {animationIndex < slideAnimations.length - 1 ? (
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   movePptxAnimationAt(slide.slideIndex, animationIndex, 1)
@@ -8388,7 +8388,7 @@ export function OfficeFilePreviewScreen() {
                               </Button>
                             ) : null}
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 removePptxSlideAnimation(
@@ -8414,7 +8414,7 @@ export function OfficeFilePreviewScreen() {
                           {`本页动画序列（${slideAnimations.length} 条）`}
                         </Text>
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           onPress={() => clearPptxSlideAnimations(slide.slideIndex)}
                         >
@@ -8427,7 +8427,7 @@ export function OfficeFilePreviewScreen() {
                           className="flex-row flex-wrap items-center gap-1"
                         >
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               setPptxActiveShapeKey(`${slide.slideIndex}:${item.sourceIndex}`)
@@ -8442,7 +8442,7 @@ export function OfficeFilePreviewScreen() {
                           </Text>
                           {timelineIndex > 0 ? (
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 movePptxAnimationAt(slide.slideIndex, timelineIndex, -1)
@@ -8453,7 +8453,7 @@ export function OfficeFilePreviewScreen() {
                           ) : null}
                           {timelineIndex < slideAnimations.length - 1 ? (
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 movePptxAnimationAt(slide.slideIndex, timelineIndex, 1)
@@ -8463,7 +8463,7 @@ export function OfficeFilePreviewScreen() {
                             </Button>
                           ) : null}
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               removePptxSlideAnimation(
@@ -8499,7 +8499,7 @@ export function OfficeFilePreviewScreen() {
                         return (
                           <Button
                             key={shapeKey}
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() => setPptxActiveShapeKey(shapeKey)}
                           >
@@ -8529,7 +8529,7 @@ export function OfficeFilePreviewScreen() {
                           .join('、')}`}
                       </Text>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => undoPptxGroupOp(slide.slideIndex)}
                       >
@@ -8544,7 +8544,7 @@ export function OfficeFilePreviewScreen() {
                           {slideGroups.map((group) => (
                             <Button
                               key={`group-${group.groupIndex}`}
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 addPptxGroupOp(slide.slideIndex, {
@@ -8569,7 +8569,7 @@ export function OfficeFilePreviewScreen() {
                           </Text>
                           {groupSelected.length >= 2 ? (
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 addPptxGroupOp(slide.slideIndex, {
@@ -8582,7 +8582,7 @@ export function OfficeFilePreviewScreen() {
                             </Button>
                           ) : null}
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() => clearPptxGroupSelection(slide.slideIndex)}
                           >
@@ -8614,7 +8614,7 @@ export function OfficeFilePreviewScreen() {
                           <View key={imageKey} className="gap-1">
                             <View className="flex-row flex-wrap items-center gap-1">
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() => setPptxActiveImageKey(active ? null : imageKey)}
                               >
@@ -8629,7 +8629,7 @@ export function OfficeFilePreviewScreen() {
                                 </Text>
                               </Button>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 disabled={pptxImageBusyKey === imageKey}
                                 onPress={() => {
@@ -8639,7 +8639,7 @@ export function OfficeFilePreviewScreen() {
                                 <Text className="text-xs text-primary">替换图片</Text>
                               </Button>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() => setPptxActiveImageKey(active ? null : imageKey)}
                               >
@@ -8648,7 +8648,7 @@ export function OfficeFilePreviewScreen() {
                                 </Text>
                               </Button>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() => removePptxImageFromSlide(imageSlide, imageIndex)}
                               >
@@ -8757,7 +8757,7 @@ export function OfficeFilePreviewScreen() {
                                     {`位置 ${(geometry.x / 914400).toFixed(1)},${(geometry.y / 914400).toFixed(1)} 尺寸 ${(geometry.width / 914400).toFixed(1)}×${(geometry.height / 914400).toFixed(1)} 英寸`}
                                   </Text>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8768,7 +8768,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">左移</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8779,7 +8779,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">右移</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8790,7 +8790,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">上移</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8801,7 +8801,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">下移</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8812,7 +8812,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">变窄</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8823,7 +8823,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">变宽</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8834,7 +8834,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">变矮</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxImageGeometry(imageSlide, imageIndex, {
@@ -8850,14 +8850,14 @@ export function OfficeFilePreviewScreen() {
                                     {`旋转 ${transform.rotation}°`}
                                   </Text>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() => rotatePptxImage(imageSlide, imageIndex, -15)}
                                   >
                                     <Text className="text-xs text-primary">左转 15°</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() => rotatePptxImage(imageSlide, imageIndex, 15)}
                                   >
@@ -8874,7 +8874,7 @@ export function OfficeFilePreviewScreen() {
                                         {pptxCropSideLabel(side)}
                                       </Text>
                                       <Button
-                                        variant="bare"
+                                        variant="ghost"
                                         size="auto"
                                         onPress={() =>
                                           adjustPptxImageCrop(imageSlide, imageIndex, side, -0.05)
@@ -8883,7 +8883,7 @@ export function OfficeFilePreviewScreen() {
                                         <Text className="text-xs text-primary">减</Text>
                                       </Button>
                                       <Button
-                                        variant="bare"
+                                        variant="ghost"
                                         size="auto"
                                         onPress={() =>
                                           adjustPptxImageCrop(imageSlide, imageIndex, side, 0.05)
@@ -8895,7 +8895,7 @@ export function OfficeFilePreviewScreen() {
                                   ))}
                                 </View>
                                 <Button
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() => clearPptxImageCrop(imageSlide, imageIndex)}
                                 >
@@ -8911,7 +8911,7 @@ export function OfficeFilePreviewScreen() {
                   <View className="flex-row flex-wrap items-center gap-1">
                     <Text className="text-xs text-muted-foreground">图表</Text>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => addPptxChartToSlide(slide.slideIndex)}
                     >
@@ -8944,7 +8944,7 @@ export function OfficeFilePreviewScreen() {
                             {`标题：${chartData.title || '无标题'}`}
                           </Text>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               setPptxChartDraft({
@@ -8957,7 +8957,7 @@ export function OfficeFilePreviewScreen() {
                             <Text className="text-xs text-primary">改标题</Text>
                           </Button>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               cyclePptxChartObjectType(
@@ -8970,7 +8970,7 @@ export function OfficeFilePreviewScreen() {
                             <Text className="text-xs text-primary">切换类型</Text>
                           </Button>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               removePptxChartFromSlide(slide.slideIndex, chartInfo.chartIndex)
@@ -8994,11 +8994,11 @@ export function OfficeFilePreviewScreen() {
                                 pptxChartDraft.kind === 'value' ? '请输入数值' : '请输入文字'
                               }
                             />
-                            <Button variant="bare" size="auto" onPress={confirmPptxChartDraft}>
+                            <Button variant="ghost" size="auto" onPress={confirmPptxChartDraft}>
                               <Text className="text-xs text-primary">确定</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => setPptxChartDraft(null)}
                             >
@@ -9013,7 +9013,7 @@ export function OfficeFilePreviewScreen() {
                                 {`系列 ${seriesIndex + 1}：${series.name}`}
                               </Text>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   setPptxChartDraft({
@@ -9031,7 +9031,7 @@ export function OfficeFilePreviewScreen() {
                               {series.values.map((value, valueIndex) => (
                                 <Button
                                   key={`${chartKey}:v:${seriesIndex}:${valueIndex}`}
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() =>
                                     setPptxChartDraft({
@@ -9078,7 +9078,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             ) : null}
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9089,7 +9089,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">左移</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9100,7 +9100,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">右移</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9111,7 +9111,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">上移</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9122,7 +9122,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">下移</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9133,7 +9133,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">宽-</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9144,7 +9144,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">宽+</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9155,7 +9155,7 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">高-</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 updatePptxShapeGeometry(shapeSlide, shapeSource, {
@@ -9166,21 +9166,21 @@ export function OfficeFilePreviewScreen() {
                               <Text className="text-xs text-primary">高+</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => shiftPptxShapeLayer(shapeSlide, shapeSource, 1)}
                             >
                               <Text className="text-xs text-primary">上移一层</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => shiftPptxShapeLayer(shapeSlide, shapeSource, -1)}
                             >
                               <Text className="text-xs text-primary">下移一层</Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => togglePptxGroupSelect(shapeSlide, shapeSource)}
                             >
@@ -9191,7 +9191,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxShapeColor(
@@ -9207,7 +9207,7 @@ export function OfficeFilePreviewScreen() {
                               </Text>
                             </Button>
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 cyclePptxShapeColor(
@@ -9250,7 +9250,7 @@ export function OfficeFilePreviewScreen() {
                             {`文本 ${block.sourceIndex + 1} 已标记删除（保存后生效）`}
                           </Text>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
@@ -9275,7 +9275,7 @@ export function OfficeFilePreviewScreen() {
                             }
                           />
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
@@ -9286,7 +9286,7 @@ export function OfficeFilePreviewScreen() {
                         </View>
                         <View className="flex-row flex-wrap items-center gap-1">
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               updatePptxBlockStyle(slide.slideIndex, block.sourceIndex, {
@@ -9299,7 +9299,7 @@ export function OfficeFilePreviewScreen() {
                             </Text>
                           </Button>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() => {
                               const base = styleInfo.fontSizePt ?? 18
@@ -9314,7 +9314,7 @@ export function OfficeFilePreviewScreen() {
                             {`字号 ${styleInfo.fontSizePt ?? 18}`}
                           </Text>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() => {
                               const base = styleInfo.fontSizePt ?? 18
@@ -9326,7 +9326,7 @@ export function OfficeFilePreviewScreen() {
                             <Text className="text-xs text-primary">字号+</Text>
                           </Button>
                           <Button
-                            variant="bare"
+                            variant="ghost"
                             size="auto"
                             onPress={() =>
                               cyclePptxBlockColor(
@@ -9359,7 +9359,7 @@ export function OfficeFilePreviewScreen() {
                                     {`片段 ${run.runIndex + 1}「${docxRunSnippet(run.text)}」`}
                                   </Text>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       togglePptxRichRunMark(slide.slideIndex, run, 'bold')
@@ -9370,7 +9370,7 @@ export function OfficeFilePreviewScreen() {
                                     </Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       togglePptxRichRunMark(slide.slideIndex, run, 'italic')
@@ -9381,7 +9381,7 @@ export function OfficeFilePreviewScreen() {
                                     </Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       togglePptxRichRunMark(slide.slideIndex, run, 'underline')
@@ -9392,7 +9392,7 @@ export function OfficeFilePreviewScreen() {
                                     </Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxRichRunFontSize(slide.slideIndex, run, -2)
@@ -9404,7 +9404,7 @@ export function OfficeFilePreviewScreen() {
                                     {`${effective.fontSizePt ?? 18}`}
                                   </Text>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() =>
                                       adjustPptxRichRunFontSize(slide.slideIndex, run, 2)
@@ -9413,7 +9413,7 @@ export function OfficeFilePreviewScreen() {
                                     <Text className="text-xs text-primary">字号+</Text>
                                   </Button>
                                   <Button
-                                    variant="bare"
+                                    variant="ghost"
                                     size="auto"
                                     onPress={() => cyclePptxRichRunColor(slide.slideIndex, run)}
                                   >
@@ -9472,7 +9472,7 @@ export function OfficeFilePreviewScreen() {
                                 {`单元格合并待保存（${pendingMergeOps.length} 步）`}
                               </Text>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   undoPptxTableMergeOp(slide.slideIndex, table.sourceIndex)
@@ -9484,7 +9484,7 @@ export function OfficeFilePreviewScreen() {
                           ) : (
                             <View className="flex-row flex-wrap items-center gap-1">
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
@@ -9496,7 +9496,7 @@ export function OfficeFilePreviewScreen() {
                                 <Text className="text-xs text-primary">＋行</Text>
                               </Button>
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
@@ -9509,7 +9509,7 @@ export function OfficeFilePreviewScreen() {
                               </Button>
                               {rowCount > 1 ? (
                                 <Button
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() =>
                                     addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
@@ -9523,7 +9523,7 @@ export function OfficeFilePreviewScreen() {
                               ) : null}
                               {colCount > 1 ? (
                                 <Button
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() =>
                                     addPptxTableStructureOp(slide.slideIndex, table.sourceIndex, {
@@ -9546,7 +9546,7 @@ export function OfficeFilePreviewScreen() {
                             {mergeRegions.map((merge) => (
                               <Button
                                 key={`merge-${merge.row}-${merge.col}`}
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 onPress={() =>
                                   addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
@@ -9591,7 +9591,7 @@ export function OfficeFilePreviewScreen() {
                                   {`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
                                 </Text>
                                 <Button
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() =>
                                     cyclePptxTableCellFill(
@@ -9608,7 +9608,7 @@ export function OfficeFilePreviewScreen() {
                                   </Text>
                                 </Button>
                                 <Button
-                                  variant="bare"
+                                  variant="ghost"
                                   size="auto"
                                   onPress={() =>
                                     cyclePptxTableCellAlign(
@@ -9627,7 +9627,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.col < colCount - 1 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
@@ -9646,7 +9646,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.row < rowCount - 1 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableMergeOp(slide.slideIndex, table.sourceIndex, {
@@ -9665,7 +9665,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.col === 0 && cell.row > 0 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableStructureOp(
@@ -9685,7 +9685,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.col === 0 && rowCount > 1 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableStructureOp(
@@ -9705,7 +9705,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.row === 0 && cell.col > 0 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableStructureOp(
@@ -9725,7 +9725,7 @@ export function OfficeFilePreviewScreen() {
                                 {pendingOps.length === 0 && pendingMergeOps.length === 0 ? (
                                   cell.row === 0 && colCount > 1 ? (
                                     <Button
-                                      variant="bare"
+                                      variant="ghost"
                                       size="auto"
                                       onPress={() =>
                                         addPptxTableStructureOp(
@@ -9758,13 +9758,13 @@ export function OfficeFilePreviewScreen() {
                         placeholder={`新文本框 ${boxIndex + 1}`}
                         onChangeText={(next) => updatePptxNewBoxText(box.key, next)}
                       />
-                      <Button variant="bare" size="auto" onPress={() => removePptxNewBox(box.key)}>
+                      <Button variant="ghost" size="auto" onPress={() => removePptxNewBox(box.key)}>
                         <Text className="text-xs text-destructive">移除</Text>
                       </Button>
                     </View>
                   ))}
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => addPptxTextBox(slide.slideIndex)}
                   >
@@ -9789,11 +9789,11 @@ export function OfficeFilePreviewScreen() {
               {saveError || saveHint || (dirty ? '有未保存修改' : '多维表格')}
             </Text>
             <View className="flex-row items-center gap-3">
-              <Button variant="bare" size="auto" onPress={() => void exportBitableCsv()}>
+              <Button variant="ghost" size="auto" onPress={() => void exportBitableCsv()}>
                 <Text className="text-sm text-primary">导出 CSV</Text>
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   if (dirty && !saving) saveBitable()
@@ -9828,7 +9828,7 @@ export function OfficeFilePreviewScreen() {
               ? bitable.tables.map((table, index) => (
                   <Button
                     key={table.id}
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     onPress={() => {
                       setTableIndex(index)
@@ -9848,7 +9848,7 @@ export function OfficeFilePreviewScreen() {
                 ))
               : null}
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onPress={() => {
                 setDirty(true)
@@ -9883,7 +9883,7 @@ export function OfficeFilePreviewScreen() {
               />
               {bitable.tables.length > 1 ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => {
                     setDirty(true)
@@ -9906,7 +9906,7 @@ export function OfficeFilePreviewScreen() {
               {activeTable.views.map((view, index) => (
                 <Button
                   key={view.id}
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => setViewIndex(index)}
                 >
@@ -9922,7 +9922,7 @@ export function OfficeFilePreviewScreen() {
                 </Button>
               ))}
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   if (!activeTable) return
@@ -9959,7 +9959,7 @@ export function OfficeFilePreviewScreen() {
                 }}
               />
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -9978,7 +9978,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
               {activeTable.views.length > 1 ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => {
                     setDirty(true)
@@ -10113,7 +10113,7 @@ export function OfficeFilePreviewScreen() {
                               }}
                             />
                             <Button
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => {
                                 setDirty(true)
@@ -10136,7 +10136,7 @@ export function OfficeFilePreviewScreen() {
                   {visibleBitableRecords.map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() =>
                           setSelectedRecordIds((current) =>
@@ -10171,7 +10171,7 @@ export function OfficeFilePreviewScreen() {
                           return (
                             <Button
                               key={field.id}
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() => {
                                 setDirty(true)
@@ -10204,7 +10204,7 @@ export function OfficeFilePreviewScreen() {
                           return (
                             <Button
                               key={field.id}
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 setMultiPicker({ recordId: record.id, fieldId: field.id })
@@ -10220,7 +10220,7 @@ export function OfficeFilePreviewScreen() {
                           return (
                             <Button
                               key={field.id}
-                              variant="bare"
+                              variant="ghost"
                               size="auto"
                               onPress={() =>
                                 setMultiPicker({ recordId: record.id, fieldId: field.id })
@@ -10275,7 +10275,7 @@ export function OfficeFilePreviewScreen() {
                         )
                       })}
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => {
                           setDirty(true)
@@ -10291,7 +10291,7 @@ export function OfficeFilePreviewScreen() {
                         <Text className="w-8 text-xs text-primary">复</Text>
                       </Button>
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         onPress={() => {
                           setDirty(true)
@@ -10328,7 +10328,7 @@ export function OfficeFilePreviewScreen() {
                   return (
                     <Button
                       key={option}
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => {
                         const next = selected
@@ -10376,7 +10376,7 @@ export function OfficeFilePreviewScreen() {
                   )
                 })}
               </View>
-              <Button variant="bare" size="auto" onPress={() => setMultiPicker(null)}>
+              <Button variant="ghost" size="auto" onPress={() => setMultiPicker(null)}>
                 <Text className="text-xs text-primary">关闭选择</Text>
               </Button>
             </View>
@@ -10395,7 +10395,7 @@ export function OfficeFilePreviewScreen() {
                   return (
                     <Button
                       key={option}
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onPress={() => {
                         setDirty(true)
@@ -10428,7 +10428,7 @@ export function OfficeFilePreviewScreen() {
                   )
                 })}
               </View>
-              <Button variant="bare" size="auto" onPress={() => setMultiPicker(null)}>
+              <Button variant="ghost" size="auto" onPress={() => setMultiPicker(null)}>
                 <Text className="text-xs text-primary">关闭选择</Text>
               </Button>
             </View>
@@ -10436,7 +10436,7 @@ export function OfficeFilePreviewScreen() {
           {activeTable ? (
             <View className="mt-3 flex-row gap-4">
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
@@ -10451,7 +10451,7 @@ export function OfficeFilePreviewScreen() {
               </Button>
               {selectedRecordIds.length > 0 ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onPress={() => {
                     setDirty(true)
@@ -10471,7 +10471,7 @@ export function OfficeFilePreviewScreen() {
                 </Button>
               ) : null}
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 onPress={() => {
                   setDirty(true)
