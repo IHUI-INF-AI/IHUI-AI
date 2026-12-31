@@ -16,7 +16,6 @@ import { AuthGatePrompt, ListPager } from '@/components/common'
 import { BookOpen, FileText } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
 import { Loading, Card, CardHeader, CardTitle, CardDescription, CardFooter, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'

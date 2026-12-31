@@ -16,7 +16,6 @@ import { apiOrThrow } from '@/lib/api'
 import { navigateBackOr } from '@/lib/browser-back'
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input } from '@/components/form'
-import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 
 interface CourseDetail {

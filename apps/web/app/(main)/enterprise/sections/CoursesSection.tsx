@@ -9,7 +9,6 @@ import { Cpu, Brain, BookOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 interface Course {
   name: string

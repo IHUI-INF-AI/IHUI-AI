@@ -6,7 +6,6 @@
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { NEWS_CHANNELS, type NewsChannelId } from '@ihui/shared/news'
-import { cn } from '@/lib/utils'
 
 const CHANNEL_LABEL_KEYS: Record<NewsChannelId, string> = {
   selected: 'labelSelected',

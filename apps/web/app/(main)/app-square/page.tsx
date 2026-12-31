@@ -12,7 +12,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Compass, Sparkles, TrendingUp } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem } from '@/gen-app/types'
 import { SquareAppCard } from '@/gen-app/square-app-card'

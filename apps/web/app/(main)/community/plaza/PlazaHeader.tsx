@@ -7,7 +7,6 @@
 import { Circle, HelpCircle, LayoutGrid } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { cn } from '@/lib/utils'
 import type { Tab } from './types'
 import { Button } from '@ihui/ui-react'
 

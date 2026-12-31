@@ -22,7 +22,6 @@ import {
   NEWS_READING_WIDTHS,
   type NewsReadingPreferences,
 } from '@ihui/shared/news'
-import { cn } from '@/lib/utils'
 import {
   READER_FONT_PX,
   READER_LINE_HEIGHT,

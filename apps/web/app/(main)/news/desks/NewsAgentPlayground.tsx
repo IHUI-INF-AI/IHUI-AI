@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { Check, Copy, Play, Terminal } from 'lucide-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { cn } from '@/lib/utils'
 import {
   NEWS_AGENT_PLAYGROUND_ENDPOINTS,
   newsAgentPlaygroundPath,
