@@ -288,3 +288,17 @@ def test_ping_resolves_sync_proxy(monkeypatch):
     monkeypatch.setattr(ma.settings, "sync_proxy_url", "")
     asyncio.run(svc._ping_provider_v2("groq", "k", "https://api.groq.com"))
     assert captured.get("proxy") is None, "全局为空必须直连(None),不得传空串"
+
+
+def test_db_only_configured_swiftapi_model_is_available(monkeypatch):
+    """只在后台模型配置表保存密钥的通道(如 SwiftAPI 五组)不得被误判未配置。"""
+    import app.services.model_availability as ma
+
+    monkeypatch.setattr(ma.settings, "llm_providers", "")
+    monkeypatch.delenv("SWIFTAPI_API_KEY", raising=False)
+    svc = ma.ModelAvailabilityService()
+    assert svc.is_model_available("swiftapi/glm-5.4") is False
+
+    svc._db_credentials = {"swiftapi": ("sk-db", "https://new.x5m5x.com/v1")}
+    assert svc.is_model_available("swiftapi/glm-5.4") is True
+    assert svc.get_db_credentials("swiftapi") == ("sk-db", "https://new.x5m5x.com/v1")

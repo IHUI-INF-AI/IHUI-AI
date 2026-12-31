@@ -391,6 +391,10 @@ class ModelAvailabilityService:
         # 2026-11-07 新增:模型级探测服务启动自举目录前要等首轮 provider 刷新完成,
         # 否则 PENDING 宽松期会把实际 DOWN 的厂商模型也登记进探测候选。
         self.last_refresh_at: float = 0.0
+        # 2026-12-31 修:后台「模型配置」里保存的全局 provider 凭据(已解密)。
+        # 此前可用性过滤只认 LLM_PROVIDERS/.env,导致只在 ai_model_config 配了
+        # 加密 key 的平台通道(如 SwiftAPI 五组)被误判「未配置 key」整族隐藏。
+        self._db_credentials: dict[str, tuple[str, str]] = {}
 
     async def initialize(self) -> None:
         """启动时调用:后台跑首次 ping + 启动定时刷新任务。
@@ -430,6 +434,52 @@ class ModelAvailabilityService:
                 # 出错后等 60s 再试,避免高频失败循环
                 await asyncio.sleep(60)
 
+    async def _load_db_provider_credentials(self) -> dict[str, tuple[str, str]]:
+        """读取 ai_model_config 里的全局启用配置(解密后的 key + base_url)。
+
+        同一 provider_code 可能有多行(例如 SwiftAPI 新旧两条入口),优先取
+        「名下存在启用模型」的那行,避免拿到只剩空壳的旧配置行。
+        """
+        try:
+            from ..core.llm_gateway import (
+                _decrypt_api_key,
+                _get_pool,
+                placeholder_key_reason,
+            )
+
+            pool = await _get_pool()
+            async with pool.acquire() as conn:
+                rows = await conn.fetch(
+                    """SELECT DISTINCT ON (c.provider_code)
+                              c.provider_code, c.api_key_enc, c.base_url
+                       FROM ai_model_config c
+                       WHERE c.enabled = true AND c.owner_uuid IS NULL
+                         AND c.api_key_enc IS NOT NULL AND c.api_key_enc <> ''
+                       ORDER BY c.provider_code,
+                                EXISTS (
+                                    SELECT 1 FROM ai_model_config_models m
+                                    WHERE m.config_id = c.id AND m.enabled = true
+                                ) DESC,
+                                c.sort_order NULLS LAST, c.id ASC"""
+                )
+            credentials: dict[str, tuple[str, str]] = {}
+            for row in rows:
+                code = str(row["provider_code"] or "").strip()
+                if not code:
+                    continue
+                api_key = _decrypt_api_key(row["api_key_enc"], code)
+                if not api_key or placeholder_key_reason(api_key):
+                    continue
+                credentials[code] = (api_key, str(row["base_url"] or "").strip())
+            return credentials
+        except Exception as e:  # noqa: BLE001 - 读库失败时退回 env 口径,不拖垮刷新循环
+            logger.warning("[availability] 读取库内 provider 凭据失败: %s", e)
+            return {}
+
+    def get_db_credentials(self, provider_code: str) -> tuple[str, str]:
+        """返回库内全局配置的 (api_key, api_base);没有则返回空串。"""
+        return self._db_credentials.get(provider_code, ("", ""))
+
     async def _refresh_all_providers(self) -> None:
         """对所有已配置 key 的 provider 跑一次 ping。
 
@@ -438,6 +488,8 @@ class ModelAvailabilityService:
         2. 并发 ping(限制并发 PING_CONCURRENCY)
         3. 更新 _health 字典
         """
+        # 库内全局配置也是合法凭据来源(管理端「模型配置」保存的加密 key)。
+        self._db_credentials = await self._load_db_provider_credentials()
         # 收集需要 ping 的 provider 列表
         providers_to_ping: list[tuple[str, str, str]] = []  # [(code, api_key, api_base)]
         local_to_probe: list[tuple[str, str]] = []  # [(code, base_override)]
@@ -466,9 +518,17 @@ class ModelAvailabilityService:
             cfg_name = _to_llm_providers_name(p.provider_code)
             cfg = settings.get_provider_config(cfg_name)
             api_key = cfg.api_key
+            api_base = cfg.api_base or p.default_base_url
             has_key = bool(api_key) or free_provider_registry.is_key_configured(p.provider_code) == ProviderStatus.CONFIGURED
+            if not has_key:
+                # env/LLM_PROVIDERS 没配时回落到库内全局配置(同 model_sync 口径)。
+                db_key, db_base = self._db_credentials.get(p.provider_code, ("", ""))
+                if db_key:
+                    api_key = db_key
+                    has_key = True
+                    if not cfg.api_base and db_base:
+                        api_base = db_base
             if has_key:
-                api_base = cfg.api_base or p.default_base_url
                 if api_key and api_base:
                     providers_to_ping.append((p.provider_code, api_key, api_base))
                 elif api_key and not api_base:
@@ -493,7 +553,6 @@ class ModelAvailabilityService:
                         if val and not val.startswith(("http://", "https://")):
                             env_key = val
                             break
-                    api_base = cfg.api_base or p.default_base_url
                     if api_base:
                         providers_to_ping.append((p.provider_code, env_key, api_base))
                     else:
@@ -1200,6 +1259,9 @@ class ModelAvailabilityService:
             cfg_name = _to_llm_providers_name(code)
             cfg = settings.get_provider_config(cfg_name)
             has_key = bool(cfg.api_key) or free_provider_registry.is_key_configured(code) == ProviderStatus.CONFIGURED
+            if not has_key:
+                # 只保存在 ai_model_config(后台模型配置)里的全局凭据同样算已配置。
+                has_key = code in self._db_credentials
             if not has_key:
                 return False  # 未配置 key,不显示
 

@@ -396,6 +396,7 @@ def _relay_keeps_full_id(provider_code: str) -> bool:
 def _resolve_credentials(provider_code: str) -> tuple[str, str]:
     """返回 (api_key, api_base);与 model_availability 的 provider 级 ping 同源。"""
     from ..core.config import settings
+    from .model_availability import model_availability
 
     cfg = settings.get_provider_config(_to_llm_providers_name(provider_code))
     api_key = (cfg.api_key or "").strip()
@@ -409,6 +410,14 @@ def _resolve_credentials(provider_code: str) -> tuple[str, str]:
             if val and not val.startswith(("http://", "https://")):
                 api_key = val
                 break
+    # 2026-12-31 修:只在管理端「模型配置」(ai_model_config)保存的全局
+    # provider 凭据同样可用于模型级探活,否则 SwiftAPI 等通道会被判无凭据跳过。
+    if not api_key or not api_base:
+        db_key, db_base = model_availability.get_db_credentials(provider_code)
+        if not api_key:
+            api_key = db_key
+        if not api_base:
+            api_base = db_base
     return api_key, api_base
 
 

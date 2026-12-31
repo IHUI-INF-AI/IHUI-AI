@@ -642,6 +642,19 @@ def test_build_probe_target_strips_prefix_for_direct_provider(monkeypatch):
     assert target.upstream_model == "agnes-2.5-flash"
 
 
+def test_resolve_credentials_falls_back_to_db_global_config(monkeypatch):
+    """后台模型配置保存的全局密钥要能被模型级探活读取(否则 SwiftAPI 探活被跳过)。"""
+    import app.services.model_availability as ma
+
+    monkeypatch.setattr(ma.settings, "llm_providers", "")
+    monkeypatch.setattr(
+        ma.model_availability,
+        "_db_credentials",
+        {"swiftapi": ("db-key", "https://new.x5m5x.com/v1")},
+    )
+    assert mh._resolve_credentials("swiftapi") == ("db-key", "https://new.x5m5x.com/v1")
+
+
 async def test_context_probe_rotation_prefers_never_tested(monkeypatch):
     monkeypatch.setenv("MODEL_HEALTH_CONTEXT_PROBES_PER_CYCLE", "1")
     monkeypatch.setenv("MODEL_HEALTH_CONTEXT_PROBE_TOKENS", "500")
