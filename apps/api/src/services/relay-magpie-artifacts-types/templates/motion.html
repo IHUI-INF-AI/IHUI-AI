@@ -141,7 +141,7 @@ function drawFrame(t) {
     } else if (ly.kind === "pill") {
       ctx.font = "600 18px 'Space Grotesk','Inter',sans-serif";
       const tw = ctx.measureText(ly.text).width + 38;
-      ctx.fillStyle = "rgba(34,211,238,0.14)";
+      ctx.fillStyle = "#122f42";
       ctx.strokeStyle = ly.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(-tw / 2, -20, tw, 40, 20); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ly.color; ctx.textAlign = "center"; ctx.textBaseline = "middle";

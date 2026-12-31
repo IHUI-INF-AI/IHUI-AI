@@ -168,7 +168,7 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   if (article.isSelected) {
     pillX +=
       drawPill(ctx, '每日精选', pillX, pillY, {
-        background: 'rgba(16, 185, 129, 0.2)',
+        background: '#0a3736',
         color: '#6ee7b7',
         font: `700 26px ${POSTER_FONT}`,
       }) + 16
@@ -176,14 +176,14 @@ export function drawNewsPoster(canvas: HTMLCanvasElement, article: NewsArticleDe
   if (typeof article.aiScore === 'number') {
     pillX +=
       drawPill(ctx, `AI 评分 ${article.aiScore}`, pillX, pillY, {
-        background: 'rgba(255, 255, 255, 0.1)',
+        background: '#212e39',
         color: '#ffffff',
         font: `600 26px ${POSTER_FONT}`,
       }) + 16
   }
   const category = article.categoryName ?? article.topicTags[0] ?? 'AI 资讯'
   drawPill(ctx, category.slice(0, 10), pillX, pillY, {
-    background: 'rgba(255, 255, 255, 0.08)',
+    background: '#1c2a35',
     color: 'rgba(255, 255, 255, 0.78)',
     font: `500 26px ${POSTER_FONT}`,
   })
