@@ -30,7 +30,7 @@ import LineIcon, { isIconName } from '@/components/LineIcon'
 
 import { EmptyState } from '@/components/ScreenStates.taro'
 
-import ScrollEdgeFades from '@/components/ScrollEdgeFades'
+import { ScrollEdgeFades } from '@/components/BottomFadeMask'
 
 import { useAppTheme } from '@/lib/theme'
 

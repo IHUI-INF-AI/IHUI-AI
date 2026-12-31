@@ -37,7 +37,7 @@ import {
   SearchBar,
   type ModelConfig,
 } from '@/components'
-import ScrollEdgeFades from '@/components/ScrollEdgeFades'
+import { ScrollEdgeFades } from '@/components/BottomFadeMask'
 import ChatMessageItem from './ChatMessageItem'
 import { NoticeLog } from './notice-log'
 import MessageVersionMenu from './message-version-menu'

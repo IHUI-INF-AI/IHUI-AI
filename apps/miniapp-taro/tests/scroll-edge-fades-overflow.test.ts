@@ -23,8 +23,11 @@ vi.mock('@tarojs/components', () => ({
   View: ({ children }: { children?: unknown }) => children ?? null,
 }))
 
-import { computeEdgeOverflow } from '@/components/ScrollEdgeFades'
-import { buildPureEdgeGradient, EDGE_FADE_HEIGHT_PX } from '@/components/BottomFadeMask'
+import {
+  buildPureEdgeGradient,
+  computeEdgeOverflow,
+  EDGE_FADE_HEIGHT_PX,
+} from '@/components/BottomFadeMask'
 
 describe('ScrollEdgeFades · computeEdgeOverflow 溢出判据', () => {
   const viewport = { top: 100, bottom: 600 }
