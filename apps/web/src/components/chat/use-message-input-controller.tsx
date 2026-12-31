@@ -204,8 +204,8 @@ export function PromptPolishEntry({
   if (variant === 'menu-item') {
     return (
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="sm"
         type="button"
         role="menuitem"
         data-testid="prompt-polish-entry"
@@ -215,7 +215,7 @@ export function PromptPolishEntry({
         disabled={disabled === true || busy || emptyDraft}
         onClick={onPolish}
         aria-label={t('ariaLabel')}
-        className={MENU_ITEM_CLASS}
+        className="w-full justify-start gap-2 text-left"
       >
         <PromptPolishIcon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('entryLabel')}</span>

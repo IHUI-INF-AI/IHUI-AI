@@ -966,14 +966,14 @@ export function CdpBrowserView({
               const Icon = item.icon
               return (
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   key={item.key}
                   type="button"
                   role="menuitem"
                   disabled={item.disabled}
                   onClick={item.onClick}
-                  className={MENU_ITEM_CLASS}
+                  className="w-full justify-start gap-2 text-left"
                 >
                   <Icon className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>

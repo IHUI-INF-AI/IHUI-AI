@@ -201,31 +201,31 @@ export function SearchPanel() {
           />
         </div>
         <Button
-          variant="bare"
+          variant={caseSensitive ? 'tertiary' : 'ghost'}
           size="icon-xs"
           type="button"
           onClick={() => setCaseSensitive(!caseSensitive)}
-          className={toggleBtn(caseSensitive)}
+          
           aria-label={t('searchPanel.caseSensitive')}
         >
           <CaseSensitive className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant={wholeWord ? 'tertiary' : 'ghost'}
           size="icon-xs"
           type="button"
           onClick={() => setWholeWord(!wholeWord)}
-          className={toggleBtn(wholeWord)}
+          
           aria-label={t('searchPanel.wholeWord')}
         >
           <WholeWord className="h-3.5 w-3.5" />
         </Button>
         <Button
-          variant="bare"
+          variant={useRegex ? 'tertiary' : 'ghost'}
           size="icon-xs"
           type="button"
           onClick={() => setUseRegex(!useRegex)}
-          className={toggleBtn(useRegex)}
+          
           aria-label={t('searchPanel.useRegex')}
         >
           <Regex className="h-3.5 w-3.5" />
