@@ -156,7 +156,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             </Button>
           </div>
 
-          {/* 页签各自独立圆角容器，包含图标与文字；宽度随布局自然伸缩不设上限，高度守 32px 标准档，避免矮胖 */}
+          {/* 页签各自独立圆角容器，包含图标与文字；宽度按内容自然收缩不设上限，高度取 40px 标准档，避免矮胖 */}
           <div className="mx-3 grid shrink-0 grid-cols-4 gap-1">
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
@@ -164,13 +164,13 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                 <Button
                   key={id}
                   variant="immersive"
-                  size="sm"
+                  size="lg"
                   type="button"
                   aria-pressed={active}
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex items-center justify-center gap-1 border-0 px-1 text-size-caption font-medium transition-colors duration-150 ' +
+                    'flex items-center justify-center justify-self-center gap-1 border-0 px-2 text-size-caption font-medium transition-colors duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-elevation-sm'
                       : 'bg-white/[0.06] text-white/65 hover:bg-white/[0.1] hover:text-white')
