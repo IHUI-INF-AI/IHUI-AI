@@ -8053,6 +8053,16 @@ export function OfficeFilePreviewScreen() {
                             className="h-3 w-3 rounded-full border border-border"
                             style={{ backgroundColor: `#${slideLayoutInfo.background}` }}
                           />
+                        ) : slideLayoutInfo?.backgroundGradient?.length ? (
+                          <View className="flex-row items-center gap-1">
+                            {slideLayoutInfo.backgroundGradient.map((color, colorIndex) => (
+                              <View
+                                key={`layout-gradient-${colorIndex}-${color}`}
+                                className="h-3 w-3 rounded-full border border-border"
+                                style={{ backgroundColor: `#${color}` }}
+                              />
+                            ))}
+                          </View>
                         ) : null}
                         {slideLayoutInfo?.themeEffectStyles?.length ? (
                           <Text className="text-xs text-muted-foreground">
@@ -8075,7 +8085,9 @@ export function OfficeFilePreviewScreen() {
                               height: 120,
                               ...(slideLayoutInfo?.background
                                 ? { backgroundColor: `#${slideLayoutInfo.background}` }
-                                : {}),
+                                : slideLayoutInfo?.backgroundGradient?.length
+                                  ? { backgroundColor: `#${slideLayoutInfo.backgroundGradient[0]}` }
+                                  : {}),
                             }}
                           >
                             {slideLayoutInfo?.backgroundImageDataUrl ? (

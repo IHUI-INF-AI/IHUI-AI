@@ -1342,6 +1342,17 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(info.background).toBe('F0F4FF')
     expect(info.backgroundImageDataUrl).toMatch(/^data:image\/png;base64,/)
     expect(info.themeEffectStyles).toEqual(['外阴影', '发光'])
+    const gradZip = await JSZip.loadAsync(themed)
+    const gradLayout = await gradZip.file('ppt/slideLayouts/slideLayout1.xml')!.async('string')
+    gradZip.file(
+      'ppt/slideLayouts/slideLayout1.xml',
+      gradLayout.replace(
+        /<p:bg>[\s\S]*?<\/p:bg>/,
+        '<p:bg><p:bgPr><a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="112233"/></a:gs><a:gs pos="100000"><a:srgbClr val="445566"/></a:gs></a:gsLst></a:gradFill></p:bgPr></p:bg>',
+      ),
+    )
+    const gradSeed = await extractPptxLayoutSeed(await gradZip.generateAsync({ type: 'uint8array' }))
+    expect(gradSeed.layouts[0]!.backgroundGradient).toEqual(['112233', '445566'])
   })
 
   it('设置、读取与清除幻灯片对象动画时间轴', async () => {
