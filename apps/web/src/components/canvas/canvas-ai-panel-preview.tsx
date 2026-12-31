@@ -302,7 +302,7 @@ const SPEC_ITEMS = [
   { no: '03', title: '验收标准', desc: '5 条主流程全部通过' },
 ] as const
 
-const WIKI_ITEMS = ['合并前跑全部门禁', '双远端逐 sha 同步推送', '保留真实页面验收截图'] as const
+const WIKI_ITEMS = ['合并前跑全部门禁', '逐 sha 同步推送 origin/main', '保留真实页面验收截图'] as const
 
 const HOOK_ROWS = [
   { name: '提交前校验', desc: '运行静态检查与单元测试', enabled: true },

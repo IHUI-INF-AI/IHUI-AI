@@ -16,7 +16,7 @@ import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
 import { arrayBufferToBase64 } from './base64'
 import { parsePptxChartXml, buildPptxChartXml, patchPptxChartTypeXml, type PptxChartData, type PptxChartType } from './pptx-chart'
-import { extractPptxEditorSeed } from './pptx-revision'
+import { extractPptxEditorSeed, patchPptxText } from './pptx-revision'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -322,7 +322,6 @@ export async function patchPptxTextBlocks(
     return { bytes: null, reason: 'zip-failed' }
   }
   if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  let changed = 0
   try {
     for (const edit of edits) {
       if (
@@ -332,8 +331,7 @@ export async function patchPptxTextBlocks(
       ) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
+      const entry = zip.file(slidePaths[edit.slideIndex]!)
       if (!entry) return { bytes: null, reason: 'slide-missing' }
       const xml = await entry.async('string')
       const spans = listShapeSpans(xml)
@@ -342,13 +340,20 @@ export async function patchPptxTextBlocks(
           ? spans[edit.sourceIndex]
           : undefined
       if (!span) return { bytes: null, reason: 'shape-missing' }
-      const replaced = rewriteShapeTextBlock(span.block, edit.text)
-      if (replaced === null) return { bytes: null, reason: 'shape-missing' }
-      zip.file(path, xml.slice(0, span.start) + replaced + xml.slice(span.end))
-      changed += 1
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedBlocks: changed }
+    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const result = await patchPptxText(
+      buffer,
+      edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
+    )
+    if (!result.bytes) {
+      const reason =
+        result.reason === 'zip-failed' || result.reason === 'slide-missing'
+          ? result.reason
+          : 'not-pptx'
+      return { bytes: null, reason }
+    }
+    return { bytes: result.bytes, changedBlocks: result.changed }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }

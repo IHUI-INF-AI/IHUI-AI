@@ -52,7 +52,7 @@ const SURFACE_ALPHA_PATTERNS = [
   /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
 const SURFACE_TOKEN_RE =
-  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas|notification-bg)|--(?:panel|surface)(?:-\d+)?)\s*:\s*([^;}\n]+)/g
+  /(--color-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas|notification-bg)|--(?:panel|surface)(?:-[a-z0-9]+)*)\s*:\s*([^;}\n]+)/g
 const COLOR_FN_RE = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^()]*)\)/gi
 
 /** 结构面 CSS 令牌取值是否带透明度(transparent / rgba alpha<1 / hex4|8)。 */
@@ -759,6 +759,31 @@ const REMOTE_BG_ALPHA_RE =
  * 之前的通用扫描器扫不到;同目录普通页面的状态提示底色也统一锁实色。
  * 只豁免 hover/focus 等交互态、全屏遮罩与显式豁免标注。
  */
+const SHELL_ROOT_RE = /^apps\/desktop\/src-tauri\/shell\//
+const SHELL_FLAT_BG_RE = /background(?:-color)?\s*:\s*rgba\(([^)]*)\)/g
+
+/**
+ * 桌面内嵌壳(设置/统计/HUD/截屏等)的静止态扁平 rgba 背景同样必须实色(2026-12-31 round11 补口):
+ * 这些选择器多是 .btn-xxx / .chip / .outcome 等小组件,不在结构容器选择器内,
+ * 但 rgba 白底叠在深色面板上仍会透出下层内容或被背景色带偏。
+ * 只豁免显式“豁免类别”批注叠层;渐变背景不在此函数范围。
+ */
+export function scanDesktopShellFlatBackdrops(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  for (const { rel, source, raw } of list) {
+    if (!SHELL_ROOT_RE.test(rel) || !/\.(html|css)$/.test(rel)) continue
+    SHELL_FLAT_BG_RE.lastIndex = 0
+    let match
+    while ((match = SHELL_FLAT_BG_RE.exec(raw))) {
+      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [桌面壳半透明底] ${match[0].trim()}`)
+    }
+  }
+  return violations
+}
+
 export function scanRemoteTranslucentBackdrops(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
@@ -822,6 +847,7 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanStickyTranslucentBackdrops(repoRoot, entries),
     scanSemanticStructuralBackdrops(repoRoot, entries),
     scanCssStructuralBackdrops(repoRoot, entries),
+    scanDesktopShellFlatBackdrops(repoRoot, entries),
     scanRemoteTranslucentBackdrops(repoRoot, entries)
   )
 }

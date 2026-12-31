@@ -13,7 +13,7 @@
  *
  * 用法：
  *   node scripts/verify-push-content.mjs                          # 默认 origin/main
- *   node scripts/verify-push-content.mjs --remote gitee --ref main
+ *   node scripts/verify-push-content.mjs --remote origin --ref main
  *   node scripts/verify-push-content.mjs --ref HEAD               # 提交后本地自证
  *   node scripts/verify-push-content.mjs --probes <自定义 json>
  * 结论：PUSH-CONTENT state=ok|bad|undetermined checks=<n> failed=<k>（失败逐条点名）

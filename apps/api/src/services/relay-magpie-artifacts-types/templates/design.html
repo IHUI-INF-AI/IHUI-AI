@@ -14,8 +14,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <title>{{TITLE}}</title>
 <link rel="stylesheet" href="/a/_libs/fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:#eceef2;--dot:rgba(0,0,0,.13);--panel:#fff;--fg:#18181b;--mute:#6b7280;--line:rgba(0,0,0,.1);--accent:#0a84ff}
-[data-theme="dark"]{--bg:#121318;--dot:rgba(255,255,255,.12);--panel:#1b1d24;--fg:#f4f4f5;--mute:#a1a1aa;--line:rgba(255,255,255,.12)}
+:root{color-scheme:light dark;--accent-soft:#e2f0ff;--bg:#eceef2;--dot:rgba(0,0,0,.13);--panel:#fff;--fg:#18181b;--mute:#6b7280;--line:rgba(0,0,0,.1);--accent:#0a84ff}
+[data-theme="dark"]{--accent-soft:#19293e;--bg:#121318;--dot:rgba(255,255,255,.12);--panel:#1b1d24;--fg:#f4f4f5;--mute:#a1a1aa;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:13px/1.45 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--fg);overflow:hidden}
 .app{display:grid;grid-template-columns:210px 1fr 220px;grid-template-rows:44px 1fr;height:100%}
@@ -29,7 +29,7 @@ aside.left{border-right:1px solid var(--line)}
 aside.right{border-left:1px solid var(--line)}
 h4{margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
 .layer{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--radius-lg,8px);border:1px solid transparent;cursor:pointer}
-.layer.on{background:rgba(10,132,255,.12);border-color:var(--accent)}
+.layer.on{background:var(--accent-soft);border-color:var(--accent)}
 .viewport{position:relative;overflow:hidden;background:radial-gradient(var(--dot) 1px,transparent 1px) 0 0/20px 20px,var(--bg);cursor:grab}
 .viewport:active{cursor:grabbing}
 .canvas-wrap{position:absolute;left:50%;top:50%;transform-origin:center}
@@ -70,7 +70,7 @@ h4{margin:0;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:v
 <script>
 let nodes = [
   { id: "n1", kind: "text", label: "Hero Title", text: "{{TITLE}}", x: 32, y: 28, w: 320, h: 48, bg: "transparent", color: "#0a84ff", radius: 0, size: 26 },
-  { id: "n2", kind: "card", label: "Feature Card", text: "{{DESC}}", x: 32, y: 96, w: 456, h: 140, bg: "rgba(10,132,255,0.08)", color: "inherit", radius: 14, size: 14 },
+  { id: "n2", kind: "card", label: "Feature Card", text: "{{DESC}}", x: 32, y: 96, w: 456, h: 140, bg: "var(--accent-soft)", color: "inherit", radius: 14, size: 14 },
   { id: "n3", kind: "button", label: "Primary CTA", text: "Get Started", x: 32, y: 264, w: 148, h: 42, bg: "#0a84ff", color: "#ffffff", radius: 10, size: 14 }
 ];
 let selId = "n1", zoom = 1, panX = 0, panY = 0, db = null, saveT = 0;
@@ -139,7 +139,7 @@ const addNode = (kind, label, text, w, h, bg, color) => {
   nodes.push({ id, kind, label, text, x: 48, y: 48, w, h, bg, color, radius: 10, size: 15 });
   selId = id; render(); save();
 };
-document.getElementById("addCard").onclick = () => addNode("card", "Frame", "Container", 220, 110, "rgba(10,132,255,0.1)", "inherit");
+document.getElementById("addCard").onclick = () => addNode("card", "Frame", "Container", 220, 110, "var(--accent-soft)", "inherit");
 document.getElementById("addText").onclick = () => addNode("text", "Heading", "New Heading", 220, 40, "transparent", "inherit");
 document.getElementById("addBtn").onclick = () => addNode("button", "Button", "Action", 130, 40, "#0a84ff", "#ffffff");
 document.getElementById("exportSvg").onclick = async () => {

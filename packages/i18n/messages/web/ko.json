@@ -51233,7 +51233,7 @@
     "self": "나",
     "savedToWorkspace": "워크스페이스에 저장됨(버전 {version})",
     "savedToLocal": "원본 파일에 저장되었습니다",
-    "saveToLocalFailed": "원본 파일 저장에 실패했습니다. 편집본은 별도로 다운로드되었습니다",
+    "saveToLocalFailed": "원본 파일 저장에 실패했습니다. 오른쪽 위 다운로드 버튼으로 편집본을 보관하세요",
     "savedToWorkspaceLog": "온라인 편집 저장",
     "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다"
   },

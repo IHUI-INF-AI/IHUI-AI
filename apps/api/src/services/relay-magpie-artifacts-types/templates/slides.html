@@ -14,8 +14,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <title>{{TITLE}}</title>
 <link rel="stylesheet" href="/a/_libs/fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:#0d1017;--panel:#151923;--card:#1b202d;--fg:#f5f7fb;--mute:#94a3b8;--line:rgba(255,255,255,.11);--accent:#4f8cff}
-[data-theme="light"]{--bg:#eef2f7;--panel:#fff;--card:#fff;--fg:#111827;--mute:#64748b;--line:rgba(0,0,0,.1)}
+:root{color-scheme:light dark;--metric-bg:#1f293e;--progress-track:#2f333e;--bg:#0d1017;--panel:#151923;--card:#1b202d;--fg:#f5f7fb;--mute:#94a3b8;--line:rgba(255,255,255,.11);--accent:#4f8cff}
+[data-theme="light"]{--metric-bg:#f1f6ff;--progress-track:#e6e6e6;--bg:#eef2f7;--panel:#fff;--card:#fff;--fg:#111827;--mute:#64748b;--line:rgba(0,0,0,.1)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
 .app{display:grid;grid-template-columns:200px 1fr;grid-template-rows:46px 1fr 120px;height:100%}
@@ -35,9 +35,9 @@ main{display:grid;place-items:center;padding:24px;overflow:hidden;position:relat
 .stage h1{margin:0;font-family:'Space Grotesk','Inter',sans-serif;font-size:clamp(26px,4vw,48px);line-height:1.14;outline:none}
 .stage .body{font-size:clamp(15px,1.9vw,22px);color:var(--mute);white-space:pre-wrap;outline:none;line-height:1.55}
 .stage .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
-.stage .metric{padding:16px;border-radius:var(--radius-xl,12px);border:1px solid var(--line);background:rgba(79,140,255,.08)}
+.stage .metric{padding:16px;border-radius:var(--radius-xl,12px);border:1px solid var(--line);background:var(--metric-bg)}
 .stage .metric strong{display:block;font-size:28px;color:var(--accent)}
-.progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(128,128,128,.2)}
+.progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--progress-track)}
 .progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
 .counter{position:absolute;bottom:14px;right:20px;font-size:12px;color:var(--mute)}
 footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;display:flex;flex-direction:column;gap:6px}

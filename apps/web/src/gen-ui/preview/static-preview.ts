@@ -58,7 +58,7 @@ function renderCell(column: CompiledColumn, row: Record<string, unknown>): strin
 
 const STYLE = `
 :root{
-  --ihui-static-tip-bg:#ffffff;--ihui-static-tip-fg:var(--fg);--ihui-static-tip-border:rgba(0,0,0,.18);
+  --ihui-static-tip-bg:#ffffff;--ihui-static-tip-fg:var(--fg);--ihui-static-tip-border:#d1d5db;
   --bg:#ffffff;--fg:#0f172a;--muted-bg:#f8fafc;--muted-fg:#64748b;--border:#e2e8f0;
   --primary:#2563eb;--destructive:#dc2626;
   --radius-xs:2px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;--radius-2xl:16px;--radius-pill:9999px;
@@ -91,7 +91,7 @@ th.right,td.right{text-align:right}
 code{background:var(--muted-bg);border-radius:var(--radius-xs);padding:2px 6px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
 .badge{display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--muted-bg);
   border-radius:var(--radius-pill);padding:1px 8px;font-size:12px}
-.badge-on{background:rgba(37,99,235,.08);border-color:rgba(37,99,235,.3);color:var(--primary)}
+.badge-on{background:#eff6ff;border-color:#bfdbfe;color:var(--primary)}
 .badge-off{color:var(--muted-fg)}
 .muted{color:var(--muted-fg)}
 .num{font-variant-numeric:tabular-nums}
