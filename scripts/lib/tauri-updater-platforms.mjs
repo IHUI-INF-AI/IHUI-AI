@@ -40,20 +40,8 @@ const UPDATER_PLATFORM_ORDER = [
   'darwin-aarch64',
 ]
 
-/** 允许出现在 updater feed URL 里的 host(GitHub/Gitee 资产直链 / 本站同域镜像) */
-const ALLOWED_URL_HOSTS = new Set(['github.com', 'gitee.com', 'www.aizhs.top'])
-
-/**
- * 允许使用 Gitee 直链的平台 —— 2026-10-12 起 Gitee 资产已全平台补齐
- * (backfill-gitee-assets.py,直链复测 200),四平台全部放行;
- * 该闸保留形态是为了未来再有"某平台 Gitee 侧缺失"时可单点收窄。
- */
-const GITEE_ALLOWED_PLATFORMS = new Set([
-  'windows-x86_64',
-  'linux-x86_64',
-  'darwin-x86_64',
-  'darwin-aarch64',
-])
+/** 允许出现在 updater feed URL 里的 host(GitHub 权威资产直链 / 本站同域镜像；Gitee 已弃用) */
+const ALLOWED_URL_HOSTS = new Set(['github.com', 'www.aizhs.top'])
 
 /**
  * 根据 `.sig` 文件名推断 Tauri updater 平台标识 + 产物类型(kind)。
@@ -136,8 +124,7 @@ function shouldReplacePlatform(platform, newKind, newVerMatch, existingKind, exi
 }
 
 /**
- * updater URL 白名单闸:必须 https、host ∈ {github.com, gitee.com, www.aizhs.top},
- * Gitee 直链四平台均允许(2026-10-12 资产补齐后复测直链 200)。
+ * updater URL 白名单闸:必须 https、host ∈ {github.com, www.aizhs.top}。
  * 本站 www.aizhs.top 用于同域镜像(/dl/update 与 /downloads/desktop),解决国内直连 GitHub 被重置;
  * 其余未知 host / 相对路径 / 占位符一律拒(宁缺平台键不出错链)。
  * @param {string} platform
@@ -153,9 +140,7 @@ export function isUpdaterUrlAllowed(platform, url) {
     return false
   }
   if (parsed.protocol !== 'https:') return false
-  if (!ALLOWED_URL_HOSTS.has(parsed.hostname)) return false
-  if (parsed.hostname === 'gitee.com' && !GITEE_ALLOWED_PLATFORMS.has(platform)) return false
-  return true
+  return ALLOWED_URL_HOSTS.has(parsed.hostname)
 }
 
 /**

@@ -8,8 +8,7 @@
 //      apps/web/src/config/desktop-feed.generated.ts 已入库快照,非现写);
 //   ② dmg 永远不得充当 darwin 条目(反例);
 //   ③ 签名缺失/为空的平台键必须不出现(反例);
-//   ④ 输出 URL 的 host 只能落在白名单(github.com / gitee.com 均可,2026-10-12 起
-//      Gitee 资产已全平台补齐),相对路径/占位符一律不出键。
+//   ④ 输出 URL 的 host 只能落在白名单(github.com / www.aizhs.top；Gitee 已弃用),相对路径/占位符一律不出键。
 // 另含装车证明:两条站点 feed route 必须共用 desktop-feed-payload、生成链必须
 // 共用 scripts/lib/tauri-updater-platforms.mjs(出现第二份 /Windows/i 派生即红)。
 
@@ -35,8 +34,7 @@ const GITEE = 'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/deskt
 
 // 改造前(2026-09-24 00:47 快照 → 旧 route 输出)的 windows 键逐字节基准:
 // url = Gitee 直链 AI_0.1.44 exe,signature = 该 exe 的 .sig 内容(截短在此全量写死)。
-const LOCKED_WIN_URL =
-  'https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/desktop-v0.1.44/AI_0.1.44_x64-setup.exe'
+const LOCKED_WIN_URL = `${GH}/AI_0.1.44_x64-setup.exe`
 const LOCKED_WIN_SIG =
   'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSTI3R2lmdWJYdFlnZmd1eVQzQ0JqKzk3UFJPaHpORjlwempJWDNIRXZLZ2lYem13WW9nWFUrVy9yd2s3VlMvWnhjYmxZWXRCcHVLWk41bDNxZnV4ay92dzhFcnpFMFFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwMjEwNjQ3CWZpbGU65pm65rGHQUlfMC4xLjQ0X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuNDQKN0tZWU9MSWNPemNrMm1yMnkyYS83LzVQam0zbENxZU9oRjRlQ0dDaEdOQUpXTFpmSFBGMDNnRlJDZyt1NEh0VW1SRUs5eHpqWHdIelg0Qk4ya3plQWc9PQo='
 
@@ -154,7 +152,7 @@ test('③ 签名缺失/空串/纯空白的平台一律不出键(0.1.44 dmg sig �
       { name: 'AI_0.1.44_universal.dmg', url: `${GH}/a.dmg`, signature: '' },
       { name: 'AI_universal.app.tar.gz', url: `${GH}/AI_universal.app.tar.gz`, signature: '   ' },
       { name: 'AI_0.1.44_amd64.deb', url: `${GH}/AI_0.1.44_amd64.deb`, signature: undefined },
-      { name: 'AI_0.1.44_x64-setup.exe', url: `${GITEE}/AI_0.1.44_x64-setup.exe`, signature: 'ok' },
+      { name: 'AI_0.1.44_x64-setup.exe', url: `${GH}/AI_0.1.44_x64-setup.exe`, signature: 'ok' },
     ],
     { version: '0.1.44' },
   )
@@ -177,17 +175,16 @@ test('③ AppImage 无签名时 linux 回落 deb(择低优先级的**有签名**
 
 // ─── ④ host 白名单 ──────────────────────────────────────────
 
-test('④ 相对路径/占位符/未知 host/非 https 一律拒;gitee 四平台均可用(2026-10-12 资产补齐)', () => {
+test('④ 相对路径/占位符/未知 host/非 https/Gitee 直链一律拒', () => {
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', 'AI_0.1.45_x64-setup.exe'), false)
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', '{placeholder}/app.exe'), false)
   assert.equal(isUpdaterUrlAllowed('windows-x86_64', 'http://github.com/x/y'), false)
-  assert.equal(isUpdaterUrlAllowed('darwin-aarch64', `${GITEE}/AI_universal.app.tar.gz`), true)
-  assert.equal(isUpdaterUrlAllowed('windows-x86_64', `${GITEE}/AI_0.1.45_x64-setup.exe`), true)
+  assert.equal(isUpdaterUrlAllowed('darwin-aarch64', `${GITEE}/AI_universal.app.tar.gz`), false)
+  assert.equal(isUpdaterUrlAllowed('windows-x86_64', `${GITEE}/AI_0.1.45_x64-setup.exe`), false)
   assert.equal(isUpdaterUrlAllowed('linux-x86_64', `${GH}/AI_0.1.45_amd64.AppImage`), true)
 
   const platforms = buildUpdaterPlatforms(
     [
-      // Gitee mac/linux 资产 2026-10-12 已补齐:合法签名允许出键(url 保留 Gitee 直链)
       { name: 'AI_0.1.45_amd64.deb', url: `${GITEE}/AI_0.1.45_amd64.deb`, signature: 'x' },
       {
         name: 'AI_universal.app.tar.gz',
@@ -197,15 +194,14 @@ test('④ 相对路径/占位符/未知 host/非 https 一律拒;gitee 四平台
     ],
     { version: '0.1.45' },
   )
-  assert.deepEqual(Object.keys(platforms), ['linux-x86_64'])
-  assert.equal(platforms['linux-x86_64'].url, `${GITEE}/AI_0.1.45_amd64.deb`)
+  assert.deepEqual(Object.keys(platforms), [])
 })
 
-test('④ 入库快照每个键的 host 都在白名单内(github.com / gitee.com / www.aizhs.top)', () => {
+test('④ 入库快照每个键的 host 都在白名单内(github.com / www.aizhs.top)', () => {
   const feed = loadSnapshotFeed()
   for (const [key, entry] of Object.entries(feed.updaterPlatforms || {})) {
     const host = new URL(entry.url).hostname
-    assert.ok(['github.com', 'gitee.com', 'www.aizhs.top'].includes(host), `host 越白名单: ${host}`)
+    assert.ok(['github.com', 'www.aizhs.top'].includes(host), `host 越白名单: ${host}`)
     assert.ok(entry.signature.length > 0, `${key} 出现空签名`)
   }
 })
@@ -357,12 +353,12 @@ test('歧义:同平台同优先级而签名不同 → 报出保留/弃用两条(
   const entries = [
     {
       name: 'AI_0.1.44_x64-setup.exe',
-      url: `${GITEE}/AI_0.1.44_x64-setup.exe`,
+      url: `${GH}/AI_0.1.44_x64-setup.exe`,
       signature: 'SIG-CI',
     },
     {
       name: '智汇AI_0.1.44_x64-setup.exe',
-      url: `${GITEE}/智汇AI_0.1.44_x64-setup.exe`,
+      url: `${GH}/智汇AI_0.1.44_x64-setup.exe`,
       signature: 'SIG-LOCAL',
     },
   ]
