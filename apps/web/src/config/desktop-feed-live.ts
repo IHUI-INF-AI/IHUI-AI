@@ -712,29 +712,6 @@ export async function resolveLiveAndroid(
   }
 }
 
-/** 把下载页资产换成 Gitee 直链(每个资产都按字节对账;不等的保持 GitHub 并告警) */
-async function preferGiteeInAssets(
-  assets: DesktopFeedAsset[],
-  tag: string,
-  sizes: ReadonlyMap<string, number>,
-): Promise<DesktopFeedAsset[]> {
-  return Promise.all(
-    assets.map(async (a) => {
-      const fileName = a.href.split('/').pop()
-      if (!fileName) return a
-      // 与更新器 feed 同一把尺子:名字命中不等于字节相同(见 giteeByteParity 头注的 0.1.75 实锤)。
-      // sizeBytes 来自 GitHub API 的资产元数据,就是 CI 签名覆盖那份的字节数。
-      const expected = sizes.get(fileName) ?? (a.sizeBytes || null)
-      const { verdict, giteeLen } = await giteeByteParity(tag, fileName, expected)
-      if (verdict !== 'same') {
-        warnGiteeParityThrottled(`下载页 ${a.format}`, verdict, expected, giteeLen)
-        return a
-      }
-      return { ...a, href: giteeDownloadUrl(tag, fileName) }
-    }),
-  )
-}
-
 /**
  * 更新器 feed 专用入口。
  *

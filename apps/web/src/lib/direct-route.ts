@@ -25,11 +25,7 @@
  * 由 `resolveWsApiBaseUrl()` / `detectWsOrigin()` 统一回到 fast 同源(见 api-base-url.ts)。
  */
 
-import {
-  FAST_DIRECT_ORIGIN,
-  PROXY_WEB_ORIGIN,
-  buildDirectRouteBootScript,
-} from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
+import { buildDirectRouteBootScript } from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
 
 export {
   FAST_DIRECT_ORIGIN,

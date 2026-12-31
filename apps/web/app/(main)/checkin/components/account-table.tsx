@@ -174,6 +174,7 @@ export function AccountTable({
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青 / loomy 靛 / 小浣熊 琥珀
   const renderPlatformBadge = (platform: string | undefined) => {
     const badge = PLATFORM_BADGES[platform ?? 'trae'] ?? PLATFORM_BADGES.trae
+    if (!badge) return null
     return (
       <StatusPill
         className="text-size-badge"

@@ -18,7 +18,6 @@ import {
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { axisPairOrDefaults, effectiveAxisPair } from '@/lib/permission-axes'
-import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 
 /**
