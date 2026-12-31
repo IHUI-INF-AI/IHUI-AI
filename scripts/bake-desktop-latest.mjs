@@ -7,10 +7,10 @@
  * bake-desktop-latest.mjs — 把 Release 的 latest.json 烘焙进桌面更新器第一数据源(G-922)。
  *
  * 背景:apps/web/src/config/desktop-latest.generated.ts 此前靠人手 1:1 抄 latest.json;
- * 版本、签名、Windows 直链三处任意漂移都会让 /desktop-feed.json 吐旧版或"Gitee 新包 + GitHub
+ * 版本、签名、Windows 直链三处任意漂移都会让 /desktop-feed.json 吐旧版或"旧平台 新包 + GitHub
  * 旧签名",自动更新静默失效。本器把发布清单第 5 步收成一条命令。
  *
- * 唯一规则:平台 URL 一律保留 GitHub Releases 原生产物,不再改写为 Gitee（Gitee 已彻底弃用）。
+ * 唯一规则:平台 URL 一律保留 GitHub Releases 原生产物,不再改写为 旧平台（旧平台 已彻底弃用）。
  *
  * 用法:
  *   node scripts/bake-desktop-latest.mjs --latest-json <path> [--tag desktop-vX.Y.Z]
@@ -78,18 +78,18 @@ function assetNameOf(url) {
   }
 }
 
-/** 纯函数:保留 GitHub 权威直链,绝不静默改写（Gitee 已彻底弃用）。 */
+/** 纯函数:保留 GitHub 权威直链,绝不静默改写（旧平台 已彻底弃用）。 */
 function bakeDesktopLatest({ latest }) {
   const data = JSON.parse(JSON.stringify(latest))
   const win = data?.platforms?.[PLATFORM]
   if (!win || typeof win.url !== 'string') {
     return { data, verdict: 'undetermined', reason: `latest.json 缺 platforms.${PLATFORM}.url ⇒ 不烘焙`, blocked: true }
   }
-  return { data, verdict: 'preserved', reason: 'Gitee 已弃用 ⇒ 保留 GitHub 权威直链', blocked: false }
+  return { data, verdict: 'preserved', reason: '旧平台 已弃用 ⇒ 保留 GitHub 权威直链', blocked: false }
 }
 
 /**
- * 全平台判据:platforms 里每个 URL 原样保留 GitHub 权威直链（Gitee 已弃用）。
+ * 全平台判据:platforms 里每个 URL 原样保留 GitHub 权威直链（旧平台 已弃用）。
  * 一个平台都不改也返回 changed=0(不是失败);只有 latest.json 完全没有 platforms 才 blocked。
  */
 function bakeDesktopPlatforms({ latest }) {
@@ -102,7 +102,7 @@ function bakeDesktopPlatforms({ latest }) {
       assetName,
       verdict: ghUrl ? 'preserved' : 'undetermined',
       url: ghUrl,
-      reason: ghUrl ? 'Gitee 已弃用 ⇒ 保留 GitHub 权威直链' : '平台缺 url ⇒ 保留原值',
+      reason: ghUrl ? '旧平台 已弃用 ⇒ 保留 GitHub 权威直链' : '平台缺 url ⇒ 保留原值',
     }
   }
   const platformCount = Object.keys(data?.platforms ?? {}).length
@@ -211,7 +211,7 @@ function writeBaked(out, data) {
   console.log(`✅ 已烘焙 ${out}`)
 }
 
-/** --all-platforms 主流程:保留全部 GitHub 权威直链（Gitee 已彻底弃用）。 */
+/** --all-platforms 主流程:保留全部 GitHub 权威直链（旧平台 已彻底弃用）。 */
 async function bakeAllPlatforms({ args, latest, version, tag, out, existing }) {
   const notes = []
   const gh = await fetchGithubAssetSizes({ tag })
