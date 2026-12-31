@@ -294,7 +294,7 @@
    * 上提理由: 单一真相源,避免小程序端漂移,web/mobile-rn 端也可引用
    * 暗色覆盖见下方 .dark 块 */
   --color-link: #4a7a96;
-  --color-link-bg: rgba(0, 0, 0, 0.06);
+  --color-link-bg: #f0f0f0;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   /* 2026-12-09 用户定案:品牌浅蓝底一律退役。亮档值中性化为 deep(#456f88),
@@ -429,7 +429,7 @@
   --color-chrome: #ffffff;
   --color-warning-amber: #f59e0b;
   /* 分类弹层激活态底色(RN AgentScreen trackBtnActive,明暗同值;dark 覆盖见 .dark 块) */
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #fafbfd;
   /* 模型广场类型徽章(RN SharedModelPlazaScreen typeBadge,明暗同值;dark 覆盖见 .dark 块) */
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
@@ -941,7 +941,7 @@ select:-webkit-autofill:focus {
   /* 跨端扩展语义色暗色覆盖(2026-07-29 上提自 miniapp-taro)
    * dark 模式值提高亮度以保证暗色背景下的可读性 */
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(255, 255, 255, 0.1);
+  --color-link-bg: #3a3a3a;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   /* 暗色强调文字档(= deep 同值,深底上可读;浅蓝底已退役) */
@@ -962,7 +962,7 @@ select:-webkit-autofill:focus {
   /* AI 微光族暗色档(与 @theme 亮色成对):深底上光要更亮才透得出来,0.14 / 0.34 */
   --color-glow-gold-soft: rgba(230, 201, 134, 0.14);
   --color-glow-gold-strong: rgba(230, 201, 134, 0.34);
-  --color-success-tag-bg: rgba(22, 163, 74, 0.16);
+  --color-success-tag-bg: #193022;
   /* 彩色语义 tint 暗色覆盖(2026-09-06,与上方 @theme 亮色值成对) */
   --color-danger: #ef4444;
   --color-danger-foreground: #ffffff;
@@ -978,7 +978,7 @@ select:-webkit-autofill:focus {
   --color-gold-tint: rgba(230, 201, 134, 0.3);
   --color-brand-accent-tint: rgba(255, 255, 255, 0.16);
   --color-brand-accent-tint-strong: rgba(255, 255, 255, 0.32);
-  --color-warm-bg: rgba(250, 204, 21, 0.14);
+  --color-warm-bg: #393319;
   /* RN 对齐色暗色覆盖(与上方 @theme 亮色值成对,取自 rnDarkTokens):
    * 文字层级 text.tertiary #737373 / text.medium #D4D4D4,描边 border.medium 20% 白 alpha,
    * 表面 surface.dark / vip-card,状态徽章底色与深字 */
@@ -1015,7 +1015,7 @@ select:-webkit-autofill:focus {
   --color-chrome: #262626;
   --color-warning-amber: #fbbf24;
   /* 分类弹层激活态底色(与上方 @theme 亮色值成对,RN AgentScreen trackBtnActive,明暗同值) */
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #aeaeb0;
   /* 模型广场类型徽章暗色覆盖(与上方 @theme 亮色值成对,RN typeBadge 明暗同值) */
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
@@ -1058,9 +1058,12 @@ select:-webkit-autofill:focus {
   --color-miniapp-green-foreground: #ffffff;
   --color-rank-avatar-start: #6366f1;
   --color-rank-avatar-end: #8b5cf6;
-  --color-rank-top1-bg: rgba(245, 158, 11, 0.04);
+  --color-rank-top1-bg: #fffbf5;
   --color-payment-purple-start: #667eea;
   --color-payment-purple-end: #764ba2;
+}
+.dark {
+  --color-rank-top1-bg: #231f19;
 }
 /* 装饰性渐变(2026-07-27 上提自 web 本地 design-tokens.css)*/
 :root {

@@ -289,7 +289,7 @@ progress {
   --color-rank-silver: #c0c0c0;
   --color-rank-bronze: #cd7f32;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(0, 0, 0, 0.06);
+  --color-link-bg: #f0f0f0;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand-accent: #456f88;
@@ -340,7 +340,7 @@ progress {
   --color-screen-canvas: #171717;
   --color-surface-light: #ffffff;
   --color-warning-amber: #f59e0b;
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #fafbfd;
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
@@ -405,7 +405,7 @@ progress {
   --color-miniapp-green-foreground: #ffffff;
   --color-rank-avatar-start: #6366f1;
   --color-rank-avatar-end: #8b5cf6;
-  --color-rank-top1-bg: rgba(245, 158, 11, 0.04);
+  --color-rank-top1-bg: #fffbf5;
   --color-payment-purple-start: #667eea;
   --color-payment-purple-end: #764ba2;
 
@@ -825,7 +825,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-rank-silver: #c0c0c0;
   --color-rank-bronze: #cd7f32;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(0, 0, 0, 0.06);
+  --color-link-bg: #f0f0f0;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand-accent: #456f88;
@@ -876,7 +876,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-screen-canvas: #171717;
   --color-surface-light: #ffffff;
   --color-warning-amber: #f59e0b;
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #fafbfd;
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
@@ -1070,7 +1070,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-miniapp-green-foreground: #ffffff;
   --color-rank-avatar-start: #6366f1;
   --color-rank-avatar-end: #8b5cf6;
-  --color-rank-top1-bg: rgba(245, 158, 11, 0.04);
+  --color-rank-top1-bg: #fffbf5;
   --color-payment-purple-start: #667eea;
   --color-payment-purple-end: #764ba2;
 
@@ -1087,6 +1087,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-neutral-900: #171717;
 }
 .dark {
+  --color-rank-top1-bg: #231f19;
   --color-background: #242424;
   --color-foreground: #fafafa;
   --color-card: #1a1a1a;
@@ -1117,7 +1118,7 @@ iframe#webpack-dev-server-client-overlay {
   --chart-text: #64748b;
   --chart-axis: #1e293b;
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(255, 255, 255, 0.1);
+  --color-link-bg: #3a3a3a;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   --color-brand-accent: #a3c4d6;
@@ -1130,7 +1131,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-notification-text: #f4c471;
   --color-gold: #e6c986;
   --color-gold-muted: rgba(230, 201, 134, 0.14);
-  --color-success-tag-bg: rgba(22, 163, 74, 0.16);
+  --color-success-tag-bg: #193022;
   --color-danger: #ef4444;
   --color-danger-foreground: #ffffff;
   --color-success-tint: rgba(74, 222, 128, 0.14);
@@ -1145,7 +1146,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-gold-tint: rgba(230, 201, 134, 0.3);
   --color-brand-accent-tint: rgba(255, 255, 255, 0.16);
   --color-brand-accent-tint-strong: rgba(255, 255, 255, 0.32);
-  --color-warm-bg: rgba(250, 204, 21, 0.14);
+  --color-warm-bg: #393319;
   --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
   --color-surface-dark: #171717;
@@ -1163,7 +1164,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-danger-bright: #ef4444;
   --color-surface-light: #ffffff;
   --color-warning-amber: #fbbf24;
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #aeaeb0;
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;

@@ -204,7 +204,7 @@ const BRAND_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
 /** 跨端扩展语义色(2026-07-29 上提自 miniapp-taro,8 端共享)。 */
 const EXTENDED_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-link', type: 'color', defaultValue: '#1888ee' },
-  { name: '--color-link-bg', type: 'color', defaultValue: '#f0f7ff' },
+  { name: '--color-link-bg', type: 'color', defaultValue: '#f0f0f0' },
   { name: '--color-wechat-green', type: 'color', defaultValue: '#4cd964' },
   { name: '--color-chat-bubble-user', type: 'color', defaultValue: '#95ec69' },
   { name: '--color-brand-accent', type: 'color', defaultValue: '#456f88' },
@@ -356,7 +356,7 @@ const RN_FINE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-track-active-bg',
     type: 'color',
-    defaultValue: 'rgba(248, 249, 252, 0.65)',
+    defaultValue: '#fafbfd',
     description: '分类弹层激活态底色(RN AgentScreen trackBtnActive,明暗同值)',
   },
   {
@@ -426,7 +426,7 @@ const BUSINESS_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-miniapp-green-darkest', type: 'color', defaultValue: '#048040' },
   { name: '--color-rank-avatar-start', type: 'color', defaultValue: '#6366f1' },
   { name: '--color-rank-avatar-end', type: 'color', defaultValue: '#8b5cf6' },
-  { name: '--color-rank-top1-bg', type: 'color', defaultValue: 'rgba(245, 158, 11, 0.04)' },
+  { name: '--color-rank-top1-bg', type: 'color', defaultValue: '#fffbf5' },
   { name: '--color-payment-purple-start', type: 'color', defaultValue: '#667eea' },
   { name: '--color-payment-purple-end', type: 'color', defaultValue: '#764ba2' },
 ]

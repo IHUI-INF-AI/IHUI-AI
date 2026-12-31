@@ -564,5 +564,31 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('跨端结构控制与标签底色令牌的低透明度取值同样锁成实色', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round17-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.css'),
+        [
+          ':root { --color-link-bg: rgba(0, 0, 0, 0.06); --color-track-active-bg: rgba(248, 249, 252, 0.65); }',
+          'html.dark { --color-success-tag-bg: rgba(22, 163, 74, 0.16); --color-warm-bg: rgba(250, 204, 21, 0.14); }',
+          '.ok { --color-link-bg: #f0f0f0; --color-track-active-bg: #fafbfd; --color-rank-top1-bg: #fffbf5; }',
+        ].join('\n'),
+      )
+      const tokenViolations = scanSurfaceAlpha(fixture).filter((item: string) =>
+        item.includes('结构面令牌半透明'),
+      )
+      expect(tokenViolations).toEqual([
+        'apps/web/app/fixture.css:1 [结构面令牌半透明] --color-link-bg: rgba(0, 0, 0, 0.06)',
+        'apps/web/app/fixture.css:1 [结构面令牌半透明] --color-track-active-bg: rgba(248, 249, 252, 0.65)',
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-success-tag-bg: rgba(22, 163, 74, 0.16)',
+        'apps/web/app/fixture.css:2 [结构面令牌半透明] --color-warm-bg: rgba(250, 204, 21, 0.14)',
+      ])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -685,3 +685,5 @@ export function UserCard() {
 - **低透明度 CSS 表面与 `--color-destructive-soft` 实色令牌(2026-12-31 round13 补口)**:`color-mix(... transparent)` 等低透明度混色同样属于半透明表面,`.form-error`/`.form-error-box` 提示底改用实色语义令牌 `--color-destructive-soft`(亮 `#ffebeb` / 暗 `#311d1d`,登记在 `tokens.css`、`token-registry.ts` 与 `tailwind-preset.ts`),Markdown 表格斑马纹改用实色 `--color-muted-soft`,窗口失焦控制按钮不再叠半透明卡片底;`scanCssStructuralBackdrops` 的结构选择器补充表单错误提示与 `tbody tr` 斑马纹,防止低透明度混色再次混入。 
 
 - **内容引擎渲染器内联样式纳入去玻璃扫描(2026-12-31 round14 补口)**:`apps/ai-service/app/skills/content_engine/lib/*.py` 生成文章 HTML 的静止态扁平 `background: rgba(...)`(封面标签、药丸标签底)必须按所在底色混色改实色 hex;扫描器新增 `scanAiServiceFlatBackdrops` 覆盖该目录的 `.py` 渲染器(渐变装饰线不算扁平底色),同时 `ihui-electric-node` 节点底色改用实色。 
+
+- **跨端控制与标签底色令牌清零低透明度(2026-12-31 round17 补口)**:`--color-link-bg`(导航/输入/链接底)、`--color-track-active-bg`(分类激活底)、`--color-success-tag-bg`、`--color-warm-bg`、`--color-rank-top1-bg` 全部由 `rgba(...)` 按所在亮/暗底色混色改成实色 hex,同步 Web/RN/小程序令牌、RN 深色档与 `token-registry` 缺省值;`scanSurfaceTokens` 的令牌正则纳入这 5 个低透明度控制底色令牌,防止再次漂回半透明。

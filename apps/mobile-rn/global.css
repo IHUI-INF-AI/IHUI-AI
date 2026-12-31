@@ -93,7 +93,7 @@
   --color-streamed-container-bg-hover: #e0e0e0;
   --color-float-indicator-bg: #ffffff;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(0, 0, 0, 0.06);
+  --color-link-bg: #f0f0f0;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand: #000000;
@@ -134,7 +134,7 @@
   --color-screen-canvas: #171717;
   --color-surface-light: #ffffff;
   --color-warning-amber: #f59e0b;
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #fafbfd;
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
@@ -349,7 +349,7 @@
   --color-streamed-container-bg-hover: #383838;
   --color-float-indicator-bg: #1c1c1c;
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(255, 255, 255, 0.1);
+  --color-link-bg: #3a3a3a;
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   --color-brand: #ffffff;
@@ -357,7 +357,7 @@
   --color-notification-text: #f4c471;
   --color-gold: #e6c986;
   --color-gold-muted: rgba(230, 201, 134, 0.14);
-  --color-success-tag-bg: rgba(22, 163, 74, 0.16);
+  --color-success-tag-bg: #193022;
   --color-danger: #ef4444;
   --color-danger-foreground: #ffffff;
   --color-success-tint: rgba(74, 222, 128, 0.14);
@@ -370,7 +370,7 @@
   --color-info-tint-strong: rgba(96, 165, 250, 0.3);
   --color-pink-tint: rgba(244, 114, 182, 0.34);
   --color-gold-tint: rgba(230, 201, 134, 0.3);
-  --color-warm-bg: rgba(250, 204, 21, 0.14);
+  --color-warm-bg: #393319;
   --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
   --color-surface-dark: #171717;
@@ -386,7 +386,7 @@
   --color-danger-bright: #ef4444;
   --color-surface-light: #ffffff;
   --color-warning-amber: #fbbf24;
-  --color-track-active-bg: rgba(248, 249, 252, 0.65);
+  --color-track-active-bg: #aeaeb0;
   --color-model-type-text: #0b63b0;
   --color-model-type-text-bg: #e8f4fd;
   --color-model-type-image: #c41e7a;
