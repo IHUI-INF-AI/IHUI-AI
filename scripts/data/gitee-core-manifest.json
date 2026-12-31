@@ -69,8 +69,11 @@
   ],
   "excludeRegex": [
     "(^|/)__tests__/",
+    "(^|/)tests?/",
     "(^|/)node_modules/",
-    "\\.(test|spec)\\.[cm]?[jt]sx?$"
+    "\\.(test|spec)\\.[cm]?[jt]sx?$",
+    "(^|/)test_[^/]+\\.py$",
+    "(^|/)[^/]+_test\\.py$"
   ],
   "maxUncompressedMB": 360
 }
