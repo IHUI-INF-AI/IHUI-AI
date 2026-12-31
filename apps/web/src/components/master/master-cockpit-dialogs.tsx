@@ -51,12 +51,12 @@ function MasterMemoryDialogBody({ onClose }: { onClose: () => void }) {
         <div className={HEAD}>
           <span className={TITLE}>{t('memoryTitle')}</span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeMemoryAria')}
-            className={CLOSE}
+            
           >
             <X className="h-4 w-4" aria-hidden />
           </Button>
@@ -115,12 +115,12 @@ function MasterPersonaDialogBody({
         <div className={HEAD}>
           <span className={TITLE}>{t('personaTitle')}</span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('closePersonaAria')}
-            className={CLOSE}
+            
           >
             <X className="h-4 w-4" aria-hidden />
           </Button>

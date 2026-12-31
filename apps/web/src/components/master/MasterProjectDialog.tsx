@@ -192,12 +192,12 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
         <div className="mb-2 flex items-center justify-between">
           <span className="text-body font-medium text-master-ink">{t('projectTitle')}</span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('projectCloseAria')}
-            className={CLOSE}
+            
           >
             <X className="h-4 w-4" aria-hidden />
           </Button>

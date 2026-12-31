@@ -173,22 +173,22 @@ export function HunkToolbar({
         {t('diffHunk.selectedSummary', { accepted: acceptedCount, total })}
       </span>
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="xs"
         type="button"
         onClick={onClearSelection}
         disabled={disabled}
-        className={linkCls}
+        
       >
         {t('diffHunk.clearSelection')}
       </Button>
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="xs"
         type="button"
         onClick={onReset}
         disabled={disabled}
-        className={linkCls}
+        
       >
         {t('diffHunk.resetSelection')}
       </Button>

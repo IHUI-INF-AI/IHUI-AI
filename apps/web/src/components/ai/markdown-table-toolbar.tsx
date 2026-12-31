@@ -113,13 +113,13 @@ function ToolbarButton({
   return (
     <Tooltip content={label}>
       <Button
-        variant="bare"
-        size="auto"
+        variant="icon-muted"
+        size="icon-xs"
         type="button"
         aria-label={label}
         data-testid={testId}
         onClick={onClick}
-        className={ICON_BUTTON_BASE}
+        
       >
         {children}
       </Button>

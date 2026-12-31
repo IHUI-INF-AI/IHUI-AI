@@ -66,13 +66,13 @@ export function NewsSearchDiscovery({
           <div className="flex flex-wrap gap-1.5">
             {recent.map((query) => (
               <Button
-                variant="bare"
-                size="auto"
+                variant="tertiary"
+                size="xs"
                 key={query}
                 type="button"
                 data-news-search-item=""
                 onClick={() => onPickQuery(query)}
-                className={chipClass}
+                
               >
                 {query}
               </Button>
@@ -90,13 +90,13 @@ export function NewsSearchDiscovery({
           <div className="flex flex-wrap gap-1.5">
             {discovery.hotQueries.map((query) => (
               <Button
-                variant="bare"
-                size="auto"
+                variant="tertiary"
+                size="xs"
                 key={query}
                 type="button"
                 data-news-search-item=""
                 onClick={() => onPickQuery(query)}
-                className={chipClass}
+                
               >
                 {query}
               </Button>

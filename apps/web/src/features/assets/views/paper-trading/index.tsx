@@ -212,7 +212,7 @@ export default function PaperTradingView() {
           leading={
             <>
               <Tooltip content="返回资产总览">
-                <Button asChild variant="bare" size="icon-xs" className={ICON_BUTTON_TONE}>
+                <Button asChild variant="immersive" size="icon-xs" >
                   <Link href="/assets" aria-label="返回资产总览">
                     <ArrowLeft className="h-4 w-4" />
                   </Link>
@@ -239,9 +239,9 @@ export default function PaperTradingView() {
             <div className="flex items-center gap-1">
               <Tooltip content={expanded ? '退出全屏' : '全屏展示'}>
                 <Button
-                  variant="bare"
+                  variant="immersive"
                   size="icon-xs"
-                  className={ICON_BUTTON_TONE}
+                  
                   onClick={() => setExpanded((value) => !value)}
                   aria-label={expanded ? '退出全屏' : '全屏展示'}
                 >
@@ -250,9 +250,9 @@ export default function PaperTradingView() {
               </Tooltip>
               <Tooltip content="刷新">
                 <Button
-                  variant="bare"
+                  variant="immersive"
                   size="icon-xs"
-                  className={ICON_BUTTON_TONE}
+                  
                   onClick={() => void runAction('refresh', load)}
                   aria-label="刷新"
                 >
@@ -262,9 +262,9 @@ export default function PaperTradingView() {
               <Tooltip content="立即运行一轮">
                 <span className="inline-flex">
                   <Button
-                    variant="bare"
+                    variant="immersive"
                     size="icon-xs"
-                    className={ICON_BUTTON_TONE}
+                    
                     disabled={busy === 'run'}
                     onClick={() => void runOnce()}
                     aria-label="立即运行一轮"
@@ -299,7 +299,7 @@ export default function PaperTradingView() {
               </Tooltip>
               <details className="relative">
                 <Tooltip content="更多操作">
-                  <Button asChild variant="bare" size="icon-xs" className={ICON_BUTTON_TONE}>
+                  <Button asChild variant="immersive" size="icon-xs" >
                     <summary
                       className="list-none cursor-pointer [&::-webkit-details-marker]:hidden"
                       aria-label="更多操作"
