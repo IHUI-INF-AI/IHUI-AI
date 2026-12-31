@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "智汇AI",
-  "version": "1.46.2",
+  "productName": "鏅烘眹AI",
+  "version": "1.46.3",
   "identifier": "com.ihui.desktop",
   "build": {
     "beforeDevCommand": "node ../../scripts/desktop-before-dev.mjs",
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "智汇AI",
+        "title": "鏅烘眹AI",
         "url": "https://www.aizhs.top/",
         "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "width": 1520,
@@ -79,8 +79,8 @@
       "icons/icon.ico"
     ],
     "category": "Productivity",
-    "shortDescription": "智汇AI",
-    "longDescription": "智汇AI 桌面端,基于 Tauri 2 + WebView2。桌面端 = Tauri 薄壳 + 直连线上站点:frontendDist 指向 src-tauri/shell 占位页,窗口 url 直接加载 https://aizhs.top/ 首页(2026-10-13 起启动页由 /agents 改为首页,用户拍板;薄壳不打包本地 web 产物仍依 V3 #72)。桌面端 AI 版本由线上站点决定,本仓不可校验:线上不可用时业务能力不可用,但壳侧有本地降级 —— auto_refresh 探活失败会导航到内置 offline 兜底页(本地可渲染 UI),切页前经 desktop-before-close 通知工作区保存草稿,恢复后自动回到离线前地址。兜底页不承载业务逻辑,无法离线进行 AI 对话。",
+    "shortDescription": "鏅烘眹AI",
+    "longDescription": "鏅烘眹AI 妗岄潰绔?鍩轰簬 Tauri 2 + WebView2銆傛闈㈢ = Tauri 钖勫３ + 鐩磋繛绾夸笂绔欑偣:frontendDist 鎸囧悜 src-tauri/shell 鍗犱綅椤?绐楀彛 url 鐩存帴鍔犺浇 https://aizhs.top/ 棣栭〉(2026-10-13 璧峰惎鍔ㄩ〉鐢?/agents 鏀逛负棣栭〉,鐢ㄦ埛鎷嶆澘;钖勫３涓嶆墦鍖呮湰鍦?web 浜х墿浠嶄緷 V3 #72)銆傛闈㈢ AI 鐗堟湰鐢辩嚎涓婄珯鐐瑰喅瀹?鏈粨涓嶅彲鏍￠獙:绾夸笂涓嶅彲鐢ㄦ椂涓氬姟鑳藉姏涓嶅彲鐢?浣嗗３渚ф湁鏈湴闄嶇骇 鈥斺€?auto_refresh 鎺㈡椿澶辫触浼氬鑸埌鍐呯疆 offline 鍏滃簳椤?鏈湴鍙覆鏌?UI),鍒囬〉鍓嶇粡 desktop-before-close 閫氱煡宸ヤ綔鍖轰繚瀛樿崏绋?鎭㈠鍚庤嚜鍔ㄥ洖鍒扮绾垮墠鍦板潃銆傚厹搴曢〉涓嶆壙杞戒笟鍔￠€昏緫,鏃犳硶绂荤嚎杩涜 AI 瀵硅瘽銆?,
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper",

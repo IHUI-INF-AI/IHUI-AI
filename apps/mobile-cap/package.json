@@ -3,7 +3,7 @@
   "version": "1.46.1",
   "license": "Apache-2.0",
   "private": true,
-  "description": "Capacitor 壳:复用 apps/web 静态导出(out/)打包 Android/iOS App,官方插件提供离线推送/相机/分享/扫码等原生能力",
+  "description": "Capacitor 澹?澶嶇敤 apps/web 闈欐€佸鍑?out/)鎵撳寘 Android/iOS App,瀹樻柟鎻掍欢鎻愪緵绂荤嚎鎺ㄩ€?鐩告満/鍒嗕韩/鎵爜绛夊師鐢熻兘鍔?,
   "scripts": {
     "sync:web": "node scripts/sync-web.mjs",
     "gen:assets": "node scripts/gen-assets.mjs",
@@ -30,6 +30,6 @@
     "@capacitor/cli": "^7.0.0",
     "patch-package": "^8.0.1"
   },
-  "author": "李春川 (Li Chunchuan) <IHUI AI (智汇AI)>",
+  "author": "鏉庢槬宸?(Li Chunchuan) <IHUI AI (鏅烘眹AI)>",
   "homepage": "https://aizhs.top"
 }

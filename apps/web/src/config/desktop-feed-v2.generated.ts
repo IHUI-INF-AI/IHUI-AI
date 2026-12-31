@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.46.2",
+  "version": "1.46.3",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.46.2：修复登录完成后“关闭”按钮无响应，点击即可关闭登录标签。",
+  "notes": "智汇AI 桌面端 1.46.3：修复外链首次打开被整页重载导致的黑屏等待，页面更快显示；同时包含登录完成页关闭按钮修复。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.2-windows-x86_64.zip",
-    "size": 87212753,
-    "sha256": "1ac272c791582d6e736236e4d03f7613e34d74228355faee6559998626db8fbd",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhpVnVkZ3gxNytEbHlGTDJNckplbTR6b2NHZmhEUGlmRVovMzdNYzR4Z0pTVWVxdmo4V2oyZ1BtaFl0ZDFoRlpYaUN5K09tZDBGQUpnWFgzTkZEb1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjgxMjkyCWZpbGU6aWh1aS0xLjQ2LjItd2luZG93cy14ODZfNjQuemlwCkFiZVhNSUNCOGxOOFBTYllHV016alllWHg2TEdUQmxON0RGVGd6VzkwU2JKemRYNXh1KzRwYTU1c1ZtVHZyQ1BiU09nSks2T1hZMkNsMWZWSDBTS0J3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.3-windows-x86_64.zip",
+    "size": 87235738,
+    "sha256": "1c7d4b2ec71150e07abcc04cc0daae888b5a2b28d20008583d69dff71e0ea105",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcENHVk9LdmJxQmM3UHd6alVPSXFGbGdQcSt6WWZ1MlhyWmtDM0NiSWRtVzEwNlY2c3ZkbGZJdnlzalFzejNHd1hEMGZHZEJaSHNaZEp5azQ2cEhDZlFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjgyMDQ1CWZpbGU6aWh1aS0xLjQ2LjMtd2luZG93cy14ODZfNjQuemlwCjQwN0Ivd0tXc3hOdlIxTzRMaFFhVUQ5QWQwaEZPYnMrU1A0K3NyTXZQOXJrZGhsMGpRSlRCTmhhM3puNWNTUHEwTlE3UjRnN09xMVZwWnpIMUh4RkJ3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

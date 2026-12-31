@@ -15191,7 +15191,22 @@ fn site_mode_applied_map() -> &'static Mutex<HashMap<u64, String>> {
 }
 
 fn site_mode_fingerprint(key: &str, mobile: bool, desktop_ua: Option<&str>) -> String {
-    format!("{key}|{mobile}|{}", desktop_ua.unwrap_or(""))
+    format!("{key}|{}", site_mode_state_fingerprint(mobile, desktop_ua))
+}
+
+/// 指纹里真正影响浏览器标识的部分（不含站点键）。跨域名重定向后站点键会变化，
+/// 但只要桌面前端/移动端与容器标识这两项没变，当前 WebView2 的实际 UA 就无需重写，
+/// 更不该触发整页 reload（实网 `www.aizhs.top` → `fast.aizhs.top:8443` 会在页面
+/// Finished 后被误判成“切换桌面版”而白屏重载一次）。
+fn site_mode_state_fingerprint(mobile: bool, desktop_ua: Option<&str>) -> String {
+    format!("{}|{}", mobile, desktop_ua.unwrap_or(""))
+}
+
+fn site_mode_state_matches_applied(applied: Option<&str>, mobile: bool, desktop_ua: Option<&str>) -> bool {
+    applied
+        .and_then(|fp| fp.split_once('|'))
+        .map(|(_, state)| state == site_mode_state_fingerprint(mobile, desktop_ua))
+        .unwrap_or(false)
 }
 
 fn mark_site_mode_applied(id: u64, key: &str, mobile: bool, desktop_ua: Option<&str>) {
@@ -15447,7 +15462,14 @@ fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_change
     let container = tab_container_spec(app, id);
     let desktop_ua = container.as_ref().and_then(|c| c.user_agent.clone());
     let wanted = site_mode_fingerprint(&key, mobile, desktop_ua.as_deref());
-    if site_mode_applied_key(id).as_deref() == Some(wanted.as_str()) {
+    let applied = site_mode_applied_key(id);
+    if applied.as_deref() == Some(wanted.as_str()) {
+        return;
+    }
+    // 跨域名重定向（如 www → 加速域名）只换了站点键；只要实际 UA 状态没变，
+    // 直接登记新站点键即可，禁止重复写 UA 和整页 reload。
+    if site_mode_state_matches_applied(applied.as_deref(), mobile, desktop_ua.as_deref()) {
+        mark_site_mode_applied(id, &key, mobile, desktop_ua.as_deref());
         return;
     }
     let Some(wv) = app.get_webview(&tab_label(id)) else {
@@ -30508,6 +30530,17 @@ mod tests {
         assert!(s139.contains("@function"));
         assert!(s139.contains("--fn(10px)"));
         assert!(s139.contains("from currentcolor"));
+    }
+
+    #[test]
+    fn site_mode_state_matches_cross_host_redirect_without_reload() {
+        let applied = site_mode_fingerprint("www.aizhs.top", false, None);
+        assert!(site_mode_state_matches_applied(Some(&applied), false, None));
+        assert!(!site_mode_state_matches_applied(Some(&applied), true, None));
+        assert!(!site_mode_state_matches_applied(Some(&applied), false, Some("CustomUA")));
+        let moved = site_mode_fingerprint("fast.aizhs.top:8443", false, None);
+        assert_eq!(moved.split_once('|').map(|x| x.1), applied.split_once('|').map(|x| x.1));
+        assert!(!site_mode_state_matches_applied(None, false, None));
     }
 
 }
