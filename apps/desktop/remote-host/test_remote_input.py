@@ -706,19 +706,85 @@ class FirewallAutoSetupTests(unittest.TestCase):
         with unittest.mock.patch.object(host.subprocess, "run", return_value=missing):
             self.assertEqual(host._firewall_rule_state(), "missing")
 
-    def test_firewall_attempt_marker_throttles_repeat_prompt(self) -> None:
-        import tempfile
+    def test_firewall_non_admin_never_prompts_uac(self) -> None:
+        self.assertFalse(hasattr(host, "_request_firewall_elevation"))
+        with mock.patch.object(host.sys, "platform", "win32"), mock.patch.dict(
+            os.environ, {"IHUI_SKIP_FIREWALL_CHECK": ""}
+        ), mock.patch.object(host, "_firewall_rule_state", return_value="missing"), mock.patch.object(
+            host, "_is_admin", return_value=False
+        ), mock.patch.object(host, "_run_netsh_firewall") as run:
+            host.ensure_p2p_firewall()
+        run.assert_not_called()
 
-        with tempfile.TemporaryDirectory() as tmp:
-            marker = os.path.join(tmp, "state", "firewall-setup.json")
-            self.assertFalse(host._firewall_marker_recent(marker))
-            host._write_firewall_marker(marker, 42)
-            self.assertTrue(host._firewall_marker_recent(marker))
-            self.assertFalse(host._firewall_marker_recent(marker, time.time() + host.FIREWALL_PROMPT_RETRY_SEC + 5))
-            with open(marker, "w", encoding="utf-8") as f:
-                f.write("not-json")
-            self.assertFalse(host._firewall_marker_recent(marker))
+    def test_firewall_admin_silently_adds_rule(self) -> None:
+        with mock.patch.object(host.sys, "platform", "win32"), mock.patch.dict(
+            os.environ, {"IHUI_SKIP_FIREWALL_CHECK": ""}
+        ), mock.patch.object(
+            host, "_firewall_rule_state", side_effect=["missing", "valid"]
+        ), mock.patch.object(host, "_is_admin", return_value=True), mock.patch.object(
+            host, "_run_netsh_firewall", return_value=True
+        ) as run:
+            host.ensure_p2p_firewall()
+        run.assert_called_once_with(host._firewall_netsh_args("missing"))
 
+
+class P2PWarmTests(unittest.TestCase):
+    def test_p2p_warm_packet_is_stun_binding_indication(self) -> None:
+        packet = host._p2p_warm_packet()
+        self.assertEqual(len(packet), 20)
+        self.assertEqual(packet[:4], b"\x00\x11\x00\x00")
+        self.assertEqual(packet[4:8], b"\x21\x12\xa4\x42")
+
+    def test_warm_remote_candidates_sends_outbound_and_skips_unusable(self) -> None:
+        from types import SimpleNamespace
+
+        class DummyUdp:
+            def __init__(self) -> None:
+                self.calls = []
+
+            def sendto(self, data, addr) -> None:
+                self.calls.append((data, addr))
+
+        for host_addr, remotes, expected in (
+            (
+                "192.168.1.5",
+                [
+                    SimpleNamespace(host="192.168.1.9", port=6000),
+                    SimpleNamespace(host="abc.local", port=6001),
+                    SimpleNamespace(host="::1", port=6002),
+                    SimpleNamespace(host="192.168.1.9", port=0),
+                ],
+                [("192.168.1.9", 6000)],
+            ),
+            (
+                "::1",
+                [SimpleNamespace(host="2001:db8::9", port=7000), SimpleNamespace(host="192.168.1.9", port=6000)],
+                [("2001:db8::9", 7000)],
+            ),
+        ):
+            udp = DummyUdp()
+            proto = SimpleNamespace(transport=udp, local_candidate=SimpleNamespace(host=host_addr, port=5000))
+            conn = SimpleNamespace(_protocols=[proto], _remote_candidates=remotes)
+            pc = SimpleNamespace(**{"_RTCPeerConnection__iceTransports": [SimpleNamespace(_connection=conn)]})
+            sent = host._warm_remote_candidates_once(pc)
+            self.assertEqual(sent, len(expected))
+            self.assertEqual([(c[1][0], c[1][1]) for c in udp.calls], expected)
+            for data, _ in udp.calls:
+                self.assertEqual(len(data), 20)
+                self.assertEqual(data[:2], b"\x00\x11")
+
+    def test_warm_task_stops_after_connection_closes(self) -> None:
+        from types import SimpleNamespace
+
+        session = host.P2PSession(lambda event: None)
+        called = []
+        with mock.patch.object(host, "_warm_remote_candidates_once", side_effect=lambda pc: called.append(1) or 1), mock.patch.object(
+            host.asyncio, "sleep", mock.AsyncMock(return_value=None)
+        ):
+            pc = SimpleNamespace(connectionState="closed")
+            session.pc = pc
+            asyncio.run(session._keep_p2p_warm(pc))
+        self.assertEqual(called, [])
 
 if __name__ == "__main__":
     unittest.main()

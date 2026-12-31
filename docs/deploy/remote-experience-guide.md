@@ -97,7 +97,7 @@
   - `tauri.conf.json` 的 `beforeBuildCommand` 已接入构建脚本，`bundle.resources` 把它映射到安装目录 `resource_dir/remote-host`；GitHub Windows 构建工作流会先装 Python 3.12 并通过 `IHUI_BUNDLE_PYTHON` 指向它；
   - Rust 侧 `src/remote/engine.rs` 提供 `remote_host_engine_status/ensure/stop` 三条 Tauri 命令：主机票由 Web 向 `/remote/host-ticket` 换取（30 天有效）后只经标准输入交给子进程，不落盘不进命令行；子进程无控制台窗口并继承桌面端 Job Object，桌面端退出自动清理；心跳/协助码写入桌面端自己的 `app_local_data_dir/remote-host`，不覆盖独立安装版被控端；
   - Web 侧 `apps/web/src/lib/remote-host-engine.ts` 是唯一调用封装；`auto-host-standby.tsx` 先走内置引擎，第 25 天按 Rust 返回的进程启动时刻提前续票平滑重启；`use-remote-host-devices.ts` 的手动开关与状态轮询统一走同一引擎。
-- 稳定/速度：内置引擎固定 `--fps 60 --bitrate 8 --lanes 3`，完整具备 P2P、真实系统光标与文件/剪贴板能力；Rust 引擎经 `app_local_data_dir/remote-host/runtime` 的稳定目录联接启动内置运行时（自动更新换版本后仍指向同一条解释器路径），`host.py` 启动时自检入站 UDP 规则 `IHUI-Remote-P2P-UDP`：缺失或绑错解释器时直接用系统签名的 `netsh.exe` 发起一次标准 UAC 授权并自动写入规则，普通用户不用开管理员终端、不用手输命令；拒绝授权也只记 30 天内不再重复弹窗并自动回落中继，远控功能照常可用。
+- 稳定/速度：内置引擎固定 `--fps 60 --bitrate 8 --lanes 3`，完整具备 P2P、真实系统光标与文件/剪贴板能力；Rust 引擎经 `app_local_data_dir/remote-host/runtime` 的稳定目录联接启动内置运行时（自动更新换版本后仍指向同一条解释器路径），`host.py` 启动时静默自检入站 UDP 规则 `IHUI-Remote-P2P-UDP`：当前进程已有管理员权限时直接补齐/修正规则；普通权限**全程零点击、绝不弹 UAC**，P2P 由 answer 发出前的标准 STUN 出站预热争取直连（多轮补发维持防火墙出站映射，最多约 10 秒），打不通由控制端看门狗自动回落中继，远控功能照常可用。
 
 ## 2. 验证命令
 

@@ -3822,6 +3822,61 @@ def p2p_stun_urls(fast_lan: bool) -> list[str]:
     return [url] if url else []
 
 
+def _p2p_warm_packet() -> bytes:
+    """构造 STUN Binding Indication（无需响应的标准包）：只用来触发本机防火墙的
+    出站映射；对端 ICE 按标准忽略，不改变候选对状态。"""
+    return b"\x00\x11\x00\x00\x21\x12\xa4\x42" + secrets.token_bytes(12)
+
+
+def _warm_remote_candidates_once(pc) -> int:
+    """向所有远端候选各发一个极小的出站包，让 Windows 防火墙按出站 5 元组临时
+    放行对端回包（普通权限不靠管理员规则也有机会打洞）。任何失败静默忽略。"""
+    packet = _p2p_warm_packet()
+    sent = 0
+    transports = getattr(pc, "_RTCPeerConnection__iceTransports", None) or ()
+    for ice_transport in list(transports):
+        conn = getattr(ice_transport, "_connection", None)
+        if conn is None:
+            continue
+        try:
+            protocols = list(getattr(conn, "_protocols", ()) or ())
+            remotes = list(getattr(conn, "_remote_candidates", ()) or ())
+        except Exception:  # noqa: BLE001
+            continue
+        if not remotes:
+            continue
+        for proto in protocols:
+            udp = getattr(proto, "transport", None)
+            local = getattr(proto, "local_candidate", None)
+            if udp is None or local is None:
+                continue
+            try:
+                local_ip = ipaddress.ip_address(str(getattr(local, "host", "")).split("%")[0])
+            except ValueError:
+                continue
+            for cand in remotes:
+                host = str(getattr(cand, "host", "") or "").strip("[]")
+                try:
+                    port = int(getattr(cand, "port", 0) or 0)
+                except (TypeError, ValueError):
+                    continue
+                if not host or port <= 0:
+                    continue
+                try:
+                    remote_ip = ipaddress.ip_address(host.split("%")[0])
+                except ValueError:
+                    # mDNS 主机名（xxx.local）等无法直接发 UDP，跳过。
+                    continue
+                if remote_ip.version != local_ip.version:
+                    continue
+                try:
+                    udp.sendto(packet, (host, port))
+                    sent += 1
+                except Exception:  # noqa: BLE001
+                    pass
+    return sent
+
+
 class P2PSession:
     """一路 WebRTC 会话：video 通道发视频，input 通道收控制事件。"""
 
@@ -3842,6 +3897,7 @@ class P2PSession:
         # 多端同时（或网页重连与探针相邻）发来 p2p_offer 时串行处理，避免旧连接的
         # closed 回调或旧任务的异常收尾把新建立的连接误关掉。
         self._offer_lock = asyncio.Lock()
+        self._warm_task = None
 
     @property
     def active(self) -> bool:
@@ -3861,6 +3917,9 @@ class P2PSession:
         self._outbox.clear()
         self._outbox_bytes = 0
         self._outbox_event.set()
+        warm_task, self._warm_task = self._warm_task, None
+        if warm_task is not None and not warm_task.done():
+            warm_task.cancel()
         for ch in (v, i):
             try:
                 if ch is not None:
@@ -3970,6 +4029,14 @@ class P2PSession:
                 if self.pc is pc:
                     await self.close()
                 return
+            # 零点击直连预热：answer 发出前先向所有远端候选外发一个标准 STUN 指示包，
+            # 让 Windows 防火墙记下出站映射，对端随后的入站 ICE 包即可按状态放行；
+            # 普通权限没有入站规则时也能尽量直连，打不通仍由控制端看门狗自动回落中继。
+            try:
+                _warm_remote_candidates_once(pc)
+                self._warm_task = asyncio.ensure_future(self._keep_p2p_warm(pc))
+            except Exception:  # noqa: BLE001
+                pass
             print(f"[host] P2P answer 已生成（{pc.iceGatheringState} fast={fast_lan}）", flush=True)
             await reply(
                 {
@@ -3978,6 +4045,25 @@ class P2PSession:
                     "nonce": nonce,
                 }
             )
+
+    async def _keep_p2p_warm(self, pc) -> None:
+        """多轮补发预热：ICE 完整握手可能持续数秒，期间维持入站回包的放行状态。"""
+        for delay in (0.3, 0.8, 1.6, 3.0, 5.0):
+            try:
+                await asyncio.sleep(delay)
+            except asyncio.CancelledError:
+                return
+            if self.pc is not pc or str(getattr(pc, "connectionState", "")) in (
+                "connected",
+                "completed",
+                "failed",
+                "closed",
+            ):
+                return
+            try:
+                _warm_remote_candidates_once(pc)
+            except Exception:  # noqa: BLE001
+                return
 
     def send_unit(self, data: bytes) -> bool:
         """把一个完整单元（AVCC 帧或 fMP4 分片）切成段放入 P2P 发送队列，不阻塞主循环。"""
@@ -6298,11 +6384,10 @@ async def run(
 
 
 FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
-# 普通用户不该被要求开管理员终端输 netsh：首次缺失规则时由系统签名的 netsh 发起一次
-# 标准 UAC 授权（只有 MS 发布者，界面正常）；同意后写入规则，拒绝也只在 30 天后
-# 才再次询问，期间直接回落中继，远程控制照常可用。内置引擎通过稳定目录联接启动
-# Python（见 Rust engine.rs），自动更新换版本后程序路径不变，规则不会失效。
-FIREWALL_PROMPT_RETRY_SEC = 30 * 24 * 3600
+# 普通用户零点击：运行期绝不弹 UAC、不要求任何确认。进程本身是管理员时静默补齐/修正
+# 规则；普通权限只记一行日志，由 ICE 出站预热探测争取 P2P 直连，打不通自动回落中继。
+# 内置引擎通过稳定目录联接启动 Python（见 Rust engine.rs），自动更新换版本后程序
+# 路径不变，已放行的规则不会失效。
 
 
 def _netsh_path() -> str:
@@ -6397,93 +6482,26 @@ def _run_netsh_firewall(args: list[str]) -> bool:
         return False
 
 
-def _firewall_marker_file() -> str:
-    override = os.environ.get("IHUI_REMOTE_FIREWALL_FILE", "").strip()
-    if override:
-        return override
-    heartbeat = os.environ.get("IHUI_REMOTE_HEARTBEAT_FILE", "").strip()
-    if heartbeat:
-        return os.path.join(os.path.dirname(os.path.abspath(heartbeat)), "firewall-setup.json")
-    base = os.environ.get("LOCALAPPDATA", "").strip() or os.path.expanduser("~")
-    return os.path.join(base, "IHUI", "remote-host", "firewall-setup.json")
-
-
-def _firewall_marker_recent(path: str, now: float | None = None) -> bool:
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        at = float(data.get("at") or 0.0)
-        current = time.time() if now is None else float(now)
-        return 0.0 <= current - at < FIREWALL_PROMPT_RETRY_SEC
-    except (OSError, ValueError, TypeError):
-        return False
-
-
-def _write_firewall_marker(path: str, result: int) -> None:
-    try:
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"at": time.time(), "result": int(result), "exe": sys.executable}, f)
-        os.replace(tmp, path)
-    except OSError:
-        pass
-
-
-def _request_firewall_elevation(args: list[str]) -> int:
-    """用系统签名的 netsh.exe 发起一次 UAC，不弹控制台窗口。"""
-    try:
-        params = subprocess.list2cmdline(args)
-        shell32 = ctypes.windll.shell32
-        shell32.ShellExecuteW.restype = ctypes.c_void_p
-        rc = shell32.ShellExecuteW(None, "runas", _netsh_path(), params, None, 0)
-        return int(rc or 0)
-    except Exception:  # noqa: BLE001
-        return 0
-
-
 def ensure_p2p_firewall() -> None:
-    """Windows 默认拦入站 UDP：缺规则时自动向系统申请一次放行，普通用户免手动配置。"""
+    """零点击：有管理员权限时静默补齐规则；普通权限绝不弹 UAC，直连失败自动中继。"""
     if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
         return
     try:
         state = _firewall_rule_state()
         if state == "valid":
             return
-        args = _firewall_netsh_args(state)
         if _is_admin():
-            if _run_netsh_firewall(args) and _firewall_rule_state() == "valid":
+            if _run_netsh_firewall(_firewall_netsh_args(state)) and _firewall_rule_state() == "valid":
+                print("[host] 已自动放行 P2P 入站 UDP（管理员权限静默补齐）", flush=True)
                 return
             print("[host] 自动放行 P2P 防火墙规则失败，P2P 暂回落中继", flush=True)
             return
-        marker = _firewall_marker_file()
-        if _firewall_marker_recent(marker):
-            return
-        # 桌面端刚启动时先让主窗口稳定下来，再弹系统授权，避免抢启动焦点。
-        time.sleep(1.5)
-        rc = _request_firewall_elevation(args)
-        _write_firewall_marker(marker, rc)
-        if rc <= 32:
-            print(
-                "[host] 未获得系统防火墙放行授权，P2P 将先回落中继（不影响远控使用；"
-                "30 天内不会重复弹窗）",
-                flush=True,
-            )
-            return
-        for _ in range(40):
-            time.sleep(0.5)
-            if _firewall_rule_state() == "valid":
-                print("[host] 已自动放行 P2P 入站 UDP（普通用户免手动配置）", flush=True)
-                return
-        print("[host] 防火墙授权窗口尚未确认；确认后 P2P 会自动生效", flush=True)
+        print("[host] 普通权限保持零点击：P2P 由出站探测争取直连，打不通自动回落中继", flush=True)
     except Exception as exc:  # noqa: BLE001
         try:
             print(f"[host] 自动配置 P2P 防火墙异常：{exc}", flush=True)
         except Exception:  # noqa: BLE001
             pass
-
 
 def raise_process_priority() -> None:
     """把进程基准优先级固定为 Normal，避免计划任务继承的 BelowNormal 饿死编码线程。

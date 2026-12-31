@@ -13,7 +13,8 @@
 //! kill-on-close 作业对象，桌面端退出即自动清理，不留孤儿。心跳/协助码写入
 //! 应用自己的数据目录，绝不覆盖独立安装版被控端的文件。
 //! 运行时经 app_local_data_dir/remote-host/runtime 的稳定目录联接启动，
-//! 自动更新换版本后 Python 进程路径不变，P2P 防火墙规则无需重新授权。
+//! 自动更新换版本后 Python 进程路径不变；全程零点击，普通权限不弹 UAC，
+//! P2P 走 ICE 出站预热争取直连、打不通自动回落中继。
 
 use std::collections::hash_map::DefaultHasher;
 use std::fs::{self, OpenOptions};
@@ -344,8 +345,8 @@ pub fn ensure(
 
     let state_dir = ensure_state_dir(app)?;
     // 自动更新会把内置运行时换到新的 versions/<ver>/remote-host；通过状态目录里的
-    // 稳定目录联接启动，让 Python 进程路径在升级后保持不变。P2P 防火墙规则绑定这个
-    // 稳定解释器路径，所以普通用户只在首次运行授权一次，后续更新不再弹窗。
+    // 稳定目录联接启动，让 Python 进程路径在升级后保持不变，已存在的 P2P 防火墙
+    // 规则持续绑定这条稳定解释器路径，全程零点击、运行期不弹 UAC。
     let runtime_dir = stable_runtime_dir(&state_dir, &dir);
 
     // 启动前先做完整校验，避免半途失败留下状态不一致。
