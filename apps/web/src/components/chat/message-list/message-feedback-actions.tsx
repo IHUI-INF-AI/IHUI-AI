@@ -108,7 +108,7 @@ export function MessageFeedbackActions({
 
   const btn = (r: Rating, Icon: typeof ThumbsUp, testId: string) => (
     <Button
-      variant="bare"
+      variant="icon-muted"
       size="icon-xs"
       type="button"
       onClick={() => void submit(r)}
@@ -116,7 +116,7 @@ export function MessageFeedbackActions({
       aria-label={t(r === 'like' ? 'feedbackLike' : 'feedbackDislike')}
       aria-pressed={rating === r}
       data-testid={testId}
-      className={cn(ACTION_BTN_CLASS, '', rating === r && 'text-primary bg-primary/10')}
+      className={cn('', rating === r && 'text-primary bg-primary/10')}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden />
     </Button>

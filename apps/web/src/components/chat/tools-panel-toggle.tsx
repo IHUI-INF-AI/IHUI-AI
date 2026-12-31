@@ -37,8 +37,8 @@ export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
 
   return (
     <Button
-      variant="bare"
-      size="auto"
+      variant="ghost"
+      size="sm"
       type="button"
       disabled={disabled}
       data-testid="menu-task-center"
@@ -53,7 +53,7 @@ export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
           )
         }
       }}
-      className={cn(COMPOSER_MENU_ROW_CLASS, isTaskCenter && 'bg-accent text-accent-foreground')}
+      className={cn("w-full justify-start gap-2 px-2.5 text-left font-normal", isTaskCenter && 'bg-accent text-accent-foreground')}
     >
       <ListChecks className={COMPOSER_MENU_ROW_ICON_CLASS} />
       <span className="min-w-0 flex-1 truncate">{tCenter('panelTitle')}</span>

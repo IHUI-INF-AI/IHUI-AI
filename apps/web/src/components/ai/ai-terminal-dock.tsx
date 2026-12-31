@@ -92,7 +92,7 @@ export function AiTerminalDock() {
             content={showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')}
           >
             <Button
-              variant="bare"
+              variant={showAgentFace ? 'secondary' : 'icon-muted'}
               size="icon-xs"
               type="button"
               onClick={() => setShowAgentFace((v) => !v)}
@@ -100,12 +100,6 @@ export function AiTerminalDock() {
               aria-label={
                 showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
               }
-              className={cn(
-                '',
-                showAgentFace
-                  ? 'bg-card text-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
             >
               <Monitor className="h-3.5 w-3.5" />
             </Button>

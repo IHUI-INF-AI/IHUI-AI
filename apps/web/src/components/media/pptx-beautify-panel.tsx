@@ -68,17 +68,13 @@ export function PptxBeautifyPanel({
           return (
             <Button
               size="auto"
-              variant="bare"
+              variant={active ? 'secondary' : 'ghost'}
               key={item.id}
               type="button"
               onClick={() => setThemeId(item.id)}
               aria-pressed={active}
               data-testid={`pptx-beautify-theme-${item.id}`}
-              className={
-                active
-                  ? 'block w-full rounded-md border border-line-selected bg-primary/5 p-2 text-left ring-1 ring-primary'
-                  : 'block w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:bg-muted/40'
-              }
+              className="block w-full p-2 text-left"
             >
               <span
                 className="flex h-9 items-end gap-1 overflow-hidden rounded p-1.5"

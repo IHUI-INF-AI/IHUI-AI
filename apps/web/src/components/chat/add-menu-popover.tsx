@@ -424,8 +424,8 @@ export function AddMenuPopover(props: {
                     也可用 connector_write_capabilities/connector_call_write 执行写操作 ——
                     写操作执行前弹审批,用户批准才真正执行。授权管理仍在 /connectors 页。 */}
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="sm"
                   type="button"
                   role="menuitemcheckbox"
                   aria-checked={connectorsMounted}
@@ -433,7 +433,7 @@ export function AddMenuPopover(props: {
                   onClick={() => {
                     onToggleConnectors()
                   }}
-                  className={cn(MENU_ITEM_CLASS, connectorsMounted && 'bg-accent')}
+                  className={cn("w-full justify-start gap-2 text-left", connectorsMounted && 'bg-accent')}
                 >
                   <Cable className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tNav('connectors')}</span>
