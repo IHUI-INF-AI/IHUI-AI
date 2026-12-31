@@ -2,7 +2,7 @@
   "schema": "button-padding-auto-exemptions/v1",
   "generatedAt": "2027-01-01",
   "baselineCommit": "d653954698dc4a03384ef8c3681e1507a7f07db3",
-  "caliber": "node audit-padding.cjs <sha>（<Button> className 含 px-*/py-* 且非 bare/非描边结构例外的行）",
+  "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 静态 className 含 px- / py- 前缀词元且非 bare+描边结构例外的行；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
   "rule": "按钮统一收编以 bare 归零为第一阶段目标；本清单登记 size=auto 内容自适应行/深色域控件的行内边距覆盖。新增同类条目须在本清单登记原因，禁止直接套固定档位破坏行高。",
   "count": 34,
   "items": [

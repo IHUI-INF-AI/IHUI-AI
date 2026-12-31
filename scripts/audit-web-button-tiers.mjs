@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/* eslint-disable no-console -- 只读尺子为 CLI 工具,需 console 输出诊断 */
+/**
+ * audit-web-button-tiers.mjs — Web 端统一按钮「档位口径」只读审计尺子(2027-01-01 立)
+ *
+ * 立因:
+ *   Web 端按钮统一收尾时,`variant="bare"` 归零与「标准档按钮带手写 px- / py- 前缀内边距覆盖」
+ *   两件事长期靠 %TEMP% 里的临时探针脚本复算,口径散落在会话里、换台机器就复现不了。
+ *   本脚本把两条口径固化为仓库内唯一可重复执行的只读尺子:
+ *     B. `variant="bare"` —— 全仓 Web 生产 TSX 的 bare 存量(目标 0,新增即需收编)。
+ *     P. 内边距覆盖 —— `<Button>` 静态 className 含 `px-` / `py-` 前缀 词元(排除 bare + 描边结构例外),
+ *        逐条与 `scripts/data/button-padding-auto-exemptions.json` 登记清单对账。
+ *
+ * 判定面(AGENTS §0.4 同名约定):
+ *   缺省判 HEAD blob;`--staged` 判索引 blob;`--worktree` 判工作区磁盘(仅人工逃生舱)。
+ *
+ * 用法:
+ *   node scripts/audit-web-button-tiers.mjs            # 摘要 + bare / 未登记明细
+ *   node scripts/audit-web-button-tiers.mjs --list     # 追加列出全部内边距覆盖行
+ *   node scripts/audit-web-button-tiers.mjs --json     # 机器可读
+ *   node scripts/audit-web-button-tiers.mjs --check    # bare>0 或出现未登记内边距覆盖时 exit 1
+ *   node scripts/audit-web-button-tiers.mjs --self-test
+ *
+ * 退出码:0 通过/仅报告;1 `--check` 命中;2 未判定(取不到被审面)。
+ */
+import { createRequire } from 'node:module'
+import { hasFlag } from './lib/cli-args.mjs'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
+import { faceTextMap, listFaceFiles, selectFace, Undetermined } from './lib/face-reader.mjs'
+
+const ROOT = resolve(import.meta.dirname, '..')
+const REQ = createRequire(resolve(ROOT, 'apps/web/package.json'))
+const ts = REQ('typescript')
+
+const TARGETS = [
+  'apps/web/app',
+  'apps/web/src',
+  'apps/extension/entrypoints',
+  'packages/ui-react/src',
+]
+const EXCLUDE_RE = /(\.test\.|\.spec\.|__tests__[/\\]|\.stories\.)/
+const EXEMPTIONS_REL = 'scripts/data/button-padding-auto-exemptions.json'
+/** 与历史口径一致:className 里以 px-/py- 开头的词元即视为内边距覆盖。 */
+const PAD_TOKEN_RE = /^(px|py)-/
+
+/**
+ * 解析单文件源码里的 `<Button>` 开标签,产出两类命中:bare 与内边距覆盖。
+ * 动态 className(variant/size/className 非字符串字面量)不猜值、不计数。
+ * @param {string} rel
+ * @param {string} src
+ */
+export function scanButtonTiers(rel, src) {
+  const bare = []
+  const padding = []
+  if (!src.includes('<Button')) return { bare, padding }
+  const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const attr = (el, name) =>
+    el.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === name) || null
+  const literal = (a) => {
+    if (!a || !a.initializer) return null
+    const init = a.initializer
+    if (ts.isStringLiteral(init)) return init.text
+    if (ts.isJsxExpression(init) && init.expression && ts.isStringLiteral(init.expression)) {
+      return init.expression.text
+    }
+    return null
+  }
+  const visit = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (node.tagName.getText() === 'Button') {
+        const variant = literal(attr(node, 'variant'))
+        const size = literal(attr(node, 'size'))
+        const cls = literal(attr(node, 'className'))
+        const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1
+        if (variant === 'bare') bare.push({ file: rel, line, size, variant, className: cls || '' })
+        if (cls) {
+          const tokens = cls.split(/\s+/).filter(Boolean)
+          const hasPad = tokens.some((t) => PAD_TOKEN_RE.test(t))
+          const bordered = tokens.includes('border') && tokens.includes('border-line-container')
+          if (hasPad && !(variant === 'bare' && bordered)) {
+            padding.push({ file: rel, line, size, variant, className: cls })
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return { bare, padding }
+}
+
+const exemptionKey = (x) => `${x.file}\u0000${x.className}`
+
+function countByKey(list) {
+  const m = new Map()
+  for (const x of list) m.set(exemptionKey(x), (m.get(exemptionKey(x)) || 0) + 1)
+  return m
+}
+
+/**
+ * 把扫描命中与豁免登记清单逐条对账(按 file + className 多重集;行号会随改动漂移,不作键)。
+ * @param {{file:string,className:string}[]} findings
+ * @param {{file:string,className:string}[]} items
+ */
+export function reconcileExemptions(findings, items) {
+  // 未被登记兜住的命中 ⇒ unregistered
+  const pool = countByKey(items)
+  const unregistered = []
+  for (const x of findings) {
+    const k = exemptionKey(x)
+    const n = pool.get(k) || 0
+    if (n > 0) pool.set(k, n - 1)
+    else unregistered.push(x)
+  }
+  // 登记了但当前扫描已不存在的条 ⇒ stale
+  const remainFindings = countByKey(findings)
+  const stale = []
+  for (const x of items) {
+    const k = exemptionKey(x)
+    const n = remainFindings.get(k) || 0
+    if (n > 0) remainFindings.set(k, n - 1)
+    else stale.push(x)
+  }
+  return { unregistered, stale }
+}
+
+export function loadExemptions(root = ROOT) {
+  const p = resolve(root, EXEMPTIONS_REL)
+  if (!existsSync(p)) return { items: [], missing: true }
+  const json = JSON.parse(readFileSync(p, 'utf8'))
+  return { items: Array.isArray(json.items) ? json.items : [], missing: false }
+}
+
+function selfTest() {
+  const cases = [
+    ['bare only', `<Button variant="bare">x</Button>`, 1, 0],
+    [
+      'padding only',
+      `<Button size="auto" variant="ghost" className="flex px-2 py-1">x</Button>`,
+      0,
+      1,
+    ],
+    [
+      'bare + 描边结构例外不记 padding',
+      `<Button variant="bare" className="px-2 py-1 border border-line-container">x</Button>`,
+      1,
+      0,
+    ],
+    ['dynamic className 不猜值', `<Button className={cn('px-2', x)}>x</Button>`, 0, 0],
+    ['无 padding 词元', `<Button size="sm" className="flex w-full">x</Button>`, 0, 0],
+    ['非 Button 标签不计', `<button className="px-2 py-1">x</button>`, 0, 0],
+  ]
+  let fail = 0
+  for (const [name, code, wantBare, wantPad] of cases) {
+    const got = scanButtonTiers('test.tsx', code)
+    if (got.bare.length !== wantBare || got.padding.length !== wantPad) {
+      console.error(
+        `SELF_TEST_FAIL ${name}: want bare=${wantBare}/pad=${wantPad}, got bare=${got.bare.length}/pad=${got.padding.length}`,
+      )
+      fail++
+    }
+  }
+  const eq = reconcileExemptions(
+    [{ file: 'a.tsx', className: 'px-2' }],
+    [{ file: 'a.tsx', className: 'px-2' }],
+  )
+  if (eq.unregistered.length !== 0 || eq.stale.length !== 0) {
+    console.error('SELF_TEST_FAIL reconcile-equal')
+    fail++
+  }
+  const un = reconcileExemptions(
+    [
+      { file: 'a.tsx', className: 'px-2' },
+      { file: 'a.tsx', className: 'py-1' },
+    ],
+    [{ file: 'a.tsx', className: 'px-2' }],
+  )
+  if (un.unregistered.length !== 1 || un.stale.length !== 0) {
+    console.error('SELF_TEST_FAIL reconcile-unregistered')
+    fail++
+  }
+  const st = reconcileExemptions(
+    [{ file: 'a.tsx', className: 'px-2' }],
+    [
+      { file: 'a.tsx', className: 'px-2' },
+      { file: 'b.tsx', className: 'py-1' },
+    ],
+  )
+  if (st.unregistered.length !== 0 || st.stale.length !== 1) {
+    console.error('SELF_TEST_FAIL reconcile-stale')
+    fail++
+  }
+  if (fail) process.exit(1)
+  console.log(`✅ 自测通过(${cases.length} 例 + 对账 3 例)`)
+  process.exit(0)
+}
+
+function main() {
+  if (hasFlag('--self-test')) return selfTest()
+  const picked = selectFace({
+    staged: hasFlag('--staged'),
+    worktree: hasFlag('--worktree'),
+    def: 'head',
+  })
+  if (picked.error) {
+    console.error(`WEB_BUTTON_TIERS=UNDETERMINED ${picked.error}`)
+    process.exit(2)
+  }
+  const face = picked.face
+  let list
+  try {
+    list = listFaceFiles(ROOT, face, { paths: TARGETS })
+  } catch (e) {
+    if (e instanceof Undetermined) {
+      console.error(`WEB_BUTTON_TIERS=UNDETERMINED 枚举被审面失败(face=${face}):${e.message}`)
+      process.exit(2)
+    }
+    throw e
+  }
+  const files = list.filter((p) => /\.(tsx|jsx)$/.test(p) && !EXCLUDE_RE.test(p))
+  if (files.length === 0) {
+    console.error(`WEB_BUTTON_TIERS=UNDETERMINED 枚举到 0 个候选文件(face=${face}),判死不记绿`)
+    process.exit(2)
+  }
+  const texts = faceTextMap(face, files)
+  const bare = []
+  const padding = []
+  let unreadable = 0
+  for (const rel of files) {
+    const text = texts.get(specOf(face, rel))
+    if (text === null || text === undefined) {
+      unreadable++
+      continue
+    }
+    const got = scanButtonTiers(rel, text)
+    bare.push(...got.bare)
+    padding.push(...got.padding)
+  }
+  if (unreadable > 0) {
+    console.error(`WEB_BUTTON_TIERS=UNDETERMINED (${unreadable} files unreadable, face=${face})`)
+    process.exit(2)
+  }
+  const { items, missing } = loadExemptions()
+  const { unregistered, stale } = reconcileExemptions(padding, items)
+  const summary = {
+    face,
+    filesScanned: files.length,
+    bare: bare.length,
+    padding: padding.length,
+    registered: items.length,
+    unregistered: unregistered.length,
+    stale: stale.length,
+    exemptionsFileMissing: missing,
+  }
+  if (hasFlag('--json')) {
+    console.log(
+      JSON.stringify(
+        {
+          ...summary,
+          bareItems: bare,
+          paddingItems: padding,
+          unregisteredItems: unregistered,
+          staleItems: stale,
+        },
+        null,
+        2,
+      ),
+    )
+  } else {
+    console.log(
+      `WEB_BUTTON_TIERS face=${face} files=${files.length} BARE=${bare.length} PAD=${padding.length} REGISTERED=${items.length} UNREGISTERED=${unregistered.length} STALE=${stale.length}${missing ? ' (豁免清单缺失)' : ''}`,
+    )
+    for (const x of bare)
+      console.log(`  BARE ${x.file}:${x.line} [${x.size || '-'}|bare] ${x.className}`)
+    for (const x of unregistered) {
+      console.log(
+        `  UNREGISTERED ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+      )
+    }
+    if (hasFlag('--list')) {
+      for (const x of padding) {
+        console.log(
+          `  PAD ${x.file}:${x.line} [${x.size || '-'}|${x.variant || '-'}] ${x.className}`,
+        )
+      }
+      for (const x of stale) console.log(`  STALE-EXEMPTION ${x.file} ${x.className}`)
+    }
+  }
+  if (hasFlag('--check') && (bare.length > 0 || unregistered.length > 0)) process.exit(1)
+}
+
+if (
+  process.argv[1] &&
+  (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` ||
+    process.argv[1].endsWith('audit-web-button-tiers.mjs'))
+) {
+  main()
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

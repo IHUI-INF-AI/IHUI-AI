@@ -523,7 +523,7 @@ export function RealtimeVoiceDialog({
                 size="xs"
                 variant="ghost"
                 type="button"
-                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10"
+                className="shrink-0 text-size-caption text-background/85 hover:bg-background/10"
                 onClick={retryMicrophone}
               >
                 {t('retry')}
@@ -533,7 +533,7 @@ export function RealtimeVoiceDialog({
                 variant="ghost"
                 type="button"
                 disabled={busy}
-                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10 disabled:opacity-40"
+                className="shrink-0 text-size-caption text-background/85 hover:bg-background/10 disabled:opacity-40"
                 onClick={() => fileRef.current?.click()}
               >
                 {t('realtimeVoiceFileTest')}
