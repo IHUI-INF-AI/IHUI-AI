@@ -570,7 +570,6 @@ export function PermissionModePopover({
             {MODE_OPTIONS_LIST.map((opt, idx) => {
               const Icon = opt.icon
               const isSel = opt.value === currentMode
-              const isFocused = idx === focusedIndex
               const tierText = permissionTierText(opt.value, tTier)
               return (
                 <Button
