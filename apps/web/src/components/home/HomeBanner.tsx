@@ -103,7 +103,7 @@ export function HomeBanner() {
                 <Button
                   asChild
                   size="sm"
-                  variant="bare"
+                  variant="secondary"
                   className="mt-3 w-fit bg-white px-3.5 text-label font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90"
                 >
                   <Link href={slide.href}>
