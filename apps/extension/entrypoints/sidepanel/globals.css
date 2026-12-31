@@ -26,6 +26,31 @@
 @import '../../../../packages/design-tokens/src/styles/base.css';
 @import '../../../../packages/design-tokens/src/styles/tailwind-text-aliases.css';
 
+/* 2026-12-31 字体统一:扩展页面此前只有字体栈没有字体文件,浏览器回退系统字体。
+   这里加载由 wxt.config.ts 从 apps/web/public/fonts 同源复制的 HarmonyOS Sans SC 切片;
+   字族名与设计令牌 --font-sans 中的 'HarmonyOS Sans SC' 对齐,缺字再回退系统中文栈。 */
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
+}
+
 /* 2026-12-31 中文截断文字顶部裁切根治(与 apps/web/app/globals.css 同一条 CSS 安全网;守门 scripts/check-text-glyph-clip.mjs):
    leading-none(line-height:1)叠加 truncate / overflow-hidden / line-clamp 时,overflow 隐藏会裁掉中文字形顶部。
    命中组合直接声明 line-height:1.4;子孙显式写过其它 leading-* 的让行;只兜底截断文字,不动固定高度徽章。 */

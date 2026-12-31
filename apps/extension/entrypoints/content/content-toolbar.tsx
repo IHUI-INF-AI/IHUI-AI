@@ -27,6 +27,7 @@ import {
 } from '../../src/content/position-memory'
 import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
 import { staticHtmlControlsScopedCss } from '@ihui/shared/design/static-html-controls'
+import { IHUI_CONTENT_FONT_STACK, ihuiContentFontFaceCss } from './content-fonts'
 
 type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
 
@@ -93,7 +94,7 @@ export class ContentToolbar {
       `border-radius:${RADIUS_CSS_PX.md}`,
       'font-size:var(--text-label, 12px)',
       'line-height:1',
-      'font-family:var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif)',
+      `font-family:${IHUI_CONTENT_FONT_STACK}`,
       'pointer-events:auto',
       'user-select:none',
       'opacity:0',
@@ -242,6 +243,7 @@ export function ensureContentStyles(doc: Document): void {
     style.id = STYLE_ID
     // 严格遵守 §4:无胶囊圆角,无渐变,无 border 分割线;hover 用 subtle 颜色变化
     style.textContent = `
+      ${ihuiContentFontFaceCss()}
       /*
        * 容器级 design-tokens CSS 变量(content script 注入第三方页面,
        * 不依赖宿主 :root;变量定义在扩展容器自身,命名对齐 @ihui/design-tokens)。
@@ -325,7 +327,7 @@ export function ensureContentStyles(doc: Document): void {
         box-shadow: var(--shadow-popup);
         font-size: var(--text-label, 12px);
         line-height: 1.5;
-        font-family: var(--font-brand, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif);
+        font-family: ${IHUI_CONTENT_FONT_STACK};
         animation: ihui-ctx-pop 160ms ease-out;
       }
       .ihui-ctx-popup .ihui-ctx-word {

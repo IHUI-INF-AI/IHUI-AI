@@ -3,9 +3,50 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'wxt'
+import type { Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+
+// 2026-12-31 全局字体统一(与 Web 同一份字体文件):扩展侧栏/弹窗没有自带字体文件,
+// 浏览器只能退回系统字体。这里直接把 apps/web/public/fonts 里的 HarmonyOS Sans SC
+// woff2 作为构建资产复制到扩展 /fonts/ 下(单一来源,不在扩展仓再存一份二进制),
+// 开发期由中间件按同样路径提供。文件名与 apps/web/app/globals.css / font-slices.css
+// 使用的字重切片保持同一组,改源字体时随 Web 一起更新。
+const uiFontDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web/public/fonts')
+const UI_FONT_FILES = [
+  'HarmonyOS_SansSC_Regular.gb2312-l12.woff2',
+  'HarmonyOS_SansSC_Medium.gb2312-l1.woff2',
+  'HarmonyOS_SansSC_Bold.gb2312-l1.woff2',
+] as const
+
+function ihuiUiFontsPlugin(): Plugin {
+  return {
+    name: 'ihui-ui-fonts',
+    buildStart() {
+      for (const name of UI_FONT_FILES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `fonts/${name}`,
+          source: readFileSync(path.join(uiFontDir, name)),
+        })
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? '').split('?')[0] ?? ''
+        if (!pathname.startsWith('/fonts/')) return next()
+        const name = decodeURIComponent(pathname.slice('/fonts/'.length))
+        if (!(UI_FONT_FILES as readonly string[]).includes(name)) return next()
+        res.setHeader('Content-Type', 'font/woff2')
+        res.setHeader('Cache-Control', 'public, max-age=86400')
+        res.end(readFileSync(path.join(uiFontDir, name)))
+      })
+    },
+  }
+}
 
 // 2026-12-18 搜索框全项目统一:@ihui/ui-react 的 SearchInput 转出共享实现(react-native-web 承载),
 // 与 apps/web/next.config.ts 同源别名 —— 扩展侧同样把 react-native 换成 react-native-web、
@@ -19,7 +60,7 @@ const lucideReactEntry = path.join(lucideReactDir, 'dist/esm/lucide-react.mjs')
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   vite: () => ({
-    plugins: [tailwindcss()],
+    plugins: [ihuiUiFontsPlugin(), tailwindcss()],
     resolve: {
       alias: [
         { find: /^react-native$/, replacement: rnWebEntry },
@@ -97,7 +138,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ['*.css', '*.svg'],
+        resources: ['*.css', '*.svg', 'fonts/*.woff2'],
         // 2026-07-22 P0 Round 5 鲁棒性加固:收窄 matches 防 fingerprinting
         // 原 ['<all_urls>'] 允许任何网站引用扩展资源,可被钓鱼站点探测用户是否安装扩展
         // 收窄到 aizhs.top 域 + 本地开发环境(与 host_permissions 一致)
