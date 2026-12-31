@@ -1,0 +1,187 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 办公屏 PPTX 加载 / 编辑 / 保存行为回归：
+ * 加载走一次 extractPptxEditorSeed 呈现页面与文本，新增空白页后保存走一次 patchPptxEdits，
+ * 保存成功后用写回结果重新提取种子并展示新页数。
+ */
+import { createElement, type ReactNode } from 'react'
+import { describe, expect, it, vi, afterEach } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { OfficeFilePreviewScreen } from '../src/screens/OfficeFilePreviewScreen'
+
+const FIXTURE_PPTX_BASE64 =
+  'UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAcHB0L1BLAwQKAAAAAACNlJ9dTfzwCBEBAAARAQAAFAAAAHBwdC9wcmVzZW50YXRpb24ueG1sPHA6cHJlc2VudGF0aW9uIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOnI9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9vZmZpY2VEb2N1bWVudC8yMDA2L3JlbGF0aW9uc2hpcHMiPjxwOnNsZElkTHN0PjxwOnNsZElkIGlkPSIyNTYiIHI6aWQ9InJJZDEiLz48L3A6c2xkSWRMc3Q+PHA6c2xkU3ogY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvcDpwcmVzZW50YXRpb24+UEsDBAoAAAAAAI2Un10AAAAAAAAAAAAAAAAKAAAAcHB0L19yZWxzL1BLAwQKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAHBwdC9fcmVscy9wcmVzZW50YXRpb24ueG1sLnJlbHM8UmVsYXRpb25zaGlwcyB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3BhY2thZ2UvMjAwNi9yZWxhdGlvbnNoaXBzIj48UmVsYXRpb25zaGlwIElkPSJySWQxIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL3NsaWRlIiBUYXJnZXQ9InNsaWRlcy9zbGlkZTEueG1sIi8+PC9SZWxhdGlvbnNoaXBzPlBLAwQKAAAAAACNlJ9dAAAAAAAAAAAAAAAACwAAAHBwdC9zbGlkZXMvUEsDBAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAcHB0L3NsaWRlcy9zbGlkZTEueG1sPHA6c2xkIHhtbG5zOnA9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wcmVzZW50YXRpb25tbC8yMDA2L21haW4iIHhtbG5zOmE9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9kcmF3aW5nbWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48cDpjU2xkPjxwOnNwVHJlZT48cDpzcD48cDpudlNwUHI+PHA6Y052UHIgaWQ9IjIiIG5hbWU9Iuagh+mimCAxIi8+PHA6Y052U3BQci8+PHA6bnZQci8+PC9wOm52U3BQcj48cDpzcFByPjxhOnhmcm0+PGE6b2ZmIHg9IjAiIHk9IjAiLz48YTpleHQgY3g9IjEyMTkyMDAwIiBjeT0iNjg1ODAwMCIvPjwvYTp4ZnJtPjwvcDpzcFByPjxwOnR4Qm9keT48YTpib2R5UHIvPjxhOmxzdFN0eWxlLz48YTpwPjxhOnI+PGE6clByIGxhbmc9InpoLUNOIiBzej0iMzIwMCIgYj0iMSIvPjxhOnQ+6ZSA5ZSu5qaC6KeIPC9hOnQ+PC9hOnI+PC9hOnA+PC9wOnR4Qm9keT48L3A6c3A+PC9wOnNwVHJlZT48L3A6Y1NsZD48L3A6c2xkPlBLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAAEAAAAAAAAAAAAEAAAAAAAAABwcHQvUEsBAhQACgAAAAAAjZSfXU388AgRAQAAEQEAABQAAAAAAAAAAAAAAAAAIgAAAHBwdC9wcmVzZW50YXRpb24ueG1sUEsBAhQACgAAAAAAjZSfXQAAAAAAAAAAAAAAAAoAAAAAAAAAAAAQAAAAZQEAAHBwdC9fcmVscy9QSwECFAAKAAAAAACNlJ9dNkmhlekAAADpAAAAHwAAAAAAAAAAAAAAAACNAQAAcHB0L19yZWxzL3ByZXNlbnRhdGlvbi54bWwucmVsc1BLAQIUAAoAAAAAAI2Un10AAAAAAAAAAAAAAAALAAAAAAAAAAAAEAAAALMCAABwcHQvc2xpZGVzL1BLAQIUAAoAAAAAAI2Un11fWy0ROAIAADgCAAAVAAAAAAAAAAAAAAAAANwCAABwcHQvc2xpZGVzL3NsaWRlMS54bWxQSwUGAAAAAAYABgB1AQAARwUAAAAA'
+
+vi.mock('react-native', () => {
+  const flatten = (value: unknown): unknown =>
+    Array.isArray(value) ? Object.assign({}, ...value.filter(Boolean).map(flatten)) : value
+  const make = (tag: string) =>
+    function MockComponent(props: {
+      children?: ReactNode
+      style?: unknown
+      contentContainerStyle?: unknown
+      onPress?: () => void
+      testID?: string
+      [key: string]: unknown
+    }) {
+      const { children, style, contentContainerStyle, onPress, testID, ...rest } = props
+      return createElement(
+        tag,
+        {
+          ...rest,
+          'data-testid': testID,
+          onClick: onPress,
+          style: flatten([style, contentContainerStyle]),
+        },
+        children,
+      )
+    }
+  return {
+    View: make('div'),
+    Text: make('span'),
+    ScrollView: make('div'),
+    PanResponder: { create: () => ({ panHandlers: {} }) },
+  }
+})
+
+vi.mock('lucide-react-native', () => ({
+  Check: () => null,
+  ChevronDown: () => null,
+  ChevronRight: () => null,
+  Diamond: () => null,
+  Dot: () => null,
+  Square: () => null,
+}))
+
+vi.mock('expo-file-system/legacy', () => ({
+  cacheDirectory: 'file:///cache/',
+  EncodingType: { Base64: 'base64', UTF8: 'utf8' },
+  readAsStringAsync: vi.fn(async () => ''),
+  writeAsStringAsync: vi.fn(async () => undefined),
+  deleteAsync: vi.fn(async () => undefined),
+}))
+
+vi.mock('@/platform/image-picker', () => ({
+  MediaTypeOptions: { Images: 'Images' },
+  launchImageLibraryAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
+}))
+
+vi.mock('@react-navigation/native', () => ({
+  useRoute: () => ({ params: { fileId: 'file-1', name: 'demo.pptx' } }),
+}))
+
+vi.mock('@ihui/api-client', () => ({
+  getBaseUrl: () => 'https://api.test',
+  getToken: () => 'token',
+}))
+
+vi.mock('@ihui/ui-native', () => ({
+  AppImage: () => null,
+  Loading: () => createElement('div', null, 'Loading'),
+  Button: (props: { children?: ReactNode; onPress?: () => void; disabled?: boolean }) =>
+    createElement(
+      'button',
+      {
+        type: 'button',
+        disabled: props.disabled,
+        onClick: props.onPress,
+      },
+      props.children,
+    ),
+  Input: (props: {
+    value?: string
+    onChangeText?: (value: string) => void
+    placeholder?: string
+  }) =>
+    createElement('input', {
+      value: props.value ?? '',
+      placeholder: props.placeholder,
+      onChange: (event: { target: { value: string } }) => props.onChangeText?.(event.target.value),
+    }),
+}))
+
+vi.mock('@ihui/design-tokens', () => {
+  const spacing = new Proxy({}, { get: () => 8 })
+  return {
+    ICON_SIZES: new Proxy({}, { get: () => 18 }),
+    rnSpacing: spacing,
+    rnSpacingFor: spacing,
+  }
+})
+
+vi.mock('@ihui/rn-app', () => ({
+  EmptyState: () => null,
+  SearchInput: () => null,
+  getTokens: () => ({
+    surface: { onBrand: '#ffffff' },
+    text: { primary: '#111111', secondary: '#555555', tertiary: '#888888' },
+  }),
+}))
+
+vi.mock('../src/share/share-service', () => ({
+  useShare: () => vi.fn(async () => 'shared'),
+}))
+
+vi.mock('../src/context/ThemeContext', () => ({
+  useTheme: () => ({ resolvedTheme: 'light' }),
+}))
+
+vi.mock('../src/components/NavBar', () => ({ default: () => null }))
+vi.mock('../src/components/BottomPops', () => ({ appAlert: vi.fn() }))
+vi.mock('../src/components/OfficeFileMembersPanel', () => ({
+  OfficeFileMembersPanel: () => null,
+}))
+vi.mock('../src/components/OfficeFileVersionsPanel', () => ({
+  OfficeFileVersionsPanel: () => null,
+}))
+vi.mock('../src/components/NavChrome', () => ({
+  NavChrome: (props: { children?: ReactNode }) => createElement('div', null, props.children),
+}))
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
+  it('加载只读 seed，新增空白页后单次保存并刷新出新页', async () => {
+    const originalBytes = base64ToUint8Array(FIXTURE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 1 页')).toBeTruthy()
+    expect(screen.getByText(/销售概览/)).toBeTruthy()
+    expect(screen.getByText('第 1 页')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByText('＋ 新增空白页'))
+    expect(screen.getByText('已标记新增 1 页空白幻灯片（保存后生效）')).toBeTruthy()
+    expect(screen.getByText('有未保存修改')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/workspace/files/file-1/versions')
+    expect(await screen.findByText('已保存为新版本')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('第 2 页')).toBeTruthy())
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
