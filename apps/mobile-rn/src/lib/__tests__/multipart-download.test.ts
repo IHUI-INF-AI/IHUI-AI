@@ -327,7 +327,7 @@ describe('downloadApkParts', () => {
   })
 })
 
-describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
+describe('混合加速:快腿原生前缀 + 远端分片源 后缀分片并发', () => {
   const H_SIZES = [1024, 1024, 1024, 13]
   const H_NAMES = H_SIZES.map((_, i) => `ihui-ai-${VERSION}-part-0${i}.bin`)
   const H_TOTAL = H_SIZES.reduce((a, b) => a + b, 0)
@@ -363,7 +363,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     }
   }
 
-  it('快腿前缀与 Gitee 后缀同时拉、按偏移拼成整包,字节逐字节一致', async () => {
+  it('快腿前缀与 远端分片源 后缀同时拉、按偏移拼成整包,字节逐字节一致', async () => {
     const urls: string[] = []
     const fastCalls: number[] = []
     const progress: Array<{
@@ -387,7 +387,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
           connections: p.connections,
         }),
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         downloadFastPrefix: async (uri, bytes, onProgress) => {
           fastCalls.push(bytes)
           const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
@@ -398,7 +398,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     })
 
     expect(fastCalls).toEqual([2048])
-    // 只有后缀两片走 Gitee,前缀两片绝不再重复拉
+    // 只有后缀两片走 远端分片源,前缀两片绝不再重复拉
     expect(urls.slice().sort()).toEqual([`${BASE}/${H_NAMES[2]}`, `${BASE}/${H_NAMES[3]}`].sort())
     const file = FILE_MOCK.registry.get(URI)
     expect(Array.from(file!.buf)).toEqual(Array.from(H_FULL))
@@ -411,7 +411,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     })
   })
 
-  it('Gitee 返回 405 反爬挑战页 ⇒ 不重试立即判失败,并撤掉仍在跑的快腿', async () => {
+  it('远端分片源 返回 405 反爬挑战页 ⇒ 不重试立即判失败,并撤掉仍在跑的快腿', async () => {
     let requests = 0
     let fastCancelled = false
     let fastStarted: (() => void) | null = null
@@ -435,7 +435,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       stallTimeoutMs: 1000,
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         downloadFastPrefix: async (_uri, _bytes, _onProgress, cancellation) => {
           fastStarted?.()
           await new Promise<void>((_resolve, reject) => {
@@ -454,7 +454,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     expect(fastCancelled).toBe(true)
   })
 
-  it('Gitee 405 ⇒ 同时中止其它分片的挂起请求,不被慢连接拖到停滞超时才回退', async () => {
+  it('远端分片源 405 ⇒ 同时中止其它分片的挂起请求,不被慢连接拖到停滞超时才回退', async () => {
     let requests = 0
     let otherAborted = false
     const transport: PartTransport = {
@@ -480,7 +480,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       stallTimeoutMs: 1000,
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         downloadFastPrefix: async (_uri, _bytes, _onProgress, cancellation) => {
           await new Promise<void>((_resolve, reject) => {
             cancellation.onCancel(() => reject(new DownloadCancelledError()))
@@ -507,7 +507,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
         transport,
         progressIntervalMs: 50,
         hybrid: {
-          giteeParts: 2,
+          suffixParts: 2,
           downloadFastPrefix: async (uri, bytes, onProgress) => {
             const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
             // 模拟快腿被截断:只写了 2048-10 字节
@@ -519,7 +519,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
     ).rejects.toThrow(/快腿前缀长度不符/)
   })
 
-  it('快腿服务端不认 Range 返回 200 整包 ⇒ 跳过 Gitee 写盘,整包仍逐字节正确', async () => {
+  it('快腿服务端不认 Range 返回 200 整包 ⇒ 跳过 远端分片源 写盘,整包仍逐字节正确', async () => {
     const result = await downloadApkParts({
       manifestUrl: hManifestUrl,
       expectedVersion: VERSION,
@@ -530,7 +530,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       transport: hybridTransport([]),
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         downloadFastPrefix: async (uri, bytes, onProgress) => {
           const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
           // 200 整包:文件实际已有全量字节,远超约定前缀
@@ -609,7 +609,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       transport: slowTransport,
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         fastRemainderGraceMs: 20,
         downloadFastPrefix: async (uri, bytes, onProgress) => {
           const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
@@ -642,7 +642,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       transport: hybridTransport([]),
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         fastRemainderGraceMs: 200,
         downloadFastPrefix: async (uri, bytes, onProgress) => {
           const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
@@ -680,7 +680,7 @@ describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
       transport,
       progressIntervalMs: 50,
       hybrid: {
-        giteeParts: 2,
+        suffixParts: 2,
         downloadFastPrefix: async (_uri, _bytes, _onProgress, c) =>
           new Promise<void>((_resolve, reject) => {
             c.onCancel(() => reject(new DownloadCancelledError()))

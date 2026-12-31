@@ -453,9 +453,9 @@ describe('FileViewerDialog', () => {
     const preview = await screen.findByTestId('universal-preview')
     const cls = preview.getAttribute('data-preview-class') ?? ''
     expect(cls).toContain('[&_section.docx]:!bg-white')
-    expect(cls).toContain('[&_section.docx]:!rounded-[2px]')
-    expect(cls).toContain('shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)]')
-    expect(cls).toContain('ring-white/10')
+    expect(cls).toContain('[&_section.docx]:!rounded-[4px]')
+    expect(cls).toContain('shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_24px_rgba(255,255,255,0.06)]')
+    expect(cls).toContain('ring-white/15')
     expect(cls).not.toContain('mx-auto')
     expect(cls).toContain('!bg-transparent')
     expect(cls).not.toContain('[&_section]:!w-full')
@@ -489,7 +489,7 @@ describe('FileViewerDialog', () => {
     fireEvent.click(screen.getByText('120%'))
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
 
-    // 拖动滑轨(200px 宽)：按下最左=50%，拖到中点=125%，松手保持
+    // 拖动滑轨(200px 宽)：按下最左=40%，拖到中点=120%，松手保持
     Object.defineProperty(slider, 'getBoundingClientRect', {
       configurable: true,
       value: () => ({
@@ -505,15 +505,15 @@ describe('FileViewerDialog', () => {
       }),
     })
     fireEvent.pointerDown(slider, { pointerId: 1, clientX: 0 })
-    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.5'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.4'))
     fireEvent.pointerMove(slider, { pointerId: 1, clientX: 100 })
-    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.25'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.2'))
     fireEvent.pointerUp(slider, { pointerId: 1, clientX: 100 })
-    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.25'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.2'))
     fireEvent.keyDown(slider, { key: 'End' })
     await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('2'))
     fireEvent.keyDown(slider, { key: 'Home' })
-    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.5'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.4'))
   })
 
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {
