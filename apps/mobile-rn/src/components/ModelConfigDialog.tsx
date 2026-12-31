@@ -13,7 +13,7 @@
  *      媒体参数用 Chip 选择器,音色用下拉展开列表(替代旧 Vue picker)。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { View, Text, ScrollView } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
@@ -47,12 +47,18 @@ import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 import { useAuthStore } from '../stores/auth-store'
 const toUnit = (px: number) => px
+
+const styles = StyleSheet.create({
+  audioMenu: {
+    borderRadius: rnRadiusFor.popover,
+  },
+})
 // 共享类型(ModelConfigType)从 packages/types 下沉,两端复用。
 // 保留 ModelType 别名以维持本模块对外 API 向后兼容(虽然当前 mobile-rn 内部无外部引用,
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
 import { DEFAULT_MODEL_CONFIG, type ModelConfig } from '../lib/model-config'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor } from '@ihui/design-tokens'
 export type { ModelConfig } from '../lib/model-config'
 /** 模型配置弹窗变体 */
 type ModelConfigDialogVariant = 'index'
@@ -570,8 +576,11 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Button>
           {timbreOpen ? (
             <View
-              className="mt-1.5 rounded-md overflow-hidden"
-              style={{ borderColor: tokens.line.container, backgroundColor: tokens.surface.card }}
+              className="mt-1.5 overflow-hidden"
+              style={[
+                styles.audioMenu,
+                { borderColor: tokens.line.container, backgroundColor: tokens.surface.card },
+              ]}
             >
               {voiceList.map((tb) => (
                 <Tappable

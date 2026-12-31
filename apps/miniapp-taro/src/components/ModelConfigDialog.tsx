@@ -44,6 +44,7 @@ import {
   modelConfigMenuCardStyle,
   modelConfigMenuRowStyle,
   modelConfigPanelStyle,
+  modelConfigScopeBarStyle,
   modelConfigSquareStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
@@ -450,7 +451,7 @@ export default function ModelConfigDialog({
             </Text>
           </View>
 
-          <View className="mcd-scope-bar">
+          <View className="mcd-scope-bar" style={modelConfigScopeBarStyle(toUnit)}>
             <Text className="text-caption text-muted-foreground">
               {onPromoteToDefaults
                 ? SAMPLING_DIALOG_COPY.scopeSession
@@ -813,7 +814,7 @@ export default function ModelConfigDialog({
                 <View className="relative">
                   {!it.url ? (
                     <View
-                      className="flex items-center justify-center bg-muted rounded-md"
+                      className="flex items-center justify-center bg-muted"
                       style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 空态)= `<Plus>`;LineIcon number 量纲是 rpx,乘系数 */}
@@ -825,7 +826,7 @@ export default function ModelConfigDialog({
                     </View>
                   ) : (
                     <View
-                      className="flex items-center justify-center bg-primary/10 rounded-md"
+                      className="flex items-center justify-center bg-primary/10"
                       style={modelConfigSquareStyle(MODEL_CONFIG_UPLOAD_TILE_PX, toUnit)}
                     >
                       {/* RN 同槽(UploadButton 已上传态)= `<Check>` */}
@@ -874,7 +875,7 @@ export default function ModelConfigDialog({
               onClick={() => setShowAudioMenu(false)}
             >
               <View
-                className="mcd-audio-menu mx-2xl w-full max-w-xs"
+                className="audio-menu mx-2xl w-full max-w-xs"
                 style={modelConfigMenuCardStyle(MODEL_CONFIG_MENU_PAD_PX, toUnit)}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -1014,7 +1015,7 @@ export default function ModelConfigDialog({
                   {item.desc}
                 </Text>
                 <Input
-                  className="w-full py-sm text-body bg-muted rounded-md"
+                  className="w-full py-sm text-body bg-muted"
                   style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
                   placeholder={t('ModelConfigDialog.y2', { p1: item.desc })}
                   value={(configParamsObj[item.name] as string) || ''}

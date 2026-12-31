@@ -202,21 +202,22 @@ export function modelConfigAudioMenuIconStyle<U extends string | number>(
 export function modelConfigSquareStyle<U extends string | number>(
   px: number,
   toUnit: GeometryUnit<U>,
-): { width: U; height: U } {
-  return { width: toUnit(px), height: toUnit(px) }
+): { width: U; height: U; borderRadius: U } {
+  return { width: toUnit(px), height: toUnit(px), borderRadius: toUnit(rnRadiusFor.control) }
 }
 
 /**
  * 参数输入行:高度与横向内衬两档一起给(票⑦前只有高度是跨端档,横向两端各抄 className 档位)。
- * 圆角与上下内衬不进本表 —— 圆角必须走 `radius.js` 单一源(守门 77),在这里存第三个圆角数字
- * 就是第二份真相。
+ * 圆角不存数字 —— 直接取 `radius.js` 的 `control` 角色档(与 RN TextField / 小程序外壳同源),
+ * 输入框与多行框由同一出口给,端内不再各写 utility 圆角。
  */
 export function modelConfigInputBoxStyle<U extends string | number>(
   padX: number,
   toUnit: GeometryUnit<U>,
-): { height: U; paddingLeft: U; paddingRight: U } {
+): { height: U; paddingLeft: U; paddingRight: U; borderRadius: U } {
   return {
     height: toUnit(MODEL_CONFIG_INPUT_HEIGHT_PX),
+    borderRadius: toUnit(rnRadiusFor.control),
     paddingLeft: toUnit(padX),
     paddingRight: toUnit(padX),
   }
@@ -231,7 +232,7 @@ export function modelConfigSamplingInputBoxStyle<U extends string | number>(
   padX: number,
   heightPx: number,
   toUnit: GeometryUnit<U>,
-): { height: U; paddingLeft: U; paddingRight: U } {
+): { height: U; paddingLeft: U; paddingRight: U; borderRadius: U } {
   return {
     ...modelConfigInputBoxStyle(padX, toUnit),
     height: toUnit(heightPx),
@@ -248,12 +249,20 @@ export function modelConfigSamplingInputBoxStyle<U extends string | number>(
 export function modelConfigSysPromptBoxStyle<U extends string | number>(
   padX: number,
   toUnit: GeometryUnit<U>,
-): { minHeight: U; paddingLeft: U; paddingRight: U } {
+): { minHeight: U; paddingLeft: U; paddingRight: U; borderRadius: U } {
   return {
     minHeight: toUnit(MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX),
+    borderRadius: toUnit(rnRadiusFor.control),
     paddingLeft: toUnit(padX),
     paddingRight: toUnit(padX),
   }
+}
+
+/** 采样范围提示条圆角:两端同取半径角色表的 control 档(唯一源仍在 radius.js)。 */
+export function modelConfigScopeBarStyle<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.control) }
 }
 
 /** 选项胶囊内衬:横纵两档成对给出,免得一端只改一个方向而两端又分叉。 */

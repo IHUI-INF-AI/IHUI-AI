@@ -7,7 +7,7 @@
 /* ModelConfigDialog 组件样式 — 对齐原项目 indexa.vue 视觉特征,使用 CSS 变量 */
 
 /* 音色菜单弹窗(对齐原项目 .audio-menu-content:卡片阴影) */
-.mcd-audio-menu {
+.audio-menu {
   background-color: var(--color-card);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -52,7 +52,6 @@
   gap: var(--spacing-sm);
   margin: 0 var(--spacing-lg) var(--spacing-sm);
   padding: var(--spacing-sm);
-  border-radius: var(--radius-md);
   background: var(--color-muted);
 }
 
@@ -95,7 +94,6 @@
   min-width: 0;
   box-sizing: border-box;
   border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
   background: var(--color-background);
 }
 
@@ -124,7 +122,6 @@
   margin-top: var(--spacing-xs);
   box-sizing: border-box;
   border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
   background: var(--color-background);
   line-height: 1.5;
 }
