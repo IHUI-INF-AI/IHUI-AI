@@ -188,13 +188,13 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
             <div className="flex flex-wrap gap-1.5">
               {data.topTopics.slice(0, compact ? 4 : 6).map((topic) => (
                 <Button
-                  size="auto"
+                  size="xs"
                   variant="tertiary"
                   key={topic.slug}
                   type="button"
                   disabled={!onSelectTopic}
                   onClick={() => onSelectTopic?.(topic.slug)}
-                  className="gap-1.5 px-2.5 py-1 text-caption"
+                  className="gap-1.5 text-caption"
                 >
                   <span className="font-medium text-foreground group-hover:text-primary">
                     {topic.label}

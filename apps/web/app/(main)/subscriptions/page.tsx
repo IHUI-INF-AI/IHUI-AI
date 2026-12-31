@@ -131,14 +131,14 @@ export default function SubscriptionsPage() {
       <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
         {TABS.map((tabItem) => (
           <Button
-            size="auto"
+            size="sm"
             variant={tab === tabItem.value ? 'secondary' : 'ghost'}
             key={tabItem.value}
             onClick={() => {
               setTab(tabItem.value)
               setPage(1)
             }}
-            className="px-3 py-1.5 text-body"
+            className="text-body"
           >
             {t(TAB_KEY[tabItem.value] ?? 'tabs.unknown')}
           </Button>

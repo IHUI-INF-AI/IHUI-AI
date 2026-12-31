@@ -192,14 +192,14 @@ export function MasterCockpitHeader({
           const label = t(item.labelKey)
           const active = pane === item.key
           return (
-            <Button size="auto"
+            <Button size="xs"
               variant={active ? 'secondary' : 'ghost'}
               key={item.key}
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
               aria-label={label}
-              className="gap-1 px-2 py-1.5 text-size-label"
+              className="gap-1 text-size-label"
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden @[440px]:inline">{label}</span>

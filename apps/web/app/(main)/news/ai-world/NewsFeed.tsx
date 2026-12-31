@@ -355,7 +355,7 @@ export function NewsFeed() {
               return (
                 <Button
                   variant={active ? 'secondary' : 'ghost'}
-                  size="auto"
+                  size="sm"
                   key={item.key}
                   type="button"
                   role="tab"
@@ -364,7 +364,7 @@ export function NewsFeed() {
                     setScope(item.key)
                     setCategory('')
                   }}
-                  className="px-3 py-1.5 text-caption"
+                  className="text-caption"
                 >
                   {t(item.labelKey)}
                 </Button>
@@ -379,12 +379,12 @@ export function NewsFeed() {
             placeholder={t('searchNewsPlaceholder')}
           />
           <Button
-            size="auto"
+            size="xs"
             variant={onlyUnread ? 'secondary' : 'ghost'}
             type="button"
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
-            className="gap-1.5 px-2.5 py-1.5 text-caption"
+            className="gap-1.5 text-caption"
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
             {t('onlyUnread')}

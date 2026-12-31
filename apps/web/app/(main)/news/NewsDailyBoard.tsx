@@ -95,12 +95,12 @@ export function NewsDailyBoard() {
         <div className="flex items-center gap-1">
           {(['daily', 'weekly', 'monthly'] as const).map((item) => (
             <Button
-              size="auto"
+              size="sm"
               variant={kind === item ? 'secondary' : 'ghost'}
               key={item}
               type="button"
               onClick={() => setKind(item)}
-              className="px-3 py-1.5 text-body-sm"
+              className="text-body-sm"
             >
               {ts(REPORT_KIND_KEYS[item])}
             </Button>

@@ -187,12 +187,12 @@ export function NewsTopicCard({
         </span>
       </Link>
       <Button
-        size="auto"
+        size="xs"
         variant="tertiary"
         type="button"
         onClick={onChronicle}
         aria-label={t('newsTopics.chronicleAria', { label })}
-        className="gap-1 px-2 py-1"
+        className="gap-1"
       >
         <CalendarClock className="h-3 w-3" aria-hidden />
         {t('newsTopics.chronicle')}

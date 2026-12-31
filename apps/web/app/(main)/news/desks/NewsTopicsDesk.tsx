@@ -114,13 +114,13 @@ export function NewsTopicsDesk() {
               return (
                 <Button
                   variant={active ? 'secondary' : 'ghost'}
-                  size="auto"
+                  size="sm"
                   key={group.id}
                   type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => setGroupFilter(group.id)}
-                  className="shrink-0 px-3 py-1.5 text-caption"
+                  className="shrink-0 text-caption"
                 >
                   {group.id === 'all' ? group.label : groupLabel(group.id, group.label)}
                 </Button>

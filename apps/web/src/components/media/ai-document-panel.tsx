@@ -380,7 +380,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="flex flex-wrap gap-1.5 px-3 py-2">
         {tabs.map((tab) => (
-          <Button size="auto"
+          <Button size="xs"
             variant={mode === tab.id ? 'brand-ai' : 'outline'}
             key={tab.id}
             type="button"
@@ -389,7 +389,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               setMode(tab.id)
               if (tab.id !== 'qa') void run(tab.id)
             }}
-            className="px-2.5 py-1 text-size-caption"
+            className="text-size-caption"
           >
             {tab.label}
           </Button>

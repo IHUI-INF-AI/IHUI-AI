@@ -51,13 +51,13 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
           return (
             <Button
               variant={on ? 'secondary' : 'ghost'}
-              size="auto"
+              size="xs"
               key={channel.id}
               type="button"
               role="tab"
               aria-selected={on}
               onClick={() => onChange(channel.id)}
-              className="shrink-0 px-2.5 py-1.5 text-caption"
+              className="shrink-0 text-caption"
             >
               {t(CHANNEL_LABEL_KEYS[channel.id])}
             </Button>
