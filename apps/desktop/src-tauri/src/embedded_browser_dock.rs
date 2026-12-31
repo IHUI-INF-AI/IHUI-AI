@@ -20264,6 +20264,23 @@ const PAGE_HOST_BRIDGE_SHIM_JS: &str = r#"(function(){
       try { if (nativePost) { nativePost(ev.detail); } } catch (e) {}
     }, false);
   } catch (e) {}
+  // 顶层停靠标签支持页面自己关闭：WebView2 会忽略非脚本打开窗口的 window.close()，
+  // 登录完成页的“关闭”按钮于是点了没反应。只给顶层 window 装，避免子 iframe 误关整个标签。
+  try {
+    if (window.top === window) {
+      Object.defineProperty(window, 'close', {
+        value: function(){
+          try {
+            window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', {
+              detail: JSON.stringify({ __ihuiSelfClose: 1 })
+            }));
+          } catch (e) {}
+        },
+        configurable: true,
+        writable: true
+      });
+    }
+  } catch (e) {}
   function hide(obj, key) {
     if (!obj) { return; }
     try { delete obj[key]; } catch (e) {}
@@ -20408,6 +20425,22 @@ fn install_dock_opener_channel(
             return Ok(());
         };
 
+        // ⓪-a 顶层标签页面自己调用 window.close()（如登录完成页的“关闭”按钮）。
+        if v.get("__ihuiSelfClose").and_then(|x| x.as_u64()) == Some(1) {
+            let app2 = app_msg.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = tauri::async_runtime::spawn_blocking(move || {
+                    if let Err(e) = close_tab(&app2, tab_id) {
+                        log::warn!(
+                            "[embedded-browser-dock] 页面自关标签失败 tab={tab_id}: {e}"
+                        );
+                    }
+                })
+                .await;
+            });
+            return Ok(());
+        }
+
         // ⓪ 页面右键：转成主界面事件，统一弹自定义右键菜单（默认 WebView2 菜单已关闭）。
         if v.get("__ihuiContextMenu").and_then(|x| x.as_u64()) == Some(1) {
             let text_field = |key: &str, max_chars: usize| -> String {
@@ -20506,22 +20539,16 @@ fn install_dock_opener_channel(
                 }
                 "close" => {
                     let app2 = app_msg.clone();
-                    // 登录页自己 window.close() 时同样先续期+回写种子,再销毁 webview。
-                    // Cookie 读取在 Windows 主线程会死锁,必须放阻塞线程池执行。
                     tauri::async_runtime::spawn(async move {
                         let _ = tauri::async_runtime::spawn_blocking(move || {
-                            if let Some(wv) = app2.get_webview(&tab_label(child_id)) {
-                                crate::store_browser::flush_store_tab_before_close(&app2, child_id);
-                                let _ = wv.close();
+                            if let Err(e) = close_tab(&app2, child_id) {
+                                log::warn!(
+                                    "[embedded-browser-dock] 页面自关子标签失败 tab={child_id}: {e}"
+                                );
                             }
                         })
                         .await;
                     });
-                    let _ = app_msg.emit_to(
-                        "main",
-                        "embedded-browser://dock-close-tab",
-                        json!({ "id": child_id }),
-                    );
                 }
                 _ => {}
             }
@@ -20592,15 +20619,15 @@ fn install_dock_opener_channel(
                 // 登录页自己 window.close()：宿主统一收尾并同步标签栏，不留残壳。
                 let app2 = app_msg.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Some(wv) = app2.get_webview(&tab_label(tab_id)) {
-                        let _ = wv.close();
-                    }
+                    let _ = tauri::async_runtime::spawn_blocking(move || {
+                        if let Err(e) = close_tab(&app2, tab_id) {
+                            log::warn!(
+                                "[embedded-browser-dock] 页面自关弹窗标签失败 tab={tab_id}: {e}"
+                            );
+                        }
+                    })
+                    .await;
                 });
-                let _ = app_msg.emit_to(
-                    "main",
-                    "embedded-browser://dock-close-tab",
-                    json!({ "id": tab_id }),
-                );
             }
             _ => {}
         }
@@ -29878,6 +29905,10 @@ mod tests {
         assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("isTauri"));
         assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("window.chrome"));
         assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("webview"));
+        // 顶层标签的 window.close() 必须走宿主关闭标签，不能交给 WebView2 静默忽略。
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("__ihuiSelfClose"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("window.top === window"));
+        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("Object.defineProperty(window, 'close'"));
         assert!(SELECT_ALL_PAGE_JS.contains("selectNodeContents"));
         assert!(SELECT_ALL_PAGE_JS.contains("el.select()"));
     }

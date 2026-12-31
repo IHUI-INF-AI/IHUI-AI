@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.46.1",
+  "version": "1.46.2",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.46.1：后台装好、点一下重启生效。",
+  "notes": "智汇AI 桌面端 1.46.2：修复登录完成后“关闭”按钮无响应，点击即可关闭登录标签。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.1-windows-x86_64.zip",
-    "size": 87200944,
-    "sha256": "02a90f4e10a4aca3e11ed35ef27dfb62d66673255c5c96e46912d27c4ac78805",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhUZWVhSFZ3VXlITkd1czkrWmlHc0YybHduTlg5d045cXdMcVFaaXRyMEpmWkQ3eVAwdTFpRVhjajAzNklVNmNuK2JKc2ErOHJqVEQ5TGk2bzBSMWdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjcxMzYyCWZpbGU6aWh1aS0xLjQ2LjEtd2luZG93cy14ODZfNjQuemlwCnBkZUg3MDRwdUF6amwwNFFickk0SHBiSm9ocFVZNjloNThKZ3BDYVRJU0NXaG5TRmlLeHk0UFUrQmVTVzVkV2E0RFBHQjFvR014MEVGMEJYM3VOdER3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.46.2-windows-x86_64.zip",
+    "size": 87212753,
+    "sha256": "1ac272c791582d6e736236e4d03f7613e34d74228355faee6559998626db8fbd",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhpVnVkZ3gxNytEbHlGTDJNckplbTR6b2NHZmhEUGlmRVovMzdNYzR4Z0pTVWVxdmo4V2oyZ1BtaFl0ZDFoRlpYaUN5K09tZDBGQUpnWFgzTkZEb1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjgxMjkyCWZpbGU6aWh1aS0xLjQ2LjItd2luZG93cy14ODZfNjQuemlwCkFiZVhNSUNCOGxOOFBTYllHV016alllWHg2TEdUQmxON0RGVGd6VzkwU2JKemRYNXh1KzRwYTU1c1ZtVHZyQ1BiU09nSks2T1hZMkNsMWZWSDBTS0J3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
