@@ -5,8 +5,6 @@
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 
-import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
-import { cn } from '../lib/utils'
 import { Button } from './button'
 import { Loading } from './loading'
 
