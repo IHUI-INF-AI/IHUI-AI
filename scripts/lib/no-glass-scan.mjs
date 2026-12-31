@@ -807,9 +807,18 @@ export function scanDesktopShellFlatBackdrops(repoRoot, entries) {
     const varDefRe = /(--[a-z0-9-]+)\s*:\s*rgba\(/g
     while ((match = varDefRe.exec(raw))) rgbaVars.add(match[1])
     for (const name of rgbaVars) {
-      const usedAsBg = new RegExp(`background(?:-color)?\\s*:\\s*var\\(${name.replace(/-/g, '\\-')}\\)`)
-      if (!usedAsBg.test(raw)) continue
-      const defRe = new RegExp(`${name.replace(/-/g, '\\-')}\\s*:\\s*rgba\\([^)]*\\)`, 'g')
+      const esc = name.replace(/-/g, '\\-')
+      const useRe = new RegExp(`([^{}]*)\\{[^{}]*background(?:-color)?\\s*:\\s*var\\(${esc}\\)[^}]*\\}`, 'g')
+      let usedAsStaticBg = false
+      let useMatch
+      while ((useMatch = useRe.exec(raw))) {
+        if (!/:(?:hover|focus|focus-visible|active|disabled)/.test(useMatch[1])) {
+          usedAsStaticBg = true
+          break
+        }
+      }
+      if (!usedAsStaticBg) continue
+      const defRe = new RegExp(`${esc}\\s*:\\s*rgba\\([^)]*\\)`, 'g')
       let defMatch
       while ((defMatch = defRe.exec(raw))) {
         if (/豁免类别/.test(sourceContextAt(source, raw, defMatch.index))) continue

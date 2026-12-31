@@ -695,3 +695,5 @@ export function UserCard() {
 - **桌面协作条默认态变量底清零透底(2026-12-31 round20 补口)**:`apps/desktop/src-tauri/shell/desktop-hud.html` 的 `--accent-soft` 默认值原为 `rgba(89, 183, 255, 0.22)`,被 `.mode-chip` 直接当静态背景使用;按协作条底色 `#1f232d` 混成实色 `#2c445b`(各 phase 覆盖值此前已是实色)。扫描器 `scanDesktopShellFlatBackdrops` 新增:桌面壳里变量定义成 `rgba(...)` 且被 `background: var(--x)` 直接当静态背景使用时判红(纯 `box-shadow` 光晕变量不误报);夹具见 `no-glass-surface-alpha.test.ts`。
 
 - **已编进 exe 的离线兜底页同步清零状态底透底(2026-12-31 round21 补口)**:`apps/desktop/src-tauri/offline/index.html` 是仓库内已生成的离线兜底页产物,上一轮只改了构建源未同步它;四档 `--status-bg`/`--status-border` 同样改为实色,离线模板扫描 `scanOfflineTemplateStatusBackdrops` 同时覆盖构建源与生成产物,夹具见 `no-glass-surface-alpha.test.ts`。
+
+- **离线兜底快照旧令牌与交互态变量豁免(2026-12-31 round22 补口)**:`apps/desktop/src-tauri/offline/source/shell.css` 与已生成的 `offline/index.html` 仍内嵌 round17/18 之前编译的 15 处半透明 tint/gold-muted 令牌及水墨 `nav a.bg-cta` 透明混色,已全部同步成对应实色(浅色 `#c5e8d2`/`#fceeee` 等、暗色 `#285539`/`#392626` 等与 `#f0e5da`/`#292020`);扫描器 `scanDesktopShellFlatBackdrops` 对 `background: var(--x)` 仅在非 hover/focus/active 静止态使用时才判 rgba 变量定义违规,截屏工具条悬停/按下变量不再误报。

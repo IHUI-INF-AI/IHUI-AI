@@ -681,5 +681,42 @@ describe('结构面不允许半透明玻璃底', () => {
       rmSync(fixture, { recursive: true, force: true })
     }
   })
+
+  it('离线兜底快照的旧令牌与导航选中底、桌面壳交互态变量不误报', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round22-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/offline/source'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/desktop/src-tauri/shell'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/offline/source/shell.css'),
+        [
+          ':root{--color-success-tint:#4ade8024;--color-gold-muted:#e6c98624}',
+          '@supports (color:color-mix(in lab,red,red)){html[data-skin=ink] nav a.bg-cta{background:color-mix(in srgb,var(--ink-vermilion) 7%,transparent)}}',
+          '.ok{--color-success-tint:#213528;--color-gold-muted:#373329}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/desktop/src-tauri/shell/desktop-screenshot.html'),
+        [
+          '<style>',
+          ':root { --shot-bar-hover: rgba(255, 255, 255, 0.12); --shot-bar-active: rgba(255, 255, 255, 0.2); }',
+          '.tool-btn:hover { background: var(--shot-bar-hover); }',
+          '.tool-btn:active { background: var(--shot-bar-active); }',
+          '</style>',
+        ].join('\n'),
+      )
+      const surface = scanSurfaceAlpha(fixture)
+      expect(surface.filter((item: string) => item.includes('结构面令牌半透明'))).toEqual([
+        'apps/desktop/src-tauri/offline/source/shell.css:1 [结构面令牌半透明] --color-success-tint: #4ade8024',
+        'apps/desktop/src-tauri/offline/source/shell.css:1 [结构面令牌半透明] --color-gold-muted: #e6c98624',
+      ])
+      expect(surface.filter((item: string) => item.includes('CSS 结构面半透明底'))).toEqual([
+        'apps/desktop/src-tauri/offline/source/shell.css:2 [CSS 结构面半透明底] html[data-skin=ink] nav a.bg-cta { background:color-mix(in srgb,var(--ink-vermilion) 7%,transparent) }',
+      ])
+      expect(surface.filter((item: string) => item.includes('桌面壳半透明变量底'))).toEqual([])
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
