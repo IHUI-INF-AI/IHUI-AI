@@ -131,15 +131,11 @@ export function EventFeedTab() {
 
       {/* 支柱过滤 */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant={pillarFilter === null ? 'default' : 'secondary'}
           type="button"
           onClick={() => setPillarFilter(null)}
-          className={cn('border border-line-container px-2 py-1 text-label',
-            pillarFilter === null
-              ? 'border-line-selected bg-cta text-cta-foreground'
-              : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
-          )}
+          className="text-label"
         >
           {t('events.filterAll')}
         </Button>

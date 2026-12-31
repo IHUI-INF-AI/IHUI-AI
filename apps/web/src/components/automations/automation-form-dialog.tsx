@@ -239,17 +239,13 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                   ['recurring', t('form.typeRecurring')],
                 ] as const
               ).map(([value, label]) => (
-                <Button size="auto"
-                  variant="bare"
+                <Button size="sm"
+                  variant={form.scheduleType === value ? 'default' : 'secondary'}
                   key={value}
                   type="button"
                   aria-pressed={form.scheduleType === value}
                   onClick={() => patch({ scheduleType: value })}
-                  className={cn('border border-line-container px-3 py-1.5 text-label font-medium',
-                    form.scheduleType === value
-                      ? 'border-line-selected bg-cta text-cta-foreground'
-                      : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
-                  )}
+                  className="text-label font-medium"
                 >
                   {label}
                 </Button>
@@ -305,17 +301,13 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
                     {DAY_CODES.map((code) => {
                       const active = form.days.includes(code)
                       return (
-                        <Button size="auto"
-                          variant="bare"
+                        <Button size="xs"
+                          variant={active ? 'default' : 'secondary'}
                           key={code}
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleDay(code)}
-                          className={cn('border border-line-container px-2.5 py-1 text-label font-medium',
-                            active
-                              ? 'border-line-selected bg-cta text-cta-foreground'
-                              : 'border-line-container bg-foreground/5 text-muted-foreground hover:bg-foreground/10',
-                          )}
+                          className="text-label font-medium"
                         >
                           {t(WEEKDAY_LABEL_KEYS[code])}
                         </Button>

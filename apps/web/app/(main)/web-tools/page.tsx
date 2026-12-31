@@ -145,19 +145,15 @@ export default function WebToolsPage() {
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
             return (
-              <Button size="auto"
-                variant="bare"
+              <Button size="sm"
+                variant={tool === k ? 'default' : 'secondary'}
                 key={k}
                 type="button"
                 onClick={() => {
                   setTool(k)
                   setError(null)
                 }}
-                className={cn('gap-1.5 px-3 py-1.5 text-body font-medium',
-                  tool === k
-                    ? 'bg-cta text-cta-foreground'
-                    : 'bg-muted text-muted-foreground hover:bg-accent',
-                )}
+                className="gap-1.5 text-body font-medium"
               >
                 <Icon className="h-4 w-4" />
                 {t(`tool_${k}`)}

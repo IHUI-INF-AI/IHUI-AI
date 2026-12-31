@@ -96,16 +96,12 @@ export default function FigmaImportPage() {
       <section className="space-y-3 rounded-lg bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {TARGETS.map((k) => (
-            <Button size="auto"
-              variant="bare"
+            <Button size="sm"
+              variant={target === k ? 'default' : 'secondary'}
               key={k}
               type="button"
               onClick={() => setTarget(k)}
-              className={cn('gap-1.5 px-3 py-1.5 text-body font-medium',
-                target === k
-                  ? 'bg-cta text-cta-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-accent',
-              )}
+              className="gap-1.5 text-body font-medium"
             >
               {k === 'react' ? t('targetReact') : t('targetTaro')}
             </Button>

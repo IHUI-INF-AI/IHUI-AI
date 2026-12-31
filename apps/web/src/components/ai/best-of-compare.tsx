@@ -132,14 +132,12 @@ export function BestOfCompare({ onAdopt, runId }: BestOfCompareProps) {
         </span>
         <span className="flex-1" />
         {candidates.length > 1 && (
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant={diffMode ? 'default' : 'ghost'}
             type="button"
             data-testid="best-of-diff-toggle"
             onClick={() => setDiffMode((v) => !v)}
-            className={cn('flex gap-1 border border-line-container px-2 py-0.5',
-              diffMode ? 'bg-cta text-cta-foreground' : 'text-muted-foreground hover:bg-accent',
-            )}
+            className="flex gap-1"
           >
             <GitCompareArrows className="h-3 w-3" />
             {t('diffToggle')}

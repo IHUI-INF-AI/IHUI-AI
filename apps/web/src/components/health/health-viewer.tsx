@@ -172,17 +172,13 @@ export function HealthViewer({
             <div className="flex flex-wrap gap-1.5">
               {MERIDIANS.map((m) => (
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant={activeMeridianId === m.id ? 'default' : 'secondary'}
                   key={m.id}
                   type="button"
                   aria-pressed={activeMeridianId === m.id}
                   onClick={() => onSelect({ kind: 'meridian', id: m.id })}
-                  className={cn(
-                    'font-[weight:inherit] px-2 py-0.5 text-label',
-                    activeMeridianId === m.id
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
-                  )}
+                  className="font-[weight:inherit] text-label"
                 >
                   {m.shortName}
                 </Button>
@@ -260,18 +256,14 @@ export function HealthViewer({
               ))}
               {shownStructures.map((s) => (
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant={activeFasciaId === s.id ? 'default' : 'secondary'}
                   key={s.id}
                   type="button"
                   aria-pressed={activeFasciaId === s.id}
                   onClick={() => onSelect({ kind: 'fascia', id: s.id })}
                   data-tooltip={`${s.enName} · ${s.region}`}
-                  className={cn(
-                    'font-[weight:inherit] px-2 py-0.5 text-label',
-                    activeFasciaId === s.id
-                      ? 'bg-cta text-cta-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/70',
-                  )}
+                  className="font-[weight:inherit] text-label"
                 >
                   {s.zhName}
                 </Button>

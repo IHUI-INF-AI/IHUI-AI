@@ -221,17 +221,13 @@ export function HomeCategoryChips({
           const active = activeCategoryId === c.categoryId
           return (
             <Button
-              variant="bare"
+              size="xs"
+              variant={active ? 'default' : 'outline'}
               key={c.categoryId}
               type="button"
               aria-pressed={active}
               onClick={() => onToggleCategory(c.categoryId)}
-              className={cn(
-                'gap-1.5 border px-3 py-1 text-body',
-                active
-                  ? 'border-line-selected bg-cta text-cta-foreground'
-                  : 'border-line-container bg-card text-foreground hover:bg-secondary/60',
-              )}
+              className="gap-1.5 text-body"
             >
               {/* 分类接口的 icon 是语义名(code/edit/...),不是图片 URL;
                   旧实现塞进 <img> 会留下 16px 空白占位,这里只渲染文字,与小程序一致 */}

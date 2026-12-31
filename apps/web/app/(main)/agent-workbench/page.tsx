@@ -258,27 +258,19 @@ export default function AgentWorkbenchPage() {
           <div className="flex items-center gap-2">
             <div className="flex rounded-md p-0.5">
               <Button
-                variant="bare"
+                size="xs"
+                variant={viewMode === 'management' ? 'default' : 'ghost'}
                 type="button"
                 onClick={() => setViewMode('management')}
-                className={cn(
-                  'flex gap-1 px-2.5 py-1 text-label',
-                  viewMode === 'management'
-                    ? 'bg-cta text-cta-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                className="flex gap-1 text-label"
               >
                 <GitBranch className="h-3.5 w-3.5" /> 管理
               </Button>
-              <Button size="auto"
-                variant="bare"
+              <Button size="xs"
+                variant={viewMode === 'runtime' ? 'default' : 'ghost'}
                 type="button"
                 onClick={() => setViewMode('runtime')}
-                className={cn('flex gap-1 px-2.5 py-1 text-label',
-                  viewMode === 'runtime'
-                    ? 'bg-cta text-cta-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
+                className="flex gap-1 text-label"
               >
                 <Activity className="h-3.5 w-3.5" /> 运行时
               </Button>

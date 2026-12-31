@@ -55,19 +55,13 @@ export function OrchestrationHubPanel() {
           const active = activeTab === tab.key
           return (
             <Button
-              variant="bare"
+              variant={active ? 'default' : 'ghost'}
               size="xs"
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
               aria-pressed={active}
-              className={cn(
-                '',
-                'gap-1 text-label',
-                active
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
+              className="gap-1 text-label"
             >
               {tab.icon}
               <span>{t(TAB_KEY[tab.key] ?? 'tabs.unknown')}</span>
