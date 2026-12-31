@@ -1143,19 +1143,26 @@ class ModelHealthService:
         }
 
     def filter_available(self, models: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """过滤掉最近探测明确不可用的模型。"""
-        now = time.time()
+        """只放行已实测健康的模型（未验证/待定/判死一律不摆进选择器）。
+
+        2027-01-01 修：此前只隐藏 TTL 内的 down，pending（例如首次探测就 401/403 的
+        swiftapi 密钥失效模型）会一直留在 /llm/models 与 /api/chat/models。用户明确要求
+        目录中只保留可连通可用的模型，所以这里改为白名单：有探测台账时，只有
+        status == "healthy" 的模型放行；新同步进来尚未探测的模型也先隐藏，等下一轮
+        探测确认健康后再出现。台账完全为空（全新安装/测试环境）时保持宽松口径，
+        避免首启探测完成前整份目录变空。
+        """
+        states_loaded = bool(self._states)
         out: list[dict[str, Any]] = []
         for m in models:
             mid = str(m.get("id") or "")
             state = self._states.get(mid)
-            if (
-                state is not None
-                and state.status == "down"
-                and (now - state.checked_at) < _ttl_of(state)
-            ):
+            if state is None:
+                if not states_loaded:
+                    out.append(m)
                 continue
-            out.append(m)
+            if state.status == "healthy":
+                out.append(m)
         return out
 
     def get_state(self, model_id: str) -> ModelProbeState | None:
@@ -1380,7 +1387,7 @@ class ModelHealthService:
                     continue
                 checked_at = float(item.get("checked_at") or 0)
                 status = str(item.get("status") or "")
-                if status not in ("healthy", "down"):
+                if status not in ("healthy", "down", "pending"):
                     continue
                 # 硬失败档(额度/鉴权/下线)按半天算,否则重启一小时后再没人知道它坏过
                 reason = str(item.get("reason") or "")
@@ -1433,7 +1440,7 @@ class ModelHealthService:
                         "context_checked_at": s.context_checked_at,
                     }
                     for mid, s in self._states.items()
-                    if (now - s.checked_at) < STATUS_TTL_S
+                    if (now - s.checked_at) < _ttl_of(s)
                 },
             }
             _STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1557,11 +1564,15 @@ class ModelHealthService:
                         tools_error=outcome.tools_error,
                     )
                 elif outcome.account_level:
-                    # 账户级错误(限流/鉴权)不隐藏模型,保留上次结论;但必须刷新 checked_at,
-                    # 否则每 30 分钟复测也救不回 TTL,状态会过期导致隐藏过的模型复活。
+                    # 账户级错误(限流/鉴权):不把已实测健康的好模型抹掉,保留上次结论;
+                    # 但必须刷新 checked_at 并写明原因,否则未验证模型会既没结论又没归因。
                     prev.error = outcome.error
                     prev.checked_at = time.time()
                     prev.latency_ms = outcome.latency_ms
+                    if prev.status != "healthy":
+                        probe_reason = _reason_of(outcome.error, outcome.http_status)
+                        if probe_reason:
+                            prev.reason = probe_reason
                     self._states[mid] = prev
                 else:
                     failures = prev.consecutive_failures + 1

@@ -4750,10 +4750,23 @@ async def list_models(request: Request) -> dict[str, Any]:
         # 2026-11-11 立:实测能力(流式/工具调用/长上下文),null=未测/未知。
         # 仅标注,不参与 filter_available 的 down 判定(不支持不等于隐藏)。
         m["caps_verified"] = model_health.get_caps_verified(str(mid))
+    default_model_id = settings.litellm_model
+    visible_ids = {str(m.get("id") or "") for m in default_models}
+    if default_models and default_model_id not in visible_ids:
+        preferred = next(
+            (
+                m
+                for m in default_models
+                if m.get("health_status") == "healthy"
+                and str(m.get("category") or "chat") == "chat"
+            ),
+            default_models[0],
+        )
+        default_model_id = str(preferred.get("id") or default_model_id)
     jwt_sync_state = get_runtime_jwt_sync_state()
     result = {
         "models": default_models,
-        "default": settings.litellm_model,
+        "default": default_model_id,
         "stub_mode": stub_mode,
         # 2026-11-18 立:已判死模型清单(id + 原因)。平台目录里 down 的已被过滤掉,
         # 但个人号池(/api/account-pool/models)不走本服务、也不在目录里,前端据此

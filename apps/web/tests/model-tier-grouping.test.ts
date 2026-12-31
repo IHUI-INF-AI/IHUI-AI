@@ -387,6 +387,27 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(options.map((o) => o.category)).toEqual(['asr', 'ocr'])
   }, 60_000)
 
+  it('探活未通过(pending)的普通对话通道不进入选择器,列表只留健康模型', async () => {
+    const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
+    const options = buildOptionsFromApi([
+      apiModel({
+        id: 'swiftapi/dead-model',
+        name: 'Dead Model',
+        category: 'chat',
+        health_status: 'pending',
+        channel: 'platform',
+      }),
+      apiModel({
+        id: 'trae/deepseek-v4.1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        category: 'chat',
+        health_status: 'healthy',
+        channel: 'platform',
+      }),
+    ])
+    expect(options.map((o) => o.value)).toEqual(['trae/deepseek-v4.1-flash'])
+  }, 60_000)
+
   it('tokens 向下取整换算,不把窗口说大(32768 → 32K、1050000 → 1M)', () => {
     expect(formatContextTokens(16000)).toBe('16K')
     expect(formatContextTokens(32000)).toBe('32K')
