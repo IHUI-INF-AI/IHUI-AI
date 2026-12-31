@@ -63,9 +63,6 @@ interface ParsedDesktopBody {
 }
 
 function parseDesktopBody(raw: Buffer): ParsedDesktopBody | DesktopResponse {
-  if (raw.length > DESKTOP_BODY_MAX) {
-    return desktopErr('EINVAL', 'desktop RPC body exceeds 4 MiB')
-  }
   let parsed: unknown
   try {
     parsed = JSON.parse(raw.toString('utf8'))
@@ -115,12 +112,11 @@ export async function handleArtifactDesktop(
   const ref = parseArtifactRef(refSeg)
   if (!ref) return sendJson(reply, 404, desktopErr('ENOENT', 'no such artifact'))
   const raw = rawBody(request)
+  if (raw.length > DESKTOP_BODY_MAX) {
+    return sendJson(reply, 413, desktopErr('EINVAL', 'desktop RPC body exceeds 4 MiB'))
+  }
   const body = parseDesktopBody(raw)
   if ('ok' in body) {
-    if (!body.ok) {
-      const status = body.error.message.includes('exceeds') ? 413 : 400
-      return sendJson(reply, status, body)
-    }
     return sendJson(reply, 400, body)
   }
   if (!(await verifyArtifactShellToken(ref.id, body.token))) {

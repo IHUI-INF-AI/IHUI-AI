@@ -59,6 +59,8 @@ export interface HrssUnemploymentBenefitPrecheck {
   eligible: boolean | null
   code: string
   message: string
+  /** 官方核定资格接口因“当前不是停保状态”拒绝（等待单位停保审核） */
+  notStopped?: boolean
   subjectName?: string
   serviceName: string
   checkedAt: string
@@ -201,6 +203,7 @@ export async function precheckHrssUnemploymentBenefit(): Promise<HrssUnemploymen
       eligible: false,
       code: 'NOT_ELIGIBLE',
       message: cleaned || '当前不符合失业保险金申领条件',
+      notStopped: cleaned.includes('不是停保状态'),
       subjectName: aac003 || undefined,
     }
   }

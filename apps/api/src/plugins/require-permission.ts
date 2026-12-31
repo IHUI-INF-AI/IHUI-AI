@@ -302,6 +302,7 @@ async function checkAdminTotpGate(request: FastifyRequest, reply: FastifyReply):
       errorResponse(
         403,
         '管理员账号必须开启 TOTP 两步验证:手机 App 进「安全中心」点「启用两步验证」,网页版进「设置 → 两步验证」点「开启」,绑定后即可访问管理后台。',
+        'ADMIN_TOTP_REQUIRED',
       ),
     )
   return true

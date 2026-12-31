@@ -217,7 +217,7 @@ export async function runHrssUnemploymentAutomationStatus(): Promise<HrssUnemplo
     nextActionLabel = '官方资格预检通过，可以核对确认后一键办理失业保险金申领'
     canApply = true
   } else if (precheck.ok && precheck.eligible === false) {
-    if (precheck.message.includes('不是停保状态')) {
+    if (precheck.notStopped) {
       nextAction = 'WAIT_STOP_APPROVED'
       nextActionLabel = `等待单位停保审核通过：当前官方提示“${precheck.message}”`
     } else {
