@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-host-engine-ensure"
+description = "Enables the remote_host_engine_ensure command without any pre-configured scope."
+commands.allow = ["remote_host_engine_ensure"]
+
+[[permission]]
+identifier = "deny-remote-host-engine-ensure"
+description = "Denies the remote_host_engine_ensure command without any pre-configured scope."
+commands.deny = ["remote_host_engine_ensure"]

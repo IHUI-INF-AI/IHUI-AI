@@ -10,6 +10,8 @@
 > 本手册只记录远程连接、画质、文件/剪贴板、配对引导与界面易用性；不涉及设备电源能力。
 > 最后更新：2026-12-31。
 
+- **应用内更新同样携带内置被控端**：`release-desktop.yml` 的 Stage v2 runtime resources 会把 `bundle-remote-host` 复制到 `remote-host/` 并校验 `python.exe`、`host.py` 存在；Tauri 的 6 条远控命令也已在 `build.rs` 命令表与 `capabilities/default.json` 的 `allow-*` 中放行，远程页（`https://www.aizhs.top`）可直接调用。
+
 ## 1. 当前已完成（已入主线，双远端同 SHA）
 
 ### P1 连接稳定性与弱网重连

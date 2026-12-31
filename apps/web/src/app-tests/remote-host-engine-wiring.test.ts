@@ -55,5 +55,33 @@ describe('桌面端内置优化被控端接线锁', () => {
     const ignore = read('apps/desktop/src-tauri/.gitignore')
     expect(ignore).toContain('bundle-remote-host/')
   })
+
+  it('远端页调用内置引擎与 Rust 兜底命令必须在 ACL 两处登记', () => {
+    const build = read('apps/desktop/src-tauri/build.rs')
+    const caps = JSON.parse(read('apps/desktop/src-tauri/capabilities/default.json'))
+    const allowed = new Set(
+      caps.permissions
+        .filter((p: unknown): p is string => typeof p === 'string' && p.startsWith('allow-'))
+        .map((p: string) => p.slice('allow-'.length).replaceAll('-', '_')),
+    )
+    for (const cmd of [
+      'remote_host_engine_status',
+      'remote_host_engine_ensure',
+      'remote_host_engine_stop',
+      'remote_transport_connect',
+      'remote_transport_disconnect',
+      'remote_transport_status',
+    ]) {
+      expect(build).toContain(`"${cmd}"`)
+      expect(allowed.has(cmd)).toBe(true)
+    }
+  })
+
+  it('应用内自动更新 v2 包必须携带内置被控端运行时并校验文件存在', () => {
+    const wf = read('.github/workflows/release-desktop.yml')
+    expect(wf).toContain('cp -R "$SRC/bundle-remote-host" "$RUNTIME/remote-host"')
+    expect(wf).toContain('remote-host/python.exe')
+    expect(wf).toContain('remote-host/host.py')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

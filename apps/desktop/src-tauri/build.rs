@@ -217,6 +217,14 @@ fn main() {
             "read_opened_local_file",
             // 2026-12-30:号池账号写入本机客户端(桌面端本地执行,壳侧原生确认闸)。
             "relay_pool_login_local",
+            // 2026-12-31:远控页(https://www.aizhs.top/remote)经 Tauri IPC 调用;
+            // 与 capabilities/default.json 的 allow-* 同批登记,缺一远程页全部调用失败。
+            "remote_transport_connect",
+            "remote_transport_disconnect",
+            "remote_transport_status",
+            "remote_host_engine_status",
+            "remote_host_engine_ensure",
+            "remote_host_engine_stop",
             "checkin_detect_trae_dir",
             "checkin_capture_jwts",
             "checkin_capture_qoder",

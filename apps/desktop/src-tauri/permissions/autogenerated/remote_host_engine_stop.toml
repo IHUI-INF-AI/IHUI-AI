@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-host-engine-stop"
+description = "Enables the remote_host_engine_stop command without any pre-configured scope."
+commands.allow = ["remote_host_engine_stop"]
+
+[[permission]]
+identifier = "deny-remote-host-engine-stop"
+description = "Denies the remote_host_engine_stop command without any pre-configured scope."
+commands.deny = ["remote_host_engine_stop"]

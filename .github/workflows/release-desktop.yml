@@ -1092,6 +1092,11 @@ jobs:
           mkdir -p "$RUNTIME"
           cp -R "$SRC/bundle-cli" "$RUNTIME/cli"
           cp -R "$SRC/bundle-node" "$RUNTIME/node"
+          if [ ! -f "$SRC/bundle-remote-host/python.exe" ] || [ ! -f "$SRC/bundle-remote-host/host.py" ]; then
+            echo "::error::内置被控端运行时缺失(bundle-remote-host)，拒绝生成缺少内置被控端的 v2 更新包"
+            exit 1
+          fi
+          cp -R "$SRC/bundle-remote-host" "$RUNTIME/remote-host"
           cp -R "$SRC/wallboard" "$RUNTIME/wallboard"
           if [ ! -f "$SRC/target/release/ihui-tool-host.exe" ]; then
             echo "ihui-tool-host.exe 未随主构建产出,单独编译补齐"
@@ -1104,7 +1109,7 @@ jobs:
             exit 1
           fi
           cp "$LOADER" "$RUNTIME/WebView2Loader.dll"
-          for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe"; do
+          for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe" "remote-host/python.exe" "remote-host/host.py"; do
             if [ ! -f "$RUNTIME/$f" ]; then
               echo "::error::运行时资源缺少 $f,拒绝生成缺少运行时的 v2 更新包"
               exit 1

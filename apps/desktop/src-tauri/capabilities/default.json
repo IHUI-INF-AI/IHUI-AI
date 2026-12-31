@@ -317,6 +317,12 @@
     "allow-take-pending-deep-links",
     "allow-take-pending-tray-actions",
     "allow-read-opened-local-file",
-    "allow-relay-pool-login-local"
+    "allow-relay-pool-login-local",
+    "allow-remote-transport-connect",
+    "allow-remote-transport-disconnect",
+    "allow-remote-transport-status",
+    "allow-remote-host-engine-status",
+    "allow-remote-host-engine-ensure",
+    "allow-remote-host-engine-stop"
   ]
 }

@@ -63,6 +63,22 @@ test('read_opened_local_file 在 build.rs 命令表与 default.json 远程授权
   )
 })
 
+test('远控页 remote_host_engine_* 与 remote_transport_* 在 build.rs 与 default.json 都登记', () => {
+  const build = readBuildCommands()
+  const allow = readDefaultAllowCommands()
+  for (const cmd of [
+    'remote_host_engine_status',
+    'remote_host_engine_ensure',
+    'remote_host_engine_stop',
+    'remote_transport_connect',
+    'remote_transport_disconnect',
+    'remote_transport_status',
+  ]) {
+    assert.equal(build.has(cmd), true, `build.rs 命令表缺 ${cmd}`)
+    assert.equal(allow.has(cmd), true, `default.json 缺 allow-${cmd.replaceAll('_', '-')}`)
+  }
+})
+
 test('default.json 里每个 allow-* 都在 build.rs 命令表有对应命令', () => {
   const build = readBuildCommands()
   const allow = readDefaultAllowCommands()
@@ -78,9 +94,6 @@ test('web 注册表里除历史存量外,命令都能在 build.rs 与 default.js
   // 2026-12-25 现状:以下 7 条在 lib.rs 已注册但从未进 build.rs 命令表与 default.json,
   // 属既有存量(与本钉所防的 read_opened_local_file 漏登记不同批),单列不计入本断言。
   const KNOWN_LEGACY_MISSING = new Set([
-    'remote_transport_connect',
-    'remote_transport_disconnect',
-    'remote_transport_status',
     'set_home_wallpaper_mode',
     'default_browser_status',
     'default_browser_register',
