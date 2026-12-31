@@ -417,7 +417,7 @@ scripts/lib/ledger-retirement.mjs
 scripts/lib/miniapp-shell-form.mjs
 scripts/object-space-land.mjs
 scripts/patch-rn-okhttp-http1.mjs
-scripts/publish-mobile-apk-gitee.py
+scripts/publish-mobile-apk-旧平台.py
 scripts/publish-mobile-apk-remote.ps1
 scripts/relay-account-keepalive.mjs
 scripts/relay-account-pool.mjs

@@ -118,7 +118,7 @@ pwsh -File scripts/build-mobile-rn-release.ps1 -VersionCode 26112806 -VersionNam
 - 构建：`.tmp/official-build15.log` 整跑成功；bundle 内已含模型下载地址串，APK 173.6 MiB、AAB 137.8 MiB、arm64 单 ABI、签名与 1.28.0 同证书。
 - 发布：固定地址已翻到 `ihui-ai-1.28.1-26112807.apk`，`app_versions latest=1.28.1/26112807`。
 - 下载源：`https://github.com/IHUI-INF-AI/IHUI-AI/releases/download/models-qwen3-1.7b-q4-k-m-20261128/Qwen3-1.7B-Q4_K_M.gguf`；有 `EXPO_PUBLIC_ON_DEVICE_MODEL_URL` 时 env 优先，可换自建 CDN。
-- 取舍：GitHub Release 单文件 2GB 内免费，故选它；Gitee 免费版单附件仅 100MB、整仓附件 1GB，放不下 1.1GB 单文件（拆片需 App 多片合并，暂不做）。
+- 取舍：GitHub Release 单文件 2GB 内免费，故选它；旧平台 免费版单附件仅 100MB、整仓附件 1GB，放不下 1.1GB 单文件（拆片需 App 多片合并，暂不做）。
 
 ### 5.2 门链基线红（本轮顺手修掉 7 条，剩余未修）
 

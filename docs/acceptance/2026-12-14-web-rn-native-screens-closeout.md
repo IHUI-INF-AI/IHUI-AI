@@ -521,7 +521,7 @@ App 内「站点承载说明」屏的清单此后与台账同源同数：台账�
 - `gen-apps-native.test.ts`：**126 用例全过**（含台账读数 808/871/63 与 summary 一致性、死屏集合 ⊆ 三张清单）。
 - `npx tsc --noEmit`：`packages/shared` 0 错、`apps/mobile-rn` 0 错；`packages/app` 仅剩他席在飞 `AgentCreateScreen.tsx` 两处（`modelLabel`/`onPressModel` 未在 props 类型上），与本批无关。
 - i18n 两道门：`check-i18n-parity`（五语言键集一致）、`check-i18n-messages-exist`（35 份 JSON + 5 端 loader = 40 项）全过。
-- 双远端同源：`6470655a4`（origin 与 gitee 均 `42dee44dd..6470655a4`）。
+- 双远端同源：`6470655a4`（origin 与 旧平台 均 `42dee44dd..6470655a4`）。
 
 ### AI 增量
 
@@ -550,7 +550,7 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - `gen-apps-native.test.ts`：**126 用例全过**（含 excluded 64 / aligned 807 / total 871 与 summary 一致性）。
 - 全量单测：`cd apps/mobile-rn && npx vitest run` → **Test Files 289 passed (289)**（补 mock + 票64 改断言后重跑确认）。
 - `npx tsc --noEmit`：`packages/app` 0 错、`apps/mobile-rn` 0 错、`apps/web` 仅剩并发会话在飞两文件（`social-insurance/unit-workbench-settle.tsx`、`admin-workspace-tabs.test.ts`）——`org-governance` 五处已随 DataTable 类型修复清零。
-- 双远端同源：`157bb7fe20b5eceb551b1d718ea93da34ae500ff`（origin 与 gitee 同一 sha）。
+- 双远端同源：`157bb7fe20b5eceb551b1d718ea93da34ae500ff`（origin 与 旧平台 同一 sha）。
 
 ### AI 增量
 
@@ -576,8 +576,8 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 | 单测 | `cd apps/mobile-rn && npx vitest run tests/gen-apps-native.test.ts` | `1 passed`（126 条断言全过） |
 | i18n 键集 | `node scripts/check-i18n-parity.mjs` | ✅ 所有被测端键集一致 |
 | i18n 存在性 | `node scripts/check-i18n-messages-exist.mjs` | ✅ 40 项全部存在且合法 |
-| 三值同源 | `git rev-parse HEAD / origin/main / gitee/main` | 三值均为 `267ae6868` |
-| gitee 实核 | `git ls-remote gitee refs/heads/main` | `267ae6868` |
+| 三值同源 | `git rev-parse HEAD / origin/main / 旧平台/main` | 三值均为 `267ae6868` |
+| 旧平台 实核 | `git ls-remote 旧平台 refs/heads/main` | `267ae6868` |
 
 ### 合并路径说明
 
@@ -600,7 +600,7 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 | `--worktree` | `state=pass web=871` 陈旧台账 0 |
 
 **全量单测（HEAD 面）**：`289 passed (289)`。
-**三值同源**：`792290b40`（本地 = origin/main = gitee/main）。
+**三值同源**：`792290b40`（本地 = origin/main = 旧平台/main）。
 
 ### 第 28 批终态（2026-12-15 06:15）
 

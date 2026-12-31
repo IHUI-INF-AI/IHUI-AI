@@ -130,7 +130,7 @@
 
 ### 8b. 机器状态门(按 §12e 只处置状态本身,不削判据)
 
-- **门 41 单分支**:远端旁支 `ci-knip-1103` 已删。删前三重取证:① 该分支唯一涉及路径 `scripts/tests/knip-taro-alias-parity.test.mjs` 与 main **逐字相同**(`git diff` 空);② 备份 tag `lost-commit/ci-knip-1103-91f5b9b` 已**本地+远端双留**(`git ls-remote --tags` 现读命中);③ tip `91f5b9bafe` 非 main 祖先 ⇒ 结论靠内容等值而非祖先关系。复跑现读:`✅ 单分支检查通过` RC=0(3 枚 gitee 退役跟踪引用/在飞分支/dependabot 分支均归"不判但报数")。
+- **门 41 单分支**:远端旁支 `ci-knip-1103` 已删。删前三重取证:① 该分支唯一涉及路径 `scripts/tests/knip-taro-alias-parity.test.mjs` 与 main **逐字相同**(`git diff` 空);② 备份 tag `lost-commit/ci-knip-1103-91f5b9b` 已**本地+远端双留**(`git ls-remote --tags` 现读命中);③ tip `91f5b9bafe` 非 main 祖先 ⇒ 结论靠内容等值而非祖先关系。复跑现读:`✅ 单分支检查通过` RC=0(3 枚 旧平台 退役跟踪引用/在飞分支/dependabot 分支均归"不判但报数")。
 - **门 30a 悬空 commit**:`backup-unreachable-commits.mjs` 现读 `to backup: 35 / tags created: 35`;复跑 `✅ 无 commit 丢失风险`(3 枚同内容副本放行)。
 - **门 26 父目录污染 / 门 30c 陈旧副本**:门 26 点名的是仓库父目录 `../tmp/patch{1,2,3}.mjs`(别席遗留);门 30c 点名 `scripts/publish-mobile-apk.mjs` 等**索引面**陈旧 blob(别席在飞)。**两者点名的路径都不在本回合任何一枚的 diff 里** ⇒ 与提交内容无关,按 §12e 不代裁决、不为消红改覆盖面。
 

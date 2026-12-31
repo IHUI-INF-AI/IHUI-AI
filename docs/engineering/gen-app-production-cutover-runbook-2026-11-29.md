@@ -191,7 +191,7 @@ schtasks.exe /Create /F /SC DAILY /ST 03:30 /RU SYSTEM /RL HIGHEST /TN 'IHUI-CLA
 - API 最终状态：active=green(8843) 运行最新源码，blue(8842) 保留旧代码作回滚；8802、8843、8842 健康均 200。
 - 迁移审计最终 `{"verdict":"landed","total":503,"missing":[]}`。
 - 边缘入口实测：LAN 源站无 `x-ihui-edge-secret` 为 403，带头 200；2000 请求/100 并发得到 1903×200、97×429，本机 router `500rps/1000burst` 生效。云端 EdgeOne 控制台仍未接入 API 凭据。
-- 远端备份：最终生产 HEAD `15cdc07e8a` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261201-closed`、`prod-genapp-20261201-alertbridge` 仅在本地，未强推覆盖远端活动主分支。旧 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 保留在 `395177eda6`。Gitee main 仍有外部活动提交领先。
+- 远端备份：最终生产 HEAD `15cdc07e8a` 已落仓；`release/gen-app-20261130` 与 tag `prod-genapp-20261201-closed`、`prod-genapp-20261201-alertbridge` 仅在本地，未强推覆盖远端活动主分支。旧 tag `prod-genapp-20261130-final`、`prod-genapp-20261130-web-1cjV` 保留在 `395177eda6`。旧平台 main 仍有外部活动提交领先。
 - 双云资产备份：腾讯 COS `ihui-genapp-assets-1367022840`（ap-beijing、私有、6 个月 50GB 免费）与 Cloudflare R2 `ihui-genapp-assets`（10GB/月免费层，订阅 $0/月）均完成 rclone 同步。2026-12-01 01:55 用真实品牌资产（53,954 字节，SHA-256 `d18de0af...29998`）验证，COS/R2 下载回读哈希与本地一致；02:01 计划任务实测 `Last Result=0`，下次 03:30。
 - 蓝槽 OOM 复盘：02:01 `IHUI-WEB-BLUE` 因 Node `Zone Allocation failed - process out of memory` 退出（系统提交内存峰值约 49.6/60.5GB），8801 与公网 `/login` 短暂 502；已先切 `active=green` 恢复，再启动蓝槽并切回 `active=blue`，最终全 200。六个核心 Web/API 服务已配置 SCM 失败自动重启（5s/10s/30s，86400s 重置）。
 - 自动化封口：`IHUI-AI auto-evolve` 与 `IHUI-DEPLOYLOOP` 均已停止/禁用；`IHUI-DEPLOYLOOP` 启动类型已由 Manual 改为 Disabled，防止 60 秒轮询再次 merge/回退暂存并覆盖在线蓝槽。gen-app 相关文件已恢复到 `15cdc07e8a` clean；并发移动端/调试工作流仍有未入仓改动，未纳入本次收尾。

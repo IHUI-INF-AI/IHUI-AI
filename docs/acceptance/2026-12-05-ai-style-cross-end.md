@@ -105,7 +105,7 @@ Web 侧的原文件退化成一个转出薄壳，四个调用方的 import 路�
 - `530a3df2ed2b98caa693fd691bcb588c5b80b091` 重钉 `apps/miniapp-taro/src/constants/ui-routes.generated.ts`：本笔改到的 6 份源码都在它的 input 清单里，不重钉守门 105 的 G-816040 会判 stale。
 - 本报告末笔（含 `ai-style.test.ts`）见提交信息 `test(miniapp): 补 AI 回答语言单测并复核双远端`。
 
-推送走 `node scripts/git-sync-converge.mjs --rounds 3`（索引层合并、不碰工作区、带 CAS）；收敛后本地 `HEAD` 与 `origin/main`、`gitee/main` 是同一个 sha。
+推送走 `node scripts/git-sync-converge.mjs --rounds 3`（索引层合并、不碰工作区、带 CAS）；收敛后本地 `HEAD` 与 `origin/main`、`旧平台/main` 是同一个 sha。
 
 ## 刻意没做的部分
 

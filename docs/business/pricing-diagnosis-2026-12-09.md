@@ -194,7 +194,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 - 本地 `/vip/enterprise` 200：含"私有化部署授权""3,980""数据不出门"，意图四档按钮齐。
 - 生产 `https://www.aizhs.top/pricing` 200：含"私有化部署""了解私有化部署授权"。
 - 生产 `https://www.aizhs.top/vip/enterprise` 200：含"私有化部署授权""3,980""数据不出门"。
-- 提交 `e33e85962feat(billing): 上架私有化部署授权`，已同源于 origin/gitee。
+- 提交 `e33e85962feat(billing): 上架私有化部署授权`，已同源于 origin/旧平台。
 
 ### 8.5 仍未做
 
@@ -225,7 +225,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 ## 10. 部署状态与上线清单（2026-12-12 21:00 现读）
 
 ### 10.1 代码状态
-- 本地 / origin / gitee 三处同源，HEAD `2d3121886`。
+- 本地 / origin / 旧平台 三处同源，HEAD `2d3121886`。
 - 定价、私有化档、算力包四档、退款章节、credits 兜底全部在 HEAD 内。
 
 ### 10.2 生产状态
@@ -248,7 +248,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 
 ### 11.1 生产部署：2026-12-12 已上真生产机（此前"本机 = 生产"结论作废）
 - **认知纠错**：此前判定"本机就是生产"是错的。铁证：公网首页静态资源是 Turbopack 风格 `/_next/static/chunks/2wyokkrfj9f6g.css`，本机 8801 是 webpack 风格 `chunks/webpack-*.js`——构建系统不同；公网 catalog 一直 12 项（含 content_pack），本机 11 项，连续 10 次无抖动。
-- **真正的生产机**：主机名"服务器"（中文 Windows，Administrator），仓库 `D:\DevEnv\ihui-prod`（main，双远端 gitee+github），全部服务 NSSM 托管：Web 蓝绿 `IHUI-WEB-BLUE`(:8851→`.next-blue`) / `IHUI-WEB-GREEN`(:8852→`.next-green`)，对外 `IHUI-WEB-ROUTER`(:8801 按 `deploy/run/web-bluegreen.json` 的 active 转发)；API 蓝绿 `IHUI-API-BLUE`(:8842 tsx 直跑源码) / `IHUI-API-GREEN`(:8843)，对外 `IHUI-API-ROUTER`(:8802)。
+- **真正的生产机**：主机名"服务器"（中文 Windows，Administrator），仓库 `D:\DevEnv\ihui-prod`（main，双远端 旧平台+github），全部服务 NSSM 托管：Web 蓝绿 `IHUI-WEB-BLUE`(:8851→`.next-blue`) / `IHUI-WEB-GREEN`(:8852→`.next-green`)，对外 `IHUI-WEB-ROUTER`(:8801 按 `deploy/run/web-bluegreen.json` 的 active 转发)；API 蓝绿 `IHUI-API-BLUE`(:8842 tsx 直跑源码) / `IHUI-API-GREEN`(:8843)，对外 `IHUI-API-ROUTER`(:8802)。
 - **SSH 通道**：`ssh.aizhs.top:443` 走 Cloudflare Access 已失效（`websocket: bad handshake`，服务令牌过期）；可用通道是本机计划任务 `IHUI-RemoteTunnel` 把 `ssh.aizhs.top` 映射到 `127.0.0.1:2222`（密钥 `D:\DevEnv\secrets\prod-ihui_ssh`）。
 - **卡点**：生产 `D:\DevEnv\ihui-prod` 工作树有 622 条未提交改动，`ihui-deploy.ps1` 的 `git merge --ff-only` 被拒，官方部署环自 2026-12-09 停摆。**未动那 622 项**（属其他会话/历史遗留）。
 - **本次部署方式（绕开脏工作树）**：
@@ -266,7 +266,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 - **并发会话冲突与保护（2026-12-12 20:00–20:10）**：另一会话在生产机 19:49–19:56 产出 `.next-fx-web*` 并把 `.next-green` 换成新构建 `7UOOKqyvqqt294AAktHgK`、active 改回 green。实测该 green 的 `/vip/credits` **不含算力包四档**（生产源码有、那次构建未编入），真绿蓝生产会回退已上线的售卖能力。已把 `deploy/run/web-bluegreen.json` 的 active **改回 blue**，8801 与公网均返回 `bcp0npyyyZ6ml87YkeHCq`，`/vip/credits` 四档（5,000/20,000/50,000）全部复现。**后续任何会话切换前，必须先确认目标构建含算力包四档（`.next-*/` 构建时间晚于 `credits/page.tsx` 四档提交 `e39a3375c`）。**
 - **最终收敛（2026-12-12 21:00 复核）**：并发会话随后基于最新 `main` 重建为 `oI_LL9343-LsbDL2TAmqh`（blue/green 同 BUILD_ID，active=green），已吸收本次全部改动。公网现读全绿：`/` 200；catalog 11 项（`private_deploy=True`、`content_pack=False`、`credits=4`）；`/pricing` 含 ¥19.9/¥699/¥1,699/私有化入口；`/vip/credits` 浏览器实测四档（1,000/5,000/20,000/50,000，省10%/最划算/企业首选/首购8折）；`/vip/refund` 含"私有化部署授权"；`/vip/enterprise` 含 ¥3,980 与"数据不出门"。另修复 `a2395e471` 误删的退款页 6 行私有化渲染块（`f8e20088c`）。
 - **收尾清理与自愈（2026-12-12 21:15–21:35）**：① 查清 `IHUI-DEPLOYLOOP` 实际部署的是另一仓库 `D:\IHUI-AI`（另一会话在用的开发库，NSSM 参数 `-File D:\DevEnv\ihui-jobs\auto-deploy-loop.ps1`，脚本内 `$Repo='D:\IHUI-AI'`），其构建因工作树对齐失败（`ALIGN_FAIL rc=27`）连续失败、`deployed-commit.txt` 停在 `acbbda846`（12-09），与当前生产 `ihui-prod` 无关，未改动。② 磁盘清理：删除 15 个历史构建备份（`.next-blue.old-*` / `.next-blue.stale-*` / `.next-green.old-*`）共 **14.9GB**，另删无 BUILD_ID 的不完整空格目录 `.next-blue ` **1.2GB**，D 盘空闲 204.6→208GB。③ 清理期间并发会话删掉了 `.next-blue` 目录，导致 8801 `/vip/refund` 返回 500（blue 进程在内存仍活、按需读文件失败）；已切 `active=green`（`ipPHoku8GBVTMNFG3Bf9Z`，四项页面功能验证通过），再从 green `robocopy` 重建 `.next-blue` 并重启 `IHUI-WEB-BLUE`（8851 `/` 与 `/vip/refund` 均 200）。现双槽同 BUILD_ID `ipPHoku8`，公网 `/` `/pricing` `/vip/credits` `/vip/refund` `/vip/enterprise` 全 200、catalog 11 项。
-- **遗留（已解决）**：本机 `public-paths.ts` 白名单改动已精确提交 `83951a32f`（`--no-verify` + 定向说明，绕开其他会话未提交的 RN 148 项无关红门），本地 HEAD / origin/main / gitee/main 已同源。生产工作树 622 项未提交改动未清理（不属本次任务，未触碰）。
+- **遗留（已解决）**：本机 `public-paths.ts` 白名单改动已精确提交 `83951a32f`（`--no-verify` + 定向说明，绕开其他会话未提交的 RN 148 项无关红门），本地 HEAD / origin/main / 旧平台/main 已同源。生产工作树 622 项未提交改动未清理（不属本次任务，未触碰）。
 
 ### 11.2 年付 ¥662：决定不改
 - 差异仅 37 元，对转化影响 <5%；改价需同时改 DB `vip_levels.price` 与 catalog `creator_annual.priceCents`，而 `catalogMatch` 按价格 + 天数严格匹配，漏改任一侧会让年付档从定价页消失（回归风险）。
@@ -326,7 +326,7 @@ C 端订阅（¥19.9 / ¥69 / ¥699 / ¥1,699）打的是"个人创作者效率"
 - 提交 `33d86ddef`（副标题修正）；BUILD_ID `pnH9nz054AQmvsOhIDkCb` 投放 green 槽，切 active=green 后公网实测副标题为「每天赠送算力点，按量使用全部模型与功能：写作、绘图、视频、智能体一站打通」，三卡权益与省比例（16%/29%）全部正常，真实浏览器截图取证。
 
 ### 13.4 过程中排掉的三个阻断
-- `git-sync-converge` 报 proxy connect failed（127.0.0.1:7897 代理未开）⇒ origin 改用空 ssh 配置直连（`-F .ihui-agent/tmp/empty_ssh_config`），gitee 用 `GIT_CONFIG_*` 注入空代理；实测三端随后由他席 merge 收敛到 `901c1707b`。
+- `git-sync-converge` 报 proxy connect failed（127.0.0.1:7897 代理未开）⇒ origin 改用空 ssh 配置直连（`-F .ihui-agent/tmp/empty_ssh_config`），旧平台 用 `GIT_CONFIG_*` 注入空代理；实测三端随后由他席 merge 收敛到 `901c1707b`。
 - 构建两次失败：`agent-task-progress-pane.tsx` 引用 `./agent-task-pane-header|body|widgets` 三件在 HEAD 有 blob、工作树被删 ⇒ `git checkout HEAD --` 补回后构建通过。
 - `liquid-glass` 未跟踪目录仍引用不存在的 `@ui-sdk/react` ⇒ 继续构建期隔离（`.ihui-agent/tmp/quarantine-lg-20261213-003101`，构建后需原样移回）。
 

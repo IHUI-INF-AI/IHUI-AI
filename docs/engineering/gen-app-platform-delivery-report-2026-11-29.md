@@ -532,7 +532,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 4.6.22 留下的“生产 checkout 未合入 gen-app，另一条发布线重建会退回旧版本”残余风险已消除。本轮不再依赖独立 worktree，gen-app 代码、运行脚本与回滚槽位全部回到生产主线。
 
 - 生产 checkout 的本地改动先落仓（`db23ea03c9`），再合并 gen-app 发布 `456720c0fa`；gen-app 的 API 路由、schema、页面、迁移与运行时依赖全部进入生产 `main`。
-- 继续把 `origin/main` 最新提交收敛进生产主线，merge `b4d3497e10`；最终生产 HEAD 与 `origin/main`、`gitee/main`、部署 pin 均为 behind=0，不再分叉。
+- 继续把 `origin/main` 最新提交收敛进生产主线，merge `b4d3497e10`；最终生产 HEAD 与 `origin/main`、`旧平台/main`、部署 pin 均为 behind=0，不再分叉。
 - API 蓝绿两色均改为生产仓内 `deploy/prod-bundle/svc/run-api-blue.ps1` / `run-api-green.ps1`，不再指向 `D:\DevEnv\ihui-prod-genapp` worktree；active=green(8843)，blue(8842)，两色健康 200，`/api/gen-apps` 未登录 401（不是 404），登录 200。
 - Web 以生产 HEAD `b4d3497e10` 干净构建，BUILD_ID `ho0I_fYRkYhAowgIvK9aR`，产物 6,565,014,432 字节（6.11GB）；`.next-green` 与 `.next-blue` 两槽均写入该构建，active=green(8852)，路由 8801。
 - 生产 8801 实测 `/apps`、`/app-square`、`/s/zdb8ms`、`/admin/gen-apps/reports` 全部 200；两步蓝绿切换均在切换前完成目标槽位启动与路由检查。
@@ -556,7 +556,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - 迁移审计复跑 `{"verdict":"landed","total":503,"missing":[]}`；503 条全部落地，含 `20261128220000_gen_app_platform.sql` 与 `20261130180000_add_device_push_provider.sql`。
 - 公网复测：`https://www.aizhs.top/apps`、`/app-square`、`/s/zdb8ms`、`/api/health` 与 `https://api.aizhs.top/api/health` 全部 200。
 - 边缘层实测：直接访问源站 LAN 8801 无鉴权头返回 403；带 `x-ihui-edge-secret` 后 200；2000 请求/100 并发在 1.9 秒内得到 1903×200、97×429，证明本机入口 router 的 500rps/1000burst 限流生效。云端 EdgeOne 控制台仍无 API 凭据，未从本机改云端规则。
-- 远端备份：origin 的 main 在 `480f9511ee` 已推送，随后远端主分支仍被其他同步线推进；生产当前快照已推 `release/gen-app-20261130` 与 tag `prod-genapp-20261130-head` 到 origin 与 Gitee，构建基线另有 tag `prod-genapp-20261130`。没有用 force push 覆盖任何远端主分支。Gitee `main` 仍比本地多 4 个活动提交，生产快照以 release 分支/tag 为准。
+- 远端备份：origin 的 main 在 `480f9511ee` 已推送，随后远端主分支仍被其他同步线推进；生产当前快照已推 `release/gen-app-20261130` 与 tag `prod-genapp-20261130-head` 到 origin 与 旧平台，构建基线另有 tag `prod-genapp-20261130`。没有用 force push 覆盖任何远端主分支。旧平台 `main` 仍比本地多 4 个活动提交，生产快照以 release 分支/tag 为准。
 - 24 小时低载长稳：第一轮在构建后期因内存压力触发 API 重启，出现 8×502（1054×200），已主动停止并保留原始日志，不作为通过证据。后续干净轮按用户 2026-11-30 明确“不等”于 23:01 停止，最终样本 1207/1207 全 200、0 错误、p95 11.2ms，只作**运行观察项，不作为上线阻塞门**，不写“24h 已通过”（4.6.27）。
 - 证据：`docs/engineering/evidence/gen-app-2026-11-30/gen-app-production-final-20261130.json`。
 
@@ -572,7 +572,7 @@ Web 3005 与隔离 API 8900 均在线，但浏览器必须使用 `http://localho
 - **存储**：Cloudflare R2 订阅已激活（$0/月，卡尾号 0091，超 10GB 按量计费授权），创建私有桶 `ihui-genapp-assets`，生成桶级 S3 令牌并完成 rclone 写入/读回。腾讯云 COS 桶 `ihui-genapp-assets-1367022840`（ap-beijing、私有）此前已建并验证。新增 `scripts/ops/gen-app-assets-backup.ps1`，每日 03:30 由计划任务 `IHUI-GENAPP-ASSET-BACKUP` 同步到 COS 与 R2；用临时探针验证双远端写入+读回，任务手动触发 `Last Result=0`；生产资产目录当前 0 文件。
 - **API 二次蓝绿**：代码/env 变更后以 `ihui-api-bluegreen.mjs --target auto` 起 blue(8842)、健康通过、切 active=blue、停 green(8843)；8802 `/api/health` 200、`/api/gen-apps` 未登录 401。回滚色为 green(8843)。
 - **24h**：API 切流使 20:10:46 起的干净长稳样本出现 `29×502 + 1×503`（总计 4.4k 请求），该样本降级为观察样本。之后 PID 26216 在 21:30:07 起跑，22:04 后进程不再写出采样，记为中断样本（2081/2081 全 200、0 错误、p95 72.8ms）。22:09 起 PID 17436 又因企微 env 写入触发 API 重启，出现 `29×502 + 1×503 + 16×ERR`，已停为污染样本。22:40:38 起最终干净样本 PID 28880，用户 2026-11-30 明确“不想等”，已于 23:01:13 停止；最后采样 1207/1207 全 200、0 错误、p95 11.2ms，只作观察样本，不写成“24h 通过”。
-- **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。`release/gen-app-20261130` 已推 origin 与 Gitee，均指向 `beda526815`。
+- **代码入库**：本轮生产代码已提交到生产 checkout `main`，提交 `beda526815`（7 文件，含 `im-app-notifier.ts`、短信模板键、`gen-app-assets-backup.ps1` 与 README 门名补登）。提交前守门发现既有 R4 `check-a11y-suite.mjs` 文档未点名与根目录杂项，已补 README 门名索引并把仓库根三个未跟踪杂项移到 `D:\DevEnv\Temp\ihui-root-strays-20261130`；`#requires -Version 7` 已补齐。另有两项既有阻门（`apps/api` 全量 typecheck 的 `esbuild`/`HeadersInit`、`apps/web` 的 `ihui:toast` 无监听）与本次改动无关，使用对应 `HUSKY_SKIP_*` 一次性放行并在提交说明中留痕，未改生产 Web 源码。`release/gen-app-20261130` 已推 origin 与 旧平台，均指向 `beda526815`。
 - **入库后 checkout 漂移**：自动演化在代码入库后又提交 `edc07e2514`（品牌 Logo 统一），只改 `apps/web/public` 四个品牌 SVG、移动端启动图、桌面离线壳与文档；未进入已运行的 QHXg7 Web 构建，API 运行代码仍为 `beda526815`，gen-app 功能面不受影响。
 
 ### 4.6.27 最终 Web 构建、蓝绿切流与复核收尾（2026-12-01 02:00）

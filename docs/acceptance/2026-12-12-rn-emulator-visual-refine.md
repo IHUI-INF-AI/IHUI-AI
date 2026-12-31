@@ -126,7 +126,7 @@
   - **公网 HTTP 206 content-range 自证大小 113381091**；
   - `app_versions` 登记：`latest` 从 1.31.7 降级、插入 **1.31.9 / 26160187**。
 - **公网终检**：固定地址 `https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` 返回 302 → `ihui-ai-1.31.9-26160187.apk`（`x-release-version: 1.31.9`）；`/api/app-version/latest?platform=android` 返回 `version=1.31.9 / buildNumber=26160187 / status=latest`；版本副本 `Content-Length=113381091`。
-- **口径说明**：Gitee 国内腿本轮未发（本机无 `GITEE_TOKEN`，脚本按设计会 exit 2 而非静默跳过），对外唯一地址仍是单源 json 里那条站点腿，与既有一致。
+- **口径说明**：旧平台 国内腿本轮未发（本机无 `旧平台_TOKEN`，脚本按设计会 exit 2 而非静默跳过），对外唯一地址仍是单源 json 里那条站点腿，与既有一致。
 
 ### 9.2 门 298「恒红」真相：门没坏，是调用姿势缺声明集
 
@@ -614,7 +614,7 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 
 ### 19.4 三端同源
 
-`HEAD == origin/main == gitee/main == c5f31249b3dc38d0f0eb0544cbc46b81f49ed6cc`（origin 走 SSH、gitee 走 HTTPS 关代理，推送区间同为 `d045a9059..c5f31249b`）。
+`HEAD == origin/main == 旧平台/main == c5f31249b3dc38d0f0eb0544cbc46b81f49ed6cc`（origin 走 SSH、旧平台 走 HTTPS 关代理，推送区间同为 `d045a9059..c5f31249b`）。
 
 ## 20. 公司页去壳上线与双架构 APK 真机双档复拍（2026-12-13 夜）
 
@@ -702,7 +702,7 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 
 ### 20.6 三端同源
 
-`HEAD == origin/main == gitee/main == 8693378b76d4f3234e2155ead5963d8e1e920c7e`（本轮落地提交 `b284c09cda7448caf6d9fa3a27d8e9b945ab7c64` 在其祖先链内）。
+`HEAD == origin/main == 旧平台/main == 8693378b76d4f3234e2155ead5963d8e1e920c7e`（本轮落地提交 `b284c09cda7448caf6d9fa3a27d8e9b945ab7c64` 在其祖先链内）。
 
 ### 20.7 生产部署链路：取源阻塞的根因与解封（2026-12-14 凌晨）
 
@@ -720,6 +720,6 @@ pwsh -NoProfile -File scripts\build-mobile-rn-release.ps1 -Abi x86_64 -VersionCo
 | `D:\IHUI-AI` fetch | `From https://github.com/IHUI-INF-AI/IHUI-AI` + `FETCH_HEAD` |
 | `ihui-deploy.ps1 -dryrun` | `取源仓库 = D:\DevEnv\ihui-prod` / `本轮取源 = origin` / `OK dryrun 模式: behind=1109,即将部署到本轮远端 tip=8693378b76` / `RESULT=0` |
 
-交付边界（不抢锁、不代生产做归并）：`D:\IHUI-AI`（部署环源码树，`$Repo`）当时 behind=6、`merge-base --is-ancestor` 为真（可快进），带 2 个已改文件（`apps/web/next-env.d.ts`、`apps/web/tsconfig.json`）与 2 个未跟踪项；待快进提交 `148fb43f..8693378b76` 只动 8 个文件，与这些本地改动**无交集**，快进本身安全。但 `merge --ff-only` 被 `C:/ProgramData/ihui-recover.git` 的 `ORIG_HEAD.lock` / `index.lock` 挡下——查进程确认**另有一路活跃 git 守护正在 `push gitee 15c45ae06…`**，按 `auto-deploy-loop.ps1` 第 235 行注释「本机另有 git 守护在做自动归并，此处不抢锁、不做 pull」，故本轮**不抢锁、不代跑归并**，交既有守护完成。部署环另有 30 分钟节流（上次上线 01:51），下一个窗口在 02:21 之后；届时若工作树 HEAD 已前进，会自动构建并蓝绿换位，把源码版（`w-full`）上线，20.5 里的产物级补丁自然退役。
+交付边界（不抢锁、不代生产做归并）：`D:\IHUI-AI`（部署环源码树，`$Repo`）当时 behind=6、`merge-base --is-ancestor` 为真（可快进），带 2 个已改文件（`apps/web/next-env.d.ts`、`apps/web/tsconfig.json`）与 2 个未跟踪项；待快进提交 `148fb43f..8693378b76` 只动 8 个文件，与这些本地改动**无交集**，快进本身安全。但 `merge --ff-only` 被 `C:/ProgramData/ihui-recover.git` 的 `ORIG_HEAD.lock` / `index.lock` 挡下——查进程确认**另有一路活跃 git 守护正在 `push 旧平台 15c45ae06…`**，按 `auto-deploy-loop.ps1` 第 235 行注释「本机另有 git 守护在做自动归并，此处不抢锁、不做 pull」，故本轮**不抢锁、不代跑归并**，交既有守护完成。部署环另有 30 分钟节流（上次上线 01:51），下一个窗口在 02:21 之后；届时若工作树 HEAD 已前进，会自动构建并蓝绿换位，把源码版（`w-full`）上线，20.5 里的产物级补丁自然退役。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

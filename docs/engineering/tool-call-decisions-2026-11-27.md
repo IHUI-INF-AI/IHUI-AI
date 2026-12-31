@@ -1,4 +1,4 @@
-﻿<!--
+<!--
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -102,18 +102,18 @@ node scripts/sync-itcp-package.mjs --check                   # 独立包与源�
 
 ## 六、双仓同步的操作口径（2026-11-27 立）
 
-两远端：`origin`（GitHub）与 `gitee`。要求**任意时刻 main 三端一致**（本地 = origin = gitee）。
+两远端：`origin`（GitHub）与 `旧平台`。要求**任意时刻 main 三端一致**（本地 = origin = 旧平台）。
 
 口径：
 
 1. 先收敛 origin：`PUSH_WINDOW=1 node scripts/git-sync-converge.mjs --rounds 3`（索引层合并、不碰工作区、`assertNoSilentRevert` fail-closed）。
-2. 再把 origin 的 SHA 推给 gitee：`git push gitee origin/main:refs/heads/main`。
-3. 三端核对：`git rev-parse HEAD` / `git ls-remote origin refs/heads/main` / `git ls-remote gitee refs/heads/main` 三者必须相等。
+2. 再把 origin 的 SHA 推给 旧平台：`git push 旧平台 origin/main:refs/heads/main`。
+3. 三端核对：`git rev-parse HEAD` / `git ls-remote origin refs/heads/main` / `git ls-remote 旧平台 refs/heads/main` 三者必须相等。
 
 两个必须知道的边界：
 
-- gitee **首次追赶历史**时，`.husky/pre-push` 的闸会拦：仓库重量预算（本次报“引入 374MB 新对象 > 50MB”）、推送区间大文件闸（`.ihui-agent/archive/PROJECT_PLAN_*.md` 单份 16MB/9MB，按“增量 > 2MB”判）。前者有官方应急开关 `HUSKY_SKIP_REPO_WEIGHT=1`；后者无开关，只能清理归档历史（会重写 SHA、需全会话停机协调）。本次追赶用 `HUSKY_SKIP_REPO_WEIGHT=1` 放行了前者。
-- 一旦追上，后续增量很小，正常 `git push gitee` 即可过闸。当前推送门有 `rc=1` 但按机主 2026-11-23 改定“默认允许跳钩”放行，留痕在 `.ihui-agent/state/pre-push-skips.jsonl`（kind=`push-gate-default-skip`）——这是**跳过的门**，不是判定通过。
+- 旧平台 **首次追赶历史**时，`.husky/pre-push` 的闸会拦：仓库重量预算（本次报“引入 374MB 新对象 > 50MB”）、推送区间大文件闸（`.ihui-agent/archive/PROJECT_PLAN_*.md` 单份 16MB/9MB，按“增量 > 2MB”判）。前者有官方应急开关 `HUSKY_SKIP_REPO_WEIGHT=1`；后者无开关，只能清理归档历史（会重写 SHA、需全会话停机协调）。本次追赶用 `HUSKY_SKIP_REPO_WEIGHT=1` 放行了前者。
+- 一旦追上，后续增量很小，正常 `git push 旧平台` 即可过闸。当前推送门有 `rc=1` 但按机主 2026-11-23 改定“默认允许跳钩”放行，留痕在 `.ihui-agent/state/pre-push-skips.jsonl`（kind=`push-gate-default-skip`）——这是**跳过的门**，不是判定通过。
 
 事实核对（2026-11-27 夜现读）：三端 = `36c60da4ea9`；`tool-call-resilience` 9 + `argument-validator` 46 = 55/55；保护 tag `dual-sync-2026-11-27` / `dual-sync-final-2026-11-27`。
 
@@ -233,7 +233,7 @@ n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写�
 
 1. `git merge-tree --write-tree --merge-base=<base> 本地 origin` → 得合并树 sha；
 2. `git commit-tree <tree> -p <本地> -p <origin> -m "..."` → 得 merge commit；
-3. `git update-ref refs/heads/main <merge>` + `git push origin/gitee` 。
+3. `git update-ref refs/heads/main <merge>` + `git push origin/旧平台` 。
 
 这一步把"三端逐 sha 同源"从"必须停手等别人"变成"可以继续往前走"。
 
@@ -285,7 +285,7 @@ n/a 唯一一条是 B3-10（硬件专用键盘钩子），取证文档自己写�
 按 ASCII JSON 约 4 B/token 粗估，**每轮请求少约 3.5k token 的固定前缀**。这是"策略有理由"变成"策略有收益"的第一步；真实缓存命中变化与检索往返次数仍要带模型的 eval harness 才量得出，本用例不做假。
 
 断言钉的是结构不变量，不钉绝对比例（比例随工具数变化，钉死会变成假红源）：常驻面必须小于全常驻、目录必须远小于被延掉的体量、被延体量占比 > 10%、`dangerous` 级一律常驻（不允许把确认时机推后到检索之后）、`tool_search` 永远常驻（它是延迟目录的唯一开口）、已揭示的工具回到常驻面。
-：`node scripts/deep-native-audit.mjs` → **present 43 / partial 0 / absent 0 / n/a 1**；`--check` → 绿，44 条无退档，rc=0。三端逐 sha：HEAD = origin = gitee = `918682bfa0750b15d80dedb3538487ce3a247dea`。
+：`node scripts/deep-native-audit.mjs` → **present 43 / partial 0 / absent 0 / n/a 1**；`--check` → 绿，44 条无退档，rc=0。三端逐 sha：HEAD = origin = 旧平台 = `918682bfa0750b15d80dedb3538487ce3a247dea`。
 
 **未决问题一：`test_output_ring.py` 的 `REPO_ROOT` 是否算错一层 —— 结案：怀疑不成立。**
 该文件 192 行，全文**没有** `REPO_ROOT`、没有 `parents`、没有 `Path(__file__)`、没有 `skip`。它不是"靠相对层级锚到仓根再断言 Rust 源码"的那种测试，天然不存在差一层的问题。第九节据此推断"可能像 `test_checkpoint_message_lookup.py` 一样错一层"，是把同类文件的形态套到了一个形态不同的文件上 —— 这本身又是一次"按名字猜判据"的失误，只是这次错在怀疑而不是错在结论。

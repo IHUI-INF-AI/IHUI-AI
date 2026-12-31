@@ -12,7 +12,7 @@
 - 任务：现场修复（四维判据复跑 + 空态 AI 接手补齐 + 双远端同源收口）
 - 交付人：主线 agent（李总授权「穷尽执行」）
 - 状态：工程面穷尽，产品面留一项产品决策
-- 取材面：工作树与远端现读（`node scripts/sync-cross-end-cascade.mjs --json`、`git rev-parse HEAD|origin/main|gitee/main`、`apps/web/tests/ai-assist.test.tsx`、`apps/api/tests/ai-assist-diagnose.test.ts`）
+- 取材面：工作树与远端现读（`node scripts/sync-cross-end-cascade.mjs --json`、`git rev-parse HEAD|origin/main|旧平台/main`、`apps/web/tests/ai-assist.test.tsx`、`apps/api/tests/ai-assist-diagnose.test.ts`）
 
 ## 一、四端一致性：判据与读数
 
@@ -29,7 +29,7 @@
 
 扩展端单独复核：`node scripts/sync-extension-tokens.mjs --check --quiet` 退出码 0，注入样式里两处影子副本与 `tokens.css` 单源无漂移。桌面壳走 Tauri 加载 web 产物，与 web 同一份 UI，样式一致性天然成立，功能面另有 CSP、事件接线、图标等独立判据。
 
-双远端同源：本机 HEAD、origin/main、gitee/main 三点同为 `5e015fd2c`。本轮并行会话多次推进 origin，前后做了三次对象空间合并（`merge-tree --write-tree` + `commit-tree` + `update-ref`），全程未触碰工作树；每次推送前后逐 sha 核对三点等值。
+双远端同源：本机 HEAD、origin/main、旧平台/main 三点同为 `5e015fd2c`。本轮并行会话多次推进 origin，前后做了三次对象空间合并（`merge-tree --write-tree` + `commit-tree` + `update-ref`），全程未触碰工作树；每次推送前后逐 sha 核对三点等值。
 
 ## 二、空态与错误态 AI 接手：覆盖面
 

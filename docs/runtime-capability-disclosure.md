@@ -722,7 +722,7 @@ oem11.inf，gamevieweridddriver.inf_amd64_9586929572de2d1b"）——即"彻底�
   消费端 `apps/api/src/workers/scheduler-worker.ts`。
   ⚠️ 这份清单是本仓代码声明；**这些任务是否在你的实例上真的在跑**取决于 Redis/BullMQ
   与 worker 是否启动，本文档**未验证**（§8）。
-- **代码历史不再对外镜像（Gitee 已彻底弃用并删除）**：原 `.github/workflows/mirror-to-cn.yml` 已随渠道弃用整体删除，仓库配置里的 `gitee` / `gitcode` 远端已移除，`git remote -v` 现只有 `origin`（GitHub）。原 Gitee 快照仓与旧 APK 仓已于 2026-12-31 删除；本地已无 Gitee 同步任务或定时任务。需要最新代码请以 GitHub `main` 为准，国内下载走自有 fast 镜像、npm 国内镜像与 OSS/站点主腿。
+- **代码历史不再对外镜像（旧平台 已彻底弃用并删除）**：原 `.github/workflows/mirror-to-cn.yml` 已随渠道弃用整体删除，仓库配置里的 `旧平台` / `gitcode` 远端已移除，`git remote -v` 现只有 `origin`（GitHub）。原 旧平台 快照仓与旧 APK 仓已于 2026-12-31 删除；本地已无 旧平台 同步任务或定时任务。需要最新代码请以 GitHub `main` 为准，国内下载走自有 fast 镜像、npm 国内镜像与 OSS/站点主腿。
 
 ---
 

@@ -17,7 +17,7 @@
 - `tsc -p apps/web/tsconfig.json --noEmit` → `WEB=0`（0 错）
 - `tsc -p packages/app/tsconfig.json --noEmit` → `APP=0`（0 错）
 - 守门 `check-cross-end-screen-coverage` → `✅ 结论:登记映射全部真实,镜像/下沉两项无倒退`，Web 复用 58/987
-- 真实链路：未跑浏览器复验（本段只改渲染来源与取数契约，页面路由未变）；三端 sha 同源已核对（本地 HEAD == origin/main == gitee/main）
+- 真实链路：未跑浏览器复验（本段只改渲染来源与取数契约，页面路由未变）；三端 sha 同源已核对（本地 HEAD == origin/main == 旧平台/main）
 - 单测：本段 5 页均**未写** `__tests__`（欠账，见「后续工作」）
 
 ## AI 增量

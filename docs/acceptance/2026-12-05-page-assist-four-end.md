@@ -30,7 +30,7 @@
 - 跨端路由：`node scripts/check-web-rn-screen-parity.mjs --json` → `unmappedBySegment []`、`gapCandidates []`、`renderContradicted []`
 - 跨端漂移总门：`node scripts/check-cross-end-parity-drift.mjs --gate` → `GATE STATE=ok`，`自述计数腐 0`
 - 未跑：`apps/web pnpm exec tsc --noEmit` 仍红在并行会话未提交的 `app/(main)/remote/page.tsx` 437–483（`Touch | undefined`，手机手势半成品），与本次改动无关，按「被审面取不到不动手」不判
-- 双远端同源：`git rev-parse HEAD` / `ls-remote origin main` / `ls-remote gitee main` 三点同为 `9428a46b9`
+- 双远端同源：`git rev-parse HEAD` / `ls-remote origin main` / `ls-remote 旧平台 main` 三点同为 `9428a46b9`
 
 ## AI 增量
 

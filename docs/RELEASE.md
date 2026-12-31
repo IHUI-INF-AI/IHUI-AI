@@ -63,7 +63,7 @@ IHUI-AI 采用 **Git tag 驱动**的发布模型:打 tag → 触发 GitHub Actio
 | token 备份 | ✅ 已落盘 | `Get-ChildItem D:\DevEnv\secrets` | `npm-token-ihui-cli-2026-10-19.txt`(仓库外,不入 git;`~/.npmrc` 备份为 `~/.npmrc.bak`) |
 | token 写权限实测 | ✅ 通过(无 OTP 提示、无 403) | `npm dist-tag add ihui-cli@1.0.0 latest --registry=https://registry.npmjs.org/` | `npm warn dist-tag add latest is already set to version 1.0.0` |
 | token 包级写操作实测(deprecate) | ✅ 通过(无 OTP、无 403) | `npm deprecate ihui-cli@0.0.0-stage "staging placeholder, use 1.0.0" --registry=https://registry.npmjs.org/` | `npm notice deprecating ihui-cli@0.0.0-stage with message "staging placeholder, use 1.0.0"`;回读 `npm view ihui-cli@0.0.0-stage deprecated` → `staging placeholder, use 1.0.0` |
-| CI 发布 secrets | ⚠️ 部分未配置;npm 侧只需 `NPM_PUBLISH_TOKEN` | `gh secret list --repo IHUI-INF-AI/IHUI-AI`(先 `$env:GH_TOKEN=$null` 走 keyring) | 21 项:`ALERT_EMAIL_TO` / `DEPLOY_SSH_PRIVATE_KEY` / `DESKTOP_API_URL` / `DESKTOP_TAURI_KEY_PASSWORD` / `DESKTOP_TAURI_PRIVATE_KEY` / `GITCODE_OWNER` / `GITCODE_TOKEN` / `GITEE_OWNER` / `GITEE_TOKEN` / `NPM_BOOT_EMAIL` / `NPM_BOOT_PASSWORD` / `NPM_BOOT_PUBKEY` / `NPM_BOOT_USERNAME` / **`NPM_PUBLISH_TOKEN`(2026-10-19T03:04:21Z 已配)** / `NPM_WEB_PASSWORD` / `NPM_WEB_USERNAME` / `SIGNPATH_EMAIL` / `SMTP_HOST` / `SMTP_PASS` / `SMTP_PORT` / `SMTP_USER`;**无** `NPM_TOKEN` / `PYPI_TOKEN` / `MAVEN_*` / `NUGET_*`。注:`NPM_WEB_USERNAME` / `NPM_WEB_PASSWORD` 已于 2026-10-19 从 `npm-bootstrap.yml` 移除引用(`trusted_publisher` 分支删除),这两个 secret 成为无引用残留,可由 owner 可选删除。**2026-10-23 追加**:`GITCODE_OWNER` / `GITCODE_TOKEN` 也已成为无引用残留(GitCode 渠道整体弃用,`mirror-to-cn.yml` 已删除),可由 owner 删除;`GITEE_OWNER` / `GITEE_TOKEN` 也已随 Gitee 彻底弃用而成为无引用残留,可由 owner 删除 |
+| CI 发布 secrets | ⚠️ 部分未配置;npm 侧只需 `NPM_PUBLISH_TOKEN` | `gh secret list --repo IHUI-INF-AI/IHUI-AI`(先 `$env:GH_TOKEN=$null` 走 keyring) | 21 项:`ALERT_EMAIL_TO` / `DEPLOY_SSH_PRIVATE_KEY` / `DESKTOP_API_URL` / `DESKTOP_TAURI_KEY_PASSWORD` / `DESKTOP_TAURI_PRIVATE_KEY` / `GITCODE_OWNER` / `GITCODE_TOKEN` / `旧平台_OWNER` / `旧平台_TOKEN` / `NPM_BOOT_EMAIL` / `NPM_BOOT_PASSWORD` / `NPM_BOOT_PUBKEY` / `NPM_BOOT_USERNAME` / **`NPM_PUBLISH_TOKEN`(2026-10-19T03:04:21Z 已配)** / `NPM_WEB_PASSWORD` / `NPM_WEB_USERNAME` / `SIGNPATH_EMAIL` / `SMTP_HOST` / `SMTP_PASS` / `SMTP_PORT` / `SMTP_USER`;**无** `NPM_TOKEN` / `PYPI_TOKEN` / `MAVEN_*` / `NUGET_*`。注:`NPM_WEB_USERNAME` / `NPM_WEB_PASSWORD` 已于 2026-10-19 从 `npm-bootstrap.yml` 移除引用(`trusted_publisher` 分支删除),这两个 secret 成为无引用残留,可由 owner 可选删除。**2026-10-23 追加**:`GITCODE_OWNER` / `GITCODE_TOKEN` 也已成为无引用残留(GitCode 渠道整体弃用,`mirror-to-cn.yml` 已删除),可由 owner 删除;`旧平台_OWNER` / `旧平台_TOKEN` 也已随 旧平台 彻底弃用而成为无引用残留,可由 owner 删除 |
 | OIDC trusted publishing | ⛔ **不采用(用户定案:不要 2FA,不绑认证器)** | 历史实测:`npm trust github ihui-cli ...` | 曾返回 `403 Forbidden ... Two-factor authentication is required for this operation`。npm 已下线 TOTP 注册(`404 Adding a new TOTP 2FA is no longer supported.`),只剩 WebAuthn 安全密钥一条路。**用户明确拒绝,故永久放弃该通道,改用 token 发布** |
 | Trusted Publisher 网页登记实测 | ⛔ 已终止(用户不要 2FA,不再尝试) | `https://www.npmjs.com/package/ihui-cli/access` → Add Trusted Publisher | 2026-10-19 实测:表单可填可提交,但跳 `Confirm Password to Continue` 后直接落到 `/settings/ihui-ai/tfa` 要求加安全密钥,无邮箱 OTP 分支。**该路径按用户指示永久关闭** |
 | desktop GitHub Release | ✅ 已发布(对照项) | `git tag -l 'desktop-v*'` | `desktop-v0.1.42` 等已产出(见 `release-desktop.yml`) |
@@ -588,7 +588,7 @@ matrix:
 Windows 上用户会下载到的两份二进制都走 SignPath Foundation 的免费开源代码签名:CLI 的 `ihui.exe`(在 `ihui-windows-*.zip` 内)与桌面端的 NSIS 安装包(`*-setup.exe`)。证书由 Sectigo CA 签发,私钥保存在 SignPath HSM,不落到 CI。下载页与 README 已包含 SignPath Foundation 声明。
 
 D
-> **桌面端一条独有约束(改这条链前必读)**:Tauri 自动更新用 minisign `.sig` 校验安装包**字节**,而 Authenticode 签名会改字节 ⇒ `release-desktop.yml` 的签名步在覆盖安装包后**必须**就地 `tauri signer sign` 重算同名 `.sig`,重算失败即硬失败。让 `.sig` 停在旧字节上的后果是全部已装客户端自动更新失败,比不签名严重。`latest.json` 由 `publish-updater-json`(needs: `[build, signature-gate]`,即签名门禁通过后才允许更新)在替换之后聚合,顺序正确;`sync-downloads` 同理取替换后的资产；`sync-gitee` 已随 Gitee 彻底弃用删除，不再参与发版链。
+> **桌面端一条独有约束(改这条链前必读)**:Tauri 自动更新用 minisign `.sig` 校验安装包**字节**,而 Authenticode 签名会改字节 ⇒ `release-desktop.yml` 的签名步在覆盖安装包后**必须**就地 `tauri signer sign` 重算同名 `.sig`,重算失败即硬失败。让 `.sig` 停在旧字节上的后果是全部已装客户端自动更新失败,比不签名严重。`latest.json` 由 `publish-updater-json`(needs: `[build, signature-gate]`,即签名门禁通过后才允许更新)在替换之后聚合,顺序正确;`sync-downloads` 同理取替换后的资产；`sync-旧平台` 已随 旧平台 彻底弃用删除，不再参与发版链。
 
 **当前状态(2026-10-20)**
 
@@ -854,9 +854,9 @@ git branch -d hotfix/v1.2.4
      否则 Release 已经上线、而 `desktop-feed.json` 仍吐旧版本。
      下载页快照由 `resolve-desktop-download.mjs` 在 `release-desktop.yml` 与每日 `sync-downloads.yml` 两处
      **重生成**(2026-10-17 起 CI 只上传产物、不再自动提交回 main,入库需人工提交);
-     桌面资产下载链路（Gitee 已彻底弃用并删除）：
+     桌面资产下载链路（旧平台 已彻底弃用并删除）：
      1. **数据层(feed / `/downloads.json`)**:统一使用 GitHub Releases 权威直链或自有 fast 镜像，
-        不再改写为 Gitee 直链；更新器 host 白名单只认 `{github.com, www.aizhs.top}`
+        不再改写为 旧平台 直链；更新器 host 白名单只认 `{github.com, www.aizhs.top}`
         (`scripts/lib/tauri-updater-platforms.mjs`)，站点同源路径或其它 host 判成不可用。
      2. **下载入口**:桌面按钮指向同源解析器 `GET /dl/desktop?file=<资产文件名>`
         (`apps/web/app/dl/desktop/route.ts`)：优先自有 fast 镜像（Windows zip 走 `/dl/update`，
@@ -881,7 +881,7 @@ git branch -d hotfix/v1.2.4
   > ✅ **主端点缺 mac/linux 键已修(2026-09-24)**:站点 feed 的 `platforms` 不再由 route 自己
   > `find(a => /Windows/i.test(a.format))` 拼单键,而是输出快照的 `updaterPlatforms` 四键映射。
   > 平台推断/择优(`exe>msi`、`AppImage>deb>rpm`、universal 一次填 `darwin-x86_64`+`darwin-aarch64`)、
-  > 空签名不出键、URL host 白名单(`{github.com, www.aizhs.top}`；Gitee 已彻底弃用并删除)
+  > 空签名不出键、URL host 白名单(`{github.com, www.aizhs.top}`；旧平台 已彻底弃用并删除)
   > 全部收在唯一真相源 `scripts/lib/tauri-updater-platforms.mjs`,CI 的 `generate-latest-json.mjs`
   > 与快照生成器 `resolve-desktop-download.mjs` 共用它 —— 两条 feed 从此同源同形。
   > **macOS 绝不能用 `.dmg` 填 darwin 键**:dmg 不是可更新产物、没有配套 `.sig`(快照里 dmg 的 signature 恒为空串),
@@ -938,10 +938,10 @@ node scripts/bake-desktop-latest.mjs --latest-json .ihui-agent/tmp/latest.json -
 node scripts/bake-desktop-latest.mjs --latest-json .ihui-agent/tmp/latest.json --tag desktop-vX.Y.Z --all-platforms          # 写盘 + 水印
 ```
 
-判据:逐平台按资产名取 GitHub Releases API 的 size 做校验,平台 URL 一律保留 GitHub 权威直链（Gitee 已彻底弃用，不再改写）。验收四条:① `version` 等于本次 tag 去掉 `desktop-v`;② 四平台 URL 均为 GitHub Releases（或自有 fast 镜像）直链;③ 四平台 `signature` 与 Release 的 `latest.json` 逐字相同;④ `--check` exit 0。改完提交并等 Web 部署生效。
+判据:逐平台按资产名取 GitHub Releases API 的 size 做校验,平台 URL 一律保留 GitHub 权威直链（旧平台 已彻底弃用，不再改写）。验收四条:① `version` 等于本次 tag 去掉 `desktop-v`;② 四平台 URL 均为 GitHub Releases（或自有 fast 镜像）直链;③ 四平台 `signature` 与 Release 的 `latest.json` 逐字相同;④ `--check` exit 0。改完提交并等 Web 部署生效。
 6. 用户端:应用启动时 `checkForUpdate()` 拉唯一端点(`https://aizhs.top/desktop-feed.json`)的 `latest.json` → 比对版本 → 下载签名包 → `downloadAndInstall()` 验签安装 → 重启
 
-> 本机 `scripts/release-desktop-local.mjs` 是 Windows 应急通道:它只做 Tauri 更新签名,不做 Authenticode，**不向任何平台上传产物**（Gitee 已彻底弃用）；正式发布请走 GitHub Actions。`--no-upload` / `--allow-unsigned-upload` 仅为旧命令兼容保留，不再改变上传行为。
+> 本机 `scripts/release-desktop-local.mjs` 是 Windows 应急通道:它只做 Tauri 更新签名,不做 Authenticode，**不向任何平台上传产物**（旧平台 已彻底弃用）；正式发布请走 GitHub Actions。`--no-upload` / `--allow-unsigned-upload` 仅为旧命令兼容保留，不再改变上传行为。
 
 > 手动刷新快照(CI 失败兜底 / 本地调试):`node scripts/resolve-desktop-download.mjs`(有差异才写);`--check` 仅对比(有差异退出码 1);`--offline` 仅查看本地快照。
 

@@ -8,7 +8,7 @@
 
 ## 交付面
 
-三块代码都在双远端同 sha `bec0237e9acaeb12accf030a86eb453aaa29ee51` 之后的提交里，本地 HEAD、origin/main、gitee/main 三处一致。
+三块代码都在双远端同 sha `bec0237e9acaeb12accf030a86eb453aaa29ee51` 之后的提交里，本地 HEAD、origin/main、旧平台/main 三处一致。
 
 - Web 企业版询价页 `apps/web/app/(main)/vip/enterprise/page.tsx`
 - Web 漏斗看板 `apps/web/app/(main)/admin/vip-funnel/page.tsx`
@@ -92,7 +92,7 @@ Route POST:/api/vip/enterprise/lead not found
 1. **零成本验证原理（无任何资金流水）**：用真实商户 APIv3 密钥 `WX_PAY_V3_KEY` 对一笔模拟支付结果做 AES-256-GCM 加密（与微信平台下发回调同一算法），再交给应用侧同一个 `decryptCallback` 解密——解密结果 `out_trade_no/trade_state/amount` 与原文完全一致，证明应用侧回调解密分支真实可用；随后 `createOrder` 建真实 pending 订单，`completeOrderWithSaga(orderNo, transactionId)` 走真实支付完成链路（订单置 paid、点数入账、outbox 事件）。
 2. **验证结果（本机库，脚本输出原样）**：订单 `WX325F75BB1796795259025`（¥19.90 / credits_1000）→ paid，`paid_at` 写入；`user_points` 9996→11034（+1019 = 算力包 1000 点数 + 19 消费积分）；同一单重放 delta=0（幂等）；新单 `WXD3DDEC7E1796795259198` 同样 +1019；重放再 +0。全程 0 元真实支付。
 3. **抓到的真实缺陷（P0，已修复）**：修复前同一链路只 +19（消费积分），**1000 点数从未发放**——`grantPurchasedCreditPoints`（`vip-points-service.ts:108`，算力包点数唯一发放入口）在全仓**只有定义、0 处调用**。即：任何用户真付 ¥19.90 买 1000 点数，订单会变 paid，但点数永远不到账。修复：在 `awardPointsAndEmitOutbox`（completeOrder/重放路径）与 saga `award-points` 步骤两处补上 `grantPurchasedCreditPoints(order, tx)`（同一行锁内、按 `credits:<orderId>` 幂等）。
-4. **修复验证**：新单完整 saga +1019；幂等重放 +0；已 paid 订单重放 +0。提交 `0a37c737b`，已含于当前三处同源 HEAD `b76aab82a`（本地 = origin/main = gitee/main）；生产运行副本已同步该文件并滚动重启 BLUE/GREEN，两槽 Running，8842/8843 的 `/api/monetization/catalog` 均 200。
+4. **修复验证**：新单完整 saga +1019；幂等重放 +0；已 paid 订单重放 +0。提交 `0a37c737b`，已含于当前三处同源 HEAD `b76aab82a`（本地 = origin/main = 旧平台/main）；生产运行副本已同步该文件并滚动重启 BLUE/GREEN，两槽 Running，8842/8843 的 `/api/monetization/catalog` 均 200。
 5. 资金安全：本轮验证全部在本机库完成，未创建真实支付单、未产生任何资金流水。
 
 ## 第七轮（2026-12-09 14:00–14:35）：Web 绿色构建上线 + 退款页公网可访问
@@ -111,7 +111,7 @@ Route POST:/api/vip/enterprise/lead not found
    - 算力包：建单 → saga → 点数 +1019（1000 点数 + 19 消费积分）；退款 → 订单 refunded、点数 -900（按当前可用余额扣，已消耗 100 不追讨）；二次退款被拒。
    - 会员：创作者版月付 ¥69（includedPoints=2000），建单 → saga +69 消费积分 → 激活后再 +2000 赠点（11291→13291）；退款 -2000（13291→11291）；二次退款被拒（订单状态 refunded）。
 4. **本机库 schema 漂移**：本机缺 `user_vips_order_id_uniq` 唯一索引（生产已有），`purchaseVip` 的 `onConflict(order_id)` 依赖它；已在本机补建，生产不受影响。
-5. 提交 `aa4aa7b07`，本地/GitHub/Gitee 三处同源；生产运行副本已同步并重启 BLUE/GREEN，8842/8843 ready 200，公网 `api.aizhs.top/api/monetization/catalog` 200。
+5. 提交 `aa4aa7b07`，本地/GitHub/旧平台 三处同源；生产运行副本已同步并重启 BLUE/GREEN，8842/8843 ready 200，公网 `api.aizhs.top/api/monetization/catalog` 200。
 
 ## 第九轮（2026-12-09 15:00–16:00）：退款审批演练、第四个资金漏洞、部署管线根因修复
 
@@ -136,7 +136,7 @@ Route POST:/api/vip/enterprise/lead not found
 
 ## 第十一轮（2026-12-09 收尾审计）：遗留项核对与全量交付总结
 
-1. **双远端同源**：本地 = origin/main = gitee/main = `a4cfff91ca2f414c64dfb295af349be3e8aa8ffa`（含第十轮验收记录）。
+1. **双远端同源**：本地 = origin/main = 旧平台/main = `a4cfff91ca2f414c64dfb295af349be3e8aa8ffa`（含第十轮验收记录）。
 2. **分销提现流（核对结论：已存在，非未开发）**：`apps/api/src/db/commission-queries.ts` 已实现提现申请（余额冻结、并发串行化、负数防御、最低额）、`withdrawal-receipt-ai.ts` 实现打款失败退回凭证识别、`skill-market-purchase-service.ts` 提供可提现清单（只读参考，不自动转账）。历史修复记录含 P0 资金安全（防重复提现超发）。
 3. **支付告警（核对结论：基础具备）**：`utils/alert-dedup.ts`（告警去重）+ 项目邮件单通道（5e 邮件）已存在；回调失败有日志与幂等拒绝路径，未做"回调失败逐笔邮件"（成本与噪音权衡，留作可选）。
 4. **本机/生产 schema 对账**：`user_vips_order_id_uniq` 两边一致（本机本轮已补建，生产原有）。
@@ -390,7 +390,7 @@ G5 报 `apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts` 的 `inputsS
 - 修复：`node scripts/gen-i18n-compressed.mjs --head`（按 HEAD 面重算 15 份输入；其中 5 份 miniapp 词包的磁盘副本与 HEAD 不同，生成器显式跳过它们，不把他人未提交的文案烘进产物）。
 - 提交 `bd59b856d`（7 文件：`remote-locales.gen.ts` / `remote-locale-manifest.gen.ts` / `zh-cn-pack.gen.ts` + 4 个 CDN 载荷 `en/ja/ko/zh-TW.b64.txt`）。
 - 复验：`node scripts/check-miniapp-generated.mjs` → `✅ 未发现漏生成`，rc=0。
-- 双远端：`50b029f2a..bd59b856d` 推送成功，origin/main 与 gitee/main 同 sha。
+- 双远端：`50b029f2a..bd59b856d` 推送成功，origin/main 与 旧平台/main 同 sha。
 
 ### 2. 真实下单链路取证（浏览器真实点击，未登录对照）
 - 未登录直连生产 `POST /api/vip/order` → `403 CSRF 令牌缺失或无效`（CSRF 校验 + `authenticate` 双闸，游客无法下单，无匿名订单风险）。
@@ -526,7 +526,7 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 
 ### 7. 本轮提交与遗留（如实）
 
-- commit `aa227e8d0`（详情页修复，94+/10-，含该文件整体 prettier——该文件 HEAD 本就未格式化，格式门只判改动文件）+ `3791c5317`（日韩 10 键）。双远端 `origin` / `gitee` 与本地 HEAD 逐 sha 同源（`aa227e8d0`）。
+- commit `aa227e8d0`（详情页修复，94+/10-，含该文件整体 prettier——该文件 HEAD 本就未格式化，格式门只判改动文件）+ `3791c5317`（日韩 10 键）。双远端 `origin` / `旧平台` 与本地 HEAD 逐 sha 同源（`aa227e8d0`）。
 - 历史里留有一枚**空提交** `4d5c1202f`（与 `3791c5317` 同标题）：PowerShell 把 `--cacheinfo` 的三段参数吞成一个，tree 未变而提交已生成；按仓库 `ref-rewind-guard` 规则未做回退（回退会连带抹掉中间他会话的 `51f130399`），改在其上补一枚真实提交。该空提交不含任何文件变更。
 - 真实微信/支付宝扫码扣款与余额实扣仍需李总本人持账号操作（agent 不代付、不代登录）；本轮验证到「未登录 → 登录引导」「支付方式可选、零脏下单」为止。
 - 复核新发现（未在本轮改动）：`apps/web/app/(main)/vip/page.tsx` 未登录时「我的会员」区块的 `AuthGatePrompt message="请先登录后查看我的会员"` 是中文硬编码，不随语言切换。
@@ -717,7 +717,7 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 
 - 生产计划任务 `IHUI-Build-M` / `IHUI-Deploy-M` / `IHUI-Build-K` / `IHUI-Deploy-K` 四个一次性任务已全部删除（`schtasks /delete /f`，复查仅剩三个 Disabled 的历史任务，非本轮创建）。
 - 本地 `packages/i18n/messages/web/*.broken-bak` 五个未跟踪备份文件已删除；正式语言包当前可解析且键齐平（zh-CN / zh-TW / en 各 `vip` 107、`nav` 539；ja / ko 在 HEAD 内同为 107 / 540）。
-- 双远端已收敛同源：`LOCAL = ORIGIN = GITEE = 66d3a1e67802d904118e4f161403c6365c5fb7e8`（推送期间 gitee 曾两次报 `incorrect old value provided`，均为并发会话先推导致，重新 fetch 后重推通过）。
+- 双远端已收敛同源：`LOCAL = ORIGIN = 旧平台 = 66d3a1e67802d904118e4f161403c6365c5fb7e8`（推送期间 旧平台 曾两次报 `incorrect old value provided`，均为并发会话先推导致，重新 fetch 后重推通过）。
 
 ### 5. 遗留（更新）
 
@@ -900,7 +900,7 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 
 ### 5. 提交
 
-- a5d7a3e64（六页 26 文件首批）+ 9766e05d6（GenAppsPanel 4 处 catch），双远端逐 sha 同源：本地 HEAD == origin/main == gitee/main == 9766e05d6。
+- a5d7a3e64（六页 26 文件首批）+ 9766e05d6（GenAppsPanel 4 处 catch），双远端逐 sha 同源：本地 HEAD == origin/main == 旧平台/main == 9766e05d6。
 
 ### 6. 遗留（本轮后）
 
@@ -1007,7 +1007,7 @@ Release APK 内 `assets/index.android.bundle`（15,913,972 B）是 Hermes 字节
 - 6f6c27189（隧道双轨恢复 + 配置同步 + legs 登记）
 - c313a11b0（/blog 列表与详情客户端 i18n 首批）
 - acc5f9e1e（语言持久化竞态 + 错误文案英文出口 + blog frontmatter 剥离，9 文件含 6 条新测试）
-- 本文档与 shots-r37/ 截图随本提交入库；双远端逐 sha 同源（本地 HEAD == origin/main == gitee/main）。
+- 本文档与 shots-r37/ 截图随本提交入库；双远端逐 sha 同源（本地 HEAD == origin/main == 旧平台/main）。
 
 ### 9. 遗留（本轮后）
 
@@ -1448,7 +1448,7 @@ robots / rss / atom / feed.json 四条出口同步核对：`Sitemap: https://www
 - `3abe4f887` 1 file / +16 −1（canonical 默认值）
 - `b975481e5`、`9c2aee7a7` 两次显式合并提交（远端并发推进）
 
-推送：最终三方同源 **`9c2aee7a70a4c5862c79ef0d657f4802daf48dab`**（local == origin/main == gitee/main）。
+推送：最终三方同源 **`9c2aee7a70a4c5862c79ef0d657f4802daf48dab`**（local == origin/main == 旧平台/main）。
 
 三次异常与处置（都留了读数，不是"重试一下好了"）。
 

@@ -692,10 +692,10 @@
 - 验证：`node scripts/check-autonomy-leg-health.mjs` 落地前 `unregistered=2`，登记后 `腿 16 枚 ok=16 unregistered=0 ｜ 源面:源面 16 枚 / 登记 16 枚`；`scripts/tests/leg-registry-coverage.test.mjs` 6 passed（含"盘上无戳也能抓到新腿"的集成例）；`autonomy-leg-liveness.test.mjs` + `autonomy-leg-health-output.test.mjs` 22 passed。
 ### 5.62 第 62 项：只挂 main 面的派发腿，常驻持锁时等于零派发
 
-- 现场：`node scripts/check-sweeper-liveness.mjs` 现读 `dispatch-parity state=stalled`，真名单里 `sweepGiteeAssetBackfill` 的戳 `gitee-backfill-tick.json` 冻结 127 分钟且**不在 daemon tick 面**。成因与 2026-11-03 那次 27 小时静默同型：daemon 常驻持轮级锁，`main()` 那一趟永远让路 ⇒ 只挂 main 的腿实际零派发，而"戳存在"看起来像它还活着。
-- 处置：`git-guardian.mjs` daemon tick 段按字母序补一枚 `sweepGiteeAssetBackfill()`（在 `sweepExposedCredentialRotation` 与 `sweepHeadRecallRows` 之间），器物自带 30 分钟节流与单文件 ≤50MB 守卫，本层只派发、零复算。
+- 现场：`node scripts/check-sweeper-liveness.mjs` 现读 `dispatch-parity state=stalled`，真名单里 `sweep旧平台AssetBackfill` 的戳 `旧平台-backfill-tick.json` 冻结 127 分钟且**不在 daemon tick 面**。成因与 2026-11-03 那次 27 小时静默同型：daemon 常驻持轮级锁，`main()` 那一趟永远让路 ⇒ 只挂 main 的腿实际零派发，而"戳存在"看起来像它还活着。
+- 处置：`git-guardian.mjs` daemon tick 段按字母序补一枚 `sweep旧平台AssetBackfill()`（在 `sweepExposedCredentialRotation` 与 `sweepHeadRecallRows` 之间），器物自带 30 分钟节流与单文件 ≤50MB 守卫，本层只派发、零复算。
 - 语义边界：不新建腿、不改器物判据；`ref-move-watch` 那条仍判 live（仅 main 面但戳新鲜，任务档还活着）——背离判据按"戳冻结 ∧ 不在 tick 面"两条件同时成立才算，本项只补齐真正零派发的那一枚。
-- 验证：改前 `LIVENESS-RESULT state=stalled stalled=1`、改后 `state=live stalled=0 families=3`；`scripts/tests/gitee-backfill-daemon-wiring.test.mjs` 3 passed（main 挂点 + daemon 形状锁 + 真跑背离巡检的接线锁）。
+- 验证：改前 `LIVENESS-RESULT state=stalled stalled=1`、改后 `state=live stalled=0 families=3`；`scripts/tests/旧平台-backfill-daemon-wiring.test.mjs` 3 passed（main 挂点 + daemon 形状锁 + 真跑背离巡检的接线锁）。
 ### 5.63 第 63 项：一件事在 lib 里"有归属"，在尺子上却"无人认领"；另一条腿只挂 main 面
 
 - 现场一：`check-autonomy-leg-health` 现读 `A15-action-coverage [DRIFT] 1 枚台账动作没有任何维度认领:runner-budget-exhausted×37`。它在 `scripts/lib/autonomy-nonprogress.mjs` 的 `ACTION_EXEMPTIONS` 里早有归属（轮级发起腿额度停转、无票键），但门自己的 `ACTION_CLAIMS` 表没认它 ⇒ 37 轮只能从散文读。这正是 §0.9 那型：判据/词汇存在，消费它的那一格不存在。
@@ -907,13 +907,13 @@
 ### 5.76 第 76 项：两条自愈腿只挂在一次性 `main()`，常驻 daemon 每趟让路 ⇒ 结构上跑不到（A9 判 drift）
 
 - 现场（A9-carrier-parity 现读，逐字）：`main 区 103 条 / daemon 常驻区 100 条 ⇒ 2 条只在一次性 main 里
-  (sweepGiteeAssetBackfill, sweepRefMoveLoss)`。而 `IHUI-GIT-GUARD` 服务从启动起一直持有轮级锁，
+  (sweep旧平台AssetBackfill, sweepRefMoveLoss)`。而 `IHUI-GIT-GUARD` 服务从启动起一直持有轮级锁，
   `main()`（2 分钟计划任务）每趟都静默让路 ⇒ 这两条腿"登记了、注册了、却永远轮不到"。
   第 74/75 项修的正是 `sweepRefMoveLoss` 派发的那条判据：它自己已经改对了，但**派发面没搬进常驻 tick**，
   等于修好的判据没人按 5 分钟节拍叫它（现读它还能活，是另一枚计划任务刚好在跑，属偶然）。
 - 处置（零行为变更的搬入，不新造节流）：`startDaemon` 的 tick 在 `sweepStaleClosedRows()` 之后补两行：
   - `sweepRefMoveLoss()` —— 自带 5 分钟节流戳 `ref-move-watch-last.json`；
-  - `sweepGiteeAssetBackfill()` —— 自带 30 分钟节流戳 `gitee-backfill-tick.json`，器物缺位只报一行不下结论。
+  - `sweep旧平台AssetBackfill()` —— 自带 30 分钟节流戳 `旧平台-backfill-tick.json`，器物缺位只报一行不下结论。
   两条腿的节流都是**它们自己那份**（不是本层另抄一份），与 `main()` 并存时双执行体只先到者真跑；
   派发失败只 warn、下一轮重试（失效方向 = 多跑一次，不是跳门）。
 - 验证：`node --check scripts/git-guardian.mjs` 通过；落地后 `check-autonomy-leg-health` 的 A9 由

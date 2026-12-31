@@ -7,7 +7,7 @@
 
 # 远端一致性规范（origin / GitHub）
 
-> Gitee 已彻底弃用并从项目移除；当前唯一生产远端为 `origin`（GitHub），不再维护 `gitee` 或其它镜像远端。
+> 旧平台 已彻底弃用并从项目移除；当前唯一生产远端为 `origin`（GitHub），不再维护 `旧平台` 或其它镜像远端。
 
 ## 1. 判定
 
@@ -54,7 +54,7 @@ node scripts/check-remote-parity.mjs --branch main
 ## 5. 明确禁止
 
 - 禁止未推送到 origin 就宣称“已推送 / 已完成”。
-- 禁止用其它远端或旧 Gitee 链接替代 origin 作为权威源。
+- 禁止用其它远端或旧 旧平台 链接替代 origin 作为权威源。
 - 禁止跳过 `check-remote-parity` 后口头报完成；若门禁不可用，必须明确报“未判定”，不得报绿。
 
 ## 6. 门禁接线
@@ -68,4 +68,4 @@ node scripts/check-remote-parity.mjs --branch main
 
 ## 7. 历史说明
 
-早期曾同时维护 origin 与 Gitee 双远端；Gitee 仓库已于 2026-12-31 删除，主链路统一收敛到 GitHub 单远端，相关脚本、CI、下载与文档均已同步清理。
+早期曾同时维护 origin 与 旧平台 双远端；旧平台 仓库已于 2026-12-31 删除，主链路统一收敛到 GitHub 单远端，相关脚本、CI、下载与文档均已同步清理。

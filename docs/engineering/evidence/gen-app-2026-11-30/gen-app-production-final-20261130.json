@@ -165,7 +165,7 @@
     "currentHeadTag": "prod-genapp-20261130-final",
     "webBuildTag": "prod-genapp-20261130-web-1cjV",
     "origin": "最终 release 分支与 tag 仅在本地；未强推覆盖远端。",
-    "gitee": "最终 release 分支与 tag 仅在本地；Gitee 主分支仍有外部活动提交，未强推。"
+    "旧平台": "最终 release 分支与 tag 仅在本地；旧平台 主分支仍有外部活动提交，未强推。"
   },
   "externalIntegrations": {
     "assetStorage": "local（生产主存储不变）；每日 03:30 由计划任务 IHUI-GENAPP-ASSET-BACKUP 双云同步到腾讯 COS 与 Cloudflare R2，均为免费额度内。",

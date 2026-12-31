@@ -66,7 +66,7 @@
 ## 安卓 APK 更新「弹窗出现但 0% 不下载」根治与 1.43.3 发布（2026-12-29 补充）
 
 - **根因**：`apps/mobile-rn/src/lib/npm-mirror-download.ts` 的 XHR Range 传输在收到非 206（如镜像包 404）时先 `xhr.abort()` 再 settle 错误，`abort()` 同步触发 `onabort` 把 Promise 提前结算为 `DownloadCancelledError`，上层 `downloadApk` 误判为“用户按了取消”，直接终止整条更新链，不再回退快来源 ⇒ 窗口弹出但进度永远 0%。
-- **客户端修复**：先以真实 HTTP 错误结算 Promise 再中止 XHR；`apps/mobile-rn/src/lib/apk-update.ts` 为 npm 镜像腿加 3 秒首字节看门狗，并把取消守卫限定为“用户真取消（state 已离开 downloading）”，内部超时/取消仍继续回退混合腿、快腿与 Gitee 腿。
+- **客户端修复**：先以真实 HTTP 错误结算 Promise 再中止 XHR；`apps/mobile-rn/src/lib/apk-update.ts` 为 npm 镜像腿加 3 秒首字节看门狗，并把取消守卫限定为“用户真取消（state 已离开 downloading）”，内部超时/取消仍继续回退混合腿、快腿与 旧平台 腿。
 - **发布门禁**：`scripts/publish-mobile-apk.mjs` 新增 `verifyNpmMirrorLeg`，发布翻指针/登记 app_versions 前必须校验 npmmirror CDN 上包内文件名、版本、体积与 APK 首段字节逐字节一致；不通过即以 2 退出并阻止发布。该门禁已同步到生产发布脚本。
 - **测试**：`scripts/tests/publish-mobile-apk.test.mjs` 13/13 通过（T17 覆盖 404/文件名不符/字节不符拒绝与正常放行）；`npm-mirror-download.test.ts` 17/17 通过（新增 404 不得抛取消错误回归）；`apk-update.test.ts` 39/39 通过（新增内部取消仍回退并安装成功用例）。移动端 typecheck 仍有 156 条既有无关类型存量，本次改动文件无错误；构建使用 `-SkipGate` 并在产物验收、回读基址、签名与 ABI 门正常通过。
 - **1.43.3 发布结果**：APK 72,922,804 字节，SHA256 `e9ac73ef13a3fd249be2681ed3fad987df7365d9b9848fb003120b75e1791f86`，versionCode `104303000`；`@ihui-ai/mobile-apk@1.43.3` 已发布且 npmmirror CDN 整包 SHA-256 一致；生产 `latest` 已切到 1.43.3/104303000，`check-update` 返回 `hasUpdate=true`，固定地址 302 指向 `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.43.3-104303000.apk`，站点腿与 npm 镜像首段 Range 均实测 HTTP 206。
@@ -96,7 +96,7 @@
   - `remote-60fps-cursor-wiring.test.ts` 4/4 通过；P2P 端到端探针实测 `60.0 units/s`、RTT `1.32ms`、帧延迟均值 `1.8ms`。
   - 带 DPI 感知的输入探针：P2P 发 `mouse_move x=0.25,y=0.5`，1.2 秒后物理光标实测 `[860,720]` 与预期完全一致。
   - 生产部署：2026-12-29 14:31:34 完成，`HEAD=58dbfa0ed3`，Web 活跃 green `:8852`、API 活跃 green `:8843`；新分片 `/next/static/chunks/00e53d0z6huv9.js` 含 `clientCursor=1`、`rebuild=1`、`fps:60`，公网 `https://fast.aizhs.top:8443` 返回 200。
-  - 回退抓屏守卫补丁与单测已提交并同步双远端：本地 `origin/main == gitee/main == a2aa0c3ccee8d4c58d5c175f068df17c8ff0f55f`。
+  - 回退抓屏守卫补丁与单测已提交并同步双远端：本地 `origin/main == 旧平台/main == a2aa0c3ccee8d4c58d5c175f068df17c8ff0f55f`。
   - 本机被控端进程已于 15:38:44 重启为 PID 20820，加载最新 `requested_fps` 最低 60 帧强制与 `mss` 回退守卫；沿用已保存的协助码 `MRR94FSN`，个人安卓手机退出并重新进入远控页加载新 Web 分片后即可同时吃到前端 60 与后端最低 60 双重保障，由李总肉眼验收单光标与 60 帧。
 - **最低 60 帧端到端实测（当日 15:39）**：用探针故意向生产被控端发送 `start fps=30`，实际 P2P 视频输出 `units/s=60.0`、RTT `1.13ms`、帧延迟均值 `1.4ms`（样本 18），证明旧缓存页面即使误传 30 帧也会被新被控端拉回 60 帧。
 - **30 帧残留根因（当日 15:xx 追加根治）**：生产上线后排查发现 `apps/web/app/(main)/remote/page.tsx` 里 `qualityRef` 的初始值仍是 `{ fps: 30, bitrateMbps: 1.2, width: 960 }`；用户未手动切换画质或首次连接时，`sendStart` 读取该初始值仍会向被控端请求 30 帧。修复：`qualityRef` 直接读取 `QUALITY_PRESETS.smooth`（60 帧）为单一来源；被控端新增 `requested_fps()` 对所有 `start`/重建请求强制下限 60 帧，旧缓存控制端误传 30 也会被拉回 60。单测新增最低 60 帧断言（`test_remote_input.py` 6/6 通过），前端接线锁新增「页面不得再出现 `fps: 30`」断言（4/4 通过），提交 `a9d840cec6` 已同步双远端。
@@ -110,7 +110,7 @@
 - **被控端修复（`apps/desktop/remote-host/host.py`）**：fMP4 管线新增 `_run_cv2_loop` 抓屏/缩放/cv2 RGB→I420 生产者与 `av.VideoFrame` + NVENC 消费者双线程，队列 `maxsize=3` 满则丢旧；AVCC 管线改 cv2 预处理线程 + `avcc_worker` 编码线程，`enc_q maxsize=3` 满则丢旧；全部缩放改用 `INTER_LINEAR`；`Fmp4Pipeline.frames` 队列 240→8；保留无 cv2 回退。实测日志：原画 fMP4 3440×1440@30Mbps 首轮 57.0fps 后连续 60.2/60.1/60.0/60.0/59.8/59.7fps；AVCC 原画连续 60.4/60.3/60.0/60.1/59.8/60.0/59.9fps；1080p 档双线性后连续 60fps。
 - **API 背压修复（`apps/api/src/plugins/ws-remote.ts`）**：新增 `VIEWER_SEND_BUFFER_LIMIT = 512 * 1024`；`broadcastFrame` 中 `viewer.bufferedAmount` 超过 512KB 时直接丢弃当前视频帧，避免旧帧越积越多。
 - **Web MSE 延迟收敛**：`use-remote-video-receiver.ts` 的 `mseQueueRef` 上限 120→24 片（约 0.4 秒），超限丢最旧；`use-remote-mse-decoder.ts` 追帧阈值 0.4→0.25 秒，追到 `end-0.15`。
-- **提交与双远端**：`d309290cdc`（原画双线程编码+背压+MSE 收敛，同时把 `test_remote_input.py` 的 P2P 默认关闭断言同步）；`dea6b9060f`（补齐 `finAccounting` 18 条五语词条，解除生产 Web i18n 预检阻塞）；`3ff4b2b63d`（修复生产构建 5 处并发类型错误）。均已进入生产 HEAD `3d9239e19087b5ffef492138d98811d55e658ded`，`origin/main == gitee/main` 当前已推进到并发后续提交，但 `3d9239e190` 已部署。
+- **提交与双远端**：`d309290cdc`（原画双线程编码+背压+MSE 收敛，同时把 `test_remote_input.py` 的 P2P 默认关闭断言同步）；`dea6b9060f`（补齐 `finAccounting` 18 条五语词条，解除生产 Web i18n 预检阻塞）；`3ff4b2b63d`（修复生产构建 5 处并发类型错误）。均已进入生产 HEAD `3d9239e19087b5ffef492138d98811d55e658ded`，`origin/main == 旧平台/main` 当前已推进到并发后续提交，但 `3d9239e190` 已部署。
 - **测试**：Python `test_remote_input.py` 6/6；API `ws-remote.test.ts` 7/7；Web `remote-60fps-cursor-wiring` / `remote-quality-wiring` / `remote-connection-wiring` 11/11；`remote-shared.test.ts` 中 11 项 `friendlyError` 失败为并发既有问题，未计入本轮通过数。
 - **生产部署结果（17:17:13）**：`deploy-loop.log` 记录 `=== 部署完成,HEAD=3d9239e190 活跃组=win(8801/8802/8803) ===`；Web 活跃 green（8852），API 活跃 blue（8842），生产 `apps/web/.next-green/IHUI_BUILD_SHA` 现读 `3d9239e19087b5ffef492138d98811d55e658ded`，生产 API 源码 `apps/api/src/plugins/ws-remote.ts` 含 `VIEWER_SEND_BUFFER_LIMIT` 与 `viewer.bufferedAmount` 检查；`www.aizhs.top/remote` 返回 200 且外壳带 `data-remote-build="uu-5"`。部署状态文件 `.ihui-agent/state/last-green.json` 仍显示旧 `5ddd848ed5`，与部署日志/活动槽位不一致，已记录待后续复核，不把它当部署成功凭据。
 - **本机被控端**：PID 22844（`pythonw`，16:12 启动）加载本轮最新 `host.py`，日志 `host-live3.log` 连续 60fps 实测后进入空闲保活（0fps，3 lanes）。新协助码已于 17:19 现读为 `JCYL7ZFY` 并生成 `pair-qr-JCYL7ZFY.png`（2320×2320，已解码校验一致）；待李总个人安卓手机重新扫码实测原画档帧率/延迟/单光标。

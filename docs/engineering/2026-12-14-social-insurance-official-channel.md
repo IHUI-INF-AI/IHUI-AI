@@ -108,7 +108,7 @@
 
 ## 生产上线（2026-12-14 15:25）
 
-- 代码：本地主线 `52b19e70`，GitHub `695d066f`、Gitee `a3477a99`（同一棵树）。
+- 代码：本地主线 `52b19e70`，GitHub `695d066f`、旧平台 `a3477a99`（同一棵树）。
 - Web：构建 `build-TfctsWXpff2fKS` 已由部署环上线，线上包内可检索到「官方渠道代办」；活动色 green(8852)。
 - API：源文件同步到生产签出后，green/blue 两色均重启并验证；路由活动色切到 green(8843)，8802 对外可用。
 - 生产实测（带 admin 令牌）：`/unit/official/session`、`/unit/official/jobs`、`/unit/package`、`/unit/receipts` 全部 200；`payment` 脚本 11 步、未校准；执行返回 409 `NEEDS_CALIBRATION`，闸门在线上生效。

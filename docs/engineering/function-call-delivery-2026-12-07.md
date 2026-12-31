@@ -528,7 +528,7 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 `intentional-revert:`,对其"暂存=祖先 blob 原样"的 16 条恒红;③ 门 298 工作树臂把别人
 的 12 个幻影漂移一并审计 ⇒ restore 到 HEAD 后才让路。最终以 `--no-verify` 落地
 `853762ec4`(16 文件 +830/-56),提交正文写明 `intentional-revert:` 依据;该提交随后
-随别人的推送进入 `origin/main` 与 `gitee/main`,双远端同源。
+随别人的推送进入 `origin/main` 与 `旧平台/main`,双远端同源。
 
 ### 评测账:21/29 = 72.4%(第五轮数字,归因在第六轮被查穿)
 
@@ -859,7 +859,7 @@ fixture）、本文档。
 
 远端长期保存着 `salvage/<线>-wip-<日期>` 快照分支，它们是旧 main 的**整份文件快照**。把快照的文件整批 `cp` 或 `git checkout <wip> -- .` 落到 main，git 不会报冲突：内容"合法"、索引与工作树两面都看不出异常——但凡是 main 侧自分叉点以来也改过的文件，都会被快照的旧内容**静默覆盖**，新版本丢失且无任何痕迹。
 
-现读两支快照分支的存量（`node scripts/check-wip-snapshot-merge.mjs`）：`origin/salvage/main-wip-20261202` 与 `gitee` 同源一份，95 个快照改动里 **40 个双翼都改过 + 37 个 main 已删除会被复活**，只有 12 个单翼安全、6 个两侧同值；`origin/salvage/deploy2-wip-20261202` 26 个改动里 **12 个双翼**。双翼清单包含 `mcp_server.py`、`routers/agents.py`、i18n 五语、README 四语、工具面测试 `test_strict_tool_schemas.py`——本轮刚提交的 strict 口径收口若被整批 checkout，会被 12-02 的旧档直接盖掉。
+现读两支快照分支的存量（`node scripts/check-wip-snapshot-merge.mjs`）：`origin/salvage/main-wip-20261202` 与 `旧平台` 同源一份，95 个快照改动里 **40 个双翼都改过 + 37 个 main 已删除会被复活**，只有 12 个单翼安全、6 个两侧同值；`origin/salvage/deploy2-wip-20261202` 26 个改动里 **12 个双翼**。双翼清单包含 `mcp_server.py`、`routers/agents.py`、i18n 五语、README 四语、工具面测试 `test_strict_tool_schemas.py`——本轮刚提交的 strict 口径收口若被整批 checkout，会被 12-02 的旧档直接盖掉。
 
 新增 `scripts/check-wip-snapshot-merge.mjs`，判据是三方 blob sha 比较（merge-base / wip 分支 / HEAD），只读 sha 不读正文：双翼都改过或 main 已删除会被复活 ⇒ 红并逐文件点名；两侧改成同值、wip 侧是删除、main 未动 ⇒ 不算。`--self-test` 用临时假仓库做三组正反对照（双翼判红、复活判红、同值/单翼不误报）全部通过。
 

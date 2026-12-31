@@ -33,7 +33,7 @@
 - Android 16 真机（`2411DRN47C`，SDK 36.0）→ 现有 debug APK 报 `Unable to load script`，Metro 与 `adb reverse` 均正常但应用未发起 bundle 请求；本项未判定
 - Android 16 debug 明文根因 → main 的 `network_security_config.xml` 写了 `cleartextTrafficPermitted="false"`，它的优先级高于 debug 清单的 `usesCleartextTraffic="true"`，Metro 的 HTTP 被系统拦掉。已新增 debug 源集同名资源覆盖（插件 `withDebugNetworkSecurityConfig.cjs`），合并后的 `merged_res/debug` 已证 `cleartextTrafficPermitted=true`；`pm clear` 冷启动后设备出现 Metro `Bundling 81%` 进度条，证明 HTTP 已放行。完整首屏仍受并发 `pnpm install --force` 破坏 node_modules（`lucide-react-native`、`react-native-css-interop` 文件被裁剪）影响，本项未判定
 - iOS 26 → GitHub Actions run `47510061453`（commit `82e35cc8942030c315cc6c9bb9bfb85c1cb6c1ea`，已包含玻璃提交 `260e600e`）→ **success**：prebuild、CocoaPods、Xcode Release 编译、IPA 打包、Release 资产发布全部通过；证明 `expo-glass-effect` 能在 macOS 26 / Xcode 26 工具链中编译进包，但尚未做模拟器或真机截图
-- 双远端 → 共享页头两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个页头）已在 `origin/main` 与 `gitee/main`；本轮半透明环境底提交 `601b4f9060fec4616ac81d087feefe6805740aca` 已推双远端，核对时两支 tip 同为 `70fbefd0ab82edeeff43431f09d72952f8cb9ac9`（含共享工作区其他会话并行提交）
+- 双远端 → 共享页头两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个页头）已在 `origin/main` 与 `旧平台/main`；本轮半透明环境底提交 `601b4f9060fec4616ac81d087feefe6805740aca` 已推双远端，核对时两支 tip 同为 `70fbefd0ab82edeeff43431f09d72952f8cb9ac9`（含共享工作区其他会话并行提交）
 
 ## AI 增量
 
@@ -87,7 +87,7 @@
 - **支付结果页拆回标准页头契约**：`PayResultScreen` 原来用一个 `headerRow` 同时包返回键、标题和占位，整块带 `onPress`，共享页头无法把它当标题容器。现已拆成 `BackChevron`、`Text`、占位 `View` 三个直接子节点，标题居中重新由 `GlassHeader` 接管。
 - **再扩 21 个二级页到 GlassScreen**：把「页头 + 搜索/标签/状态 + 纵向列表」结构的 21 个页面套进 `GlassScreen`，`GlassScreen` 页面从 75 个增至 96 个；覆盖 `coupon`、`message-detail`、`message-direct`、`message-group`、`message-system`、`study-record`、`points-record`、`more-course`、`memory`、`mcp-store`、`live-list`、`learn`、`invite`、`edu-leave`、`course-planet`、`course-filter`、`connectors`、`invitations`、`circle-member`、`category-detail`、`business-card`。这些页的列表/错误态/加载态现在都在页头之后，滚动时正文可从玻璃背后穿过。
 - **验证**：`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render` 四套 **25 passed**（2026-12-06 16:33 现跑）；其中新增“标题容器内文本居中”与“带 onPress 的 View 不被误吞”两条渲染用例，`GlassScreen` 覆盖阈值从 70 抬到 95。`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 的定向 `tsc --noEmit` 在本轮页面改动时为 0 错误（15:38 现跑）；16:33 复跑 `@ihui/mobile-rn` 时被并行会话的 `tests/offline-banner-grades.test.tsx` 一条 token 名类型错误挡住，非本轮文件。`business-i18n` 5 条通过；`study-index-screen-shell` 的 7 条失败仍是并行会话 `NavChrome` 组件未定义的既有问题，不是本轮页头改动。
-- **提交**：`7870a853a`（标题容器）、`7e2e1de43`（22 页扩面），均已推送 `origin/main` 与 `gitee/main`，推送后核对两支 tip 同为 `7e2e1de43`。
+- **提交**：`7870a853a`（标题容器）、`7e2e1de43`（22 页扩面），均已推送 `origin/main` 与 `旧平台/main`，推送后核对两支 tip 同为 `7e2e1de43`。
 - **真机复验未判定**：本轮 `adb devices` 只剩 `emulator-5554`（按用户要求不使用模拟器），无线真机 `192.168.1.249:42819` 不可达、mDNS 无服务，因此没有新增真实设备截图；不以模拟器或合成图冒充验收。
 
 ## 2026-12-06 统一页头收口（第八刀：GlassScreen 覆盖 96→185）
@@ -97,7 +97,7 @@
 - **剩余 98 个未套 GlassScreen 的页面不是漏收页头**：其中 70 个已用 `GlassHeader`，但页头位于条件分支、ScrollView 内部、内容英雄区或根容器带全向内边距，强行抽出会改变页面布局；另外 28 个是无页头的登录、视频播放、直播间、沉浸内容等页面。`LettersScreen`、`EduAiHubScreen`、`AgentMarketScreen`、`SearchHistoryScreen`、`SearchScreen`、`MasterScreen`、`CarteScreen` 等属于需要逐页重排正文内边距或条件页头的类型，留作下一刀。
 - **验证（2026-12-06 19:40 现跑）**：`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误；页头四套（`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render`）→ 26 passed；RN 全量 → 2050 passed / 20 failed（2070），失败文件仍是并行会话的 `app-root-background-focused-route`、`video-immersive-band`、`push-registrar-wired`、`chat-stream-execution-wiring`、`chat-stream-trace-id-rn-consume`、`d135-seam-wiring`、`input-area-model-props`、`shared-constants-alias-fidelity`、`t64-rn-message-flags`、`vip-purchase-order-contract`、`update-prompt-mandatory-block` 共 11 套，与本轮前三批前的失败集逐文件一致。
 - **覆盖棘轮**：`glass-screen-layout.test.ts` 的 `GlassScreen` 页面阈值从 95 抬到 180，后续只许在此之上增加，不能再把页面退回逐页手调。
-- **提交**：`9c658cd35`（32 页 + Activity/KnowledgePlanet）、`31275325c`（40 页）、`1b590263b`（11 个静态页）、`ff2110468`（图库/图生模板/注册 3 页）。前两笔已进入 `origin/main` 与 `gitee/main`；后两笔按当前分支链路继续推送。
+- **提交**：`9c658cd35`（32 页 + Activity/KnowledgePlanet）、`31275325c`（40 页）、`1b590263b`（11 个静态页）、`ff2110468`（图库/图生模板/注册 3 页）。前两笔已进入 `origin/main` 与 `旧平台/main`；后两笔按当前分支链路继续推送。
 - **真机复验仍未判定**：`adb devices` 只有 `emulator-5554`，按用户要求不使用模拟器；mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 185 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需等真机重连后按页抽查。
 ## 2026-12-06 统一页头收口（第九刀：GlassScreen 185→256，剩余 27 页全部销项）
 
@@ -107,7 +107,7 @@
 - **剩余 27 页全部销项（均无自绘页头/返回键）**：13 个 Tab 根页或 NavChrome 页（Home、Chat、CourseTab、Plaza、Profile、CommunityHome、RepoWiki、TeamKnowledge、Workflows、Dashboard、Developer、StudyIndex、Automations）；4 个宿主 NavBar 页（Settings、LiveDetail、StudyPublish、CourseDetail，共享屏按既有 GA7/DH2 判定不画第二条返回键）；10 个嵌入流程/无页头页（ApiKeys、ChangePhone、Groups、Patrol、RankingDetail、Recruitment、ConversationHistory、ConversationImport、Login、Privacy 包装页）。完整 27 行原因清单现读于 `.ihui-agent/tmp/remaining27-reasons.tsv`，与未接入文件集合逐行相等。
 - **验证（2026-12-06 20:0x 现跑）**：页头四套（`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render`）→ **27 passed**；`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 定向 `tsc --noEmit` → **0 错误**；RN 全量 → **2051 passed / 20 failed（2071）**，11 个失败文件与第八刀前逐文件一致，没有新增失败；`prettier --write` 73 个改动文件全部 unchanged/通过。
 - **覆盖棘轮**：`glass-screen-layout.test.ts` 的 `GlassScreen` 页面阈值从 180 抬到 **256**，只许继续增加；新增 `header=null` 行为断言。
-- **提交**：`37dec8c6e9e396a549cb352e1857a11fdcbc559c`（73 个文件，+1702/-1490）；本报告随后单独提交。代码提交与报告提交推送后，`origin/main` 与 `gitee/main` 必须逐 sha 同源。
+- **提交**：`37dec8c6e9e396a549cb352e1857a11fdcbc559c`（73 个文件，+1702/-1490）；本报告随后单独提交。代码提交与报告提交推送后，`origin/main` 与 `旧平台/main` 必须逐 sha 同源。
 - **真机复验仍未判定**：`adb devices` 没有用户许可的真实设备，按用户要求不使用 `emulator-5554`，mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 256 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需真机重连后按页抽查。
 
 ## 2026-12-06 第十刀：GlassPage 单一页面入口
@@ -127,7 +127,7 @@
 - **残留清理**：`styles.header` 现读 11 处，全部是内容区头，不是页头；`headerTitle` 传参为 0；125 个复杂页头仍由 `GlassPage.Header` 承载，但布局/字号/返回键位置仍只由 `GlassHeader` 决定。
 - **验证（2026-12-06 21:22 现跑）**：`glass-page-render`（3）、`glass-screen-layout`（4）、`glass-screen-before`（6）、`shared-header-glass`（7）、`about-screen-render`（10）→ **30 passed / 5 files**；新增“分支页头不得出现在普通 `View` / `ScrollView`”静态断言；本批改动文件已过 prettier。`@ihui/mobile-rn` 全包 `tsc --noEmit` → **0 错误**。
 - **真机复验仍未判定**：`adb devices` 没有用户许可的真实设备，按用户要求不使用模拟器，mDNS 无无线真机服务，`192.168.1.249:42819` 不可达；本轮没有新增真实设备截图，不以预览图/模拟图/合成图冒充验收。
-- **提交**：代码提交 `c6dfcf6e828fe66cb1720548ceaf64b97908a46d`（155 files，+840/-1219）；本报告随后单独提交。推送后 `origin/main` 与 `gitee/main` 必须逐 sha 同源。
+- **提交**：代码提交 `c6dfcf6e828fe66cb1720548ceaf64b97908a46d`（155 files，+840/-1219）；本报告随后单独提交。推送后 `origin/main` 与 `旧平台/main` 必须逐 sha 同源。
 
 ## 2026-12-06 第十二刀：RN 本端页头收口 + release SVG 双实例修复
 

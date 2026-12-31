@@ -1233,7 +1233,7 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **④ Agentic web_search 真实冒烟与零成本检索瓶颈**：
   - Raccoon 单题冒烟已真实跑通：耗时 59.7s，模型实际发出 2 次 `search_engine_query` 并拿到 JSON 工具结果，最终答「钟睒睒」而期望 `Zhang Yiming`，判 FAIL。链路、工具调用与判分均真实，不是假空回复。
   - 检索后端现测：DuckDuckGo 直连 12s 超时；Bing RSS 对英文查询被本地化为单词释义/词典页（加 `mkt/setlang/cc/ensearch` 参数仍无效）；头条返回中文榜单文章（把 2025 年 11 月榜单的钟睒睒当成答案，未命中 2025 年 4 月 Forbes 口径）；百度/360 页面受反爬或压缩影响难以稳定解析。**结论：Agentic web_search 当前瓶颈是零成本检索源质量，程序侧调用链已修复；尚无有效全量 Agentic 分数。**
-- **⑤ 收尾约束**：临时探针脚本与输出（`tmp_pool_probe.py`、`tmp_search_probe.py`、`tmp_bing_probe.py`、`tmp_engine_probe.py`、`tmp_cn_engine_probe.py`、`.tmp/*probe*`、`.tmp/agentic-smoke-*.json` 等）不提交；提交后按精确 pathspec 同步 GitHub/Gitee 双远端并逐 sha 复核。
+- **⑤ 收尾约束**：临时探针脚本与输出（`tmp_pool_probe.py`、`tmp_search_probe.py`、`tmp_bing_probe.py`、`tmp_engine_probe.py`、`tmp_cn_engine_probe.py`、`.tmp/*probe*`、`.tmp/agentic-smoke-*.json` 等）不提交；提交后按精确 pathspec 同步 GitHub/旧平台 双远端并逐 sha 复核。
 
 ## 13.37 Trae 非 WorkBuddy 号池实测、路径纠偏与评测稳定性加固（2026-12-20 03:33 现读）
 

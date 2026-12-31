@@ -54,7 +54,7 @@
 - 计划内容：`buildWorkspaceUploadRetryPlan`（`packages/app/src/features/ai-workspace/upload-retry-plan.ts`）串「重载文件列表（只读）→ 重新上传失败文件（写入）→ 刷新文件列表（只读）」；写步成功记录新文件 id，后续刷新失败按 id 删除回滚；写失败不进入刷新步。
 - 真机证据（模拟器 `emulator-5554`，debug 1.29.1，登录测试账号）：上传 26MB 文件触发失败 → 卡片出现「上传失败修复计划 / 重新上传『big26.bin』」（`.ihui-agent/tmp/rn50.png`）；点「执行修复计划」弹出确认「将依次执行 1 个写入步骤，失败会自动回滚」（`rn54.png`）；确认后第 1 步打勾、第 2 步标红、回执「已回滚，未留下半截文件」（`rn56.png`）。超限文件在重传时必然再失败，因此真机走的是失败回滚分支；成功分支由单测钉住。
 - 自动化：`packages/app` 新增 7 条用例全过（计划执行语义 4 条 + 共享屏插槽 3 条）；`pnpm turbo typecheck --filter=@ihui/mobile-rn`、`--filter=@ihui/miniapp-taro` 通过；`check-i18n-parity.mjs` 全端键集一致。
-- 提交：`5170eb9e9`（词条 18 文件）+ `6ed3b2a56`（RN 壳、共享屏、纯函数、桶导出、测试 7 文件），两枚均已在 origin/main 与 gitee/main 历史内。
+- 提交：`5170eb9e9`（词条 18 文件）+ `6ed3b2a56`（RN 壳、共享屏、纯函数、桶导出、测试 7 文件），两枚均已在 origin/main 与 旧平台/main 历史内。
 
 ## 台账复核
 

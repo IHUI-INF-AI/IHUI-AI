@@ -14,7 +14,7 @@
 
 ## 验证证据
 
-- 第 10 批提交 `a9b035d0265cbdaa53338e72e7033d426b5b7db1`（2026-12-18 01:02:33 +0800，98 个路径，`feat(ui): RN美化细化第10批-图标尺寸164处全量收编+交互卫生存量清零`）；合并后 HEAD `b4f92bfe4464c011aac87176525051b4ff01300c`，现读 `origin/main == gitee/main == 本地 HEAD`。
+- 第 10 批提交 `a9b035d0265cbdaa53338e72e7033d426b5b7db1`（2026-12-18 01:02:33 +0800，98 个路径，`feat(ui): RN美化细化第10批-图标尺寸164处全量收编+交互卫生存量清零`）；合并后 HEAD `b4f92bfe4464c011aac87176525051b4ff01300c`，现读 `origin/main == 旧平台/main == 本地 HEAD`。
 - 守门 `node scripts/check-rn-icon-sizes.mjs`（HEAD 面）→ 违规 0（第 10 批把 164 处硬编码图标尺寸收编为 `ICON_SIZES` 档位）。
 - 守门 `node scripts/check-rn-interaction-hygiene.mjs`（HEAD 面）→ 命中 `<36` 为 0、无按压反馈 0、档位漂移 0、`keyboardShouldPersistTaps` 0。
 - 守门 `node scripts/check-rn-ui-single-source.mjs --report` → 仅 R23 2 处（`packages/app/src/features/master/use-master-reports.ts`，在基线 `scripts/data/rn-ui-single-source-baseline.json` 内）。

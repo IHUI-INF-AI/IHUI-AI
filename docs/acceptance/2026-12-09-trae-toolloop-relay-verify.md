@@ -19,7 +19,7 @@
 - 真实链路：`fc-bench` 多轮 bench 直跑 AgentLoopV2，`--base-url http://127.0.0.1:8809/v1`、模型 `Doubao-Seed-2.1-Pro`，27 场景 70 回合按最新读数口径 **27/27 场景全过、70/70 回合全过**（每场景取修复后最新一次干净串行读数；关键场景 sample：doc-01 3/3、approval-01 3/3、samename-01 3/3（修前 0/3）、expense-02 3/3、sheet-02 3/3、ticket-02 3/3）
 - 并发：3 路同模型并发 chat → 3/3 全 200（12.5s/14.5s/20.7s，验证号池并发 + 409 重试/换号）
 - 422 根因链复验：号池 15 个 trae 号按设计语义 `shared_to_ops=true` 后，同一请求三连发均 HTTP 200 且返回 `tool_calls`；8809 日志 `account_pool_declined` 不再出现
-- 守门：`node scripts/check-remote-parity.mjs` → `本地 HEAD : …  origin : synced  gitee : synced`
+- 守门：`node scripts/check-remote-parity.mjs` → `本地 HEAD : …  origin : synced  旧平台 : synced`
 
 ## AI 增量
 
