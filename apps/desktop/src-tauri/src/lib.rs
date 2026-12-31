@@ -7768,7 +7768,15 @@ fn attach_cold_shell_main_webview(
     let Some(home) = COLD_BOOT_HOME_URL.get().cloned() else {
         return Err("冷启动首页地址缺失".into());
     };
-    let home_url = tauri::Url::parse(&home).map_err(|e| format!("首页地址解析失败: {e}"))?;
+    let mut home_url = tauri::Url::parse(&home).map_err(|e| format!("首页地址解析失败: {e}"))?;
+    let mut fast_home_direct = false;
+    if crate::embedded_browser_dock::cold_external_fast_direct_used() {
+        if let Some(fast) = crate::embedded_browser_dock::fast_direct_rewrite_candidate(&home_url) {
+            log::info!("[cold-boot] 外链已命中桌面直连入口 ⇒ 主界面首页同走直连: {fast}");
+            home_url = fast;
+            fast_home_direct = true;
+        }
+    }
     // 冷启动延后挂载路径同样要在首页开始加载前复位深链/托盘闸门（与 finish 路径一致），
     // 否则引导阶段的「渲染端未就绪」窗口期会把真实 deep-link/托盘动作误当无人接收。
     reset_deep_link_gate_for_navigation("main");
@@ -7782,6 +7790,16 @@ fn attach_cold_shell_main_webview(
         .cloned()
         .ok_or_else(|| "main 窗口配置缺失".to_string())?;
     cfg.url = tauri::WebviewUrl::External(home_url);
+    if fast_home_direct {
+        // 新版桌面壳直连标记：与 web 根布局的 direct-route-boot 脚本同一判据，缺此标记
+        // 新壳会把 fast 页面当成旧壳强制跳回慢 www，直连首页就白改了。
+        let base_ua = cfg.user_agent.clone().unwrap_or_else(|| {
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string()
+        });
+        if !base_ua.contains("IHUI-DESKTOP-DIRECT") {
+            cfg.user_agent = Some(format!("{base_ua} IHUI-DESKTOP-DIRECT"));
+        }
+    }
     let window = app
         .get_window("main")
         .ok_or_else(|| "纯原生主窗不存在".to_string())?;
@@ -11468,10 +11486,6 @@ pub fn run() {
                     );
                     #[cfg(target_os = "windows")]
                     drop(cold_thread_priority);
-                    startup_trace("setup-cold-open-link-sync-enter");
-                    let result = tauri::async_runtime::block_on(
-                        crate::embedded_browser_dock::open_link(app.handle().clone(), url.clone()),
-                    );
                     startup_trace("setup-cold-open-link-sync-done");
                     // 两段式主窗:停靠外链页已挂上后,立刻把 label=main 的子 webview 挂回
                     // 同一主窗并直接加载线上首页;成功即清引导标志,不再二次 navigate。

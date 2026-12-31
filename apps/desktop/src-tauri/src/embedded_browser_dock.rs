@@ -23117,7 +23117,7 @@ pub fn new_tab_in_container(
 /// 前端“新建标签”命令入口（三十六压）：冷启动外链刚打开后的短时间内，前端会自动补回
 /// 上次会话标签；这些带 URL 的自动新建一律静默进后台标签条（不激活/不显形），让用户
 /// 第一眼始终停在冷启动外链锚点页。正常“+ 新建标签”按钮不传 URL，油猴/搜索等显式动作
-/// 若在极短窗口内触发也会落回原激活逻辑之外的后台标签，窗口仅限冷启动后 15 秒。
+/// 若在极短窗口内触发也会落回原激活逻辑之外的后台标签，窗口放宽到冷启动后 60 秒（覆盖慢网/首次建壳 25 秒才触发前端会话恢复的实测场景）。
 pub fn new_tab_from_frontend_command(
     app: &AppHandle,
     url: Option<String>,
@@ -23354,25 +23354,23 @@ fn warm_dock_network_on_tab(app: &AppHandle, tab_id: u64) {
 // DNS+TCP+TLS+首字节常见 1.5~4.7s（三次实测 total 2.5~5.1s）；而同一路径在
 // `https://fast.aizhs.top:8443/pricing` 只要 ~0.10~0.14s。网页自身的 direct-route-boot
 // 脚本要等 www 的 HTML + 内联 JS 全部到位后才探测 fast 并 location.replace，天然被
-// 慢首包拖住、还要整页再加载一遍。这里在桌面端外链入口直接做同一决策（仅当 fast
-// 健康探测通过时改写），把等待从「秒级」压回「百毫秒级」；健康结论短时缓存并可在
-// 后台刷新，探测失败/超时一律不改写，保持走原主域。
+// 慢首包拖住、还要整页再加载一遍。这里在桌面端外链入口直接做同一决策，把等待从
+// 「秒级」压回「百毫秒级」。
+//
+// 2026-12-31 二次修正（冷启动实测）：原实现先等 `api/health` 探测成功才改写。真实冷启动
+// （客户端从未运行，首次拉起 WebView2 同时争抢 CPU/TLS）里 700ms 连接超时/1.1s 总超时
+// 会误判 DOWN，并把 DOWN 缓存 120 秒；点击时等待窗口只有 260ms，探测尚未返回就按原主域
+// 放行，结果外链仍落回慢 www（实测冷启动 6 秒才见页面）。这里改为：自有 https 链接
+// 直接乐观改写，不再让健康探测阻塞或否决首跳——探测本身还要多起一个 reqwest 客户端和
+// TLS/DNS 请求，反而在冷启动最忙的几十毫秒里添乱；只对自有 http(s) 主机生效，第三方链接
+// 一字不动。
 const FAST_DIRECT_HOST: &str = "fast.aizhs.top";
 const FAST_DIRECT_PORT: u16 = 8443;
 const FAST_DIRECT_HEALTH_URL: &str = "https://fast.aizhs.top:8443/api/health";
-const FAST_DIRECT_HEALTH_UNKNOWN: u8 = 0;
-const FAST_DIRECT_HEALTH_UP: u8 = 1;
-const FAST_DIRECT_HEALTH_DOWN: u8 = 2;
-const FAST_DIRECT_HEALTH_TTL_MS: u64 = 120_000;
-const FAST_DIRECT_HEALTH_WAIT_MS: u64 = 260;
-
-static FAST_DIRECT_HEALTH_STATE: AtomicU8 = AtomicU8::new(FAST_DIRECT_HEALTH_UNKNOWN);
-static FAST_DIRECT_HEALTH_CHECKED_AT: AtomicU64 = AtomicU64::new(0);
-static FAST_DIRECT_HEALTH_PROBING: AtomicBool = AtomicBool::new(false);
 
 /// 纯函数：外链是否为可改写到桌面直连入口的线上自有地址（www 主域 / 裸域，https
 /// 默认端口）。其余域名、协议、端口一律不动，避免把第三方链接或 API 调试地址卷进来。
-fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
+pub(crate) fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
     if parsed.scheme() != "https" {
         return None;
     }
@@ -23389,84 +23387,19 @@ fn fast_direct_rewrite_candidate(parsed: &Url) -> Option<Url> {
     Some(rewritten)
 }
 
-fn probe_fast_direct_health_async() {
-    if FAST_DIRECT_HEALTH_PROBING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    tauri::async_runtime::spawn(async move {
-        let healthy = async {
-            let client = reqwest::Client::builder()
-                .no_proxy()
-                .connect_timeout(std::time::Duration::from_millis(700))
-                .timeout(std::time::Duration::from_millis(1100))
-                .build()
-                .ok()?;
-            let resp = client
-                .get(FAST_DIRECT_HEALTH_URL)
-                .header("Cache-Control", "no-store")
-                .send()
-                .await
-                .ok()?;
-            Some(resp.status().is_success())
-        }
-        .await
-        .unwrap_or(false);
-        FAST_DIRECT_HEALTH_STATE.store(
-            if healthy {
-                FAST_DIRECT_HEALTH_UP
-            } else {
-                FAST_DIRECT_HEALTH_DOWN
-            },
-            Ordering::SeqCst,
-        );
-        FAST_DIRECT_HEALTH_CHECKED_AT.store(dock_now_ms(), Ordering::SeqCst);
-        FAST_DIRECT_HEALTH_PROBING.store(false, Ordering::SeqCst);
-        log::info!(
-            "[embedded-browser-dock] 外链直连入口探测 fast.aizhs.top:8443 healthy={healthy}"
-        );
-    });
+/// 本进程冷启动外链是否已经命中直连入口（供主界面首页同样直连，避免再走慢 www）。
+static COLD_EXTERNAL_FAST_DIRECT_USED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn cold_external_fast_direct_used() -> bool {
+    COLD_EXTERNAL_FAST_DIRECT_USED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-/// 启动待命时顺带预热一次直连入口探测，避免第一次点击时还在等探测结果。
-pub(crate) fn warm_fast_direct_route_probe() {
-    let checked = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
-    let fresh = checked != 0
-        && dock_now_ms().saturating_sub(checked) < FAST_DIRECT_HEALTH_TTL_MS;
-    if !fresh {
-        probe_fast_direct_health_async();
-    }
-}
-
-/// 取直连入口健康结论：缓存新鲜直接返回；过期/未知时发起探测并最多等 wait_ms，
-/// 任何异常都返回 false（调用方保留原主域 URL，绝不阻断打开链接）。
-fn fast_direct_route_ready(wait_ms: u64) -> bool {
-    let before = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
-    if before != 0 && dock_now_ms().saturating_sub(before) < FAST_DIRECT_HEALTH_TTL_MS {
-        return FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP;
-    }
-    probe_fast_direct_health_async();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(wait_ms);
-    loop {
-        let after = FAST_DIRECT_HEALTH_CHECKED_AT.load(Ordering::SeqCst);
-        if after != 0 && after != before {
-            return FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP;
-        }
-        if std::time::Instant::now() >= deadline {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    FAST_DIRECT_HEALTH_STATE.load(Ordering::SeqCst) == FAST_DIRECT_HEALTH_UP
-}
-
-/// 外链入口的直连改写：只在候选命中且直连入口确认健康时返回新 URL，否则 None。
+/// 外链入口的直连改写：候选命中即乐观改写，零等待、零探测否决；其余返回 None。
 fn maybe_fast_direct_external_url(parsed: &Url) -> Option<Url> {
     let rewritten = fast_direct_rewrite_candidate(parsed)?;
-    if fast_direct_route_ready(FAST_DIRECT_HEALTH_WAIT_MS) {
-        Some(rewritten)
-    } else {
-        None
-    }
+    COLD_EXTERNAL_FAST_DIRECT_USED.store(true, std::sync::atomic::Ordering::SeqCst);
+    Some(rewritten)
 }
 /// 2026-12-30(稳定两位数再压·亮窗让路):预暖接管路径把「排亮窗」闭包暂存到
 /// 这里，等 WebView2 的 NavigationStarting 回调真正到达后再执行。实测原先把亮窗
@@ -24116,7 +24049,7 @@ impl OpenLinkMode {
 /// 在 4.5s 左右被尚未加载的旧标签盖住 1~2 秒）。15 秒窗口外的正常新建标签行为不变。
 static COLD_EXTERNAL_ANCHOR_ID: AtomicU64 = AtomicU64::new(0);
 static COLD_EXTERNAL_ANCHOR_AT_MS: AtomicU64 = AtomicU64::new(0);
-const COLD_EXTERNAL_ANCHOR_RESTORE_WINDOW_MS: u64 = 15_000;
+const COLD_EXTERNAL_ANCHOR_RESTORE_WINDOW_MS: u64 = 60_000;
 
 fn dock_now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -24314,8 +24247,6 @@ fn external_url_intake_slot(
 pub(crate) fn warm_external_url_intake(app: &AppHandle) {
     let _ = external_url_intake_slot(app);
     spawn_external_link_intake_window(app);
-    // 启动待命即预热直连入口健康结论，第一次外链点击直接用缓存。
-    warm_fast_direct_route_probe();
 }
 
 /// 把运行中收到外链交给常驻接收线程；返回 false 表示队列不可用，调用方走旧快路径兜底。
@@ -24381,9 +24312,6 @@ fn open_link_core(
     mode: OpenLinkMode,
 ) -> Result<Value, String> {
     let inline_on_main = mode.inline_on_main();
-    // 冷启动由 URL 直接拉起时 setup 还没走到 warm_external_url_intake，这里先拉一次
-    // 后台健康探测，让它与跨屏摆位/解析并行跑，后面的改写判断尽量命中缓存、不空等。
-    warm_fast_direct_route_probe();
     // 2026-12-31 外链跨屏:用户从别的程序(如 MiniMax Code)点登录时,主窗应先出现在
     // 触发程序(取不到则鼠标)所在的显示器,不能沿用上次停在副屏/虚拟屏的位置把登录页藏起来;
     // 校正后立即把新几何落盘,避免下次启动/还原又回到旧副屏坐标。
@@ -24398,8 +24326,8 @@ fn open_link_core(
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
-    // 2026-12-31 外链秒开：线上自有链接（www/裸域）若桌面直连入口健康，直接改写导航到
-    // fast.aizhs.top:8443，跳过 Cloudflare 慢首包与页面脚本整页重定向；探测失败保持原样。
+    // 2026-12-31 外链秒开：线上自有链接（www/裸域）直接改写导航到 fast.aizhs.top:8443，
+    // 跳过 Cloudflare 慢首包与页面脚本整页重定向；第三方链接保持原样。
     let parsed: Url = match maybe_fast_direct_external_url(&parsed_input) {
         Some(fast) => {
             log::info!(
@@ -25003,7 +24931,7 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
     let cold_first_tab_pending_attach = crate::cold_shell_plain_main_active()
         && !crate::cold_shell_main_webview_attached()
         && !crate::hidden_broker_boot_active();
-    let rearm_delay_ms = if cold_first_tab_pending_attach { 2400 } else { 60 };
+    let rearm_delay_ms = if cold_first_tab_pending_attach { 6000 } else { 60 };
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
         // 补位窗口收到 60ms，页面还在首帧加载时下一个预暖位就已建好，连续点击也直接接管。
@@ -25693,10 +25621,10 @@ fn apply_cold_shell_geometry(app: &AppHandle, full_window: bool) {
         return;
     }
     let (x, width, source) = if full_window {
-        // 隐藏 broker 的外链极速形态:纯原生壳没有主界面侧栏可看,停靠页直接铺满整窗,
-        // 用户点击外链后立刻看到完整目标页(不留 26% 深色空白);后续用户显式打开主界面时
-        // 再切回右侧工作区几何,由前端权威测量接管。
-        (0.0, w, "broker-full-window")
+        // 隐藏 broker 与冷启动两段式主窗共用整窗形态:外链页在主板亮起前先铺满整窗,
+        // 点击后立刻看到完整目标页(不留 26% 深色空白);主界面挂载后由前端权威测量接管,
+        // 自动切回右侧工作区几何,不另写一套状态改写。
+        (0.0, w, if crate::hidden_broker_boot_active() { "broker-full-window" } else { "cold-shell-full-window" })
     } else {
         // 冷启动两段式主窗:主界面稍后挂载,先按与 cold-boot.js 同一份引导几何
         // (左栏 max(280, 26%)、右侧全高)给目标页让出右侧工作区。
@@ -25720,7 +25648,7 @@ fn apply_cold_shell_geometry(app: &AppHandle, full_window: bool) {
 /// 的权威测量接管并重新落位。复用 `apply_dock_geometry` 单一落位入口,不另写一套状态改写。
 #[cfg(target_os = "windows")]
 pub(crate) fn prepare_cold_shell_boot(app: &AppHandle) {
-    apply_cold_shell_geometry(app, crate::hidden_broker_boot_active());
+    apply_cold_shell_geometry(app, true);
 }
 
 /// 隐藏 broker 中用户显式打开主界面(托盘/桌面图标/普通唤起)时调用:在挂主界面之前把
