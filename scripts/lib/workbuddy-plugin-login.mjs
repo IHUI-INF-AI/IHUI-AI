@@ -19,11 +19,77 @@
  * 退出:调用方 catch 后 exit 2(未判定);超时/无 refreshToken 都抛错,不造残缺账号。
  */
 import crypto from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const WORKBUDDY_PLUGIN_ENDPOINT = 'https://www.workbuddy.cn'
 export const WORKBUDDY_PLUGIN_VERSION = '5.9.3'
 export const WORKBUDDY_PLUGIN_PENDING_CODE = 11217
 const AUTH_PREFIX = '/v2/plugin'
+
+const API_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'apps',
+  'api',
+)
+
+/**
+ * 复用 API 侧唯一的官方 Turing Shield 设备令牌实现(不另写第二套)。
+ * 生产网关 2026-12-25 起强制校验 X-Device-Token,缺它时模型目录健康校验会误报失败。
+ */
+async function getOfficialDeviceToken() {
+  const requireFromApi = createRequire(path.join(API_DIR, 'package.json'))
+  const tsxDir = path.dirname(requireFromApi.resolve('tsx/package.json'))
+  const preflight = path.join(tsxDir, 'dist', 'preflight.cjs')
+  const loader = pathToFileURL(path.join(tsxDir, 'dist', 'loader.mjs')).href
+  const moduleUrl = pathToFileURL(
+    path.join(API_DIR, 'src', 'services', 'upstream-adapters', 'workbuddy-device-token.ts'),
+  ).href
+  const code = `const m = await import(${JSON.stringify(moduleUrl)}); process.stdout.write(await m.getWorkbuddyDeviceToken());`
+  return await new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      ['--require', preflight, '--import', loader, '--input-type=module', '-e', code],
+      { cwd: API_DIR, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    let out = ''
+    let err = ''
+    let settled = false
+    const finish = (fn, value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      fn(value)
+    }
+    const timer = setTimeout(() => {
+      try {
+        child.kill()
+      } catch {
+        /* 已退出 */
+      }
+      finish(reject, new Error('设备令牌生成超时'))
+    }, 45000)
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (d) => {
+      out += d
+    })
+    child.stderr.on('data', (d) => {
+      err += d
+    })
+    child.on('error', (e) => finish(reject, e))
+    child.on('close', (exitCode) => {
+      const token = out.trim()
+      if (exitCode === 0 && token.startsWith('v3:')) return finish(resolve, token)
+      const reason = err.split('\n').find((l) => l.trim()) || `exit=${exitCode}`
+      finish(reject, new Error(`设备令牌生成失败(${reason})`))
+    })
+  })
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -39,7 +105,10 @@ function noAuthHeaders() {
 }
 
 /** authUrl 补官方客户端同款版本参数;loginSessionId 只为协议齐全,不参与鉴权 */
-export function buildPluginAuthUrl(authUrl, loginSessionId = crypto.randomBytes(16).toString('hex')) {
+export function buildPluginAuthUrl(
+  authUrl,
+  loginSessionId = crypto.randomBytes(16).toString('hex'),
+) {
   const u = new URL(authUrl)
   u.searchParams.set('version', WORKBUDDY_PLUGIN_VERSION)
   if (!u.searchParams.has('loginSessionId')) u.searchParams.set('loginSessionId', loginSessionId)
@@ -59,7 +128,7 @@ export function decodeJwtPayload(token) {
 }
 
 /** 把插件令牌响应转成号池导入载荷;缺 refreshToken 直接抛错(不能自动续期的不入池) */
-export function buildPluginAccountPayload(tokenData, account) {
+export function buildPluginAccountPayload(tokenData, account, nowMs = Date.now()) {
   const accessToken = String(tokenData?.accessToken ?? '').trim()
   const refreshToken = String(tokenData?.refreshToken ?? '').trim()
   if (!accessToken) throw new Error('WorkBuddy 插件授权响应缺 accessToken(未判定)')
@@ -70,6 +139,11 @@ export function buildPluginAccountPayload(tokenData, account) {
   const preferred = String(claims.preferred_username ?? '').trim()
   const phone = /^1\d{10}$/.test(preferred) ? preferred : ''
   const name = String(phone || account?.nickname || account?.phoneNumber || uid).trim()
+  const refreshExpiresInSec = Number(tokenData?.refreshExpiresIn)
+  const refreshTokenExpiresAt =
+    Number.isFinite(refreshExpiresInSec) && refreshExpiresInSec > 0
+      ? new Date(nowMs + refreshExpiresInSec * 1000).toISOString()
+      : null
   return {
     providerCode: 'workbuddy',
     accounts: [
@@ -78,6 +152,7 @@ export function buildPluginAccountPayload(tokenData, account) {
         uid,
         token: accessToken,
         refreshToken,
+        ...(refreshTokenExpiresAt ? { refreshTokenExpiresAt } : {}),
         enabled: true,
       },
     ],
@@ -185,12 +260,25 @@ export async function loginWorkbuddyPlugin(options = {}) {
 
   const payload = buildPluginAccountPayload(tokenData, account)
   // 健康校验:模型目录 200 才说明这张票确实被业务网关接受(网页 Cookie 在这里会 401)
+  const getDeviceToken = options.getDeviceToken || getOfficialDeviceToken
+  let deviceToken = ''
+  try {
+    deviceToken = String((await getDeviceToken()) ?? '').trim()
+  } catch (e) {
+    throw new Error(
+      `WorkBuddy 插件令牌健康校验未通过:设备令牌不可用(${e instanceof Error ? e.message : '未知原因'})`,
+    )
+  }
+  if (!deviceToken) {
+    throw new Error('WorkBuddy 插件令牌健康校验未通过:设备令牌为空')
+  }
   const healthHeaders = {
     Accept: 'application/json',
     Origin: 'https://www.codebuddy.cn',
     Referer: 'https://www.codebuddy.cn',
-    'User-Agent': 'WorkBuddy/5.5.4 WorkBuddy/5.5.4 CLI/2.137.1',
+    'User-Agent': 'WorkBuddy/5.14.2 WorkBuddy/5.14.2 CLI/2.137.1',
     'X-CodeBuddy-Request': '1',
+    'X-Device-Token': deviceToken,
     Authorization: `Bearer ${tokenData.accessToken}`,
   }
   const health = await fetchJson(
@@ -218,4 +306,9 @@ export async function loginWorkbuddyPlugin(options = {}) {
   }
 }
 
-export const __test__ = { buildPluginAuthUrl, decodeJwtPayload, buildPluginAccountPayload }
+export const __test__ = {
+  buildPluginAuthUrl,
+  decodeJwtPayload,
+  buildPluginAccountPayload,
+  getOfficialDeviceToken,
+}
