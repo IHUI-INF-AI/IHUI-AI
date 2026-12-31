@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { StyleSheet } from 'react-native'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 
 // color-literal-exempt: 远控全屏 HUD 固定深色浮层主文字色，不随应用明暗主题切换
@@ -43,7 +43,7 @@ export const styles = StyleSheet.create({
     marginTop: rnSpacing['xs-loose'],
     height: 34,
     paddingHorizontal: rnSpacing['md-loose'],
-    borderRadius: 10,
+    borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create({
   iconBtn: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: HUD_BG,
     borderWidth: 1,
     borderColor: HUD_LINE,
@@ -92,7 +92,7 @@ export const styles = StyleSheet.create({
   toast: {
     height: 30,
     paddingHorizontal: rnSpacing['sm-loose'],
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: HUD_BG,
     borderWidth: 1,
     borderColor: HUD_LINE,
@@ -109,7 +109,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
     padding: rnSpacing['xs-loose'],
-    borderRadius: 12,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: HUD_BG,
     borderWidth: 1,
     borderColor: HUD_LINE,
@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
   keyBtn: {
     height: 32,
     paddingHorizontal: rnSpacing['sm-loose'],
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: HUD_LINE,
     alignItems: 'center',
@@ -176,7 +176,7 @@ export const styles = StyleSheet.create({
   dot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: rnRadiusFor.full,
   },
   statusText: {
     color: HUD_MUTED,
@@ -185,7 +185,7 @@ export const styles = StyleSheet.create({
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -199,7 +199,7 @@ export const styles = StyleSheet.create({
   tab: {
     flex: 1,
     height: 30,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: HUD_LINE,
     flexDirection: 'row',
@@ -245,7 +245,7 @@ export const styles = StyleSheet.create({
   tile: {
     width: '32%',
     height: 40,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: HUD_LINE,
     alignItems: 'center',
@@ -288,7 +288,7 @@ export const styles = StyleSheet.create({
   },
   actionRow: {
     height: 40,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: HUD_LINE,
     paddingHorizontal: rnSpacing['sm-loose'],
@@ -310,7 +310,7 @@ export const styles = StyleSheet.create({
   pill: {
     height: 22,
     paddingHorizontal: rnSpacing.sm,
-    borderRadius: 11,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: HUD_LINE,
     alignItems: 'center',
@@ -331,7 +331,7 @@ export const styles = StyleSheet.create({
   metric: {
     width: '32%',
     height: 52,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: HUD_LINE,
     alignItems: 'center',
@@ -349,7 +349,7 @@ export const styles = StyleSheet.create({
   },
   infoCard: {
     marginTop: rnSpacing['sm-loose'],
-    borderRadius: 10,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: HUD_LINE,
     paddingHorizontal: rnSpacing['sm-loose'],
@@ -373,7 +373,7 @@ export const styles = StyleSheet.create({
   exitBtn: {
     marginTop: rnSpacing.sm,
     height: 44,
-    borderRadius: 10,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: HUD_DANGER,
     flexDirection: 'row',
     alignItems: 'center',

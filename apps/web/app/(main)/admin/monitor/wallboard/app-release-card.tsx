@@ -280,7 +280,7 @@ function SummaryTile({
   tone: string
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-line-container bg-card px-2 py-1.5">
+    <div className="flex items-center gap-2 rounded-lg border border-line-container bg-card px-2 py-1.5">
       {icon ? <span className="text-muted-foreground">{icon}</span> : null}
       <span className="min-w-0 flex-1 truncate text-size-badge text-muted-foreground">{label}</span>
       <span className={cn('wb-num text-size-body-sm font-semibold', tone)}>{value}</span>

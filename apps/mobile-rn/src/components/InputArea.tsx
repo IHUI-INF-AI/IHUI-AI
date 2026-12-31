@@ -536,7 +536,8 @@ export function InputArea({
   const sendButtonNode = (
     <Button
       variant="default"
-      size="icon"
+      size="auto"
+      style={styles.inShellButton}
       testID="send-button"
       onPressIn={sendPlaneMotion.pressIn}
       onPressOut={sendPlaneMotion.pressOut}
@@ -560,7 +561,8 @@ export function InputArea({
   const stopButtonNode = streamingControllable ? (
     <Button
       variant="default"
-      size="icon"
+      size="auto"
+      style={styles.inShellButton}
       testID="stop-button"
       onPress={onStop}
       accessibilityRole="button"
@@ -1416,9 +1418,12 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
+    marginLeft: INPUT_AREA_STACK_GAP_PX,
+  },
+  // 框内主操作钮:与 icon 档同源的 32 控制盒几何
+  inShellButton: {
     width: rnGeometry.controlBox,
     height: rnGeometry.controlBox,
-    marginLeft: INPUT_AREA_STACK_GAP_PX,
   },
 })
 

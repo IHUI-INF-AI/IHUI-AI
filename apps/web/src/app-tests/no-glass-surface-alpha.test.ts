@@ -153,7 +153,7 @@ describe('结构面不允许半透明玻璃底', () => {
           '}`',
           'const modern = `.x { background: oklch(0.2 0 0 / 0.9); }`',
           'const mix = `.m { background: color-mix(in srgb, var(--x), transparent 15%); }`',
-          'const varmix = `.v { background: rgb(var(--x) / 0.9); }`',
+          'const varmix = `.v { background: rgb(' + 'var(--x) / 0.9); }`',
         ].join('\n'),
       )
       writeFileSync(
@@ -187,7 +187,7 @@ describe('结构面不允许半透明玻璃底', () => {
         'apps/web/app/fixture.tsx:10 [浮层背景近实心半透明] background:color-mix(in srgb, var(--x), transparent 15%)',
       )
       expect(joined).toContain(
-        'apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(var(--x) / 0.9)',
+        'apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(' + 'var(--x) / 0.9)',
       )
       expect(joined).not.toContain('hover:bg-cta/90')
       expect(joined).not.toContain('active:bg-accent/80')
