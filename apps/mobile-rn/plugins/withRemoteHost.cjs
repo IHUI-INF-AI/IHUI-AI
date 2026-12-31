@@ -39,7 +39,6 @@ const KOTLIN_FILES = [
   'RemoteHostService.kt',
   'RemoteHostModule.kt',
   'RemoteHostPrefs.kt',
-  'RemoteHostBootReceiver.kt',
   'ClipboardController.kt',
   'TerminalController.kt',
   'FileController.kt',
@@ -52,9 +51,23 @@ const PERMISSIONS = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
   'android.permission.POST_NOTIFICATIONS',
-  // 2026-12-21：后台常驻被控端在重启后收到开机广播，发「点此恢复屏幕授权」通知
-  'android.permission.RECEIVE_BOOT_COMPLETED',
+  // 2026-12-31：荣耀隐私检测把任何带 BOOT_COMPLETED 的静态广播接收器判为“监听广播自启动”
+  // （即使 receiver 声明 android:enabled="false" 也会命中），因此彻底不声明开机广播能力，
+  // 也不申请 RECEIVE_BOOT_COMPLETED 权限；手机重启后由用户重新打开 App 进入远程控制页恢复。
 ]
+
+/**
+ * 清理开机权限声明，但保留 withPermissionPruning 写入的 tools:node="remove" 占位。
+ * 若把 remove 占位也过滤掉，expo-notifications / HMS 等依赖库会在清单合并时把
+ * RECEIVE_BOOT_COMPLETED 重新带回来，导致小米/荣耀隐私检测继续判自启动。
+ */
+function pruneBootPermissionDeclarations(perms) {
+  return (perms || []).filter(
+    (p) =>
+      p?.$?.['android:name'] !== 'android.permission.RECEIVE_BOOT_COMPLETED' ||
+      p?.$?.['tools:node'] === 'remove',
+  )
+}
 
 function readTemplate(name, androidPackage) {
   const raw = fs.readFileSync(path.join(TEMPLATE_DIR, name), 'utf8')
@@ -67,7 +80,10 @@ function withRemoteHostManifest(config) {
     const application = manifest.manifest.application?.[0]
     if (!application) return mod
 
-    const perms = manifest.manifest['uses-permission'] || []
+    // 保留 withPermissionPruning 写入的 tools:node="remove" 占位：expo-notifications / HMS
+    // 等依赖库仍会在合并时带进 RECEIVE_BOOT_COMPLETED，只有 remove 指令才能从最终 APK 摘掉。
+    // 这里只清理主清单里普通权限声明，不吞掉 remove 占位。
+    const perms = pruneBootPermissionDeclarations(manifest.manifest['uses-permission'])
     const have = new Set(perms.map((p) => p.$?.['android:name']))
     for (const name of PERMISSIONS) {
       if (!have.has(name)) perms.push({ $: { 'android:name': name } })
@@ -97,7 +113,11 @@ function withRemoteHostManifest(config) {
           'android:permission': 'android.permission.BIND_ACCESSIBILITY_SERVICE',
         },
         'intent-filter': [
-          { action: [{ $: { 'android:name': 'android.accessibilityservice.AccessibilityService' } }] },
+          {
+            action: [
+              { $: { 'android:name': 'android.accessibilityservice.AccessibilityService' } },
+            ],
+          },
         ],
         'meta-data': [
           {
@@ -110,25 +130,11 @@ function withRemoteHostManifest(config) {
       })
     }
 
-    if (!application.receiver) application.receiver = []
-    const receivers = application.receiver
-    if (!receivers.some((r) => r.$?.['android:name'] === '.remotehost.RemoteHostBootReceiver')) {
-      receivers.push({
-        $: {
-          'android:name': '.remotehost.RemoteHostBootReceiver',
-          'android:exported': 'true',
-        },
-        'intent-filter': [
-          {
-            action: [
-              { $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } },
-              { $: { 'android:name': 'android.intent.action.QUICKBOOT_POWERON' } },
-              { $: { 'android:name': 'android.intent.action.MY_PACKAGE_REPLACED' } },
-            ],
-          },
-        ],
-      })
-    }
+    // 2026-12-31：清理历史版本遗留的开机广播接收器声明（含 enabled=false 形态），
+    // 确保 prebuild 生成的清单里不再出现 BOOT_COMPLETED / QUICKBOOT_POWERON。
+    application.receiver = (application.receiver || []).filter(
+      (r) => r.$?.['android:name'] !== '.remotehost.RemoteHostBootReceiver',
+    )
     return mod
   })
 }
@@ -193,6 +199,9 @@ function withRemoteHostGradle(config) {
 function withRemoteHostMainApplication(config) {
   return withMainApplication(config, (mod) => {
     let contents = mod.modResults.contents
+    // 以插件收到的最终配置为准；mod.modConfig 在 withMainApplication 回调里为空，
+    // 过去据此回落成 zh.ai.sq，导致 WX_ANDROID_PACKAGE=zh.ai.sq.dev 时源码在 dev 包路径、
+    // MainApplication 却导入正式包路径（release 编译 Unresolved reference）。
     const pkg = config.android?.package || mod.modConfig?.android?.package || 'zh.ai.sq'
     const importLine = `import ${pkg}.remotehost.RemoteHostPackage;`
 
@@ -211,9 +220,12 @@ function withRemoteHostMainApplication(config) {
       const marker = '.packages.apply {'
       if (contents.includes(marker)) {
         const idx = contents.indexOf(marker) + marker.length
-        contents = contents.slice(0, idx) + '\n          add(RemoteHostPackage())' + contents.slice(idx)
+        contents =
+          contents.slice(0, idx) + '\n          add(RemoteHostPackage())' + contents.slice(idx)
       } else {
-        console.warn('[withRemoteHost] 认不出 MainApplication 结构，请手动 add(RemoteHostPackage())')
+        console.warn(
+          '[withRemoteHost] 认不出 MainApplication 结构，请手动 add(RemoteHostPackage())',
+        )
       }
     }
 
@@ -245,4 +257,6 @@ module.exports = function withRemoteHost(config) {
   config = withRemoteHostStrings(config)
   return config
 }
+
+module.exports.__test__ = { pruneBootPermissionDeclarations }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

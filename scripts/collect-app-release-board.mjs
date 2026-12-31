@@ -786,20 +786,32 @@ async function collectWechatMiniapp(sessions) {
     const auditStatus = Number(exp.audit_status || 0)
     const status = Number(exp.status || 0)
     const failReason = String(exp.fail_reason || '').trim()
-    if (failReason || auditStatus === 2) {
+    // 微信 open 平台审核状态枚举（后台前端 AUDIT_STATUS_MAP）：
+    // 1 审核中 / 2 审核通过待发布 / 3 审核不通过 / 4 报备中 / 5 预上线待发布 / 6 报备审核不通过。
+    // basic_info.status 是版本生命周期状态（3 表示可提交发布），不能拿来判驳回。
+    if (auditStatus === 3 || auditStatus === 6) {
       return makeChannel({
         ...base,
         version,
         status: 'rejected',
-        detail: `微信小程序 ${version} 审核未通过${failReason ? `：${failReason.slice(0, 150)}` : ''}`,
+        detail: `微信小程序 ${version} 审核未通过${failReason ? `：${failReason.slice(0, 150)}` : '（后台未返回失败原因）'}`,
       })
     }
-    if (auditStatus >= 1 || (status === 2 && exp.audit_id)) {
+    if (auditStatus === 2) {
       return makeChannel({
         ...base,
         version,
         status: 'reviewing',
-        detail: `微信小程序 ${version} 审核中${exp.audit_id ? ` · audit_id=${exp.audit_id}` : ''}`,
+        detail: `微信小程序 ${version} 审核通过待发布（需管理员微信扫码确认后提交发布）${exp.audit_id ? ` · audit_id=${exp.audit_id}` : ''}`,
+      })
+    }
+    if (auditStatus === 1 || auditStatus === 4 || auditStatus === 5) {
+      const label = auditStatus === 1 ? '审核中' : auditStatus === 4 ? '报备中' : '预上线待发布'
+      return makeChannel({
+        ...base,
+        version,
+        status: 'reviewing',
+        detail: `微信小程序 ${version} ${label}${exp.audit_id ? ` · audit_id=${exp.audit_id}` : ''}`,
       })
     }
     if (status >= 4) {

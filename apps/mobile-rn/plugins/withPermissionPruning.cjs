@@ -63,7 +63,55 @@ const DEFAULT_PRUNED = Object.freeze([
   'me.everything.badger.permission.BADGE_COUNT_WRITE',
   // Google Play Install Referrer 库由推送/统计依赖传递带入;国内商店包不用 Play 归因,全仓零调用。
   'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+  // 2026-12-31(荣耀 1.46.7 驳回根治):expo-notifications 自带 RECEIVE_BOOT_COMPLETED 与
+  // 一个监听 BOOT_COMPLETED/REBOOT/QUICKBOOT_POWERON 的静态广播接收器,荣耀隐私检测把它判为
+  // “监听广播来触发应用自启动”。本应用不靠开机广播拉起任何功能,权限与开机 action 一并摘除;
+  // 通知点击所需的两条非开机 action 由 pruneBootReceivers() 保留。
+  'android.permission.RECEIVE_BOOT_COMPLETED',
 ])
+
+const EXPO_NOTIFICATIONS_RECEIVER = 'expo.modules.notifications.service.NotificationsService'
+const EXPO_RECEIVER_SAFE_ACTIONS = Object.freeze([
+  'expo.modules.notifications.NOTIFICATION_EVENT',
+  'android.intent.action.MY_PACKAGE_REPLACED',
+])
+const TOOLS_NS = 'http://schemas.android.com/tools'
+
+/**
+ * 2026-12-31 立(荣耀 1.46.7 驳回):expo-notifications 库清单给 NotificationsService 接收器
+ * 声明了 BOOT_COMPLETED / REBOOT / QUICKBOOT_POWERON 等开机广播 action,仅靠 withRemoteHost
+ * 删自研接收器清不掉它,合并清单里仍在。这里用 tools:node="replace" 以主清单同名节点整体
+ * 覆盖库声明,只保留通知点击(NOTIFICATION_EVENT)与覆盖安装(MY_PACKAGE_REPLACED)两条,
+ * 既消除“监听开机广播自启动”的检测命中,又不丢通知点击事件。
+ */
+function pruneBootReceivers(manifest) {
+  const app = (manifest.application ?? [])[0]
+  if (!app) return false
+  manifest.$ = manifest.$ || {}
+  manifest.$['xmlns:tools'] = TOOLS_NS
+  const receivers = Array.isArray(app.receiver) ? app.receiver : []
+  const already = receivers.some(
+    (r) => r?.$?.['android:name'] === EXPO_NOTIFICATIONS_RECEIVER && r?.$?.['tools:node'] === 'replace',
+  )
+  // 先移除同名旧节点(无论来自历史 prebuild 还是其它插件),再补唯一一条 replace 声明,保证幂等。
+  const kept = receivers.filter((r) => r?.$?.['android:name'] !== EXPO_NOTIFICATIONS_RECEIVER)
+  kept.push({
+    $: {
+      'android:name': EXPO_NOTIFICATIONS_RECEIVER,
+      'android:enabled': 'true',
+      'android:exported': 'false',
+      'tools:node': 'replace',
+    },
+    'intent-filter': [
+      {
+        $: { 'android:priority': '-1' },
+        action: EXPO_RECEIVER_SAFE_ACTIONS.map((name) => ({ $: { 'android:name': name } })),
+      },
+    ],
+  })
+  app.receiver = kept
+  return !already
+}
 
 const NAME = 'android:name'
 const TOOLS_NODE = 'tools:node'
@@ -119,11 +167,17 @@ module.exports = function withPermissionPruning(config, props = {}) {
     if (!cfg.modResults?.manifest) return cfg
     const { removed } = prune(cfg.modResults.manifest, pruned)
     const legacyRemoved = pruneLegacyStorage(cfg.modResults.manifest)
-    if (removed > 0 || legacyRemoved) {
+    const bootReceiverAdded = pruneBootReceivers(cfg.modResults.manifest)
+    if (removed > 0 || legacyRemoved || bootReceiverAdded) {
       // prebuild 期的可见回执:这格被摘过就必须说出来,否则下一次审计只看到"manifest 里没有",
       // 分不清"本来就没有"与"被摘掉了"—— 后者是需要在商店材料里同步的。
       console.info(
         `[withPermissionPruning] 从 manifest 摘除 ${removed} 条未使用危险权限${legacyRemoved ? ' + requestLegacyExternalStorage' : ''}:${pruned.join(', ')}`,
+      )
+    }
+    if (bootReceiverAdded) {
+      console.info(
+        `[withPermissionPruning] 已用 tools:node="replace" 覆盖 ${EXPO_NOTIFICATIONS_RECEIVER},仅保留 ${EXPO_RECEIVER_SAFE_ACTIONS.join(', ')}`,
       )
     }
     return cfg
@@ -140,5 +194,14 @@ module.exports = function withPermissionPruning(config, props = {}) {
   ])
 }
 
-module.exports.__test__ = { DEFAULT_PRUNED, prune, pruneLegacyStorage, pruneLegacyStorageFile, LEGACY_STORAGE_ATTR }
+module.exports.__test__ = {
+  DEFAULT_PRUNED,
+  prune,
+  pruneLegacyStorage,
+  pruneLegacyStorageFile,
+  pruneBootReceivers,
+  EXPO_NOTIFICATIONS_RECEIVER,
+  EXPO_RECEIVER_SAFE_ACTIONS,
+  LEGACY_STORAGE_ATTR,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
