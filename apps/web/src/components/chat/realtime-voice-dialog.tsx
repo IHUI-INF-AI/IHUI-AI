@@ -85,6 +85,8 @@ export interface RealtimeVoiceDialogProps {
   anchorRef?: React.RefObject<HTMLElement | null>
   /** 当前输入区窗格:读取主输入框草稿时按它门控,多窗格不串稿 */
   paneId?: string | null
+  /** 是否显示桌面专属的「后台看屏」开关:浏览器端没有桌面壳可看屏,传 false 隐藏;默认 true。 */
+  showBackgroundWatch?: boolean
   /** 由「唤醒语音」入口打开时直接开始收音,免去用户再点一次麦克风。 */
   autoStart?: boolean
 }
@@ -94,6 +96,7 @@ export function RealtimeVoiceDialog({
   onClose,
   anchorRef,
   paneId,
+  showBackgroundWatch = true,
   autoStart,
 }: RealtimeVoiceDialogProps) {
   const t = useTranslations('chat')
@@ -422,8 +425,10 @@ export function RealtimeVoiceDialog({
           </Button>
         </div>
 
-        {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后按当前账号记住以跨重载/重启恢复，桌面 HUD 常驻显示，隐私界面自动暂停。 */}
-        <div className="flex w-full items-center">
+        {showBackgroundWatch ? (
+          <>
+            {/* 显式后台看屏：默认关闭，必须用户主动点击；开启后按当前账号记住以跨重载/重启恢复，桌面 HUD 常驻显示，隐私界面自动暂停。 */}
+            <div className="flex w-full items-center">
           <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
             <Button
               size="xs"
@@ -495,6 +500,8 @@ export function RealtimeVoiceDialog({
               </span>
             ) : null}
           </div>
+        ) : null}
+          </>
         ) : null}
 
         {active && typing ? (

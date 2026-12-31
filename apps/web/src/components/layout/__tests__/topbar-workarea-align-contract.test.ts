@@ -36,7 +36,7 @@ const TAGS_VIEW = read('TagsView.tsx')
 const XIAOFANG_LAUNCHER = read('XiaofangLauncher.tsx')
 
 describe('顶栏首按钮 ↔ 工作区卡片 左对齐(单一口径契约锁)', () => {
-  it('① 顶栏首控件契约：桌面端 Xiaofang 启动钮在搜索前且带 lead，浏览器端搜索按钮兜底 lead', () => {
+  it('① 顶栏首控件契约：Xiaofang 启动钮全端显示(浏览器端正常尺寸也显示)且在搜索前带 lead，搜索按钮兜底 lead', () => {
     expect(TAGS_VIEW).toContain('data-topbar-search-btn')
     expect(TAGS_VIEW).toMatch(/data-topbar-search-btn\s+data-topbar-lead/)
     expect(XIAOFANG_LAUNCHER).toContain('data-topbar-lead=""')
@@ -47,7 +47,9 @@ describe('顶栏首按钮 ↔ 工作区卡片 左对齐(单一口径契约锁)',
     const searchAt = topbarRow.indexOf('<TagsViewSearchButton')
     expect(xiaofangAt).toBeGreaterThan(-1)
     expect(searchAt).toBeGreaterThan(xiaofangAt)
-    expect(GLOBAL_TOPBAR).toMatch(/isDesktop\s*&&\s*<XiaofangLauncher\s*\/>/)
+    // 2027-01-01 李总要求:浏览器端正常尺寸也要显示协作条小方 —— 顶栏不再用 isDesktop 门,无条件挂载
+    expect(GLOBAL_TOPBAR).toContain('<XiaofangLauncher />')
+    expect(GLOBAL_TOPBAR).not.toMatch(/isDesktop\s*&&\s*<XiaofangLauncher/)
     expect(GLOBAL_SHELL).not.toContain('data-topbar-lead')
     expect(GLOBAL_SHELL).not.toContain('mobileMenuNode')
     expect(GLOBAL_TOPBAR).not.toContain('mobileMenu')
