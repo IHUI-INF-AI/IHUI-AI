@@ -19,7 +19,7 @@ import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Check, X, Banknote, Link2, CircleSlash, ClipboardList } from 'lucide-react'
 
 import { api, rowsOf } from './types'
-import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const EXP = '/api/hr-expense'

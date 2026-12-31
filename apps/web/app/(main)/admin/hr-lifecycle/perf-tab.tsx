@@ -16,7 +16,7 @@ import { RefreshCw, Play, Square, Users, Star } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, todayStr } from './types'
-import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PERF = '/api/hr-perf'

@@ -6,7 +6,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 interface Props {
   group: 'all' | string

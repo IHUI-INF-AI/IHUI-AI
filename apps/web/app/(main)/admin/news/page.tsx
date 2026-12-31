@@ -10,7 +10,6 @@ import { useTranslations } from 'next-intl'
 import { Newspaper, FolderTree, Info } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 import { useNewsArticles } from './useNewsArticles'
 import { useNewsInformation } from './useNewsInformation'
