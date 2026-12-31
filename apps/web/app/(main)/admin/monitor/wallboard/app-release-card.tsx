@@ -166,11 +166,12 @@ export function AppReleaseCard() {
             {readFailed ? t('unreadable') : stale ? t('stale') : t('live')}
           </StatusPill>
           <Button
-            variant="bare"
+            variant="tertiary"
+            size="auto"
             type="button"
             onClick={() => void refetch()}
             aria-label={t('refresh')}
-            className="h-auto flex items-center gap-1 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-secondary"
+            className="flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge font-normal transition-colors hover:bg-secondary"
           >
             <RefreshCw className={cn('h-3 w-3', isFetching && 'animate-spin')} />
             <span>{t('refresh')}</span>
