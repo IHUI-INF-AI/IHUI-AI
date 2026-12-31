@@ -10,7 +10,7 @@ import { View, Text, ScrollView, Image } from '@tarojs/components'
 
 import { navigateTo } from '@tarojs/taro'
 
-import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, cn, taroGeometry } from '@ihui/design-tokens'
 
 import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared'
 import {
@@ -18,6 +18,8 @@ import {
   DRAWER_HEADER_PADDING_BOTTOM_PX,
   DRAWER_HEADER_PADDING_TOP_PX,
   DRAWER_HEADER_PADDING_X_PX,
+  drawerBottomSheetStyle,
+  drawerSideSheetStyle,
 } from '@ihui/shared/ui/drawer-layout-spec'
 
 import { listConversations } from '@ihui/api-client'
@@ -290,11 +292,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
             width: rpx(taroGeometry.drawerWidth),
             background: 'var(--color-card)',
             borderTopLeftRadius: 0,
-            // 抽屉本体 = 角色档 panel → xl(12),与 RN 腿同一处同一档
-            // (此前两端都写 rnRadius['2xl']:数值一致但都偏离 RADIUS_ROLES,门 150 报的是"取了角色表哪一档")
-            borderTopRightRadius: rnRadiusFor.panel,
-            borderBottomRightRadius: rnRadiusFor.panel,
             borderBottomLeftRadius: 0,
+            ...drawerSideSheetStyle(rpx),
             paddingTop: `${statusBarHeight}px`,
             overflow: 'hidden',
           }}
@@ -645,8 +644,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
         catchMove
       />
       <View
-        className="relative bg-card ui-panel rounded-t-xl overflow-hidden transition-transform"
-        style={{ maxHeight: '80vh', height }}
+        className="relative bg-card ui-panel overflow-hidden transition-transform"
+        style={{ maxHeight: '80vh', height, ...drawerBottomSheetStyle(rpx) }}
         onClick={handleStop}
         hoverClass="opacity-60"
       >

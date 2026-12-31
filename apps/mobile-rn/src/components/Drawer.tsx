@@ -70,6 +70,7 @@ import {
   DRAWER_HEADER_LOGO_ASPECT_RATIO,
   DRAWER_HEADER_PADDING_TOP_PX,
   DRAWER_HEADER_PADDING_X_PX,
+  drawerRenameCardStyle,
 } from '@ihui/shared/ui/drawer-layout-spec'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -2112,7 +2113,7 @@ const styles = StyleSheet.create({
   renameCard: {
     width: '82%' as const,
     padding: rnSpacing.md,
-    borderRadius: rnRadiusFor.panel,
+    ...drawerRenameCardStyle((px) => px),
     backgroundColor: tokens.surface.card,
   },
   renameLabel: {

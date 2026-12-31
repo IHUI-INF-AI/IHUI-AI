@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 00d3578b9b41aaaa4bc2db94749f57aa89234f2acb1f2c70dafee58a2392f1b7
+// inputsSha256: d8cc19796b1c5c788e21a65dff2b83f84a1454f0954256a274a514062040ab4a
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -32,7 +32,7 @@
 // input: apps/miniapp-taro/src/components/Comment.tsx f8c02c410e8bc63e4742bde4cae976a705567910e6ea113c40ede3840b500e1d
 // input: apps/miniapp-taro/src/components/CourseHeader.tsx 46fe31e791c17353888c2255414a3446a81ea2b71d6a32c377f0bcd1dd9e4880
 // input: apps/miniapp-taro/src/components/CustomerServiceFloat.tsx 55578e7dff49679fa75cfda6df3f98c0cd654bc3b740581ee303bb2a8e39a0b9
-// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 41571b054107ad77f13ce9e7f2f876866507620fb4d3587975bb9a51dc5117c7
+// input: apps/miniapp-taro/src/components/DrawerComponent.tsx 9fcee346a565c00e204bfdbd5ba7bc641eda08aac1e7d2ba85d2b9de39d3f702
 // input: apps/miniapp-taro/src/components/FocusField.tsx 2f75de47fde497260feea269154a416c11a4247f5f16e04a7e8e0b4939f4179b
 // input: apps/miniapp-taro/src/components/FormPicker.tsx 5632d20c6457e413ea3099cafef072e149fdfad1587fe6d6dce8b296d979325f
 // input: apps/miniapp-taro/src/components/GlobalFloatBox.tsx 93744567dcfec849ea249318b624ab92936f83c7f21c68ea11958aada3607edc
