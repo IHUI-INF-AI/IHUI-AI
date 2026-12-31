@@ -238,6 +238,13 @@ export function RealtimeVoiceDialog({
     if (active) voice.stop()
     onClose()
   }
+  /** 麦克风失败后主会话仍连着(可文字/文件自测);重试时先停掉旧连接,再立刻重新申请麦克风并建连。 */
+  const retryMicrophone = () => {
+    setTyping(false)
+    setDraftNotice('')
+    voice.stop()
+    void voice.start()
+  }
   const sendTyped = () => {
     const next = typedText.trim()
     if (!next || voice.state === 'connecting') return
@@ -263,13 +270,14 @@ export function RealtimeVoiceDialog({
     setDraftNotice(t('realtimeVoiceDraftSent'))
   }
   const saidText = voice.speakingText || voice.reply
-  const secondary =
-    voice.errorText ||
-    saidText ||
-    heardText ||
-    (firstAudio !== null && firstAudio !== undefined
-      ? t('realtimeVoiceFirstAudio', { ms: firstAudio })
-      : t(STATE_HINT_KEY[voice.state]))
+  const secondary = micUnavailable
+    ? t('realtimeVoiceHintError')
+    : voice.errorText ||
+      saidText ||
+      heardText ||
+      (firstAudio !== null && firstAudio !== undefined
+        ? t('realtimeVoiceFirstAudio', { ms: firstAudio })
+        : t(STATE_HINT_KEY[voice.state]))
 
   return createPortal(
     <div
@@ -323,7 +331,7 @@ export function RealtimeVoiceDialog({
               <span
                 className={cn(
                   'truncate text-size-caption',
-                  voice.errorText ? 'text-red-400' : 'text-background/65',
+                  voice.errorText && !micUnavailable ? 'text-red-400' : 'text-background/65',
                 )}
               >
                 {secondary}
@@ -386,7 +394,7 @@ export function RealtimeVoiceDialog({
             </Button>
           ) : null}
 
-          {active ? (
+          {active && !micUnavailable ? (
             <Button
               size="icon"
               variant="icon-muted"
@@ -407,7 +415,7 @@ export function RealtimeVoiceDialog({
             </Button>
           ) : null}
 
-          {active ? (
+          {active && !micUnavailable ? (
             <Button
               size="icon"
               variant="icon-muted"
@@ -441,17 +449,19 @@ export function RealtimeVoiceDialog({
 
           {active ? (
             <>
-              <Button
-                size="icon"
-                variant="icon-muted"
-                type="button"
-                aria-label={t('realtimeVoiceFileTest')}
-                disabled={busy}
-                className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background disabled:opacity-40"
-                onClick={() => fileRef.current?.click()}
-              >
-                <FileAudio className="h-4 w-4" aria-hidden />
-              </Button>
+              {!micUnavailable ? (
+                <Button
+                  size="icon"
+                  variant="icon-muted"
+                  type="button"
+                  aria-label={t('realtimeVoiceFileTest')}
+                  disabled={busy}
+                  className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background disabled:opacity-40"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <FileAudio className="h-4 w-4" aria-hidden />
+                </Button>
+              ) : null}
               <Input
                 ref={fileRef}
                 type="file"
@@ -482,6 +492,36 @@ export function RealtimeVoiceDialog({
             <X className="h-4 w-4" aria-hidden />
           </Button>
         </div>
+
+        {micUnavailable && voice.errorText ? (
+          <div
+            role="alert"
+            data-testid="realtime-voice-mic-error"
+            className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-red-400/10 px-2 py-1.5 text-size-caption leading-snug text-red-300"
+          >
+            <span className="min-w-0 flex-1 basis-40">{voice.errorText}</span>
+            <span className="flex shrink-0 items-center gap-1">
+              <Button
+                size="xs"
+                variant="ghost"
+                type="button"
+                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10"
+                onClick={retryMicrophone}
+              >
+                {t('retry')}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                type="button"
+                className="shrink-0 px-1.5 text-size-caption text-background/85 hover:bg-background/10"
+                onClick={() => fileRef.current?.click()}
+              >
+                {t('realtimeVoiceFileTest')}
+              </Button>
+            </span>
+          </div>
+        ) : null}
 
         {showBackgroundWatch ? (
           <>
