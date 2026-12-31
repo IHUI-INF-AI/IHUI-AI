@@ -35,7 +35,7 @@ export function StackTile({
 }) {
   return (
     <Button
-      size="auto"
+      size="sm"
       variant="bare"
       type="button"
       aria-label={ariaLabel ?? label}
@@ -43,7 +43,7 @@ export function StackTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-12 flex-col justify-center gap-1 px-1 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex flex-col gap-0.5 px-1 text-size-caption font-medium leading-tight transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black shadow-elevation-sm'
           : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.12] active:bg-white/20')
@@ -82,7 +82,7 @@ export function RowTile({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex min-h-16 gap-2 px-2 py-1.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
+        'flex min-h-8 gap-2 px-2 py-0 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35 ' +
         (active
           ? 'bg-white text-black'
           : 'bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:bg-white/20')
@@ -125,12 +125,12 @@ export function KeyTile({
 }) {
   return (
     <Button
-      size="auto"
+      size="sm"
       variant="bare"
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-12 justify-center rounded-md bg-white/[0.06] px-2 text-label font-semibold tracking-wide text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="flex bg-white/[0.06] px-2 text-label font-semibold tracking-wide text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
     >
       {label}
     </Button>
