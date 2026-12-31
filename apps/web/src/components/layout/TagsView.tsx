@@ -58,6 +58,23 @@ function deriveTitle(pathname: string): string {
 }
 
 const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
+/**
+ * 页面标签外壳类(2027-01-01 李总反馈「文字左右间距不一样」根治):
+ * - 旧形态 = pl-2.5(10px) + 文字 + gap-1/ml-0.5 + 常驻占位的关闭按钮(28px) + pr-1(4px)。
+ *   关闭按钮平时 opacity-0 看不见却照常占宽,文字右侧实际空出 38px、左侧只有 10px,整排文字视觉偏左。
+ * - 新形态 = 左右对称 px-2.5(10px);关闭按钮改绝对定位浮到右侧(right-1),平时不占位;
+ *   悬停 / 键盘聚焦 X / 触屏常显(hover:none) / 减弱动效时,右内边距让到 38px
+ *   (= 右缘 4px + 按钮 28px + 图标内空 6px)→ 视觉回到「左 10 · 文字↔X 12 · X↔右 10」的对称态。
+ *   右侧让位只在短标签上撑宽 28px(长标签被 max-w-[200px] 截断,宽度不变),padding-right 过渡让展开不突兀。
+ */
+const TAG_BASE_CLASS =
+  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 px-2.5 text-label transition-[padding-right,color,background-color] duration-150 ease-out group-hover:pr-[38px] has-[:focus-visible]:pr-[38px] motion-reduce:pr-[38px] [@media(hover:none)]:pr-[38px]'
+/**
+ * 标签关闭按钮:绝对定位贴右(right-1),不再参与标签文档流,常态由 TAG_BASE_CLASS 的对称 padding 保证文字居中。
+ * 透明度仍走 group-hover:opacity-100 / touch-reveal / focus-visible:opacity-100(与原设计一致)。
+ */
+const TAG_CLOSE_BUTTON_CLASS =
+  'absolute right-1 top-1/2 inline-flex -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform'
 /** 顶栏「重新打开最近关闭的页面」事件：由 TagsView 统一执行，确保同时收起挡在前面的浏览器面板。 */
 const TAGS_REOPEN_EVENT = 'ihui:tags-request-reopen-closed'
 
@@ -1033,13 +1050,13 @@ export function TagsView() {
                     //     对比度足够,浅深模式都清晰可辨)+ font-medium
                     // - 拖拽视觉简化:目标位 + 源项共用 opacity-50,无 border-dashed 残留
                     // - 标签纯文字(2026-12-09 移除图标)后不再保留 32px 图标槽的 pl-8:
-                    //   左侧 pl-2.5(10px) + 标题 + 右侧关闭按钮,与工作区会话标签条同口径;
                     //   原 pl-8 白占 22px 会把「标题 · 实例后缀」提前挤成省略号。
+                    // - 2027-01-01 左右间距对称根治:见 TAG_BASE_CLASS 注释(px-2.5 对称 + 关闭按钮绝对定位)。
                     // 2026-10-12:行盒为容纳 outline 外描边扩容到 44px(见行首注释),TOPBAR_BTN_BASE
                     //   的 h-full 会把标签跟着拉成 44px(比窗口按钮/搜索/Plus 的 36px 高 8px),
                     //   故用 h-9 显式锁回 36px(twMerge 后写覆盖前写)。
                     TOPBAR_BTN_BASE,
-                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-2.5 pr-1 text-label',
+                    TAG_BASE_CLASS,
                     active
                       ? // active(当前显示页面):外描边突出当前页,不占元素内部空间。
                         //   2026-08-13 用户反馈:pure black/white 太突兀,定稿 outline-2 outline-line-container(主题灰)。
@@ -1092,7 +1109,7 @@ export function TagsView() {
                       }
                     }}
                     className={cn(
-                      'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      TAG_CLOSE_BUTTON_CLASS,
                       TAG_CLOSE_BUTTON_SIZE.box,
                       'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                       'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
@@ -1130,7 +1147,7 @@ export function TagsView() {
                   }}
                   className={cn(
                     TOPBAR_BTN_BASE,
-                    'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 pl-2.5 pr-1 text-label',
+                    TAG_BASE_CLASS,
                     browserActive
                       ? 'bg-card font-medium text-foreground hover:bg-card outline outline-2 outline-line-container'
                       : 'bg-tag-inactive-bg text-muted-foreground hover:text-foreground',
@@ -1148,7 +1165,7 @@ export function TagsView() {
                       }
                     }}
                     className={cn(
-                      'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground/70 transition-all duration-200 will-change-transform ml-0.5',
+                      TAG_CLOSE_BUTTON_CLASS,
                       TAG_CLOSE_BUTTON_SIZE.box,
                       'hover:bg-destructive/20 hover:text-destructive hover:rotate-90 active:scale-90',
                       'opacity-0 group-hover:opacity-100 touch-reveal motion-reduce:opacity-60 motion-reduce:hover:rotate-0 motion-reduce:active:scale-100',
@@ -1216,7 +1233,7 @@ export function TagsView() {
               requestCloseAll()
               setCtxMenu(null)
             }}
-            className={cn("text-destructive hover:text-destructive", MENU_ITEM_CLASS)}
+            className={cn('text-destructive hover:text-destructive', MENU_ITEM_CLASS)}
           >
             <XCircle className="h-4 w-4" />
             {tCommon('closeAll')}

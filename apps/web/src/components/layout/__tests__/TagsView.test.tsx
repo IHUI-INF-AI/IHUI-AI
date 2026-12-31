@@ -311,13 +311,16 @@ describe('TagsView 视觉守门', () => {
     expect(link!.className, 'active tag 不应再用纯白描边').not.toContain('dark:outline-white')
   })
 
-  it('关闭按钮 X 默认占位 w-5 + opacity-0(hover 不拉伸标签宽度,加大到接近文字大小)', () => {
+  it('关闭按钮 X 绝对定位贴右 + opacity-0(平时不占位、hover 才显示)', () => {
     const outerDiv = renderWithTags()
     const closeBtn = outerDiv.querySelector('[aria-label="关闭"]')
     expect(closeBtn, '应有 X 关闭按钮').not.toBeNull()
-    // 2026-08-05 更新:关闭按钮 2026-08-01 从 w-5/h-5 加大到 w-6/h-6
-    expect(closeBtn!.className, 'X 按钮应始终占位 w-6').toContain('w-6')
-    expect(closeBtn!.className, 'X 按钮应始终占位 h-6').toContain('h-6')
+    // 2027-01-01 根治「文字左右间距不一样」:X 从文档流改为绝对定位贴右,平时不再白占 28px。
+    expect(closeBtn!.className, 'X 按钮应绝对定位').toContain('absolute')
+    expect(closeBtn!.className, 'X 按钮应贴右 right-1').toContain('right-1')
+    // 2026-12-30 高度整合:关闭按钮统一走 ICON_BUTTON_SIZES.xs(h-7 w-7,28px 档)
+    expect(closeBtn!.className, 'X 按钮应为 28px 档 w-7').toContain('w-7')
+    expect(closeBtn!.className, 'X 按钮应为 28px 档 h-7').toContain('h-7')
     expect(closeBtn!.className, 'X 按钮默认透明').toContain('opacity-0')
     expect(closeBtn!.className, 'X 按钮 hover 时显示').toContain('group-hover:opacity-100')
   })
@@ -355,16 +358,19 @@ describe('TagsView 视觉守门', () => {
     expect(closeBtn!.className, 'X 按钮触屏须常驻可见').toContain('touch-reveal')
   })
 
-  it('标签 Link 左右 padding 与纯文字形态匹配(左侧不再残留图标槽 pl-8，避免标题提前截断)', () => {
+  it('标签 Link 左右 padding 对称(px-2.5),关闭按钮绝对定位不再占宽', () => {
     const outerDiv = renderWithTags()
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
     // 2026-12-09 已移除图标，保留 pl-8(32px) 会白占左侧 22px，让「标题 · 实例后缀」更容易被截断；
-    // 2026-12-28 收回为与工作区会话标签条一致的 pl-2.5(10px)，右侧 X 仍紧贴 pr-1。
-    expect(link!.className, '左侧应为 pl-2.5').toContain('pl-2.5')
+    // 2027-01-01 李总反馈「文字左右间距不一样」:旧 pl-2.5 + pr-1 + 常驻占位关闭按钮(28px) 让右侧空 38px,
+    // 改为左右对称 px-2.5,关闭按钮绝对定位贴右、仅在悬停/聚焦/触屏/减弱动效时把右内边距让到 38px。
+    expect(link!.className, '左右应对称 px-2.5').toContain('px-2.5')
     expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
-    expect(link!.className, '应有 pr-1(X 紧贴右侧)').toContain('pr-1')
-    expect(link!.className, '应有 gap-1(X 与文字紧贴)').toContain('gap-1')
+    expect(link!.className, '不应残留右侧不等距 pr-1').not.toContain('pr-1')
+    expect(link!.className, '悬停时右侧让位给关闭按钮').toContain('group-hover:pr-[38px]')
+    expect(link!.className, '触屏常显时也须让位').toContain('[@media(hover:none)]:pr-[38px]')
+    expect(link!.className, '应有 gap-1(有脏点/后缀时仍与文字紧贴)').toContain('gap-1')
   })
 
   it('关闭按钮 X 图标走 24px 档统一尺寸 h-3.5(与文字大小匹配)', () => {
