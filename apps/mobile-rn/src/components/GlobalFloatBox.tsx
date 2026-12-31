@@ -21,7 +21,7 @@ import {
 } from '@ihui/shared/ui/float-box-spec'
 import { Button } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
-import { t as tStatic, useI18n } from '../i18n'
+import { useI18n } from '../i18n'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /**

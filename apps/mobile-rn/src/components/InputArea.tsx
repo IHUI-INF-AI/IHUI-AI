@@ -109,7 +109,6 @@ import {
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_THUMB_PX,
-  INPUT_AREA_IN_SHELL_BTN_PX,
 } from '@ihui/shared/ui/input-area-spec'
 import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
