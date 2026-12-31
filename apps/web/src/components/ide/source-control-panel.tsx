@@ -341,13 +341,13 @@ export function SourceControlPanel() {
           rows={2}
           className="w-full resize-none rounded-md border border-line-container bg-background px-2 py-1 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         />
-        <Button size="auto"
+        <Button size="xs"
           variant="default"
           onClick={handleCommit}
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="mt-1 flex w-full gap-1 py-1 text-label"
+          className="mt-1 flex w-full gap-1 text-label"
         >
           {committing ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

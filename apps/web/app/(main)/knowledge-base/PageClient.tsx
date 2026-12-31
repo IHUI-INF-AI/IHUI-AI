@@ -102,21 +102,21 @@ export default function KnowledgeBasePageClient() {
         <aside className="w-full shrink-0 min-[1024px]:w-52">
           <div className="space-y-1 rounded-lg border p-2">
             <Button
-              size="auto"
+              size="sm"
               variant={categoryId === 'all' ? 'secondary' : 'ghost'}
               type="button"
               onClick={() => {
                 setCategoryId('all')
                 setPage(1)
               }}
-              className="flex w-full justify-between px-3 text-body"
+              className="flex w-full justify-between text-body"
             >
               <span>{t('allCategories')}</span>
               <span className="text-label opacity-70">{total}</span>
             </Button>
             {categories.map((c) => (
               <Button
-                size="auto"
+                size="sm"
                 variant={categoryId === c.id ? 'secondary' : 'ghost'}
                 key={c.id}
                 type="button"
@@ -124,7 +124,7 @@ export default function KnowledgeBasePageClient() {
                   setCategoryId(c.id)
                   setPage(1)
                 }}
-                className="flex w-full justify-between px-3 text-body"
+                className="flex w-full justify-between text-body"
               >
                 <span className="truncate">{c.name}</span>
                 {typeof c.count === 'number' && (

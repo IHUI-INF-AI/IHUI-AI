@@ -132,13 +132,13 @@ export function SamplingParamsCard() {
         {isAdmin ? (
           <div>
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
               type="button"
               aria-expanded={advancedOpen}
               data-testid="settings-sampling-advanced-toggle"
               onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full justify-between py-1 text-left"
+              className="flex w-full justify-between text-left"
             >
               <span className="flex items-center gap-1.5 text-label font-medium">
                 {t('advancedSection')}
