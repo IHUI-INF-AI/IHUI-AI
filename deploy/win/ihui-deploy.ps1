@@ -4140,7 +4140,9 @@ function Complete-PendingDistAsync {
     }
     if ($proc -and -not $proc.HasExited) {
         try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch {}
-        throw '后台非阻塞 dist 重建超时(15分钟),拒绝继续'
+        # 2026-12-31 加固:原先这里 throw → 未捕获异常退出,绕过 Fail():不发失败告警、不做本轮后台自清、
+        # 窗口靠外层兜底收口(全天 28 次「WINDOW 兜底收口 failed」全来自这里与类型检查抛错)。改走 Fail 统一收口。
+        Fail '后台非阻塞 dist 重建超时(15分钟),拒绝继续' -Reason 'dist-async-timeout'
     }
     if ($p.Log -and (Test-Path -LiteralPath $p.Log)) {
         Get-Content -LiteralPath $p.Log -ErrorAction SilentlyContinue | ForEach-Object { if ("$_".Trim()) { Log "[DIST-ASYNC] $_" } }
@@ -4149,7 +4151,7 @@ function Complete-PendingDistAsync {
         if ($p.Err -and (Test-Path -LiteralPath $p.Err)) {
             Get-Content -LiteralPath $p.Err -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Log "[DIST-ASYNC-ERR] $_" }
         }
-        throw "后台非阻塞 dist 重建失败(exit=$($proc.ExitCode)),拒绝继续"
+        Fail "后台非阻塞 dist 重建失败(exit=$($proc.ExitCode)),拒绝继续" -Reason 'dist-async-failed'
     }
     foreach ($__p in @($p.Cfg, $p.Log, $p.Err)) { if ($__p -and (Test-Path -LiteralPath $__p)) { Remove-Item -LiteralPath $__p -Force -ErrorAction SilentlyContinue } }
     Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
@@ -4175,7 +4177,7 @@ function Complete-PendingTsc {
     if ([int]$res.exitCode -ne 0) {
         Log "[TYPE-PARALLEL] WARN 后台类型检查失败(exit=$($res.exitCode)),阻止继续切 API;明细见 deploy/run/typecheck-failures.jsonl"
         if ($res.tail) { foreach ($l in @([string]$res.tail -split "`r?`n" | Select-Object -Last 8)) { Log "[typecheck-err] $l" } }
-        throw "后台类型检查失败(exit=$($res.exitCode)),停止后续 API 切换"
+        Fail "后台类型检查失败(exit=$($res.exitCode)),停止后续 API 切换" -Reason 'typecheck-failed'
     }
     Log "[TYPE-PARALLEL] 类型检查已通过(tsc 总耗时 $([math]::Round(([double]$res.ms) / 1000, 1))s$(if ($res.retried) { ',含TS6053复检' } else { '' }),未阻塞切换)"
     foreach ($f in @($p.Out, $p.Err)) {
@@ -7137,7 +7139,7 @@ if ($webBg) {
         if (-not $webSwitchSeen) {
             try {
                 if (Test-Path -LiteralPath $WebBgStateFile) {
-                    $sj = Get-Content -LiteralPath $WebBgStateFile -Raw -Encoding utf8 | ConvertFrom-Json
+                    $__bgFs = [System.IO.File]::Open($WebBgStateFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, ([System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete)); try { $__bgSr = New-Object System.IO.StreamReader($__bgFs, [System.Text.Encoding]::UTF8); $__bgTxt = $__bgSr.ReadToEnd(); $__bgSr.Dispose() } finally { $__bgFs.Dispose() }; $sj = $__bgTxt | ConvertFrom-Json
                     if ($sj.active -eq $webTarget) {
                         $webSwitchSeen = $true
                         Log "OK    web 蓝绿状态已切换 active=$webTarget(旧色排空与 ai-service 重启并行进行)"
