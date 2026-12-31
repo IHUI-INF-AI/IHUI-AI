@@ -18388,3 +18388,4 @@
 {"path":"apps/miniapp-taro/src/components/NetworkBanner.tsx","reason":"仅 ThemeRoot 单点挂载的小程序连通性浮层；实现并入唯一承载文件 ThemeRoot.tsx（命名导出 NetworkBanner 及形态函数），测试同步改核 ThemeRoot，删除独立组件文件"}
 {"path":"apps/miniapp-taro/src/components/VideoDetailTabs.tsx","reason":"仅学习视频详情页消费的目录/简介/评论正文组件；实现整体并入唯一消费页 pages/study/video-detail/index.tsx 为局部组件，组件桶移除端内专用导出后删除独立文件"}
 {"path":"apps/miniapp-taro/src/components/SkillsPopup.tsx","reason":"仅聊天端侧壳 chat-shell-extras 单点消费的技能选择弹层；实现并入唯一消费壳为同名局部组件，AgentItem 类型改由该壳导出，组件桶移除后删除独立文件"}
+{"path":"apps/miniapp-taro/src/components/CustomerServiceFloat.tsx","reason":"仅根入口 app.tsx 单点挂载的全局客服浮标；实现并入唯一挂载入口为局部组件，冷启动测试同步去除失效模块桩并补 useTt 桩，删除独立组件文件"}

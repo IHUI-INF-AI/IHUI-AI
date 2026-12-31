@@ -104,6 +104,7 @@ vi.mock('@ihui/api-client', async () => {
 // 它们既不产出这一位也不消费这一位,给它们写测的就是替身。
 vi.mock('@/i18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),
+  useTt: () => (key: string, fallback?: string) => fallback ?? key,
   I18nProvider: ({ children }: { children?: unknown }) => children ?? null,
 }))
 vi.mock('@/utils/privacy', () => ({ initPrivacyGuard: vi.fn() }))
@@ -129,7 +130,6 @@ vi.mock('@/lib/theme', () => ({ initTheme: vi.fn() }))
 vi.mock('@/lib/device-fingerprint', () => ({ taroDeviceFingerprintCollector: vi.fn() }))
 vi.mock('@/hooks/use-ui-control-bridge', () => ({ useUiControlBridge: vi.fn() }))
 vi.mock('@/hooks/use-user-broadcast-sync', () => ({ useUserBroadcastSync: vi.fn() }))
-vi.mock('@/components/CustomerServiceFloat', () => ({ default: () => null }))
 
 import App from '../../app'
 import { useUserStore } from '@/stores/user'
