@@ -6,11 +6,10 @@
 /**
  * mainline-sync.mjs — 单一主线同步器（对象空间，不碰工作区）
  *
- * 目标：先让 `origin/main` 与 `gitee/main` 逐 sha 相等（远端镜像），再处理本地：
- *   - 本地落后 ⇒ 只记账（工作区脏时绝不 checkout，避免拽走活跃改动）
- *   - 本地领先 ⇒ 推 origin + gitee
+ * 目标：让 `origin/main` 与本地主线对齐（Gitee 已彻底弃用，不再维护镜像远端）：
+ *   - 本地落后 ⇒ 工作树允许时快进，否则只记账（工作区脏时绝不 checkout，避免拽走活跃改动）
+ *   - 本地领先 ⇒ 推 origin
  *   - 本地分叉 ⇒ 交 `git-sync-converge.mjs`（仓内唯一合并器）
- * 远端两边分叉时，用 merge-tree 在对象空间合并后同时推两边；有真冲突就判 needs-human。
  *
  * 用法：
  *   node scripts/mainline-sync.mjs --once
@@ -152,58 +151,8 @@ function pushSha(remote, sha) {
   }
 }
 
-function mergeRemoteTips(a, b) {
-  let treeRaw = ''
-  try {
-    treeRaw = out(git(['merge-tree', '--write-tree', a, b], 120_000))
-  } catch {
-    treeRaw = ''
-  }
-  const tree = treeRaw.split(/\r?\n/)[0].trim()
-  if (!/^[0-9a-f]{40,64}$/.test(tree)) {
-    return { ok: false, conflict: true, detail: treeRaw.slice(0, 600) }
-  }
-  const m = out(git(['commit-tree', tree, '-p', a, '-p', b, '-m', 'mirror: 双远端主线合一（对象空间）'], 60_000)).trim()
-  if (!m) return { ok: false, conflict: false, detail: 'commit-tree failed' }
-  return { ok: true, sha: m }
-}
-
 function remoteTips() {
   return { origin: rev(`refs/remotes/origin/${BRANCH}`) }
-}
-
-function syncRemotePair() {
-  const acts = []
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const tips = remoteTips()
-    if (!tips.origin || !tips.gitee) return { acts, tips, ok: false }
-    if (tips.origin === tips.gitee) return { acts, tips, ok: true }
-
-    if (isAncestor(tips.gitee, tips.origin)) {
-      const p = pushSha('gitee', tips.origin)
-      acts.push({ action: 'mirror-origin->gitee', attempt, ...p })
-      if (p.ok) continue
-      fetchRemote('gitee')
-      continue
-    }
-    if (isAncestor(tips.origin, tips.gitee)) {
-      const p = pushSha('origin', tips.gitee)
-      acts.push({ action: 'mirror-gitee->origin', attempt, ...p })
-      if (p.ok) continue
-      fetchRemote('origin')
-      continue
-    }
-
-    const m = mergeRemoteTips(tips.origin, tips.gitee)
-    if (!m.ok) return { acts, tips, ok: false, conflict: true, detail: m.detail }
-    const pushed = [pushSha('origin', m.sha), pushSha('gitee', m.sha)]
-    acts.push({ action: 'mirror-merge', attempt, sha: m.sha, pushed })
-    if (pushed.every((p) => p.ok)) continue
-    fetchRemote('origin')
-    fetchRemote('gitee')
-  }
-  const tips = remoteTips()
-  return { acts, tips, ok: tips.origin && tips.gitee && tips.origin === tips.gitee }
 }
 
 function runOnce(localMerge = false) {
@@ -227,19 +176,7 @@ function runOnce(localMerge = false) {
     const payload = { local, dirty, remotes: tips, fetch: fetches }
     const actions = []
 
-    // 1) 双远端逐 sha：先做远端镜像，不受本地工作区影响
-    if (false) {
-      const pair = syncRemotePair()
-      actions.push(...pair.acts)
-      if (pair.conflict) {
-        const res = { ...payload, actions, status: 'remote-diverged-needs-human', detail: pair.detail }
-        commit(res)
-        return res
-      }
-      tips = pair.tips
-    }
-
-    // 2) 本地与远端
+    // 1) 本地与远端（仅 origin；Gitee 已彻底弃用）
     if (local && tips.origin && local !== tips.origin) {
       if (isAncestor(local, tips.origin)) {
         // 2026-12-08 补:本地落后的处置分两种,不能一律只记账。
