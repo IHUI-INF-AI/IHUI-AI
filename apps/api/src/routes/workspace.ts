@@ -752,6 +752,12 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
           typeof rawChangeLog === 'string' && rawChangeLog.trim()
             ? rawChangeLog.trim().slice(0, 200)
             : undefined
+        // 保存基线版本号(可选):前端打开文件时读到的当前版本;用于并发冲突比对。
+        const rawBaseVersion = fields.baseVersion?.value
+        const baseVersion =
+          typeof rawBaseVersion === 'string' && rawBaseVersion.trim() !== ''
+            ? Number(rawBaseVersion)
+            : Number.NaN
 
         ensureUploadDir()
         const PROJECT_FILE_MAX_SIZE = 20 * 1024 * 1024
@@ -778,6 +784,11 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
         // 第一次上传新版本时补一条 v1 基线(原文件),版本历史才完整;
         // 之后 latest+1。并发双传由 (file_id, version) 唯一约束兜底 → 409。
         let latest = await getLatestVersion(id)
+        // 基线版本比对:当前链版本已超过前端保存时读到的版本,说明他人已保存新版本,
+        // 直接 409 请用户先同步,避免本地编辑稿静默顶掉他人改动。
+        if (Number.isFinite(baseVersion) && latest > baseVersion) {
+          return reply.status(409).send(error(409, '他人已保存新版本，请先同步后再保存'))
+        }
         if (latest === 0) {
           await createFileVersion({
             fileId: id,

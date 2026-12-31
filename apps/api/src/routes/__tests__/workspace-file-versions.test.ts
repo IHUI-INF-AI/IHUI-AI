@@ -177,6 +177,46 @@ describe('POST /files/:id/versions(版本链写路径)', () => {
     expect(q.createFileVersion.mock.calls[0]![0]).toMatchObject({ version: 5 })
   })
 
+  it('带基线版本且当前链已落后他人 → 409,不写入版本链也不改动文件指针', async () => {
+    q.getLatestVersion.mockResolvedValue(5)
+    const form = new FormData()
+    form.append('baseVersion', '3')
+    form.append('file', new File(['冲突稿'], '合同.txt', { type: 'text/plain' }))
+    const request = new Request('http://local/api/workspace/files/x/versions', {
+      method: 'POST',
+      body: form,
+    })
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/workspace/files/${FILE_ROW.id}/versions`,
+      headers: { 'content-type': request.headers.get('content-type') ?? '' },
+      payload: Buffer.from(await request.arrayBuffer()),
+    })
+    expect(res.statusCode).toBe(409)
+    expect(q.createFileVersion).not.toHaveBeenCalled()
+    expect(q.updateFileStorage).not.toHaveBeenCalled()
+  })
+
+  it('基线版本与当前一致 → 正常追加新版本', async () => {
+    q.getLatestVersion.mockResolvedValue(4)
+    const form = new FormData()
+    form.append('baseVersion', '4')
+    form.append('file', new File(['v5'], '合同.txt', { type: 'text/plain' }))
+    const request = new Request('http://local/api/workspace/files/x/versions', {
+      method: 'POST',
+      body: form,
+    })
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/workspace/files/${FILE_ROW.id}/versions`,
+      headers: { 'content-type': request.headers.get('content-type') ?? '' },
+      payload: Buffer.from(await request.arrayBuffer()),
+    })
+    expect(res.statusCode).toBe(201)
+    expect(q.createFileVersion).toHaveBeenCalledTimes(1)
+    expect(q.createFileVersion.mock.calls[0]![0]).toMatchObject({ version: 5 })
+  })
+
   it('GET /versions/:version/content 回读旧版本字节', async () => {
     const oldPath = path.join(tmp, 'v1.txt')
     fs.writeFileSync(oldPath, '第一版正文')
