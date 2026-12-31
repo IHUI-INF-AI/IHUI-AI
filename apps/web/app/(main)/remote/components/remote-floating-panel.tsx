@@ -156,8 +156,8 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
             </Button>
           </div>
 
-          {/* 页签容器最大宽度限 4rem(64px)=32px 标准高的 2 倍，宽高比不得超过 2:1 */}
-          <div className="mx-3 grid shrink-0 grid-cols-[repeat(4,minmax(0,4rem))] justify-between gap-1">
+          {/* 页签各自独立圆角容器，包含图标与文字；宽度随布局自然伸缩不设上限，高度守 32px 标准档，避免矮胖 */}
+          <div className="mx-3 grid shrink-0 grid-cols-4 gap-1">
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
