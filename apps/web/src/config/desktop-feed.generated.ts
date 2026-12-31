@@ -39,17 +39,17 @@ export interface DesktopFeed {
 }
 
 export const DESKTOP_FEED: DesktopFeed = {
-  version: '1.40.9',
-  releaseDate: '2026-12-28',
+  version: '1.46.5',
+  releaseDate: '2026-12-31',
   githubReleasesUrl: 'https://github.com/IHUI-INF-AI/IHUI-AI/releases',
-  resolvedFromTag: 'desktop-v1.40.9',
-  resolvedAt: '2026-12-28T08:12:05.879Z',
+  resolvedFromTag: 'desktop-v1.46.5',
+  resolvedAt: '2026-12-31T04:02:19.336Z',
   assets: [
-    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', sizeBytes: 84949798, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K' },
+    { href: 'https://www.aizhs.top/dl/update?file=ihui-1.46.5-windows-x86_64.zip', sizeBytes: 192602242, format: 'Windows ZIP', arch: 'x64', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhVSDZpdjJLUCtMNVllVzE0UE9RSGJIUDdYRUZrUGN5YzErMElaM2g5eEVRbVcydWhERlM4bUx3eVJ2TVlOT212dnFtTmEyQ1ZlRTlwOEtBN0FjK3dJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Njg1ODQ1CWZpbGU6aWh1aS0xLjQ2LjUtd2luZG93cy14ODZfNjQuemlwCjB5eVR5TDBWTDB6TUxJWThsRFo4YUdNb1VxUjArMHNjYkM2dXBJZzZTUjgydklDQ3F2Y3p1WXYwYW9mQkxCemFKbk81SktqbGl0QkNteFF2enZrVURnPT0K', sha256: '7ff971aa4753ed13c234d43deadfe5b918dfd7c894cf8429fb2bb2bb7cb16764' },
     { href: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos.dmg', sizeBytes: 105347129, format: 'macOS DMG', arch: 'universal', signature: '', sha256: '483985b88cb7bc5abb5de5570d306262f7d0bb7ddca158b7e6d4b01a1db978ba' },
   ],
   updaterPlatforms: {
-    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.40.9-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcElmTENCcTc1ank5Z3I2b2oraUo0Q1B2NC9tZzNMK0o1cm9EM2lKL3phL0wzNzhuSGRkdFZ4bHJTU29QMGlkT0RYR0hjN0JvUFZ4NVRMZkhSQUgwM3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ1MTk0CWZpbGU6aWh1aS0xLjQwLjktd2luZG93cy14ODZfNjQuemlwCnUzME1vTmpaMWQ1OEtsSEx0azN5dDI1SkN6TXp6dDV2N1hZbnNKMmhYbGoydjRKbzR1anhqVXIvYk94WFZDbEtPU0U5UktXMFBLVW9pa3F1M1Y4NENBPT0K', size: 84949798, sha256: '892a9f2c8a99999fb7f4f2532462fffdae8d75a3ee674b3fd5c1bb0770bdde89' },
+    'windows-x86_64': { url: 'https://www.aizhs.top/dl/update?file=ihui-1.46.5-windows-x86_64.zip', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhVSDZpdjJLUCtMNVllVzE0UE9RSGJIUDdYRUZrUGN5YzErMElaM2g5eEVRbVcydWhERlM4bUx3eVJ2TVlOT212dnFtTmEyQ1ZlRTlwOEtBN0FjK3dJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Njg1ODQ1CWZpbGU6aWh1aS0xLjQ2LjUtd2luZG93cy14ODZfNjQuemlwCjB5eVR5TDBWTDB6TUxJWThsRFo4YUdNb1VxUjArMHNjYkM2dXBJZzZTUjgydklDQ3F2Y3p1WXYwYW9mQkxCemFKbk81SktqbGl0QkNteFF2enZrVURnPT0K', size: 192602242, sha256: '7ff971aa4753ed13c234d43deadfe5b918dfd7c894cf8429fb2bb2bb7cb16764' },
     'darwin-x86_64': { url: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.app.tar.gz', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9vY3NZUFE2b2VVcTcvaXlDZVpYVy81V2pWVGZYMlcya0hIMS9lMEc3RURmNHJuTVc5L3J2aWZnSU45WURHb3VqbDhhVkFFWHpDeFdhbGFRV0g4dUFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ0MzgxCWZpbGU6aWh1aS0xLjQwLjktbWFjb3MtdW5pdmVyc2FsLmFwcC50YXIuZ3oKVjFDbjhyNmphNGtrMXNmMVFPRUNPa2VmOUF3bnBHOXE3b2t6QmZDZW8rYnRLa0VFRjVDOE9GV3JXTU1xb09QdE5zdmhieFFQbnB1Zk1PT1dnZTdUQWc9PQo=', size: 105061344, sha256: '80762fcf6b60fb696ebf8b5674420fa5113471d6024291201e42857e3c0974eb' },
     'darwin-aarch64': { url: 'https://www.aizhs.top/downloads/desktop/ihui-1.40.9-macos-universal.app.tar.gz', signature: 'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE9vY3NZUFE2b2VVcTcvaXlDZVpYVy81V2pWVGZYMlcya0hIMS9lMEc3RURmNHJuTVc5L3J2aWZnSU45WURHb3VqbDhhVkFFWHpDeFdhbGFRV0g4dUFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ0MzgxCWZpbGU6aWh1aS0xLjQwLjktbWFjb3MtdW5pdmVyc2FsLmFwcC50YXIuZ3oKVjFDbjhyNmphNGtrMXNmMVFPRUNPa2VmOUF3bnBHOXE3b2t6QmZDZW8rYnRLa0VFRjVDOE9GV3JXTU1xb09QdE5zdmhieFFQbnB1Zk1PT1dnZTdUQWc9PQo=', size: 105061344, sha256: '80762fcf6b60fb696ebf8b5674420fa5113471d6024291201e42857e3c0974eb' },
   },

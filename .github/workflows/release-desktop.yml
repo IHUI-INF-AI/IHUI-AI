@@ -1098,6 +1098,12 @@ jobs:
           fi
           cp -R "$SRC/bundle-remote-host" "$RUNTIME/remote-host"
           cp -R "$SRC/wallboard" "$RUNTIME/wallboard"
+          # 网络加速 · 8K：整目录随 v2 运行时资源走（mihomo 内核、证书/准备脚本、geo 数据库、
+          # wintun 虚拟网卡驱动、27 份分流规则集）。此前这一步漏拷 net-accel（线上 1.46.5 包里
+          # 那份是手打包补进去的，CI 出包会缺 → 别的电脑装上点「开启」就报缺资源）。
+          # 先让唯一备齐器校验二进制齐全（缺件即退出码 1，不联网下载），再整目录拷进运行时资源。
+          node scripts/desktop-net-accel-bundle.mjs --check
+          cp -R "$SRC/resources/net-accel" "$RUNTIME/net-accel"
           if [ ! -f "$SRC/target/release/ihui-tool-host.exe" ]; then
             echo "ihui-tool-host.exe 未随主构建产出,单独编译补齐"
             (cd "$SRC" && cargo build --release --bin ihui-tool-host)
@@ -1109,12 +1115,26 @@ jobs:
             exit 1
           fi
           cp "$LOADER" "$RUNTIME/WebView2Loader.dll"
-          for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe" "remote-host/python.exe" "remote-host/host.py"; do
+          for f in "WebView2Loader.dll" "ihui-tool-host.exe" "cli/dist/index.js" "node/node.exe" "wallboard/WallWebViewer.exe" "remote-host/python.exe" "remote-host/host.py" \
+            "net-accel/mihomo.exe" "net-accel/accel.cjs" "net-accel/setup.cjs" "net-accel/cert.cjs" "net-accel/nodes.json" "net-accel/warp_tpl.json" \
+            "net-accel/geoip.metadb" "net-accel/geosite.dat" "net-accel/country.mmdb" "net-accel/wintun.dll"; do
             if [ ! -f "$RUNTIME/$f" ]; then
               echo "::error::运行时资源缺少 $f,拒绝生成缺少运行时的 v2 更新包"
               exit 1
             fi
           done
+          # 分流规则集 rule00..rule26.list 是「网络加速 · 8K」准备脚本的硬依赖（缺一份 setup 直接抛错）。
+          RS_MISSING=""
+          for i in $(seq 0 26); do
+            RS_FILE="net-accel/ruleset/$(printf 'rule%02d.list' "$i")"
+            if [ ! -f "$RUNTIME/$RS_FILE" ]; then
+              RS_MISSING="$RS_MISSING $RS_FILE"
+            fi
+          done
+          if [ -n "$RS_MISSING" ]; then
+            echo "::error::v2 运行时资源缺少分流规则集:$RS_MISSING"
+            exit 1
+          fi
           echo "v2 runtime staged: $(find "$RUNTIME" -type f | wc -l | tr -d ' ') files -> $RUNTIME"
 
       - name: Publish v2 signed zip and feed
@@ -1440,7 +1460,6 @@ jobs:
           EXPECTED_MIN_ASSETS: ${{ inputs.all_platforms == true && '8' || '5' }}
           EXPECTED_MIN_SIGS: ${{ inputs.all_platforms == true && '3' || '2' }}
         run: node scripts/generate-latest-json.mjs
-
 
       - name: Summary
         run: |
