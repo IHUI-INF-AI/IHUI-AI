@@ -48,6 +48,7 @@ import {
 } from './static-html-controls-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import { checkNoDividerRange } from '../check-no-divider.mjs'
+import { checkButtonHeightRange } from '../check-button-height.mjs'
 import { checkTextGlyphClipRange } from '../check-text-glyph-clip.mjs'
 import {
   DESKTOP_SINGLE_VERSION_FILES,
@@ -83,6 +84,19 @@ const isRnUiRangeCandidate = (file) => {
 }
 const RESOLVE_EXT = ['.ts', '.tsx', '.mts', '.cts', '.d.ts', '.js', '.jsx', '.mjs', '.cjs', '.json']
 const SKIP_DIRS = ['apps', 'packages']
+// 2026-12-31 立(李总"所有可能都要堵死"):UI 红线判据文件本身不得被顺手改弱/删除,
+// 推送触及这些文件时提交信息必须写明 immutable-exempt: <≥10 字理由>,否则拒收。
+const UI_REDLINE_GATE_FILES = [
+  'scripts/check-no-divider.mjs',
+  'scripts/check-button-height.mjs',
+  'scripts/lib/push-gate-check.mjs',
+  'scripts/lib/push-gate-hook.mjs',
+  'scripts/lib/ui-redline-range.mjs',
+  'scripts/check-ui-redlines-range.mjs',
+  'scripts/land-file.mjs',
+  'scripts/object-space-land.mjs',
+  'scripts/web-prebuild.mjs',
+]
 
 function git(args, opts = {}) {
   const res = spawnSync('git', args, {
@@ -1039,6 +1053,62 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       for (const v of divider.violations) {
         errors.push(`分割线红线 ${v.file}:${v.line} [${v.label}] ${v.detail || v.snippet || ''}`)
       }
+    }
+  }
+  // 2026-12-31 立(李总"所有可能都要堵死"):Button 高度档红线在推送中继接收端同样硬拦,
+  // 只拦本次推送新增/扩大的违规(存量与单纯挪行不误伤),判据单源复用 check-button-height.mjs。
+  const redlineCandidates = changed.filter(({ status }) => status !== 'D').map(({ file }) => file)
+  if (redlineCandidates.length) {
+    const buttonHeight = checkButtonHeightRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: redlineCandidates,
+      env,
+    })
+    stats.buttonHeight = buttonHeight.scanned || 0
+    if (buttonHeight.error) {
+      errors.push(`Button 高度档守门未判定:${buttonHeight.error}`)
+    } else {
+      for (const v of buttonHeight.violations) {
+        errors.push(`Button 高度档红线 ${v.file}:${v.line} ${v.detail || v.bad.join('；')}`)
+      }
+    }
+  }
+  // 判据面防篡改:本次推送改动了 UI 红线守门判据文件时,逐提交核对声明。
+  const touchedGateFiles = changed
+    .map(({ file }) => file)
+    .filter((file) => UI_REDLINE_GATE_FILES.includes(file))
+  if (touchedGateFiles.length) {
+    const rangeSpec = diffBase ? `${diffBase}..${newrev}` : newrev
+    let gateCommits = []
+    try {
+      gateCommits = git(['log', '--format=%H', rangeSpec, '--', ...UI_REDLINE_GATE_FILES], {
+        cwd,
+        env,
+      })
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    } catch {
+      gateCommits = [newrev]
+    }
+    const missing = []
+    for (const sha of gateCommits) {
+      let msg = ''
+      try {
+        msg = git(['log', '-1', '--format=%B', sha], { cwd, env })
+      } catch {
+        msg = ''
+      }
+      const m = /immutable-exempt\s*[:：]\s*([^\r\n]+)/i.exec(msg)
+      if (!m || m[1].trim().length < 10) missing.push(sha.slice(0, 10))
+    }
+    if (missing.length) {
+      errors.push(
+        `判据面修改未声明:本次推送改动了 UI 红线守门判据文件(${touchedGateFiles.join(', ')}),` +
+          `提交 ${missing.join(', ')} 必须在提交信息写 immutable-exempt: <≥10 字理由>`,
+      )
     }
   }
   // 2026-12-31 立(李总定规「彻底根治中文截断文字顶部裁切」):接收端再守一道,客户端
