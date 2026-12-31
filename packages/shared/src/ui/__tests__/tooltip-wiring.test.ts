@@ -288,8 +288,8 @@ describe('② spec 导出面', () => {
     for (const name of REQUIRED_EXPORTS) expect(SPEC_EXPORTS).toContain(name)
   })
 
-  it('裁定取值:核心档 GAP = 4(规则2 取 compact 较小档,web 4 vs RN 8)', () => {
-    expect(tooltipSpec.TOOLTIP_GAP_PX).toBe(4)
+  it('裁定取值:核心档 GAP = 8(2026-12-31 去箭头后两端统一,避免贴侧栏边界)', () => {
+    expect(tooltipSpec.TOOLTIP_GAP_PX).toBe(8)
   })
 
   it('裁定取值:已同值的五档(规则1 回归锁)md / 12 / 6 / xs / md', () => {
@@ -321,8 +321,8 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
     expect(specWiringProblems(RN_SRC, 'RN')).toEqual([])
   })
 
-  it('本锁有牙:web 壳把核心档改回字面量(sideOffset 写死 4)⇒ 判据必须红', () => {
-    const dirty = WEB_SRC.replace(/TOOLTIP_GAP_PX/g, '4')
+  it('本锁有牙:web 壳把核心档改回字面量(sideOffset 写死 8)⇒ 判据必须红', () => {
+    const dirty = WEB_SRC.replace(/TOOLTIP_GAP_PX/g, '8')
     expect(dirty).not.toBe(WEB_SRC)
     expect(specWiringProblems(dirty, 'web').length).toBeGreaterThan(0)
   })
