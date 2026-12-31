@@ -13,7 +13,7 @@ import { logger } from '@/utils/logger'
 import { getAgentList } from '@/api'
 import { REMOTE_ICONS } from '@/constants/remote-icons'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { onToast } from '@/host/on-toast'
 
@@ -339,8 +339,8 @@ export default function SpecialModelsPage() {
 
       {/* 状态 */}
       {!loading && filtered.length === 0 && !error ? (
-        <EmptyState
-          text={tt('ai.special.empty', '暂无内容')}
+        <EmptyState appearance="inline"
+          title={tt('ai.special.empty', '暂无内容')}
           aiPrompt="AI 专区暂时没有内容，帮我推荐一些适合我的 AI 工具或玩法"
         />
       ) : null}

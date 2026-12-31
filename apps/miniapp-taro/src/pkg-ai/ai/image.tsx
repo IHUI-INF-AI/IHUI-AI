@@ -12,7 +12,7 @@ import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { generateImage } from '@/api'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
@@ -296,7 +296,7 @@ export default function ImagePage() {
             ))}
           </View>
         ) : (
-          <EmptyState text={t('ai.image.empty')} />
+          <EmptyState appearance="inline" title={t('ai.image.empty')} />
         )}
       </View>
     </ThemeRoot>

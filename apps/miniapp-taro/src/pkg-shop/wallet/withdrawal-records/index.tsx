@@ -16,7 +16,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { useTt } from '@/i18n'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { MoneyNumberText } from '@ihui/rn-app/components/MoneyNumberText'
@@ -158,8 +158,8 @@ export default function WithdrawalRecordsPage() {
               </View>
 
               {items.length === 0 ? (
-                <EmptyState
-                  text={tt('withdrawalRecords.empty', '还没有提现记录')}
+                <EmptyState appearance="inline"
+                  title={tt('withdrawalRecords.empty', '还没有提现记录')}
                   aiPrompt="还没有提现记录，帮我看看提现进度、到账时间和手续费怎么算"
                 />
               ) : (

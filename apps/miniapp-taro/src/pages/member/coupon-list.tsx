@@ -10,7 +10,7 @@ import { useState, useCallback, useRef } from 'react'
 import { claimAvailableCoupon, getAvailableCoupons } from '@/api'
 import { logger } from '@/utils/logger'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { onToast } from '@/host/on-toast'
 import { Button as SharedButton } from '@ihui/ui-native'
 
@@ -138,8 +138,8 @@ export default function CouponListPage() {
             ))}
           </View>
         ) : (
-          <EmptyState
-            text={tt('member.couponList.empty', '暂无可领取优惠券')}
+          <EmptyState appearance="inline"
+            title={tt('member.couponList.empty', '暂无可领取优惠券')}
             aiPrompt="没有可领取的优惠券，帮我看看有哪些获取优惠券的方式或者当前有什么活动"
           />
         )}

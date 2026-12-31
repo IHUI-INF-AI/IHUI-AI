@@ -135,7 +135,16 @@ function loadProgram(rootDir, cfgRel, rootFiles) {
  * 组件族认「默认出口」或「与文件同名(含 .taro / Shared 前缀形态)的具名出口」。
  * 一切解析不出来 ⇒ state=undetermined 带 reason —— 调用侧一律不得把 undetermined 读成空集。
  */
-function componentPropsOf(rootDir, fileRel, end, program) {
+/**
+ * 多组件族容器(一个文件导出多个跨端同名组件)的按组件粒度配对表。
+ * 文件级同名出口取不到时不能把整族记为"不适用"——那会把四份独立 props 契约
+ * 一并豁免掉；这里显式列出族内每个组件，由同一把 TS 类型尺逐件量差。
+ */
+export const COMPONENT_FAMILIES = {
+  ScreenStates: ['ScreenSkeleton', 'EmptyState', 'ErrorState', 'PressableCard'],
+}
+
+function componentPropsOf(rootDir, fileRel, end, program, componentName) {
   const absolute = join(rootDir, fileRel)
   try {
     program = program ?? loadProgram(rootDir, END_TSCONFIG[end])
@@ -149,7 +158,9 @@ function componentPropsOf(rootDir, fileRel, end, program) {
   if (!symbol) return { state: 'undetermined', reason: '模块符号解析失败', props: [] }
   const base = fileRel.split('/').pop().replace(/\.(taro\.)?(tsx|jsx)$/, '')
   const exports = checker.getExportsOfModule(symbol)
-  const shape = new RegExp(`^(${base}|default|Shared${base}|${base}(Taro|Native)?)$`)
+  const shape = componentName
+    ? new RegExp(`^${componentName}$`)
+    : new RegExp(`^(${base}|default|Shared${base}|${base}(Taro|Native)?)$`)
   const cands = exports.filter((s) => shape.test(s.getName()))
   if (cands.length === 0)
     return {
@@ -346,6 +357,15 @@ export async function computeParity(rootDir, face = 'head') {
   if (equiv.state !== 'ok') return { state: 'undetermined', reason: equiv.reason }
   const deltas = []
   for (const p of pairs) {
+    const family = COMPONENT_FAMILIES[p.name]
+    if (family) {
+      for (const componentName of family) {
+        const rnRes = componentPropsOf(rootDir, p.rn, 'rn', rnProgram ?? undefined, componentName)
+        const miniRes = componentPropsOf(rootDir, p.miniapp, 'miniapp', miniProgram ?? undefined, componentName)
+        deltas.push(pairDelta(`${p.name}.${componentName}`, rnRes, miniRes, equiv.entries))
+      }
+      continue
+    }
     const rnRes = componentPropsOf(rootDir, p.rn, 'rn', rnProgram ?? undefined)
     const miniRes = componentPropsOf(rootDir, p.miniapp, 'miniapp', miniProgram ?? undefined)
     deltas.push(pairDelta(p.name, rnRes, miniRes, equiv.entries))
@@ -355,6 +375,7 @@ export async function computeParity(rootDir, face = 'head') {
 
 export const __test__ = {
   componentPropsOf,
+  COMPONENT_FAMILIES,
   pairDelta,
   computeParity,
   loadEquivalence,

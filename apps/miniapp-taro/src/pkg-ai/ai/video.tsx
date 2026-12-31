@@ -17,7 +17,7 @@ import {
 } from '@/api'
 import { logger } from '@/utils/logger'
 import VideoPlayer from '@/components/VideoPlayer'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import ErrorView from '@/components/ErrorView'
 import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
@@ -366,7 +366,7 @@ export default function VideoPage() {
               ))}
             </View>
           ) : (
-            <EmptyState text={t('ai.video.emptyHistory')} />
+            <EmptyState appearance="inline" title={t('ai.video.emptyHistory')} />
           )}
         </View>
       </ScrollView>

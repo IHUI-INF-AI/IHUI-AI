@@ -13,7 +13,7 @@ import type { StudyRecord } from '@/api'
 import { formatRelativeTime } from '@ihui/shared'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { Button } from '@ihui/ui-native'
 type TabKey = 'inProgress' | 'completed' | 'favorited'
 
@@ -203,8 +203,8 @@ export default function MyStudy() {
                 </View>
               ))
             ) : (
-              <EmptyState
-                text={getEmptyText(activeTab)}
+              <EmptyState appearance="inline"
+                title={getEmptyText(activeTab)}
                 aiPrompt={
                   activeTab === 'inProgress'
                     ? '我在「我的学习-进行中」里没有课程，帮我推荐适合我的课程或者告诉我怎么开始学习'

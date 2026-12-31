@@ -4,7 +4,7 @@
 
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import type { CSSProperties } from 'react'
 import { vpStageHeightRpx } from '@ihui/shared/ui/video-player-spec'
 import { rnRadiusFor } from '@ihui/design-tokens'
@@ -71,11 +71,13 @@ export default function VideoPlayer({
 
   if (!src) {
     return (
-      <EmptyState
-        className="w-full rounded-lg bg-card"
-        text={tt('video.noVideo', '暂无视频')}
-        aiPrompt="视频还没有内容，帮我看看有哪些可以看的视频，或者告诉我怎么上传视频"
-      />
+      <View className="w-full rounded-lg bg-card">
+        <EmptyState
+          appearance="inline"
+          title={tt('video.noVideo', '暂无视频')}
+          aiPrompt="视频还没有内容，帮我看看有哪些可以看的视频，或者告诉我怎么上传视频"
+        />
+      </View>
     )
   }
 

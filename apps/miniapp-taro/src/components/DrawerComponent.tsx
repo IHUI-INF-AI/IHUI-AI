@@ -26,7 +26,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 
 import LineIcon, { isIconName } from '@/components/LineIcon'
 
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 
 import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 
@@ -417,8 +417,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           {/* 历史对话列表:scroll-y,按模型 + 日期分组 */}
           <ScrollView scrollY className="drawer-history-scroll flex-1" onScroll={bumpDrawerScroll}>
             {groupedData.length === 0 ? (
-              <EmptyState
-                text={tt('DrawerComponent.empty1', '暂无历史对话')}
+              <EmptyState appearance="inline"
+                title={tt('DrawerComponent.empty1', '暂无历史对话')}
                 aiPrompt="还没有历史对话，帮我看看能问 AI 哪些问题或者怎么开始一段对话"
               />
             ) : (

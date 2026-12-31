@@ -21,9 +21,7 @@ import { DrawerComponent } from '@/components'
 
 import ThemeRoot from '@/components/ThemeRoot'
 
-import EmptyState from '@/components/EmptyState'
-
-import { ScreenSkeleton } from '@/components/ScreenStates.taro'
+import { ScreenSkeleton, EmptyState } from '@/components/ScreenStates.taro'
 
 import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 
@@ -371,8 +369,8 @@ export default function RankingDetailPage() {
               />
             </>
           ) : (
-            <EmptyState
-              text={tt('ranking.empty', '暂无数据')}
+            <EmptyState appearance="inline"
+              title={tt('ranking.empty', '暂无数据')}
               aiPrompt="排行榜详情还没有数据，帮我看看怎么上榜或者提升排名"
             />
           )}

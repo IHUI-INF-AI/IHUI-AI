@@ -19,6 +19,12 @@ import {
 import {
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
+import type {
+  EmptyStateContractProps,
+  ErrorStateContractProps,
+  PressableCardContractProps,
+  ScreenSkeletonContractProps,
+} from '@ihui/shared/ui/screen-states-contract'
 import {
   EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
@@ -27,6 +33,7 @@ import {
   EMPTY_ICON_PX,
   EMPTY_ICON_RADIUS_TIER,
   EMPTY_ICON_STROKE_WIDTH_PX,
+  EMPTY_PADDING_Y_PX,
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
 import {
@@ -68,14 +75,7 @@ type Scheme = 'light' | 'dark'
 
 /* ────────────────────────── 1. 骨架屏 ────────────────────────── */
 
-export interface ScreenSkeletonProps {
-  colorScheme?: Scheme
-  /** list=列表行 / card=大卡片 / grid=九宫格 */
-  variant?: 'list' | 'card' | 'grid'
-  /** 骨架块数量 */
-  count?: number
-  testID?: string
-}
+export interface ScreenSkeletonProps extends ScreenSkeletonContractProps {}
 
 /** 单块骨架的 shimmer(不引三方库,纯 Animated 循环,卸载即停) */
 function Shimmer({ colorScheme, style }: { colorScheme: Scheme; style?: object }) {
@@ -223,55 +223,9 @@ function useAskAiSlot(
  */
 type EmptyStateIconComponent = EmptyIconComponent
 
-export interface EmptyStateProps {
-  /**
-   * 顶部真图标。两种合法写法都收：
-   * - 已渲染节点（`icon={<Tag size={32} />}`）；
-   * - lucide 组件本体（`icon={Tag}`）——2026-12-15 现读：tags/student/plan/edu-ai/agent-teams
-   *   五族 13 处调用点都直接传组件，把 `icon?: ReactNode` 钉死会让 tsc 整片报
-   *   TS2322「ForwardRefExoticComponent 不是 ReactNode」。组件形态由本组件按档补默认
-   *   尺寸/颜色/线宽，节点形态原样渲染（调用方自管观感）。与 glyph 二者其一，icon 优先。
-   */
+export interface EmptyStateProps extends EmptyStateContractProps {
+  /** 顶部真图标（已渲染节点或 lucide 组件本体）；与 glyph 二者其一，icon 优先。 */
   icon?: ReactNode | EmptyStateIconComponent
-  /** 顶部字符图标(纯文本,免三方图标依赖,两端一致);存量调用点仍用,新代码优选 icon(AGENTS §4) */
-  glyph?: string
-  title: string
-  desc?: string
-  actionLabel?: string
-  onAction?: () => void
-  /**
-   * 「问 AI」按钮文案。三态:
-   * - 不传:沿用外层 AiAskScope 作用域(宿主包了就有,没包就没有);
-   * - 传字符串:用调用方给的文案并覆盖作用域;
-   * - 传 false:显式关闭(纯后台表格等确属噪音的场景,需评论写明理由)。
-   */
-  askAiLabel?: string | false
-  onAskAi?: () => void
-  /**
-   * 「问 AI」携带的上下文提示(2026-12-08 补):不传按 title 自动生成;
-   * 传字符串给出更精准的上下文;传 false 关闭按钮。
-   */
-  aiPrompt?: string | false
-  colorScheme?: Scheme
-  testID?: string
-  /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。不传即整屏档。 */
-  dense?: boolean
-  /**
-   * 极简档:只渲染一行居中文字,不画图标圆、不渲染描述/按钮/问 AI。
-   * 为收编端内「`<Text style={styles.emptyText}>暂无数据</Text>`」这一真实形态而开:
-   * 该形态在全端十几个列表里逐份抄同一套样式,样式值与 stateBareText 逐项相等,换过来零观感变化。
-   *
-   * 2026-12-11:端内存量并非同一档 —— 字号有 caption/bodySm/body/label 四种,色有 medium/secondary,
-   * 上下留白从 xl 到 5xl。硬换会改观感,于是把这三轴开成**受控枚举**(只能取登记过的档),
-   * 而不是让调用方传 style —— 传 style 就等于又开了一条自建样式的通道,那正是本档要收掉的东西。
-   */
-  bare?: boolean
-  /** 极简档字号(默认 bodySm,与 stateBareText 同档) */
-  bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
-  /** 极简档文字色调(默认 medium) */
-  bareTone?: 'medium' | 'secondary'
-  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper);6xl 承接"外层自带 64 留白壳"并入本档;sm(8)用于段内极简空态(列表里的一小段,不能吃 16 以上留白) */
-  barePadding?: 'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 }
 
 export function EmptyState({
@@ -291,6 +245,7 @@ export function EmptyState({
   bareSize,
   bareTone,
   barePadding,
+  appearance = 'default',
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -316,6 +271,25 @@ export function EmptyState({
       useNativeDriver: true,
     }).start()
   }, [enter, reduceMotion])
+  if (appearance === 'inline') {
+    return (
+      <View style={styles.stateInlineWrap} testID={testID}>
+        <Text style={styles.stateInlineText}>{title}</Text>
+        {askSlot ? (
+          <Button
+            variant="outline"
+            size="xs"
+            style={styles.stateInlineBtn}
+            accessibilityLabel={askSlot.label}
+            onPress={askSlot.handler}
+          >
+            <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
+            {askSlot.label}
+          </Button>
+        ) : null}
+      </View>
+    )
+  }
   if (bare) {
     // 三轴默认值等于 stateBareText 原值 ⇒ 老调用点零变化;其余档按枚举取 tokens,不自造数字。
     const bareOverride = [
@@ -395,25 +369,7 @@ export function EmptyState({
 
 /* ────────────────────── 3. 错误态 + 重试 ────────────────────── */
 
-export interface ErrorStateProps {
-  message: string
-  onRetry?: () => void
-  retryLabel?: string
-  /** 「问 AI」入口:不传走全局桥/作用域,传字符串覆盖,传 false 关闭(错误态比空态更该能问) */
-  askAiLabel?: string | false
-  onAskAi?: () => void
-  /** 「问 AI」携带的上下文提示:不传按 message 自动生成 */
-  aiPrompt?: string | false
-  colorScheme?: Scheme
-  testID?: string
-  /**
-   * 紧凑档(2026-12-10 补):整屏档是 flex:1 + 最小高度 + 64 圆底,塞进列表格的
-   * ListEmptyComponent 或面板里会撑开行密度。dense 只降密度(不 flex、内边距一档、
-   * 圆底 44、标题走 bodySm),语义与文案来源不变;不传即原样(默认 false),
-   * 与 web/小程序的整屏档互不影响。
-   */
-  dense?: boolean
-}
+export interface ErrorStateProps extends ErrorStateContractProps {}
 
 export function ErrorState({
   message,
@@ -484,19 +440,7 @@ export function ErrorState({
 
 /* ────────────────── 4. 按压卡片(含触感注入口) ────────────────── */
 
-export interface PressableCardProps {
-  children: React.ReactNode
-  onPress?: () => void
-  /** 触感反馈由调用方注入(RN 端给 expo-haptics,小程序端给 null),本件不直接依赖平台 API */
-  haptics?: (() => void) | null
-  colorScheme?: Scheme
-  style?: object
-  testID?: string
-  /** 读屏名称；不传时由卡片内可见文字承担，纯图标卡片必须显式传。 */
-  accessibilityLabel?: string
-  /** 读屏角色，默认按钮；调用方可显式透传，便于静态无障碍门逐处核对。 */
-  accessibilityRole?: 'button'
-}
+export interface PressableCardProps extends PressableCardContractProps {}
 
 export function PressableCard({
   children,
@@ -600,6 +544,20 @@ function createStyles(tk: AppThemeTokens) {
     },
     stateGlyphCircleDense: { width: EMPTY_DENSE_GLYPH_PX, height: EMPTY_DENSE_GLYPH_PX },
     stateTitleDense: { fontSize: rnType.bodySm.size },
+    // 轻量内联档（原小程序旧版 EmptyState 的统一形态）：一行居中说明 + 问 AI 入口
+    stateInlineWrap: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: EMPTY_PADDING_Y_PX,
+      gap: rnSpacing.md,
+    },
+    stateInlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      textAlign: 'center',
+    },
+    stateInlineBtn: { marginTop: rnSpacing.md },
     // 极简档:与端内存量 emptyText 样式逐项相等(居中 / 上下 2xl / bodySm / text.medium)
     stateBareText: {
       textAlign: 'center',

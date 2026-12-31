@@ -5,7 +5,7 @@
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n, useTt } from '@/i18n'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { View, Text, Image } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
@@ -255,8 +255,8 @@ export default function ModelList({
           }}
         >
           {/* 空态字号与纵向留白取共享源(与 RN emptyText / empty 容器同档) */}
-          <EmptyState
-            text={tt('model.empty', '暂无模型')}
+          <EmptyState appearance="inline"
+            title={tt('model.empty', '暂无模型')}
             aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
           />
         </View>
@@ -684,8 +684,8 @@ export default function ModelList({
         }}
       >
         {/* 空态字号与 popup 变体、RN 端同档 —— 同一组件的两枚空态不该有两种字号 */}
-        <EmptyState
-          text={tt('model.empty', '暂无模型')}
+        <EmptyState appearance="inline"
+          title={tt('model.empty', '暂无模型')}
           aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
         />
       </View>

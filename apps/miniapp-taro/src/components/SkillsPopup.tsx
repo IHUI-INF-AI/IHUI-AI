@@ -9,7 +9,7 @@ import SearchBar from '@/components/SearchBar'
 import type { Agent } from '@ihui/api-client'
 import { useState, useMemo, useCallback } from 'react'
 import DrawerComponent from './DrawerComponent'
-import EmptyState from './EmptyState'
+import { EmptyState } from './ScreenStates.taro'
 import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
 
@@ -149,7 +149,7 @@ export default function SkillsPopup({
             ))}
           </View>
         ) : (
-          <EmptyState text={keyword ? t('ai.skillsPopup.notFound') : t('ai.skillsPopup.empty')} />
+          <EmptyState appearance="inline" title={keyword ? t('ai.skillsPopup.notFound') : t('ai.skillsPopup.empty')} />
         )}
       </ScrollView>
     </DrawerComponent>

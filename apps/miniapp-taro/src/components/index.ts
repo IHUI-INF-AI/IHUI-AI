@@ -11,7 +11,7 @@ export { default as DrawerComponent } from './DrawerComponent'
 
 export { default as GlobalFloatBox } from './GlobalFloatBox'
 
-export { default as EmptyState } from './EmptyState'
+export { EmptyState } from './ScreenStates.taro'
 
 export { default as ModelConfigDialog } from './ModelConfigDialog'
 export type { ModelConfig } from './ModelConfigDialog'

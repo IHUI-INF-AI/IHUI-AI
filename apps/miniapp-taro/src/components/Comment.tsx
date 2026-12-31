@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
-import EmptyState from './EmptyState'
+import { EmptyState } from './ScreenStates.taro'
 import { Button } from '@ihui/ui-native'
 
 export interface CommentItem {
@@ -55,7 +55,7 @@ export default function Comment({
             </Text>
           </View>
         ) : comments.length === 0 ? (
-          <EmptyState text={tt('comment.empty', '暂无评论,快来抢沙发')} />
+          <EmptyState appearance="inline" title={tt('comment.empty', '暂无评论,快来抢沙发')} />
         ) : (
           comments.map((item) => (
             <View key={item.id} className="py-md mb-sm">

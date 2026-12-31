@@ -3,9 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CSSProperties } from 'react'
+import Taro from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import {
   FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
   ICON_SIZES,
   rnRadius,
   rnRadiusFor,
@@ -30,6 +32,12 @@ import {
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
 import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
+import type {
+  EmptyStateContractProps,
+  ErrorStateContractProps,
+  PressableCardContractProps,
+  ScreenSkeletonContractProps,
+} from '@ihui/shared/ui/screen-states-contract'
 import {
   SKELETON_AVATAR_PX,
   SKELETON_GRID_LINE_WIDTH_PCT,
@@ -65,9 +73,6 @@ const STATE_BTN_TEXT_STYLE: CSSProperties = {
   lineHeight: taroType.body.lineHeight,
 }
 type Scheme = 'light' | 'dark'
-type BareSize = 'caption' | 'bodySm' | 'body' | 'label'
-type BareTone = 'medium' | 'secondary'
-type BarePadding = 'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 
 /** 圆角一律取 packages/design-tokens 的 rnRadius 单源,本文件不再自持 *_RADIUS 副本。 */
 const blockBase = (): CSSProperties => ({
@@ -77,16 +82,13 @@ const blockBase = (): CSSProperties => ({
 
 /* ────────────────────────── 1. 骨架屏 ────────────────────────── */
 
-interface ScreenSkeletonProps {
-  variant?: 'list' | 'card' | 'grid'
-  count?: number
-  colorScheme?: Scheme
-}
+interface ScreenSkeletonProps extends ScreenSkeletonContractProps {}
 
 export function ScreenSkeleton({
   variant = 'list',
   count = 4,
   colorScheme = 'light',
+  testID,
 }: ScreenSkeletonProps) {
   const blocks = Array.from({ length: Math.max(1, count) }, (_, i) => i)
   const key = `sk-${variant}-${colorScheme}`
@@ -94,6 +96,7 @@ export function ScreenSkeleton({
   if (variant === 'grid') {
     return (
       <View
+        id={testID}
         className="ihui-sk-wrap"
         style={{
           padding: toRpx(SKELETON_SECTION_PADDING_PX),
@@ -144,6 +147,7 @@ export function ScreenSkeleton({
 
   return (
     <View
+      id={testID}
       className="ihui-sk-wrap"
       style={{
         padding: toRpx(SKELETON_SECTION_PADDING_PX),
@@ -206,25 +210,9 @@ export function ScreenSkeleton({
 
 /* ────────────────────────── 2. 空状态 ────────────────────────── */
 
-interface EmptyStateProps {
-  /** 顶部真图标名(见 LineIcon/icons.ts)。只接受已注册图标名,不接受 Unicode 字符,
-   *  关闭「字符当图标」通道(AGENTS §4)。不传则用默认中性图标(圆圈)。 */
+interface EmptyStateProps extends EmptyStateContractProps {
+  /** 顶部真图标名（LineIcon/icons.ts）；与 glyph 二者其一，icon 优先。 */
   icon?: IconName
-  title: string
-  desc?: string
-  actionLabel?: string
-  onAction?: () => void
-  /** 「问 AI」按钮文案与回调(与 RN EmptyState 同名同义;不传则不渲染) */
-  askAiLabel?: string
-  onAskAi?: () => void
-  colorScheme?: Scheme
-  /** 紧凑档(列表格/面板内用):不 flex、内边距一档、圆底 44、标题走 bodySm。 */
-  dense?: boolean
-  /** 极简档:只渲染一行居中文字,不画图标圆、不渲染描述/按钮。 */
-  bare?: boolean
-  bareSize?: BareSize
-  bareTone?: BareTone
-  barePadding?: BarePadding
 }
 
 const stateWrapStyle = (dense: boolean): CSSProperties =>
@@ -250,20 +238,55 @@ const stateGlyphBoxStyle = (dense: boolean): CSSProperties => {
 }
 
 export function EmptyState({
-  icon = 'inbox',
+  icon,
+  glyph,
   title,
   desc,
   actionLabel,
   onAction,
   askAiLabel,
   onAskAi,
+  aiPrompt,
   colorScheme = 'light',
+  testID,
   dense = false,
   bare = false,
   bareSize = 'bodySm',
   bareTone = 'medium',
   barePadding,
+  appearance = 'default',
 }: EmptyStateProps) {
+  const askDisabled = askAiLabel === false || aiPrompt === false
+  const askHandler = onAskAi ?? (() => {
+    const prompt =
+      typeof aiPrompt === 'string'
+        ? aiPrompt
+        : `我在小程序里遇到空态「${title}」,帮我判断原因并给出下一步该做什么。`
+    void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
+  })
+  if (appearance === 'inline') {
+    const askLabel = askDisabled ? null : typeof askAiLabel === 'string' ? askAiLabel : '问 AI'
+    return (
+      <View
+        id={testID}
+        className="flex flex-col items-center justify-center"
+        style={{ paddingTop: toRpx(EMPTY_PADDING_Y_PX), paddingBottom: toRpx(EMPTY_PADDING_Y_PX) }}
+      >
+        <Text className="text-body text-muted-foreground">{title}</Text>
+        {askLabel ? (
+          <Button
+            size="xs"
+            variant="outline"
+            className="mt-md"
+            hoverClass="opacity-60"
+            onClick={askHandler}
+          >
+            <Text className="text-label text-brand">{askLabel}</Text>
+          </Button>
+        ) : null}
+      </View>
+    )
+  }
   if (bare) {
     const pad = barePadding ? rnSpacing[barePadding] : EMPTY_BARE_PADDING_Y_PX
     return (
@@ -288,16 +311,30 @@ export function EmptyState({
 
   return (
     <View
+      id={testID}
       className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
       style={stateWrapStyle(dense)}
     >
       <View className="ihui-state-glyph-circle" style={stateGlyphBoxStyle(dense)}>
-        <LineIcon
-          name={icon}
-          size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
-          strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
-          color="var(--color-master-gold)"
-        />
+        {icon ? (
+          <LineIcon
+            name={icon}
+            size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
+            strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
+            color="var(--color-master-gold)"
+          />
+        ) : glyph ? (
+          <Text style={{ fontSize: toRpx(GLYPH_BOX_SIZES.sm), color: 'var(--color-master-gold)' }}>
+            {glyph}
+          </Text>
+        ) : (
+          <LineIcon
+            name="inbox"
+            size={toRpx(dense ? ICON_SIZES.xl : EMPTY_ICON_PX)}
+            strokeWidth={EMPTY_ICON_STROKE_WIDTH_PX}
+            color="var(--color-master-gold)"
+          />
+        )}
       </View>
       <Text
         className="ihui-state-title"
@@ -341,16 +378,16 @@ export function EmptyState({
           </Text>
         </Button>
       ) : null}
-      {askAiLabel && onAskAi ? (
+      {!askDisabled && (onAskAi || typeof askAiLabel === 'string') ? (
         <Button
           variant="secondary"
           size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          onClick={onAskAi}
+          onClick={askHandler}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
-          {askAiLabel}
+          {typeof askAiLabel === 'string' ? askAiLabel : '问 AI'}
         </Button>
       ) : null}
     </View>
@@ -359,15 +396,7 @@ export function EmptyState({
 
 /* ────────────────────── 3. 错误态 + 重试 ────────────────────── */
 
-interface ErrorStateProps {
-  message: string
-  onRetry?: () => void
-  retryLabel?: string
-  askAiLabel?: string
-  onAskAi?: () => void
-  colorScheme?: Scheme
-  dense?: boolean
-}
+interface ErrorStateProps extends ErrorStateContractProps {}
 
 export function ErrorState({
   message,
@@ -375,11 +404,29 @@ export function ErrorState({
   retryLabel = '重试',
   askAiLabel,
   onAskAi,
+  aiPrompt,
   colorScheme = 'light',
+  testID,
   dense = false,
 }: ErrorStateProps) {
+  const askLabel =
+    askAiLabel === false || aiPrompt === false
+      ? null
+      : onAskAi
+        ? typeof askAiLabel === 'string'
+          ? askAiLabel
+          : '问 AI'
+        : null
+  const askHandler = onAskAi ?? (() => {
+    const prompt =
+      typeof aiPrompt === 'string'
+        ? aiPrompt
+        : `我在小程序里遇到错误「${message}」,帮我判断原因并给出下一步该做什么。`
+    void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
+  })
   return (
     <View
+      id={testID}
       className={`ihui-state ${colorScheme === 'dark' ? 'ihui-state-dark' : ''}`}
       style={stateWrapStyle(dense)}
     >
@@ -422,16 +469,16 @@ export function ErrorState({
           </Text>
         </Button>
       ) : null}
-      {askAiLabel && onAskAi ? (
+      {askLabel ? (
         <Button
           variant="secondary"
           size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          onClick={onAskAi}
+          onClick={askHandler}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
-          {askAiLabel}
+          {askLabel}
         </Button>
       ) : null}
     </View>
@@ -440,26 +487,25 @@ export function ErrorState({
 
 /* ────────────────── 4. 按压卡片(小程序端无触感能力,故无 haptics prop) ────────────────── */
 
-interface PressableCardProps {
-  children?: unknown
-  onClick?: () => void
-  colorScheme?: Scheme
+interface PressableCardProps extends PressableCardContractProps {
   style?: CSSProperties
-  className?: string
 }
 
 export function PressableCard({
   children,
-  onClick,
+  onPress,
   colorScheme = 'light',
   style,
-  className,
+  testID,
+  accessibilityLabel,
 }: PressableCardProps) {
   return (
     <View
-      className={`ihui-press-card ${colorScheme === 'dark' ? 'ihui-press-card-dark' : ''} ${className ?? ''} flex-col items-stretch justify-start`}
+      id={testID}
+      aria-label={accessibilityLabel}
+      className={`ihui-press-card ${colorScheme === 'dark' ? 'ihui-press-card-dark' : ''} flex-col items-stretch justify-start`}
       hoverClass="opacity-60"
-      onClick={onClick}
+      onClick={onPress}
       style={style}
     >
       {children as never}

@@ -10,7 +10,7 @@ import { listRecurringContracts, cancelRecurringContract, type WechatPayContract
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { formatDateByTemplate } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { onToast } from '@/host/on-toast'
 import { Button } from '@ihui/ui-native'
 
@@ -182,8 +182,8 @@ export default function SubscriptionContractsPage() {
           </View>
         )}
         {list.length === 0 && !loading && gate.ready && (
-          <EmptyState
-            text={tt('subscription.contractsEmpty', '暂无自动续费签约')}
+          <EmptyState appearance="inline"
+            title={tt('subscription.contractsEmpty', '暂无自动续费签约')}
             aiPrompt="没有自动续费签约记录，帮我看看怎么开通自动续费或者怎么管理已有签约"
           />
         )}

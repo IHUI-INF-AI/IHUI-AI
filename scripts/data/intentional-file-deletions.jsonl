@@ -18336,3 +18336,4 @@
 {"path":".github/scripts/gitee-release-attach.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
 {"path":".github/scripts/gitee-snapshot.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
 {"path":".github/scripts/sync-gitee.py","reason":"Gitee 彻底弃用：删除 Gitee CI 同步/回填/快照工作流与脚本，主链只保留 GitHub+npm镜像+自有直连"}
+{"path":"apps/miniapp-taro/src/components/EmptyState.tsx","reason":"旧版小程序专用轻量空态并入 ScreenStates.taro 的 EmptyState（appearance=inline）并统一共享 props 契约，删除第二套重复实现","until":null}

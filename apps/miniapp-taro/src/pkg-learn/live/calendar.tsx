@@ -9,7 +9,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useMemo } from 'react'
 import { getLiveCalendar, subscribeLive, type Live } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import LineIcon from '@/components/LineIcon'
 import './calendar.css'
 import { onToast } from '@/host/on-toast'
@@ -253,8 +253,8 @@ export default function LiveCalendar() {
           )
         })
       ) : (
-        <EmptyState
-          text={tt('live.calendar.noLive', '当日暂无直播安排')}
+        <EmptyState appearance="inline"
+          title={tt('live.calendar.noLive', '当日暂无直播安排')}
           aiPrompt="这一天没有直播安排，帮我看看最近有哪些直播或者怎么预约下一场"
         />
       )}

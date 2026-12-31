@@ -4,7 +4,7 @@
 
 import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
-import EmptyState from './EmptyState'
+import { EmptyState } from './ScreenStates.taro'
 export interface ChapterItem {
   id: string
   title: string
@@ -42,7 +42,7 @@ export default function Catalog({
   }
 
   if (chapters.length === 0) {
-    return <EmptyState text={tt('catalog.empty', '暂无章节')} />
+    return <EmptyState appearance="inline" title={tt('catalog.empty', '暂无章节')} />
   }
 
   return (

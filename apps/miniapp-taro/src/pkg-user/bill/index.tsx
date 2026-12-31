@@ -19,7 +19,7 @@ import type { AnyPayParams } from '@ihui/types'
 import { get } from '@/utils/api-bridge'
 import { wechatPay } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
-import EmptyState from '@/components/EmptyState'
+import { EmptyState } from '@/components/ScreenStates.taro'
 import { Button as SharedButton } from '@ihui/ui-native'
 import { requestWxPayment } from '@/utils/pay'
 import { requestPushSubscription } from '@/utils/push-init'
@@ -340,8 +340,8 @@ export default function Bill() {
             <Text>{tt('bill.loading', '加载中…')}</Text>
           </View>
         ) : (
-          <EmptyState
-            text={tt('bill.empty', '暂无报名账单')}
+          <EmptyState appearance="inline"
+            title={tt('bill.empty', '暂无报名账单')}
             aiPrompt="没有报名账单，帮我看看怎么报名课程或怎么查看历史账单"
           />
         )}

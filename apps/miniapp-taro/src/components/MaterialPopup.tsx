@@ -9,7 +9,7 @@ import { Button } from '@ihui/ui-native'
 import { useCallback } from 'react'
 import { formatDateByTemplate } from '@ihui/shared'
 import DrawerComponent from './DrawerComponent'
-import EmptyState from './EmptyState'
+import { EmptyState } from './ScreenStates.taro'
 import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { icon } from '@/constants/remote-icons'
 
@@ -206,7 +206,7 @@ export default function MaterialPopup({
             ) : null}
           </View>
         ) : (
-          <EmptyState text={t('ai.materialPopup.empty')} />
+          <EmptyState appearance="inline" title={t('ai.materialPopup.empty')} />
         )}
       </ScrollView>
     </DrawerComponent>

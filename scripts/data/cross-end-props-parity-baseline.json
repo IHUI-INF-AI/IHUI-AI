@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T01:06:19.924Z",
+  "generatedAt": "2026-12-31T01:59:21.663Z",
   "face": "staged",
   "rule": "差值棘轮:在册集合只减不增;新键/新对未入账=红;undetermined=warn 点名(有效 not-applicable 裁决除外)。已能量出的整对不适用亦按 pair-level 裁决剔除存量。存差=未实现+未映射+未裁决,逐键 judged 台账仅移出存差、不入映射、逐条留审(owner/expires/evidence≥2/rationale),坏裁决/过期/一键两归/失效裁决=红且拒写。升绝对零前置=存差归零。",
   "pairs": {
@@ -123,24 +123,37 @@
       "mapped": [],
       "driftTotal": 0
     },
-    "ScreenStates": {
-      "state": "not-applicable",
-      "owner": "cross-end-props-parity",
-      "expires": "2027-06-30",
-      "evidence": [
-        "packages/app/src/components/ScreenStates.tsx:13-19",
-        "packages/app/src/components/ScreenStates.tsx:70",
-        "packages/app/src/components/ScreenStates.tsx:125",
-        "packages/app/src/components/ScreenStates.tsx:163",
-        "packages/app/src/components/ScreenStates.tsx:199",
-        "apps/miniapp-taro/src/components/ScreenStates.taro.tsx:47",
-        "apps/miniapp-taro/src/components/ScreenStates.taro.tsx:141",
-        "apps/miniapp-taro/src/components/ScreenStates.taro.tsx:180",
-        "apps/miniapp-taro/src/components/ScreenStates.taro.tsx:219",
-        "packages/app/src/components/index.ts:44-49",
-        "scripts/check-cross-end-ui-parity.mjs:1122"
-      ],
-      "why": "ScreenStates 是门128按文件基名(basename)配上的四组件族容器,不是同名组件对:两端文件各自只导出 ScreenSkeleton/EmptyState/ErrorState/PressableCard 四个具名组件及其 Props 接口,既无 default 导出,也无名为 ScreenStates 的符号;RN 侧 barrel(index.ts:44-49)也只 re-export 四个 Props 类型,不构成聚合组件。门288 的采集器只认默认出口或与文件同名出口,故两端同报 undetermined —— 这是配对对象本身不是单组件,不是解析故障。不能把四个独立 props 契约并成一个键集:那会让分属不同组件的键互相顶替(例如 RN EmptyState 的 glyph 与小程序 PressableCard 的 className 并入合集后看着'两端都有'),产生跨组件假阴性。四个子件的逐件对账需要改门128的配对粒度(按组件而非按文件),属配对口径变更,须单独裁决并重落全量台账;本条目到期前由 owner 复核是否拆分。"
+    "ScreenStates.ScreenSkeleton": {
+      "state": "ok",
+      "onlyRn": [],
+      "onlyMini": [],
+      "reqDrift": [],
+      "mapped": [],
+      "driftTotal": 0
+    },
+    "ScreenStates.EmptyState": {
+      "state": "ok",
+      "onlyRn": [],
+      "onlyMini": [],
+      "reqDrift": [],
+      "mapped": [],
+      "driftTotal": 0
+    },
+    "ScreenStates.ErrorState": {
+      "state": "ok",
+      "onlyRn": [],
+      "onlyMini": [],
+      "reqDrift": [],
+      "mapped": [],
+      "driftTotal": 0
+    },
+    "ScreenStates.PressableCard": {
+      "state": "ok",
+      "onlyRn": [],
+      "onlyMini": [],
+      "reqDrift": [],
+      "mapped": [],
+      "driftTotal": 0
     },
     "VideoPlayer": {
       "state": "ok",
@@ -168,11 +181,11 @@
     }
   },
   "counts": {
-    "pairs": 11,
+    "pairs": 14,
     "drifted": 0,
-    "aligned": 10,
+    "aligned": 14,
     "undetermined": 0,
-    "notApplicable": 1,
+    "notApplicable": 0,
     "maxKeyDrift": 0,
     "driftKeysTotal": 0,
     "judgedKeysTotal": 0,
