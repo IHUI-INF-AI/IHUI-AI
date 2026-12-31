@@ -104,7 +104,7 @@ export function HomeBanner() {
                   asChild
                   size="sm"
                   variant="secondary"
-                  className="mt-3 w-fit bg-white px-3.5 text-label font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90"
+                  className="mt-3 w-fit bg-white text-label font-semibold text-slate-900 shadow-elevation-sm hover:bg-white/90"
                 >
                   <Link href={slide.href}>
                     <span>{t(slide.ctaKey)}</span>
