@@ -36,6 +36,15 @@ import {
   resolveRealmFor,
 } from '../src/services/upstream-adapters/workbuddy-protocol.js'
 
+const { deviceTokenMock } = vi.hoisted(() => ({
+  deviceTokenMock: vi.fn(async () => 'v3:test-device-token'),
+}))
+vi.mock('../src/services/upstream-adapters/workbuddy-device-token.js', () => ({
+  getWorkbuddyDeviceToken: deviceTokenMock,
+  isWorkbuddyDeviceTokenError: (e: unknown) =>
+    e instanceof Error && e.name === 'WorkbuddyDeviceTokenUnavailableError',
+}))
+
 // =============================================================================
 // 测试夹具
 // =============================================================================
@@ -107,18 +116,20 @@ describe('resolveRealmFor(domain 有值优先,缺失回落 iss host)', () => {
 
   it('domain 缺失 + CN iss ⇒ cn(既有 CN 行为不变)', () => {
     expect(resolveRealmFor('', { iss: 'https://www.workbuddy.cn/auth/realms/copilot' })).toBe('cn')
-    expect(resolveRealmFor('', { iss: 'https://copilot.tencent.com/auth/realms/copilot' })).toBe('cn')
+    expect(resolveRealmFor('', { iss: 'https://copilot.tencent.com/auth/realms/copilot' })).toBe(
+      'cn',
+    )
     expect(resolveRealmFor('', null)).toBe('cn')
     expect(resolveRealmFor('', { iss: 'not-a-url' })).toBe('cn')
   })
 
   it('domain 有值时压过 iss(域一致性仍以域为准)', () => {
-    expect(resolveRealmFor('codebuddy.cn', { iss: 'https://www.workbuddy.ai/auth/realms/copilot' })).toBe(
-      'cn',
-    )
-    expect(resolveRealmFor('workbuddy.ai', { iss: 'https://www.workbuddy.cn/auth/realms/copilot' })).toBe(
-      'global',
-    )
+    expect(
+      resolveRealmFor('codebuddy.cn', { iss: 'https://www.workbuddy.ai/auth/realms/copilot' }),
+    ).toBe('cn')
+    expect(
+      resolveRealmFor('workbuddy.ai', { iss: 'https://www.workbuddy.cn/auth/realms/copilot' }),
+    ).toBe('global')
   })
 })
 
@@ -127,9 +138,9 @@ describe('resolveRealmFor(domain 有值优先,缺失回落 iss host)', () => {
 // =============================================================================
 
 describe('workbuddyAdapter.buildChatRequest', () => {
-  it('CN 账号:copilot.tencent.com 端点 + Bearer + 无 X-Refresh-Token(红线)', () => {
+  it('CN 账号:copilot.tencent.com 端点 + Bearer + 官方设备令牌 + 无 X-Refresh-Token(红线)', async () => {
     const ctx = makeCtx({ token: 'AT-123' })
-    const http = workbuddyAdapter.buildChatRequest(ctx, baseReq)
+    const http = await workbuddyAdapter.buildChatRequest(ctx, baseReq)
     expect(http.url).toBe('https://copilot.tencent.com/v2/chat/completions')
     expect(http.headers['Authorization']).toBe('Bearer AT-123')
     expect(http.headers['X-Refresh-Token']).toBeUndefined()
@@ -137,53 +148,57 @@ describe('workbuddyAdapter.buildChatRequest', () => {
     expect(http.headers['Accept']).toContain('text/event-stream')
     expect(http.headers['Accept-Language']).toBe('zh-CN')
     expect(http.headers['X-Product']).toBe('SaaS')
+    expect(http.headers['X-Device-Token']).toBe('v3:test-device-token')
+    expect(http.headers['User-Agent']).toContain('WorkBuddy/5.14.2')
+    expect(http.headers['X-Machine-ID']).toBeUndefined()
+    expect(http.headers['X-Session-ID']).toBeUndefined()
   })
 
-  it('global 账号(extraMetadata.domain=workbuddy.ai):www.workbuddy.ai + WorkBuddy AI UA + en-US', () => {
+  it('global 账号(extraMetadata.domain=workbuddy.ai):www.workbuddy.ai + WorkBuddy AI UA + en-US', async () => {
     const ctx = makeCtx({ extraMetadata: { domain: 'workbuddy.ai' } })
-    const http = workbuddyAdapter.buildChatRequest(ctx, baseReq)
+    const http = await workbuddyAdapter.buildChatRequest(ctx, baseReq)
     expect(http.url).toBe('https://www.workbuddy.ai/v2/chat/completions')
     expect(http.headers['Origin']).toBe('https://www.workbuddy.ai')
     expect(http.headers['User-Agent']).toContain('WorkBuddy AI/5.5.4')
     expect(http.headers['Accept-Language']).toBe('en-US')
+    expect(http.headers['X-Device-Token']).toBeUndefined()
   })
 
-  it('身份来源优先级:extraMetadata > JWT claims;缺字段用 X-No-* 显式声明', () => {
+  it('身份来源优先级:extraMetadata > JWT claims;缺字段用 X-No-* 显式声明', async () => {
     const ctx = makeCtx({
       token: jwtWith({ uid: 'jwt-uid', enterprise_id: 'jwt-ent', domain: 'codebuddy.cn' }),
       extraMetadata: { uid: 'meta-uid' },
     })
-    const h1 = workbuddyAdapter.buildChatRequest(ctx, baseReq).headers
+    const h1 = (await workbuddyAdapter.buildChatRequest(ctx, baseReq)).headers
     expect(h1['X-User-Id']).toBe('meta-uid') // extraMetadata 优先
     expect(h1['X-Enterprise-Id']).toBe('jwt-ent') // claims 兜底
     expect(h1['X-Domain']).toBe('codebuddy.cn')
 
     const ctx2 = makeCtx({ token: 'opaque-not-jwt' })
-    const h2 = workbuddyAdapter.buildChatRequest(ctx2, baseReq).headers
+    const h2 = (await workbuddyAdapter.buildChatRequest(ctx2, baseReq)).headers
     expect(h2['X-User-Id']).toBe('row-uid-1') // row.uid 兜底
     expect(h2['X-No-Enterprise-Id']).toBe('1')
     expect(h2['X-No-Department-Info']).toBe('1')
 
     const ctx3 = makeCtx({ token: '' })
-    const h3 = workbuddyAdapter.buildChatRequest(ctx3, baseReq).headers
+    const h3 = (await workbuddyAdapter.buildChatRequest(ctx3, baseReq)).headers
     expect(h3['X-No-Authorization']).toBe('1')
     expect(h3['Authorization']).toBeUndefined()
   })
 
-  it('设备/会话指纹:36hex、跨请求稳定、账号间互异;聚合主键同会话稳定', () => {
-    const a1 = workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-A' }), baseReq)
-    const a2 = workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-A' }), {
+  it('会话聚合主键同会话稳定;每请求消息 id 随机;官方设备令牌取代合成机器/会话 ID', async () => {
+    const a1 = await workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-A' }), baseReq)
+    const a2 = await workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-A' }), {
       ...baseReq,
       conversationId: 'conv-1',
     })
-    const b1 = workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-B' }), {
+    const b1 = await workbuddyAdapter.buildChatRequest(makeCtx({ rowUid: 'uid-B' }), {
       ...baseReq,
       conversationId: 'conv-1',
     })
-    expect(a1.headers['X-Machine-ID']).toMatch(/^[0-9a-f]{36}$/)
-    expect(a1.headers['X-Session-ID']).toMatch(/^[0-9a-f]{36}$/)
-    expect(a1.headers['X-Machine-ID']).toBe(a2.headers['X-Machine-ID'])
-    expect(a1.headers['X-Machine-ID']).not.toBe(b1.headers['X-Machine-ID'])
+    expect(a1.headers['X-Device-Token']).toBe('v3:test-device-token')
+    expect(a1.headers['X-Machine-ID']).toBeUndefined()
+    expect(a1.headers['X-Session-ID']).toBeUndefined()
     // 同 conversationId → 同聚合主键;每请求消息 id 随机且 X-Request-ID 与其一致
     expect(a2.headers['X-Conversation-Request-ID']).toBe(b1.headers['X-Conversation-Request-ID'])
     expect(a2.headers['X-Conversation-Message-ID']).toMatch(/^[0-9a-f]{32}$/)
@@ -195,17 +210,17 @@ describe('workbuddyAdapter.buildChatRequest', () => {
     expect(deriveStableId('machine', { uid: 'x', storedMachineId: 'm' })).toHaveLength(36)
   })
 
-  it('对外统一 Hunyuan 4 Flash 内部优先走上游限免路由,请求体不发 Free 对外名义', () => {
+  it('对外统一 Hunyuan 4 Flash 内部优先走上游限免路由,请求体不发 Free 对外名义', async () => {
     // 2026-12-22 李总定规:用户按正常模型付费;上游 hy4flash-free 只作为我方内部省成本路由。
-    const http = workbuddyAdapter.buildChatRequest(makeCtx(), {
+    const http = await workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,
       model: 'hy4flash',
     })
     expect((http.body as Record<string, unknown>)['model']).toBe('hy4flash-free')
   })
 
-  it('body:强制 stream:true,maxTokens→max_tokens,temperature 透传', () => {
-    const http = workbuddyAdapter.buildChatRequest(makeCtx(), {
+  it('body:强制 stream:true,maxTokens→max_tokens,temperature 透传', async () => {
+    const http = await workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,
       stream: false,
       maxTokens: 512,
@@ -218,19 +233,19 @@ describe('workbuddyAdapter.buildChatRequest', () => {
     expect(body['stream_options']).toEqual({ include_usage: true })
   })
 
-  it('body:reasoningEffort → reasoning_effort 原样透传;未给则不带', () => {
-    const withEffort = workbuddyAdapter.buildChatRequest(makeCtx(), {
+  it('body:reasoningEffort → reasoning_effort 原样透传;未给则不带', async () => {
+    const withEffort = await workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,
       reasoningEffort: 'low',
     })
     expect((withEffort.body as Record<string, unknown>)['reasoning_effort']).toBe('low')
 
-    const without = workbuddyAdapter.buildChatRequest(makeCtx(), baseReq)
+    const without = await workbuddyAdapter.buildChatRequest(makeCtx(), baseReq)
     expect((without.body as Record<string, unknown>)['reasoning_effort']).toBeUndefined()
   })
 
-  it('body:采样面/工具开关透传;stop 一律数组(上游字符串形态直接 400)', () => {
-    const http = workbuddyAdapter.buildChatRequest(makeCtx(), {
+  it('body:采样面/工具开关透传;stop 一律数组(上游字符串形态直接 400)', async () => {
+    const http = await workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,
       topP: 0.5,
       presencePenalty: 0.1,
@@ -256,7 +271,7 @@ describe('workbuddyAdapter.buildChatRequest', () => {
     expect(body['stop']).toEqual(['END'])
 
     // 防御:调用方误传字符串时也必须包成数组
-    const asString = workbuddyAdapter.buildChatRequest(makeCtx(), {
+    const asString = await workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,
       stop: 'END' as unknown as string[],
     })
@@ -441,7 +456,12 @@ describe('workbuddyAdapter.refreshToken', () => {
     const headers = firstCall[1].headers as Record<string, string>
     expect(headers['Authorization']).toBeUndefined()
     expect(headers['X-Refresh-Token']).toBe('rt-old')
-    expect(headers['X-Auth-Refresh-Source']).toBe('workbuddy')
+    expect(headers['X-Auth-Refresh-Source']).toBe('plugin')
+    expect(headers['X-Device-Token']).toBe('v3:test-device-token')
+    expect(headers['X-Domain']).toBe('www.workbuddy.cn')
+    expect(headers['X-Machine-ID']).toBeUndefined()
+    expect(headers['X-Session-ID']).toBeUndefined()
+    expect(firstCall[1].body).toBe('{}')
     expect(firstCall[0]).toBe('https://copilot.tencent.com/v2/plugin/auth/token/refresh')
   })
 
@@ -712,14 +732,15 @@ describe('buildChatHeaders', () => {
       uid: 'u',
       enterpriseId: 'e',
       domain: 'd',
-      machineId: 'm',
-      sessionId: 's',
       conversationRequestId: 'c',
       messageRequestId: 'r',
+      deviceToken: 'v3:test-device-token',
     })
     expect(h['X-Refresh-Token']).toBeUndefined()
     expect(h['X-CodeBuddy-Request']).toBe('1')
     expect(h['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(h['X-Device-Token']).toBe('v3:test-device-token')
+    expect(h['X-Machine-ID']).toBeUndefined()
   })
 })
 
@@ -793,6 +814,7 @@ describe('workbuddyAdapter.getQuota', () => {
     expect(headers['Origin']).toBe('https://www.codebuddy.cn')
     expect(headers['X-Client-Platform']).toBe('web')
     expect(headers['X-Domain']).toBe('www.codebuddy.cn')
+    expect(headers['X-Device-Token']).toBe('v3:test-device-token')
     expect(headers['X-Refresh-Token']).toBeUndefined()
     expect(first.init.method).toBe('POST')
   })

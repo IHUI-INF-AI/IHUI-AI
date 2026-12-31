@@ -38,6 +38,15 @@ import {
   resolveResourceExpireAt,
 } from '../src/services/upstream-adapters/workbuddy-protocol.js'
 
+const { deviceTokenMock } = vi.hoisted(() => ({
+  deviceTokenMock: vi.fn(async () => 'v3:test-device-token'),
+}))
+vi.mock('../src/services/upstream-adapters/workbuddy-device-token.js', () => ({
+  getWorkbuddyDeviceToken: deviceTokenMock,
+  isWorkbuddyDeviceTokenError: (e: unknown) =>
+    e instanceof Error && e.name === 'WorkbuddyDeviceTokenUnavailableError',
+}))
+
 // =============================================================================
 // 夹具
 // =============================================================================
@@ -196,9 +205,9 @@ describe('parseLoginState(双格式兼容)', () => {
 // =============================================================================
 
 describe('workbuddyAdapter.buildChatRequest(双格式)', () => {
-  it('token JSON 形态:Bearer 取内层 accessToken,身份 claims 从内层 JWT 解析', () => {
+  it('token JSON 形态:Bearer 取内层 accessToken,身份 claims 从内层 JWT 解析', async () => {
     const inner = jwtWith({ uid: 'jwt-uid', enterprise_id: 'jwt-ent', domain: 'codebuddy.cn' })
-    const http = workbuddyAdapter.buildChatRequest(
+    const http = await workbuddyAdapter.buildChatRequest(
       makeCtx({ token: JSON.stringify({ accessToken: inner }) }),
       baseReq,
     )
@@ -206,11 +215,14 @@ describe('workbuddyAdapter.buildChatRequest(双格式)', () => {
     expect(http.headers['X-User-Id']).toBe('jwt-uid')
     expect(http.headers['X-Enterprise-Id']).toBe('jwt-ent')
     expect(http.headers['X-Domain']).toBe('codebuddy.cn')
+    expect(http.headers['X-Device-Token']).toBe('v3:test-device-token')
+    expect(http.headers['X-Machine-ID']).toBeUndefined()
+    expect(http.headers['X-Session-ID']).toBeUndefined()
     expect(http.headers['X-Refresh-Token']).toBeUndefined() // 红线
   })
 
-  it('cookie 串形态:Bearer 取 token 键值', () => {
-    const http = workbuddyAdapter.buildChatRequest(
+  it('cookie 串形态:Bearer 取 token 键值', async () => {
+    const http = await workbuddyAdapter.buildChatRequest(
       makeCtx({ token: 'token=AT-ck; refresh_token=RT-ck' }),
       baseReq,
     )
@@ -218,21 +230,22 @@ describe('workbuddyAdapter.buildChatRequest(双格式)', () => {
     expect(http.headers['X-Refresh-Token']).toBeUndefined()
   })
 
-  it('cookies 数组形态:Bearer 取 user_token', () => {
-    const http = workbuddyAdapter.buildChatRequest(
+  it('cookies 数组形态:Bearer 取 user_token', async () => {
+    const http = await workbuddyAdapter.buildChatRequest(
       makeCtx({ token: '', cookies: [{ name: 'user_token', value: 'AT-arr' }] }),
       baseReq,
     )
     expect(http.headers['Authorization']).toBe('Bearer AT-arr')
   })
 
-  it('global realm cookie 串(domain=workbuddy.ai)走 www.workbuddy.ai 端点', () => {
-    const http = workbuddyAdapter.buildChatRequest(
+  it('global realm cookie 串(domain=workbuddy.ai)走 www.workbuddy.ai 端点', async () => {
+    const http = await workbuddyAdapter.buildChatRequest(
       makeCtx({ token: 'accessToken=AT', extraMetadata: { domain: 'workbuddy.ai' } }),
       baseReq,
     )
     expect(http.url).toBe('https://www.workbuddy.ai/v2/chat/completions')
     expect(http.headers['Authorization']).toBe('Bearer AT')
+    expect(http.headers['X-Device-Token']).toBeUndefined()
   })
 })
 
@@ -253,6 +266,12 @@ describe('workbuddyAdapter.refreshToken(回退路径)', () => {
     expect(callUrl(fetchMock.mock.calls[0])).toBe(PRIMARY_URL)
     expect(callUrl(fetchMock.mock.calls[1])).toBe(BACKUP_URL)
     expect(callHeader(fetchMock.mock.calls[1], 'X-Refresh-Token')).toBe('rt-a')
+    // 官方插件刷新头三件套:设备令牌 + plugin 刷新来源 + X-Domain;不再伪造机器/会话 ID
+    expect(callHeader(fetchMock.mock.calls[1], 'X-Device-Token')).toBe('v3:test-device-token')
+    expect(callHeader(fetchMock.mock.calls[1], 'X-Auth-Refresh-Source')).toBe('plugin')
+    expect(callHeader(fetchMock.mock.calls[1], 'X-Domain')).toBe('www.workbuddy.cn')
+    expect(callHeader(fetchMock.mock.calls[1], 'X-Machine-ID')).toBe('')
+    expect(callHeader(fetchMock.mock.calls[1], 'X-Session-ID')).toBe('')
   })
 
   it('主凭证两端点均 404 → 备用凭据字段(内嵌 refresh)成功', async () => {
@@ -305,7 +324,8 @@ describe('workbuddyAdapter.refreshToken(回退路径)', () => {
     })
     const err = await workbuddyAdapter.refreshToken!(ctx).catch((e) => e)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect((err as Error).message).toBe('workbuddy refresh 失败: HTTP 401')
+    expect((err as Error).message).toContain('HTTP 401')
+    expect((err as Error).message).toContain('code=1')
     expect((err as Error).message).not.toContain('rt-a')
     expect((err as Error).message).not.toContain('rt-b')
   })

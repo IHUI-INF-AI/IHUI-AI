@@ -26,7 +26,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
-import { config } from '../../config/index.js'
+import { logger } from '../../utils/logger.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -54,7 +54,6 @@ import {
   chatBaseUrl,
   classifyUpstreamFailure,
   deriveConversationRequestId,
-  deriveStableId,
   extractResourceList,
   extractSubscriptionInfo,
   isAuthFailureCore,
@@ -72,43 +71,35 @@ import {
   resolveIdentity,
   resolveRealmFor,
   resourceErrorMessage,
-  workBuddyIdDeploymentSalt,
   type UpstreamFailureKind,
-  type WorkBuddyIdSeed,
   type WorkBuddyIdentity,
   type WorkBuddyLoginState,
   type WorkBuddyRealm,
   type WorkBuddyResourcePackage,
 } from './workbuddy-protocol.js'
+import { getWorkbuddyDeviceToken, isWorkbuddyDeviceTokenError } from './workbuddy-device-token.js'
 
 /** listModels 进程内缓存:按 realm 分 key,TTL 1h(模型目录变化慢,健康检查不重复打上游) */
 const MODELS_CACHE_TTL_MS = 60 * 60 * 1000
 const modelsCache = new Map<WorkBuddyRealm, { ids: string[]; at: number }>()
 
 // =============================================================================
-// 稳定身份派生种子(O72 整改@2026-10-28,判据全部在 workbuddy-protocol.deriveStableId)
+// 国内版设备令牌(2026-12-31 立)
 // =============================================================================
 
-/** 部署级机密盐(进程内一次算定;账号有存储设备材料时该档根本不参与派生) */
-let cachedIdDeploymentSalt: string | null = null
-function idDeploymentSalt(): string {
-  if (cachedIdDeploymentSalt === null) {
-    // 取 config 的必填密钥做域分隔;盐只在本地参与哈希,绝不出现在任何请求头/日志
-    const secret =
-      String(config.CREDENTIALS_ENCRYPTION_KEY ?? '') || String(config.JWT_SECRET ?? '')
-    cachedIdDeploymentSalt = secret ? workBuddyIdDeploymentSalt(secret) : ''
-  }
-  return cachedIdDeploymentSalt
+/**
+ * 国内版所有出站请求(chat / refresh / models / billing)都要带官方 Turing Shield 设备令牌;
+ * 全球版(.ai)本次未纳入该强制面,不发送国内 channelId 生成的令牌,避免跨区错配。
+ */
+async function deviceTokenForRealm(realm: WorkBuddyRealm): Promise<string | undefined> {
+  if (realm !== 'cn') return undefined
+  return getWorkbuddyDeviceToken()
 }
 
-/** 由账号行组装 stable-id 种子:存储材料(machineId>deviceId)优先,部署盐兜底 */
-function idSeedFor(row: AdapterAccountContext['row']): WorkBuddyIdSeed {
-  return {
-    uid: row.uid,
-    storedMachineId: row.machineId,
-    storedDeviceId: row.deviceId,
-    deploymentSalt: idDeploymentSalt(),
-  }
+/** 刷新 / 官方接口缺省域:与官方产品配置 endpoint(www.workbuddy.cn / www.workbuddy.ai)一致 */
+function refreshDomainFor(realm: WorkBuddyRealm, identity: WorkBuddyIdentity): string {
+  if (identity.domain.trim()) return identity.domain.trim()
+  return realm === 'global' ? 'www.workbuddy.ai' : 'www.workbuddy.cn'
 }
 
 // =============================================================================
@@ -143,10 +134,11 @@ async function fetchModels(
   opts?: AdapterCallOptions,
 ): Promise<{ status: number; text: string }> {
   const { realm, login } = resolveAccount(ctx)
+  const deviceToken = await deviceTokenForRealm(realm)
   const url = `${chatBaseUrl(realm)}/console/enterprises/personal/models`
   const res = await resolveFetchImpl(opts)(url, {
     method: 'GET',
-    headers: buildHealthHeaders({ realm, accessToken: login.accessToken }),
+    headers: buildHealthHeaders({ realm, accessToken: login.accessToken, deviceToken }),
   })
   const text = await res.text().catch(() => '')
   return { status: res.status, text }
@@ -204,8 +196,13 @@ async function userInfoVerdict(
     } catch {
       /* 非 JSON → 当无 sub */
     }
-    if (!sub) return { ok: false, indeterminate: true, error: `${priorError};userinfo 无 sub(未判定)` }
-    const mine = [identity.uid, String(parseJwtClaims(login.accessToken)?.['sub'] ?? ''), ctx.row.uid]
+    if (!sub)
+      return { ok: false, indeterminate: true, error: `${priorError};userinfo 无 sub(未判定)` }
+    const mine = [
+      identity.uid,
+      String(parseJwtClaims(login.accessToken)?.['sub'] ?? ''),
+      ctx.row.uid,
+    ]
     if (!mine.some((v) => v && v === sub))
       return {
         ok: false,
@@ -370,13 +367,38 @@ function packagesFrom(
   return out
 }
 
-/** 刷新端点的 HTTP 失败(保留状态码,供调用方判断是否属于「端点不存在」) */
+/** 刷新端点的 HTTP 失败(保留状态码与上游 code/msg,供调用方定位 12153/404 等) */
 class WorkbuddyRefreshHttpError extends Error {
   readonly status: number
-  constructor(status: number) {
-    super(`workbuddy refresh 失败: HTTP ${status}`)
+  readonly upstreamCode: number | null
+  constructor(status: number, upstreamCode: number | null = null, upstreamMsg = '') {
+    const parts = [`HTTP ${status}`]
+    if (upstreamCode !== null) parts.push(`code=${upstreamCode}`)
+    if (upstreamMsg.trim()) parts.push(upstreamMsg.trim().slice(0, 120))
+    super(`workbuddy refresh 失败: ${parts.join(' ')}`)
     this.name = 'WorkbuddyRefreshHttpError'
     this.status = status
+    this.upstreamCode = upstreamCode
+  }
+}
+
+/** 从错误响应体里只摘 code/msg(不回显整包、绝不带凭证) */
+function parseErrorEnvelope(text: string): { code: number | null; msg: string } {
+  try {
+    const j = JSON.parse(text) as Record<string, unknown>
+    const directCode = typeof j['code'] === 'number' ? j['code'] : null
+    const data =
+      j['data'] && typeof j['data'] === 'object' && !Array.isArray(j['data'])
+        ? (j['data'] as Record<string, unknown>)
+        : null
+    const nestedCode = data && typeof data['code'] === 'number' ? data['code'] : null
+    const rawMsg = j['msg'] ?? j['message'] ?? data?.['msg'] ?? data?.['message'] ?? ''
+    return {
+      code: directCode ?? nestedCode,
+      msg: typeof rawMsg === 'string' ? rawMsg : '',
+    }
+  } catch {
+    return { code: null, msg: '' }
   }
 }
 
@@ -388,24 +410,23 @@ async function attemptRefresh(
   account: {
     realm: WorkBuddyRealm
     identity: WorkBuddyIdentity
-    idSeed: WorkBuddyIdSeed
+    deviceToken?: string
   },
 ): Promise<TokenRefreshResult> {
   const headers = buildRefreshHeaders({
     realm: account.realm,
     refreshToken,
-    uid: account.identity.uid,
-    enterpriseId: account.identity.enterpriseId,
-    domain: account.identity.domain,
-    machineId: deriveStableId('machine', account.idSeed),
-    sessionId: deriveStableId('session', account.idSeed),
-    conversationRequestId: deriveConversationRequestId(),
-    messageRequestId: randomHex32(),
+    domain: refreshDomainFor(account.realm, account.identity),
+    deviceToken: account.deviceToken,
   })
-  const res = await fetchImpl(url, { method: 'POST', headers })
+  // 官方 axios post(url, {}) 会发送 JSON 空对象体;对齐官方行为
+  const res = await fetchImpl(url, { method: 'POST', headers, body: '{}' })
   const text = await res.text().catch(() => '')
-  // 抛错 message 只带状态码/信封 code,绝不带 body(可能含凭证)
-  if (res.status >= 400) throw new WorkbuddyRefreshHttpError(res.status)
+  // 抛错 message 只带状态码/信封 code/msg,绝不带 body(可能含凭证)
+  if (res.status >= 400) {
+    const env = parseErrorEnvelope(text)
+    throw new WorkbuddyRefreshHttpError(res.status, env.code, env.msg)
+  }
   const env = parseEnvelope(text)
   if (!env) throw new Error('workbuddy refresh 失败: 响应信封非法')
   if (env.code !== 0) throw new Error(`workbuddy refresh 失败: code=${env.code}`)
@@ -484,21 +505,23 @@ function alignModelToUpstream(realm: WorkBuddyRealm, model: string): string {
 export const workbuddyAdapter: RelayUpstreamAdapter = {
   providerCode: 'workbuddy',
 
-  buildChatRequest(ctx: AdapterAccountContext, req: NormalizedChatRequest): UpstreamHttpRequest {
+  async buildChatRequest(
+    ctx: AdapterAccountContext,
+    req: NormalizedChatRequest,
+  ): Promise<UpstreamHttpRequest> {
     const { realm, identity, login } = resolveAccount(ctx)
+    const deviceToken = await deviceTokenForRealm(realm)
     const conversationRequestId = deriveConversationRequestId(req.conversationId)
     const messageRequestId = randomHex32()
-    const idSeed = idSeedFor(ctx.row)
     const headers = buildChatHeaders({
       realm,
       accessToken: login.accessToken,
       uid: identity.uid,
       enterpriseId: identity.enterpriseId,
       domain: identity.domain,
-      machineId: deriveStableId('machine', idSeed),
-      sessionId: deriveStableId('session', idSeed),
       conversationRequestId,
       messageRequestId,
+      deviceToken,
     })
     const raw: Record<string, unknown> = {
       model: alignModelToUpstream(realm, req.model),
@@ -576,6 +599,20 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
     opts?: AdapterCallOptions,
   ): Promise<TokenRefreshResult | null> {
     const { realm, identity, login } = resolveAccount(ctx)
+    let deviceToken: string | undefined
+    try {
+      deviceToken = await deviceTokenForRealm(realm)
+    } catch (e) {
+      if (!isWorkbuddyDeviceTokenError(e)) throw e
+      // 设备令牌属基础设施能力:拿不到时绝不能裸发刷新(裸刷新会被上游吊销 RT),
+      // 也不能记成账号刷新失败。返回 null = 本轮跳过,不消耗 refresh token。
+      logger.warn('[workbuddy] 设备令牌暂不可用,跳过本轮刷新(不消耗 refresh token)', {
+        provider: 'workbuddy',
+        accountId: ctx.row.id,
+        error: e instanceof Error ? e.message.slice(0, 160) : String(e).slice(0, 160),
+      })
+      return null
+    }
     const candidates: string[] = []
     for (const rt of [
       ctx.credentials.refreshToken ?? '',
@@ -594,7 +631,7 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
           return await attemptRefresh(fetchImpl, `${chatBaseUrl(realm)}${path}`, refreshToken, {
             realm,
             identity,
-            idSeed: idSeedFor(ctx.row),
+            deviceToken,
           })
         } catch (e) {
           lastErr = e instanceof Error ? e : new Error(String(e))
@@ -618,10 +655,12 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
   ): Promise<{ ok: boolean; error?: string; indeterminate?: boolean; authFailed?: boolean }> {
     try {
       const { status, text } = await fetchModels(ctx, opts)
-      if (status === 401 || status === 403)
-        return { ok: false, authFailed: true, error: `HTTP ${status} 鉴权失效` }
-      if (status >= 400)
-        return await userInfoVerdict(ctx, opts, `HTTP ${status}(未判定)`)
+      if (status === 401 || status === 403) {
+        const env = parseEnvelope(text)
+        const brief = env ? `: code=${env.code}${env.msg ? ` ${env.msg.slice(0, 80)}` : ''}` : ''
+        return { ok: false, authFailed: true, error: `HTTP ${status} 鉴权失效${brief}` }
+      }
+      if (status >= 400) return await userInfoVerdict(ctx, opts, `HTTP ${status}(未判定)`)
       const env = parseEnvelope(text)
       if (!env) return await userInfoVerdict(ctx, opts, '响应信封非法(未判定)')
       if (env.code !== 0) {
@@ -632,6 +671,13 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
       if (!ids || ids.length === 0) return { ok: false, error: 'models 列表为空' }
       return { ok: true }
     } catch (e) {
+      if (isWorkbuddyDeviceTokenError(e)) {
+        return {
+          ok: false,
+          indeterminate: true,
+          error: e instanceof Error ? e.message.slice(0, 160) : '设备令牌不可用(未判定)',
+        }
+      }
       return await userInfoVerdict(
         ctx,
         opts,
@@ -684,6 +730,7 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
     try {
       const { realm, identity, login } = resolveAccount(ctx)
       if (!login.accessToken) return { ok: false, error: '账号无可用访问令牌(需重新登录)' }
+      const deviceToken = await deviceTokenForRealm(realm)
       const base = billingBaseUrl(realm, identity.domain)
       const headers = buildBillingHeaders({
         realm,
@@ -692,6 +739,7 @@ export const workbuddyAdapter: RelayUpstreamAdapter = {
         enterpriseId: identity.enterpriseId,
         domain: identity.domain,
         origin: base,
+        deviceToken,
       })
       const fetchImpl = resolveFetchImpl(opts)
       const now = Date.now()

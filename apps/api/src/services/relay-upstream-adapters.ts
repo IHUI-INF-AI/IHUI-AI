@@ -343,8 +343,14 @@ export type ModelListCallOptions = AdapterCallOptions
 
 export interface RelayUpstreamAdapter {
   providerCode: RelayProviderCode
-  /** 构造上游 chat 请求(单段式协议;两段式协议平台改实现 executeChat) */
-  buildChatRequest(ctx: AdapterAccountContext, req: NormalizedChatRequest): UpstreamHttpRequest
+  /**
+   * 构造上游 chat 请求(单段式协议;两段式协议平台改实现 executeChat)。
+   * 允许返回 Promise:WorkBuddy 国内版需异步取得官方 Turing Shield 设备令牌后再组装头。
+   */
+  buildChatRequest(
+    ctx: AdapterAccountContext,
+    req: NormalizedChatRequest,
+  ): UpstreamHttpRequest | Promise<UpstreamHttpRequest>
   /** 上游流式帧 → OpenAI chunk(逐帧);非流式响应整体翻译 */
   translateStreamChunk(
     ctx: AdapterAccountContext,

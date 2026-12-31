@@ -147,6 +147,7 @@ import {
   type NormalizedChatRequest,
   type RelayUpstreamAdapter,
   type StreamState,
+  type UpstreamHttpRequest,
   type UpstreamSocketFactory,
   type UpstreamSocketRequest,
 } from './relay-upstream-adapters.js'
@@ -2258,10 +2259,10 @@ async function attemptWithAccount(
 
   // ── 路径 B:通用单请求(buildChatRequest → fetch → 翻译)──
   let ctx: AdapterAccountContext
-  let httpReq: ReturnType<RelayUpstreamAdapter['buildChatRequest']>
+  let httpReq: UpstreamHttpRequest
   try {
     ctx = { row, credentials: decryptAccountCredentials(row) }
-    httpReq = adapter.buildChatRequest(ctx, normReq)
+    httpReq = await adapter.buildChatRequest(ctx, normReq)
   } catch (err) {
     return fail('client', `构造上游请求失败: ${err instanceof Error ? err.message : String(err)}`)
   }
@@ -2315,7 +2316,7 @@ async function attemptWithAccount(
             row: refreshed,
             credentials: decryptAccountCredentials(refreshed),
           }
-          const retryReq = adapter.buildChatRequest(retryCtx, normReq)
+          const retryReq = await adapter.buildChatRequest(retryCtx, normReq)
           const retryTimed = withUpstreamTimeout(req.signal)
           let retryResp: Response
           try {

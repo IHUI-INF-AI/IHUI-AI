@@ -11,7 +11,7 @@
  * 2. WorkBuddy X-Machine-ID / X-Session-ID 旧派生 sha256("wb2a:"+purpose+":"+uid) 零熵且与
  *    同请求出镜的 X-User-Id 自我相关 —— 新派生不可仅由 uid 重算(workbuddy-protocol.deriveStableId)。
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import type { AiRelayAccountPool } from '@ihui/database'
 import type { AdapterAccountContext } from '../src/services/relay-upstream-adapters.js'
@@ -25,6 +25,15 @@ import {
   workBuddyIdDeploymentSalt,
   type WorkBuddyIdSeed,
 } from '../src/services/upstream-adapters/workbuddy-protocol.js'
+
+const { deviceTokenMock } = vi.hoisted(() => ({
+  deviceTokenMock: vi.fn(async () => 'v3:test-device-token'),
+}))
+vi.mock('../src/services/upstream-adapters/workbuddy-device-token.js', () => ({
+  getWorkbuddyDeviceToken: deviceTokenMock,
+  isWorkbuddyDeviceTokenError: (e: unknown) =>
+    e instanceof Error && e.name === 'WorkbuddyDeviceTokenUnavailableError',
+}))
 
 // =============================================================================
 // 夹具
@@ -168,21 +177,20 @@ describe('WorkBuddy stable-id 派生(O72#2)', () => {
     expect(workBuddyIdDeploymentSalt('k-1')).toMatch(/^[0-9a-f]{64}$/)
   })
 
-  it('适配器接线:buildChatRequest 的 X-Machine-ID = 生产派生函数对同一行的输出(存储材料档)', () => {
+  it('适配器接线(2026-12-31 起):不再发送合成 X-Machine-ID/X-Session-ID,改带官方 X-Device-Token', async () => {
     const ctx = wbCtx({ uid: 'u-wb', machineId: 'stored-m-x' })
-    const h = workbuddyAdapter.buildChatRequest(ctx, wbReq).headers
-    expect(h['X-Machine-ID']).toBe(
-      deriveStableId('machine', { uid: 'u-wb', storedMachineId: 'stored-m-x' }),
-    )
-    expect(h['X-Session-ID']).toBe(
-      deriveStableId('session', { uid: 'u-wb', storedMachineId: 'stored-m-x' }),
-    )
-    // 跨请求稳定 + 随账号变
-    const h2 = workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-wb', machineId: 'stored-m-y' }), {
-      ...wbReq,
-      conversationId: 'conv-1',
-    }).headers
-    expect(h['X-Machine-ID']).not.toBe(h2['X-Machine-ID'])
+    const h = (await workbuddyAdapter.buildChatRequest(ctx, wbReq)).headers
+    expect(h['X-Machine-ID']).toBeUndefined()
+    expect(h['X-Session-ID']).toBeUndefined()
+    expect(h['X-Device-Token']).toBe('v3:test-device-token')
+    const h2 = (
+      await workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-wb', machineId: 'stored-m-y' }), {
+        ...wbReq,
+        conversationId: 'conv-1',
+      })
+    ).headers
+    expect(h2['X-Machine-ID']).toBeUndefined()
+    expect(h2['X-Device-Token']).toBe('v3:test-device-token')
   })
 })
 
@@ -195,9 +203,9 @@ describe('O72 形状锁', () => {
   // 判据:上游客户端的真实版本集合本来就窄,伪造版本会破坏签名/proof 的规范化串
   // (trae 的 proof 含版本字段;zcode/codearts 也签名),换来的"去重"是副作用不是收益。
   // 这条锁住"别把 UA 改成随请求/随账号抖动"——抖动的设备指纹比稳定同值更像异常。
-  it('③ UA 按 realm 稳定,不随账号/请求抖动', () => {
-    const a = workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-a' }), wbReq).headers
-    const b = workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-b' }), wbReq).headers
+  it('③ UA 按 realm 稳定,不随账号/请求抖动', async () => {
+    const a = (await workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-a' }), wbReq)).headers
+    const b = (await workbuddyAdapter.buildChatRequest(wbCtx({ uid: 'u-b' }), wbReq)).headers
     expect(a['User-Agent']).toBeTruthy()
     expect(a['User-Agent']).toBe(b['User-Agent'])
   })

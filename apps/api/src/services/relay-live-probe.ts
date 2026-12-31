@@ -395,7 +395,7 @@ async function chatViaSingleRequest(
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<string> {
-  const httpReq = adapter.buildChatRequest(ctx, makeProbeRequest(model, stream))
+  const httpReq = await adapter.buildChatRequest(ctx, makeProbeRequest(model, stream))
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
   const res = await globalThis.fetch(httpReq.url, {
     method: httpReq.method,

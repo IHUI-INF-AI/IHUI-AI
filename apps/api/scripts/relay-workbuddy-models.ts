@@ -51,6 +51,8 @@ const { dbClient, dbRead } = await import('../src/db/index.js')
 const { decryptAccountCredentials } = await import('../src/services/relay-account-pool-service.js')
 const { buildHealthHeaders, chatBaseUrl, parseLoginState } =
   await import('../src/services/upstream-adapters/workbuddy-protocol.js')
+const { getWorkbuddyDeviceToken } =
+  await import('../src/services/upstream-adapters/workbuddy-device-token.js')
 
 const PROVIDER = 'workbuddy'
 const CONFIG_NAME = 'WorkBuddy 账号池(反代)'
@@ -86,7 +88,9 @@ function isOurConfigRow(row: { description?: string | null }): boolean {
 
 /** 单行化描述前 N 字:点名用,不把整段散文灌进 stderr。 */
 function descFace(desc: string | null | undefined, max = 60): string {
-  const one = String(desc ?? '').replace(/\s+/g, ' ').trim()
+  const one = String(desc ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
   return one.length > max ? `${one.slice(0, max)}…` : one || '(空)'
 }
 
@@ -146,8 +150,9 @@ async function fetchUpstreamModels(uid: string | null): Promise<WorkbuddyUpstrea
   const credentials = decryptAccountCredentials(row)
   const login = parseLoginState(credentials)
   if (!login.accessToken) throw new Error('账号没有 accessToken')
+  const deviceToken = await getWorkbuddyDeviceToken()
   const res = await fetch(`${BASE_URL}/console/enterprises/personal/models`, {
-    headers: buildHealthHeaders({ realm: 'cn', accessToken: login.accessToken }),
+    headers: buildHealthHeaders({ realm: 'cn', accessToken: login.accessToken, deviceToken }),
   })
   if (!res.ok) throw new Error(`上游模型目录 HTTP ${res.status}`)
   const json = (await res.json()) as { code?: number; data?: { models?: WorkbuddyUpstreamModel[] } }
@@ -174,7 +179,11 @@ function assertOwnership(rows: ConfigRowLike[], action: 'update' | 'remove'): vo
     throw new OwnershipBreachError(
       `provider=${PROVIDER} 有 ${foreign.length}/${rows.length} 行不属本器(description 不以「${CONFIG_DESCRIPTION}」开头)` +
         `,拒绝 ${action}:` +
-        foreign.map((r) => ` id=${r.id} base_url=${r.base_url ?? '(null)'} desc=${descFace(r.description)}`).join(' ·') +
+        foreign
+          .map(
+            (r) => ` id=${r.id} base_url=${r.base_url ?? '(null)'} desc=${descFace(r.description)}`,
+          )
+          .join(' ·') +
         ';归属另一条登记路径(scripts/relay-upstream-models-sync.mjs)—— 二者取一后再跑',
     )
   }
@@ -200,14 +209,7 @@ async function upsertConfig(tx: TxLike): Promise<number> {
   const inserted = (await tx.unsafe(
     `insert into ai_model_config (name, provider_code, base_url, api_format, enabled, description, provider_group, group_label, is_builtin)
      values ($1,$2,$3,'openai_chat',true,$4,$5,$6,false) returning id`,
-    [
-      CONFIG_NAME,
-      PROVIDER,
-      BASE_URL,
-      CONFIG_DESCRIPTION,
-      PROVIDER,
-      'WorkBuddy 账号池',
-    ],
+    [CONFIG_NAME, PROVIDER, BASE_URL, CONFIG_DESCRIPTION, PROVIDER, 'WorkBuddy 账号池'],
   )) as Array<{ id: string | number }>
   return Number(inserted[0]?.id)
 }

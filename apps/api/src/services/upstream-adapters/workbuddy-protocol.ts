@@ -78,7 +78,9 @@ function originFor(realm: WorkBuddyRealm): string {
 /** UA 平台段:CN 为 WorkBuddy,global 为 WorkBuddy AI;产品/CLI 版本段两域一致 */
 function userAgentFor(realm: WorkBuddyRealm): string {
   const platform = realm === 'global' ? 'WorkBuddy AI' : 'WorkBuddy'
-  return `${platform}/5.5.4 WorkBuddy/5.5.4 CLI/2.137.1`
+  // CN 对齐官方 WorkBuddy 5.14.2(2026-12-25 网关收紧后旧 5.5.4 UA 属过期客户端指纹)
+  const version = realm === 'global' ? '5.5.4' : '5.14.2'
+  return `${platform}/${version} WorkBuddy/${version} CLI/2.137.1`
 }
 
 function acceptLanguageFor(realm: WorkBuddyRealm): string {
@@ -316,15 +318,17 @@ interface ChatHeaderInput {
   uid: string
   enterpriseId: string
   domain: string
-  machineId: string
-  sessionId: string
   conversationRequestId: string
   messageRequestId: string
+  /** 国内版官方 Turing Shield 设备令牌(v3:...);global 缺省不带 */
+  deviceToken?: string
 }
 
 /** chat 请求头全集;空身份字段用 X-No-* 显式声明。绝不携带 X-Refresh-Token(红线)。 */
 export function buildChatHeaders(i: ChatHeaderInput): Record<string, string> {
   const origin = originFor(i.realm)
+  // 2026-12-25 起官方客户端已不发送合成的 X-Machine-ID / X-Session-ID;继续携带属高风险指纹,
+  // 由官方 Turing SDK 生成的 X-Device-Token 取代。
   const h: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
@@ -335,13 +339,12 @@ export function buildChatHeaders(i: ChatHeaderInput): Record<string, string> {
     'User-Agent': userAgentFor(i.realm),
     'X-Product': 'SaaS',
     'Accept-Language': acceptLanguageFor(i.realm),
-    'X-Machine-ID': i.machineId,
-    'X-Session-ID': i.sessionId,
     'X-Conversation-Request-ID': i.conversationRequestId,
     'X-Conversation-Message-ID': i.messageRequestId,
     'X-Request-ID': i.messageRequestId,
     'X-Root-Request-ID': i.conversationRequestId,
   }
+  if (i.deviceToken) h['X-Device-Token'] = i.deviceToken
   if (i.accessToken) h['Authorization'] = `Bearer ${i.accessToken}`
   else h['X-No-Authorization'] = '1'
   if (i.uid) h['X-User-Id'] = i.uid
@@ -354,31 +357,36 @@ export function buildChatHeaders(i: ChatHeaderInput): Record<string, string> {
 }
 
 /**
- * token 刷新请求头 = chat Common 头组(去掉 Authorization 系)+ X-Refresh-Token +
- * X-Enterprise-Id(有则发)+ X-Auth-Refresh-Source: workbuddy。
- * 不带 Authorization —— 刷新凭证只有 refreshToken。
+ * token 刷新请求头:对齐官方 WorkBuddy 5.14.2 插件刷新链路(2026-12-31 实证)。
+ * 官方只带 X-Domain + X-Refresh-Token + X-Auth-Refresh-Source:plugin + X-Device-Token + UA;
+ * 不再携带合成的 X-Machine-ID / X-Session-ID,也不带 X-Auth-Refresh-Source:workbuddy。
+ * 必须带 X-Device-Token:不带该头刷新会被上游判 `12153: refresh token revoked` 并直接吊销 RT。
  */
-export function buildRefreshHeaders(
-  i: Omit<ChatHeaderInput, 'accessToken'> & { refreshToken: string },
-): Record<string, string> {
-  const { refreshToken, ...common } = i
-  const h = buildChatHeaders({ ...common, accessToken: '' })
-  delete h['Authorization']
-  delete h['X-No-Authorization']
-  delete h['X-User-Id']
-  delete h['X-No-User-Id']
-  delete h['X-Domain']
-  delete h['X-No-Department-Info']
-  h['Accept'] = 'application/json'
-  h['X-Refresh-Token'] = refreshToken
-  h['X-Auth-Refresh-Source'] = 'workbuddy'
+export function buildRefreshHeaders(i: {
+  realm: WorkBuddyRealm
+  refreshToken: string
+  domain: string
+  deviceToken?: string
+}): Record<string, string> {
+  const h: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    'User-Agent': userAgentFor(i.realm),
+    'X-Refresh-Token': i.refreshToken,
+    'X-Auth-Refresh-Source': 'plugin',
+    'X-Request-ID': randomHex32(),
+  }
+  const domain = i.domain.trim()
+  if (domain) h['X-Domain'] = domain
+  if (i.deviceToken) h['X-Device-Token'] = i.deviceToken
   return h
 }
 
-/** 模型目录 / 健康检查请求头(GET,最小集) */
+/** 模型目录 / 健康检查请求头(GET,最小集;国内版需带官方设备令牌) */
 export function buildHealthHeaders(i: {
   realm: WorkBuddyRealm
   accessToken: string
+  deviceToken?: string
 }): Record<string, string> {
   const origin = originFor(i.realm)
   const h: Record<string, string> = {
@@ -388,6 +396,7 @@ export function buildHealthHeaders(i: {
     'User-Agent': userAgentFor(i.realm),
     'X-CodeBuddy-Request': '1',
   }
+  if (i.deviceToken) h['X-Device-Token'] = i.deviceToken
   if (i.accessToken) h['Authorization'] = `Bearer ${i.accessToken}`
   return h
 }
@@ -444,6 +453,8 @@ export function buildBillingHeaders(i: {
   domain: string
   /** 本次请求的 origin(必须等于请求 host,见 billingBaseUrl) */
   origin: string
+  /** 国内版官方 Turing Shield 设备令牌(v3:...);缺省不带 */
+  deviceToken?: string
 }): Record<string, string> {
   const h: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -453,6 +464,7 @@ export function buildBillingHeaders(i: {
     'User-Agent': userAgentFor(i.realm),
     'X-Client-Platform': 'web',
   }
+  if (i.deviceToken) h['X-Device-Token'] = i.deviceToken
   if (i.accessToken) h['Authorization'] = `Bearer ${i.accessToken}`
   else h['X-No-Authorization'] = '1'
   if (i.uid) h['X-User-Id'] = i.uid
