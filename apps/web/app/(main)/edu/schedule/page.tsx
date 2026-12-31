@@ -103,7 +103,7 @@ export default function EduSchedulePage() {
                 <CardTitle className="flex items-center justify-between gap-2 text-body">
                   <span className="min-w-0 truncate">{day}</span>
                   {idx === todayIdx && (
-                    <StatusPill className="shrink-0 bg-primary/10 text-primary">
+                    <StatusPill className="shrink-0 bg-muted-soft text-primary">
                       {t('today')}
                     </StatusPill>
                   )}

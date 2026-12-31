@@ -81,11 +81,11 @@ interface ApplyPayload {
 const EMPTY_FORM: ApplyForm = { commissionRate: '', specialties: '', intro: '' }
 
 const CHIP_COLORS = [
-  'bg-sky-500/10 text-sky-600',
-  'bg-violet-500/10 text-violet-600',
-  'bg-emerald-500/10 text-emerald-600',
-  'bg-amber-500/10 text-amber-600',
-  'bg-rose-500/10 text-rose-600',
+  'bg-info-tint text-sky-600',
+  'bg-muted-soft text-violet-600',
+  'bg-success-tint text-emerald-600',
+  'bg-warning-tint text-amber-600',
+  'bg-danger-tint text-rose-600',
 ]
 
 const TEXTAREA_CLASS =
@@ -309,7 +309,7 @@ export default function TradersPage() {
               >
                 <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <StatusPill className="flex shrink-0 gap-1.5 bg-primary/10 text-primary">
+                    <StatusPill className="flex shrink-0 gap-1.5 bg-muted-soft text-primary">
                       <Percent className="h-3.5 w-3.5" />
                       {t('commission')}: {trader.commissionRate}%
                     </StatusPill>
@@ -350,7 +350,7 @@ export default function TradersPage() {
             <DialogDescription>
               {detail ? (
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <StatusPill className="flex shrink-0 bg-primary/10 text-primary">
+                  <StatusPill className="flex shrink-0 bg-muted-soft text-primary">
                     <Percent className="h-3.5 w-3.5" />
                     {t('commission')}: {detail.commissionRate}%
                   </StatusPill>

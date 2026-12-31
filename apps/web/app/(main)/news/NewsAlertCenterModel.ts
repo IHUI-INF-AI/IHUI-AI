@@ -19,9 +19,9 @@ export const DELIVERY_STATUS_KEYS: Record<NewsAlertDelivery['status'], string> =
 }
 
 export const DELIVERY_STATUS_STYLE: Record<NewsAlertDelivery['status'], string> = {
-  sent: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  partial: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  failed: 'bg-destructive/10 text-destructive',
+  sent: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
+  partial: 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  failed: 'bg-destructive-soft text-destructive',
   pending: 'bg-muted text-muted-foreground',
 }
 

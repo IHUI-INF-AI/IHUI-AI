@@ -593,7 +593,7 @@ export function ChartTemplateCard({ payload }: { payload: ChartTemplatePayload }
       data-testid="chart-template-card"
       data-chart-template={payload.template}
     >
-      <div className="flex items-center justify-between bg-muted/30 px-2 py-1">
+      <div className="flex items-center justify-between bg-muted-soft px-2 py-1">
         <span className="text-size-badge font-medium text-muted-foreground/80">
           {payload.title ?? meta?.label ?? payload.template}
         </span>

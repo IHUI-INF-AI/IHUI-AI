@@ -44,10 +44,10 @@ interface UsageStyle {
 }
 
 export const USAGE_STYLES: Record<UsageLevel, UsageStyle> = {
-  low: { text: 'text-emerald-500', bg: 'bg-emerald-500/10', label: 'lowUsage' },
-  medium: { text: 'text-amber-500', bg: 'bg-amber-500/10', label: 'mediumUsage' },
-  high: { text: 'text-orange-500', bg: 'bg-orange-500/10', label: 'highUsage' },
-  critical: { text: 'text-red-500', bg: 'bg-red-500/10', label: 'criticalUsage' },
+  low: { text: 'text-emerald-500', bg: 'bg-success-tint', label: 'lowUsage' },
+  medium: { text: 'text-amber-500', bg: 'bg-warning-tint', label: 'mediumUsage' },
+  high: { text: 'text-orange-500', bg: 'bg-warning-tint', label: 'highUsage' },
+  critical: { text: 'text-red-500', bg: 'bg-danger-tint', label: 'criticalUsage' },
 }
 
 export function getUsageLevel(ratio: number): UsageLevel {

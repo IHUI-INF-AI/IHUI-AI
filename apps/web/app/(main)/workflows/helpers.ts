@@ -6,9 +6,9 @@ import type { TriggerType, WfStatus, WorkflowForm } from './types'
 
 export const TRIGGER_BADGE: Record<TriggerType, string> = {
   manual: 'bg-muted text-muted-foreground',
-  schedule: 'bg-amber-500/10 text-amber-600',
-  event: 'bg-emerald-500/10 text-emerald-600',
-  webhook: 'bg-primary/10 text-primary',
+  schedule: 'bg-warning-tint text-amber-600',
+  event: 'bg-success-tint text-emerald-600',
+  webhook: 'bg-muted-soft text-primary',
 }
 
 export const STATUS_DOT: Record<WfStatus, string> = {

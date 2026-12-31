@@ -71,7 +71,7 @@ export function NotesList({
                   cn(
                     'shrink-0',
                     note.isPublic
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      ? 'bg-success-tint text-emerald-600 dark:text-emerald-400'
                       : 'bg-muted text-muted-foreground',
                   ),
                 )}

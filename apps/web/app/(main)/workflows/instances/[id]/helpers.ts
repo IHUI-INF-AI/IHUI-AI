@@ -6,10 +6,10 @@ import type { InstStatus, LogLevel } from './types'
 
 export const STATUS_BADGE: Record<InstStatus, string> = {
   pending: 'bg-muted text-muted-foreground',
-  running: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  failed: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  cancelled: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+  running: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  completed: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  failed: 'bg-danger-tint text-red-600 dark:text-red-400',
+  cancelled: 'bg-warning-tint text-orange-600 dark:text-orange-400',
 }
 
 export const LEVEL_COLOR: Record<LogLevel, string> = {

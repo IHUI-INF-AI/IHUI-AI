@@ -53,7 +53,7 @@ export function DiffPreview({
       )}
     >
       {(filename || language) && (
-        <div className="flex items-center justify-between gap-2 bg-muted/40 px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2 bg-muted-soft px-3 py-1.5">
           {filename && (
             <span className="text-label font-medium text-muted-foreground">{filename}</span>
           )}

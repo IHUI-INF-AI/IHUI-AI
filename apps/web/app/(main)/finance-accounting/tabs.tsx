@@ -37,12 +37,12 @@ export { Empty }
 export function StatusBadge({ status }: { status: string }) {
   const tone =
     status === 'posted' || status === 'accepted' || status === 'matched'
-      ? 'bg-success/10 text-success'
+      ? 'bg-success-tint text-success'
       : status === 'draft' || status === 'pending' || status === 'ignored'
         ? 'bg-muted text-muted-foreground'
         : status === 'failed' || status === 'voided'
-          ? 'bg-destructive/10 text-destructive'
-          : 'bg-warning/10 text-warning'
+          ? 'bg-destructive-soft text-destructive'
+          : 'bg-warning-tint text-warning'
   return (
     <span className={`inline-flex rounded-md px-1.5 py-0.5 text-size-caption font-medium ${tone}`}>
       {status}
@@ -173,7 +173,7 @@ export function ClientsTab() {
           rowKey={(c) => c.id}
           loading={clientsQ.isLoading}
           emptyState={<Empty text={t('noClients')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
 
@@ -184,7 +184,7 @@ export function ClientsTab() {
           rowKey={(l) => l.id}
           loading={ledgersQ.isLoading}
           emptyState={<Empty text={t('noLedgers')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
     </div>
@@ -370,7 +370,7 @@ export function VouchersTab({
               rowKey={(v) => v.id}
               loading={vouchersQ.isLoading}
               emptyState={<Empty text={t('noVouchers')} />}
-              rowClassName="even:bg-muted/30"
+              rowClassName="even:bg-muted-soft"
             />
           </Card>
         </>
@@ -752,7 +752,7 @@ export function TaxTab({
           rowKey={(task) => task.id}
           loading={tasksQ.isLoading}
           emptyState={<Empty text={t('noFiling')} />}
-          rowClassName="even:bg-muted/30"
+          rowClassName="even:bg-muted-soft"
         />
       </Card>
     </div>

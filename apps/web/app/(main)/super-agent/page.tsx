@@ -206,7 +206,7 @@ export default function SuperAgentPanelPage() {
               <div className="table-shell">
                 <table className="w-full min-w-[720px] border-collapse text-body">
                   <thead>
-                    <tr className="bg-muted/40 text-left">
+                    <tr className="bg-muted-soft text-left">
                       <th className="px-3 py-2">{t('colStatus')}</th>
                       <th className="px-3 py-2">{t('colSource')}</th>
                       <th className="px-3 py-2">{t('colCreatedAt')}</th>
@@ -218,7 +218,7 @@ export default function SuperAgentPanelPage() {
                     {tickets.map((ticket) => (
                       <tr
                         key={ticket.ticketId}
-                        className="even:bg-muted/30"
+                        className="even:bg-muted-soft"
                         data-testid="ticket-row"
                         data-ticket-id={ticket.ticketId}
                         data-stage={ticket.stage.stage}

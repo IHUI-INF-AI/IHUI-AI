@@ -135,13 +135,13 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
 
   return (
     <div data-testid="fleet-cross-session-panel" className="overflow-hidden rounded-lg bg-card">
-      <div className="flex items-center justify-between bg-muted/30 px-3 py-2">
+      <div className="flex items-center justify-between bg-muted-soft px-3 py-2">
         <div className="flex items-center gap-2">
           <UsersRound className="h-4 w-4 text-muted-foreground" />
           <span className="text-body font-medium">{t('title')}</span>
           <CountBadge count={dispatches.length} />
           {activeCount > 0 && (
-            <CountBadge count={activeCount} toneClassName="bg-amber-500/10 text-amber-600" />
+            <CountBadge count={activeCount} toneClassName="bg-warning-tint text-amber-600" />
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
                 <span className="text-label text-muted-foreground">{t(b.labelKey)}</span>
                 <CountBadge
                   count={b.agents.length}
-                  toneClassName={b.key === 'running' ? 'bg-amber-500/10 text-amber-600' : undefined}
+                  toneClassName={b.key === 'running' ? 'bg-warning-tint text-amber-600' : undefined}
                 />
               </div>
               <BackgroundAgentsPanel

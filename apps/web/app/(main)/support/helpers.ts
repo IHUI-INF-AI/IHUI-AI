@@ -16,10 +16,10 @@ export const STATUS_LABEL: Record<TicketStatus, string> = {
 
 export const STATUS_BADGE: Record<TicketStatus, string> = {
   pending: 'bg-muted text-muted-foreground',
-  open: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  closed: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  open: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  resolved: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  closed: 'bg-warning-tint text-orange-600 dark:text-orange-400',
+  rejected: 'bg-danger-tint text-red-600 dark:text-red-400',
 }
 
 export const PRIORITIES: TicketPriority[] = [...CUSTOMER_SERVICE_PRIORITIES]

@@ -62,7 +62,7 @@ export default function HelpPage() {
   const catCls = (on: boolean) =>
     cn(
       'flex w-full items-center gap-2 rounded-lg border border-line-container px-3 py-2 text-sm transition-colors',
-      on ? 'border-line-selected bg-primary/5 text-primary' : 'bg-card hover:bg-accent',
+      on ? 'border-line-selected bg-muted-soft text-primary' : 'bg-card hover:bg-accent',
     )
 
   return (

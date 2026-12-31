@@ -166,7 +166,7 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
           <div className="overflow-x-auto rounded-md border">
             <table className="w-full text-label">
               <thead>
-                <tr className="bg-muted/30 text-left">
+                <tr className="bg-muted-soft text-left">
                   <th className="w-32 px-3 py-2 font-medium text-muted-foreground">
                     {t('colDimension')}
                   </th>
@@ -325,7 +325,7 @@ function Cell({ children, highlight }: { children: React.ReactNode; highlight?: 
     <td
       className={`px-3 py-2 align-top text-label ${
         highlight
-          ? 'bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+          ? 'bg-emerald-50 font-semibold text-emerald-700 dark:bg-success-tint dark:text-emerald-400'
           : ''
       }`}
     >

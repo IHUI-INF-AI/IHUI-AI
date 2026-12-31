@@ -265,7 +265,7 @@ export default function SsoRegisterPage() {
                 id="sso-invitation-code"
                 value={invitationCode}
                 readOnly
-                className="h-10 bg-muted/50"
+                className="h-10 bg-muted-soft"
               />
               <p className="text-label text-muted-foreground">{t('invitationCodeAutoFilled')}</p>
             </div>
@@ -277,7 +277,7 @@ export default function SsoRegisterPage() {
                 id="sso-invite-code"
                 value={inviteCode}
                 readOnly
-                className="h-10 bg-muted/50"
+                className="h-10 bg-muted-soft"
               />
               <p className="text-label text-muted-foreground">{t('inviteCodeAutoFilled')}</p>
             </div>

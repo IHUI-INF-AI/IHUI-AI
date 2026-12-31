@@ -88,11 +88,11 @@ const EMPTY_FORM: CreateForm = { name: '', script: '', phoneNumbers: '' }
 const TEXTAREA_CLASS =
   'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 const STATUS_BADGE: Record<CampaignStatus, string> = {
-  created: 'bg-gray-500/10 text-gray-600 border-line-divider',
-  running: 'bg-emerald-500/10 text-emerald-600',
-  paused: 'bg-amber-500/10 text-amber-600',
-  stopped: 'bg-red-500/10 text-red-600',
-  completed: 'bg-blue-500/10 text-blue-600',
+  created: 'bg-muted-soft text-gray-600 border-line-divider',
+  running: 'bg-success-tint text-emerald-600',
+  paused: 'bg-warning-tint text-amber-600',
+  stopped: 'bg-danger-tint text-red-600',
+  completed: 'bg-info-tint text-blue-600',
 }
 
 export default function OutboundPage() {

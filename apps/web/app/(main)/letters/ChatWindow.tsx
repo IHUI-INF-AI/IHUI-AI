@@ -168,7 +168,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
   return (
     <div className="flex h-full flex-col">
       {/* 会话标题栏 */}
-      <div className="flex items-center gap-2.5 bg-muted/40 px-4 py-3">
+      <div className="flex items-center gap-2.5 bg-muted-soft px-4 py-3">
         {onBack ? (
           <Button
             size="icon"

@@ -494,7 +494,7 @@ export function FileMentionPopover({
           })
         )}
       </ul>
-      <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
+      <div className="flex items-center gap-2 bg-muted-soft px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
           <kbd className="rounded-md border border-line-container bg-background px-1 py-[calc(var(--spacing-2xs)_-_1px)] font-mono text-size-badge leading-none">
             ↑↓

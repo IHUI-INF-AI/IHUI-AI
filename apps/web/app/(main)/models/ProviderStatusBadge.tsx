@@ -41,7 +41,7 @@ const STATUS_CONFIG: Record<ProviderHealthStatus, { dot: string; text: string; l
     label: '不可达',
   },
   not_configured: {
-    dot: 'bg-muted-foreground/40',
+    dot: 'bg-muted-foreground',
     text: 'text-muted-foreground',
     label: '未配置',
   },

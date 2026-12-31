@@ -30,14 +30,14 @@ const STATUS_CONFIG: Record<
   OrderStatus,
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
-  pending: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  paid: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  shipped: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  completed: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  cancelled: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  refunding: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  refunded: { icon: Wallet, cls: 'bg-primary/10 text-primary' },
-  failed: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+  pending: { icon: Clock, cls: 'bg-warning-tint text-amber-600 dark:text-amber-500' },
+  paid: { icon: CheckCircle, cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500' },
+  shipped: { icon: CheckCircle, cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500' },
+  completed: { icon: CheckCircle, cls: 'bg-success-tint text-emerald-600 dark:text-emerald-500' },
+  cancelled: { icon: XCircle, cls: 'bg-danger-tint text-red-600 dark:text-red-500' },
+  refunding: { icon: Clock, cls: 'bg-warning-tint text-amber-600 dark:text-amber-500' },
+  refunded: { icon: Wallet, cls: 'bg-muted-soft text-primary' },
+  failed: { icon: XCircle, cls: 'bg-danger-tint text-red-600 dark:text-red-500' },
 }
 
 const STATUS_FALLBACK: OrderStatusView = {

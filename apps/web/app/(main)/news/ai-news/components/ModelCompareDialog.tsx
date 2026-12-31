@@ -114,7 +114,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* 头部 */}
-        <div className="flex items-center gap-2 bg-muted/30 px-5 py-3">
+        <div className="flex items-center gap-2 bg-muted-soft px-5 py-3">
           <h3 className="section-title-sm">{t('compare.label')}</h3>
           <span className="text-size-badge text-muted-foreground">
             {t('compare.selected', { count: entries.length })}
@@ -140,7 +140,7 @@ export function ModelCompareDialog({ entries, open, onClose }: Props) {
             </thead>
             <tbody>
               {rows.map((row, ri) => (
-                <tr key={ri} className={ri % 2 === 0 ? 'bg-muted/10' : ''}>
+                <tr key={ri} className={ri % 2 === 0 ? 'bg-muted-soft' : ''}>
                   <td className="px-2 py-2 text-muted-foreground">{row.label}</td>
                   {entries.map((e) => (
                     <td

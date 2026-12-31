@@ -25,7 +25,7 @@ interface Props {
 const TIER_TONE: Record<string, string> = {
   爆: 'bg-rose-500 text-white',
   热: 'bg-orange-500 text-white',
-  升: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  升: 'bg-warning-tint text-amber-700 dark:text-amber-300',
   新: 'bg-muted text-muted-foreground',
 }
 

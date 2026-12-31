@@ -12,11 +12,11 @@ import type { AgentPlanStatus } from '@ihui/api-client'
 // 用 bg-muted 对比 + 彩色文字,禁用 rounded-full / divide / 单边 border 分隔。
 const STATUS_STYLES: Record<AgentPlanStatus, string> = {
   draft: 'bg-muted text-muted-foreground',
-  approved: 'bg-blue-500/15 text-blue-600',
+  approved: 'bg-info-tint text-blue-600',
   rejected: 'bg-muted text-muted-foreground',
-  executing: 'bg-yellow-500/15 text-yellow-600',
-  done: 'bg-green-500/15 text-green-600',
-  failed: 'bg-red-500/15 text-red-600',
+  executing: 'bg-warning-tint text-yellow-600',
+  done: 'bg-success-tint text-green-600',
+  failed: 'bg-danger-tint text-red-600',
 }
 
 const STATUS_LABEL_KEY: Record<AgentPlanStatus, string> = {

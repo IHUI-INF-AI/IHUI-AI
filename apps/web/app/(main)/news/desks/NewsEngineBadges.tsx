@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils'
 import { StatusPill } from '@ihui/ui-react'
 
 const TIER_STYLE: Record<NewsEngineSourceTier, string> = {
-  T1: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
-  T1_5: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+  T1: 'bg-success-tint text-emerald-700 dark:text-emerald-300',
+  T1_5: 'bg-info-tint text-sky-700 dark:text-sky-300',
   T2: 'bg-muted text-muted-foreground',
 }
 
@@ -41,9 +41,9 @@ export function EngineTierBadge({
 }
 
 const HEAT_STYLE: Record<NewsEngineCluster['heatLabel'], string> = {
-  爆发: 'bg-rose-500/12 text-rose-600 dark:text-rose-300',
-  升温: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
-  新晋: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+  爆发: 'bg-danger-tint text-rose-600 dark:text-rose-300',
+  升温: 'bg-warning-tint text-amber-700 dark:text-amber-300',
+  新晋: 'bg-info-tint text-sky-700 dark:text-sky-300',
   平稳: 'bg-muted text-muted-foreground',
 }
 

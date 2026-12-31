@@ -307,7 +307,7 @@ function PopoverBody({
       />
       {localExpanded && (
         <div
-          className="space-y-1 bg-muted/30 px-3 py-1 text-size-label text-muted-foreground"
+          className="space-y-1 bg-muted-soft px-3 py-1 text-size-label text-muted-foreground"
           data-testid="env-info-local-details"
         >
           <div className="flex items-center gap-1.5">
@@ -349,7 +349,7 @@ function PopoverBody({
       />
       {branchExpanded && (
         <div
-          className="space-y-0.5 bg-muted/30 px-3 py-1 text-size-label text-muted-foreground"
+          className="space-y-0.5 bg-muted-soft px-3 py-1 text-size-label text-muted-foreground"
           data-testid="env-info-branch-details"
         >
           <div className="flex items-center gap-1.5 tabular-nums">
@@ -506,7 +506,7 @@ function LocalServersSection({
       </div>
       {expanded && (
         <div
-          className="space-y-1 bg-muted/30 px-3 py-1.5 text-size-label text-muted-foreground"
+          className="space-y-1 bg-muted-soft px-3 py-1.5 text-size-label text-muted-foreground"
           data-testid="env-info-local-servers-details"
         >
           {probing && servers === null ? (

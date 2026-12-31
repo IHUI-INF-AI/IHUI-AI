@@ -38,8 +38,8 @@ interface LessonsData {
 const PAGE_SIZE = 20
 
 const STATUS_STYLE: Record<number, string> = {
-  1: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  2: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  1: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  2: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
   3: 'bg-muted text-muted-foreground',
 }
 

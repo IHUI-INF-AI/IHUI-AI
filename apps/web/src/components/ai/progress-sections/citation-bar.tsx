@@ -27,15 +27,15 @@ interface CitationBarProps {
 
 /** source 类别 → 徽章配色(与 KnowledgeHit.source 对齐;D27 扩 wiki/memory/skill/mcp 四类交付溯源色) */
 const SOURCE_CLS: Record<string, string> = {
-  codebase: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
-  knowledge_cards: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  rag: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  graph: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  long_term_memory: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  wiki: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-  memory: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400',
-  skill: 'bg-lime-500/15 text-lime-600 dark:text-lime-400',
-  mcp: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
+  codebase: 'bg-info-tint text-sky-600 dark:text-sky-400',
+  knowledge_cards: 'bg-muted-soft text-violet-600 dark:text-violet-400',
+  rag: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  graph: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  long_term_memory: 'bg-danger-tint text-rose-600 dark:text-rose-400',
+  wiki: 'bg-info-tint text-cyan-600 dark:text-cyan-400',
+  memory: 'bg-muted-soft text-fuchsia-600 dark:text-fuchsia-400',
+  skill: 'bg-success-tint text-lime-600 dark:text-lime-400',
+  mcp: 'bg-warning-tint text-orange-600 dark:text-orange-400',
 }
 
 /**

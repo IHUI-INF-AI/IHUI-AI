@@ -95,7 +95,7 @@ export default function LettersPage() {
                 selected ? 'hidden md:flex' : 'flex',
               )}
             >
-              <div className="bg-muted/40 p-3">
+              <div className="bg-muted-soft p-3">
                 <SearchInput
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}

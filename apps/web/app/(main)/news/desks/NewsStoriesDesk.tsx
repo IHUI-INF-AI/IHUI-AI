@@ -92,7 +92,7 @@ export function NewsStoriesDesk() {
     >
       <NewsDeskTop
         icon={<Layers className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-amber-500/12 text-amber-700 dark:text-amber-300"
+        iconClassName="bg-warning-tint text-amber-700 dark:text-amber-300"
         title={t('newsStories.title')}
         subtitle={t('newsStories.subtitle')}
         onRefresh={archive.refresh}

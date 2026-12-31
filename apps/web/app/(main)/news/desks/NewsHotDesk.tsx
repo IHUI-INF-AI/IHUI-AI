@@ -24,7 +24,7 @@ export function NewsHotDesk() {
     >
       <NewsDeskTop
         icon={<Flame className="h-4 w-4" aria-hidden />}
-        iconClassName="bg-orange-500/12 text-orange-600 dark:text-orange-300"
+        iconClassName="bg-warning-tint text-orange-600 dark:text-orange-300"
         title={t('newsHot.pageTitle')}
         subtitle={t('newsHot.pageSubtitle')}
         onRefresh={desk.refresh}

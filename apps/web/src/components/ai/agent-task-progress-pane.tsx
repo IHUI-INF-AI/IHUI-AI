@@ -1037,7 +1037,7 @@ function AgentTaskProgressPaneInner() {
         {/* v13: 完成态庆祝横幅(全部 plan steps completed 时显示 3s) */}
         {showCelebration && (
           <div
-            className="flex shrink-0 items-center gap-1.5 bg-emerald-500/10 px-2 py-1 text-size-caption text-emerald-700 dark:text-emerald-300"
+            className="flex shrink-0 items-center gap-1.5 bg-success-tint px-2 py-1 text-size-caption text-emerald-700 dark:text-emerald-300"
             role="status"
             aria-live="polite"
             data-testid="pane-celebration-banner"
@@ -1063,7 +1063,7 @@ function AgentTaskProgressPaneInner() {
           <TapTarget
             type="button"
             onClick={scrollToFirstFailure}
-            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive/10 px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20"
+            className="flex shrink-0 w-full items-center gap-1.5 bg-destructive-soft px-2 py-1 text-left text-size-caption text-destructive transition-colors hover:bg-destructive/20"
             aria-live="polite"
             data-testid="pane-failure-banner"
           >
@@ -1076,7 +1076,7 @@ function AgentTaskProgressPaneInner() {
         {/* P1(2026-09-19):agent 瞬态状态横幅 — pause/cancel/resume 过渡提示 */}
         {runtimeAgentStatus && (
           <div
-            className="flex shrink-0 items-center gap-1.5 bg-amber-500/10 px-2 py-1 text-size-caption text-amber-700 dark:text-amber-300"
+            className="flex shrink-0 items-center gap-1.5 bg-warning-tint px-2 py-1 text-size-caption text-amber-700 dark:text-amber-300"
             role="status"
             aria-live="polite"
             data-testid="pane-runtime-agent-status"
@@ -1099,7 +1099,7 @@ function AgentTaskProgressPaneInner() {
         {/* Phase 19: 移动端 ResourceBudget 块模式(无法在 header 内联时降级到内容顶部) */}
         {planSteps.length > 0 && (
           <div
-            className="bg-muted/30 px-2 py-1 min-[640px]:hidden"
+            className="bg-muted-soft px-2 py-1 min-[640px]:hidden"
             data-testid="pane-step-budget-block-wrapper"
           >
             <ResourceBudget

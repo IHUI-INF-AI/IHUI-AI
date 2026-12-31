@@ -8,9 +8,9 @@ import type { PaperForm } from './types'
 export const EMPTY_FORM: PaperForm = { paperTitle: '', paperUrl: '' }
 
 export const STATUS_STYLE: Record<number, string> = {
-  0: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  2: 'bg-destructive/10 text-destructive',
+  0: 'bg-warning-tint text-amber-600 dark:text-amber-400',
+  1: 'bg-success-tint text-emerald-600 dark:text-emerald-400',
+  2: 'bg-destructive-soft text-destructive',
 }
 
 export { api }

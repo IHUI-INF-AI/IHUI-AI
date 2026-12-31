@@ -67,7 +67,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
             type="tel"
             readOnly
             disabled
-            className="bg-muted/50 flex-1"
+            className="bg-muted-soft flex-1"
             {...register('phone')}
           />
           <Button

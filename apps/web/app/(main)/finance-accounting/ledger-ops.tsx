@@ -225,7 +225,7 @@ export function LedgerOpsCard({
                 data={accounts}
                 rowKey={(a) => a.code}
                 maxHeight={224}
-                rowClassName="even:bg-muted/30"
+                rowClassName="even:bg-muted-soft"
               />
             </>
           )}

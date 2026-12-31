@@ -43,7 +43,7 @@ export function CompassSection() {
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <StatusPill className="bg-primary/10 font-bold text-primary">
+                    <StatusPill className="bg-muted-soft font-bold text-primary">
                       {q.tag}
                     </StatusPill>
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">

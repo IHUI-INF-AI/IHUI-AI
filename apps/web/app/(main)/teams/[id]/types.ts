@@ -33,8 +33,8 @@ export interface Invitation {
 }
 
 export const ROLE_BADGE: Record<Role, string> = {
-  owner: 'bg-amber-500/10 text-amber-600',
-  admin: 'bg-primary/10 text-primary',
+  owner: 'bg-warning-tint text-amber-600',
+  admin: 'bg-muted-soft text-primary',
   member: 'bg-muted text-muted-foreground',
 }
 
