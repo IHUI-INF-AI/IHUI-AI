@@ -41,6 +41,7 @@ import {
 } from 'lucide-react'
 import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { requestHudAskDraft } from '@/lib/desktop-hud-ask'
 import { consumeVoiceDraft, requestVoiceDraft } from '@/lib/realtime-voice-draft'
 import { cn } from '@/lib/utils'
@@ -77,6 +78,11 @@ const STATE_TONE: Record<RealtimeVoiceState, { dot: string; wave: string }> = {
 const WAVE_WEIGHTS = [0.34, 0.52, 0.72, 0.9, 1, 0.9, 0.72, 0.52, 0.34]
 
 const CAPSULE_MAX_WIDTH = 416
+/** 胶囊拉出/收回动画时长(ms):与全站提示浮层统一的 200ms 对齐,退场播完才卸载节点。 */
+const CAPSULE_EXIT_MS = 200
+/** 动画时长/缓动覆盖 tw-animate 默认的 150ms,并尊重系统「减弱动效」设置。 */
+const CAPSULE_MOTION_TIMING_CLASS =
+  '[&.animate-in.animate-in]:[animation-duration:200ms] [&.animate-in.animate-in]:[animation-timing-function:var(--ease-unified)] [&.animate-out.animate-out]:[animation-duration:200ms] [&.animate-out.animate-out]:[animation-timing-function:var(--ease-unified)] motion-reduce:animate-none'
 
 export interface RealtimeVoiceDialogProps {
   open: boolean
@@ -94,6 +100,8 @@ export interface RealtimeVoiceDialogProps {
   showBackgroundWatch?: boolean
   /** 由「唤醒语音」入口打开时直接开始收音,免去用户再点一次麦克风。 */
   autoStart?: boolean
+  /** 退场动画播完、节点真正卸载后回调(供调用方把条件挂载的胶囊彻底卸载)。 */
+  onExitComplete?: () => void
 }
 
 export function RealtimeVoiceDialog({
@@ -104,6 +112,7 @@ export function RealtimeVoiceDialog({
   paneId,
   showBackgroundWatch = true,
   autoStart,
+  onExitComplete,
 }: RealtimeVoiceDialogProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
@@ -120,6 +129,24 @@ export function RealtimeVoiceDialog({
     bottom?: number
     width: number
   } | null>(null)
+  /** 退场期间保持挂载:open 翻 false 后先播 200ms 收回动画,播完再卸载并通知调用方。 */
+  const [rendered, setRendered] = React.useState(open)
+  const overlayId = React.useId()
+  useLayerEscape(open, `realtime-voice:${overlayId}`, onClose)
+  const onExitCompleteRef = React.useRef(onExitComplete)
+  onExitCompleteRef.current = onExitComplete
+  React.useEffect(() => {
+    if (open) {
+      setRendered(true)
+      return
+    }
+    if (!rendered) return
+    const timer = window.setTimeout(() => {
+      setRendered(false)
+      onExitCompleteRef.current?.()
+    }, CAPSULE_EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, rendered])
 
   React.useEffect(() => {
     // 关闭胶囊只结束正在进行的语音会话；显式开启的后台看屏要保持常驻，必须由用户再次点开关关闭。
@@ -193,7 +220,7 @@ export function RealtimeVoiceDialog({
     }
   }, [open, anchorRef, anchorPlacement])
 
-  if (!open) return null
+  if (!open && !rendered) return null
 
   const active = voice.state !== 'idle' && voice.state !== 'error'
   const firstAudio = voice.metrics?.firstAudioMs
@@ -252,11 +279,25 @@ export function RealtimeVoiceDialog({
       }}
       data-testid="realtime-voice-root"
       data-phase={voice.state}
+      data-state={open ? 'open' : 'closed'}
     >
       <div
         role="region"
         aria-label={t('realtimeVoiceAria')}
-        className="pointer-events-auto flex w-full flex-col gap-1.5 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse"
+        data-state={open ? 'open' : 'closed'}
+        className={cn(
+          'flex w-full flex-col gap-1.5 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse',
+          open ? 'pointer-events-auto' : 'pointer-events-none',
+          anchorPlacement === 'below' ? 'origin-top-left' : 'origin-bottom',
+          open
+            ? anchorPlacement === 'below'
+              ? 'animate-in fade-in-0 zoom-in-95 slide-in-from-top-1'
+              : 'animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-1'
+            : anchorPlacement === 'below'
+              ? 'animate-out fade-out-0 zoom-out-95 slide-out-to-top-1'
+              : 'animate-out fade-out-0 zoom-out-95 slide-out-to-bottom-1',
+          CAPSULE_MOTION_TIMING_CLASS,
+        )}
       >
         <div className="flex w-full items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-line-inverse/20 text-emerald-400">

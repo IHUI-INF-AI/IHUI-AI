@@ -59,6 +59,8 @@ export function XiaofangLauncher() {
   const [state, setState] = React.useState<DesktopXiaofangLauncherState>(INITIAL_STATE)
   /** 浏览器端(无桌面壳)点击开关的实时语音胶囊:与桌面协作条同源,复用 RealtimeVoiceDialog。 */
   const [capsuleOpen, setCapsuleOpen] = React.useState(false)
+  /** 首次点开后才挂载语音组件(避免未用时加载语音栈);关闭时保持挂载到收回动画播完再卸载。 */
+  const [capsuleMounted, setCapsuleMounted] = React.useState(false)
   const aliveRef = React.useRef(true)
   const stateRef = React.useRef(state)
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
@@ -143,12 +145,27 @@ export function XiaofangLauncher() {
     }
   }, [isDesktop, refresh, clearHoverTimer])
 
+  // 浏览器端弹层体验:胶囊展开后点击页面其它区域自动收回(点小方按钮本身仍走 toggle,不在这里关)。
+  React.useEffect(() => {
+    if (isDesktop || !capsuleOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (buttonRef.current?.contains(target)) return
+      if (target.closest('[data-testid="realtime-voice-root"]')) return
+      setCapsuleOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [isDesktop, capsuleOpen])
+
   const handleClick = async () => {
     hoveringRef.current = false
     clearHoverTimer()
     cancelPeekIfNeeded()
     // 浏览器端:点一下打开实时语音胶囊,再点收起(与桌面「点一下开协作条、再点收起」同语义)。
     if (!isDesktop) {
+      setCapsuleMounted(true)
       setCapsuleOpen((prev) => !prev)
       return
     }
@@ -222,14 +239,15 @@ export function XiaofangLauncher() {
       </Tooltip>
       {/* 浏览器端:小方协作条在网页里的同源载体 = 既有实时语音胶囊(与 MobileVoiceFab 同一组件)。
           锚定顶栏小方按钮、向下展开(anchorPlacement="below"):固定在屏幕底部中间会压住页面内容;
-          浏览器没有桌面壳可看屏,隐藏桌面专属的「后台看屏」开关。 */}
-      {!isDesktop && capsuleOpen && (
+          首次点开才挂载,关闭时等收回动画播完(onExitComplete)再卸载;隐藏桌面专属「后台看屏」开关。 */}
+      {!isDesktop && capsuleMounted && (
         <RealtimeVoiceDialog
-          open
+          open={capsuleOpen}
           anchorRef={buttonRef}
           anchorPlacement="below"
           showBackgroundWatch={false}
           onClose={() => setCapsuleOpen(false)}
+          onExitComplete={() => setCapsuleMounted(false)}
         />
       )}
     </>
