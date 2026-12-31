@@ -35,6 +35,7 @@ import {
 } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { ChevronDown, Eye } from '@/components/icons/lucide-safe'
+import { PieChart } from '@/components/charts/PieChart'
 import { Tooltip } from '@/components/feedback'
 import { Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
@@ -4215,7 +4216,7 @@ export function BitableGrid({
                       <div
                         className={
                           dateKey === todayKey
-                            ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-label font-medium text-primary-foreground'
+                            ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-primary px-1 text-label font-medium text-primary-foreground'
                             : 'inline-flex h-5 min-w-5 items-center justify-center px-1 text-label text-muted-foreground'
                         }
                       >
@@ -4422,19 +4423,11 @@ export function BitableGrid({
             <div className="grid gap-2 md:grid-cols-2">
               {dashboardData.map(({ widget, value, slices }) => {
                 const maxValue = Math.max(1, ...slices.map((slice) => Math.abs(slice.value)))
-                const totalForPie = slices.reduce(
-                  (total, slice) => total + Math.max(0, slice.value),
-                  0,
-                )
-                let pieOffset = 0
-                const pieStops = slices
-                  .map((slice, index) => {
-                    const start = totalForPie > 0 ? (pieOffset / totalForPie) * 100 : 0
-                    pieOffset += Math.max(0, slice.value)
-                    const end = totalForPie > 0 ? (pieOffset / totalForPie) * 100 : 0
-                    return `${CHART_PALETTE[index % CHART_PALETTE.length]} ${start}% ${end}%`
-                  })
-                  .join(', ')
+                const pieData = slices.map((slice, index) => ({
+                  label: dashboardSliceLabel(widget, slice.key),
+                  value: Math.max(0, slice.value),
+                  color: CHART_PALETTE[index % CHART_PALETTE.length],
+                }))
                 return (
                   <div
                     key={widget.id}
@@ -4490,15 +4483,14 @@ export function BitableGrid({
                           className="flex items-center gap-3"
                           data-testid="bitable-dashboard-pie-wrap"
                         >
-                          <div
-                            className="h-24 w-24 shrink-0 rounded-full border border-line-container bg-secondary"
-                            data-testid="bitable-dashboard-pie"
-                            style={
-                              totalForPie > 0
-                                ? { background: `conic-gradient(${pieStops})` }
-                                : undefined
-                            }
-                          />
+                          <div data-testid="bitable-dashboard-pie" className="shrink-0">
+                            <PieChart
+                              data={pieData}
+                              size={112}
+                              showLegend={false}
+                              className="shrink-0"
+                            />
+                          </div>
                           <div className="grid min-w-0 gap-1 text-label">
                             {slices.map((slice, index) => (
                               <div key={slice.key} className="flex items-center gap-1.5">

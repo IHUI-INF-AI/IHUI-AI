@@ -1835,7 +1835,7 @@ image {
   height: calc(var(--spacing-2xs) * 2);
   background: var(--ink-vermilion);
   opacity: 0.55;
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
 }
 
 /* RN `pointerEvents="none"` 在小程序宿主的运行时落点（rn-compat ViewInner 自动挂类）。

@@ -79,7 +79,7 @@ export function MacFirstRunGuide({ t }: { t: (key: string) => string }) {
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cta px-2 py-1 text-size-badge font-medium text-cta-foreground">
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-cta-foreground/20 text-size-badge font-bold text-cta-foreground"
+                          className="inline-flex h-4 w-4 items-center justify-center rounded-md bg-cta-foreground/20 text-size-badge font-bold text-cta-foreground"
                         >
                           2
                         </span>

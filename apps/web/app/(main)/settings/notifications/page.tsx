@@ -571,7 +571,7 @@ export default function NotificationsPage() {
                           selected={selected}
                           variant="cta"
                           size="sm"
-                          className="rounded-full"
+                          className="rounded-md"
                           onClick={() => toggleType(type)}
                         >
                           {
