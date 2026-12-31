@@ -1123,7 +1123,7 @@ function selfTest() {
   eq('正文不截断:500+ 字的诊断必须整条留在邮件里(完整性优先,不是泄露面)',
     redactAlertDetail(longDetail).length, longDetail.length)
   eq('散文逐字不改:提到 token/key 不等于泄露,不得整行打码',
-    redactAlertDetail('gitee apikey.txt 取不到形状合法的 token(注意同目录的 _冲突文件_ 副本不可用)')
+    redactAlertDetail('上游 apikey.txt 取不到形状合法的 token(注意同目录的 _冲突文件_ 副本不可用)')
       .includes('取不到形状合法的 token'), true)
   eq('反向对照:40 位 git sha / 十六进制指纹不是凭据,不得被抹(否则部署停摆告警不可归因)',
     redactAlertDetail('线上构建 3fab392c704d1416c532c840c6fa75913f240874 vs origin/main'),

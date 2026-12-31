@@ -1569,6 +1569,18 @@ describe('xlsx 公式重算引擎', () => {
     expect(multiPivot).toContain('dataFields count="2"')
     expect(multiPivot).toContain('colFields count="1"><field x="-2"/>')
     expect(multiPivot).toContain('subtotal="average"')
+    const multiRow = await createXlsxPivotTable(original, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      rowFields: [0, 1],
+      targetSheet: '多级分组',
+    })
+    const multiRowZip = await JSZip.loadAsync(multiRow.bytes!)
+    const multiRowPivot = await multiRowZip.file('xl/pivotTables/pivotTable1.xml')!.async('string')
+    expect(multiRowPivot).toContain('<rowFields count="2"><field x="0"/><field x="1"/></rowFields>')
+    expect(multiRowPivot).toContain('<i><x v="0"/><x v="0"/></i>')
+    expect(multiRowPivot).toContain('firstDataCol="2"')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
