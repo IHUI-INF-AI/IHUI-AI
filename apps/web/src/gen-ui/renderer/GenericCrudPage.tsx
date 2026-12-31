@@ -561,10 +561,10 @@ export function GenericCrudPage({
                   {column.sortable ? (
                     <Button
                       type="button"
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onClick={() => toggleSort(column.key)}
-                      className="gap-1 uppercase hover:text-foreground"
+                      className="gap-1 uppercase"
                     >
                       {column.header}
                       <span className="text-size-badge">

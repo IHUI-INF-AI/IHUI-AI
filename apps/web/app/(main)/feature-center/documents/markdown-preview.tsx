@@ -87,11 +87,11 @@ export function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
     <div className="group relative my-3 overflow-hidden rounded-md bg-muted/60">
       <div className="flex items-center justify-between bg-muted px-3 py-1">
         <span className="font-mono text-xs text-muted-foreground">{lang || 'text'}</span>
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="ghost"
           type="button"
           onClick={handleCopy}
-          className="gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          className="gap-1 text-xs"
           aria-label="复制代码"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

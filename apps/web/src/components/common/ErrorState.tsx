@@ -84,11 +84,11 @@ export function ErrorState({
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
             {onRetry ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={onRetry}
-                className="flex gap-1 text-body font-medium text-primary hover:text-primary/80"
+                className="flex gap-1 text-body"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 {retryLabel}

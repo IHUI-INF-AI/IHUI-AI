@@ -178,10 +178,11 @@ export function NewsStoriesDesk() {
           })}
           {hasActiveFilter && (
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               type="button"
               onClick={resetFilters}
-              className="ml-1 px-2 py-1 text-caption font-medium text-primary hover:bg-primary/10"
+              className="ml-1 text-caption"
             >
               {t('newsStories.clearFilters')}
             </Button>
@@ -281,40 +282,42 @@ export function NewsStoriesDesk() {
           </span>
           <div className="flex items-center gap-1.5">
             <Button
-              variant="bare"
+              size="sm"
+              variant="tertiary"
               type="button"
               disabled={shownPage <= 1 || archive.isFetching}
               onClick={() => setPage(1)}
-              className="bg-muted px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('newsStories.first')}
             </Button>
             <Button
-              variant="bare"
+              size="sm"
+              variant="tertiary"
               type="button"
               disabled={shownPage <= 1 || archive.isFetching}
               onClick={() => setPage(Math.max(1, shownPage - 1))}
-              className="gap-1 bg-muted px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="gap-1"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
               {t('newsStories.prev')}
             </Button>
             <Button
-              variant="bare"
+              size="sm"
+              variant="tertiary"
               type="button"
               disabled={shownPage >= pageCount || archive.isFetching}
               onClick={() => setPage(Math.min(pageCount, shownPage + 1))}
-              className="gap-1 bg-muted px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="gap-1"
             >
               {t('newsStories.next')}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </Button>
             <Button
-              variant="bare"
+              size="sm"
+              variant="tertiary"
               type="button"
               disabled={shownPage >= pageCount || archive.isFetching}
               onClick={() => setPage(pageCount)}
-              className="bg-muted px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('newsStories.last')}
             </Button>

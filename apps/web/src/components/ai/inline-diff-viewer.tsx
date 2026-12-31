@@ -773,11 +773,11 @@ export function ThreeWayMergeView({
             <span className="flex-1 text-size-badge text-muted-foreground">
               {t('diffViewer.mergedResult')}
             </span>
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant="ghost"
               type="button"
               onClick={handleCopyMerged}
-              className="gap-1 px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              className="gap-1 text-size-badge"
               data-testid="diff-3way-copy"
             >
               <Copy className="h-3 w-3" aria-hidden />

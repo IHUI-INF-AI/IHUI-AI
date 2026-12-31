@@ -130,12 +130,12 @@ export function MasterReportInbox({
             </span>
             <div className="flex items-center gap-1">
               <Button
-                variant="bare"
+                variant="ghost"
                 type="button"
                 size="xs"
                 disabled={clip.copyingBriefing || v.fullDigest.total === 0}
                 onClick={() => void clip.copyBriefing(v.items, v.total, v.execution)}
-                className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 text-size-caption text-master-ink-muted"
               >
                 {clip.copyingBriefing ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -143,12 +143,12 @@ export function MasterReportInbox({
                 {t('copyBriefing')}
               </Button>
               <Button
-                variant="bare"
+                variant="ghost"
                 type="button"
                 size="xs"
                 disabled={v.marking || v.unread <= 0}
                 onClick={() => void v.markAllRead()}
-                className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                className="gap-1 text-size-caption text-master-ink-muted"
               >
                 {v.marking ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -254,12 +254,12 @@ export function MasterReportInbox({
                 <div className="flex shrink-0 items-center gap-1">
                   {v.hasMoreReports ? (
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       type="button"
                       size="xs"
                       disabled={v.reportsQuery.isFetching}
                       onClick={() => v.setReportLimit(nextReportLimit(v.reportLimit))}
-                      className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+                      className="gap-1 text-size-caption text-master-ink-muted"
                     >
                       {v.reportsQuery.isFetching ? (
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -270,11 +270,11 @@ export function MasterReportInbox({
                     </Button>
                   ) : null}
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     type="button"
                     size="xs"
                     onClick={v.openFullHistory}
-                    className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                    className="text-size-caption text-master-ink-muted"
                   >
                     {t('openFullHistory')}
                   </Button>

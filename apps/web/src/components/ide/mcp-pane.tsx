@@ -564,10 +564,10 @@ function DetailPanel({
 
       {/* 调用按钮 */}
       <Button
-        variant="bare"
+        variant="tertiary"
         size="xs"
         type="button"
-        className="mt-1 flex bg-accent px-3 text-label font-medium text-accent-foreground hover:bg-accent/80 disabled:opacity-50"
+        className="mt-1 flex text-label"
         onClick={handleInvoke}
         disabled={calling}
       >

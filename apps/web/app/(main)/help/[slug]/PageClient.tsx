@@ -101,11 +101,11 @@ export default function HelpArticlePage() {
     return (
       <PageShell back={false} className="mx-auto w-full max-w-4xl">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => router.push('/help')}
-          className="gap-1 text-body text-muted-foreground hover:text-foreground"
+          className="gap-1 text-body"
         >
           <ChevronLeft className="h-4 w-4" />
           {t('backToList')}

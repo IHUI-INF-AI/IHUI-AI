@@ -364,9 +364,9 @@ export function QueueInteractionBar({
                     />
                     <Tooltip content={blockedTitleOf('edit')}>
                       <span className="inline-flex">
-                        <Button size="auto" variant="bare"
+                        <Button size="xs" variant="ghost"
                         type="button"
-                        className="px-0 py-0 gap-0 justify-start text-label text-primary"
+                        className="gap-0 justify-start text-label"
                         aria-disabled={!actionAllowed('edit')}
                         data-blocked-reason={blockedReasonOf('edit')}
                         data-queue-op="editConfirm"
@@ -377,9 +377,9 @@ export function QueueInteractionBar({
                         </Button>
                       </span>
                     </Tooltip>
-                    <Button size="auto" variant="bare"
+                    <Button size="xs" variant="ghost"
                       type="button"
-                      className="px-0 py-0 gap-0 justify-start text-label text-muted-foreground"
+                      className="gap-0 justify-start text-label"
                       data-queue-op="editCancel"
                       data-item-id={item.id}
                       onClick={cancelEdit}
@@ -396,9 +396,10 @@ export function QueueInteractionBar({
                       {item.text}
                     </span>
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="secondary"
                       type="button"
-                      className="shrink-0 bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 text-label"
                       aria-label={t('guideAria')}
                       data-queue-op="guide"
                       data-item-id={item.id}

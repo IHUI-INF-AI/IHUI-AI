@@ -91,11 +91,11 @@ export function StreamInspector() {
           ))}
         </NativeSelect>
         <Button
-          variant="bare"
+          variant="tertiary"
           size="xs"
           type="button"
           onClick={exportJsonl}
-          className="gap-1 bg-muted px-2 text-label hover:bg-accent"
+          className="gap-1 text-label"
         >
           <Download className="h-3.5 w-3.5" aria-hidden />
           <span>{t('export')}</span>

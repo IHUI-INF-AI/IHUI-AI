@@ -110,10 +110,11 @@ export function NewsResetDesk({ locale }: { locale?: string }) {
             </div>
             {selectedDay ? (
               <Button
-                variant="bare"
+                size="xs"
+                variant="tertiary"
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="bg-muted px-2 py-1 text-caption text-muted-foreground hover:text-foreground"
+                className="text-caption"
               >
                 {t('resetMonitor.clearDateFilter')}
               </Button>

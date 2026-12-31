@@ -286,7 +286,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
             <>
               <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="xs"
                   type="button"
                   aria-label={t('backToTiers')}
@@ -295,7 +295,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                     setPickTier(null)
                     setQuery('')
                   }}
-                  className="gap-1 px-1.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="gap-1 text-label"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('backToTiers')}</span>
@@ -342,11 +342,11 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                   <div className="flex items-center justify-between gap-2 px-2 py-2 text-label text-muted-foreground">
                     <span>{choicesError}</span>
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="xs"
                       type="button"
                       onClick={() => void loadChoices(true)}
-                      className="shrink-0 px-2 text-label text-foreground hover:bg-muted"
+                      className="shrink-0 text-label"
                     >
                       {t('retry')}
                     </Button>

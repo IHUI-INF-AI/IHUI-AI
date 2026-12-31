@@ -361,11 +361,11 @@ export function NewsEnginePipelineDialog({
                 </label>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="default"
                   type="button"
                   onClick={handleSave}
                   disabled={busy !== ''}
-                  className="bg-foreground text-caption font-medium text-background disabled:opacity-60"
+                  className="text-caption"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'save' ? t('saving') : t('saveConfig')}
@@ -542,11 +542,11 @@ export function NewsEnginePipelineDialog({
                       />
                       <Button
                         size="xs"
-                        variant="bare"
+                        variant="default"
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
-                        className="bg-foreground font-medium text-[length:inherit] text-background disabled:opacity-60"
+                        className="text-[length:inherit]"
                       >
                         {t('saveFeedback')}
                       </Button>

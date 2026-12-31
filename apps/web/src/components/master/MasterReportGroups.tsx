@@ -148,13 +148,13 @@ export function MasterReportGroups({
             {expanded && recent.length < group.items.length ? (
               <div className="mx-2 px-1 py-1">
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   type="button"
                   size="xs"
                   onClick={() =>
                     v.setExpandedLimit(nextReportGroupLimit(v.expandedLimit, group.items.length))
                   }
-                  className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                  className="text-size-caption text-master-ink-muted"
                 >
                   {t('showMore', { count: group.items.length - recent.length })}
                 </Button>

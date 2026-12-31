@@ -483,11 +483,11 @@ export function RemoteConsole() {
             <>
               {t('accessReadFailedWarning', { error: accessError })}
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={retryAccess}
-                className="ml-1 text-inherit underline underline-offset-2 hover:text-amber-900"
+                className="ml-1 text-inherit"
               >
                 {t('retry')}
               </Button>
@@ -636,32 +636,32 @@ export function RemoteConsole() {
                     </div>
                     <div className="mt-1 flex items-center gap-1 pl-4">
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         onClick={() => void probeHost(h)}
-                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="text-size-caption"
                       >
                         {t('probe')}
                       </Button>
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         onClick={() => void runTuneup(h)}
-                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="text-size-caption"
                       >
                         {t('tuneup')}
                       </Button>
                       <Button
-                        variant="bare"
-                        size="auto"
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         onClick={() => {
                           setLocalError(null)
                           setDraft({ ...h })
                         }}
-                        className="px-1.5 py-0.5 text-size-caption text-muted-foreground hover:bg-background hover:text-foreground"
+                        className="text-size-caption"
                       >
                         {t('edit')}
                       </Button>
@@ -727,32 +727,32 @@ export function RemoteConsole() {
                   </div>
                   <div className="flex items-center gap-1">
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={() => (activeHost ? void runTuneup(activeHost) : undefined)}
-                      className="flex gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      className="flex gap-1 text-label [&_svg]:size-3.5"
                       aria-label={t('remoteHostCheckAria')}
                     >
                       <Shield className="h-3.5 w-3.5" />
                       {t('remoteHost')}
                     </Button>
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={() => void reconnect()}
-                      className="flex gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      className="flex gap-1 text-label [&_svg]:size-3.5"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       {t('reconnect')}
                     </Button>
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={disconnect}
-                      className="flex gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      className="flex gap-1 text-label [&_svg]:size-3.5"
                     >
                       <Unplug className="h-3.5 w-3.5" />
                       {t('disconnect')}
@@ -783,11 +783,11 @@ export function RemoteConsole() {
                       </Tooltip>
                     ))}
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
-                      className="flex gap-1 px-2 py-1 text-size-caption text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      className="flex gap-1 text-size-caption [&_svg]:size-3.5"
                       aria-label={t('manageCommandsAria')}
                     >
                       <Plus className="h-3.5 w-3.5" />

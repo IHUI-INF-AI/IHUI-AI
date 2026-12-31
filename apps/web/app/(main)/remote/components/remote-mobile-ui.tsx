@@ -128,11 +128,11 @@ export function KeyTile({
   return (
     <Button
       size="sm"
-      variant="bare"
+      variant="immersive"
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex bg-white/[0.06] px-2 text-label font-semibold tracking-wide text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none disabled:opacity-35"
+      className="flex text-label tracking-wide text-white/85 active:scale-[0.97] active:bg-white/20 disabled:pointer-events-none"
     >
       {label}
     </Button>

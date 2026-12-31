@@ -245,11 +245,11 @@ export default function MomentCard({
                     <p className="mt-1 whitespace-pre-wrap break-words">{bodyText}</p>
                     {body.collapsed ? (
                       <Button
-                        variant="bare"
+                        variant="link"
                         size="auto"
                         type="button"
                         onClick={() => toggleMomentBody(moment.id)}
-                        className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground underline-offset-2 hover:underline"
+                        className="font-[weight:inherit] mt-0.5 text-label"
                       >
                         {expanded ? t('collapse') : t('expand')}
                       </Button>

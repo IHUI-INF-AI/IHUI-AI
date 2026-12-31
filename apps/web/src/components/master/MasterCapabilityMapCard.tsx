@@ -45,12 +45,12 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
   return (
     <div className="mt-3 border-t border-line-divider pt-2.5" data-testid="master-capability-map">
       <Button
-        variant="bare"
+        variant="ghost"
         size="xs"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
         data-testid="master-capability-map-toggle"
-        className="font-medium text-master-ink hover:bg-master-soft"
+        className="text-master-ink"
       >
         <Compass className="h-4 w-4 text-master-ink-muted" aria-hidden />
         {expanded ? t('collapse') : t('expand')}

@@ -131,10 +131,11 @@ export function RemoteHeaderBar({
       </div>
       {phase === 'idle' || phase === 'error' ? (
         <Button
-          variant="bare"
+          size="xs"
+          variant="immersive"
           type="button"
           onClick={onConnect}
-          className="shrink-0 items-center whitespace-nowrap rounded-md bg-black text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
+          className="shrink-0 items-center whitespace-nowrap text-body dark:bg-white dark:text-black"
         >
           <Power className="h-4 w-4" />
           {t('connectDevice')}

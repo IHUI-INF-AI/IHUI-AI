@@ -176,12 +176,12 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   // - 微信号 QR 的"点击复制"行为提示放在 aria-label 中(屏幕阅读器可读,鼠标 hover 不再弹)
   const trigger =
     qr.action === 'copy' ? (
-      <Button size="auto"
-        variant="bare"
+      <Button size="xs"
+        variant="ghost"
         type="button"
         data-unified-tooltip="true"
         onClick={handleCopy}
-        className="px-0 py-0 gap-0 justify-start cursor-pointer transition-opacity hover:opacity-80"
+        className="gap-0 justify-start cursor-pointer"
         aria-label={t('copyWechatAria', { value: qr.copyValue ?? '' })}
       >
         <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
@@ -461,12 +461,13 @@ export function SiteFooter({ className }: { className?: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className={SECTION_TITLE}>{t('ecosystem')}</h4>
               <Button
-                variant="bare"
+                size="xs"
+                variant="tertiary"
                 type="button"
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
                 onClick={() => setShowIcons((v) => !v)}
-                className="gap-1 bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                className="gap-1 text-size-caption"
               >
                 {showIcons
                   ? t('collapseIcons')

@@ -373,12 +373,12 @@ export function TiptapToolbar({
               />
               {textStyleAttrs.color ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => applyTextStyle({ color: null })}
                   aria-label={`${t('textColor')} ${t('optionDefault')}`}
-                  className="font-[weight:inherit] text-label text-muted-foreground hover:text-foreground"
+                  className="font-[weight:inherit] text-label"
                 >
                   {t('optionDefault')}
                 </Button>
@@ -401,12 +401,12 @@ export function TiptapToolbar({
               />
               {textStyleAttrs.highlight ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => applyTextStyle({ highlight: null })}
                   aria-label={`${t('highlightColor')} ${t('optionDefault')}`}
-                  className="font-[weight:inherit] text-label text-muted-foreground hover:text-foreground"
+                  className="font-[weight:inherit] text-label"
                 >
                   {t('optionDefault')}
                 </Button>

@@ -356,12 +356,12 @@ function MarkdownStreamImpl({
           return (
             <Tooltip content={mention.path}>
               <Button
-                size="auto"
-                variant="bare"
+                size="xs"
+                variant="tertiary"
                 type="button"
                 data-testid="inline-file-mention"
                 onClick={() => fileMentionRef.current?.open(mention.path)}
-                className="bg-muted-soft px-1.5 py-0.5 font-mono text-[0.85em] underline decoration-dotted underline-offset-2 hover:bg-muted"
+                className="font-mono text-[0.85em] decoration-dotted"
               >
                 {children}
               </Button>

@@ -111,22 +111,22 @@ function ClusterCard({
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button
               size="xs"
-              variant="bare"
+              variant="default"
               type="button"
               onClick={() => onOpenEvent(cluster)}
               aria-label={t('newsEngine.clusterOpenAria', { title: cluster.title })}
-              className="gap-1 bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
+              className="gap-1 text-caption"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               {t('newsEngine.clusterOpenRoom')}
             </Button>
             <Button
               size="xs"
-              variant="bare"
+              variant="tertiary"
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((prev) => !prev)}
-              className="gap-1 bg-muted px-2 text-caption font-medium text-foreground hover:bg-accent"
+              className="gap-1 text-caption"
             >
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden />
@@ -235,10 +235,10 @@ export function NewsEngineClusters({
           {clusters.length > 4 ? (
             <Button
               size="sm"
-              variant="bare"
+              variant="tertiary"
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="gap-1 bg-muted text-caption font-medium text-foreground hover:bg-accent"
+              className="gap-1 text-caption"
             >
               {showAll
                 ? t('newsEngine.clusterCollapseBoard')

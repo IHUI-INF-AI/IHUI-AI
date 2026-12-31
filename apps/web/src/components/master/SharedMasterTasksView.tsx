@@ -120,10 +120,9 @@ export function SharedMasterTasksView({
             {onClearStatusGroup ? (
               <Button
                 type="button"
-                variant="bare"
+                variant="link"
                 size="auto"
                 onClick={onClearStatusGroup}
-                className="underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('viewAll')}
               </Button>

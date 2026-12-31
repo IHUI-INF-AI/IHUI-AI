@@ -150,10 +150,11 @@ export function NewsFeedToolbar({
           </label>
           {activeTopic && (
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               type="button"
               onClick={() => onTopicChange(null)}
-              className="px-1.5 py-1 text-caption text-muted-foreground hover:text-foreground"
+              className="text-caption"
             >
               {t('clearTopic')}
             </Button>

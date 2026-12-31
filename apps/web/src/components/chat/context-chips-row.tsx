@@ -235,12 +235,13 @@ export function ContextChipsRow({
                   <span className="min-w-0 flex-1 truncate text-foreground">{pm.text}</span>
                   {onQueueGuide ? (
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="secondary"
                       type="button"
                       data-testid={`input-queue-guide-${i}`}
                       aria-label={tq('guideAria')}
                       onClick={() => onQueueGuide(i)}
-                      className="shrink-0 bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 text-label"
                     >
                       {tq('guide')}
                     </Button>

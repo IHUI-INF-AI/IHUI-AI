@@ -171,11 +171,11 @@ export function NewsAgentPlayground() {
         )}
         <Button
           size="default"
-          variant="bare"
+          variant="default"
           type="button"
           onClick={() => void run()}
           disabled={loading}
-          className="gap-1.5 bg-foreground px-3.5 text-caption font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-55"
+          className="gap-1.5 text-caption"
         >
           <Play className="h-3.5 w-3.5" aria-hidden />
           {loading ? t('playground.running') : t('playground.run')}
@@ -203,10 +203,11 @@ export function NewsAgentPlayground() {
             </span>
             <code className="truncate font-mono text-badge">{runResult.url}</code>
             <Button
-              variant="bare"
+              size="xs"
+              variant="outline"
               type="button"
               onClick={() => void copyResult()}
-              className="ml-auto gap-1 bg-card px-2 py-1 text-badge font-medium text-muted-foreground hover:text-foreground"
+              className="ml-auto gap-1 text-badge"
             >
               {copied ? (
                 <Check className="h-3 w-3 text-emerald-600" aria-hidden />

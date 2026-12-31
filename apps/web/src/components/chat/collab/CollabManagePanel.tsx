@@ -277,12 +277,11 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                     </NativeSelect>
                     {c.status !== 'revoked' && (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
                         aria-label={t('revoke')}
                         data-testid="collab-revoke-button"
-                        className="text-muted-foreground hover:text-destructive"
                         onClick={async () => {
                           const ok = await confirm({
                             title: t('revoke'),

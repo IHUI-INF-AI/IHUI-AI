@@ -45,7 +45,7 @@ export function StatusBar() {
 
   return (
     <div className="flex h-6 shrink-0 items-center gap-3 bg-foreground px-3 text-label text-background">
-      <Button variant="bare" size="auto" className="flex gap-1 hover:opacity-80">
+      <Button variant="ghost" size="auto" className="flex gap-1">
         <GitBranch className="h-3 w-3" />
         <span>{gitCurrentBranch}</span>
         <Tooltip content={syncTip}>
@@ -57,21 +57,21 @@ export function StatusBar() {
           本表面无实现)改为"刷新",与实际动作一致;文案复用既有键 ide.sourceControl.refresh。
           同批的分支钮/错误/警告/通知/Check 仍是假按钮,见 tests/ide-no-fake-affordance.test.tsx 基线。 */}
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => void fetchDiffFiles()}
-        className="flex gap-1 hover:opacity-80"
+        className="flex gap-1"
       >
         <RefreshCw className="h-3 w-3" />
         <span>{t('sourceControl.refresh')}</span>
       </Button>
       <div className="flex items-center gap-2">
-        <Button variant="bare" size="auto" className="flex gap-0.5 hover:opacity-80">
+        <Button variant="ghost" size="auto" className="flex gap-0.5">
           <AlertCircle className="h-3 w-3" />
           <span>{errors}</span>
         </Button>
-        <Button variant="bare" size="auto" className="flex gap-0.5 hover:opacity-80">
+        <Button variant="ghost" size="auto" className="flex gap-0.5">
           <AlertTriangle className="h-3 w-3" />
           <span>{warnings}</span>
         </Button>
@@ -95,17 +95,17 @@ export function StatusBar() {
         <span>LF</span>
         <span>TypeScript</span>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           aria-label={t('statusCheckPassed')}
-          className="flex gap-0.5 hover:opacity-80"
+          className="flex gap-0.5"
         >
           <Check className="h-3 w-3" />
         </Button>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
-          className="relative flex gap-0.5 hover:opacity-80"
+          className="relative flex gap-0.5"
         >
           <Bell className="h-3 w-3" />
           {notifications > 0 && (
@@ -115,10 +115,10 @@ export function StatusBar() {
           )}
         </Button>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           onClick={switchTheme}
-          className="flex gap-0.5 hover:opacity-80"
+          className="flex gap-0.5"
           aria-label={t('statusBar.toggleTheme')}
         >
           <span className={cn('transition-transform duration-300', themeAnim && 'rotate-180')}>

@@ -1744,22 +1744,22 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             {paused ? t('resume') : t('pause')}
           </Button>
           <Button
-            variant="bare"
+            variant="ghost"
             size="sm"
             type="button"
             onClick={() => void query.refetch()}
-            className="gap-1 px-1.5 text-size-caption text-muted-foreground"
+            className="gap-1 text-size-caption"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
             {t('refresh')}
           </Button>
           <Button
-            variant="bare"
+            variant="ghost"
             size="sm"
             type="button"
             onClick={() => setTheater((v) => !v)}
             aria-pressed={theater}
-            className="gap-1 px-1.5 text-size-caption text-muted-foreground"
+            className="gap-1 text-size-caption"
           >
             {theater ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -2483,10 +2483,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       {sortedCostRows.length > 6 ? (
                         <div className="flex justify-center py-1.5">
                           <Button
-                            variant="bare"
+                            size="xs"
+                            variant="ghost"
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
-                            className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="gap-1 text-size-badge"
                           >
                             {costRowsExpanded
                               ? t('collapseDetail')

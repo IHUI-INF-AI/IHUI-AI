@@ -117,11 +117,11 @@ export function EventFeedTab() {
         </div>
         <div className="ml-auto">
           <Button
-            variant="bare"
+            variant="ghost"
             size="xs"
             type="button"
             onClick={refresh}
-            className="gap-1 px-2 text-label hover:bg-accent"
+            className="gap-1 text-label"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('events.refresh')}</span>

@@ -3664,9 +3664,9 @@ export function DocEditPanel({
                                   >
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
                                         disabled={colCount >= 100 || merges.length > 0}
                                         aria-label={t('insertColLeftAria', { index: colIndex + 1 })}
@@ -3674,14 +3674,14 @@ export function DocEditPanel({
                                           index: colIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('insertLeft')}
                                       </Button>
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
                                         disabled={colCount >= 100 || merges.length > 0}
                                         aria-label={t('insertColRightAria', {
@@ -3691,20 +3691,20 @@ export function DocEditPanel({
                                           index: colIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('insertRight')}
                                       </Button>
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => removeTableColumnAt(table, colIndex)}
                                         disabled={colCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteColAria', { index: colIndex + 1 })}
                                         data-tooltip={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('deleteCol')}
                                       </Button>
@@ -3836,9 +3836,9 @@ export function DocEditPanel({
                                   <td className="border border-line-container bg-muted/20 p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
                                         disabled={rowCount >= 200 || merges.length > 0}
                                         aria-label={t('insertRowAboveAria', {
@@ -3848,14 +3848,14 @@ export function DocEditPanel({
                                           index: rowIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('insertAbove')}
                                       </Button>
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
                                         disabled={rowCount >= 200 || merges.length > 0}
                                         aria-label={t('insertRowBelowAria', {
@@ -3865,20 +3865,20 @@ export function DocEditPanel({
                                           index: rowIndex + 1,
                                         })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('insertBelow')}
                                       </Button>
                                       <Button
-                                        size="auto"
+                                        size="xs"
                                         type="button"
-                                        variant="bare"
+                                        variant="ghost"
                                         onClick={() => removeTableRowAt(table, rowIndex)}
                                         disabled={rowCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-tooltip={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
-                                        className="px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="text-size-badge"
                                       >
                                         {t('deleteRow')}
                                       </Button>

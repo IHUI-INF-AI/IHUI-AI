@@ -135,18 +135,16 @@ export function BatchDetail({
         r.matchStatus === 'conflict' && !r.resolved ? (
           <div className="flex gap-1">
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-primary underline"
               disabled={resolveMut.isPending}
               onClick={() => resolveMut.mutate({ rowId: r.id, resolution: 'adopt_import' })}
             >
               {t('adoptImport')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-muted-foreground underline"
               disabled={resolveMut.isPending}
               onClick={() => resolveMut.mutate({ rowId: r.id, resolution: 'keep_system' })}
             >
@@ -164,9 +162,9 @@ export function BatchDetail({
       <div className="flex items-center justify-between">
         <h3 className="section-title">{t('detailTitle')}</h3>
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
-          className="text-label text-muted-foreground underline"
+          className="text-label"
           onClick={onClose}
         >
           {t('close')}

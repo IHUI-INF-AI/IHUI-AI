@@ -737,11 +737,12 @@ export function InsightsPanel({
         )}
         {insights.length > 0 ? (
           <Button
-            variant="bare"
+            size="xs"
+            variant="ghost"
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="ml-auto shrink-0 gap-0.5 px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="ml-auto shrink-0 gap-0.5 text-size-badge"
           >
             {open ? t('insightsCollapse') : t('insightsExpand', { count: insights.length })}
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
@@ -1411,10 +1412,11 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                 {visibleRows.length > 6 ? (
                   <div className="flex justify-center py-1.5">
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="ghost"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="gap-1 text-size-badge"
                     >
                       {showAll
                         ? t('commonCollapseList')
@@ -2779,10 +2781,11 @@ export function ConnectivityAnalysisPanel({
                 {visibleRows.length > 6 ? (
                   <div className="flex justify-center py-1.5">
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="ghost"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="gap-1 text-size-badge"
                     >
                       {showAll
                         ? t('commonCollapseList')

@@ -5586,11 +5586,11 @@ export function XlsxEditPanel({
                             </div>
                             <div className="mt-1.5 flex items-center justify-between gap-1 pt-1.5">
                               <Button
-                                size="auto"
+                                size="xs"
                                 type="button"
-                                variant="bare"
+                                variant="ghost"
                                 onClick={() => clearColumnFilter(col)}
-                                className="px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                                className="text-size-badge"
                               >
                                 {t('clearCol')}
                               </Button>

@@ -249,9 +249,9 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                     <>
                       <HasPermi code={IMPORT_PERM}>
                         <Button
-                          variant="bare"
+                          variant="link"
                           size="auto"
-                          className="text-label text-muted-foreground underline"
+                          className="text-label"
                           onClick={() => claimMut.mutate({ id: todo.id, assign: true })}
                         >
                           <Hand className="mr-0.5 inline h-3 w-3" />
@@ -319,9 +319,9 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                       {t('todoSubmitResolve')}
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-label text-muted-foreground underline"
+                      className="text-label"
                       onClick={() => {
                         setResolving(null)
                         setNote('')

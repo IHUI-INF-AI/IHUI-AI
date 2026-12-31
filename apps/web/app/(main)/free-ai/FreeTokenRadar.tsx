@@ -622,11 +622,11 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                 {offer.quote && (
                   <div className="mt-2">
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       type="button"
                       onClick={() => setExpanded(expanded === offer.id ? null : offer.id)}
-                      className="gap-1 text-size-badge text-muted-foreground hover:text-foreground"
+                      className="gap-1 text-size-badge"
                     >
                       <ChevronDown
                         className={cn(

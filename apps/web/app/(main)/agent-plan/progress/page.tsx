@@ -190,10 +190,10 @@ export default function AgentPlanProgressPage() {
       <div className="mx-auto max-w-4xl px-4 py-4">
         <Button
           type="button"
-          variant="bare"
+          variant="ghost"
           size="auto"
           onClick={backToList}
-          className="mb-4 gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
+          className="mb-4 gap-1.5 text-body"
         >
           <ChevronLeft className="h-4 w-4" /> {t('backToList')}
         </Button>

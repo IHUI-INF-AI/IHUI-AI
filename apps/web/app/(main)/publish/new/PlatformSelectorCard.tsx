@@ -49,11 +49,10 @@ export function PlatformSelectorCard({
               {t('new.selectAll')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
               onClick={onClearAll}
-              className="text-muted-foreground hover:underline"
             >
               {t('new.clearAll')}
             </Button>

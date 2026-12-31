@@ -206,9 +206,8 @@ export function FilingReturnReview({
                   {t('filingConfirmReject')}
                 </Button>
                 <Button
-                  variant="bare"
+                  variant="link"
                   size="auto"
-                  className="text-muted-foreground hover:underline"
                   onClick={() => {
                     setRejecting(null)
                     setRemark('')

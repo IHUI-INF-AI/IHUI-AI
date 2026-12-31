@@ -141,10 +141,11 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
         </a>
         <Button
-          variant="bare"
+          size="sm"
+          variant="tertiary"
           type="button"
           onClick={onOpenMcp}
-          className="gap-1 rounded-md bg-muted/55 px-2.5 py-1.5 font-medium text-foreground hover:bg-accent"
+          className="gap-1"
         >
           {t('manualMcp')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

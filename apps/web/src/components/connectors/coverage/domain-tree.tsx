@@ -44,13 +44,13 @@ export function CoverageDomainTree({
     <section className="rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           aria-label={`${open ? t('collapse') : t('expand')} ${domain.label}`}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
+          className="shrink-0"
         >
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </Button>

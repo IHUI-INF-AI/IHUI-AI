@@ -267,10 +267,10 @@ export default function SuperAgentPanelPage() {
                       {t('detailTitle')} · {selected.ticketId}
                     </h2>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
                       type="button"
-                      className="text-caption text-muted-foreground hover:underline"
+                      className="text-caption"
                       onClick={() => setSelectedId(null)}
                     >
                       {t('closeDetail')}

@@ -316,11 +316,11 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                 </Button>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="ghost"
                   type="button"
                   disabled={Boolean(powerBusyId)}
                   onClick={closeConfirm}
-                  className="gap-1 py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="gap-1 text-label text-[length:inherit]"
                 >
                   {tr('powerConfirmCancel')}
                 </Button>

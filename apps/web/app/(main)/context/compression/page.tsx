@@ -45,11 +45,11 @@ export default function ContextCompressionPage() {
           <h1 className="mt-1 text-heading font-bold tracking-tight">{t('compressTitle')}</h1>
           <p className="mt-0.5 text-body text-muted-foreground">{t('compressSubtitle')}</p>
         </div>
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="ghost"
           type="button"
           onClick={() => void statsQ.refetch()}
-          className="gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="gap-1 text-label"
         >
           <RotateCw className="h-3 w-3" />
           {t('refresh')}

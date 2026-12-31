@@ -135,10 +135,10 @@ export function AppDataManager({
         {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
         <Button
           type="button"
-          variant="bare"
+          variant="link"
           size="auto"
           onClick={onBack}
-          className="ml-2 gap-0 text-[var(--gen-primary,#0f766e)] underline"
+          className="ml-2 gap-0 text-[var(--gen-primary,#0f766e)]"
         >
           <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
           <span>{t('back')}</span>
@@ -214,10 +214,10 @@ export function AppDataManager({
         <div>
           <Button
             type="button"
-            variant="bare"
+            variant="ghost"
             size="auto"
             onClick={onBack}
-            className="gap-1 text-label font-medium text-slate-500 hover:text-slate-900 [&_svg]:size-3.5"
+            className="gap-1 text-label text-slate-500 [&_svg]:size-3.5"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('backToApp')}

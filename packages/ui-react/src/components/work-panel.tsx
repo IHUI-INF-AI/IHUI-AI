@@ -734,13 +734,13 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               <div className="mt-1 flex items-center justify-between gap-1 pt-1">
                 {dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory ? (
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="xs"
                     onClick={() => {
                       onClearHistory()
                       setDropdownOpen(false)
                     }}
-                    className="gap-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="gap-1"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>{labels.clearHistory}</span>
@@ -750,13 +750,13 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 )}
                 {onManageLibrary && (
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="xs"
                     onClick={() => {
                       setDropdownOpen(false)
                       onManageLibrary()
                     }}
-                    className="gap-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="gap-1"
                   >
                     <Settings2 className="h-3 w-3" />
                     <span>{labels.manageLibrary}</span>

@@ -103,10 +103,11 @@ export function NewsEngineDesk() {
         <div className="flex flex-col items-center gap-3 rounded-lg bg-card px-5 py-12 text-center shadow-elevation-sm">
           <p className="text-body-sm text-muted-foreground">{error}</p>
           <Button
-            variant="bare"
+            size="sm"
+            variant="default"
             type="button"
             onClick={refresh}
-            className="bg-foreground px-3 py-1.5 text-caption font-medium text-background"
+            className="text-caption"
           >
             {t('newsEngine.reload')}
           </Button>

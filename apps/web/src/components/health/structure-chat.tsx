@@ -152,10 +152,11 @@ export function StructureChat({
         </div>
         {brief ? (
           <Button
-            variant="bare"
+            size="xs"
+            variant="secondary"
             type="button"
             onClick={() => onSelect(null)}
-            className="font-[weight:inherit] gap-1 bg-primary/10 px-2 py-0.5 text-label text-primary hover:bg-primary/15"
+            className="font-[weight:inherit] gap-1 text-label"
             data-tooltip={t('clearSelection')}
           >
             {brief.zhName}

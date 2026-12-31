@@ -296,11 +296,11 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                     <>
                       <Tooltip content={platform.defaultBaseUrl}>
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           type="button"
                           onClick={handleCopyBaseUrl}
-                          className="gap-1 font-medium text-muted-foreground hover:text-foreground"
+                          className="gap-1"
                         >
                           <span>{t('copyBaseUrl')}</span>
                           <Copy className="h-3 w-3" />
@@ -308,11 +308,11 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                       </Tooltip>
                       <Tooltip content={platform.defaultBaseUrl}>
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           type="button"
                           onClick={handleCopyAndImport}
-                          className="gap-1 font-medium text-primary hover:text-primary/80"
+                          className="gap-1"
                         >
                           <span>{t('copyAndImport')}</span>
                           <ExternalLink className="h-3 w-3" />

@@ -172,10 +172,10 @@ export function ApplicationsPanel() {
           />
           <div className="flex justify-end gap-1">
             <CloseButton aria-label={t('applications.cancel')} onClick={() => setShowForm(false)} />
-            <Button size="auto"
-              variant="bare"
+            <Button size="xs"
+              variant="default"
               onClick={submitForm}
-              className="flex gap-1 bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
+              className="flex gap-1 text-label"
             >
               <Check className="h-3 w-3" />
               <span>{t('applications.add')}</span>

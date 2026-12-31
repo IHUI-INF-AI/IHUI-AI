@@ -49,11 +49,11 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
         </p>
         <Button
           type="button"
-          variant="bare"
+          variant="ghost"
           size="xs"
           onClick={() => void refreshInbox(selected.team.id)}
           aria-label={t('teamsInboxRefreshAria')}
-          className="shrink-0 border border-line-divider px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 [&_svg]:size-3.5"
+          className="shrink-0 text-size-label text-master-ink [&_svg]:size-3.5"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
           {t('teamsInboxSeeReplies')}
@@ -61,12 +61,12 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
         {inbox.some((entry) => isOwnUnread(entry, viewer)) && (
           <Button
             type="button"
-            variant="bare"
+            variant="ghost"
             size="xs"
             disabled={readingAll}
             onClick={() => void markAllRead()}
             aria-label={t('teamsInboxMarkAllAria')}
-            className="shrink-0 border border-line-divider px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 disabled:opacity-50 [&_svg]:size-3.5"
+            className="shrink-0 text-size-label text-master-ink [&_svg]:size-3.5"
           >
             <CheckCheck className="h-3.5 w-3.5" />
             {readingAll ? t('teamsInboxMarking') : t('teamsInboxMarkAll')}

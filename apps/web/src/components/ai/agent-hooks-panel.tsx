@@ -182,12 +182,12 @@ export function AgentHooksPanel() {
           <p className="text-label font-medium">{t('eventLog')}</p>
           {events.length > 0 && (
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               data-testid="agent-hooks-clear-events"
               onClick={clearEvents}
-              className="text-label text-muted-foreground hover:text-foreground"
+              className="text-label"
             >
               {t('clearLog')}
             </Button>

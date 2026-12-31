@@ -192,11 +192,11 @@ export function MarkdownLink({
     return (
       <Tooltip content={fileTarget.path}>
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
           type="button"
           data-testid="markdown-workspace-file-link"
-          className="mx-0.5 items-baseline gap-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+          className="mx-0.5 items-baseline gap-0.5 decoration-primary/40"
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
             if (tryFocusArtifactFromLink(hrefStr)) return

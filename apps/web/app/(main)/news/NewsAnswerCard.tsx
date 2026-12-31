@@ -68,10 +68,11 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
           <span>情报直答暂时不可用，下方普通搜索结果仍可查看。</span>
           <Button
-            variant="bare"
+            size="xs"
+            variant="tertiary"
             type="button"
             onClick={retry}
-            className="gap-1 bg-muted px-2.5 py-1 text-caption font-medium text-foreground hover:bg-muted/80"
+            className="gap-1 text-caption"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             重试
@@ -167,12 +168,13 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
               <span className="text-caption text-muted-foreground">继续追问</span>
               {data.followUps.map((followUp) => (
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant="tertiary"
                   key={followUp.query}
                   type="button"
                   disabled={!onAsk}
                   onClick={() => onAsk?.(followUp.query)}
-                  className="bg-muted px-2.5 py-1 text-caption font-medium text-foreground enabled:hover:bg-muted/80 disabled:cursor-default"
+                  className="text-caption"
                 >
                   {followUp.label}
                 </Button>
@@ -183,10 +185,11 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
             <span>以上结论仅引用站内已发布资讯的标题与摘要，请点击来源核对原文。</span>
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               type="button"
               onClick={retry}
-              className="gap-1 px-2 py-1 font-medium text-foreground hover:bg-muted"
+              className="gap-1"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
               刷新直答

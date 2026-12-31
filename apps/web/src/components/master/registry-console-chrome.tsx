@@ -157,11 +157,11 @@ export function RegistryConsoleTabs({
         variant="tabs"
       />
       {onCloseWorkspace && !keepPanelOpen && (
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="ghost"
           type="button"
           onClick={onCloseWorkspace}
-          className="ml-auto shrink-0 px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+          className="ml-auto shrink-0 text-master-ink-muted"
         >
           {t('closeWorkspace')}
         </Button>

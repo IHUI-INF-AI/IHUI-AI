@@ -117,11 +117,11 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
 
             {rest > 0 ? (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => setExpanded((current) => ({ ...current, [group.dept.id]: true }))}
-                className="gap-1 text-label text-muted-foreground hover:text-foreground"
+                className="gap-1 text-label"
               >
                 <span>{t('expandRest', { count: rest })}</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />

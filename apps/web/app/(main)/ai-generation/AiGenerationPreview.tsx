@@ -26,11 +26,11 @@ export function AiGenerationPreview({ lastImage, lastVideo, onClear }: Props) {
         <div className="flex items-center justify-between">
           <p className="section-title-sm">{t('preview')}</p>
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             type="button"
             onClick={onClear}
-            className="text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="text-label"
           >
             {t('clear')}
           </Button>

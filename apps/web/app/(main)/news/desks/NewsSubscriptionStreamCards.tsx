@@ -67,10 +67,10 @@ export function NewsFeedStreamCard({
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           size="sm"
-          variant="bare"
+          variant="default"
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+          className="text-caption"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
           {copiedKey === copyKey

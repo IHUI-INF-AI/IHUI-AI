@@ -120,10 +120,10 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
           <div className="flex items-center gap-3">
             {onRefresh && (
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
-                className="gap-1 text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="gap-1 text-label"
                 onClick={onRefresh}
                 disabled={refreshing}
               >

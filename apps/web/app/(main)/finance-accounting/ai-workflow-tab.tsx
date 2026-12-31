@@ -1125,10 +1125,9 @@ export function AiWorkflowTab({
                     AI 申报表生成结果（最近截止 {returnResult.dueDate ?? '待确认'}）
                   </span>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnResult(null)}
                   >
                     关闭
@@ -1190,10 +1189,9 @@ export function AiWorkflowTab({
                     AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
                   </span>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => {
                       setReturnReviewResult(null)
                       setConfirmReturnSubmit(false)
@@ -1263,10 +1261,9 @@ export function AiWorkflowTab({
                     AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
                   </span>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnSubmitResult(null)}
                   >
                     关闭
@@ -1315,10 +1312,9 @@ export function AiWorkflowTab({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">AI 复核审批结果</span>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnApproveResult(null)}
                   >
                     关闭
@@ -1369,10 +1365,9 @@ export function AiWorkflowTab({
                     AI 自动记账结果（期间 {bankVoucherResult.period}）
                   </span>
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setBankVoucherResult(null)}
                   >
                     关闭

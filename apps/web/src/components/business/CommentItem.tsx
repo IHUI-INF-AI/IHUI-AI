@@ -86,10 +86,10 @@ function CommentItemImpl({
             {likeCount > 0 && likeCount}
           </Button>
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             onClick={onReply}
-            className="flex gap-1 hover:text-foreground"
+            className="flex gap-1"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {t('reply')}

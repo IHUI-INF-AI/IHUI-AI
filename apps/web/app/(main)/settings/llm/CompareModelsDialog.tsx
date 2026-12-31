@@ -180,11 +180,11 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                           {provider.name}
                         </p>
                         <Button
-                          variant="bare"
+                          variant="ghost"
                           size="auto"
                           type="button"
                           onClick={() => toggle(model.id)}
-                          className="text-size-badge text-muted-foreground hover:text-destructive"
+                          className="text-size-badge"
                         >
                           <X className="inline h-2.5 w-2.5" /> {t('remove')}
                         </Button>

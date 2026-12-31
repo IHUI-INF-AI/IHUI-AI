@@ -394,11 +394,11 @@ export default function AccountsPage() {
               </span>
               <span className="min-w-0 flex-1">{SCAN_LOGIN_BLOCKED_HINT}</span>
               <Button
-                variant="bare"
-                size="auto"
+                variant="link"
+                size="xs"
                 type="button"
                 onClick={() => setScanBlockedPlatform(null)}
-                className="shrink-0 px-1 font-medium hover:underline"
+                className="shrink-0"
               >
                 知道了
               </Button>

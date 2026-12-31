@@ -439,10 +439,10 @@ export function PasswordLoginForm({
           <Label htmlFor="login-form-password">{t('auth.password')}</Label>
           {showForgotPassword && (onForgotPassword || forgotPasswordHref) && (
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               onClick={handleForgotPassword}
-              className="text-xs text-muted-foreground hover:text-primary"
+              className="text-xs"
             >
               {t('auth.forgotPassword')}
             </Button>
@@ -564,9 +564,9 @@ export function PasswordLoginForm({
             </label>
             {savePassword && (
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
+                className="shrink-0 text-xs"
                 onClick={async () => {
                   await purgeRememberedPasswordVault()
                   passwordSourceRef.current = ''

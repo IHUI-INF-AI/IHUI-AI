@@ -221,11 +221,11 @@ export function MasterOrgChart({
                     </ul>
                     {!queryActive && list.length > ORG_PAGE_SIZE && (
                       <Button
-                        variant="bare"
+                        variant="link"
                         size="auto"
                         type="button"
                         onClick={() => toggleRole(key)}
-                        className="mt-1 text-size-badge text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+                        className="mt-1 text-size-badge text-master-ink-subtle"
                       >
                         {expanded
                           ? t('collapse')

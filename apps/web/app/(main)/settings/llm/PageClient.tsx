@@ -556,11 +556,10 @@ export default function UserLlmConfigsPage() {
                   <p className="text-size-caption text-muted-foreground">
                     {tV2('byok.freeProvidersError')}{' '}
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
                       type="button"
                       onClick={() => void refetchFreeChannels()}
-                      className="font-medium text-foreground underline underline-offset-2"
                     >
                       {tc('retry')}
                     </Button>

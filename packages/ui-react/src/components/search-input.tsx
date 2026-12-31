@@ -550,10 +550,10 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 
                   <Button
                     type="button"
-                    variant="bare"
+                    variant="ghost"
                     size="sm"
                     onClick={() => setPanelOpen(false)}
-                    className="min-w-8 shrink-0 px-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="min-w-8 shrink-0 text-sm"
                   >
                     取消
                   </Button>

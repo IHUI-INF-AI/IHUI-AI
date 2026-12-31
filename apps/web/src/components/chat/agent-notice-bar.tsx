@@ -74,12 +74,12 @@ export function AgentNoticeBar() {
         {/* 复位入口放在展开体而非 headerExtra:FoldableSection 的头部本身是 <button>,
             内嵌按钮会构成嵌套交互控件(React 会告警、a11y 也不合法)。 */}
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
           type="button"
           onClick={() => setSelectedAgentId(null)}
           data-testid="agent-notice-bar-reset"
-          className="w-fit text-size-caption font-normal text-primary/80 underline-offset-2 hover:text-primary hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="w-fit text-size-caption font-normal text-primary/80"
         >
           {t('agentNoticeBar.reset')}
         </Button>

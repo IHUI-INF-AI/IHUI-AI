@@ -402,11 +402,11 @@ export function GenAppWorkspaceHost() {
           </Tooltip>
         </div>
         <Button
-          variant="bare"
-          size="auto"
+          variant="ghost"
+          size="xs"
           type="button"
           onClick={() => router.push('/app-square')}
-          className="font-[weight:inherit] shrink-0 gap-1 rounded-md px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+          className="font-[weight:inherit] shrink-0 gap-1 text-label text-slate-500 [&_svg]:size-3.5"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('square')}

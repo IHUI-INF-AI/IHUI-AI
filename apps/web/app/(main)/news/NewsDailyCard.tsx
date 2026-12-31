@@ -57,10 +57,11 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
             </p>
           )}
           <Button
-            variant="bare"
+            size="sm"
+            variant="immersive"
             type="button"
             onClick={onOpenDaily}
-            className="relative mt-3 gap-1 rounded-md bg-white/10 px-3 py-1.5 text-caption font-medium text-white hover:bg-white/20"
+            className="relative mt-3 gap-1 text-caption"
           >
             {t('viewDailyReport')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -70,10 +71,11 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
         <div className="relative mt-3">
           <p className="text-caption text-slate-300">{feedT('briefEmpty')}</p>
           <Button
-            variant="bare"
+            size="sm"
+            variant="immersive"
             type="button"
             onClick={onOpenDaily}
-            className="mt-3 gap-1 rounded-md bg-white/10 px-3 py-1.5 text-caption font-medium text-white hover:bg-white/20"
+            className="mt-3 gap-1 text-caption"
           >
             {t('viewDaily')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

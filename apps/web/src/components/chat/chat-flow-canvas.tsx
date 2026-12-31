@@ -1154,9 +1154,10 @@ export function ChatFlowCanvas({
         >
           <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1 shadow-elevation-md">
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               type="button"
-              className="cursor-pointer px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
+              className="cursor-pointer text-size-caption tabular-nums"
               data-testid="flow-search-position"
               aria-label={t('flow.searchRecenter')}
               data-tooltip={t('flow.searchRecenter')}

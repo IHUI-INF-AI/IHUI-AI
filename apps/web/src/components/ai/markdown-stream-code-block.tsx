@@ -120,11 +120,11 @@ function InlineHtmlPreview({ code }: { code: string }) {
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('artifactPreview')}
         </span>
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="ghost"
           type="button"
           onClick={() => openCanvas(code)}
-          className="gap-1 px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="gap-1 text-size-badge"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}

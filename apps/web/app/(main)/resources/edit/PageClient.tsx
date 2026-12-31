@@ -257,11 +257,11 @@ export default function ResourceEditPage() {
         >
           <span>{tc('loadFailed')}（分类）</span>
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
             type="button"
             onClick={() => void refetchCategories()}
-            className="shrink-0 underline underline-offset-2 hover:text-foreground"
+            className="shrink-0"
           >
             {tc('retry')}
           </Button>

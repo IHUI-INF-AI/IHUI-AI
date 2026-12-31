@@ -160,9 +160,8 @@ export function InstancesPanel() {
               {t('rejected')}
             </Button>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-muted-foreground hover:underline"
               onClick={() => {
                 setDecidingId(null)
                 setRemark('')

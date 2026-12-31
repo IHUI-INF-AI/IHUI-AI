@@ -202,9 +202,8 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 {t('punchRejectConfirm')}
               </Button>
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
-                className="text-muted-foreground hover:underline"
                 onClick={() => {
                   setRejecting(null)
                   setRejectRemark('')

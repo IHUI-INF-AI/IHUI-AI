@@ -113,10 +113,11 @@ export function NewsDailyBoard() {
         </div>
         {report && (
           <Button
-            variant="bare"
+            size="sm"
+            variant="outline"
             type="button"
             onClick={() => void handleCopy()}
-            className="gap-1.5 rounded-md bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm hover:bg-accent"
+            className="gap-1.5 text-caption"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
             {copied ? t('reportCopied') : t('reportCopy')}

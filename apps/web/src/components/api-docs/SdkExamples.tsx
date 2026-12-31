@@ -309,10 +309,10 @@ export function SdkExamples(): React.JSX.Element {
             <Code2 className="h-4 w-4 text-primary" />
             <p className="section-title-sm">{t('sdkExamplesTitle')}</p>
           </div>
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant="ghost"
             onClick={() => setReveal((v) => !v)}
-            className="flex gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex gap-1 text-label"
           >
             {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             {reveal ? t('hideKey') : t('showKey')}

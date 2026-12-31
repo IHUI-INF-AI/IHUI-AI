@@ -192,10 +192,11 @@ export function NewsDailyDesk({
             <div className="flex items-center gap-2">
               {report && (
                 <Button
-                  variant="bare"
+                  size="sm"
+                  variant="outline"
                   type="button"
                   onClick={() => void handleCopy()}
-                  className="gap-1.5 rounded-md bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm hover:bg-accent"
+                  className="gap-1.5 text-caption"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -207,10 +208,11 @@ export function NewsDailyDesk({
               )}
               {report && (
                 <Button
-                  variant="bare"
+                  size="sm"
+                  variant="outline"
                   type="button"
                   onClick={() => void handleCopyLink()}
-                  className="gap-1.5 rounded-md bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm hover:bg-accent"
+                  className="gap-1.5 text-caption"
                 >
                   {linkCopied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -222,10 +224,11 @@ export function NewsDailyDesk({
               )}
               {period && (
                 <Button
-                  variant="bare"
+                  size="sm"
+                  variant="ghost"
                   type="button"
                   onClick={() => selectReport(kind, undefined)}
-                  className="px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="text-caption"
                 >
                   {t('newsDaily.backLatest')}
                 </Button>

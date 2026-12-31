@@ -163,8 +163,8 @@ export function MasterSessionBar({
           {open ? (
             <div className="fixed inset-0 z-overlay" aria-hidden onClick={closeHistoryDropdown} />
           ) : null}
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant="ghost"
             type="button"
             onClick={() => {
               if (guest) {
@@ -181,7 +181,7 @@ export function MasterSessionBar({
               setOpen((value) => !value)
             }}
             aria-expanded={open}
-            className="font-[weight:inherit] relative z-popover gap-1 px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="font-[weight:inherit] relative z-popover gap-1 text-label text-master-ink-muted"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
             <span>{t('historyTitle')}</span>
@@ -237,11 +237,11 @@ export function MasterSessionBar({
           onOpenSession={switchTo}
         />
       </div>
-      <Button size="auto"
-        variant="bare"
+      <Button size="xs"
+        variant="ghost"
         type="button"
         onClick={startNew}
-        className="font-[weight:inherit] gap-1 px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="font-[weight:inherit] gap-1 text-label text-master-ink-muted"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         <span>{t('newChat')}</span>

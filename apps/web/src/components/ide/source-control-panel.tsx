@@ -241,11 +241,11 @@ export function SourceControlPanel() {
     <div className="flex w-[min(18rem,48%)] min-w-0 shrink-0 flex-col bg-muted/20">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <div ref={branchRef} className="relative">
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant="ghost"
             onClick={() => setBranchOpen(!branchOpen)}
             disabled={switchingBranch}
-            className="flex gap-1 px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
+            className="flex gap-1 text-label"
           >
             <GitBranch
               className={cn('h-3.5 w-3.5 text-muted-foreground', switchingBranch && 'animate-spin')}

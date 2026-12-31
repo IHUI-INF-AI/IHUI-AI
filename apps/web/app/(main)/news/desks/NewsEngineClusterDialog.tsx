@@ -240,11 +240,11 @@ export function NewsEngineClusterDialog({
             </div>
             <Button
               size="sm"
-              variant="bare"
+              variant="default"
               type="button"
               disabled={busy === 'triage' || !classifyModel.trim()}
               onClick={() => void handleTriage()}
-              className="bg-foreground text-caption font-medium text-background disabled:opacity-50"
+              className="text-caption"
             >
               {busy === 'triage' ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -302,11 +302,12 @@ export function NewsEngineClusterDialog({
           <div className="flex items-center justify-between">
             <h3 className="text-body-sm font-semibold">{t('candidatesTitle')}</h3>
             <Button
-              variant="bare"
+              size="xs"
+              variant="tertiary"
               type="button"
               onClick={() => void loadAll()}
               disabled={loading}
-              className="bg-muted px-2 py-1 text-caption font-medium text-foreground hover:bg-accent disabled:opacity-60"
+              className="text-caption"
             >
               {loading ? t('refreshing') : t('refresh')}
             </Button>
@@ -435,11 +436,12 @@ export function NewsEngineClusterDialog({
                     </span>
                   ) : null}
                   <Button
-                    variant="bare"
+                    size="xs"
+                    variant="tertiary"
                     type="button"
                     disabled={busy === o.articleId}
                     onClick={() => void removeOverride(o.articleId)}
-                    className="gap-1 bg-muted px-2 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+                    className="gap-1 text-caption"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('unlock')}

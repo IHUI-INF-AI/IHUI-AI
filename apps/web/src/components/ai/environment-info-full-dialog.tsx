@@ -59,11 +59,11 @@ export function EnvironmentInfoFullDialog() {
       className="max-h-[80vh] overflow-hidden"
       footer={
         <Button
-          variant="bare"
+          variant="default"
           size="sm"
           type="button"
           onClick={() => closeFullView()}
-          className="bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
+          className="text-label"
           data-testid="env-full-close"
         >
           {tcommon('close')}

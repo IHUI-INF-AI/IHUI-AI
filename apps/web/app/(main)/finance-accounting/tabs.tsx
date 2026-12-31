@@ -111,9 +111,9 @@ export function ClientsTab() {
       title: t('actions'),
       render: (c) => (
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
-          className="text-size-caption text-brand-accent-deep underline disabled:opacity-50"
+          className="text-size-caption text-brand-accent-deep"
           disabled={createLedgerMut.isPending}
           onClick={() => createLedgerMut.mutate(c.id)}
         >

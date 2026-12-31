@@ -100,11 +100,11 @@ export default function ActivityDetailPage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => router.push('/activities')}
-          className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="gap-1 text-body"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -126,11 +126,11 @@ export default function ActivityDetailPage() {
   return (
     <div className="py-4 mx-auto w-full max-w-4xl space-y-4 px-4">
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => router.push('/activities')}
-        className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="gap-1 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}

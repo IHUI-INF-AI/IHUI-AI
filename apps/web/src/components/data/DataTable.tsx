@@ -225,10 +225,10 @@ function DataTableImpl<T>({
                 >
                   {col.sortable ? (
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       onClick={() => handleSort(col.key)}
-                      className="flex-nowrap gap-1 hover:text-foreground"
+                      className="flex-nowrap gap-1"
                     >
                       <span className="truncate">{col.title}</span>
                       {activeSort?.key === col.key ? (

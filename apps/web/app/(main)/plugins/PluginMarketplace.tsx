@@ -471,14 +471,14 @@ export function PluginMarketplace() {
           <Search className="mb-3 h-10 w-10 text-muted-foreground/40" />
           <p className="text-body font-medium text-muted-foreground">{t('emptyTitle')}</p>
           <p className="mt-1 text-label text-muted-foreground/70">{t('emptyDesc')}</p>
-          <Button size="auto"
-            variant="bare"
+          <Button size="sm"
+            variant="tertiary"
             type="button"
             onClick={() => {
               setQueryInput('')
               updatePrefs({ source: 'all', status: 'all', category: 'all' })
             }}
-            className="mt-4 bg-foreground/10 px-3 py-1.5 text-label font-medium text-foreground hover:bg-foreground/15"
+            className="mt-4 text-label"
           >
             {t('emptyReset')}
           </Button>

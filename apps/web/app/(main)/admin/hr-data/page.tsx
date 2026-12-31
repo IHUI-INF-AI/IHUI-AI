@@ -207,9 +207,8 @@ function ImportTab({
       title: t('colActions'),
       render: (b) => (
         <Button
-          variant="bare"
+          variant="link"
           size="auto"
-          className="text-primary underline"
           onClick={() => setActiveBatchId(b.id)}
         >
           {t('viewDetail')}

@@ -78,12 +78,12 @@ export function MasterTeamInboxList({ team }: { team: MasterTeamsController }) {
                   />
                 )}
                 {canMarkInboxEntry(entry, ownerId, iAmLead) && (
-                  <Button size="auto"
+                  <Button size="xs"
                     type="button"
-                    variant="bare"
+                    variant="ghost"
                     disabled={readingId === entry.id}
                     onClick={() => void markRead(entry)}
-                    className="gap-0.5 px-1 py-0.5 text-master-ink-faint transition hover:bg-master-soft-4 hover:text-master-ink disabled:opacity-40 [&_svg]:size-3"
+                    className="gap-0.5 text-master-ink-faint [&_svg]:size-3"
                   >
                     <CheckCheck className="h-3 w-3" />
                     {t('teamsMarkRead')}

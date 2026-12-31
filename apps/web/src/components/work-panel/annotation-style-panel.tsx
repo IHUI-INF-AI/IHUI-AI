@@ -136,11 +136,11 @@ export function AnnotationStylePanel({
       <div className="flex items-center justify-between gap-2">
         <span className="text-size-caption font-semibold">{t('panelTitle')}</span>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={onDismiss}
-          className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
+          className="shrink-0 text-size-badge"
           aria-label={t('close')}
           data-action="dismiss"
         >

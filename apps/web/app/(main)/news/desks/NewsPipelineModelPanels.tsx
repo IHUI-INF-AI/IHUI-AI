@@ -225,11 +225,11 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           />
           <Button
             size="sm"
-            variant="bare"
+            variant="default"
             type="button"
             onClick={() => void handleCompare()}
             disabled={comparing}
-            className="bg-foreground text-caption font-medium text-background disabled:opacity-60"
+            className="text-caption"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
             {comparing ? '正在对比…' : '开始对比'}

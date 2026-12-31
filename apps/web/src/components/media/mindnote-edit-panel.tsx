@@ -195,10 +195,10 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
               <Tooltip content={node.collapsed ? '展开子项' : '折叠子项'}>
                 <span className="inline-flex">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
-                    className="w-4 text-label text-muted-foreground"
+                    className="w-4 text-label"
                     aria-label={node.collapsed ? '展开' : '折叠'}
                     onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
                   >
@@ -257,19 +257,19 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
             {depth > 0 ? (
               <>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="xs"
                   type="button"
-                  className="px-1 text-label text-muted-foreground"
+                  className="text-label"
                   onClick={() => apply((current) => indentMindNoteNode(current, node.id))}
                 >
                   缩进
                 </Button>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="ghost"
+                  size="xs"
                   type="button"
-                  className="px-1 text-label text-muted-foreground"
+                  className="text-label"
                   onClick={() => apply((current) => outdentMindNoteNode(current, node.id))}
                 >
                   反缩进

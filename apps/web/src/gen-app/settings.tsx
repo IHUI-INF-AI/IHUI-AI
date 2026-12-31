@@ -578,11 +578,11 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     </p>
                   </div>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() => void loadTab('analytics')}
-                    className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                    className="font-[weight:inherit] gap-1 text-label text-slate-500 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-analytics' && 'animate-spin')}
@@ -1050,11 +1050,11 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="section-title-sm text-slate-900">版本历史</h2>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => void loadTab('versions')}
-                  className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                  className="font-[weight:inherit] gap-1 text-label text-slate-500 [&_svg]:size-3.5"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'load-versions' && 'animate-spin')}
@@ -1189,11 +1189,11 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     已保存区块（{codeBlocks.length}）
                   </h2>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     onClick={() => void loadTab('code')}
-                    className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                    className="font-[weight:inherit] gap-1 text-label text-slate-500 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-code' && 'animate-spin')}

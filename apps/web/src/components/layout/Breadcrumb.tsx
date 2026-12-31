@@ -41,10 +41,10 @@ export function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
                 </a>
               ) : item.onClick && !isLast ? (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   onClick={item.onClick}
-                  className="whitespace-nowrap text-muted-foreground hover:text-foreground"
+                  className="whitespace-nowrap"
                 >
                   {item.label}
                 </Button>

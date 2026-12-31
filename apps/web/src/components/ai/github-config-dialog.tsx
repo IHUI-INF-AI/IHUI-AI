@@ -314,11 +314,11 @@ export function GithubConfigDialog() {
             {/* 状态三:手动 Token(高级,默认折叠) */}
             <div className="flex flex-col gap-2">
               <Button
-                variant="bare"
+                variant="link"
                 size="auto"
                 type="button"
                 onClick={() => setShowManual((v) => !v)}
-                className="self-start text-size-caption text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                className="self-start text-size-caption"
               >
                 {t('manualToken')}
               </Button>
@@ -409,11 +409,11 @@ export function GithubConfigDialog() {
             </div>
 
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
               onClick={handleCancelAuth}
-              className="self-start text-label text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              className="self-start text-label"
             >
               {tcommon('cancel')}
             </Button>

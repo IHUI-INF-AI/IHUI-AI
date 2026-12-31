@@ -291,10 +291,10 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           {t('header')}
         </span>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
-          className="gap-1 hover:text-slate-800"
+          className="gap-1"
           onClick={() => {
             setReady(false)
             setReloadKey((key) => key + 1)

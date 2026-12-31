@@ -180,10 +180,10 @@ export function NewsEngineLatest({
           {filtered.length > visibleCount ? (
             <Button
               size="sm"
-              variant="bare"
+              variant="tertiary"
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="bg-muted text-caption font-medium text-foreground hover:bg-accent"
+              className="text-caption"
             >
               {t('newsEngine.latestShowMore', {
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),

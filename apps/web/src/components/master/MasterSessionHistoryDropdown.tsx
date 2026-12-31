@@ -135,12 +135,12 @@ export function MasterSessionHistoryDropdown({
       />
       {hasNextPage ? (
         <div className="mt-1 rounded-md bg-master-canvas px-2 py-1.5 text-center">
-          <Button size="auto"
-            variant="bare"
+          <Button size="xs"
+            variant="ghost"
             type="button"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}
-            className="px-2 py-0.5 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-60"
+            className="text-label text-master-ink-muted"
           >
             {isFetchingNextPage ? t('sessionLoadingMore') : t('sessionLoadMore')}
           </Button>

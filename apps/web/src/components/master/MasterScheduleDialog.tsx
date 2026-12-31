@@ -100,7 +100,7 @@ function MasterScheduleDialogBody({
           </span>
           <div className="flex items-center gap-0.5">
             <Button
-              variant="bare"
+              variant="ghost"
               size="xs"
               type="button"
               onClick={() => {
@@ -114,7 +114,7 @@ function MasterScheduleDialogBody({
               }}
               aria-label={s.composing && !s.editing ? t('collapseComposeAria') : t('newTaskAria')}
               aria-expanded={s.composing}
-              className="gap-1 px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              className="gap-1 text-size-badge text-master-ink-muted"
             >
               <Plus className="h-3 w-3" aria-hidden />
               {t('newBtn')}
@@ -141,11 +141,11 @@ function MasterScheduleDialogBody({
               {t('pendingConfirm', { count: pendingCount })}
             </span>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               onClick={onOpenApprovals}
-              className="gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
+              className="gap-0.5 text-size-badge text-master-ink-muted"
             >
               {t('goHandle')}
               <ChevronRight className="h-3 w-3" aria-hidden />

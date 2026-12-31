@@ -83,11 +83,11 @@ export function RemoteStageControls({
   const renderSpecialKey = (key: { label: string; run: () => void }) => (
     <Button
       size="sm"
-      variant="bare"
+      variant="immersive"
       key={key.label}
       type="button"
       onClick={key.run}
-      className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-2.5 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+      className="flex min-w-10 shrink-0 items-center justify-center text-label text-white/85 active:scale-95 active:bg-white/25"
     >
       {key.label}
     </Button>
@@ -134,11 +134,12 @@ export function RemoteStageControls({
           )}
           <div className="flex items-center gap-1">
             <Button
-              variant="bare"
+              size="xs"
+              variant="immersive"
               type="button"
               disabled={zoom <= 1}
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="text-white/85"
             >
               {tr('zoomOut')}
             </Button>
@@ -152,23 +153,25 @@ export function RemoteStageControls({
               {Math.round(zoom * 100)}%
             </span>
             <Button
-              variant="bare"
+              size="xs"
+              variant="immersive"
               type="button"
               disabled={zoom >= 3}
               onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="text-white/85"
             >
               {tr('zoomIn')}
             </Button>
             <Button
-              variant="bare"
+              size="xs"
+              variant="immersive"
               type="button"
               onClick={() => {
                 setZoom(1)
                 setPan({ x: 0, y: 0 })
                 setPanMode(false)
               }}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14]"
+              className="text-white/85"
             >
               {tr('reset')}
             </Button>

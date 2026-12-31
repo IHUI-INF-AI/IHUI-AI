@@ -172,11 +172,11 @@ export function DelimitedFilePreview({
           <PreviewViewSwitch mode={mode} onModeChange={setMode} source={sourceAvailability} />
           {bodyView.truncated ? (
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="shrink-0 gap-1 text-size-badge text-muted-foreground hover:text-foreground"
+              className="shrink-0 gap-1 text-size-badge"
               data-testid="delimited-expand-toggle"
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

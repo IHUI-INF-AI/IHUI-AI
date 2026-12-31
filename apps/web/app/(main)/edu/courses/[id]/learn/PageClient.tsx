@@ -141,11 +141,11 @@ export default function EduCourseLearnPage() {
     return (
       <div className="space-y-4">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => router.push(`/learn/${id}`)}
-          className="gap-1 body-muted transition-colors hover:text-foreground"
+          className="gap-1 body-muted"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}

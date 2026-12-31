@@ -113,7 +113,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
               {t('guideStart')}
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="xs"
               type="button"
               onClick={dismissForever}

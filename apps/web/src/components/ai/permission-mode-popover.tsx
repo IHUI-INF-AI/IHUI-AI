@@ -549,7 +549,7 @@ export function PermissionModePopover({
                 </Tooltip>
               )}
               <Button
-                variant="bare"
+                variant="ghost"
                 size="auto"
                 type="button"
                 onClick={() => {
@@ -557,7 +557,7 @@ export function PermissionModePopover({
                     window.open('/docs/SECURITY', '_blank', 'noopener,noreferrer')
                   }
                 }}
-                className="gap-0.5 text-label text-muted-foreground hover:text-foreground"
+                className="gap-0.5 text-label"
               >
                 <span className="underline-offset-2 hover:underline">{t('learnMore')}</span>
                 <ExternalLink className="h-3 w-3" />

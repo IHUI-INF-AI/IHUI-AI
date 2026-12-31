@@ -466,11 +466,10 @@ export function NewsSourceOpsDialog({
               <div className="flex items-center justify-between text-caption font-medium">
                 <span>{t('probeTitle', { name: probe.sourceName, count: probe.fetched })}</span>
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="auto"
                   type="button"
                   onClick={() => setProbe(null)}
-                  className="text-muted-foreground hover:text-foreground"
                 >
                   {t('closePreview')}
                 </Button>

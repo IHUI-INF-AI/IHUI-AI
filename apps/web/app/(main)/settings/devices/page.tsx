@@ -901,10 +901,10 @@ export default function DevicesPage() {
                             </div>
                             {f.patch ? (
                               <Button
-                                variant="bare"
+                                variant="ghost"
                                 size="auto"
                                 type="button"
-                                className="shrink-0 text-label text-primary"
+                                className="shrink-0 text-label"
                                 onClick={() =>
                                   setApprovalExpanded(approvalExpanded === f.path ? null : f.path)
                                 }

@@ -131,9 +131,9 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         <h2 className="section-title-sm">{t('expNew')}</h2>
         {vouchers.length > 0 ? (
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
-            className="font-[weight:inherit] text-label text-muted-foreground"
+            className="font-[weight:inherit] text-label"
             onClick={() => setVouchers([])}
           >
             {t('expClearVouchers')}

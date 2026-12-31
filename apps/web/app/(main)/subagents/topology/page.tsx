@@ -62,11 +62,11 @@ export default function SubagentTopologyPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => router.push('/subagents')}
-        className="gap-1 text-body text-muted-foreground hover:text-foreground"
+        className="gap-1 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('pageBack')}

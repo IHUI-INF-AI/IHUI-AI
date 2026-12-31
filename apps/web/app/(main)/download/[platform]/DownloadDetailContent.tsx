@@ -79,11 +79,11 @@ export function DownloadDetailContent({
       {/* 返回按钮 */}
       {/* back-label-exempt: 详情页的「返回」是带矢量箭头的按钮文案(ArrowLeft 已在同一按钮内),不是把两个字当箭头 until 2026-12-31 */}
       <Button
-        size="auto"
-        variant="bare"
+        size="xs"
+        variant="ghost"
         type="button"
         onClick={() => navigateBackOr(router, '/')}
-        className="mb-4 gap-1.5 px-2 py-1 text-body text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
+        className="mb-4 gap-1.5 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>{t('downloadBack')}</span>

@@ -23,11 +23,11 @@ export function InstanceHeader({ inst, fmt, onBack }: Props) {
   return (
     <>
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={onBack}
-        className="gap-1 text-body text-muted-foreground hover:text-foreground"
+        className="gap-1 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('instanceDetail.backToWorkflow')}

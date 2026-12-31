@@ -97,10 +97,10 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         </div>
       )}
       {onCommit && (
-        <Button size="auto"
-          variant="bare"
+        <Button size="xs"
+          variant="default"
           onClick={onCommit}
-          className="ml-auto flex gap-1 bg-foreground px-2 py-0.5 text-background hover:bg-foreground/90"
+          className="ml-auto flex gap-1"
         >
           <GitCommit className="h-3 w-3" />
           <span>{t('diffStats.commit')}</span>

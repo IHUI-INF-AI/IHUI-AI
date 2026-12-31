@@ -76,20 +76,20 @@ export function NewsSubscriptionChannels({
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="default"
                   type="button"
                   onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-                  className="bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+                  className="text-caption"
                 >
                   <SubscriptionCopyIcon active={copiedKey === copyKey} />
                   {copiedKey === copyKey ? '已复制' : `复制${formatLabel}`}
                 </Button>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="tertiary"
                   type="button"
                   onClick={() => onCopy(full.url || resolveUrl(full.path), fullCopyKey)}
-                  className="bg-muted px-2.5 text-caption font-medium text-foreground hover:bg-accent"
+                  className="text-caption"
                 >
                   <SubscriptionCopyIcon active={copiedKey === fullCopyKey} />
                   {copiedKey === fullCopyKey ? '已复制' : '复制全文版'}

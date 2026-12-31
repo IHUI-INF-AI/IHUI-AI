@@ -215,11 +215,11 @@ export default function AllFeaturesPage() {
               最近使用
             </h2>
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
               type="button"
               onClick={clearRecent}
-              className="text-muted-foreground hover:text-foreground text-label underline underline-offset-2"
+              className="text-label"
             >
               清除记录
             </Button>

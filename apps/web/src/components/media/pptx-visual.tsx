@@ -1355,13 +1355,13 @@ export function PptxPreview({
           </Button>
         ) : null}
         <Button
-          size="auto"
-          variant="bare"
+          size="xs"
+          variant="ghost"
           type="button"
           onClick={() => openSlideshowAt(0)}
           disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
-          className="flex gap-1 px-2 py-1 text-size-caption font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex gap-1 text-size-caption"
         >
           <Play className="h-3.5 w-3.5" />
           {t('pptxSlideshow')}
@@ -1416,24 +1416,24 @@ export function PptxPreview({
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="sm"
                     type="button"
                     onClick={() => setPresenterView((prev) => !prev)}
                     aria-pressed={presenterView}
                     data-testid="pptx-slideshow-presenter-toggle"
-                    className="flex gap-1 border border-white/20 px-2.5 text-label text-white hover:bg-white/10 aria-pressed:bg-white/15"
+                    className="flex gap-1 text-label aria-pressed:bg-white/15"
                   >
                     {presenterView ? t('pptxPresenterExit') : t('pptxPresenterToggle')}
                   </Button>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="sm"
                     type="button"
                     onClick={closeSlideshow}
                     aria-label={t('pptxSlideshowExit')}
                     data-testid="pptx-slideshow-exit"
-                    className="flex gap-1 border border-white/20 px-2.5 text-label text-white hover:bg-white/10"
+                    className="flex gap-1 text-label"
                   >
                     <X className="h-4 w-4" />
                     {t('pptxSlideshowExit')}
@@ -1511,7 +1511,8 @@ export function PptxPreview({
               )}
               <div className="flex items-center justify-center gap-3 px-4 py-3">
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant="ghost"
                   type="button"
                   onClick={retreatSlideshow}
                   disabled={
@@ -1520,19 +1521,20 @@ export function PptxPreview({
                   }
                   aria-label={t('pptxSlideshowPrev')}
                   data-testid="pptx-slideshow-prev"
-                  className="flex gap-1 border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 text-label"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   {t('pptxSlideshowPrev')}
                 </Button>
                 <Button
-                  variant="bare"
+                  size="xs"
+                  variant="ghost"
                   type="button"
                   onClick={advanceSlideshow}
                   disabled={slideshowPosition >= playableSlides.length - 1 && !hasPendingAnimation}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
-                  className="flex gap-1 border border-white/20 px-3 text-label text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex gap-1 text-label"
                 >
                   {t('pptxSlideshowNext')}
                   <ChevronRight className="h-4 w-4" />

@@ -477,11 +477,11 @@ export default function WorkflowDetailPage() {
 
       {/* 返回按钮 */}
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => router.push('/workflows')}
-        className="gap-1 text-body text-muted-foreground hover:text-foreground"
+        className="gap-1 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}

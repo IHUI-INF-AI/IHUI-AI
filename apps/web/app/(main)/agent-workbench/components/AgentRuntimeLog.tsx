@@ -245,15 +245,15 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   </span>
                 </Tooltip>
               )}
-              <Button size="auto"
-                variant="bare"
+              <Button size="xs"
+                variant="ghost"
                 type="button"
                 onClick={() => {
                   setUsingFallback(false)
                   setConnectionError(null)
                   setRetryKey((k) => k + 1)
                 }}
-                className="ml-2 gap-1 px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
+                className="ml-2 gap-1 text-size-badge"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
               </Button>

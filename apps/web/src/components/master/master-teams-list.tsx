@@ -55,11 +55,12 @@ export function MasterTeamsList({
             className="h-9 min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-3 text-size-label text-master-ink shadow-none outline-none transition placeholder:text-master-ink-faint focus:border-line-focus"
           />
           <Button
+            size="xs"
             type="button"
-            variant="bare"
+            variant="immersive"
             disabled={!name.trim() || creating}
             onClick={() => void create()}
-            className="shrink-0 gap-1 bg-master-ink px-3 py-0 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40 [&_svg]:size-3.5"
+            className="shrink-0 gap-1 text-size-label [&_svg]:size-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
             {creating ? t('teamsCreating') : t('teamsCreate')}
@@ -133,10 +134,10 @@ export function MasterTeamsList({
               </div>
               <Button
                 type="button"
-                variant="bare"
+                variant="immersive"
                 size="sm"
                 onClick={onCoordinate}
-                className="shrink-0 gap-1 bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90 [&_svg]:size-3.5"
+                className="shrink-0 gap-1 text-size-label [&_svg]:size-3.5"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {t('teamsCoordinate')}

@@ -106,11 +106,11 @@ function BuyConfirmContent() {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-          className="gap-1 text-body text-muted-foreground hover:text-foreground"
+          className="gap-1 text-body"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
@@ -122,11 +122,11 @@ function BuyConfirmContent() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-5">
       <Button
-        variant="bare"
+        variant="ghost"
         size="auto"
         type="button"
         onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-        className="gap-1 text-body text-muted-foreground hover:text-foreground"
+        className="gap-1 text-body"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}

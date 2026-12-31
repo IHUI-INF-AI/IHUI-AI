@@ -184,12 +184,12 @@ export function MasterScheduleItemRow({
       {item.lastResult ? (
         <div className="mt-0.5">
           <Button
-            variant="bare"
+            variant="link"
             size="auto"
             type="button"
             onClick={() => onToggleExpand(item.taskId)}
             aria-expanded={expandedId === item.taskId}
-            className="text-size-badge text-master-ink-subtle underline-offset-2 hover:text-master-ink hover:underline"
+            className="text-size-badge text-master-ink-subtle"
           >
             {expandedId === item.taskId ? t('hideResult') : t('viewResult')}
           </Button>

@@ -835,11 +835,11 @@ export function CdpBrowserView({
             {t('interactionHint')}
           </span>
           <Button
-            variant="bare"
+            variant="ghost"
             size="auto"
             type="button"
             onClick={() => setHintDismissed(true)}
-            className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
+            className="shrink-0 text-size-badge"
             aria-label={ta('closeAlert')}
           >
             {t('gotIt')}
@@ -898,11 +898,11 @@ export function CdpBrowserView({
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-size-badge font-semibold">{t('devTools')}</span>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               onClick={() => setDevToolsOpen(false)}
-              className="text-size-badge text-muted-foreground hover:text-foreground"
+              className="text-size-badge"
             >
               {ta('close')}
             </Button>

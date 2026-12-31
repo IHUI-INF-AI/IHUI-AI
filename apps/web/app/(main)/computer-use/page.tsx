@@ -393,14 +393,14 @@ export default function ComputerUsePage() {
                     </span>
                   )}
                 </Button>
-                <Button size="auto"
-                  variant="bare"
+                <Button size="xs"
+                  variant="tertiary"
                   onClick={(e) => {
                     e.stopPropagation()
                     clickElement(el)
                   }}
                   disabled={busy || el.disabled}
-                  className="shrink-0 gap-1 bg-accent px-2.5 py-1 text-label font-medium transition hover:bg-accent/80 disabled:opacity-40"
+                  className="shrink-0 gap-1 text-label"
                 >
                   <MousePointerClick className="h-3 w-3" /> {t('click')}
                 </Button>

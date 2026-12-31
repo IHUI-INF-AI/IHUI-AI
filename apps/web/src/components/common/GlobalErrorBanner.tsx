@@ -69,11 +69,11 @@ export function GlobalErrorBanner() {
       ) : null}
       {errors.length > 1 ? (
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           onClick={clearAll}
-          className="self-end text-label text-muted-foreground hover:text-foreground"
+          className="self-end text-label"
         >
           {t('clearAll')}
         </Button>

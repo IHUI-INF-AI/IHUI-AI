@@ -341,10 +341,10 @@ export function NewsEngineEventDialog({
           </p>
           <Button
             size="sm"
-            variant="bare"
+            variant="default"
             type="button"
             onClick={handleCopy}
-            className="bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className="text-caption"
           >
             {copyState === 'copied' ? (
               <Check className="h-3.5 w-3.5" aria-hidden />

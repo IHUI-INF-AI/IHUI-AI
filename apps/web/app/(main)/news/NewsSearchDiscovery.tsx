@@ -53,10 +53,11 @@ export function NewsSearchDiscovery({
               {t('recent')}
             </h3>
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               type="button"
               onClick={onClearRecent}
-              className="gap-1 px-1.5 py-0.5 text-caption text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="gap-1 text-caption"
             >
               <X className="h-3 w-3" aria-hidden />
               {t('clear')}

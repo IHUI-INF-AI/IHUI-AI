@@ -221,8 +221,8 @@ export function FileVersionHistory({
     return (
       <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-10 text-body text-muted-foreground">
         <span>{t('versionLoadFailed')}</span>
-        <Button size="auto"
-          variant="bare"
+        <Button size="sm"
+          variant="ghost"
           type="button"
           onClick={() => {
             setRows(null)
@@ -230,7 +230,6 @@ export function FileVersionHistory({
               .then(setRows)
               .catch(() => setFailed(true))
           }}
-          className="border border-line-divider px-3 py-1.5 hover:bg-muted"
         >
           {t('retry')}
         </Button>

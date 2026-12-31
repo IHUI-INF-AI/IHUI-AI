@@ -165,20 +165,20 @@ export function RegistryDefinitionList({
                   </span>
                   <div className="flex items-center gap-2.5 text-size-label">
                     <Button
-                      variant="bare"
+                      variant="ghost"
                       size="auto"
                       type="button"
-                      className="text-master-ink-muted transition hover:text-master-ink"
+                      className="text-master-ink-muted"
                       onClick={() => void ctx.inspect(item)}
                     >
                       {t('details')}
                     </Button>
                     {item.status !== 'deleted' && (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
-                        className="text-master-ink-muted transition hover:text-master-ink"
+                        className="text-master-ink-muted"
                         onClick={() => void ctx.toggle(item)}
                       >
                         {item.status === 'active' ? t('disable') : t('enable')}
@@ -186,10 +186,10 @@ export function RegistryDefinitionList({
                     )}
                     {item.status !== 'deleted' && !item.isBuiltin && (
                       <Button
-                        variant="bare"
+                        variant="ghost"
                         size="auto"
                         type="button"
-                        className="text-master-red transition hover:text-master-red"
+                        className="text-master-red"
                         onClick={() => void ctx.startDelete(item)}
                       >
                         {t('delete')}
