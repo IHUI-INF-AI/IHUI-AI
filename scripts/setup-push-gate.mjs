@@ -136,7 +136,7 @@ function install() {
     const key = `url.${dir}.pushInsteadOf`;
     unsetAll(key, '--local');
     // 覆盖 https/http 与 SSH(scp 形 + ssh:// 形)全部常见推送地址:只写 https 前缀时,
-    // `git push git@gitee.com:...` / `git push ssh://git@...` 会直连托管平台绕过中继门。
+    // `git push git@github.com:...` / `git push ssh://git@...` 等直连地址会绕过中继门，需统一接管。
     const prefixes = new Set([t.url, t.url.replace(/\.git$/, '')]);
     const m = t.url.match(/^https?:\/\/([^/]+)\/(.+?)(?:\.git)?$/i);
     if (m) {

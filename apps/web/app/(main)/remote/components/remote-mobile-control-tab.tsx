@@ -55,7 +55,7 @@ export function ControlTab({
   ]
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div>
         <SectionTitle>{t('mouseOperation')}</SectionTitle>
         <div className="grid grid-cols-3 gap-1.5">
@@ -69,7 +69,7 @@ export function ControlTab({
             />
           ))}
         </div>
-        <p className="mt-1 px-0.5 text-size-badge leading-relaxed text-white/40">
+        <p className="mt-0.5 px-0.5 text-size-badge leading-snug text-white/40">
           {t(MODE_HINT_KEYS[touchMode])}
         </p>
       </div>

@@ -52,6 +52,7 @@ import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
 import { FileSharePanel } from './file-share-panel'
 import { UniversalFilePreview } from './universal-file-preview'
+import { DocxZoomBar, DOCX_ZOOM_STEP, clampDocxZoom } from './docx-zoom-bar'
 import { OfficePrintDialog, type OfficePrintSource } from './office-print-dialog'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
@@ -237,6 +238,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
    */
   const [officeSourceView, setOfficeSourceView] = React.useState(false)
   const [officeChromeHost, setOfficeChromeHost] = React.useState<HTMLElement | null>(null)
+  /** 工作区 DOCX 纸张整体缩放倍数(1 = 适应宽度)，支持缩放条拖动、加减按钮与 Ctrl/⌘+滚轮。 */
+  const [docxZoom, setDocxZoom] = React.useState(1)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
   const handleOfficeViewChange = React.useCallback((mode: 'preview' | 'source') => {
     setOfficeSourceView(mode === 'source')
   }, [])
@@ -279,6 +283,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     setPrintSource(null)
     setPrintPreparing(false)
     setOfficeSourceView(false)
+    setDocxZoom(1)
     if (!target) {
       setUrl(null)
       setBlob(null)
@@ -428,8 +433,22 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   /** Office 真渲染档(不含转 PDF 的旧格式)：预览工具条由标题栏接管，不再自带一行。 */
   const isOfficeRenderFile = OFFICE_RENDER_EXTS.has(editableExt)
-  /** 工作区 DOCX：白纸全幅贴边铺满(去掉 A4 固定宽 + 1 英寸页边距的大留白，2026-12-31 李总指出)。 */
+  /** 工作区 DOCX：按文档纸张尺寸（如 A4）呈现，支持整页同比例缩放。 */
   const isDocxFile = editableExt === 'docx'
+  // 工作区 DOCX 支持 Ctrl/⌘ + 滚轮同比例缩放纸张；普通滚轮仍走内容区纵向滚动。
+  React.useEffect(() => {
+    const node = contentRef.current
+    if (!node || !isWorkspace || !isDocxFile || officeSourceView || panel || loading || failed)
+      return
+    const handleWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      const delta = event.deltaY < 0 ? DOCX_ZOOM_STEP : -DOCX_ZOOM_STEP
+      setDocxZoom((current) => clampDocxZoom(current + delta))
+    }
+    node.addEventListener('wheel', handleWheel, { passive: false })
+    return () => node.removeEventListener('wheel', handleWheel)
+  }, [isWorkspace, isDocxFile, officeSourceView, panel, loading, failed, url])
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
@@ -885,6 +904,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
             />
           ) : (
             <div
+              ref={contentRef}
               data-file-viewer-content=""
               className={cn(
                 'min-h-0 overflow-y-auto',
@@ -930,7 +950,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     className={
                       isWorkspace
                         ? isDocxFile
-                          ? 'w-full [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_[data-docx-fit-host]]:mx-auto [&_section.docx]:!mx-auto [&_section.docx]:!bg-white [&_section.docx]:!shadow-elevation-md'
+                          ? 'w-full [&_[data-testid=docx-body]]:!max-h-[none] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!bg-transparent [&_[data-testid=docx-body]]:!p-3 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:!shadow-none [&_[data-docx-fit-host]]:mx-auto [&_section.docx]:!mx-auto [&_section.docx]:!bg-white [&_section.docx]:!rounded-[2px] [&_section.docx]:!shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)] [&_section.docx]:!ring-1 [&_section.docx]:!ring-white/10'
                           : 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-elevation-sm'
                         : expanded
                           ? 'max-h-[72vh]'
@@ -948,6 +968,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                     }
                     onOfficeViewChange={handleOfficeViewChange}
                     officeChromeHost={officeChromeHost}
+                    docxZoom={isWorkspace && isDocxFile ? docxZoom : undefined}
                   />
                 ) : null}
               </div>
@@ -969,6 +990,16 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               ) : null}
             </div>
           )}
+          {isWorkspace &&
+          isDocxFile &&
+          !officeSourceView &&
+          !loading &&
+          !failed &&
+          !panel &&
+          url &&
+          target ? (
+            <DocxZoomBar zoom={docxZoom} onZoomChange={setDocxZoom} />
+          ) : null}
         </DialogContent>
       </Dialog>
       <OfficePrintDialog

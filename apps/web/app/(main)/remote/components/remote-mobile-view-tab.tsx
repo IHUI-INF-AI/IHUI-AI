@@ -47,7 +47,7 @@ export function ViewTab({
   const privacyNext = !privacyOn
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <div>
         <SectionTitle>{t('quality')}</SectionTitle>
         <div className="grid grid-cols-2 gap-1.5">

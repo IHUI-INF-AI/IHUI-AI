@@ -111,6 +111,8 @@ interface FilePreviewProps {
   officeView?: 'preview' | 'source'
   onOfficeViewChange?: (mode: 'preview' | 'source') => void
   officeChromeHost?: HTMLElement | null
+  /** DOCX 整体缩放倍数(1 = 适应宽度) */
+  docxZoom?: number
 }
 
 export function FilePreview({
@@ -132,6 +134,7 @@ export function FilePreview({
   officeView,
   onOfficeViewChange,
   officeChromeHost,
+  docxZoom,
 }: FilePreviewProps) {
   const normalizedExt = ext?.replace(/^\./, '').toLowerCase() ?? ''
   const detectedType = React.useMemo(() => {
@@ -196,6 +199,7 @@ export function FilePreview({
         view={officeView}
         onViewChange={onOfficeViewChange}
         chromeHost={officeChromeHost}
+        docxZoom={docxZoom}
       />
     )
   }
