@@ -16,7 +16,7 @@ import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
 import { arrayBufferToBase64 } from './base64'
 import { parsePptxChartXml, buildPptxChartXml, patchPptxChartTypeXml, type PptxChartData, type PptxChartType } from './pptx-chart'
-import { extractPptxEditorSeed, patchPptxText } from './pptx-revision'
+import { extractPptxEditorSeed, patchPptxEdits, patchPptxText } from './pptx-revision'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -412,7 +412,6 @@ export async function patchPptxTableCells(
     return { bytes: null, reason: 'zip-failed' }
   }
   if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
-  let changed = 0
   try {
     for (const edit of edits) {
       if (
@@ -422,8 +421,7 @@ export async function patchPptxTableCells(
       ) {
         return { bytes: null, reason: 'slide-missing' }
       }
-      const path = slidePaths[edit.slideIndex]!
-      const entry = zip.file(path)
+      const entry = zip.file(slidePaths[edit.slideIndex]!)
       if (!entry) return { bytes: null, reason: 'slide-missing' }
       const xml = await entry.async('string')
       const frames = listTagSpans(xml, 'graphicFrame')
@@ -432,13 +430,24 @@ export async function patchPptxTableCells(
           ? frames[edit.sourceIndex]
           : undefined
       if (!frame) return { bytes: null, reason: 'table-missing' }
-      const replaced = rewriteTableCell(frame.block, edit.row, edit.col, edit.text)
-      if (replaced === null) return { bytes: null, reason: 'cell-missing' }
-      zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
-      changed += 1
+      const cells = rewriteTableCell(frame.block, edit.row, edit.col, edit.text)
+      if (cells === null) return { bytes: null, reason: 'cell-missing' }
     }
-    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedCells: changed }
+    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const result = await patchPptxEdits(buffer, {
+      cellEdits: edits.map((edit) => ({ ...edit, slideIndex: edit.slideIndex + 1 })),
+    })
+    if (!result.bytes) {
+      const reason =
+        result.reason === 'zip-failed' ||
+        result.reason === 'slide-missing' ||
+        result.reason === 'table-missing' ||
+        result.reason === 'cell-missing'
+          ? result.reason
+          : 'not-pptx'
+      return { bytes: null, reason }
+    }
+    return { bytes: result.bytes, changedCells: result.changed }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
