@@ -162,7 +162,7 @@ export default function StudyIndex() {
             {recent.map((r) => (
               <View
                 key={r.id}
-                className="p-[24rpx] rounded-md border border-line-container bg-card"
+                className="p-[24rpx] rounded-lg border border-line-container bg-card"
                 hoverClass="opacity-60"
                 onClick={() => goVideo(r)}
               >

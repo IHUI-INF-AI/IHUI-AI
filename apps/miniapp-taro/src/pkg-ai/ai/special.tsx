@@ -267,7 +267,7 @@ export default function SpecialModelsPage() {
             {featured.map((m) => (
               <View
                 key={`f-${m.key}`}
-                className="inline-flex flex-col items-center mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-md align-top"
+                className="inline-flex flex-col items-center mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-lg align-top"
                 onClick={() => onEnter(m)}
                 hoverClass="opacity-60"
                 style={{ width: rpx(200) }}

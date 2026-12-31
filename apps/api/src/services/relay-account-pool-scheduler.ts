@@ -92,6 +92,11 @@ import {
   shouldReviveTerminal,
   type RevivalEvidenceRow,
 } from './relay-credential-revival.js'
+import { RELAY_PROVIDERS } from './relay-account-format.js'
+import {
+  poolAccountCredentialCoreFingerprint,
+  recordPoolAccountTombstone,
+} from './relay-account-pool-tombstones.js'
 
 /** 临期刷新窗口:距过期 15 分钟内触发(上游 token 寿命 ~14 天,窗口足够宽) */
 const REFRESH_AHEAD_MS = 15 * 60 * 1000
@@ -305,12 +310,13 @@ const AUTO_PURGE_CRED_VERSION_KEY_SQL = sql.raw(`'${AUTO_PURGE_CRED_VERSION_KEY}
 export const TERMINAL_AUTO_PURGE_AFTER_HOURS = 24
 
 /**
- * 允许自动清理的平台白名单(单一真相源)。
- * 只放 WorkBuddy:它是跨环境同步的「生产权威平台」(relay-account-pool-sync 的
- * prodAuthoritativeProviders),生产删行不会被本地旧镜像 missing-in-prod 推回复活。
- * 其它平台尚无删除墓碑传播,贸然自动删会被本地同步每 2 分钟推回来,故不纳入口径。
+ * 允许自动清理的平台集合(单一真相源 = 平台词表 RELAY_PROVIDERS)。
+ * 2027-01-01 扩展:之前只放 WorkBuddy(当时唯一有生产权威保护、不会被本地镜像推回的平台);
+ * 现已配跨环境删除墓碑(relay-account-pool-tombstones),生产删行会带凭据核心指纹同步清理
+ * 本地旧镜像,其它 AI 平台同样纳入。MiniMax broker 托管行在判据里单独排除(生产单写)。
+ * 能否真正判死仍由 terminalDeadForAutoPurge 的终端证据闸门决定(fail-closed)。
  */
-const TERMINAL_AUTO_PURGE_PROVIDERS: ReadonlySet<string> = new Set(['workbuddy'])
+const TERMINAL_AUTO_PURGE_PROVIDERS: ReadonlySet<string> = new Set<string>(RELAY_PROVIDERS)
 
 export function terminalAutoPurgeAfterHours(env: NodeJS.ProcessEnv = process.env): number {
   const raw = (env.RELAY_TERMINAL_AUTO_PURGE_HOURS ?? '').trim()
@@ -483,7 +489,8 @@ function terminalVerdictAtCurrentCredential(row: {
 
 /**
  * 「终端死号」唯一判据(2027-01-01 立,纯函数):
- *  - 只认生产权威且无 cookie 备用通道的平台(当前 = WorkBuddy);
+ *  - 只认 RELAY_PROVIDERS 里的 AI 平台(<code>cookiesEnc</code> 非空时一律排除,保留 cookie 备用通道);
+ *  - MiniMax 生产令牌代理(broker)托管行排除(单写权威,不得本地判死删除);
  *  - 刷新令牌确认吊销:keepalive.rtDeadAt 当前代次,或 terminalVerdict 当前代次;
  *  - 访问令牌也失效:healthStatus=down,且 token_expires_at 不晚于 now、
  *    keepalive.accessTokenAliveUntil 也不晚于 now(任一仍在未来 ⇒ 访问票还能用,不判死)。
@@ -495,6 +502,16 @@ export function terminalDeadForAutoPurge(
 ): boolean {
   const provider = typeof row.providerCode === 'string' ? row.providerCode : ''
   if (!TERMINAL_AUTO_PURGE_PROVIDERS.has(provider)) return false
+  const meta = row.extraMetadata
+  if (
+    provider === 'minimax' &&
+    meta &&
+    typeof meta === 'object' &&
+    !Array.isArray(meta) &&
+    (meta as Record<string, unknown>).minimaxBrokerManaged === true
+  ) {
+    return false
+  }
   if (
     row.cookiesEnc !== null &&
     row.cookiesEnc !== undefined &&
@@ -2393,7 +2410,9 @@ async function pushCheckinPoolStateForCleanup(
  *    条件,不会误删刚回灌的新票;
  * ③ 宽限期内新票进池(换票成功/重登/回灌会清台账或推进 credVersion)⇒ 旧台账自动失效,
  *    另行清键,不删号。
- * 只扫 WorkBuddy(生产权威平台,删行不被本地镜像推回);其它平台待删除墓碑就绪后再纳入。
+ * 只扫 RELAY_PROVIDERS 平台(其它应用商店等平台码不纳入口径);删除前在同一事务里写
+ * 跨环境删除墓碑(只存 uid 摘要 + 凭据核心指纹,不落明文),本地同步据此清理旧镜像且不会
+ * 把死号再推回来。MiniMax broker 托管行由判据单独排除(生产单写)。
  */
 export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()): Promise<{
   examined: number
@@ -2408,7 +2427,7 @@ export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()):
     .from(aiRelayAccountPool)
     .where(
       and(
-        eq(aiRelayAccountPool.providerCode, 'workbuddy'),
+        inArray(aiRelayAccountPool.providerCode, [...TERMINAL_AUTO_PURGE_PROVIDERS]),
         or(
           eq(aiRelayAccountPool.healthStatus, 'down'),
           sql`${aiRelayAccountPool.extraMetadata}->'keepalive'->>${AUTO_PURGE_AFTER_KEY_SQL} is not null`,
@@ -2422,7 +2441,7 @@ export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()):
 
   for (const row of rows) {
     stats.examined++
-    if (row.providerCode !== 'workbuddy') continue
+    if (!TERMINAL_AUTO_PURGE_PROVIDERS.has(row.providerCode)) continue
     const credVersion = finiteCredVersionOf(row)
     const mark = keepAliveAutoPurgeMarkOf(row)
     const markCurrent = keepAliveAutoPurgeMarkCurrent(row, mark)
@@ -2486,27 +2505,67 @@ export async function enforceTerminalDeadAccountCleanup(now: Date = new Date()):
       }
       const dueAt = Date.parse(activeMark.after)
       if (Number.isFinite(dueAt) && dueAt <= now.getTime()) {
-        const deleted = await db
-          .delete(aiRelayAccountPool)
-          .where(
-            and(
-              eq(aiRelayAccountPool.id, row.id),
-              eq(aiRelayAccountPool.credVersion, activeMark.credVersion),
-              eq(aiRelayAccountPool.isEnabled, false),
-            ),
-          )
-          .returning({
-            id: aiRelayAccountPool.id,
-            providerCode: aiRelayAccountPool.providerCode,
-            ownerUserId: aiRelayAccountPool.ownerUserId,
-            uid: aiRelayAccountPool.uid,
+        let removed: {
+          id: string
+          providerCode: string
+          ownerUserId: string | null
+          uid: string
+        } | null = null
+        try {
+          removed = await db.transaction(async (tx) => {
+            const deleted = await tx
+              .delete(aiRelayAccountPool)
+              .where(
+                and(
+                  eq(aiRelayAccountPool.id, row.id),
+                  eq(aiRelayAccountPool.credVersion, activeMark.credVersion),
+                  eq(aiRelayAccountPool.isEnabled, false),
+                ),
+              )
+              .returning({
+                id: aiRelayAccountPool.id,
+                providerCode: aiRelayAccountPool.providerCode,
+                ownerUserId: aiRelayAccountPool.ownerUserId,
+                uid: aiRelayAccountPool.uid,
+                tokenEnc: aiRelayAccountPool.tokenEnc,
+                refreshTokenEnc: aiRelayAccountPool.refreshTokenEnc,
+                cookiesEnc: aiRelayAccountPool.cookiesEnc,
+                secretsEnc: aiRelayAccountPool.secretsEnc,
+              })
+            if (deleted.length === 0) return null
+            const deletedRow = deleted[0]!
+            const credFingerprint = poolAccountCredentialCoreFingerprint(deletedRow)
+            if (!credFingerprint) {
+              // 算不出凭据核心指纹 ⇒ 同步器无法区分「本地同一枚死票」与「本地已换新票」;
+              // 抛错让整个事务回滚(号不删),下一轮再试,绝不产生无法传播的删除。
+              throw new Error('删除前无法计算凭据核心指纹')
+            }
+            await recordPoolAccountTombstone(tx, {
+              providerCode: deletedRow.providerCode,
+              uid: deletedRow.uid,
+              credFingerprint,
+              deletedAt: now,
+            })
+            return {
+              id: deletedRow.id,
+              providerCode: deletedRow.providerCode,
+              ownerUserId: deletedRow.ownerUserId,
+              uid: deletedRow.uid,
+            }
           })
-        if (deleted.length > 0) {
-          const removed = deleted[0]!
+        } catch (e) {
+          logger.warn('[relay-account-pool] 终端死号到期删除失败(墓碑事务已回滚,下轮重试)', {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+          })
+          continue
+        }
+        if (removed) {
           stats.deleted++
           markPoolSyncDirty()
           await pushCheckinPoolStateForCleanup(removed, 'pool_deleted')
-          logger.warn('[relay-account-pool] 终端死号满宽限期自动删除', {
+          logger.warn('[relay-account-pool] 终端死号满宽限期自动删除并写入删除墓碑', {
             accountId: removed.id,
             providerCode: removed.providerCode,
             uid: removed.uid,

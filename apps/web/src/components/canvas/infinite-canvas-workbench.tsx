@@ -1173,7 +1173,7 @@ export function InfiniteCanvasWorkbench() {
                   top: 12,
                   width: `min(300px, calc(100% - ${activityLeft + 12}px))`,
                 }}
-                className="pointer-events-none absolute z-20 rounded-lg border border-line-divider/70 bg-shell-panel px-2.5 py-2"
+                className="pointer-events-none absolute z-20 rounded-xl border border-line-divider/70 bg-shell-panel px-2.5 py-2"
               >
                 <div className="flex items-start gap-2 text-label font-medium text-foreground">
                   {activeLabel ? (

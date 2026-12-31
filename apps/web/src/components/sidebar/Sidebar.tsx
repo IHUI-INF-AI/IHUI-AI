@@ -1155,7 +1155,7 @@ const Sidebar = React.memo(function Sidebar({
               <span
                 aria-hidden="true"
                 data-sidebar-width-readout=""
-                className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+                className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md ui-chip border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
               >
                 {effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px
               </span>
@@ -1261,7 +1261,7 @@ const Sidebar = React.memo(function Sidebar({
                 data-sidebar-width-readout=""
                 // 移动抽屉本身 overflow-hidden：气泡必须朝抽屉内侧（右缘往左）摆，
                 // 放 left-full 会被抽屉裁掉，用户看不到读数。
-                className="pointer-events-none absolute right-full top-1/2 z-30 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+                className="pointer-events-none absolute right-full top-1/2 z-30 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md ui-chip border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
               >
                 {sidebarWidth}px
               </span>

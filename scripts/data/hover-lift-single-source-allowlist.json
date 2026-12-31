@@ -8,12 +8,6 @@
       "until": "2027-11-03"
     },
     {
-      "file": "apps/web/src/components/chat/add-menu-popover.tsx",
-      "liftCalls": 1,
-      "reason": "附件菜单按钮 1px 微提是浮层内轻交互反馈(非容器卡),数值远浅于 --lift 源,不并入卡片浮起档",
-      "until": "2027-11-03"
-    },
-    {
       "file": "apps/web/src/components/ui/float-indicator.tsx",
       "liftCalls": 1,
       "reason": "浮动指示器是工具 chrome 胶囊(hover 只加深 1 档投影无位移),不是内容容器卡,不在浮起源射程",

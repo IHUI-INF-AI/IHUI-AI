@@ -105,11 +105,13 @@ vi.mock('@ihui/ui-native', () => ({
   Input: (props: {
     value?: string
     onChangeText?: (value: string) => void
+    onFocus?: () => void
     placeholder?: string
   }) =>
     createElement('input', {
       value: props.value ?? '',
       placeholder: props.placeholder,
+      onFocus: props.onFocus,
       onChange: (event: { target: { value: string } }) => props.onChangeText?.(event.target.value),
     }),
 }))
@@ -402,6 +404,85 @@ describe('OfficeFilePreviewScreen PPTX 共享引擎流程', () => {
       '一季度新',
     )
     expect(savedTable?.cells.find((cell) => cell.row === 0 && cell.col === 1)?.text).toBe('1200')
+  })
+
+  it('形状位置、填充与片段格式随页移动写回原页', async () => {
+    const originalBytes = base64ToUint8Array(TWO_SLIDE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 2 页')).toBeTruthy()
+    fireEvent.focus(screen.getAllByPlaceholderText('文本 1')[0]!)
+    expect(screen.getByText(/形状 1 位置/)).toBeTruthy()
+    fireEvent.click(screen.getAllByText('斜体')[0]!)
+    fireEvent.click(screen.getByText('右移'))
+    fireEvent.click(screen.getByText('填充 默认'))
+    fireEvent.click(screen.getAllByText('下移')[0]!)
+    expect(screen.getByText('有未保存修改')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const encoded = writeCall?.[1]
+    expect(typeof encoded).toBe('string')
+    const savedBytes = base64ToUint8Array(String(encoded))
+    const savedBuffer = savedBytes.buffer.slice(
+      savedBytes.byteOffset,
+      savedBytes.byteOffset + savedBytes.byteLength,
+    ) as ArrayBuffer
+    const savedSeed = await extractPptxEditorSeed(savedBuffer)
+    expect(savedSeed.reason).toBeUndefined()
+    expect(savedSeed.slides[0]?.blocks.map((block) => block.text)).toEqual(['第二页内容'])
+    const movedTitle = savedSeed.slides[1]?.blocks[0]
+    expect(movedTitle?.text).toBe('旧标题')
+    expect(movedTitle?.box.x).toBeGreaterThan(0)
+    expect(movedTitle?.fill).toBe('#FF0000')
+    expect(movedTitle?.richRuns?.[0]?.explicit.italic).toBe(true)
+  })
+
+  it('调整页面尺寸与切换效果后保存并刷新读取结果', async () => {
+    const originalBytes = base64ToUint8Array(FIXTURE_PPTX_BASE64)
+    const fetchMock = vi.fn(async (input: unknown, init?: { method?: string }) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/versions')) {
+        return { ok: true, status: 200, json: async () => ({}) }
+      }
+      const copy = originalBytes.slice()
+      return { ok: true, status: 200, arrayBuffer: async () => copy.buffer }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(createElement(OfficeFilePreviewScreen))
+
+    expect(await screen.findByText('演示文稿 · 1 页')).toBeTruthy()
+    fireEvent.click(screen.getByText('4:3 标准'))
+    fireEvent.click(screen.getByText('切换效果'))
+    fireEvent.click(screen.getByText('保存'))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+
+    const writeCall = vi.mocked(FileSystem.writeAsStringAsync).mock.calls.at(-1)
+    const encoded = writeCall?.[1]
+    expect(typeof encoded).toBe('string')
+    const savedBytes = base64ToUint8Array(String(encoded))
+    const savedBuffer = savedBytes.buffer.slice(
+      savedBytes.byteOffset,
+      savedBytes.byteOffset + savedBytes.byteLength,
+    ) as ArrayBuffer
+    const savedSeed = await extractPptxEditorSeed(savedBuffer)
+    expect(savedSeed.reason).toBeUndefined()
+    expect(savedSeed.cx).toBe(9144000)
+    expect(savedSeed.cy).toBe(6858000)
+    expect(savedSeed.slides[0]?.transition?.effect).not.toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

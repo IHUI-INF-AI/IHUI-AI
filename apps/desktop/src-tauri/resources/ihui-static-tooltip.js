@@ -15,11 +15,6 @@
         tip.hidden = true;
         tip.style.cssText = C.style;
         tip.style.display = 'none';
-        const arrow = doc.createElement('span');
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.style.cssText =
-            'position:absolute;width:10px;height:5px;pointer-events:none;background:var(--ihui-static-tip-bg,#ffffff);display:block';
-        tip.appendChild(arrow);
         doc.body.appendChild(tip);
         const reduced = typeof win.matchMedia === 'function' &&
             win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,7 +53,7 @@
             return el.getAttribute(C.attr) || '';
         }
         function convertOne(el) {
-            if (!el || el === tip || el === arrow)
+            if (!el || el === tip)
                 return;
             const tag = (el.tagName || '').toLowerCase();
             if (tag === 'html' || tag === 'head' || tag === 'title' || tag === 'script' || tag === 'style' || tag === 'meta' || tag === 'link')
@@ -184,7 +179,6 @@
             if (!text)
                 return;
             tip.textContent = text;
-            tip.appendChild(arrow);
             tip.hidden = false;
             tip.style.display = 'block';
             tip.style.opacity = '0';
@@ -210,22 +204,6 @@
             side = nextSide;
             tip.style.left = Math.round(left) + 'px';
             tip.style.top = Math.round(top) + 'px';
-            let arrowX = r.left + r.width / 2 - left;
-            arrowX = Math.min(Math.max(10, arrowX), Math.max(10, w - 10));
-            arrow.style.left = Math.round(arrowX) + 'px';
-            arrow.style.transform = 'translateX(-50%)';
-            if (side === 'top') {
-                arrow.style.top = 'auto';
-                arrow.style.bottom = '-5px';
-                arrow.style.clipPath = 'polygon(0 0,100% 0,50% 100%)';
-                arrow.style.transform = 'translateX(-50%)';
-            }
-            else {
-                arrow.style.top = '-5px';
-                arrow.style.bottom = 'auto';
-                arrow.style.clipPath = 'polygon(50% 0,100% 100%,0 100%)';
-                arrow.style.transform = 'translateX(-50%)';
-            }
             const closedTransform = 'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)';
             tip.style.transform = closedTransform;
             // force layout so the enter transition always starts from the closed state
@@ -335,4 +313,4 @@
         boot();
     else
         doc.addEventListener('DOMContentLoaded', boot, { once: true });
-})(document,{"neutralize":false,"cls":"ihui-static-tooltip","attr":"data-tooltip","delay":300,"gap":4,"pad":8,"duration":200,"travel":4,"hideDelay":240,"style":"position:fixed;z-index:2147483647;box-sizing:border-box;pointer-events:none;max-width:min(24rem,calc(100vw - 16px));padding:6px 12px;border:1px solid var(--ihui-static-tip-border,rgba(0,0,0,.18));border-radius:6px;background:var(--ihui-static-tip-bg,#ffffff);color:var(--ihui-static-tip-fg,#111111);font-family:inherit;font-size:12px;line-height:16px;font-weight:400;text-align:left;overflow-wrap:break-word;box-shadow:0 2px 8px rgba(0,0,0,0.08);opacity:0;transform:translateY(4px) scale(.95);transition:opacity 200ms cubic-bezier(0.65, 0, 0.35, 1),transform 200ms cubic-bezier(0.65, 0, 0.35, 1);will-change:opacity,transform"});
+})(document,{"neutralize":false,"cls":"ihui-static-tooltip","attr":"data-tooltip","delay":300,"gap":8,"pad":8,"duration":200,"travel":4,"hideDelay":240,"style":"position:fixed;z-index:2147483647;box-sizing:border-box;pointer-events:none;max-width:min(24rem,calc(100vw - 16px));padding:6px 12px;border:1px solid var(--ihui-static-tip-border,rgba(0,0,0,.18));border-radius:6px;background:var(--ihui-static-tip-bg,#ffffff);color:var(--ihui-static-tip-fg,#111111);font-family:inherit;font-size:12px;line-height:16px;font-weight:400;text-align:left;overflow-wrap:break-word;box-shadow:none;opacity:0;transform:translateY(4px) scale(.95);transition:opacity 200ms cubic-bezier(0.65, 0, 0.35, 1),transform 200ms cubic-bezier(0.65, 0, 0.35, 1);will-change:opacity,transform"});

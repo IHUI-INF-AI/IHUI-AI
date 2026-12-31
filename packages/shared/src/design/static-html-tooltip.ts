@@ -109,11 +109,6 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
     tip.hidden = true
     tip.style.cssText = C.style
     tip.style.display = 'none'
-    const arrow = doc.createElement('span')
-    arrow.setAttribute('aria-hidden', 'true')
-    arrow.style.cssText =
-      'position:absolute;width:10px;height:5px;pointer-events:none;background:var(--ihui-static-tip-bg,#ffffff);display:block'
-    tip.appendChild(arrow)
     doc.body.appendChild(tip)
 
     const reduced =
@@ -153,7 +148,7 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
     }
 
     function convertOne(el: Element): void {
-      if (!el || el === tip || el === arrow) return
+      if (!el || el === tip) return
       const tag = (el.tagName || '').toLowerCase()
       if (tag === 'html' || tag === 'head' || tag === 'title' || tag === 'script' || tag === 'style' || tag === 'meta' || tag === 'link') return
       const title = el.getAttribute('title')
@@ -262,7 +257,6 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       const text = textOf(el)
       if (!text) return
       tip.textContent = text
-      tip.appendChild(arrow)
       tip.hidden = false
       tip.style.display = 'block'
       tip.style.opacity = '0'
@@ -290,21 +284,6 @@ export function installStaticHtmlTooltip(d: Document, C: StaticHtmlTooltipConfig
       tip.style.left = Math.round(left) + 'px'
       tip.style.top = Math.round(top) + 'px'
 
-      let arrowX = r.left + r.width / 2 - left
-      arrowX = Math.min(Math.max(10, arrowX), Math.max(10, w - 10))
-      arrow.style.left = Math.round(arrowX) + 'px'
-      arrow.style.transform = 'translateX(-50%)'
-      if (side === 'top') {
-        arrow.style.top = 'auto'
-        arrow.style.bottom = '-5px'
-        arrow.style.clipPath = 'polygon(0 0,100% 0,50% 100%)'
-        arrow.style.transform = 'translateX(-50%)'
-      } else {
-        arrow.style.top = '-5px'
-        arrow.style.bottom = 'auto'
-        arrow.style.clipPath = 'polygon(50% 0,100% 100%,0 100%)'
-        arrow.style.transform = 'translateX(-50%)'
-      }
       const closedTransform = 'translateY(' + (side === 'top' ? C.travel : -C.travel) + 'px) scale(.95)'
       tip.style.transform = closedTransform
       // force layout so the enter transition always starts from the closed state

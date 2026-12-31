@@ -46,8 +46,8 @@ const TARGETS = [
 ]
 const EXCLUDE_RE = /(\.test\.|\.spec\.|__tests__[/\\]|\.stories\.)/
 const EXEMPTIONS_REL = 'scripts/data/button-padding-auto-exemptions.json'
-/** 与历史口径一致:className 里以 px-/py- 开头的词元即视为内边距覆盖。 */
-const PAD_TOKEN_RE = /^(px|py)-/
+/** 与历史口径一致:className 里出现 `px-` / `py-` 词元(含 `max-md:px-2` 这类带变体前缀的)即视为内边距覆盖。 */
+const PAD_TOKEN_RE = /\b(px|py)-/
 
 /**
  * 解析单文件源码里的 `<Button>` 开标签,产出两类命中:bare 与内边距覆盖。
@@ -155,6 +155,12 @@ function selfTest() {
     ['dynamic className 不猜值', `<Button className={cn('px-2', x)}>x</Button>`, 0, 0],
     ['无 padding 词元', `<Button size="sm" className="flex w-full">x</Button>`, 0, 0],
     ['非 Button 标签不计', `<button className="px-2 py-1">x</button>`, 0, 0],
+    [
+      '变体前缀也算 padding 覆盖',
+      `<Button size="auto" className="max-md:px-2 py-1 text-body">x</Button>`,
+      0,
+      1,
+    ],
   ]
   let fail = 0
   for (const [name, code, wantBare, wantPad] of cases) {
