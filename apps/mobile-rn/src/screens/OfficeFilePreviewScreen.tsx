@@ -691,6 +691,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxPivotRowField, setXlsxPivotRowField] = useState(0)
   const [xlsxPivotValueField, setXlsxPivotValueField] = useState(1)
   const [xlsxPivotSecondValueField, setXlsxPivotSecondValueField] = useState<number | null>(null)
+  const [xlsxPivotSecondRowField, setXlsxPivotSecondRowField] = useState<number | null>(null)
   const [xlsxPivotAggregate, setXlsxPivotAggregate] = useState<'sum' | 'average' | 'count'>('sum')
   const [xlsxPivotStyle, setXlsxPivotStyle] = useState<'compact' | 'medium' | 'bold'>('medium')
   const [xlsxPivotRowFilter, setXlsxPivotRowFilter] = useState('全部')
@@ -877,6 +878,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxPivotRowField(0)
     setXlsxPivotValueField(1)
     setXlsxPivotSecondValueField(null)
+    setXlsxPivotSecondRowField(null)
     setXlsxPivotAggregate('sum')
     setXlsxPivotStyle('medium')
     setXlsxPivotRowFilter('全部')
@@ -2245,6 +2247,9 @@ export function OfficeFilePreviewScreen() {
       const result = await createXlsxPivotTable(officeBytes, {
         sourceSheet: sheet.name,
         rowField: xlsxPivotRowField,
+        ...(xlsxPivotSecondRowField !== null
+          ? { rowFields: [xlsxPivotRowField, xlsxPivotSecondRowField] }
+          : {}),
         valueField: xlsxPivotValueField,
         aggregate: xlsxPivotAggregate,
         ...(xlsxPivotSecondValueField !== null
@@ -6925,6 +6930,47 @@ export function OfficeFilePreviewScreen() {
                   : `次数值列：第${xlsxPivotSecondValueField + 1}列（平均值）`}
               </Text>
             </Button>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                const colCount = Math.max(
+                  2,
+                  ...(xlsxSeed.sheets[xlsxSheetIndex]?.rows.map((row) => row.length) ?? [2]),
+                )
+                const limit = Math.min(20, colCount)
+                if (xlsxPivotSecondRowField !== null) {
+                  setXlsxPivotSecondRowField(null)
+                  setXlsxPivotRowFilter('全部')
+                  return
+                }
+                let candidate = (xlsxPivotRowField + 1) % limit
+                if (candidate === xlsxPivotRowField) candidate = (candidate + 1) % limit
+                setXlsxPivotSecondRowField(candidate)
+                setXlsxPivotRowFilter('全部')
+              }}
+            >
+              <Text className="text-xs text-primary">
+                {xlsxPivotSecondRowField === null
+                  ? '＋次行字段'
+                  : `次行字段：第${xlsxPivotSecondRowField + 1}列`}
+              </Text>
+            </Button>
+            {xlsxPivotSecondRowField !== null ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  const first = xlsxPivotRowField
+                  const second = xlsxPivotSecondRowField
+                  setXlsxPivotRowField(second)
+                  setXlsxPivotSecondRowField(first)
+                  setXlsxPivotRowFilter('全部')
+                }}
+              >
+                <Text className="text-xs text-primary">交换行字段顺序</Text>
+              </Button>
+            ) : null}
             <Button
               variant="bare"
               size="auto"
