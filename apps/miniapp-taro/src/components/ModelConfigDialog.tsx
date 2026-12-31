@@ -226,7 +226,6 @@ function SamplingNumberRow({
             <Button
               size="icon-xs"
               variant="ghost"
-              className="mcd-param-clear"
               hoverClass="opacity-60"
               ariaRole="button"
               ariaLabel={SAMPLING_DIALOG_COPY.clearParam(field.label)}
@@ -434,7 +433,6 @@ export default function ModelConfigDialog({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                className="mcd-panel-close"
                 hoverClass="opacity-60"
                 ariaRole="button"
                 ariaLabel={tt('common.close', '关闭')}

@@ -1478,8 +1478,6 @@ iframe#webpack-dev-server-client-overlay {
   position: absolute;
   top: calc(var(--spacing-2xs) * 1.5);
   right: calc(var(--spacing-2xs) * 1.5);
-  width: 56rpx;
-  height: 56rpx;
   z-index: 2;
 }
 

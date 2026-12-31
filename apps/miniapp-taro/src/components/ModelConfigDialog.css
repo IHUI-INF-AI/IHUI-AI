@@ -40,14 +40,6 @@
   min-width: 0;
 }
 
-.mcd-panel-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  flex-shrink: 0;
-}
-
 .mcd-panel-desc {
   display: block;
   margin-top: var(--spacing-xs);
@@ -96,13 +88,6 @@
   gap: var(--spacing-xs);
   flex-shrink: 0;
   width: 42%;
-}
-
-.mcd-param-clear {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
 }
 
 .mcd-param-input {
