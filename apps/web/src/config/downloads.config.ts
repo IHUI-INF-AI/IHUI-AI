@@ -427,6 +427,7 @@ const DESKTOP_MIRRORED_ASSETS = new Set([
   'AI_0.1.84_amd64.AppImage',
   'AI_0.1.84_amd64.deb',
   'ihui-1.40.8-macos-universal.dmg',
+  'ihui-1.40.9-macos-universal.app.tar.gz',
   'ihui-1.40.9-macos-universal.dmg',
   'ihui-1.40.9-macos-universal.pkg',
   'ihui-1.40.9-macos-installer.dmg',

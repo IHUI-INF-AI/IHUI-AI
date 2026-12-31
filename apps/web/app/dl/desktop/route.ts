@@ -19,6 +19,8 @@
  *     节点就是第二次同一事故,只是换了个方向。
  */
 import { NextResponse } from 'next/server'
+import { statSync } from 'node:fs'
+import path from 'node:path'
 import { getMainDomainOrigin } from '@/lib/auth-domains'
 
 import {
@@ -35,6 +37,33 @@ import {
 } from '@/lib/desktop-download-leg'
 
 const FALLBACK_PAGE = '/download/desktop'
+const DESKTOP_MIRROR_ORIGIN = 'https://fast.aizhs.top:8443'
+const DESKTOP_UPDATE_ZIP_RE = /^ihui-\d+\.\d+\.\d+-windows-x86_64\.zip$/
+
+function hasNonEmptyFile(filePath: string): boolean {
+  try {
+    const st = statSync(filePath)
+    return st.isFile() && st.size > 0
+  } catch {
+    return false
+  }
+}
+
+/** 本机实际存在的镜像文件 → fast 边缘直链；查不到再交给静态白名单兜底。 */
+function localMirrorPath(wanted: string): string {
+  if (DESKTOP_UPDATE_ZIP_RE.test(wanted)) {
+    const updatesDir = path.join(process.cwd(), 'updates')
+    if (hasNonEmptyFile(path.join(updatesDir, wanted))) {
+      return `/dl/update?file=${encodeURIComponent(wanted)}`
+    }
+  }
+  const downloadsRoot = process.env.IHUI_DOWNLOADS_DIR?.trim() ||
+    path.join(process.cwd(), '..', '..', 'deploy', 'server-root', 'downloads')
+  if (hasNonEmptyFile(path.join(downloadsRoot, 'desktop', wanted))) {
+    return `/downloads/desktop/${encodeURIComponent(wanted)}`
+  }
+  return ''
+}
 
 function publicBase(request: Request): string {
   // NextResponse.redirect 只吃绝对 URL,所以必须定一个"这台访客真能打开"的 origin。
@@ -70,11 +99,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   const asset = (live.data.assets ?? []).find((a) => assetNameFromHref(a.href) === wanted)
   if (!asset) return toPage(request, 'unknown-asset')
 
-  // Gitee 已彻底弃用：优先同域自建直连（Windows zip → /dl/update，已镜像安装包 → /downloads/desktop），
-  // 未镜像的资产再回退 GitHub Releases 权威源。
-  const mirrored = preferMirroredDesktopAsset(wanted)
+  // Gitee 已彻底弃用：优先 fast 边缘自建镜像直连（按本机实际镜像文件判定，Windows zip 走 /dl/update，
+  // mac/Linux 安装包走 /downloads/desktop），仅当镜像尚未落地时才回退 GitHub Releases。
+  const localPath = localMirrorPath(wanted)
+  const mirrored = localPath || preferMirroredDesktopAsset(wanted)
   if (mirrored.startsWith('/')) {
-    const res = NextResponse.redirect(new URL(mirrored, publicBase(request)), 302)
+    const res = NextResponse.redirect(new URL(mirrored, DESKTOP_MIRROR_ORIGIN), 302)
     res.headers.set('Cache-Control', 'private, no-store')
     res.headers.set('X-Desktop-Leg', 'mirror')
     return res
