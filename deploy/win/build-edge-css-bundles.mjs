@@ -9,7 +9,14 @@
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
-import { brotliQ11, mapLimit, readActiveBuildInfo, stylesheetLinks } from './lib/edge-bundle-shared.mjs'
+import {
+  brotliQ11,
+  buildCssBundleBody,
+  isLegacyFontOnlyCss,
+  mapLimit,
+  readActiveBuildInfo,
+  stylesheetLinks,
+} from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
@@ -32,6 +39,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
 const startBuild = readActiveBuildInfo(REPO_ROOT)
 const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', 'css-bundles')
+const PUBLIC_FONT_DIR =
+  process.env.IHUI_LOCAL_EDGE_PUBLIC_FONT_DIR || join(HERE, 'public-edge', 'fonts')
 const BASE =
   process.env.IHUI_EDGE_BUILD_BASE ||
   (startBuild.port ? `http://127.0.0.1:${startBuild.port}` : 'http://127.0.0.1:8801')
@@ -153,27 +162,27 @@ async function request(client, path, headers) {
   throw lastErr
 }
 
-// 仅当文件全部内容都是 font-family:"HarmonyOS Sans SC"（不含 UI/Home 等变体）的 @font-face 时才可安全剔除。
-function isLegacyFontOnlyCss(css) {
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').trim()
-  if (stripped) return false
-  const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim().replace(/^["']|["']$/g, ''))
-  return families.length > 0 && families.every((f) => f === 'HarmonyOS Sans SC')
-}
-
-/**
- * 公开页字体已由 IHUI Public Sans 覆盖全局 --font-sans / --font-sans-sc；
- * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC UI @font-face 不会被任何公开页正文命中
- * （UI 变体只遗留在 EDIX 品牌字体的兜底栈里，EDIX 自带字体正常加载时不会回退），逐条剔除再省约 3.5KB Brotli；
- * EDIX / Lexend / Public Sans Full 等其他字体族保持原样。
- */
-function stripLegacyFontFaces(css) {
-  return css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => {
-    const m = /font-family:\s*([^;]+);/.exec(rule)
-    if (!m) return rule
-    const family = m[1].trim().replace(/^["']|["']$/g, '')
-    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC UI' ? '' : rule
-  })
+// 公开字体样式（IHUI Public Sans Full 兜底字体面 + html[data-ihui-public-font] 变量覆盖）。
+// 合并包剔除了 HarmonyOS 字体面，必须同时并入这份样式；否则 data-ihui-public-font 无规则可命中，
+// 全页会回退系统字体（Windows 为 Microsoft YaHei）。
+function loadPublicFontStyle() {
+  if (process.env.IHUI_LOCAL_EDGE_PUBLIC_FONTS === '0') return ''
+  const manifestPath = join(PUBLIC_FONT_DIR, 'manifest.json')
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  } catch (err) {
+    throw new Error(`public font manifest unavailable (${manifestPath}): ${err.message}`)
+  }
+  if (
+    !manifest ||
+    manifest.version !== 1 ||
+    typeof manifest.style !== 'string' ||
+    !manifest.style.includes('html[data-ihui-public-font')
+  ) {
+    throw new Error(`public font manifest invalid: ${manifestPath}`)
+  }
+  return manifest.style
 }
 
 // 2026-12-21：与 JS 合并包构建器同口径，直接从活跃构建产物的 page_client-reference-manifest.js
@@ -325,6 +334,7 @@ async function main() {
   const existing = existsSync(join(OUT_DIR, 'manifest.json'))
     ? JSON.parse(readFileSync(join(OUT_DIR, 'manifest.json'), 'utf8'))
     : { routes: {} }
+  const publicFontStyle = loadPublicFontStyle()
   const linksByRoute = new Map()
   const builtRoutes = []
   const routeFetchHeaders = {
@@ -468,17 +478,17 @@ async function main() {
   const outputs = new Map()
   const bundleByKey = new Map()
   function bundleFor(links) {
-    const skipped = links.filter((h) => isLegacyFontOnlyCss(cssCache.get(h).toString('utf8')))
+    const skipped = publicFontStyle
+      ? links.filter((h) => isLegacyFontOnlyCss(cssCache.get(h).toString('utf8')))
+      : []
     const kept = links.filter((h) => !skipped.includes(h))
     if (!kept.length) throw new Error('no css kept')
     const key = kept.join('|')
     if (bundleByKey.has(key)) return { bundle: bundleByKey.get(key), skipped }
-    const parts = []
-    for (const h of kept) {
-      parts.push(Buffer.from(stripLegacyFontFaces(cssCache.get(h).toString('utf8')), 'utf8'))
-      parts.push(Buffer.from('\n'))
-    }
-    const raw = Buffer.concat(parts)
+    const raw = buildCssBundleBody(
+      kept.map((h) => cssCache.get(h).toString('utf8')),
+      publicFontStyle,
+    )
     const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
     const name = `css-${hash}.css`
     if (!outputs.has(name)) {

@@ -72,3 +72,59 @@ export function readActiveBuildInfo(repoRoot) {
     return { color: '', sha: '', snapshot: '', dir: '', port: 0 }
   }
 }
+
+/** 公开字体样式已并入 CSS 合并包的幂等标记(与 ihui-local-edge.mjs 的 appendPublicFontCss 同口径)。 */
+export const PUBLIC_FONT_STYLE_MARKER = 'IHUI_PUBLIC_FONT_FACE_V1'
+
+/**
+ * 仅当文件全部内容都是 font-family:"HarmonyOS Sans SC"（不含 UI/Home 等变体）的 @font-face 时才可安全剔除。
+ */
+export function isLegacyFontOnlyCss(css) {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').trim()
+  if (stripped) return false
+  const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim().replace(/^["']|["']$/g, ''))
+  return families.length > 0 && families.every((f) => f === 'HarmonyOS Sans SC')
+}
+
+/**
+ * 公开页字体由 IHUI Public Sans 覆盖全局 --font-sans / --font-sans-sc；
+ * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC UI @font-face 不会被任何公开页正文命中
+ * （UI 变体只遗留在 EDIX 品牌字体的兜底栈里，EDIX 自带字体正常加载时不会回退），逐条剔除再省约 3.5KB Brotli；
+ * EDIX / Lexend / Public Sans Full 等其他字体族保持原样。
+ */
+export function stripLegacyFontFaces(css) {
+  return css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => {
+    const m = /font-family:\s*([^;]+);/.exec(rule)
+    if (!m) return rule
+    const family = m[1].trim().replace(/^["']|["']$/g, '')
+    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC UI' ? '' : rule
+  })
+}
+
+/**
+ * 组装边缘 CSS 合并包正文。
+ * 关键：剔除 HarmonyOS 字体面后，必须把公开字体样式（IHUI Public Sans Full 兜底字体面 +
+ * html[data-ihui-public-font="1"] 的 --font-sans 变量覆盖）一并拼进合并包；否则公开页的
+ * HTML 虽带 data-ihui-public-font 属性，--font-sans 仍指向已被剔除的 HarmonyOS 字体栈，
+ * 正文会整体回退到系统字体（Windows 上是 Microsoft YaHei）。
+ * publicFontStyle 为空表示关闭公开字体方案，此时保留原始字体面不做剔除。
+ */
+export function buildCssBundleBody(cssTexts, publicFontStyle = '') {
+  const usePublicFont = Boolean(publicFontStyle)
+  if (usePublicFont) {
+    if (typeof publicFontStyle !== 'string' || !publicFontStyle.includes('html[data-ihui-public-font')) {
+      throw new Error('public font style missing html[data-ihui-public-font] variable override')
+    }
+  }
+  const parts = []
+  for (const css of cssTexts) {
+    parts.push(usePublicFont ? stripLegacyFontFaces(String(css)) : String(css))
+    parts.push('\n')
+  }
+  if (usePublicFont && !publicFontStyle.includes(PUBLIC_FONT_STYLE_MARKER)) {
+    parts.push(`/* ${PUBLIC_FONT_STYLE_MARKER} */\n${publicFontStyle}\n`)
+  } else if (usePublicFont) {
+    parts.push(publicFontStyle)
+  }
+  return Buffer.from(parts.join(''), 'utf8')
+}
