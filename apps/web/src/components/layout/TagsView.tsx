@@ -59,21 +59,19 @@ function deriveTitle(pathname: string): string {
 
 const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
 /**
- * 页面标签外壳类(2027-01-01 李总反馈「文字左右间距不一样」根治):
- * - 旧形态 = pl-2.5(10px) + 文字 + gap-1/ml-0.5 + 常驻占位的关闭按钮(28px) + pr-1(4px)。
- *   关闭按钮平时 opacity-0 看不见却照常占宽,文字右侧实际空出 38px、左侧只有 10px,整排文字视觉偏左。
- * - 新形态 = 左右对称 px-2.5(10px);关闭按钮改绝对定位浮到右侧(right-1),平时不占位;
- *   悬停 / 键盘聚焦 X / 触屏常显(hover:none) / 减弱动效时,右内边距让到 38px
- *   (= 右缘 4px + 按钮 28px + 图标内空 6px)→ 视觉回到「左 10 · 文字↔X 12 · X↔右 10」的对称态。
- *   注意:悬停让位必须写在标签自身的 `hover:pr-[38px]`,不能用 `group-hover:` ——
- *   Tailwind 的 group-hover 编成 `:is(:where(.group):hover *)`,只命中后代、不作用于带 group 的标签自身
- *   (2027-01-01 生产实测:悬停时 38px 让位没生效,改 hover 后生效)。
- *   右侧让位只在短标签上撑宽 28px(长标签被 max-w-[200px] 截断,宽度不变),padding-right 过渡让展开不突兀。
+ * 页面标签外壳类(2027-01-01 李总两轮反馈定稿:「文字左右间距不一样」→「左右的距离咋都没了」):
+ * - 最早旧形态 = pl-2.5(10px) + 文字 + 常驻占位的关闭按钮(28px) + pr-1(4px)。
+ *   关闭按钮平时 opacity-0 看不见却照常占宽,右侧实际空出 38px、左侧只有 10px,整排文字视觉偏左。
+ * - 第一版修法把两侧都收到 10px(px-2.5),生产截图被指出「左右的距离咋都没了」——10px 贴着圆角显得发挤。
+ * - 最终形态 = 左右各 38px 等宽留白(px-[38px]),数值正好等于关闭按钮让位区
+ *   (= 右缘 4px + 按钮 28px + 图标内空 6px):文字始终居中;关闭按钮绝对定位浮在右侧留白区内(right-1);
+ *   悬停 / 键盘聚焦 / 触屏常显 / 减弱动效只负责让 X 显隐,不再改 padding、不撑宽标签、文字零位移。
+ * - 标签最大宽度 200 → 228px:扣掉新增的 28px 左留白后,标题可显示宽度与旧版一致,不提前截断。
  */
 const TAG_BASE_CLASS =
-  'group relative h-9 min-w-0 max-w-[200px] cursor-pointer gap-1 px-2.5 text-label transition-[padding-right,color,background-color] duration-150 ease-out hover:pr-[38px] has-[:focus-visible]:pr-[38px] motion-reduce:pr-[38px] [@media(hover:none)]:pr-[38px]'
+  'group relative h-9 min-w-0 max-w-[228px] cursor-pointer gap-1 px-[38px] text-label transition-colors duration-150 ease-out'
 /**
- * 标签关闭按钮:绝对定位贴右(right-1),不再参与标签文档流,常态由 TAG_BASE_CLASS 的对称 padding 保证文字居中。
+ * 标签关闭按钮:绝对定位贴右(right-1),落在 TAG_BASE_CLASS 预留的右侧 38px 留白正中;
  * 透明度仍走 group-hover:opacity-100 / touch-reveal / focus-visible:opacity-100(与原设计一致)。
  */
 const TAG_CLOSE_BUTTON_CLASS =

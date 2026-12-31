@@ -311,11 +311,11 @@ describe('TagsView 视觉守门', () => {
     expect(link!.className, 'active tag 不应再用纯白描边').not.toContain('dark:outline-white')
   })
 
-  it('关闭按钮 X 绝对定位贴右 + opacity-0(平时不占位、hover 才显示)', () => {
+  it('关闭按钮 X 绝对定位在右侧留白区 + opacity-0(hover 才显示)', () => {
     const outerDiv = renderWithTags()
     const closeBtn = outerDiv.querySelector('[aria-label="关闭"]')
     expect(closeBtn, '应有 X 关闭按钮').not.toBeNull()
-    // 2027-01-01 根治「文字左右间距不一样」:X 从文档流改为绝对定位贴右,平时不再白占 28px。
+    // 2027-01-01: X 改为绝对定位浮在标签右侧 38px 留白区内,不再参与文档流、也不再在悬停时挤文字。
     expect(closeBtn!.className, 'X 按钮应绝对定位').toContain('absolute')
     expect(closeBtn!.className, 'X 按钮应贴右 right-1').toContain('right-1')
     // 2026-12-30 高度整合:关闭按钮统一走 ICON_BUTTON_SIZES.xs(h-7 w-7,28px 档)
@@ -358,23 +358,21 @@ describe('TagsView 视觉守门', () => {
     expect(closeBtn!.className, 'X 按钮触屏须常驻可见').toContain('touch-reveal')
   })
 
-  it('标签 Link 左右 padding 对称(px-2.5),关闭按钮绝对定位不再占宽', () => {
+  it('标签 Link 左右留白对称且等宽(px-[38px]),悬停不再改内边距、文字零位移', () => {
     const outerDiv = renderWithTags()
     const link = outerDiv.querySelector('a')
     expect(link, '应有 a 标签').not.toBeNull()
-    // 2026-12-09 已移除图标，保留 pl-8(32px) 会白占左侧 22px，让「标题 · 实例后缀」更容易被截断；
-    // 2027-01-01 李总反馈「文字左右间距不一样」:旧 pl-2.5 + pr-1 + 常驻占位关闭按钮(28px) 让右侧空 38px,
-    // 改为左右对称 px-2.5,关闭按钮绝对定位贴右、仅在悬停/聚焦/触屏/减弱动效时把右内边距让到 38px。
-    expect(link!.className, '左右应对称 px-2.5').toContain('px-2.5')
+    // 2027-01-01 李总两轮反馈定稿:第一版 px-2.5(左右各 10px)被指「左右的距离咋都没了」,
+    // 改为左右各 38px 等宽留白(等于关闭按钮让位区:右缘 4 + 按钮 28 + 图标内空 6),文字居中、X 在原位淡入。
+    const tokens = link!.className.split(/\s+/)
+    expect(tokens, '左右各 38px 对称留白').toContain('px-[38px]')
     expect(link!.className, '不应残留已无图标对应的 pl-8').not.toContain('pl-8')
     expect(link!.className, '不应残留右侧不等距 pr-1').not.toContain('pr-1')
-    // 悬停让位必须用标签自身的 hover:pr-[38px]:group-hover 的 :is(:where(.group):hover *) 只命中后代,
-    // 不作用于带 group 的标签自身(2027-01-01 生产实测悬停不生效后改回 hover)
-    expect(link!.className.split(/\s+/), '悬停时右侧让位给关闭按钮').toContain('hover:pr-[38px]')
-    expect(link!.className.split(/\s+/), '不得用不命中自身的 group-hover 让位').not.toContain(
-      'group-hover:pr-[38px]',
-    )
-    expect(link!.className, '触屏常显时也须让位').toContain('[@media(hover:none)]:pr-[38px]')
+    // 不再靠悬停改 padding 让位(会撑宽标签、文字跳动);留白恒定 38px,X 绝对定位在留白区里只做淡入。
+    expect(tokens, '不应再用 hover:pr-[38px] 改内边距').not.toContain('hover:pr-[38px]')
+    expect(tokens, '不得用不命中自身的 group-hover 让位').not.toContain('group-hover:pr-[38px]')
+    expect(tokens, '不应再按触屏/减弱动效切内边距').not.toContain('[@media(hover:none)]:pr-[38px]')
+    expect(link!.className, '长标题保留旧版可显示宽度(max-w 228)').toContain('max-w-[228px]')
     expect(link!.className, '应有 gap-1(有脏点/后缀时仍与文字紧贴)').toContain('gap-1')
   })
 
