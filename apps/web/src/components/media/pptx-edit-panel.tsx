@@ -41,6 +41,7 @@ import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import { OfficeCollabPresence } from './office-collab-presence'
 import { PptxAiOutlinePanel } from './pptx-ai-outline-panel'
 import { buildAiOutlineBlankSlides, type PptxAiOutlineSlide } from './pptx-ai-outline'
@@ -951,6 +952,7 @@ export function PptxEditPanel({
   const restoringHistoryRef = React.useRef(false)
   const resetHistoryRef = React.useRef(true)
   const [historyState, setHistoryState] = React.useState({ canUndo: false, canRedo: false })
+  useBeforeUnloadGuard(historyState.canUndo)
 
   const editorSnapshot = React.useMemo<PptxEditorSnapshot>(
     () => ({

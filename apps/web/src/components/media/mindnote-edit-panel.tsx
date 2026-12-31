@@ -9,6 +9,7 @@ import { ChevronRight, Plus, Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, Input, Loading, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import {
   addMindNoteChild,
   findMindNoteNode,
@@ -52,6 +53,7 @@ export function MindNoteEditPanel({
   const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
+  useBeforeUnloadGuard(dirty)
   const [focusNodeId, setFocusNodeId] = React.useState<string | null>(null)
   const docRef = React.useRef<MindNoteDoc | null>(null)
   const nodeInputRefs = React.useRef(new Map<string, HTMLInputElement>())

@@ -30,6 +30,7 @@ import { fetchApi } from '@/lib/api'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import { useAuthStore } from '@/stores/auth'
 import { DocxReviewDialog } from './docx-review-dialog'
 import { OfficeCollabPresence } from './office-collab-presence'
@@ -705,6 +706,7 @@ export function DocEditPanel({
   const restoringHistoryRef = React.useRef(false)
   const resetHistoryRef = React.useRef(true)
   const [historyState, setHistoryState] = React.useState({ canUndo: false, canRedo: false })
+  useBeforeUnloadGuard(historyState.canUndo)
 
   const editorSnapshot = React.useMemo<DocEditorSnapshot>(
     () => ({

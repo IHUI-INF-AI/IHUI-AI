@@ -47,6 +47,7 @@ import { toast } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import {
   classifyCellInput,
   patchXlsxCells,
@@ -1460,6 +1461,9 @@ export function XlsxEditPanel({
     [sizesSupported, workbookState],
   )
   const chartChangeCount = chartsSupported ? chartDrafts.length : 0
+  useBeforeUnloadGuard(
+    modifiedCount > 0 || sizeChangeCount > 0 || featureChangeCount > 0 || chartChangeCount > 0,
+  )
   const pivotFields = React.useMemo(
     () => (activeSheet ? xlsxPivotFields(activeSheet.rows, pivotRange) : []),
     [activeSheet, pivotRange],

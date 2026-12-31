@@ -9,6 +9,7 @@ import { Redo2, Save, Undo2, X } from 'lucide-react'
 import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import { OfficeCollabPresence } from './office-collab-presence'
 import { BitableGrid } from './bitable-grid'
 import {
@@ -55,6 +56,7 @@ export function BitableEditPanel({
   const [doc, setDoc] = React.useState<BitableDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
+  useBeforeUnloadGuard(dirty)
   const [history, setHistory] = React.useState<EditHistory>({ past: [], future: [] })
   const docRef = React.useRef<BitableDoc | null>(null)
 

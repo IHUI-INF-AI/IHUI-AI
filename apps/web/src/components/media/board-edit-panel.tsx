@@ -9,6 +9,7 @@ import { Redo2, Save, Trash2, Undo2, X } from 'lucide-react'
 import { Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
+import { useBeforeUnloadGuard } from '@/hooks/use-before-unload-guard'
 import {
   addBoardConnector,
   addBoardElement,
@@ -72,6 +73,7 @@ export function BoardEditPanel({
   const [doc, setDoc] = React.useState<BoardDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
+  useBeforeUnloadGuard(dirty)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [connectTarget, setConnectTarget] = React.useState('')
   const [history, setHistory] = React.useState<{ past: BoardDoc[]; future: BoardDoc[] }>({
