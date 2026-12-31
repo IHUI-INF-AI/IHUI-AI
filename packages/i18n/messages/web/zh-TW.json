@@ -25030,6 +25030,8 @@
       "minutesTodoTitle": "待辦：{task}",
       "minutesTodoReminder": "【會議待辦】{task}｜負責人：{owner}｜截止：{due}｜來源：會議紀要《{title}》",
       "editBitable": "編輯多維表格",
+      "editMindNote": "編輯思維筆記",
+      "editBoard": "編輯畫板",
     "readOnlyPreview": "唯讀預覽",
     "readOnlyPreviewHint": "此格式僅支援預覽與列印，暫不支援線上編輯",
       "bitableTables": "資料表",

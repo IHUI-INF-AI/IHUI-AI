@@ -25020,6 +25020,8 @@
       "minutesTodoTitle": "やること：{task}",
       "minutesTodoReminder": "【会議アクション】{task}｜担当：{owner}｜期限：{due}｜出典：議事録『{title}』",
       "editBitable": "ビットテーブルを編集",
+      "editMindNote": "マインドノートを編集",
+      "editBoard": "ボードを編集",
     "readOnlyPreview": "読み取り専用プレビュー",
     "readOnlyPreviewHint": "この形式はプレビューと印刷のみ対応しており、オンライン編集は未対応です",
       "bitableTables": "データテーブル",

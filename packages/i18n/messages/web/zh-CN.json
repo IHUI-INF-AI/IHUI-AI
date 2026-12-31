@@ -25030,6 +25030,8 @@
       "minutesTodoTitle": "待办：{task}",
       "minutesTodoReminder": "【会议待办】{task}｜负责人：{owner}｜截止：{due}｜来源：会议纪要《{title}》",
       "editBitable": "编辑多维表格",
+      "editMindNote": "编辑思维笔记",
+      "editBoard": "编辑画板",
     "readOnlyPreview": "只读预览",
     "readOnlyPreviewHint": "该格式仅支持预览与打印，暂不支持在线编辑",
       "bitableTables": "数据表",
