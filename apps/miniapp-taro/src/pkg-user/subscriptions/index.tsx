@@ -12,15 +12,12 @@
  * ⇒ 源头(RN 屏或壳)改一笔,这一页自动跟随;要改这一页的行为,应去改源头。
  */
 import ThemeRoot from '@/components/ThemeRoot'
-import AuthReadyGate from '@/components/AuthReadyGate'
 import { SubscriptionsScreen as SubscriptionsScreenShell } from '@rn-shells/SubscriptionsScreen'
 
 export default function SubscriptionsPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <SubscriptionsScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <SubscriptionsScreenShell />
     </ThemeRoot>
   )
 }

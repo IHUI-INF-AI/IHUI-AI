@@ -5,16 +5,13 @@
 // 跨端页面对齐(2026-11-27):整屏直接承载 RN 壳,UI/数据/导航/空错加载态与 RN 端同一份源码。
 // 页面 config 同步改 custom nav:RN 壳自带页内 header,避免原生导航 + 页内 header 双头。
 // 小程序专属入口参数/端内 tabBar 由壳的可选 props 承接,不复制布局。
-import AuthReadyGate from '@/components/AuthReadyGate'
 import ThemeRoot from '@/components/ThemeRoot'
 import { VipScreen as VipScreenShell } from '@rn-shells/VipScreen'
 
 export default function Page() {
   return (
-    <ThemeRoot safeArea>
-      <AuthReadyGate>
-        <VipScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot safeArea authGate>
+      <VipScreenShell />
     </ThemeRoot>
   )
 }

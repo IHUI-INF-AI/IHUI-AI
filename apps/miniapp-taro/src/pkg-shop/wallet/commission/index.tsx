@@ -11,15 +11,12 @@
  */
 // 镜像 packages/app/src/features/income/IncomeScreen.tsx
 import ThemeRoot from '@/components/ThemeRoot'
-import AuthReadyGate from '@/components/AuthReadyGate'
 import Shell from '@rn-shells/IncomeScreen'
 
 export default function IndexPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <Shell />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <Shell />
     </ThemeRoot>
   )
 }

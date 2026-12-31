@@ -8,8 +8,7 @@
 // 同一条路由、同一个业务对象,一端能签到、一端只能看 ⇒ 页面级不一致。
 // 改由 @rn-shells/HrAttendanceScreen 承载后,取数端点(GET /hr-attendance/attendance/records、
 // POST /hr-attendance/attendance/check-in)、上海业务日口径、状态词条与空态全部与 RN 同源。
-// 鉴权就绪由 AuthReadyGate 承接(壳挂载即取数,等冷启动鉴权落定再放行)。
-import AuthReadyGate from '@/components/AuthReadyGate'
+// 鉴权就绪由 ThemeRoot authGate 承接(壳挂载即取数,等冷启动鉴权落定再放行)。
 import ThemeRoot from '@/components/ThemeRoot'
 import HrAttendanceScreenShell from '@rn-shells/HrAttendanceScreen'
 
@@ -17,10 +16,8 @@ import HrAttendanceScreenShell from '@rn-shells/HrAttendanceScreen'
 // 页内 header 会出双头;ThemeRoot safeArea 只补状态栏顶距,不替代 RN 的安全区。
 export default function Page() {
   return (
-    <ThemeRoot safeArea>
-      <AuthReadyGate>
-        <HrAttendanceScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot safeArea authGate>
+      <HrAttendanceScreenShell />
     </ThemeRoot>
   )
 }

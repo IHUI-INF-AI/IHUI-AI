@@ -12,15 +12,12 @@
  * ⇒ 源头(RN 屏或壳)改一笔,这一页自动跟随;要改这一页的行为,应去改源头。
  */
 import ThemeRoot from '@/components/ThemeRoot'
-import AuthReadyGate from '@/components/AuthReadyGate'
 import { PayResultScreen as PayResultScreenShell } from '@rn-shells/PayResultScreen'
 
 export default function PayResultPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <PayResultScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <PayResultScreenShell />
     </ThemeRoot>
   )
 }

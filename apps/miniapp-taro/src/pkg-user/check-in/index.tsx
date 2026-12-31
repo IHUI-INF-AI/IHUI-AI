@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 镜像 packages/app/src/features/check-in/CheckInScreen.tsx
-import AuthReadyGate from '@/components/AuthReadyGate'
 import ThemeRoot from '@/components/ThemeRoot'
 import { CheckInScreen as CheckInScreenShell } from '@rn-shells/CheckInScreen'
 
@@ -12,15 +11,13 @@ import { CheckInScreen as CheckInScreenShell } from '@rn-shells/CheckInScreen'
  * 判据腿因「登录门 + showToast」拒转,人工逐项核对后两项都由真相源承担:
  *   数据与交互 = RN 壳 CheckInScreen.tsx(同端点 GET /checkin/today、POST /checkin,
  *                提示用 appAlert 且词条同为 checkIn.signSuccess/signFailed);
- *   鉴权就绪   = AuthReadyGate(与原页 useDidShow + gate.waitUntilReady(load) 语义一致)。
+ *   鉴权就绪   = ThemeRoot authGate(与原页 useDidShow + gate.waitUntilReady(load) 语义一致)。
  * ⇒ 源头(RN 壳或共享屏)改一笔,这一页自动跟随。
  */
 export default function CheckInPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <CheckInScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <CheckInScreenShell />
     </ThemeRoot>
   )
 }

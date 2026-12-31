@@ -713,7 +713,6 @@ export function buildShellPage({
   }
   L.push(' */')
   L.push("import ThemeRoot from '@/components/ThemeRoot'")
-  if (authGate) L.push("import AuthReadyGate from '@/components/AuthReadyGate'")
   L.push(binding)
   // 只设导航标题的生命周期钩子由调用方以 navTitle 传入时原样保留(标题是端内事实,
   // 壳里的共享屏不管小程序导航栏;不保留就等于把原页的标题弄丢)。
@@ -779,10 +778,10 @@ export function buildShellPage({
     L.push('  useDidShow(() => showShareMenu())')
   }
   L.push('  return (')
-  L.push(customNav ? '    <ThemeRoot safeArea>' : '    <ThemeRoot>')
+  const rootProps = [customNav ? 'safeArea' : '', authGate ? 'authGate' : ''].filter(Boolean)
+  L.push(rootProps.length > 0 ? `    <ThemeRoot ${rootProps.join(' ')}>` : '    <ThemeRoot>')
   // 宿主把自己的分享槽包在屏外面:屏的 usePublishShareIntent 才落得到这一页
   const wrapOpen = withShare ? ['ShareWrap'] : []
-  if (authGate) wrapOpen.push('AuthReadyGate')
   let depth = 3
   for (const tag of wrapOpen) {
     L.push(`${'  '.repeat(depth)}<${tag}>`)

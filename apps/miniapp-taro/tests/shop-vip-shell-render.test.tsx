@@ -103,13 +103,6 @@ vi.mock('@/components/ThemeRoot', () => {
   return { default: Stub }
 })
 
-vi.mock('@/components/AuthReadyGate', () => {
-  const Stub = (props: { children?: ReactNode }) =>
-    createElement('div', { 'data-auth-gate': '' }, props.children)
-  Stub.displayName = 'AuthReadyGateStub'
-  return { default: Stub }
-})
-
 import PrivilegePage from '../src/pkg-shop/vip/privilege'
 import {
   resolveVipBenefitEntries,
@@ -194,8 +187,6 @@ describe('共享屏纯段', () => {
     expect(features[0]?.title).toBe('AI营销文案')
     expect(features[0]?.tag).toBe('VIP')
   })
-
-
 })
 
 describe('特权页壳', () => {

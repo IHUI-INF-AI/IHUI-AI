@@ -343,6 +343,12 @@ test('B10 屏发布分享正文 ⇒ 宿主页产出页面级三条注册,并把�
     authGate: true,
   })
   assert.equal(typeof out, 'string')
+  assert.match(
+    out,
+    /<ThemeRoot(?:\s+safeArea)?\s+authGate>/,
+    '鉴权门必须是 ThemeRoot 的 authGate 档',
+  )
+  assert.doesNotMatch(out, /AuthReadyGate/, '不得再生成第二层鉴权门包装')
   assert.match(out, /useShareAppMessage\(/, '缺转发注册 ⇒ 卡片不出现')
   assert.match(out, /useShareTimeline\(/, '缺朋友圈注册')
   assert.match(out, /useDidShow\(\(\) => showShareMenu\(\)\)/, '缺右上角菜单开启')

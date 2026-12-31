@@ -5,15 +5,12 @@
 // AI 技能 HTML 结果经内存通道把 html 参数带入本页，沙箱渲染逻辑与 RN/Web 共用同一实现。
 
 import ThemeRoot from '@/components/ThemeRoot'
-import AuthReadyGate from '@/components/AuthReadyGate'
 import { ArtifactPreviewScreen } from '@rn-shells/ArtifactPreviewScreen'
 
 export default function ArtifactPreviewPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <ArtifactPreviewScreen />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <ArtifactPreviewScreen />
     </ThemeRoot>
   )
 }

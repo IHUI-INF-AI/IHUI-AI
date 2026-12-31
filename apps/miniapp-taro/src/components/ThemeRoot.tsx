@@ -4,12 +4,33 @@
 
 import { Text, View } from '@tarojs/components'
 import { AppColorSchemeProvider } from '@ihui/ui-native/color-scheme'
-import { createContext, useContext, useEffect, useState, type ComponentType, type CSSProperties, type PropsWithChildren } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react'
 import { getRnTokens, rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import { FLOAT_BOX_FONT_SIZE_PX, FLOAT_BOX_ICON_SIZE_PX, FLOAT_BOX_TEXT_LINE_HEIGHT_PX } from '@ihui/shared/ui/float-box-spec'
+import {
+  FLOAT_BOX_FONT_SIZE_PX,
+  FLOAT_BOX_ICON_SIZE_PX,
+  FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
+} from '@ihui/shared/ui/float-box-spec'
 import { chipSurface, type BarTheme } from '@/constants/bar-surface'
+import {
+  LOADING_INLINE_PADDING_X_PX,
+  LOADING_INLINE_PADDING_Y_PX,
+  LOADING_LABEL_FONT_PX,
+  LOADING_LABEL_GAP_PX,
+  loadingSpinnerBoxStyle,
+} from '@ihui/shared/ui/loading-spec'
+import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import LineIcon from '@/components/LineIcon'
-import { useI18n } from '@/i18n'
+import { t, useI18n } from '@/i18n'
 import { themeWindowBg, useAppTheme, useThemeRoot } from '@/lib/theme'
 import { getNetworkStatus, subscribeNetworkStatus } from '@/lib/network-status'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
@@ -26,6 +47,11 @@ interface ThemeRootProps extends PropsWithChildren<unknown> {
    * - 嵌套场景由下方 ThemeRootNestedContext 自动去重,不靠人工传参。
    */
   banner?: boolean
+  /**
+   * 壳挂载即取数的页面：等小程序冷启动鉴权判定落定后再渲染子屏，避免打出 401 错误态。
+   * 等的是「鉴权判定落定」而非「已登录」；未登录但已判定照常放行，由壳自己的 401 处理。
+   */
+  authGate?: boolean
   /**
    * 自定义导航 RN 壳页：把系统状态栏高度垫在顶部，避免 NavBar 被状态栏/胶囊压住。
    * 仅 custom nav 壳页使用；原生导航页保持默认 false，避免多垫一层。
@@ -153,6 +179,51 @@ export function NetworkBanner() {
   )
 }
 
+/** 鉴权就绪前的加载态：直角几何全部消费 @ihui/shared/ui/loading-spec，与 RN 区块级 Loading 同源。 */
+function AuthGateLoading() {
+  return (
+    <View
+      className="flex flex-col items-center justify-center"
+      style={{
+        paddingTop: unit(LOADING_INLINE_PADDING_Y_PX),
+        paddingBottom: unit(LOADING_INLINE_PADDING_Y_PX),
+        paddingLeft: unit(LOADING_INLINE_PADDING_X_PX),
+        paddingRight: unit(LOADING_INLINE_PADDING_X_PX),
+      }}
+    >
+      <View style={{ ...loadingSpinnerBoxStyle(unit), marginBottom: unit(LOADING_LABEL_GAP_PX) }}>
+        <View className="w-3xl h-3xl rounded-full border-2 border-line-container border-t-line-selected animate-spin" />
+      </View>
+      <Text className="text-muted-foreground" style={{ fontSize: unit(LOADING_LABEL_FONT_PX) }}>
+        {t('tail.8')}
+      </Text>
+    </View>
+  )
+}
+
+/**
+ * 鉴权就绪门（原 AuthReadyGate）：壳承载页挂载即取数，等冷启动鉴权判定落定再放行。
+ * 只在 authGate 档挂载，未声明该档的 ThemeRoot 不订阅鉴权状态。
+ *
+ * 等的是「鉴权判定落定」(gateReady)，**不是**「已登录」(gate.allow)：
+ * 未登录但已判定时照常渲染真相源，由壳自己的 401 处理显示错误态；
+ * 若这里等 allow，未登录用户会永久停在加载中，比原来更差。
+ */
+function AuthReadyContent({ children }: { children: ReactNode }) {
+  // gate 对象每次渲染都是新字面量，但 waitUntilReady 是稳定引用 ⇒ 解构后作依赖，effect 不会因新对象重跑。
+  const { ready: gateReady, waitUntilReady } = useAuthReadyGate()
+  const [ready, setReady] = useState(gateReady)
+  useEffect(() => {
+    if (gateReady) {
+      setReady(true)
+      return
+    }
+    return waitUntilReady(() => setReady(true))
+  }, [gateReady, waitUntilReady])
+  if (!ready) return <AuthGateLoading />
+  return <>{children}</>
+}
+
 const ThemeRootNestedContext = createContext(false)
 
 /**
@@ -177,6 +248,7 @@ export default function ThemeRoot({
   banner = true,
   safeArea = false,
   viewport = false,
+  authGate = false,
 }: ThemeRootProps) {
   const { resolved, themeClass } = useThemeRoot()
   // 整屏皮肤(2026-12-01):与 .dark 同构的类名开关;CSS 变量块在 app.css 的 .skin-ink
@@ -199,7 +271,7 @@ export default function ThemeRoot({
             ...style,
           }}
         >
-          {children}
+          {authGate ? <AuthReadyContent>{children}</AuthReadyContent> : children}
           {/* 连通性浮层(2026-12-06):整棵树只挂最外层一枚;嵌套层由 context 自动跳过 */}
           {banner && !nested ? <NetworkBanner /> : null}
         </View>

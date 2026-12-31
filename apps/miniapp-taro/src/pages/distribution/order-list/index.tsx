@@ -12,15 +12,12 @@
  * ⇒ 源头(RN 屏或壳)改一笔,这一页自动跟随;要改这一页的行为,应去改源头。
  */
 import ThemeRoot from '@/components/ThemeRoot'
-import AuthReadyGate from '@/components/AuthReadyGate'
 import DistributionOrderListScreenShell from '@rn-shells/DistributionOrderListScreen'
 
 export default function DistributionOrderListPage() {
   return (
-    <ThemeRoot>
-      <AuthReadyGate>
-        <DistributionOrderListScreenShell />
-      </AuthReadyGate>
+    <ThemeRoot authGate>
+      <DistributionOrderListScreenShell />
     </ThemeRoot>
   )
 }
