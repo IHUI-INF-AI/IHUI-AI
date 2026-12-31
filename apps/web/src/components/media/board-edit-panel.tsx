@@ -400,7 +400,7 @@ export function BoardEditPanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted/20 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-muted-soft px-2 py-1.5">
         <Button
           variant="outline"
           size="sm"
@@ -428,7 +428,7 @@ export function BoardEditPanel({
       </div>
 
       <div
-        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted/20"
+        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted-soft"
         data-testid="board-canvas"
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
