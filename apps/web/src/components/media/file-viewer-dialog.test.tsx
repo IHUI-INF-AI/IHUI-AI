@@ -27,17 +27,20 @@ vi.mock('./universal-file-preview', () => ({
     name,
     officeChrome,
     officeView,
+    docxZoom,
     className,
   }: {
     name: string
     officeChrome?: string
     officeView?: string
+    docxZoom?: number
     className?: string
   }) => (
     <div
       data-testid="universal-preview"
       data-office-chrome={officeChrome ?? ''}
       data-office-view={officeView ?? ''}
+      data-docx-zoom={docxZoom == null ? '' : String(docxZoom)}
       data-preview-class={className ?? ''}
     >
       {name}
@@ -451,12 +454,67 @@ describe('FileViewerDialog', () => {
     const cls = preview.getAttribute('data-preview-class') ?? ''
     expect(cls).toContain('[&_section.docx]:!mx-auto')
     expect(cls).toContain('[&_section.docx]:!bg-white')
+    expect(cls).toContain('[&_section.docx]:!rounded-[2px]')
+    expect(cls).toContain('shadow-[0_18px_48px_rgba(0,0,0,0.65),0_2px_10px_rgba(0,0,0,0.5)]')
+    expect(cls).toContain('ring-white/10')
     expect(cls).toContain('[&_[data-docx-fit-host]]:mx-auto')
     expect(cls).toContain('!bg-transparent')
     expect(cls).not.toContain('[&_section]:!w-full')
     expect(cls).not.toContain('[&_section]:!min-h-0')
     expect(cls).not.toContain('100dvh')
+    expect(preview.getAttribute('data-docx-zoom')).toBe('1')
     expect(document.querySelector('[data-file-viewer-content]')?.className).toContain('p-0')
+    expect(screen.getByTestId('docx-zoom-bar')).toBeTruthy()
+  })
+
+  it('工作区 DOCX 缩放条可拖动整体同比例缩放，并支持加减与点击百分比复位', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.docx', src: '/api/files/docx-zoom' }}
+        onClose={() => {}}
+      />,
+    )
+
+    const preview = await screen.findByTestId('universal-preview')
+    const slider = screen.getByTestId('docx-zoom-slider')
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.1'))
+    fireEvent.click(screen.getByLabelText('zoomIn'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.2'))
+    fireEvent.click(screen.getByText('120%'))
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1'))
+
+    // 拖动滑轨(200px 宽)：按下最左=50%，拖到中点=125%，松手保持
+    Object.defineProperty(slider, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        left: 0,
+        top: 0,
+        right: 200,
+        bottom: 20,
+        width: 200,
+        height: 20,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+    fireEvent.pointerDown(slider, { pointerId: 1, clientX: 0 })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.5'))
+    fireEvent.pointerMove(slider, { pointerId: 1, clientX: 100 })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.25'))
+    fireEvent.pointerUp(slider, { pointerId: 1, clientX: 100 })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('1.25'))
+    fireEvent.keyDown(slider, { key: 'End' })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('2'))
+    fireEvent.keyDown(slider, { key: 'Home' })
+    await waitFor(() => expect(preview.getAttribute('data-docx-zoom')).toBe('0.5'))
   })
 
   it('音频文件提供会议纪要入口，不走文档 AI 解读', async () => {
