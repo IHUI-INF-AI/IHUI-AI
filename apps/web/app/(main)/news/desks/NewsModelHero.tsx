@@ -242,8 +242,7 @@ export function NewsModelHero({
             <CapabilityRadar capabilities={entry.capabilities} size={640} />
           ) : (
             <div
-              className="rounded-xl px-4 py-8 text-center text-body-sm text-slate-400"
-              style={TILE_STYLE}
+              className="rounded-xl bg-slate-900 px-4 py-8 text-center text-body-sm text-slate-400 ring-1 ring-inset ring-slate-800"
             >
               {td('noCapabilityData')}
             </div>
