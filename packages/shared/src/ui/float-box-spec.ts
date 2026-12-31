@@ -79,7 +79,7 @@ export const FLOAT_BOX_CONTENT_PADDING_Y_PX = 7
 /** 功能按钮纵向间距 2.5(小程序 5rpx) */
 export const FLOAT_BOX_ITEM_MARGIN_Y_PX = 2.5
 /** 功能按钮图标 36(小程序 72rpx),三枚纯图标按钮共用 */
-export const FLOAT_BOX_ACTION_ICON_SIZE_PX = 36
+export const FLOAT_BOX_ACTION_ICON_SIZE_PX = ICON_SIZES['4xl']
 
 /* ───────── RN 端载体(顶部覆盖层 toast)专属档 ───────── */
 

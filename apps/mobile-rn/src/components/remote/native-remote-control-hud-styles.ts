@@ -3,19 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { StyleSheet } from 'react-native'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { REMOTE_HUD_COLORS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 
-// color-literal-exempt: 远控全屏 HUD 固定深色浮层主文字色，不随应用明暗主题切换
-export const HUD_TEXT = '#FAFAFA'
-export const HUD_MUTED = 'rgba(255, 255, 255, 0.68)'
-export const HUD_LINE = 'rgba(255, 255, 255, 0.22)'
-// color-literal-exempt: 远控全屏 HUD 固定深色浮层底色，不随应用明暗主题切换
-export const HUD_BG = '#0B0D12'
-// color-literal-exempt: 远控 HUD 退出远控危险操作底色（李总真机验收暗红），独立于应用主题
-export const HUD_DANGER = '#B91C1C'
-// color-literal-exempt: 远控 HUD 退出二次确认危险操作底色，独立于应用主题
-export const HUD_DANGER_CONFIRM = '#DC2626'
+// 远控全屏 HUD 固定深色浮层配色：唯一真相源在 @ihui/design-tokens 的 REMOTE_HUD_COLORS
+export const HUD_TEXT = REMOTE_HUD_COLORS.text
+export const HUD_MUTED = REMOTE_HUD_COLORS.muted
+export const HUD_LINE = REMOTE_HUD_COLORS.line
+export const HUD_BG = REMOTE_HUD_COLORS.bg
+export const HUD_DANGER = REMOTE_HUD_COLORS.danger
+export const HUD_DANGER_CONFIRM = REMOTE_HUD_COLORS.dangerConfirm
 
 export const styles = StyleSheet.create({
   loading: {
@@ -41,7 +38,7 @@ export const styles = StyleSheet.create({
   /* button-exempt: 远控 HUD 全屏浮层专用重试控件（固定 34 高描边，与视频叠层视觉一体） */
   retryBtn: {
     marginTop: rnSpacing['xs-loose'],
-    height: 34,
+    height: rnControlHeight.regular,
     paddingHorizontal: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
@@ -64,24 +61,10 @@ export const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: rnSpacing.sm,
   },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: HUD_BG,
-    borderWidth: 1,
-    borderColor: HUD_LINE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   keyboardBtn: {
     position: 'absolute',
     top: '50%',
     marginTop: -18, // spacing-role-exempt: 右侧键盘按钮以 50% 垂直居中回退 36dp 图标按钮半边高度，属定位补偿非间距档位
-  },
-  keyboardBtnActive: {
-    backgroundColor: HUD_TEXT,
-    borderColor: HUD_TEXT,
   },
   pressed: {
     opacity: 0.72,
@@ -116,14 +99,14 @@ export const styles = StyleSheet.create({
   },
   keyboardInput: {
     flex: 1,
-    height: 36,
+    height: rnControlHeight.regular,
     paddingHorizontal: rnSpacing['sm-loose'],
     color: HUD_TEXT,
     fontSize: rnType.body.size,
   },
   /* button-exempt: 远控 HUD 键盘坞专用按键（固定 32 高描边，搭配远程键盘操作） */
   keyBtn: {
-    height: 32,
+    height: rnControlHeight.compact,
     paddingHorizontal: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
@@ -182,15 +165,6 @@ export const styles = StyleSheet.create({
     color: HUD_MUTED,
     fontSize: rnType.label.size,
   },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: HUD_LINE,
-  },
   tabs: {
     flexDirection: 'row',
     gap: rnSpacing.xs,
@@ -198,26 +172,8 @@ export const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    height: 30,
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
-    borderColor: HUD_LINE,
-    flexDirection: 'row',
-    alignItems: 'center',
+    height: rnControlHeight.compact,
     justifyContent: 'center',
-    gap: rnSpacing.xs,
-  },
-  tabActive: {
-    backgroundColor: HUD_TEXT,
-    borderColor: HUD_TEXT,
-  },
-  tabText: {
-    color: HUD_LINE,
-    fontSize: rnType.label.size,
-    fontWeight: '600',
-  },
-  tabTextActive: {
-    color: HUD_BG,
   },
   body: {
     flex: 1,
@@ -372,7 +328,7 @@ export const styles = StyleSheet.create({
   /* button-exempt: 远控 HUD 退出远控主操作（固定 44 高暗红实底，李总真机验收样式） */
   exitBtn: {
     marginTop: rnSpacing.sm,
-    height: 44,
+    height: rnControlHeight.touch,
     borderRadius: rnRadiusFor.control,
     backgroundColor: HUD_DANGER,
     flexDirection: 'row',

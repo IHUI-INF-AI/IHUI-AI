@@ -6,11 +6,10 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import {
   FileDiff,
   ChevronRight,
-  ChevronDown,
-  ChevronUp,
   ImagePlus,
   Redo2,
   RefreshCw,

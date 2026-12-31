@@ -260,6 +260,7 @@ progress {
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
+  --color-destructive-soft: #ffebeb;
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -796,6 +797,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
+  --color-destructive-soft: #ffebeb;
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -1105,6 +1107,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
+  --color-destructive-soft: #311d1d;
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;

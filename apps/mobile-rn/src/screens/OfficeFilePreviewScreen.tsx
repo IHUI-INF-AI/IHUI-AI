@@ -11,7 +11,7 @@ import * as ImagePicker from '@/platform/image-picker'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { AppImage, Button, Input, Loading } from '@ihui/ui-native'
-import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { COLOR_BLACK, ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
 import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -8163,7 +8163,7 @@ export function OfficeFilePreviewScreen() {
                                 (effect) => effect === '外阴影' || effect === '发光',
                               )
                                 ? {
-                                    shadowColor: '#000000',
+                                    shadowColor: COLOR_BLACK,
                                     shadowOpacity: 0.3,
                                     shadowRadius: 8,
                                     shadowOffset: { width: 0, height: 4 },

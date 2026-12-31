@@ -7,13 +7,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
 import { ChevronLeft, ChevronRight, Mail, Phone, Wallet } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ELEVATION_STEPS, rnMotion, rnRadius } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, ICON_SIZES, rnMotion, rnRadius } from '@ihui/design-tokens'
 import {
-  FLOAT_BOX_ACTION_ICON_SIZE_PX,
   FLOAT_BOX_BOTTOM_OFFSET_PX,
   FLOAT_BOX_COLLAPSED_TRANSLATE_X_PX,
   FLOAT_BOX_CONTENT_PADDING_Y_PX,
-  FLOAT_BOX_ICON_SIZE_PX,
   FLOAT_BOX_ITEM_MARGIN_Y_PX,
   FLOAT_BOX_MIN_HEIGHT_PX,
   FLOAT_BOX_RIGHT_OFFSET_PX,
@@ -105,13 +103,13 @@ export function GlobalFloatBox({
       >
         {isOpen ? (
           <ChevronLeft
-            size={FLOAT_BOX_ICON_SIZE_PX}
+            size={ICON_SIZES.xl}
             strokeWidth={2}
             color={tokens.text.primary}
           />
         ) : (
           <ChevronRight
-            size={FLOAT_BOX_ICON_SIZE_PX}
+            size={ICON_SIZES.xl}
             strokeWidth={2}
             color={tokens.text.primary}
           />
@@ -127,7 +125,7 @@ export function GlobalFloatBox({
           accessibilityLabel={t('globalBox.earn')}
         >
           <Wallet
-            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            size={ICON_SIZES.xl}
             strokeWidth={2}
             color={tokens.danger.DEFAULT}
           />
@@ -140,7 +138,7 @@ export function GlobalFloatBox({
           accessibilityLabel={t('globalBox.support')}
         >
           <Phone
-            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            size={ICON_SIZES.xl}
             strokeWidth={2}
             color={tokens.text.primary}
           />
@@ -153,7 +151,7 @@ export function GlobalFloatBox({
           accessibilityLabel={t('globalBox.feedback')}
         >
           <Mail
-            size={FLOAT_BOX_ACTION_ICON_SIZE_PX}
+            size={ICON_SIZES.xl}
             strokeWidth={2}
             color={tokens.text.tertiary}
           />

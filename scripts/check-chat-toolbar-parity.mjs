@@ -158,6 +158,11 @@ function extractWebStreamBlock(raw) {
 }
 
 /** 共享发送/停止组件内按 data-testid 表达式取按钮块(核对底色/接线/光带) */
+function hasBrandCtaTag(tag) {
+  if (tag.includes('bg-cta')) return true
+  return /variant\s*=\s*(?:"default"|\{[^}]*['"]default['"][^}]*\})/.test(tag)
+}
+
 function extractSharedComposerButton(raw, testExpr) {
   const src = stripComments(raw)
   const at = src.indexOf(testExpr)
@@ -317,7 +322,7 @@ export function evaluateToolbarParity(sources) {
   const webIdleSend = extractSharedComposerButton(s.webComposerFrame, 'data-testid={sendTestId}')
   if (
     !webIdleSend ||
-    !webIdleSend.includes('bg-cta') ||
+    !hasBrandCtaTag(webIdleSend) ||
     !webIdleSend.includes('onClick={onSend}') ||
     !webIdleSend.includes('disabled={!canSend}')
   ) {
@@ -329,7 +334,7 @@ export function evaluateToolbarParity(sources) {
     !webStop.includes('onClick={onStop}') ||
     !webStop.includes('aria-label={stopLabel}') ||
     !webStop.includes('data-stream-slot={streamSlot}') ||
-    !webStop.includes('bg-cta') ||
+    !hasBrandCtaTag(webStop) ||
     webStop.includes('bg-secondary') ||
     webStop.includes('border-line-container')
   ) {
@@ -402,7 +407,9 @@ export function evaluateToolbarParity(sources) {
   const rnSendBtn = extractRnStreamButton(s.rnInput, 'send-button')
   const rnStopBtn = extractRnStreamButton(s.rnInput, 'stop-button')
   const rnStopStyle =
-    extractRnStyle(s.rnInput, 'stopInShell') || extractRnStyle(s.rnInput, 'sendInShell')
+    extractRnStyle(s.rnInput, 'stopInShell') ||
+    extractRnStyle(s.rnInput, 'sendInShell') ||
+    extractRnStyle(s.rnInput, 'inShellButton')
   if (
     !rnSendBtn ||
     !rnSendBtn.includes('handleSubmit()') ||
@@ -426,10 +433,7 @@ export function evaluateToolbarParity(sources) {
       'RN 停止钮未绑定 onStop 或改回草稿双态/非品牌主色(流式只允许一枚品牌 CTA 停止钮)',
     )
   }
-  if (
-    !rnStopStyle ||
-    (!rnStopStyle.includes('tokens.brand.cta') && !rnStopBtn.includes('variant="default"'))
-  ) {
+  if (!rnStopUsesBrandCta) {
     violations.push(
       'RN 流式停止钮样式未对齐品牌 CTA(共享 Button variant="default" 或 tokens.brand.cta)',
     )

@@ -3,18 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import React from 'react'
-import {
-  Pressable as RNPressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type PressableProps,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, Ellipsis, Keyboard, Power, RotateCw, X } from 'lucide-react-native'
-import { Input, Loading } from '@ihui/ui-native'
+import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../../theme/active-tokens'
 import type { RemoteControlStats } from './NativeRemoteControlView'
@@ -57,29 +50,6 @@ const TABS: Array<{ key: PanelTab; label: string }> = [
 ]
 
 const inputAction = (event: Record<string, unknown>) => ({ type: 'input', event })
-
-/**
- * 当前 RN 版本（0.86）真机上 Pressable 的 style 回调形态会被忽略（返回数组时样式整体不生效），
- * 这里统一改成状态驱动并压平成静态对象，保证页签/瓦片/退出按钮的描边与底色都能落地。
- */
-function Pressable({ style, onPressIn, onPressOut, ...rest }: PressableProps) {
-  const [pressed, setPressed] = React.useState(false)
-  const resolved = typeof style === 'function' ? style({ pressed }) : style
-  return (
-    <RNPressable
-      {...rest}
-      onPressIn={(event) => {
-        setPressed(true)
-        onPressIn?.(event)
-      }}
-      onPressOut={(event) => {
-        setPressed(false)
-        onPressOut?.(event)
-      }}
-      style={StyleSheet.flatten(resolved)}
-    />
-  )
-}
 
 export function NativeRemoteControlHud({
   stats,
@@ -243,26 +213,27 @@ export function NativeRemoteControlHud({
           </Text>
           <Text style={styles.loadingHint}>原生直连 · 不经过网页</Text>
           {stats.state === 'error' ? (
-            <Pressable
-              style={({ pressed }) => [styles.retryBtn, pressed && styles.pressed]}
+            <Tappable
+              style={[styles.retryBtn]} pressedStyle={styles.pressed}
               onPress={onRetry}
             >
               <RotateCw size={ICON_SIZES.sm} color={HUD_TEXT} />
               <Text style={styles.retryText}>立即重试</Text>
-            </Pressable>
+            </Tappable>
           ) : null}
         </View>
       ) : null}
 
       {!panelOpen ? (
         <View style={[styles.topBar, { top: insets.top + 10 }]} pointerEvents="box-none">
-          <Pressable
+          <Button
+            variant="overlay"
+            size="icon-lg"
             accessibilityLabel="控制中心"
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
             onPress={onOpenPanel}
           >
-            <Ellipsis size={ICON_SIZES.lg} color={HUD_TEXT} />
-          </Pressable>
+            <Ellipsis size={ICON_SIZES.md} color={HUD_TEXT} />
+          </Button>
         </View>
       ) : null}
 
@@ -278,19 +249,18 @@ export function NativeRemoteControlHud({
       ) : null}
 
       {!panelOpen ? (
-        <Pressable
+        <Button
+          variant={keyboardOpen ? 'default' : 'overlay'}
+          size="icon-lg"
           accessibilityLabel="键盘"
-          style={({ pressed }) => [
-            styles.iconBtn,
-            styles.keyboardBtn,
-            keyboardOpen && styles.keyboardBtnActive,
-            { right: Math.max(insets.right, 10) + 4 },
-            pressed && styles.pressed,
-          ]}
+          style={[styles.keyboardBtn, { right: Math.max(insets.right, 10) + 4 }]}
           onPress={onToggleKeyboard}
         >
-          <Keyboard size={ICON_SIZES.lg} color={keyboardOpen ? HUD_BG : HUD_TEXT} />
-        </Pressable>
+          <Keyboard
+            size={ICON_SIZES.md}
+            color={keyboardOpen ? tokens.brand.ctaForeground : HUD_TEXT}
+          />
+        </Button>
       ) : null}
 
       {keyboardOpen && streaming ? (
@@ -313,30 +283,30 @@ export function NativeRemoteControlHud({
             autoCorrect={false}
             blurOnSubmit={false}
           />
-          <Pressable
-            style={({ pressed }) => [styles.keyBtn, pressed && styles.pressed]}
+          <Tappable
+            style={[styles.keyBtn]} pressedStyle={styles.pressed}
             onPress={() => sendKey('Enter')}
           >
             <Text style={styles.keyBtnText}>回车</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.keyBtn, pressed && styles.pressed]}
+          </Tappable>
+          <Tappable
+            style={[styles.keyBtn]} pressedStyle={styles.pressed}
             onPress={() => sendKey('Backspace')}
           >
             <Text style={styles.keyBtnText}>退格</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.keyBtn, pressed && styles.pressed]}
+          </Tappable>
+          <Tappable
+            style={[styles.keyBtn]} pressedStyle={styles.pressed}
             onPress={onToggleKeyboard}
           >
             <Text style={styles.keyBtnText}>收起</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : null}
 
       {panelOpen ? (
         <View style={StyleSheet.absoluteFill}>
-          <Pressable style={styles.backdrop} onPress={onClosePanel} />
+          <Tappable style={styles.backdrop} onPress={onClosePanel} />
           <View
             style={[
               styles.panel,
@@ -370,37 +340,48 @@ export function NativeRemoteControlHud({
                   </Text>
                 </View>
               </View>
-              <Pressable
+              <Button
+                variant="overlay"
+                size="icon"
                 accessibilityLabel="收起控制中心"
-                style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
                 onPress={onClosePanel}
               >
                 <X size={ICON_SIZES.md} color={HUD_TEXT} />
-              </Pressable>
+              </Button>
             </View>
 
             <View style={styles.tabs}>
               {TABS.map((item) => {
                 const active = tab === item.key
                 return (
-                  <Pressable
+                  <OptionChip
                     key={item.key}
-                    style={({ pressed }) => [
-                      styles.tab,
-                      active && styles.tabActive,
-                      pressed && styles.pressed,
-                    ]}
+                    role="tab"
+                    selected={active}
                     onPress={() => setTab(item.key)}
-                  >
-                    <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
+                    label={item.label}
+                    inactiveSurface="transparent"
+                    palette={{
+                      activeBg: HUD_TEXT,
+                      activeBorder: HUD_TEXT,
+                      activeText: HUD_BG,
+                      activeWeight: '600',
+                      inactiveBg: 'transparent',
+                      inactiveBorder: HUD_LINE,
+                      inactiveText: HUD_LINE,
+                      inactiveWeight: '600',
+                    }}
+                    style={styles.tab}
+                  />
                 )
               })}
             </View>
 
-            <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={styles.bodyContent}
+              keyboardShouldPersistTaps="handled"
+            >
               {tab === 'ops' ? (
                 <>
                   <Text style={styles.sectionTitle}>鼠标操作</Text>
@@ -459,8 +440,8 @@ export function NativeRemoteControlHud({
                     })}
                   </View>
                   <Text style={styles.sectionTitle}>显示</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+                  <Tappable
+                    style={[styles.actionRow]} pressedStyle={styles.pressed}
                     onPress={togglePrivacy}
                   >
                     <Text style={styles.actionText}>隐私屏（被控电脑黑屏，远控仍可见）</Text>
@@ -469,7 +450,7 @@ export function NativeRemoteControlHud({
                         {privacyOn ? '已开启' : '关闭'}
                       </Text>
                     </View>
-                  </Pressable>
+                  </Tappable>
                   <Text style={styles.hintText}>
                     当前编码：{stats.width > 0 ? `${stats.width}×${stats.height}` : '等待画面参数'}{' '}
                     · {stats.fps} fps
@@ -480,8 +461,8 @@ export function NativeRemoteControlHud({
               {tab === 'tools' ? (
                 <>
                   <Text style={styles.sectionTitle}>输入</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+                  <Tappable
+                    style={[styles.actionRow]} pressedStyle={styles.pressed}
                     onPress={onToggleKeyboard}
                   >
                     <Text style={styles.actionText}>键盘输入</Text>
@@ -490,16 +471,16 @@ export function NativeRemoteControlHud({
                         {keyboardOpen ? '已展开' : '打开'}
                       </Text>
                     </View>
-                  </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+                  </Tappable>
+                  <Tappable
+                    style={[styles.actionRow]} pressedStyle={styles.pressed}
                     onPress={() => void pushClipboard()}
                   >
                     <Text style={styles.actionText}>粘贴本机剪贴板到电脑</Text>
                     <Text style={styles.actionMeta}>发送</Text>
-                  </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+                  </Tappable>
+                  <Tappable
+                    style={[styles.actionRow]} pressedStyle={styles.pressed}
                     onPress={toggleClipboardWatch}
                   >
                     <Text style={styles.actionText}>自动同步剪贴板</Text>
@@ -508,7 +489,7 @@ export function NativeRemoteControlHud({
                         {clipboardWatch ? '已开启' : '关闭'}
                       </Text>
                     </View>
-                  </Pressable>
+                  </Tappable>
                   <Text style={styles.sectionTitle}>声音</Text>
                   <View style={styles.grid3}>
                     <Tile label="音量 −" onPress={() => sendKey('AudioVolumeDown')} />
@@ -516,13 +497,13 @@ export function NativeRemoteControlHud({
                     <Tile label="音量 +" onPress={() => sendKey('AudioVolumeUp')} />
                   </View>
                   <Text style={styles.sectionTitle}>更多能力</Text>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionRow, pressed && styles.pressed]}
+                  <Tappable
+                    style={[styles.actionRow]} pressedStyle={styles.pressed}
                     onPress={onOpenWebFallback}
                   >
                     <Text style={styles.actionText}>高级功能（网页版：文件传输 / 终端等）</Text>
                     <Text style={styles.actionMeta}>打开</Text>
-                  </Pressable>
+                  </Tappable>
                 </>
               ) : null}
 
@@ -559,19 +540,16 @@ export function NativeRemoteControlHud({
               ) : null}
             </ScrollView>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.exitBtn,
-                confirmExit && styles.exitBtnConfirm,
-                pressed && styles.pressed,
-              ]}
+            <Tappable
+              style={[styles.exitBtn,
+                confirmExit && styles.exitBtnConfirm]} pressedStyle={styles.pressed}
               onPress={handleExit}
             >
               <Power size={ICON_SIZES.md} color={HUD_TEXT} />
               <Text style={styles.exitText}>
                 {confirmExit ? '再点一次确认退出远控' : '退出远控'}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       ) : null}
@@ -593,13 +571,10 @@ function Tile({
   onPress: () => void
 }) {
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.tile,
+    <Tappable
+      style={[styles.tile,
         wide && styles.tileWide,
-        active && styles.tileActive,
-        pressed && styles.pressed,
-      ]}
+        active && styles.tileActive]} pressedStyle={styles.pressed}
       onPress={onPress}
     >
       <Text style={[styles.tileLabel, active && styles.tileLabelActive]} numberOfLines={1}>
@@ -611,7 +586,7 @@ function Tile({
         </Text>
       ) : null}
       {active ? <Check size={ICON_SIZES.xs} color={HUD_BG} style={styles.tileCheck} /> : null}
-    </Pressable>
+    </Tappable>
   )
 }
 

@@ -4,15 +4,12 @@
 
 'use client'
 
-import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
+import { ChevronDown, ChevronUp, Eye, Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
-  ChevronDown,
-  ChevronUp,
   Code,
   Download,
-  Eye,
   FileText,
   History,
   MessageSquare,

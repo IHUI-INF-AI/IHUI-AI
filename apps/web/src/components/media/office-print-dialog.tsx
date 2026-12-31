@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw } from 'lucide-react'
+import { Maximize2 } from '@/components/icons/lucide-safe'
+import { ChevronLeft, ChevronRight, Printer, RefreshCw } from 'lucide-react'
 import {
   Input,
   Loading,
