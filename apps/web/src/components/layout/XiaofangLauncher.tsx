@@ -16,7 +16,7 @@
  *    电脑控制未开启时先打开本机桌面操控设置,不绕过安全开关;
  *  - 可见态点击收起协作条;工作中点击急停;悬停提示带当前快捷键;
  *  - 浏览器端(无桌面壳):按钮照常显示,点击开关同一枚实时语音胶囊(复用 RealtimeVoiceDialog,
- *    与手机端语音按钮同源,按组件默认贴底居中显示,隐藏桌面专属「后台看屏」开关),
+ *    与手机端语音按钮同源,锚定在顶栏小方按钮下方展开、左缘对齐入口,隐藏桌面专属「后台看屏」开关),
  *    悬停不向桌面壳发 peek、不轮询桌面状态、不显示桌面专属快捷键。
  */
 import * as React from 'react'
@@ -221,11 +221,13 @@ export function XiaofangLauncher() {
         </Button>
       </Tooltip>
       {/* 浏览器端:小方协作条在网页里的同源载体 = 既有实时语音胶囊(与 MobileVoiceFab 同一组件)。
-          不传 anchorRef:胶囊锚点定位是给底部入口"向上弹出"用的,顶栏按钮会被算到视口外,
-          由组件默认贴底居中显示;浏览器没有桌面壳可看屏,隐藏桌面专属的「后台看屏」开关。 */}
+          锚定顶栏小方按钮、向下展开(anchorPlacement="below"):固定在屏幕底部中间会压住页面内容;
+          浏览器没有桌面壳可看屏,隐藏桌面专属的「后台看屏」开关。 */}
       {!isDesktop && capsuleOpen && (
         <RealtimeVoiceDialog
           open
+          anchorRef={buttonRef}
+          anchorPlacement="below"
           showBackgroundWatch={false}
           onClose={() => setCapsuleOpen(false)}
         />

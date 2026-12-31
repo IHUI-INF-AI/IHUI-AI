@@ -45,17 +45,20 @@ vi.mock('@/components/chat/realtime-voice-dialog', () => ({
     onClose,
     showBackgroundWatch,
     anchorRef,
+    anchorPlacement,
   }: {
     open: boolean
     onClose?: () => void
     showBackgroundWatch?: boolean
     anchorRef?: unknown
+    anchorPlacement?: string
   }) => (
     <div
       data-testid="realtime-voice-dialog-mock"
       data-open={String(open)}
       data-show-background-watch={String(showBackgroundWatch)}
       data-has-anchor={String(anchorRef !== undefined)}
+      data-anchor-placement={anchorPlacement ?? ''}
       onClick={() => onClose?.()}
     />
   ),
@@ -317,8 +320,9 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
 
     fireEvent.click(button)
     const dialog = await screen.findByTestId('realtime-voice-dialog-mock')
-    // 浏览器端胶囊不传顶栏按钮当锚点(锚点逻辑面向底部入口,会算到视口外),并隐藏桌面专属「后台看屏」
-    expect(dialog.getAttribute('data-has-anchor')).toBe('false')
+    // 浏览器端胶囊锚定顶栏小方按钮、向下展开(不固定屏幕底部中间压住内容),并隐藏桌面专属「后台看屏」
+    expect(dialog.getAttribute('data-has-anchor')).toBe('true')
+    expect(dialog.getAttribute('data-anchor-placement')).toBe('below')
     expect(dialog.getAttribute('data-show-background-watch')).toBe('false')
     await waitFor(() => expect(button.getAttribute('data-state')).toBe('visible'))
     expect(button.getAttribute('aria-label')).toBe('隐藏小方')

@@ -81,8 +81,13 @@ const CAPSULE_MAX_WIDTH = 416
 export interface RealtimeVoiceDialogProps {
   open: boolean
   onClose: () => void
-  /** 说话人/语音按钮的位置锚点:胶囊贴着入口上方弹出,不再固定屏幕正中去盖别的面板。 */
+  /** 说话人/语音按钮的位置锚点:默认胶囊贴着入口上方弹出;顶栏入口可传 anchorPlacement="below" 改为向下展开。 */
   anchorRef?: React.RefObject<HTMLElement | null>
+  /**
+   * 锚点在胶囊的哪一侧:默认 'above'(入口在胶囊下方,胶囊贴着入口向上弹);
+   * 'below' 用于顶栏按钮等位于页面上方的入口,胶囊贴着入口下沿向下展开。
+   */
+  anchorPlacement?: 'above' | 'below'
   /** 当前输入区窗格:读取主输入框草稿时按它门控,多窗格不串稿 */
   paneId?: string | null
   /** 是否显示桌面专属的「后台看屏」开关:浏览器端没有桌面壳可看屏,传 false 隐藏;默认 true。 */
@@ -95,6 +100,7 @@ export function RealtimeVoiceDialog({
   open,
   onClose,
   anchorRef,
+  anchorPlacement = 'above',
   paneId,
   showBackgroundWatch = true,
   autoStart,
@@ -110,7 +116,8 @@ export function RealtimeVoiceDialog({
   const [draftNotice, setDraftNotice] = React.useState('')
   const [pos, setPos] = React.useState<{
     left: number
-    bottom: number
+    top?: number
+    bottom?: number
     width: number
   } | null>(null)
 
@@ -166,6 +173,12 @@ export function RealtimeVoiceDialog({
       }
       const rect = anchor.getBoundingClientRect()
       const half = width / 2
+      if (anchorPlacement === 'below') {
+        // 入口在胶囊上方(如顶栏按钮):胶囊贴着入口下沿 8px 向下展开,左缘与入口对齐并夹在视口内
+        const left = Math.min(Math.max(rect.left + half, half + 12), vw - half - 12)
+        setPos({ left, top: rect.bottom + 8, width })
+        return
+      }
       const left = Math.min(Math.max(rect.left + rect.width / 2, half + 12), vw - half - 12)
       // 贴着入口上方 8px;入口贴底时至少留 12px 不压出视口
       const bottom = Math.max(12, vh - rect.top + 8)
@@ -178,7 +191,7 @@ export function RealtimeVoiceDialog({
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)
     }
-  }, [open, anchorRef])
+  }, [open, anchorRef, anchorPlacement])
 
   if (!open) return null
 
@@ -230,10 +243,11 @@ export function RealtimeVoiceDialog({
 
   return createPortal(
     <div
-      className="pointer-events-none fixed z-modal -translate-x-1/2 transition-[left,bottom] duration-200 ease-out"
+      className="pointer-events-none fixed z-modal -translate-x-1/2 transition-[left,top,bottom] duration-200 ease-out"
       style={{
         left: pos?.left ?? '50%',
-        bottom: pos?.bottom ?? 96,
+        top: pos?.top,
+        bottom: pos?.top === undefined ? (pos?.bottom ?? 96) : undefined,
         width: pos?.width ?? CAPSULE_MAX_WIDTH,
       }}
       data-testid="realtime-voice-root"
