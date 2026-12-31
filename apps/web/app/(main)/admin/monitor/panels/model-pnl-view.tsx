@@ -422,13 +422,6 @@ function SecondaryMetric(props: {
           : 'info'
   return (
     <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'quant-live-accent-pulse pointer-events-none absolute inset-x-0 top-0  bg-gradient-to-r from-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-100',
-          KPI_ACCENT_CLS[props.tone ?? 'default'],
-        )}
-      />
       <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
         <MonitorTechIcon tone={iconTone} size="xs">
           {props.icon}
