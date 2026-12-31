@@ -908,7 +908,7 @@ function FieldInput({
           const active = selected.includes(option.value)
           return (
             <Button
-              variant="{active ? 'secondary' : 'outline'}"
+              variant={active ? 'secondary' : 'outline'}
               size="auto"
               key={option.value}
               type="button"
