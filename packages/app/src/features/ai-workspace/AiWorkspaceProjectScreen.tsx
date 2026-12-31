@@ -29,6 +29,7 @@ import { PageShell } from '../../components/PageShell'
 import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import { EDITABLE_COPY_TARGET_EXTS, fileExtOf } from '@ihui/shared/utils'
 export type { AiWorkspaceConvertResult, AiWorkspaceFile, AiWorkspaceMember, AiWorkspaceProject }
 
 /** ISO → `YYYY-MM-DD`（与 KnowledgeEntryReadingScreen 的 formatDate 同口径，RN 端统一短日期） */
@@ -45,7 +46,7 @@ function formatSize(bytes?: number | null): string {
  * 2026-10-28 补屏立，承载 web `/workspace/[id]`
  * （apps/web/app/(main)/workspace/[id]/PageClient.tsx）：
  * - 结构：顶栏（返回 / 标题）→ 项目头（名称 + 描述 + 文件数/成员数/更新时间）
- *   → 成员卡 → 任务卡 → 文件卡（上传 / 逐行转 Markdown、删除）→ 转换结果卡
+ *   → 成员卡 → 任务卡 → 文件卡（上传 / 逐行转 Markdown、转可编辑副本、删除）→ 转换结果卡
  * - 平台无关：取数、上传选择器、二次确认、转换结果的生命周期全在 wrapper；
  *   本屏只吃 props + 触发回调（与 AgentEditScreen 同一「受控屏幕」口径）
  * - 成员 / 任务后端无端点（见 @ihui/types/ai-workspace.ts 头注）：数组为空即渲染空态，
@@ -80,6 +81,9 @@ export function AiWorkspaceProjectScreen({
   onRemove,
   onConvert,
   onPreviewOfficeFile,
+  onConvertEditableCopy,
+  editableCopyFileId = null,
+  editableCopyError = '',
   onCreateOfficeFile,
   onCloseConvertResult,
   colorScheme = 'light',
@@ -288,6 +292,7 @@ export function AiWorkspaceProjectScreen({
           <ErrorToast message={uploadError} />
           <ErrorToast message={deleteError} />
           <ErrorToast message={convertError} />
+          <ErrorToast message={editableCopyError} />
           {uploadExtra ? <View style={styles.uploadPlanExtra}>{uploadExtra}</View> : null}
 
           {filesError ? (
@@ -312,7 +317,11 @@ export function AiWorkspaceProjectScreen({
             files.map((file: AiWorkspaceFile) => {
               const converting = convertingFileId === file.id
               const removing = removingFileId === file.id
-              const busy = converting || removing
+              const editableCopying = editableCopyFileId === file.id
+              const busy = converting || removing || editableCopying
+              const editableTargetExt = onConvertEditableCopy
+                ? EDITABLE_COPY_TARGET_EXTS.get(fileExtOf(file.name))
+                : undefined
               return (
                 <View key={file.id} style={styles.fileRow}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
@@ -331,6 +340,21 @@ export function AiWorkspaceProjectScreen({
                         disabled={busy}
                       >
                         <Text style={styles.actionBtnText}>{t('aiWorkspace.preview')}</Text>
+                      </Button>
+                    ) : null}
+                    {onConvertEditableCopy && editableTargetExt ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
+                        onPress={() => onConvertEditableCopy(file)}
+                        disabled={busy}
+                      >
+                        <Text style={styles.actionBtnText}>
+                          {editableCopying
+                            ? t('aiWorkspace.officeEditableCopyConverting')
+                            : t('aiWorkspace.officeEditableCopyButton')}
+                        </Text>
                       </Button>
                     ) : null}
                     {onConvert ? (
@@ -364,6 +388,11 @@ export function AiWorkspaceProjectScreen({
                       </Button>
                     ) : null}
                   </View>
+                  {onConvertEditableCopy && editableTargetExt ? (
+                    <Text style={styles.rowMeta} numberOfLines={1}>
+                      {t('aiWorkspace.officeEditableCopyHint')}
+                    </Text>
+                  ) : null}
                 </View>
               )
             })
@@ -501,8 +530,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brandAccent.deep,
     },
     /* 上传 */
-    uploadBtn: {
-    },
+    uploadBtn: {},
     uploadBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -527,8 +555,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    actionBtn: {
-    },
+    actionBtn: {},
     actionBtnText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

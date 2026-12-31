@@ -40,4 +40,26 @@ export function reviseOfficeDocument(form: FormData, signal: AbortSignal): Promi
     signal,
   })
 }
+
+/**
+ * POST /api/office/convert-editable — 旧版 Office / OpenDocument 档转可编辑 OOXML 副本。
+ * multipart 表单(字段名 `file`),返回 OOXML 字节流;目标格式在响应头
+ * `X-Editable-Target-Ext`(docx / xlsx / pptx)。与 reviseOfficeDocument 同一条裸
+ * Response 出口:鉴权、401 续期在包内,展示层只拿 Response 落盘/分享。
+ */
+export function convertOfficeToEditableCopy(
+  form: FormData,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return fetchWithAuthRefresh('/api/office/convert-editable', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/octet-stream',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: form,
+    credentials: 'include',
+    signal,
+  })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

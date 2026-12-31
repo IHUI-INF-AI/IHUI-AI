@@ -130,6 +130,12 @@ export interface AiWorkspaceProjectScreenProps {
   onConvert?: (file: AiWorkspaceFile) => void
   /** 预览办公文件（.imind / .iboard / .ibase；未接线则不渲染该键） */
   onPreviewOfficeFile?: (file: AiWorkspaceFile) => void
+  /** 旧版 Office / OpenDocument 档转可编辑副本（未接线或扩展名不在映射表则不渲染该键） */
+  onConvertEditableCopy?: (file: AiWorkspaceFile) => void
+  /** 正在生成可编辑副本的文件 id（逐行禁用 + 文案切换） */
+  editableCopyFileId?: string | null
+  /** 可编辑副本失败文案 */
+  editableCopyError?: string
   /** 新建自有办公文件（思维笔记 / 画板 / 多维表格；未接线则不渲染新建键） */
   onCreateOfficeFile?: (kind: OfficeCreateKind) => void
   /** 关闭转换结果卡（未接线则不渲染关闭键） */
