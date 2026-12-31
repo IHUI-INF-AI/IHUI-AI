@@ -9820,6 +9820,7 @@ export function OfficeFilePreviewScreen() {
             {bitable.tables.length > 1
               ? bitable.tables.map((table, index) => (
                   <Button
+                    key={table.id}
                     variant="bare"
                     size="auto"
                     onPress={() => {
@@ -9828,7 +9829,6 @@ export function OfficeFilePreviewScreen() {
                     }}
                   >
                     <Text
-                      key={table.id}
                       className={
                         index === tableIndex
                           ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
@@ -9897,9 +9897,13 @@ export function OfficeFilePreviewScreen() {
           {activeTable ? (
             <View className="mb-2 flex-row flex-wrap items-center gap-2">
               {activeTable.views.map((view, index) => (
-                <Button variant="bare" size="auto" onPress={() => setViewIndex(index)}>
+                <Button
+                  key={view.id}
+                  variant="bare"
+                  size="auto"
+                  onPress={() => setViewIndex(index)}
+                >
                   <Text
-                    key={view.id}
                     className={
                       index === viewIndex
                         ? 'rounded-md bg-secondary px-2 py-1 text-xs text-foreground'
@@ -10159,6 +10163,7 @@ export function OfficeFilePreviewScreen() {
                         if (field.type === 'checkbox') {
                           return (
                             <Button
+                              key={field.id}
                               variant="bare"
                               size="auto"
                               onPress={() => {
@@ -10178,7 +10183,7 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <View key={field.id} className="w-28 items-center">
+                              <View className="w-28 items-center">
                                 {value === true ? (
                                   <Check size={ICON_SIZES.md} color={tk.text.primary} />
                                 ) : (
@@ -10191,17 +10196,14 @@ export function OfficeFilePreviewScreen() {
                         if (field.type === 'single_select') {
                           return (
                             <Button
+                              key={field.id}
                               variant="bare"
                               size="auto"
                               onPress={() =>
                                 setMultiPicker({ recordId: record.id, fieldId: field.id })
                               }
                             >
-                              <Text
-                                key={field.id}
-                                className="w-28 text-xs text-foreground"
-                                numberOfLines={1}
-                              >
+                              <Text className="w-28 text-xs text-foreground" numberOfLines={1}>
                                 {typeof value === 'string' && value ? value : '（点选）'}
                               </Text>
                             </Button>
@@ -10210,17 +10212,14 @@ export function OfficeFilePreviewScreen() {
                         if (field.type === 'multi_select') {
                           return (
                             <Button
+                              key={field.id}
                               variant="bare"
                               size="auto"
                               onPress={() =>
                                 setMultiPicker({ recordId: record.id, fieldId: field.id })
                               }
                             >
-                              <Text
-                                key={field.id}
-                                className="w-28 text-xs text-foreground"
-                                numberOfLines={1}
-                              >
+                              <Text className="w-28 text-xs text-foreground" numberOfLines={1}>
                                 {formatBitableCell(value) || '（点选）'}
                               </Text>
                             </Button>
@@ -10321,6 +10320,7 @@ export function OfficeFilePreviewScreen() {
                   const selected = multiPickerValues.includes(option)
                   return (
                     <Button
+                      key={option}
                       variant="bare"
                       size="auto"
                       onPress={() => {
@@ -10344,7 +10344,6 @@ export function OfficeFilePreviewScreen() {
                       }}
                     >
                       <View
-                        key={option}
                         className={
                           selected
                             ? 'flex-row items-center gap-1 rounded-md bg-primary px-2 py-1'
@@ -10388,6 +10387,7 @@ export function OfficeFilePreviewScreen() {
                   const selected = multiPickerValues.includes(option)
                   return (
                     <Button
+                      key={option}
                       variant="bare"
                       size="auto"
                       onPress={() => {
@@ -10409,7 +10409,6 @@ export function OfficeFilePreviewScreen() {
                       }}
                     >
                       <Text
-                        key={option}
                         className={
                           selected
                             ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
