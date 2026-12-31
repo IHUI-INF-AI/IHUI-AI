@@ -16,6 +16,7 @@ import type JSZip from 'jszip'
 import { parseOfficeImageDataUrl, type ParsedOfficeImage } from './office-image'
 import { arrayBufferToBase64 } from './base64'
 import { parsePptxChartXml, buildPptxChartXml, patchPptxChartTypeXml, type PptxChartData, type PptxChartType } from './pptx-chart'
+import { extractPptxEditorSeed } from './pptx-revision'
 
 export type PptxTextSeedReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 
@@ -223,29 +224,6 @@ function txBodyParagraphText(body: string): string {
     .join('\n')
 }
 
-/** 提取一个 `<p:sp>` 的文本（无 txBody 的形状返回 null）。 */
-function extractShapeText(block: string): string | null {
-  const tx = findTxBody(block)
-  if (!tx) return null
-  return txBodyParagraphText(tx.body)
-}
-
-/** 提取 graphicFrame 中表格各单元格的文本；非表格的 graphicFrame（图表等）返回 null。仅支持一层表格。 */
-function extractTableCells(frameBlock: string): PptxTextSeedTableCell[] | null {
-  const tableMatch = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(frameBlock)
-  if (!tableMatch) return null
-  const cells: PptxTextSeedTableCell[] = []
-  const rows = listTagSpans(tableMatch[0], 'tr')
-  for (let row = 0; row < rows.length; row += 1) {
-    const cols = listTagSpans(rows[row]!.block, 'tc')
-    for (let col = 0; col < cols.length; col += 1) {
-      const tx = findTxBody(cols[col]!.block)
-      cells.push({ row, col, text: tx ? txBodyParagraphText(tx.body) : '' })
-    }
-  }
-  return cells
-}
-
 interface ParagraphParts {
   readonly attrs: string
   readonly pPr: string
@@ -302,40 +280,23 @@ function rewriteShapeTextBlock(block: string, text: string): string | null {
   return block.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + block.slice(tx.index + tx.length)
 }
 
-/** 读取 PPTX 每页的可编辑文本块（无 DOM 环境）。 */
+/** 读取 PPTX 每页的可编辑文本块：直接复用共享 pptx-revision 引擎。 */
 export async function extractPptxTextSeed(data: Uint8Array): Promise<PptxTextSeed> {
-  let zip: JSZip
   try {
-    const { default: JSZipImpl } = await import('jszip')
-    zip = await JSZipImpl.loadAsync(data)
-  } catch {
-    return { slides: [], reason: 'not-pptx' }
-  }
-  try {
-    const slidePaths = await resolveSlidePaths(zip)
-    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
-    const slides: PptxTextSeedSlide[] = []
-    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
-      const entry = zip.file(slidePaths[slideIndex]!)
-      if (!entry) continue
-      const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
-      const blocks: PptxTextSeedBlock[] = []
-      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
-        const text = extractShapeText(spans[sourceIndex]!.block)
-        if (text === null) continue
-        blocks.push({ sourceIndex, text })
-      }
-      const tables: PptxTextSeedTable[] = []
-      const frames = listTagSpans(xml, 'graphicFrame')
-      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
-        const cells = extractTableCells(frames[sourceIndex]!.block)
-        if (cells === null) continue
-        tables.push({ sourceIndex, cells })
-      }
-      slides.push({ slideIndex, blocks, tables })
+    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+    const seed = await extractPptxEditorSeed(buffer)
+    if (seed.reason) {
+      return { slides: [], reason: seed.reason === 'zip-failed' ? 'not-pptx' : seed.reason }
     }
-    return { slides }
+    const slides: PptxTextSeedSlide[] = seed.slides.map((slide) => ({
+      slideIndex: slide.index,
+      blocks: slide.blocks.map((block) => ({ sourceIndex: block.sourceIndex, text: block.text })),
+      tables: slide.tables.map((table) => ({
+        sourceIndex: table.sourceIndex,
+        cells: table.cells.map((cell) => ({ row: cell.row, col: cell.col, text: cell.text })),
+      })),
+    }))
+    return slides.length > 0 ? { slides } : { slides: [], reason: 'no-slides' }
   } catch {
     return { slides: [], reason: 'zip-failed' }
   }
