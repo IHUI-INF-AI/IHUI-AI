@@ -67,6 +67,14 @@ function Write-ReaperState {
     try { ConvertTo-Json -InputObject $State -Depth 6 | Set-Content -LiteralPath $StateFile -Encoding UTF8 -ErrorAction SilentlyContinue } catch {}
 }
 
+# 诊断用阶段落盘:每 tick 覆盖写(卡死时最后到达的阶段留在 stage.txt 里)
+$StageFile = Join-Path $StateDir 'stage.txt'
+function Write-ReaperStage {
+    param([string]$Stage)
+    try { Set-Content -LiteralPath $StageFile -Value ("{0:HH:mm:ss.fff} pid={1} {2}" -f (Get-Date), $PID, $Stage) -Encoding UTF8 -ErrorAction SilentlyContinue } catch {}
+}
+Write-ReaperStage 'S1-script-loaded'
+
 # ---- 0. 读部署步骤白名单(单一真相源 = deploy/win/ihui-deploy.ps1 的 $script:BgStepSweepRegex) ----
 $sweepRegex = $null
 $deployScript = Join-Path $RepoRoot 'deploy\win\ihui-deploy.ps1'
@@ -84,6 +92,7 @@ if (-not $sweepRegex) {
     Write-ReaperLog "读不到部署步骤白名单($deployScript 的 BgStepSweepRegex),本轮不判,exit 2"
     exit 2
 }
+Write-ReaperStage 'S2-regex-ok'
 
 # ---- 1. 全机进程快照 ----
 $procs = @()
@@ -91,6 +100,7 @@ try { $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop -OperationTimeo
     Write-ReaperLog "取不到进程表,本轮不判: $($_.Exception.Message)"
     exit 2
 }
+Write-ReaperStage ("S3-cim n=" + $procs.Count)
 $idx = @{}
 foreach ($p in $procs) { $idx[[int]$p.ProcessId] = $p }
 
@@ -140,6 +150,7 @@ try {
         }
     }
 } catch {}
+Write-ReaperStage ("S5-netstat n=" + $listening.Count)
 
 # ---- 4. 找孤儿(只认白名单里的部署步骤型瞬态进程) ----
 $now = Get-Date
@@ -166,6 +177,7 @@ foreach ($p in $procs) {
         cmd    = $cmd
     })
 }
+Write-ReaperStage ("S6-scan found=" + $found.Count)
 
 # ---- 5. 处置 ----
 $killed = 0
@@ -209,5 +221,6 @@ Write-ReaperState ([pscustomobject]@{
     failed   = $failed
 })
 
+Write-ReaperStage 'S7-done'
 exit 0
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
