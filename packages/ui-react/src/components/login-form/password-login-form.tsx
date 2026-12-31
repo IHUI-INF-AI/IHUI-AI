@@ -493,12 +493,12 @@ export function PasswordLoginForm({
             />
             {captchaSvg ? (
               <Button
-                variant="bare"
+                variant="outline"
                 size="lg"
                 type="button"
                 onClick={() => void refreshCaptcha()}
                 aria-label={t('auth.captchaRefresh')}
-                className="shrink-0 border border-line-container bg-background px-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="shrink-0"
                 tabIndex={-1}
               >
                 <span

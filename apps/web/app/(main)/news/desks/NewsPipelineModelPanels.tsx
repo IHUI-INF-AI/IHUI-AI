@@ -166,11 +166,11 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           </div>
           <Button
             size="xs"
-            variant="bare"
+            variant="ghost"
             type="button"
             onClick={() => void loadStats()}
             disabled={statsLoading}
-            className="gap-1 bg-background text-caption font-medium disabled:opacity-60"
+            className="gap-1 text-caption font-medium"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} aria-hidden />
             刷新统计

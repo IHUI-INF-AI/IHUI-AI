@@ -383,11 +383,11 @@ export function NewsEnginePipelineDialog({
                 </Button>
                 <Button
                   size="sm"
-                  variant="bare"
+                  variant="ghost"
                   type="button"
                   onClick={handleBench}
                   disabled={busy !== ''}
-                  className="bg-background text-caption font-medium text-foreground disabled:opacity-60"
+                  className="text-caption font-medium"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'bench' ? t('benchmarking') : t('selectBench')}

@@ -89,10 +89,11 @@ export function GatewayKeyMcpEditor({
           <span className="text-muted-foreground">{labels.configured}</span>
           {servers.map((s) => (
             <Button
-              variant="bare"
+              size="xs"
+              variant="ghost"
               key={s.name}
               type="button"
-              className="bg-background px-2 py-0.5 text-label text-muted-foreground hover:text-foreground"
+              className="text-label"
               onClick={() => setDraft(Array.from(new Set([...parsedDraft, s.name])).join(', '))}
             >
               + {s.title || s.name}

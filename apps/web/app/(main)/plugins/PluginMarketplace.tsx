@@ -555,11 +555,11 @@ export function PluginMarketplace() {
           </div>
           {remainingMarketCount > 0 && (
             <div className="mt-4 flex justify-center">
-              <Button size="auto"
-                variant="bare"
+              <Button size="sm"
+                variant="outline"
                 type="button"
                 onClick={() => setMarketLimit((n) => n + MARKET_PAGE_SIZE)}
-                className="border border-line-divider bg-background px-4 py-1.5 text-label font-medium text-foreground hover:bg-accent [&>span]:translate-y-[var(--text-vcenter-offset)]"
+                className="text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset)]"
               >
                 <span>{t('loadMoreCount', { count: remainingMarketCount })}</span>
               </Button>

@@ -407,21 +407,21 @@ export function NewsSourceOpsDialog({
             </label>
             <Button
               size="sm"
-              variant="bare"
+              variant="ghost"
               type="button"
               onClick={handleBackfill}
               disabled={!backfillId || busy !== ''}
-              className="bg-background text-caption font-medium disabled:opacity-50"
+              className="text-caption font-medium"
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden />
               {busy === 'backfill' ? t('backfilling') : t('backfillStart')}
             </Button>
             <Button
               size="sm"
-              variant="bare"
+              variant="ghost"
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="gap-1 bg-background text-caption font-medium"
+              className="gap-1 text-caption font-medium"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               {t('addSource')}
@@ -534,22 +534,22 @@ export function NewsSourceOpsDialog({
                   </span>
                   <Button
                     size="xs"
-                    variant="bare"
+                    variant="ghost"
                     type="button"
                     onClick={() => handleProbe(source)}
                     disabled={busy !== ''}
-                    className="gap-1 bg-background px-2 text-size-caption font-medium disabled:opacity-50"
+                    className="gap-1 text-size-caption font-medium"
                   >
                     <FlaskConical className="h-3 w-3" aria-hidden />
                     {busy === `probe:${source.id}` ? t('probing') : t('probe')}
                   </Button>
                   <Button
                     size="xs"
-                    variant="bare"
+                    variant="ghost"
                     type="button"
                     onClick={() => handleToggle(source)}
                     disabled={busy !== ''}
-                    className="gap-1 bg-background px-2 text-size-caption font-medium disabled:opacity-50"
+                    className="gap-1 text-size-caption font-medium"
                   >
                     <Power className="h-3 w-3" aria-hidden />
                     {source.enabled ? t('disable') : t('enable')}

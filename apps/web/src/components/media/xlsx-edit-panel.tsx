@@ -5832,20 +5832,16 @@ function ToolButton({
       <span className="inline-flex">
         <Button
           type="button"
-          variant="bare"
+          variant="outline"
           size="xs"
           aria-label={ariaLabel ?? title}
           data-testid={testId}
           disabled={disabled}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
-          className={cn(
-            'min-w-7 shrink-0 gap-1 whitespace-nowrap border px-1.5 text-size-badge',
-            active
+          className={cn("min-w-7 shrink-0 gap-1 whitespace-nowrap text-size-badge", active
               ? 'border-line-selected bg-primary/10 text-foreground'
-              : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
-            disabled ? 'cursor-not-allowed opacity-45' : '',
-          )}
+              : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground', disabled ? 'cursor-not-allowed opacity-45' : '')}
         >
           {children}
         </Button>

@@ -180,12 +180,10 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               return (
                 <Tooltip content={t('subagentUi.sourceBadgeTitle', { label, count })}>
                   <Button size="auto"
-                    variant="bare"
+                    variant="outline"
                     key={source}
                     type="button"
-                    className={cn('shrink-0 cursor-pointer border border-line-divider px-1 py-0.5 tabular-nums hover:bg-muted',
-                      sourceMeta.tone,
-                    )}
+                    className={cn("shrink-0 px-1 py-0.5 tabular-nums", sourceMeta.tone)}
                     data-testid={`subagent-batch-failure-source-dist-${source}`}
                     aria-label={t('subagentUi.failedBadgeAria', { label, count })}
                     onClick={() => onJumpFailedBySource(source)}

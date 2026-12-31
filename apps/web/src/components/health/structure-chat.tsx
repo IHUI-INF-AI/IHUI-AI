@@ -183,11 +183,12 @@ export function StructureChat({
                 {quickBriefs.map((b) =>
                   b ? (
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="ghost"
                       key={b.id}
                       type="button"
                       onClick={() => onSelect({ kind: 'anatomy', id: b.id })}
-                      className="font-[weight:inherit] bg-background px-2 py-1 text-label text-foreground hover:bg-muted"
+                      className="font-[weight:inherit] text-label"
                     >
                       {b.zhName}
                     </Button>
@@ -255,12 +256,13 @@ export function StructureChat({
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {brief.questions.map((q) => (
                     <Button
-                      variant="bare"
+                      size="xs"
+                      variant="ghost"
                       key={q}
                       type="button"
                       disabled={sending}
                       onClick={() => void send(q)}
-                      className="bg-background px-2 py-1 text-left text-size-caption text-foreground hover:bg-muted disabled:opacity-50"
+                      className="text-left text-size-caption"
                     >
                       {q}
                     </Button>

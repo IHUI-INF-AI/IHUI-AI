@@ -70,11 +70,12 @@ export function CompanyAiWorkflows({ takeoverPrompt }: CompanyAiWorkflowsProps) 
           <p className="mt-1 text-label leading-relaxed text-muted-foreground">{t('aiFlowDesc')}</p>
         </div>
         <Button
+          size="sm"
           type="button"
-          variant="bare"
+          variant="outline"
           onClick={() => void handleRefresh()}
           disabled={refreshing}
-          className="shrink-0 gap-1.5 border border-line-divider bg-background px-2.5 py-1.5 text-label text-muted-foreground hover:text-foreground disabled:opacity-60"
+          className="shrink-0 gap-1.5 text-label"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden />
           <span>{t('aiFlowRefresh')}</span>

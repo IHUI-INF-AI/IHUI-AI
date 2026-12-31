@@ -700,10 +700,10 @@ export function StreamTag({
   if (onClick) {
     return (
       <Button
-        variant="bare"
-        size="auto"
+        variant="outline"
+        size="xs"
         type="button"
-        className={cn(tagClass, 'cursor-pointer border-0 hover:brightness-95')}
+        className={cn(tagClass)}
         data-testid={testId}
         aria-label={ariaLabel}
         onClick={onClick}

@@ -145,17 +145,13 @@ export function MessageFileChips({ toolCalls }: MessageFileChipsProps) {
         return (
           <Button
             size="auto"
-            variant="bare"
+            variant="outline"
             key={ref.path}
             type="button"
             onClick={() => handleOpen(ref)}
             aria-label={ref.action ? `${actionText[ref.action]} ${ref.path}` : ref.path}
             data-testid={`file-chip-${ref.name}`}
-            className={cn(
-              // 圆角/内距与 StreamTag 同档(rounded-md + px-1 py-[calc(var(--spacing-2xs)_-_1px)] + 11px;截断文本不吃 leading-none)
-              'max-w-full gap-1 border border-line-divider px-1 py-[calc(var(--spacing-2xs)_-_1px)]',
-              'text-size-caption hover:bg-muted/60',
-            )}
+            className="gap-1 px-1 py-[calc(var(--spacing-2xs)_-_1px)] text-size-caption"
           >
             <Icon className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 truncate font-mono text-foreground/80">{ref.name}</span>

@@ -247,11 +247,11 @@ export function NewsEngineIssueDialog({
           </Button>
           <Button
             size="sm"
-            variant="bare"
+            variant="ghost"
             type="button"
             onClick={handleScheduled}
             disabled={busy !== ''}
-            className="bg-background text-caption font-medium text-foreground disabled:opacity-60"
+            className="text-caption font-medium"
           >
             <RefreshCw
               className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')}
@@ -321,10 +321,10 @@ export function NewsEngineIssueDialog({
                   </div>
                   <Button
                     size="sm"
-                    variant="bare"
+                    variant="ghost"
                     type="button"
                     onClick={handleCopy}
-                    className="shrink-0 bg-background text-caption font-medium"
+                    className="shrink-0 text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
                     {t('copyMarkdown')}

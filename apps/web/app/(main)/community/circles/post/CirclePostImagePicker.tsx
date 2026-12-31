@@ -50,11 +50,10 @@ export function CirclePostImagePicker({
             style={{ backgroundImage: `url(${img.uri})` }}
           >
             <Button
-              variant="bare"
+              variant="ghost"
               size="icon-xs"
               type="button"
               onClick={() => onRemoveImage(img.key)}
-              className="absolute right-1 top-1 bg-background text-foreground"
               aria-label={t('cancel')}
             >
               <X aria-hidden="true" />
