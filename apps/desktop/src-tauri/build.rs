@@ -308,6 +308,7 @@ fn main() {
             "screenshot_overlay_done",
             "screenshot_overlay_save",
             "screenshot_overlay_cancel",
+            "screenshot_overlay_window_at",
         ]))
         // 2026-12-09 根治「应用程序的并行配置不正确」(SideBySide / RT_MANIFEST 畸形):
         // registry 里 tauri-build 自带的 windows-app-manifest.xml 被水印工具注入了

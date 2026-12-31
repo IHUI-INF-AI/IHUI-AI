@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 2afe8f978165e2ace76d1559f92cc9322210215d14f4369ca69b4a495c8cb640
+// inputsSha256: 2cd84a93105b9e3d0f6dacd6019697330702dde3b22de242c0a893e990584249
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -21,7 +21,7 @@
 // input: apps/miniapp-taro/src/components/BackChevron.tsx f6ea7b756f5c7b15160a458f62218fba543a8d9a90a2d494347b86eb341a0cd5
 // input: apps/miniapp-taro/src/components/BottomFadeMask.tsx 5a0bc00d75711291c31e9afcb66ffc268fd8ad6c02e24b56f123454f233ab82c
 // input: apps/miniapp-taro/src/components/DrawerComponent.tsx d73da2fff4a19e293f0440e5d84317f41d56cc7674a3771c80db898e28507e40
-// input: apps/miniapp-taro/src/components/FocusField.tsx aa8e48d09c9d2997708cab84c5a0d60fd8a1b8183bdb975a17978c0e324c60fe
+// input: apps/miniapp-taro/src/components/FocusField.tsx 727f9a802dc898ab54a1e14766de59b24c4bea2ac172a942ff4c164799908c65
 // input: apps/miniapp-taro/src/components/GlobalFloatBox.tsx 93744567dcfec849ea249318b624ab92936f83c7f21c68ea11958aada3607edc
 // input: apps/miniapp-taro/src/components/InputArea.tsx eeeccd46dec11847ed1aad60f434af45ada1a8b0caa001b358cfb65f9f90f97a
 // input: apps/miniapp-taro/src/components/IntelligentAssistant.tsx 37025e4dc00d72d4500864829357cdd25c72969eaf677a6825fa21deba70147d
@@ -33,10 +33,9 @@
 // input: apps/miniapp-taro/src/components/ModelList.tsx 1044c3ce5a79d9049b1c656b1f5694763bbf0a3489b35cbe566bc42bc58dd71b
 // input: apps/miniapp-taro/src/components/NavBar.tsx b42ef76e1fefa2f32030028815141c1415fd48214cf96091234c9b0acca978b0
 // input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 70651e469a009c600038b2cc41822d001f07a871cbcd08c1d1dfc4479120e121
-// input: apps/miniapp-taro/src/components/SearchBar.tsx 643b1bb1d32654e298248b163e4872a61796780b4b63c600fdeb471e05f9f45c
 // input: apps/miniapp-taro/src/components/ThemeRoot.tsx 9d9c58373526e197975fc00b6e86a61cae72b55a57363104189b442b86faff84
 // input: apps/miniapp-taro/src/components/VideoPlayer.tsx f26b4657742acb964a2940f293311bb9fea55c2c13c8dcb2a7b118ae535cd7d0
-// input: apps/miniapp-taro/src/components/index.ts 3f2f1c39440dd18c209573c541404bf16a8b02db505c1ab5421340d695a0674a
+// input: apps/miniapp-taro/src/components/index.ts 7716078a68bba8842ab75c863e0a9bbccaabc530dd34456d85c849e8d9630a65
 // input: apps/miniapp-taro/src/components/legacy-redirect.ts e7e542f762dd6403d97dc9fecf9940404a2e6d063fb00e6a7cd3579f7299ae7b
 // input: apps/miniapp-taro/src/constants/bar-surface.ts 31f30a6a1ba1421f9c13f00c6f91e9e73a46477831b0982bcceb39faa237a8a7
 // input: apps/miniapp-taro/src/constants/events.ts 2069e998391d49294c5a6228c26146da6eeaba568741a5d620a3573c036f1992
@@ -292,14 +291,14 @@
 // input: apps/miniapp-taro/src/pkg-ai/dev-space/index.config.ts 4534b270069ad0a5e887bb1aa196d42dbf6f57407769360d1b9d72f9b5583d98
 // input: apps/miniapp-taro/src/pkg-ai/dev-space/index.tsx 379ffe69f3fbaf53d5d4dcac745e959fe4d16669a8c32609a44cc0cd209cba5a
 // input: apps/miniapp-taro/src/pkg-ai/developer/income.tsx aed097cdcb85f2ce5e5d41875fe912378c10df30eb8137452d93d5060707f516
-// input: apps/miniapp-taro/src/pkg-ai/developer/index.tsx d75fe2a22cf6eefe91bf04d04fba8004a57523c4735b8200783486d2574be37d
+// input: apps/miniapp-taro/src/pkg-ai/developer/index.tsx a755ff7a6ac2970789de6a64d6aa62b88e5d9f03c01bbbdc6d3628118ff6a3f2
 // input: apps/miniapp-taro/src/pkg-ai/developer/subscribe.tsx 60a50bc3c5b40b057250ce5e48efa51488198f7ad6e609448bfe436f564e25c8
 // input: apps/miniapp-taro/src/pkg-ai/developer/withdrawal.tsx ac856d41c760593c91a6b73d154b82c36034752a399e5bf1f3d5610031730b98
 // input: apps/miniapp-taro/src/pkg-ai/model-plaza/index.tsx 12ba66308ea3c67e11edb449c0558115d8583d1b459e4a1d2901efa27275a1b8
 // input: apps/miniapp-taro/src/pkg-ai/ranking/detail.config.ts 2cb5e7799d0d90ebf49553e1fdae6eb53d0f078802578181a256d637c995309d
 // input: apps/miniapp-taro/src/pkg-ai/ranking/detail.tsx f80192e5a768ebbba976068a02a7c757f3e9c1298b006eab76f27568b35f4e1f
 // input: apps/miniapp-taro/src/pkg-ai/ranking/field-pick.ts 9e3a3294518d78ac6eb36de4937740890916e2a7fd6b90cb63d7b0596388855c
-// input: apps/miniapp-taro/src/pkg-ai/ranking/index.tsx d571e14e3cd56d1e3dfdf3d8c536baecf1a8bbd8bc4605e3c4359e2a7249ae65
+// input: apps/miniapp-taro/src/pkg-ai/ranking/index.tsx cff44d1df24b309925e5180ab846d8d700545ae14c23b7c3782b26681a26bb23
 // input: apps/miniapp-taro/src/pkg-ai/sag2/index.tsx c85c4dabe6b879ba3adc416a7f5df55a48d4a89407277efe1653077c076fc59a
 // input: apps/miniapp-taro/src/pkg-content/activity-detail-shared/index.config.ts f833bb07f7f5a646508ab14eb66e95b044f3cd8c40e6f7889f1318752bed6ac3
 // input: apps/miniapp-taro/src/pkg-content/activity-detail-shared/index.tsx db51fadb641d53f2be6b3e3e7df085affab9001c5c8aa9ef314e820356a3e828
@@ -700,7 +699,7 @@
 // input: apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.config.ts c011666c341bc5d15e9a037fd710871e144e1ffd977c28f9db216a9ca1718d56
 // input: apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.tsx 17dfe115a957a813c6cb86d922144bed7e19376bfebc4289a5a23bc463effb7b
 // input: apps/miniapp-taro/src/pkg-user/following/index.config.ts c17f5f4bf09110d00ae568437b311ca7ca331436bc8578f6d314671390db3e92
-// input: apps/miniapp-taro/src/pkg-user/following/index.tsx 5dfc8c11686264b7461e9c4ded14d1331c10bd6f4c16963ad93ca7c595703366
+// input: apps/miniapp-taro/src/pkg-user/following/index.tsx ee9381300658969ddc68c6c560d549ca3100ba86b4d62c14d6e61435eba7eeef
 // input: apps/miniapp-taro/src/pkg-user/free-ai/index.tsx 4990eca4f2ac0d38d89602ce19881b2c2a70f766a4e46025740c972f9d5b7fe2
 // input: apps/miniapp-taro/src/pkg-user/function-catalog/index.tsx 6ba2d795739715b8d5a8e076355a8d2103891caa539ddd3bd81fcab62a451e9b
 // input: apps/miniapp-taro/src/pkg-user/gen-ui-audit-verify/index.tsx 29423f0f36d71788a5f435db05882f8188c4b14f2a6d2e6284751e90e251bd9e

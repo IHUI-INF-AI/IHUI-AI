@@ -7,6 +7,8 @@
 //! 采到的帧是显卡里的纹理，全程不落内存，下游直接交给视频处理器转 NV12、
 //! 再注册进硬件编码器。采集用自由线程帧池，任意线程都能取帧。
 
+use std::sync::{LazyLock, Mutex};
+
 use windows::core::{factory, BOOL, Interface};
 use windows::Graphics::Capture::{
     Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession,
@@ -16,7 +18,7 @@ use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Win32::Foundation::{HMODULE, LPARAM, RECT, TRUE};
 use windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_11_0;
 use windows::Win32::Graphics::Direct3D11::{
-    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
+    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Multithread, ID3D11Texture2D,
     D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION,
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
@@ -203,9 +205,76 @@ pub struct ScreenCapture {
     monitor_name: String,
 }
 
+/// 截屏路径共享的 D3D11 设备/上下文缓存(进程内长期复用)。
+/// 每次截屏都 `D3D11CreateDevice` 冷启动要 30~700ms(生产日志实测 500~700ms);
+/// 设备开启多线程保护(`ID3D11Multithread::SetMultithreadProtected`),两块屏并行读回也安全。
+static SHARED_CAPTURE_DEVICE: LazyLock<Mutex<Option<(ID3D11Device, ID3D11DeviceContext)>>> =
+    LazyLock::new(|| Mutex::new(None));
+
+fn create_capture_device() -> Result<(ID3D11Device, ID3D11DeviceContext), String> {
+    let mut device: Option<ID3D11Device> = None;
+    let mut context: Option<ID3D11DeviceContext> = None;
+    unsafe {
+        D3D11CreateDevice(
+            None,
+            windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE,
+            HMODULE::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            Some(&[D3D_FEATURE_LEVEL_11_0]),
+            D3D11_SDK_VERSION,
+            Some(&mut device),
+            None,
+            Some(&mut context),
+        )
+        .map_err(|e| format!("创建 D3D11 设备失败：{e}"))?;
+    }
+    let device = device.ok_or_else(|| "D3D11 设备为空".to_string())?;
+    let context = context.ok_or_else(|| "D3D11 上下文为空".to_string())?;
+    if let Ok(mt) = device.cast::<ID3D11Multithread>() {
+        unsafe {
+            let _ = mt.SetMultithreadProtected(true);
+        }
+    }
+    Ok((device, context))
+}
+
+fn shared_capture_device() -> Result<(ID3D11Device, ID3D11DeviceContext), String> {
+    let mut guard = SHARED_CAPTURE_DEVICE
+        .lock()
+        .map_err(|_| "截屏设备缓存锁异常".to_string())?;
+    if let Some((device, context)) = guard.as_ref() {
+        return Ok((device.clone(), context.clone()));
+    }
+    let (device, context) = create_capture_device()?;
+    *guard = Some((device.clone(), context.clone()));
+    Ok((device, context))
+}
+
+fn reset_shared_capture_device() {
+    if let Ok(mut guard) = SHARED_CAPTURE_DEVICE.lock() {
+        *guard = None;
+    }
+}
+
 impl ScreenCapture {
     /// `monitor_index` 为 None 时采主屏。
     pub fn new(monitor_index: Option<usize>) -> Result<Self, String> {
+        Self::new_with_device(monitor_index, false)
+    }
+
+    /// 截屏专用:复用进程内共享的 D3D11 设备(省掉每次冷建设备 30~700ms,生产日志实测 500~700ms);
+    /// 共享设备失效(驱动重置等)时丢缓存自动重建一次。共享设备开了多线程保护,两屏并行读回安全。
+    pub fn new_shared(monitor_index: Option<usize>) -> Result<Self, String> {
+        match Self::new_with_device(monitor_index, true) {
+            Ok(capture) => Ok(capture),
+            Err(first) => {
+                reset_shared_capture_device();
+                Self::new_with_device(monitor_index, true).map_err(|_| first)
+            }
+        }
+    }
+
+    fn new_with_device(monitor_index: Option<usize>, shared_device: bool) -> Result<Self, String> {
         unsafe {
             // 返回失败通常表示已初始化过，忽略即可。
             let _ = RoInitialize(RO_INIT_MULTITHREADED);
@@ -225,24 +294,14 @@ impl ScreenCapture {
             .ok_or_else(|| format!("显示器序号 {index} 超出范围，当前只有 {} 台", monitors.len()))?
             .clone();
 
-        let mut device: Option<ID3D11Device> = None;
-        let mut context: Option<ID3D11DeviceContext> = None;
-        unsafe {
-            D3D11CreateDevice(
-                None,
-                windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE,
-                HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                Some(&[D3D_FEATURE_LEVEL_11_0]),
-                D3D11_SDK_VERSION,
-                Some(&mut device),
-                None,
-                Some(&mut context),
-            )
-            .map_err(|e| format!("创建 D3D11 设备失败：{e}"))?;
-        }
-        let device = device.ok_or_else(|| "D3D11 设备为空".to_string())?;
-        let context = context.ok_or_else(|| "D3D11 上下文为空".to_string())?;
+        // 分段打点(排查截屏冷启动慢):设备/采集项/帧池/会话启动各占多少毫秒一看日志就明白。
+        let t_dev = std::time::Instant::now();
+        let (device, context) = if shared_device {
+            shared_capture_device()?
+        } else {
+            create_capture_device()?
+        };
+        let dev_ms = t_dev.elapsed().as_millis();
 
         let dxgi_device: IDXGIDevice = device
             .cast()
@@ -254,6 +313,7 @@ impl ScreenCapture {
                 .map_err(|e| format!("取 WinRT 设备接口失败：{e}"))?
         };
 
+        let t_item = std::time::Instant::now();
         let interop = factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()
             .map_err(|e| format!("取采集项工厂失败：{e}"))?;
         let item: GraphicsCaptureItem = unsafe {
@@ -270,8 +330,10 @@ impl ScreenCapture {
                 size.Width, size.Height
             ));
         }
+        let item_ms = t_item.elapsed().as_millis();
 
         // 三帧缓冲：少一帧容易在编码抖动时丢帧，多一帧只会多占显存。
+        let t_pool = std::time::Instant::now();
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
             &winrt_device,
             DirectXPixelFormat::B8G8R8A8UIntNormalized,
@@ -279,12 +341,19 @@ impl ScreenCapture {
             size,
         )
         .map_err(|e| format!("创建帧池失败：{e}"))?;
+        let pool_ms = t_pool.elapsed().as_millis();
+        let t_start = std::time::Instant::now();
         let session = pool
             .CreateCaptureSession(&item)
             .map_err(|e| format!("创建采集会话失败：{e}"))?;
         session
             .StartCapture()
             .map_err(|e| format!("启动采集失败：{e}"))?;
+        let start_ms = t_start.elapsed().as_millis();
+        log::info!(
+            "[capture] 采集初始化明细: 设备 {dev_ms}ms, 采集项 {item_ms}ms, 帧池 {pool_ms}ms, 会话启动 {start_ms}ms, 合计 {}ms",
+            t_dev.elapsed().as_millis()
+        );
 
         Ok(Self {
             device,

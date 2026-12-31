@@ -12472,7 +12472,8 @@ pub fn run() {
     desktop_screenshot_overlay::screenshot_overlay_ready,
     desktop_screenshot_overlay::screenshot_overlay_done,
     desktop_screenshot_overlay::screenshot_overlay_save,
-    desktop_screenshot_overlay::screenshot_overlay_cancel
+    desktop_screenshot_overlay::screenshot_overlay_cancel,
+    desktop_screenshot_overlay::screenshot_overlay_window_at
         ])
         .build(context)
         .map(|app| {

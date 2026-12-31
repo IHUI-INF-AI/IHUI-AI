@@ -35,7 +35,7 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), 'utf8')
 const ADOPTED: readonly string[] = [
   'components/InputArea.tsx',
   'components/ModelConfigDialog.tsx',
-  'components/SearchBar.tsx',
+  'components/FocusField.tsx',
   'pages/exam/answer.tsx',
   'pages/study/plan.tsx',
   'pages/study/publish/index.tsx',

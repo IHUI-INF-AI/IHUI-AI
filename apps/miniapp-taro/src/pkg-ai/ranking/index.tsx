@@ -5,7 +5,7 @@
 // 端内独立实现:本路由是 AI 工具榜单,与学习积分榜类共享屏业务对象不同,不参与镜像对账
 import { pickField as pick } from './field-pick'
 import { useI18n, type TtFn } from '@/i18n'
-import SearchBar from '@/components/SearchBar'
+import { SearchBar } from '@/components/FocusField'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
 import Taro, { useReachBottom, usePullDownRefresh } from '@tarojs/taro'
 import { useState, useCallback, useEffect, useRef } from 'react'
