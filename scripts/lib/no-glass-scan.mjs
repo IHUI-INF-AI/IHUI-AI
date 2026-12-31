@@ -12,6 +12,7 @@ export const SCAN_ROOTS = [
   'packages/shared/src',
   'packages/design-tokens/src',
   'apps/mobile-rn/src',
+  'apps/mobile-rn/harmony',
   'apps/mobile-rn/tests/__mocks__',
   'apps/miniapp-taro/src',
   'apps/extension',
@@ -24,6 +25,7 @@ export const SCAN_ROOTS = [
 
 // 其余没有静态源码目录的产品文件(留作扩展位,避免每次改目录结构)
 export const EXTRA_FILES = [
+  'apps/mobile-rn/App.tsx',
   'apps/mobile-rn/global.css',
 ]
 
@@ -31,18 +33,19 @@ const SKIP_DIRS = new Set([
   'node_modules', '.next', 'dist', 'build', 'app-tests', '__snapshots__', 'rescue', '.git', '.turbo', 'coverage',
   '.output', '.wxt', '.vite', '.cache', 'target', 'pdfjs', 'vs',
 ])
-const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs)$/
+const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|less|sass|wxss|html|vue|svelte|rs|ets)$/
 const isTestFile = (name) => /\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)
 
 export const RULES = [
   { name: 'backdrop 滤镜工具类', re: /backdrop-(?:blur|brightness|contrast|grayscale|hue-rotate|invert|opacity|saturate|sepia|\[)/ },
   { name: 'backdrop-filter 声明或条件', re: /backdrop-filter|backdropFilter/i },
   { name: 'BlurView 组件', re: /<BlurView/ },
+  { name: '原生背景模糊 API', re: /\b(?:backdropBlur|backgroundBlurStyle|backgroundBlurRadius)\b/ },
   { name: '模糊库依赖', re: /(?:from\s+|require\(\s*)['"](?:expo-blur|@react-native-community\/blur|react-native-blur)['"]/ },
 ]
 
 const SURFACE_ALPHA_PATTERNS = [
-  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3}|\[[0-9.]+\])/g,
+  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|sidebar|master-surface|master-canvas))\/([0-9]{1,3}|\[[0-9.]+\])/g,
   /((?:[a-z0-9-]+:)*)(bg-\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g,
 ]
 const SURFACE_TOKEN_RE =
@@ -391,7 +394,14 @@ export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
   const list = entries ?? collectEntries(repoRoot)
   const violations = []
   const classRe = /((?:[a-z0-9-]+:)*)bg-([a-z0-9][a-z0-9.-]*|\[[^\]]+\])\/([0-9]{1,3}|\[[0-9.]+\])/g
+  const bracketRe = /((?:[a-z0-9-]+:)*)bg-(\[[^\]]+\])(?!\/)/g
   const isOverlay = (line) => /\boverlayClassName\s*=/.test(line) || (/(?:\bfixed\b|\babsolute\b)/.test(line) && /\binset-(?:0|x-0|y-0)\b/.test(line))
+  const exempt = (source, raw, index) => {
+    const lineStart = raw.lastIndexOf('\n', index) + 1
+    const nextNl = raw.indexOf('\n', index)
+    const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+    return isCodeComment(lineText) || isOverlay(lineText) || /豁免类别/.test(sourceContextAt(source, raw, index))
+  }
   for (const { rel, source, raw } of list) {
     if (isOfflineArtifact(rel) || !raw.includes('bg-')) continue
     classRe.lastIndex = 0
@@ -403,16 +413,55 @@ export function scanNearOpaqueUtilityClasses(repoRoot, entries) {
       const pct = parseAlphaValue(rawToken)
       const percent = rawToken.endsWith('%') || rawToken.includes('.') ? (pct ?? 0) * 100 : pct ?? 0
       if (percent < 80 || percent >= 100) continue
-      const lineStart = raw.lastIndexOf('\n', match.index) + 1
-      const nextNl = raw.indexOf('\n', match.index)
-      const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
-      if (isCodeComment(lineText) || isOverlay(lineText)) continue
-      if (/豁免类别/.test(sourceContextAt(source, raw, match.index))) continue
+      if (exempt(source, raw, match.index)) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [近实心浅底标签] ${match[0]}`)
+    }
+    // 方括号任意色值本身带近实心 alpha(如 bg-[rgba(0,0,0,0.92)]、bg-[#ffffffeb])同样禁止,
+    // 不能只拦尾部 `/90` 这种写法。
+    bracketRe.lastIndex = 0
+    while ((match = bracketRe.exec(raw))) {
+      const variants = (match[1] || '').split(':').filter(Boolean)
+      if (variants.some((variant) => INTERACTIVE_VARIANT.test(`${variant}:`))) continue
+      const inner = match[2].slice(1, -1).replace(/_/g, ' ')
+      if (!nearOpaqueColorTokens(inner).length) continue
+      if (exempt(source, raw, match.index)) continue
       const line = raw.slice(0, match.index).split('\n').length
       violations.push(`${rel}:${line} [近实心浅底标签] ${match[0]}`)
     }
   }
   return violations
+}
+
+/** Canvas 矩形填充里的近实心半透明底色(如打印页码底板)必须改实色;文字色 fillText 不在此列。 */
+export function scanNearOpaqueCanvasFills(repoRoot, entries) {
+  const list = entries ?? collectEntries(repoRoot)
+  const violations = []
+  const fillRe = /(?:\.fillStyle\s*=|fillStyle\s*:)\s*(['"`])([^'"`]+)\1/g
+  for (const { rel, source, raw } of list) {
+    if (isOfflineArtifact(rel) || !raw.includes('fillStyle')) continue
+    fillRe.lastIndex = 0
+    let match
+    while ((match = fillRe.exec(raw))) {
+      const value = match[2]
+      if (!nearOpaqueColorTokens(value).length) continue
+      const tail = raw.slice(fillRe.lastIndex, fillRe.lastIndex + 500)
+      const nextFill = tail.search(/(?:\.fillStyle\s*=|fillStyle\s*:)/)
+      const windowText = nextFill >= 0 ? tail.slice(0, nextFill) : tail
+      if (!/\bfillRect\s*\(/.test(windowText) && !(/\broundRect\s*\(/.test(windowText) && /\.fill\s*\(/.test(windowText))) continue
+      if (exemptNearOpaque(source, raw, match.index)) continue
+      const line = raw.slice(0, match.index).split('\n').length
+      violations.push(`${rel}:${line} [Canvas 近实心表面填充] fillStyle:${value}`)
+    }
+  }
+  return violations
+}
+
+function exemptNearOpaque(source, raw, index) {
+  const lineStart = raw.lastIndexOf('\n', index) + 1
+  const nextNl = raw.indexOf('\n', index)
+  const lineText = raw.slice(lineStart, nextNl < 0 ? raw.length : nextNl)
+  return isCodeComment(lineText) || /豁免类别/.test(sourceContextAt(source, raw, index))
 }
 
 /**
@@ -445,19 +494,14 @@ export function scanSurfaceAlpha(repoRoot, sharedEntries) {
     scanSurfaceTokens(repoRoot, entries),
     scanNearOpaqueBackdrops(repoRoot, entries),
     scanNearOpaqueConstants(repoRoot, entries),
-    scanNearOpaqueUtilityClasses(repoRoot, entries)
+    scanNearOpaqueUtilityClasses(repoRoot, entries),
+    scanNearOpaqueCanvasFills(repoRoot, entries)
   )
 }
 
 /** 扫描全部产品面,返回违规列表(空数组=通过)。 */
 export function scanNoGlass(repoRoot) {
   const entries = collectEntries(repoRoot)
-  for (const rel of EXTRA_FILES) {
-    const full = path.join(repoRoot, rel)
-    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
-    const source = fs.readFileSync(full, 'utf8')
-    entries.push({ file: full, rel, source, raw: stripComments(source) })
-  }
   const violations = []
   for (const { rel, raw } of entries) {
     const lines = raw.split('\n')

@@ -182,7 +182,7 @@ export async function stampPageNumbers(
     const centerY = canvas.height - bottomMargin
     const paddingX = Math.max(8, Math.round(fontSize * 0.55))
     const boxHeight = Math.round(fontSize * 1.45)
-    ctx.fillStyle = 'rgba(255,255,255,0.82)'
+    ctx.fillStyle = '#ffffff'
     ctx.fillRect(
       Math.round(centerX - textWidth / 2 - paddingX),
       Math.round(centerY - boxHeight / 2),

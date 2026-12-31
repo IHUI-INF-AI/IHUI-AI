@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
-import { scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
+import { scanNoGlass, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
@@ -173,6 +173,61 @@ describe('结构面不允许半透明玻璃底', () => {
       expect(joined).toContain('apps/web/app/fixture.tsx:11 [浮层背景近实心半透明] background:rgb(var(--x) / 0.9)')
       expect(joined).not.toContain('hover:bg-cta/90')
       expect(joined).not.toContain('active:bg-accent/80')
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('方括号任意近实心类、Canvas 矩形填充、RN 根文件与鸿蒙源码同属硬门', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-arbitrary-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/app'), { recursive: true })
+      mkdirSync(path.join(fixture, 'apps/mobile-rn/harmony/entry'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture.tsx'),
+        [
+          'const a = <span className="bg-[rgba(0,0,0,0.92)]" />',
+          'const b = <span className="bg-[#ffffffeb]" />',
+          'const c = <span className="bg-[rgb(0_0_0_/_0.9)]" />',
+          'const d = <span className="bg-[color-mix(in_srgb,var(--x)_92%,transparent)]" />',
+          'const okSolid = <span className="bg-[#07111f]" />',
+          'const okHover = <span className="hover:bg-[rgba(0,0,0,0.92)]" />',
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/web/app/fixture-canvas.ts'),
+        [
+          "ctx.fillStyle = 'rgba(255,255,255,0.82)'",
+          'ctx.fillRect(0, 0, 10, 10)',
+          "ctx.fillStyle = 'rgba(255,255,255,0.86)'",
+          "ctx.fillText('page', 0, 0)",
+        ].join('\n'),
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/App.tsx'),
+        "const s = { backgroundColor: 'rgba(10,10,10,0.92)' }",
+      )
+      writeFileSync(
+        path.join(fixture, 'apps/mobile-rn/harmony/entry/Index.ets'),
+        ['Column() {', '  Text("ok")', '}', '.backgroundBlurStyle(BlurStyle.Thick)'].join('\n'),
+      )
+      const surface = scanSurfaceAlpha(fixture)
+      expect(surface).toEqual(
+        expect.arrayContaining([
+          'apps/web/app/fixture.tsx:1 [近实心浅底标签] bg-[rgba(0,0,0,0.92)]',
+          'apps/web/app/fixture.tsx:2 [近实心浅底标签] bg-[#ffffffeb]',
+          'apps/web/app/fixture.tsx:3 [近实心浅底标签] bg-[rgb(0_0_0_/_0.9)]',
+          'apps/web/app/fixture.tsx:4 [近实心浅底标签] bg-[color-mix(in_srgb,var(--x)_92%,transparent)]',
+          "apps/web/app/fixture-canvas.ts:1 [Canvas 近实心表面填充] fillStyle:rgba(255,255,255,0.82)",
+          "apps/mobile-rn/App.tsx:1 [浮层背景近实心半透明] backgroundColor:'rgba(10,10,10,0.92)'",
+        ]),
+      )
+      const joined = surface.join('\n')
+      expect(joined).not.toContain('bg-[#07111f]')
+      expect(joined).not.toContain('hover:bg-[rgba(0,0,0,0.92)]')
+      expect(joined).not.toContain('fillStyle:rgba(255,255,255,0.86)')
+      const rules = scanNoGlass(fixture)
+      expect(rules.join('\n')).toContain('apps/mobile-rn/harmony/entry/Index.ets:4 [原生背景模糊 API]')
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }
