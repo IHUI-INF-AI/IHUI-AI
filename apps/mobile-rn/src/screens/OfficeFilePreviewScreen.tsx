@@ -8054,6 +8054,11 @@ export function OfficeFilePreviewScreen() {
                             style={{ backgroundColor: `#${slideLayoutInfo.background}` }}
                           />
                         ) : null}
+                        {slideLayoutInfo?.themeEffectStyles?.length ? (
+                          <Text className="text-xs text-muted-foreground">
+                            {`主题效果：${slideLayoutInfo.themeEffectStyles.join('、')}`}
+                          </Text>
+                        ) : null}
                         <Button
                           variant="bare"
                           size="auto"

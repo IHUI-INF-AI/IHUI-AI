@@ -1331,7 +1331,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     zip.file('ppt/media/bg.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))
     zip.file(
       'ppt/theme/theme1.xml',
-      `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="测试"><a:dk1><a:srgbClr val="111111"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="336699"/></a:accent1></a:clrScheme><a:fontScheme name="测试"><a:majorFont><a:latin typeface="等线 Light"/></a:majorFont><a:minorFont><a:latin typeface="等线"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`,
+      `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:themeElements><a:clrScheme name="测试"><a:dk1><a:srgbClr val="111111"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="336699"/></a:accent1></a:clrScheme><a:fontScheme name="测试"><a:majorFont><a:latin typeface="等线 Light"/></a:majorFont><a:minorFont><a:latin typeface="等线"/></a:minorFont></a:fontScheme><a:fmtScheme name="测试"><a:effectStyleLst><a:effectStyle><a:effectLst><a:outerShdw/><a:glow/></a:effectLst></a:effectStyle></a:effectStyleLst></a:fmtScheme></a:themeElements></a:theme>`,
     )
     const themed = await zip.generateAsync({ type: 'uint8array' })
     const seed = await extractPptxLayoutSeed(themed)
@@ -1341,6 +1341,7 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     expect(info.themeColors).toMatchObject({ dk1: '111111', lt1: 'FFFFFF', accent1: '336699' })
     expect(info.background).toBe('F0F4FF')
     expect(info.backgroundImageDataUrl).toMatch(/^data:image\/png;base64,/)
+    expect(info.themeEffectStyles).toEqual(['外阴影', '发光'])
   })
 
   it('设置、读取与清除幻灯片对象动画时间轴', async () => {

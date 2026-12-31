@@ -5058,6 +5058,8 @@ export interface PptxLayoutInfo {
   readonly themeMinorFont?: string
   /** 母版主题配色表（dk1/lt1/accent1... → 6 位十六进制 RGB）。 */
   readonly themeColors?: Readonly<Record<string, string>>
+  /** 母版主题效果样式列表（外阴影/内阴影/发光/柔化边缘/倒影/模糊）。 */
+  readonly themeEffectStyles?: readonly string[]
 }
 
 export interface PptxLayoutSeedSlide {
@@ -5114,6 +5116,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         majorFont?: string
         minorFont?: string
         colors?: Record<string, string>
+        effectStyles?: string[]
         masterBackground?: string
         masterBackgroundImagePath?: string
       }
@@ -5232,6 +5235,23 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
             if (rgb) colors[tag] = rgb
           }
           if (Object.keys(colors).length > 0) themeInfo.colors = colors
+          const effectBlock =
+            /<[A-Za-z0-9_:]*effectStyleLst\b[^>]*>([\s\S]*?)<\/[A-Za-z0-9_:]*effectStyleLst>/.exec(themeXml)?.[1] ?? ''
+          if (effectBlock) {
+            const effects: string[] = []
+            const tags: [RegExp, string][] = [
+              [/\bouterShdw\b/, '外阴影'],
+              [/\binnerShdw\b/, '内阴影'],
+              [/\bglow\b/, '发光'],
+              [/\bsoftEdge\b/, '柔化边缘'],
+              [/\breflection\b/, '倒影'],
+              [/\bblur\b/, '模糊'],
+            ]
+            for (const [pattern, label] of tags) {
+              if (pattern.test(effectBlock)) effects.push(label)
+            }
+            if (effects.length > 0) themeInfo.effectStyles = effects
+          }
         }
         themeInfo.masterBackground = solidBackgroundOf(masterXml, themeInfo.colors)
         const masterBgRid = backgroundImageRelIdOf(masterXml)
@@ -5258,6 +5278,7 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
         ...(themeInfo?.majorFont ? { themeMajorFont: themeInfo.majorFont } : {}),
         ...(themeInfo?.minorFont ? { themeMinorFont: themeInfo.minorFont } : {}),
         ...(themeInfo?.colors ? { themeColors: themeInfo.colors } : {}),
+        ...(themeInfo?.effectStyles ? { themeEffectStyles: themeInfo.effectStyles } : {}),
       })
     }
     const slides: PptxLayoutSeedSlide[] = []
