@@ -947,10 +947,10 @@ export default function RelayKeysPage() {
                 {t('walletBalance')}:
                 {walletBalanceError ? (
                   <Button
-                    variant="bare"
+                    variant="link"
                     size="auto"
                     type="button"
-                    className="ml-1 font-medium text-rose-600 underline underline-offset-2 dark:text-rose-400"
+                    className="ml-1"
                     onClick={() => setWalletReloadKey((k) => k + 1)}
                   >
                     {t('balanceReadFailed')}

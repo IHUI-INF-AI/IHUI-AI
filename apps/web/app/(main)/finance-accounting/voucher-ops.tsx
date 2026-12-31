@@ -164,18 +164,18 @@ export function VoucherOpsTab({
         <div className="flex items-center gap-2 whitespace-nowrap">
           {acting?.kind === 'reverse' && acting.id === v.id ? (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption text-destructive underline"
+              className="text-size-caption"
               onClick={() => reverseMut.mutate(v.id)}
             >
               {t('confirmReverse')}
             </Button>
           ) : acting?.kind === 'delete' && acting.id === v.id ? (
             <Button
-              variant="bare"
+              variant="link"
               size="auto"
-              className="text-size-caption text-destructive underline"
+              className="text-size-caption"
               onClick={() => deleteMut.mutate(v.id)}
             >
               {t('confirmDelete')}

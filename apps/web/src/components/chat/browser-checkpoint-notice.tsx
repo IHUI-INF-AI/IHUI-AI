@@ -187,11 +187,11 @@ export function BrowserCheckpointNotice() {
           {rows.length > 1 && <span>{t('checkpointChatMore', { count: rows.length - 1 })}</span>}
         </div>
       </div>
-      <Button size="auto"
-        variant="bare"
+      <Button size="xs"
+        variant="outline"
         type="button"
         onClick={onHandle}
-        className="mt-0.5 flex-none gap-1 rounded-md bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 hover:bg-amber-500/25 dark:text-amber-50"
+        className="mt-0.5 flex-none gap-1 text-size-caption text-warning-text"
       >
         {t('checkpointChatAction')}
         <ArrowUpRight className="h-3 w-3" />

@@ -399,9 +399,9 @@ export function CompTab() {
                       {t('submitReview')}
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption text-success underline"
+                      className="text-size-caption"
                       onClick={() =>
                         reviewMut.mutate({
                           periodMonth: String(p.periodMonth),
@@ -412,9 +412,9 @@ export function CompTab() {
                       {t('approve')}
                     </Button>
                     <Button
-                      variant="bare"
+                      variant="link"
                       size="auto"
-                      className="text-size-caption text-destructive underline"
+                      className="text-size-caption"
                       onClick={() =>
                         reviewMut.mutate({ periodMonth: String(p.periodMonth), decision: 'reject' })
                       }

@@ -244,12 +244,12 @@ function TaskKanbanCard({
         <span className="flex-1" />
         {isInFlight(task.status) && (
           <Button
-            size="auto"
-            variant="bare"
+            size="xs"
+            variant="ghost"
             type="button"
             onClick={() => onCancel(task.task_id)}
             disabled={cancelling}
-            className="gap-1 px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+            className="gap-1 text-size-badge"
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (

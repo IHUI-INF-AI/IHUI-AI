@@ -341,11 +341,11 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
           </div>
         )}
         <div className={cn('flex items-center gap-1.5', embedded && 'ml-auto')}>
-          <Button size="auto"
-            variant="bare"
+          <Button size="sm"
+            variant="outline"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="gap-1.5 px-2.5 py-1.5 text-label text-violet-600 hover:bg-violet-500/10 dark:text-violet-200"
+            className="gap-1.5 text-label text-brand-ai"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
@@ -690,8 +690,8 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                   <div className="flex shrink-0 items-center gap-1.5">
                     {/* 只有登记过配方的厂商才有这个按钮：点了必然失败的入口不如没有 */}
                     {offer.agentClaim?.available && !offer.claimed && (
-                      <Button size="auto"
-                        variant="bare"
+                      <Button size="xs"
+                        variant="outline"
                         type="button"
                         onClick={() => {
                           if (!authAllow) {
@@ -700,7 +700,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                           }
                           setClaimTarget(offer)
                         }}
-                        className="gap-1 px-2 py-1 text-size-badge text-violet-200 hover:bg-violet-500/10"
+                        className="gap-1 text-size-badge text-brand-ai"
                         data-testid="free-token-agent-claim"
                       >
                         <Bot className="h-3 w-3" />

@@ -427,13 +427,13 @@ export function PDFViewer({
           {documentId && numPages > 1 ? (
             <Tooltip content={tv('aiReviewFullTooltip')}>
               <span className="inline-flex">
-                <Button size="auto"
-                  variant="bare"
+                <Button size="xs"
+                  variant="outline"
                   type="button"
                   onClick={() => void runFullAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="flex gap-1 px-2 py-1 text-size-caption font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex gap-1 text-size-caption text-brand-ai"
                 >
                   {aiFullReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />

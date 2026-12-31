@@ -371,22 +371,22 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     {record.status === 'pending' ? (
                       <div className="flex gap-2">
-                        <Button size="auto"
-                          variant="bare"
+                        <Button size="sm"
+                          variant="outline"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'approved')}
-                          className="font-[weight:inherit] gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
+                          className="font-[weight:inherit] gap-1 text-label text-success-text"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {t('approve')}
                         </Button>
-                        <Button size="auto"
-                          variant="bare"
+                        <Button size="sm"
+                          variant="outline"
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'rejected')}
-                          className="font-[weight:inherit] gap-1 rounded-md bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
+                          className="font-[weight:inherit] gap-1 text-label text-destructive hover:text-destructive"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {t('reject')}
