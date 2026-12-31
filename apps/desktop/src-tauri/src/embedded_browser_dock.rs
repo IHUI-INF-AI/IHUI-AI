@@ -23290,6 +23290,79 @@ static PREWARM_BUILDING: AtomicBool = AtomicBool::new(false);
 /// 会在 NavigationStarting 之后多等约 7~9ms 才把请求发到网络层，热身后首击与连击一致。
 static DOCK_NETWARM_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
 
+/// 隐藏 broker 预暖池是否已满且补位线程已退出（cloak 显形前的稳定门）。
+pub(crate) fn prewarm_pool_full(app: &AppHandle) -> bool {
+    state(app).prewarm_ids.len() >= PREWARM_POOL_TARGET
+        && !PREWARM_BUILDING.load(Ordering::SeqCst)
+}
+
+static PRELOADED_WARM_TAB: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+const EXTERNAL_PRELOAD_PATH: &str = "/pricing";
+
+fn external_preload_url() -> Url {
+    Url::parse(&format!(
+        "https://{FAST_DIRECT_HOST}:{FAST_DIRECT_PORT}{EXTERNAL_PRELOAD_PATH}"
+    ))
+    .expect("官网直连预加载地址必须是合法 URL")
+}
+
+fn warm_target_matches(target: &str) -> bool {
+    match Url::parse(target) {
+        Ok(u) => {
+            u.scheme() == "https"
+                && u.host_str() == Some(FAST_DIRECT_HOST)
+                && u.port_or_known_default() == Some(FAST_DIRECT_PORT)
+                && u.path() == EXTERNAL_PRELOAD_PATH
+        }
+        Err(_) => false,
+    }
+}
+
+/// 预暖第一个外链标签到官网常用页（同一文档后续命中即直接复用，省掉整轮冷加载）。
+pub(crate) fn preload_external_warm_tab(app: &AppHandle) {
+    let id = { state(app).prewarm_ids.first().copied() };
+    let Some(id) = id else { return };
+    let Some(wv) = app.get_webview(&tab_label(id)) else { return };
+    let u = external_preload_url();
+    match wv.navigate(u) {
+        Ok(()) => {
+            PRELOADED_WARM_TAB.store(id, Ordering::SeqCst);
+            let mut s = state(app);
+            s.prewarm_ids.retain(|&x| x != id);
+            crate::startup_trace("dock-prewarm-preload-submitted");
+            log::info!("[embedded-browser-dock] 预暖标签 {id} 后台预加载官网常用页 {EXTERNAL_PRELOAD_PATH}");
+        }
+        Err(e) => log::warn!("[embedded-browser-dock] 预暖标签 {id} 预加载失败: {e}"),
+    }
+}
+
+/// 目标只比预加载页多了跟踪参数（from/ref/utm_* 等）时可复用已加载文档，不因埋点参数重载；
+/// 带业务查询参数（如 ?plan=pro）必须照常导航，不能拿无参页面冒充目标页。
+fn query_only_tracking(q: &str) -> bool {
+    !q.is_empty()
+        && q.split('&').all(|pair| {
+            let k = pair.split('=').next().unwrap_or("").to_ascii_lowercase();
+            matches!(k.as_str(), "from" | "ref" | "source") || k.starts_with("utm_")
+        })
+}
+
+fn webview_already_on_same_path(wv: &tauri::webview::Webview, target: &Url) -> bool {
+    match wv.url() {
+        Ok(cur) => {
+            let query_ok = cur.query() == target.query()
+                || (cur.query().is_none()
+                    && target.query().map(query_only_tracking).unwrap_or(true));
+            cur.scheme() == target.scheme()
+                && cur.host_str() == target.host_str()
+                && cur.port_or_known_default() == target.port_or_known_default()
+                && cur.path() == target.path()
+                && query_ok
+                && cur.path() != "blank"
+        }
+        Err(_) => false,
+    }
+}
+
 fn dock_netwarm_port() -> u16 {
     let port = DOCK_NETWARM_PORT.load(Ordering::SeqCst);
     if port != 0 {
@@ -23877,13 +23950,25 @@ fn can_adopt_prewarm(app: &AppHandle, target: &str, container: &str) -> bool {
 }
 
 /// 从预暖池取一个与容器匹配的候选位并把它移出池，同时顺带剔除池里已经消失的失效项。
-fn take_prewarm_candidate(app: &AppHandle, container: &str) -> (Option<u64>, Vec<u64>) {
+fn take_prewarm_candidate(app: &AppHandle, container: &str, target: &str) -> (Option<u64>, Vec<u64>) {
     let mut s = state(app);
+    let pre_id = PRELOADED_WARM_TAB.load(Ordering::SeqCst);
+    let pre_match = pre_id != 0 && warm_target_matches(target);
     let pool = std::mem::take(&mut s.prewarm_ids);
     let mut chosen = None;
     let mut kept = Vec::with_capacity(pool.len());
     let mut stale = Vec::new();
+    if pre_match
+        && s.tabs
+            .iter()
+            .any(|t| t.id == pre_id && t.background && t.container == container)
+    {
+        chosen = Some(pre_id);
+    }
     for cid in pool {
+        if Some(cid) == chosen {
+            continue;
+        }
         let valid = s
             .tabs
             .iter()
@@ -23925,7 +24010,7 @@ fn try_adopt_prewarmed_tab(
         return None;
     }
     loop {
-        let (cand, stale) = take_prewarm_candidate(app, container);
+        let (cand, stale) = take_prewarm_candidate(app, container, target);
         for sid in stale {
             // 失效预暖位必须连同残留标签/宿位一起清掉，否则它会占着空白后台标签阻挡补位。
             // 主线程同步快路径(fast_only)不做可能阻塞的清理，留给随后补位线程/异步路径善后。
@@ -23945,10 +24030,11 @@ fn try_adopt_prewarmed_tab(
             continue;
         }
         let mut s = state(app);
+        let preloaded_here = PRELOADED_WARM_TAB.load(Ordering::SeqCst) == id && warm_target_matches(target);
         let Some(pos) = s.tabs.iter().position(|t| {
             t.id == id
                 && t.background
-                && t.url == "about:blank"
+                && (t.url == "about:blank" || preloaded_here)
                 && t.container == container
         }) else {
             // 要么已被别的线程接管，要么标签已消失；若还存在就当被抢走，不能误关。
@@ -23960,6 +24046,9 @@ fn try_adopt_prewarmed_tab(
             }
             continue;
         };
+        if preloaded_here {
+            let _ = PRELOADED_WARM_TAB.compare_exchange(id, 0, Ordering::SeqCst, Ordering::SeqCst);
+        }
         let mut tab = s.tabs.remove(pos);
         tab.background = false;
         tab.url = target.to_string();
@@ -24760,14 +24849,21 @@ fn activate_new_tab_with_id_container_after_nav(
         // 旧写法多绕一层闭包队列(分段追踪实测多花约 3~8ms)。这里直接投递，顺序仍早于
         // open_link 随后排入的亮窗闭包。
         if let Some(wv) = app.get_webview(&tab_label(id)) {
-            if crate::startup_trace_enabled() {
-                log::info!(
-                    "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={target}"
-                );
-            }
-            match wv.navigate(parsed_nav) {
-                Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
-                Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+            if webview_already_on_same_path(&wv, &parsed_nav) {
+                crate::startup_trace("dock-prewarm-nav-preloaded");
+                crate::startup_trace("dock-prewarm-nav-submitted");
+                log::info!("[embedded-browser-dock] 标签 {id} 复用已预加载同路径页面，不重载");
+                wake_pending_fast_reveal();
+            } else {
+                if crate::startup_trace_enabled() {
+                    log::info!(
+                        "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={target}"
+                    );
+                }
+                match wv.navigate(parsed_nav) {
+                    Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
+                    Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+                }
             }
         } else {
             log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");
@@ -24822,17 +24918,24 @@ fn finish_fast_adopted_tab(
     }
     arm_pending_fast_reveal();
     if let Some(wv) = app.get_webview(&tab_label(id)) {
-        if crate::startup_trace_enabled() {
-            log::info!(
-                "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={}",
-                activation.target
-            );
-        }
-        match wv.navigate(parsed_nav) {
-            Ok(()) => {
-                crate::startup_trace("dock-prewarm-nav-submitted");
+        if webview_already_on_same_path(&wv, &parsed_nav) {
+            crate::startup_trace("dock-prewarm-nav-preloaded");
+            crate::startup_trace("dock-prewarm-nav-submitted");
+            log::info!("[embedded-browser-dock] 标签 {id} 复用已预加载同路径页面，不重载");
+            wake_pending_fast_reveal();
+        } else {
+            if crate::startup_trace_enabled() {
+                log::info!(
+                    "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={}",
+                    activation.target
+                );
             }
-            Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+            match wv.navigate(parsed_nav) {
+                Ok(()) => {
+                    crate::startup_trace("dock-prewarm-nav-submitted");
+                }
+                Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+            }
         }
     } else {
         log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");

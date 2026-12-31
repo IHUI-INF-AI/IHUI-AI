@@ -3740,6 +3740,161 @@ pub(crate) fn reveal_window_to_front_now(
 static REVEAL_WORKER_BUSY: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+
+/// 2027-01-01(隐藏待命·DWM cloak 不可见显形):
+/// 隐藏 broker 常驻时先把主窗以 DWM cloak 形态显形（Win32 可见、DWM 不合成），
+/// 让点击时不再同步 ShowWindow 阻塞主线程 ~0.5-0.8s；点击瞬间只需清 cloak + 置前。
+#[cfg(target_os = "windows")]
+static BROKER_CLOAK_ACTIVE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "windows")]
+static BROKER_CLOAK_SAVED_EXSTYLE: std::sync::atomic::AtomicIsize =
+    std::sync::atomic::AtomicIsize::new(0);
+
+#[cfg(target_os = "windows")]
+unsafe fn set_dwm_cloak_raw(hwnd: windows::Win32::Foundation::HWND, on: bool) -> bool {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    let value: i32 = if on { 1 } else { 0 };
+    DwmSetWindowAttribute(
+        hwnd,
+        DWMWA_CLOAK,
+        &value as *const i32 as *const core::ffi::c_void,
+        std::mem::size_of::<i32>() as u32,
+    )
+    .is_ok()
+}
+
+/// 待命窗不可见显形时同步 cloak 同进程的原生窗控覆盖层（`IhuiCaptionOverlay`），
+/// 防止主窗被 cloak 后它自己以独立顶层窗露在桌面；显形时再一并解除。
+#[cfg(target_os = "windows")]
+fn cloak_own_caption_overlays(on: bool) -> usize {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetClassNameW, GetWindowThreadProcessId, IsWindowVisible,
+    };
+    struct Ctx {
+        pid: u32,
+        on: bool,
+        count: usize,
+    }
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam.0 as *mut Ctx);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == ctx.pid {
+            let mut buf = [0u16; 32];
+            let len = GetClassNameW(hwnd, &mut buf);
+            if len > 0 {
+                let cls = String::from_utf16_lossy(&buf[..len as usize]);
+                if cls == "IhuiCaptionOverlay" && IsWindowVisible(hwnd).as_bool() {
+                    if set_dwm_cloak_raw(hwnd, ctx.on) {
+                        ctx.count += 1;
+                    }
+                }
+            }
+        }
+        BOOL(1)
+    }
+    let mut ctx = Ctx {
+        pid: unsafe { GetCurrentProcessId() },
+        on,
+        count: 0,
+    };
+    unsafe {
+        let _ = EnumWindows(Some(cb), LPARAM(&mut ctx as *mut Ctx as isize));
+    }
+    ctx.count
+}
+
+/// 2027-01-01: 隐藏 broker 启动收尾后，在后台把主窗做「DWM cloak 不可见显形」。
+/// 不抢焦点、不占任务栏：先临时置 WS_EX_TOOLWINDOW 再 cloak + ShowWindowNoActivate；
+/// 点击外链时由 force_windows_foreground 清 cloak 并恢复原 exstyle 后置前。
+#[cfg(target_os = "windows")]
+pub(crate) fn schedule_hidden_broker_cloak_show(app: tauri::AppHandle) {
+    if BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("ihui-broker-cloak".into())
+        .spawn(move || {
+            // 必须等预暖池全部建完且补位线程退出后再 cloak 显形：
+            // 提前显形会与 add_child 建 WebView2 控制器抢主线程/可见性状态（实测把
+            // 单次 add_child 拖到 9.7s，正好撞上点击把显形推迟 1.9s）。
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+            while std::time::Instant::now() < deadline {
+                if crate::embedded_browser_dock::external_click_recent(600_000) {
+                    log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
+                    return;
+                }
+                if crate::embedded_browser_dock::prewarm_pool_full(&app) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(40));
+            }
+            if !crate::embedded_browser_dock::prewarm_pool_full(&app) {
+                log::info!("[hidden-broker] 预暖池未在 8s 内建满，跳过 cloak 保持普通隐藏待命");
+                return;
+            }
+            // 留一点主线程队列落定时间，再做隐藏态对屏。
+            std::thread::sleep(std::time::Duration::from_millis(120));
+            if crate::embedded_browser_dock::external_click_recent(600_000) {
+                log::info!("[hidden-broker] 已有外链点击，跳过 cloak 不可见显形");
+                return;
+            }
+            let Some(hwnd) = crate::main_window_hwnd() else {
+                return;
+            };
+            // 待命窗还隐藏着时先对到当前光标/前台窗口所在屏：隐藏窗口挪屏几乎零成本，
+            // 避免点击后跨屏挪一扇已显形窗触发 WebView2 重排阻塞 1s+。
+            let moved = adopt_main_window_to_cursor_monitor_now();
+            log::info!("[hidden-broker] cloak 前待命窗对屏 moved={moved}");
+            if moved {
+                // 给主线程处理 WM_DPICHANGED 留时间，再把可能被等比放大的窗口夹回工作区。
+                std::thread::sleep(std::time::Duration::from_millis(180));
+                let _ = clamp_main_window_to_monitor_now();
+            }
+            use windows::Win32::UI::WindowsAndMessaging::{
+                GetWindowLongPtrW, IsWindowVisible, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE,
+                SW_SHOWNOACTIVATE, WS_EX_TOOLWINDOW,
+            };
+            if unsafe { IsWindowVisible(hwnd).as_bool() } {
+                return;
+            }
+            if !unsafe { set_dwm_cloak_raw(hwnd, true) } {
+                log::warn!("[hidden-broker] DWM cloak 不可用，保持原隐藏待命");
+                return;
+            }
+            let saved_ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+            BROKER_CLOAK_SAVED_EXSTYLE.store(saved_ex, std::sync::atomic::Ordering::SeqCst);
+            unsafe {
+                let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, saved_ex | WS_EX_TOOLWINDOW.0 as isize);
+            }
+            BROKER_CLOAK_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
+            let t = std::time::Instant::now();
+            crate::startup_trace("broker-cloak-show-start");
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            }
+            crate::startup_trace("broker-cloak-show-done");
+            log::info!(
+                "[hidden-broker] DWM cloak 不可见显形完成 耗时={}ms",
+                t.elapsed().as_millis()
+            );
+            cloak_own_caption_overlays(true);
+            crate::embedded_browser_dock::preload_external_warm_tab(&app);
+            let _ = std::thread::Builder::new()
+                .name("ihui-broker-cloak-watch".into())
+                .spawn(|| {
+                    while BROKER_CLOAK_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
+                        cloak_own_caption_overlays(true);
+                        std::thread::sleep(std::time::Duration::from_millis(120));
+                    }
+                });
+        });
+}
+
 #[cfg(target_os = "windows")]
 fn spawn_reveal_window_worker(raw: isize, site: String) {
     use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GA_ROOT};
@@ -3881,6 +4036,24 @@ fn adopt_main_window_to_cursor_monitor_now() -> bool {
         else {
             return false;
         };
+        // 若待命窗当前是「cloak 不可见显形」态，跨屏挪动前先退回普通隐藏态：
+        // 可见窗跨屏会触发 WebView2 重排阻塞 1s+；隐藏窗挪屏零成本，随后由 reveal
+        // worker 走正常 ShowWindow 在新屏显形（仅跨屏回退路径，同屏仍走 cloak 快路）。
+        if BROKER_CLOAK_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            unsafe {
+                let _ = set_dwm_cloak_raw(hwnd, false);
+                let saved_ex = BROKER_CLOAK_SAVED_EXSTYLE.load(std::sync::atomic::Ordering::SeqCst);
+                if saved_ex != 0 {
+                    use windows::Win32::UI::WindowsAndMessaging::{
+                        SetWindowLongPtrW, GWL_EXSTYLE,
+                    };
+                    let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, saved_ex);
+                }
+                let _ = ShowWindow(hwnd, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+            }
+            cloak_own_caption_overlays(false);
+            log::info!("[window-show] cloak 待命窗跨屏：先退回隐藏态再挪窗");
+        }
         // 最大化窗先还原成普通窗再挪,挪完按目标屏重新最大化;否则直接设新外框。
         if was_zoomed {
             let _ = ShowWindow(hwnd, SW_RESTORE);
@@ -3923,6 +4096,82 @@ fn adopt_main_window_to_cursor_monitor_now() -> bool {
     }
 }
 
+/// 跨屏 DPI 变化后把主窗收进当前屏可用区：Tauri/tao 在 WM_DPICHANGED 里按旧逻辑
+/// 尺寸等比放大物理尺寸(左屏 1.75x 搬到右屏 2.0x 实测被拉成 2926x1550 超出 2560x1440)，
+/// 这里在 DPI 落定后按实际工作区再夹一次尺寸并居中，避免窗口右侧/底部被屏幕切掉。
+#[cfg(target_os = "windows")]
+fn clamp_main_window_to_monitor_now() -> bool {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+    let Some(hwnd) = crate::main_window_hwnd() else { return false };
+    unsafe {
+        let mut rect = RECT::default();
+        if GetWindowRect(hwnd, &mut rect).is_err() {
+            return false;
+        }
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if monitor.0.is_null() {
+            return false;
+        }
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return false;
+        }
+        let work = info.rcWork;
+        let work_w = (work.right - work.left).max(1);
+        let work_h = (work.bottom - work.top).max(1);
+        let w0 = rect.right - rect.left;
+        let h0 = rect.bottom - rect.top;
+        let w = w0.max(320).min(work_w);
+        let h = h0.max(240).min(work_h);
+        let overflow = rect.left < work.left
+            || rect.top < work.top
+            || rect.right > work.right
+            || rect.bottom > work.bottom
+            || w != w0
+            || h != h0;
+        if !overflow {
+            return false;
+        }
+        let x = work.left + (work_w - w) / 2;
+        let y = work.top + (work_h - h) / 2;
+        let ok = SetWindowPos(
+            hwnd,
+            None,
+            x,
+            y,
+            w,
+            h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+        .is_ok();
+        if ok {
+            log::info!(
+                "[window-show] 跨屏 DPI 后窗口收进工作区: old=({},{},{}x{}) -> new=({},{} {}x{}) work=({},{},{}x{})",
+                rect.left,
+                rect.top,
+                w0,
+                h0,
+                x,
+                y,
+                w,
+                h,
+                work.left,
+                work.top,
+                work_w,
+                work_h
+            );
+        }
+        ok
+    }
+}
+
 /// 主线程执行“跨屏校正 + 立即把新几何落盘”。立即落盘是根治的一部分:只挪窗口不写
 /// window-state,下次启动或下次还原仍会按旧副屏坐标恢复,问题会隔天复发。
 #[cfg(target_os = "windows")]
@@ -3932,6 +4181,15 @@ fn adopt_main_window_and_persist(app: &tauri::AppHandle) -> bool {
         if let Err(e) = save_window_state(Some("main".to_string()), app.clone()) {
             log::warn!("[window-show] 外链跨屏校正后落盘失败: {e}");
         }
+        let app_clamp = app.clone();
+        let _ = std::thread::Builder::new()
+            .name("ihui-cross-dpi-clamp".into())
+            .spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(320));
+                let _ = app_clamp.run_on_main_thread(|| {
+                    let _ = clamp_main_window_to_monitor_now();
+                });
+            });
     }
     moved
 }
@@ -4059,11 +4317,31 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
-        IsIconic, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow, GWL_EXSTYLE,
-        HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE,
-        SW_SHOW, WS_EX_TOPMOST,
+        IsIconic, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow,
+        SwitchToThisWindow, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW, WS_EX_TOPMOST,
     };
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        keybd_event, mouse_event, KEYEVENTF_KEYUP, MOUSEEVENTF_MOVE, VK_MENU,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::SetWindowLongPtrW;
     let t_native = std::time::Instant::now();
+    if BROKER_CLOAK_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        let t_uncloak = std::time::Instant::now();
+        let ok = unsafe { set_dwm_cloak_raw(hwnd, false) };
+        cloak_own_caption_overlays(false);
+        let saved_ex = BROKER_CLOAK_SAVED_EXSTYLE.load(std::sync::atomic::Ordering::SeqCst);
+        if saved_ex != 0 {
+            unsafe {
+                let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, saved_ex);
+            }
+        }
+        crate::startup_trace("reveal-worker-uncloaked");
+        log::info!(
+            "[window-show] site={site} 解除 DWM cloak 耗时={}ms ok={ok}",
+            t_uncloak.elapsed().as_millis()
+        );
+    }
     crate::startup_trace("reveal-worker-start");
     unsafe {
         // 2026-12-28:后台工作线程执行前景兜底前先建消息队列——AttachThreadInput 要求
@@ -4079,6 +4357,9 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
         let mut t_show = 0u128;
         let mut t_bring = 0u128;
         let mut t_setfg = 0u128;
+        let mut t_switch = 0u128;
+        let mut t_mouse = 0u128;
+        let mut t_alt = 0u128;
         let mut t_attach = 0u128;
         let mut t_fallback = 0u128;
         let iconic = IsIconic(hwnd).as_bool();
@@ -4099,6 +4380,39 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             let t = std::time::Instant::now();
             let _ = SetForegroundWindow(hwnd);
             t_setfg = t.elapsed().as_millis();
+        }
+        // 第二级快速通道：直路被前台锁拦住时，先走任务栏同款的 SwitchToThisWindow；
+        // 仍不行就轻敲一次 Alt 解锁前台锁再 SetForegroundWindow。两者都是非阻塞调用，
+        // 不依赖当前前台窗口(如正忙的豆包)的 UI 线程响应，避免 AttachThreadInput 挂接
+        // 在对方线程繁忙时卡 100ms~1s（实测一次 978ms，把整窗显形拖到 1.3s）。
+        if GetForegroundWindow() != hwnd {
+            let t = std::time::Instant::now();
+            unsafe {
+                SwitchToThisWindow(hwnd, true);
+            }
+            t_switch = t.elapsed().as_millis();
+            if GetForegroundWindow() != hwnd {
+                // 零位移鼠标输入事件：让系统把“最后输入”记到本进程，解锁前台限制；
+                // 不移动光标、不点击任何东西。随后给系统 2ms 落定再置前。
+                let t = std::time::Instant::now();
+                unsafe {
+                    mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    let _ = SetForegroundWindow(hwnd);
+                }
+                t_mouse = t.elapsed().as_millis();
+            }
+            if GetForegroundWindow() != hwnd {
+                let t = std::time::Instant::now();
+                unsafe {
+                    keybd_event(VK_MENU.0 as u8, 0, Default::default(), 0);
+                    std::thread::sleep(std::time::Duration::from_millis(4));
+                    keybd_event(VK_MENU.0 as u8, 0, KEYEVENTF_KEYUP, 0);
+                    std::thread::sleep(std::time::Duration::from_millis(4));
+                    let _ = SetForegroundWindow(hwnd);
+                }
+                t_alt = t.elapsed().as_millis();
+            }
         }
         if GetForegroundWindow() != hwnd {
             let foreground = GetForegroundWindow();
@@ -4136,7 +4450,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
                 GetForegroundWindow() == hwnd
             );
             log::info!(
-                "[window-show] site={site} 原生前景分段(ms): show={t_show} bring={t_bring} setfg={t_setfg} attach={t_attach} fallback={t_fallback} total={}",
+                "[window-show] site={site} 原生前景分段(ms): show={t_show} bring={t_bring} setfg={t_setfg} switch={t_switch} mouse={t_mouse} alt={t_alt} attach={t_attach} fallback={t_fallback} total={}",
                 t_native.elapsed().as_millis()
             );
         }
@@ -9942,6 +10256,16 @@ pub fn run() {
             || args.iter().any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
         if external_activation {
             unsafe {
+                // 先投一个零位移鼠标事件，让本进程拿到“最后输入”资格，
+                // AllowSetForegroundWindow 才真正生效（从脚本/后台拉起时也稳）。
+                windows::Win32::UI::Input::KeyboardAndMouse::mouse_event(
+                    windows::Win32::UI::Input::KeyboardAndMouse::MOUSEEVENTF_MOVE,
+                    0,
+                    0,
+                    0,
+                    0,
+                );
+                std::thread::sleep(std::time::Duration::from_millis(1));
                 let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(u32::MAX);
             }
         }
@@ -11812,6 +12136,10 @@ pub fn run() {
                     crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
                 }
                 crate::embedded_browser_dock::schedule_idle_external_prewarm(app.handle().clone());
+            }
+            #[cfg(target_os = "windows")]
+            if hidden_broker_boot_active() && cold_shell_plain_main_active() {
+                crate::schedule_hidden_broker_cloak_show(app.handle().clone());
             }
             startup_trace("setup-end");
             mark_external_urls_ready_and_drain(app.handle());
