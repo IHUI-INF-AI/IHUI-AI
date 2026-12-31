@@ -283,13 +283,13 @@ export function WebMasterComposer({
         <ComposerToolbar>
           <Button
             size="icon"
-            variant="bare"
+            variant="icon-muted"
             type="button"
             data-testid="master-composer-plus"
             aria-label={menuOpen ? tm('menuCollapseAria') : tm('menuExpandAria')}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
-            className={`transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground' : 'text-muted-foreground'}`}
+            className={`transition hover:bg-muted disabled:opacity-40 ${menuOpen ? 'bg-muted text-foreground hover:text-foreground' : 'text-muted-foreground'}`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </Button>

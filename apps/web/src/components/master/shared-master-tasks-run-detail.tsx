@@ -166,7 +166,7 @@ export function RunDetailDialog({
             {t('dismiss')}
           </MasterButton>
           <Button
-            variant="bare"
+            variant="tertiary"
             size="xs"
             type="button"
             onClick={() => onControl(run.id)}

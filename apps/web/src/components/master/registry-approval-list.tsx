@@ -91,10 +91,10 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             action={
               ctx.approvalApiCount < ctx.approvalTotal ? (
                 <Button size="auto"
-                  variant="bare"
+                  variant="ghost"
                   type="button"
                   onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                  className="bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                  className="bg-master-surface px-2 py-1 text-size-caption text-master-gold hover:bg-transparent hover:text-master-gold"
                 >
                   {t('loadMore')}
                 </Button>

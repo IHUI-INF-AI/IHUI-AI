@@ -47,7 +47,7 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
           {t('observeGroup')}
         </p>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           role="menuitem"
@@ -62,7 +62,7 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
           {tCockpit('actionMemory')}
         </Button>
         <Button
-          variant="bare"
+          variant="ghost"
           size="auto"
           type="button"
           role="menuitem"

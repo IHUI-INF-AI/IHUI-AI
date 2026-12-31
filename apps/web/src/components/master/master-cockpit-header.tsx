@@ -62,7 +62,7 @@ const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSqu
  */
 const BAR_BG = 'bg-master-canvas text-master-ink'
 
-/** 页头四枚次级动作共用的**形状**：无框文字按钮，走通用 `Button variant="bare"`。
+/** 页头四枚次级动作共用的**形状**：无框文字按钮，走通用 `Button variant="ghost"`。
  *  2026-12-19 立：纯白 / 纯黑页面上四枚描边小方框与分隔线、卡片边叠在一起太碎，
  *  改成平时只有图标和字（`ink-muted`），悬停才浮出浅灰 `soft` 底并把字色提到 `ink`；
  *  `h-auto + py-2`（16px 行高）落 32px，与页签槽、右侧主钮同高，不写 `h-8` 覆盖通用 Button 档位。
@@ -220,7 +220,7 @@ export function MasterCockpitHeader({
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
             页头这一棵直达入口打开同一个固定工作区面板（页签原地切换），入口不再藏在二级。 */}
         <Button
-          variant="bare"
+          variant="ghost"
           onClick={onOpenOps}
           aria-label={t('actionOps')}
           className={ACTION_SHAPE}
@@ -231,7 +231,7 @@ export function MasterCockpitHeader({
 
         <span ref={moreAnchorRef} className="relative flex shrink-0">
           <Button
-            variant="bare"
+            variant="ghost"
             onClick={() => setMoreOpen((open) => !open)}
             aria-label={t('moreAria')}
             aria-haspopup="menu"
@@ -254,7 +254,7 @@ export function MasterCockpitHeader({
             className="w-[168px] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
           >
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"
@@ -266,7 +266,7 @@ export function MasterCockpitHeader({
               {t('actionProject')}
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"
@@ -278,7 +278,7 @@ export function MasterCockpitHeader({
               {t('actionMemory')}
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"
@@ -290,7 +290,7 @@ export function MasterCockpitHeader({
               {t('actionPersona')}
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"
@@ -302,7 +302,7 @@ export function MasterCockpitHeader({
               {t('actionWorkspace')}
             </Button>
             <Button
-              variant="bare"
+              variant="ghost"
               size="auto"
               type="button"
               role="menuitem"

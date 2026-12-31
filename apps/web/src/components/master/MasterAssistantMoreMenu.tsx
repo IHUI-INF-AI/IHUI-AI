@@ -46,7 +46,7 @@ export function MasterAssistantMoreMenu({
   return (
     <div ref={moreRef} className="relative shrink-0">
       <Button
-        variant="bare"
+        variant="ghost"
         ref={buttonRef}
         type="button"
         data-testid="master-more-links"

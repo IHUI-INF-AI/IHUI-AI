@@ -248,7 +248,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
               const active = messageView === option.key
               return (
                 <Button
-                  variant="bare"
+                  variant="ghost"
                   size="xs"
                   key={option.key}
                   type="button"
@@ -256,8 +256,8 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
                   aria-pressed={active}
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-caption transition ${MASTER_FOCUS_RING} ${
                     active
-                      ? 'bg-master-soft-3 text-master-ink'
-                      : 'text-master-ink-muted hover:text-master-ink'
+                      ? 'bg-master-soft-3 text-master-ink hover:bg-master-soft-3'
+                      : 'text-master-ink-muted hover:bg-transparent hover:text-master-ink'
                   }`}
                 >
                   <Icon className="h-3 w-3" aria-hidden />

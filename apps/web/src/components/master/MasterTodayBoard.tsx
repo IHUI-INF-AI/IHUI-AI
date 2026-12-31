@@ -128,7 +128,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
         </div>
         {guest ? null : (
           <Button
-            variant="bare"
+            variant="icon-muted"
             size="icon-xs"
             type="button"
             onClick={refresh}
@@ -181,7 +181,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
             <li key={tile.key}>
               {guest ? (
                 <Button
-                  variant="bare"
+                  variant="tertiary"
                   size="auto"
                   type="button"
                   data-testid={`master-today-${tile.key}`}

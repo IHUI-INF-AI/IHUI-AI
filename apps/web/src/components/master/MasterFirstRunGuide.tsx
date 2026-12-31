@@ -125,7 +125,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
         </div>
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="icon-muted"
           type="button"
           aria-label={t('guideCloseAria')}
           onClick={() => setHidden(true)}

@@ -65,7 +65,7 @@ export function ClearConfirmDialog({
             {t('keep')}
           </MasterButton>
           <Button size="auto"
-            variant="bare"
+            variant="tertiary"
             type="button"
             onClick={onConfirm}
             disabled={busy}

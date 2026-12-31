@@ -50,7 +50,7 @@ const masterButtonVariants = cva(
   [
     // `transition`(不是 transition-colors):`gold`/`inkSolid` 的悬停是 `opacity-90`,
     // 而 opacity 不在颜色过渡组里 —— 写 transition-colors 会让这两档的悬停从「渐变」变「瞬跳」。
-    'inline-flex items-center justify-center gap-1.5 rounded-md border border-line-container whitespace-nowrap transition',
+    'inline-flex items-center justify-center gap-1.5 rounded-md border border-line-container whitespace-nowrap transition hover:bg-transparent',
     'disabled:cursor-not-allowed disabled:opacity-50',
     MASTER_FOCUS_RING,
   ].join(' '),
@@ -101,7 +101,7 @@ export const MasterButton = React.forwardRef<HTMLButtonElement, MasterButtonProp
   function MasterButton({ tone, size, className, type = 'button', ...props }, ref) {
     return (
       <Button
-        variant="bare"
+        variant="tertiary"
         size="auto"
         ref={ref}
         type={type}

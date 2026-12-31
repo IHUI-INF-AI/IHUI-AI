@@ -251,11 +251,11 @@ export function MasterScheduleComposer({
           {t('cancel')}
         </TapTarget>
         <Button size="auto"
-          variant="bare"
+          variant="tertiary"
           type="button"
           onClick={() => void submit()}
           disabled={busy}
-          className="gap-1 bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:opacity-90 disabled:opacity-60"
+          className="gap-1 bg-master-gold px-2.5 py-1 text-size-label font-medium text-master-surface hover:bg-master-gold hover:opacity-90 disabled:opacity-60"
         >
           {busy ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
           {isEdit ? t('saveEdit') : t('saveCreate')}

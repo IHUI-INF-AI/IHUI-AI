@@ -59,17 +59,17 @@ export function AgentChatDrawerHeader({
         {t('handoff')}
       </MasterButton>
       <Button
-        variant="bare"
+        variant="icon-muted"
         size="icon"
         type="button"
         onClick={onToggleHistory}
         aria-label={t('historyTitle')}
         aria-expanded={historyOpen}
         aria-pressed={historyOpen}
-        className={` shrink-0 transition ${
+        className={`shrink-0 transition ${
           historyOpen
-            ? 'bg-master-soft-2 text-master-ink'
-            : 'text-master-ink-muted hover:bg-master-soft-2'
+            ? 'bg-master-soft-2 text-master-ink hover:bg-master-soft-2 hover:text-master-ink'
+            : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted'
         }`}
       >
         <History className="h-4 w-4" />

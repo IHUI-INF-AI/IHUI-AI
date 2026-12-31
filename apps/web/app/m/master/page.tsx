@@ -163,7 +163,7 @@ export default function MobileMasterPage() {
         <div className="flex items-center gap-2 px-3 py-2">
           <Button
             asChild
-            variant="bare"
+            variant="icon-muted"
             size="icon-lg"
             aria-label={t('backAria')}
             className={`shrink-0 text-master-ink-muted hover:bg-master-soft focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
@@ -181,7 +181,7 @@ export default function MobileMasterPage() {
           {overflowGroups.length > 0 ? (
             <div ref={moreRef} className="relative shrink-0">
               <Button
-                variant="bare"
+                variant="ghost"
                 ref={moreButtonRef}
                 type="button"
                 data-testid="mobile-master-more"
@@ -238,7 +238,7 @@ export default function MobileMasterPage() {
                     {t('groupControl')}
                   </p>
                   <Button
-                    variant="bare"
+                    variant="ghost"
                     size="auto"
                     type="button"
                     role="menuitem"

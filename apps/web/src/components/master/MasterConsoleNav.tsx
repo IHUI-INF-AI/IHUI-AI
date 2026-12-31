@@ -118,7 +118,7 @@ export function MasterConsoleNav<K extends string>({
                 />
               ) : null}
               <Button size="auto"
-                variant="bare"
+                variant="ghost"
                 type="button"
                 data-master-console-tab={item.key}
                 onClick={() => onSelect(item.key)}
@@ -126,7 +126,7 @@ export function MasterConsoleNav<K extends string>({
                 aria-current={active ? 'page' : undefined}
                 className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 transition ${
                   active
-                    ? 'bg-master-ink font-medium text-master-ink-foreground'
+                    ? 'bg-master-ink font-medium text-master-ink-foreground hover:bg-master-ink hover:text-master-ink-foreground'
                     : 'text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink'
                 }`}
               >
