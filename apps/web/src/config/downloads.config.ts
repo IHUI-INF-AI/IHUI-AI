@@ -111,7 +111,7 @@ import cliPkg from '../../../cli/package.json'
 import extensionPkg from '../../../extension/package.json'
 import mobileRnPkg from '../../../mobile-rn/package.json'
 import { withBasePath } from './base-path'
-import { DESKTOP_FEED } from './desktop-feed.generated'
+import { EFFECTIVE_DESKTOP_FEED as DESKTOP_FEED } from './desktop-feed-effective'
 
 /* -------------------------------------------------------------------------- */
 /* iOS 发布源单一真相源(2026-11-16 收口,构建期底稿与运行期解析共用)        */
