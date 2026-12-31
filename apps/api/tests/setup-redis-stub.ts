@@ -56,6 +56,27 @@ vi.mock('ioredis', () => {
     async get(key: string): Promise<string | null> {
       return alive(key)?.value ?? null
     }
+    async hset(key: string, field: string, value: string): Promise<number> {
+      store.set(`${key}\u0000${field}`, { value: String(value), expiresAt: null })
+      return 1
+    }
+    async hgetall(key: string): Promise<Record<string, string>> {
+      const prefix = `${key}\u0000`
+      const out: Record<string, string> = {}
+      for (const k of [...store.keys()]) {
+        if (!k.startsWith(prefix)) continue
+        const entry = alive(k)
+        if (entry) out[k.slice(prefix.length)] = entry.value
+      }
+      return out
+    }
+    async hdel(key: string, ...fields: string[]): Promise<number> {
+      let n = 0
+      for (const field of fields) {
+        if (store.delete(`${key}\u0000${field}`)) n += 1
+      }
+      return n
+    }
     async set(key: string, value: string, ...args: unknown[]): Promise<'OK' | null> {
       return setWithMode(key, value, args)
     }

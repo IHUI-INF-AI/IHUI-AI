@@ -23,16 +23,21 @@
 import { logger } from '../utils/logger.js'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import {
+  flushPoolModelHealthPersistence,
   listDueDownPoolModelEntries,
   markDownModelRecheckAttempt,
   recordModelSuccess,
+  syncPoolModelHealthFromSharedState,
   type PoolModelProbeOutcome,
 } from './relay-pool-model-health.js'
+import { tryAcquireSharedLock } from './relay-account-shared-state.js'
 
 export const POOL_MODEL_RECHECK_TICK_MS = 5 * 60 * 1000
 const POOL_MODEL_RECHECK_MAX_PER_TICK = 5
 const POOL_MODEL_RECHECK_MAX_ACCOUNTS = 2
 const POOL_MODEL_RECHECK_TIMEOUT_MS = 15_000
+/** 跨实例复测互斥锁:覆盖 2 个账号顺序复测的最坏耗时(2×15s)并留余量。 */
+const POOL_MODEL_RECHECK_LOCK_TTL_MS = 60_000
 
 export type PoolModelRecheckProbe = (
   providerCode: string,
@@ -76,12 +81,7 @@ async function probePoolModelDefault(
   const rows = await dbRead
     .select()
     .from(aiRelayAccountPool)
-    .where(
-      and(
-        eq(aiRelayAccountPool.providerCode, providerCode),
-        accountSchedulableCondition(),
-      ),
-    )
+    .where(and(eq(aiRelayAccountPool.providerCode, providerCode), accountSchedulableCondition()))
     .limit(POOL_MODEL_RECHECK_MAX_ACCOUNTS)
   if (rows.length === 0) {
     return { ok: false, kind: 'no_account', error: `平台 ${providerCode} 无可用账号` }
@@ -96,7 +96,11 @@ async function probePoolModelDefault(
         timeoutMs: POOL_MODEL_RECHECK_TIMEOUT_MS,
         proxyUrl,
       })
-      last = { ok: outcome.ok, kind: outcome.kind, ...(outcome.error ? { error: outcome.error } : {}) }
+      last = {
+        ok: outcome.ok,
+        kind: outcome.kind,
+        ...(outcome.error ? { error: outcome.error } : {}),
+      }
       if (outcome.ok) return last
     } catch (err) {
       last = { ok: false, kind: 'probe_error', error: errorMessage(err) }
@@ -119,27 +123,43 @@ export async function recheckDuePoolModels(
   const now = opts.now ?? Date.now()
   const maxEntries = opts.maxEntries ?? POOL_MODEL_RECHECK_MAX_PER_TICK
   const probe = opts.probe ?? probePoolModelDefault
+  // 先从 Redis 同步共享 down 态:重启/蓝绿切换后依然知道哪些模型要复测。
+  await syncPoolModelHealthFromSharedState()
   const due = listDueDownPoolModelEntries(now, maxEntries)
   const summary: PoolModelRecheckSummary = { checked: 0, recovered: 0, stillDown: 0, errors: 0 }
   for (const entry of due) {
-    summary.checked += 1
-    markDownModelRecheckAttempt(entry.providerCode, entry.probeModel, now)
+    // 活跃色/待命色都跑着调度器:共享锁只允许一个实例真正探测,避免重复打上游。
+    const lock = await tryAcquireSharedLock(
+      `model-health-recheck:${entry.providerCode}:${entry.modelId}`,
+      POOL_MODEL_RECHECK_LOCK_TTL_MS,
+      { failClosed: true },
+    )
+    if (!lock) continue
     try {
-      const outcome = await probe(entry.providerCode, entry.probeModel)
-      if (outcome.ok) {
-        recordModelSuccess(entry.providerCode, entry.probeModel)
-        summary.recovered += 1
-      } else {
+      summary.checked += 1
+      markDownModelRecheckAttempt(entry.providerCode, entry.probeModel, now)
+      await flushPoolModelHealthPersistence()
+      try {
+        const outcome = await probe(entry.providerCode, entry.probeModel)
+        if (outcome.ok) {
+          recordModelSuccess(entry.providerCode, entry.probeModel)
+          summary.recovered += 1
+        } else {
+          summary.stillDown += 1
+        }
+      } catch (err) {
+        summary.errors += 1
         summary.stillDown += 1
+        logger.warn('[relay-pool-model-recheck] 复测异常,保持 down', {
+          providerCode: entry.providerCode,
+          modelId: entry.modelId,
+          error: errorMessage(err),
+        })
+      } finally {
+        await flushPoolModelHealthPersistence()
       }
-    } catch (err) {
-      summary.errors += 1
-      summary.stillDown += 1
-      logger.warn('[relay-pool-model-recheck] 复测异常,保持 down', {
-        providerCode: entry.providerCode,
-        modelId: entry.modelId,
-        error: errorMessage(err),
-      })
+    } finally {
+      await lock.release().catch(() => {})
     }
   }
   if (summary.checked > 0) {
@@ -154,20 +174,26 @@ export async function recheckDuePoolModels(
 let recheckTimer: ReturnType<typeof setInterval> | null = null
 let recheckInFlight = false
 
+function runRecheckTick(): void {
+  if (recheckInFlight) return
+  recheckInFlight = true
+  void recheckDuePoolModels()
+    .catch((err: unknown) => {
+      logger.warn('[relay-pool-model-recheck] 本轮复测异常', { err })
+    })
+    .finally(() => {
+      recheckInFlight = false
+    })
+}
+
 /** 启动每 5 分钟一轮的低频复测定时器(幂等,timer unref 不阻止进程退出) */
-export function startRelayPoolModelRecheckScheduler(intervalMs: number = POOL_MODEL_RECHECK_TICK_MS): void {
+export function startRelayPoolModelRecheckScheduler(
+  intervalMs: number = POOL_MODEL_RECHECK_TICK_MS,
+): void {
   if (recheckTimer) return
-  recheckTimer = setInterval(() => {
-    if (recheckInFlight) return
-    recheckInFlight = true
-    void recheckDuePoolModels()
-      .catch((err: unknown) => {
-        logger.warn('[relay-pool-model-recheck] 本轮复测异常', { err })
-      })
-      .finally(() => {
-        recheckInFlight = false
-      })
-  }, intervalMs)
+  // 启动即补跑一轮:重启/切流恢复的共享 down 态若已到期,不必再等 5 分钟首轮。
+  runRecheckTick()
+  recheckTimer = setInterval(runRecheckTick, intervalMs)
   recheckTimer.unref?.()
 }
 

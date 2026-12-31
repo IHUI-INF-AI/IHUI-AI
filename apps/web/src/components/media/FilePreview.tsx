@@ -647,7 +647,6 @@ function ImagePreview({
       />
     )
 
-  const toolBtn = 'text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground'
 
   return (
     <div

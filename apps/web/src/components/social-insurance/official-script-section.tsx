@@ -7,7 +7,6 @@
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
-import { btnGhost } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import { describeStep, type useOfficialScript } from './official-script'
 
 interface OfficialScriptSectionProps {

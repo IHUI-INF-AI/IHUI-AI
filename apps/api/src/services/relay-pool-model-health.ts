@@ -16,8 +16,10 @@
  *   判 down 后不再按 TTL 自动放回列表 —— 必须由独立的低频复测
  *   (relay-pool-model-recheck,仅对 down 模型做最小 ping)拿到成功证据才清除,
  *   避免未验证模型重新出现在选择器里。
- * - 状态仍是进程内 Map:信号来自请求路径,单实例的结论过滤本实例的清单;
- *   重启后由真实 404 重新积累结论,这期间宁可少判也不伪造"已验证"。
+ * - 状态以 Redis Hash 为共享主存、进程内 Map 为热缓存/兜底:
+ *   Redis 可用时每次清单查询前同步共享态,重启或蓝绿切换后结论不丢,
+ *   多实例也能立即看到彼此写入的 down 结论;Redis 不可用时退回进程内 Map
+ *   (行为与旧版一致,并明确打日志)。
  * - 键 = providerCode + NUL(U+0000) + 归一上游模型名(去 `<平台>/` 前缀后小写比对)。
  *   404「模型不存在」是平台级事实(与哪个用户看到无关),故键不含 userId。
  *   归一函数 normalizePoolUpstreamModelId 与 listUserPoolModels 的交集比对共用,
@@ -27,6 +29,8 @@
  * - down 后连续 20 分钟(清单缓存 10 分钟 x 2 轮)才进入复测队列,复测失败继续保持
  *   down 并重新计时;期间任何真实成功流量(recordModelSuccess)都会立刻清除结论。
  */
+
+import { logger } from '../utils/logger.js'
 
 /** 与 ai-service model_health.MAX_CONSECUTIVE_FAILURES 同口径:连续 2 次才隐藏 */
 const MAX_CONSECUTIVE_NOT_FOUND = 2
@@ -65,7 +69,170 @@ export interface PoolModelProbeOutcome {
   error?: string
 }
 
+/**
+ * 共享持久化适配口:Redis 不可用/键不存在分别用 undefined / null 表达,
+ * 上层据此决定保留内存兜底还是以共享态为准,避免「取不到」被当成「全清空」。
+ */
+export interface PoolModelHealthPersistence {
+  loadAll(): Promise<Record<string, string> | null | undefined>
+  save(field: string, raw: string): Promise<void>
+  delete(field: string): Promise<void>
+}
+
+const PERSISTED_STATE_VERSION = 1
 const states = new Map<string, PoolModelState>()
+const persistenceFieldOf = (key: string): string => Buffer.from(key, 'utf8').toString('base64url')
+
+let injectedPersistence: PoolModelHealthPersistence | null = null
+let defaultPersistence: PoolModelHealthPersistence | null = null
+let defaultPersistenceResolved = false
+let sharedStateSyncedOnce = false
+let persistChain: Promise<void> = Promise.resolve()
+
+function errorText(err: unknown): string {
+  return String((err as Error)?.message ?? err)
+}
+
+async function resolvePersistence(): Promise<PoolModelHealthPersistence | null> {
+  if (injectedPersistence) return injectedPersistence
+  // 单测默认保持纯内存,只有显式注入替身的共享态用例才走持久化链。
+  if (process.env.NODE_ENV === 'test') return null
+  if (defaultPersistence) return defaultPersistence
+  if (defaultPersistenceResolved) return null
+  defaultPersistenceResolved = true
+  try {
+    const mod = await import('./relay-pool-model-health-store.js')
+    defaultPersistence = mod.createRedisPoolModelHealthPersistence()
+  } catch (err) {
+    logger.warn('[relay-pool-model-health] Redis 共享存储初始化失败,继续用进程内兜底', {
+      error: errorText(err),
+    })
+  }
+  return defaultPersistence
+}
+
+function serializeState(key: string, state: PoolModelState): string {
+  return JSON.stringify({
+    v: PERSISTED_STATE_VERSION,
+    key,
+    state: {
+      consecutiveNotFound: state.consecutiveNotFound,
+      down: state.down,
+      checkedAt: state.checkedAt,
+      probeModel: state.probeModel,
+      providerCode: state.providerCode,
+    },
+  })
+}
+
+function parseSharedStates(rawByField: Record<string, string>): Map<string, PoolModelState> | null {
+  const parsed = new Map<string, PoolModelState>()
+  let invalidCount = 0
+  for (const raw of Object.values(rawByField)) {
+    if (typeof raw !== 'string' || raw.length === 0) {
+      invalidCount += 1
+      continue
+    }
+    try {
+      const body = JSON.parse(raw) as {
+        v?: unknown
+        key?: unknown
+        state?: Partial<PoolModelState>
+      }
+      const st = body.state
+      if (
+        body.v !== PERSISTED_STATE_VERSION ||
+        typeof body.key !== 'string' ||
+        !body.key.includes(KEY_SEP) ||
+        !st ||
+        typeof st.providerCode !== 'string' ||
+        typeof st.probeModel !== 'string' ||
+        typeof st.consecutiveNotFound !== 'number' ||
+        !Number.isFinite(st.consecutiveNotFound) ||
+        typeof st.checkedAt !== 'number' ||
+        !Number.isFinite(st.checkedAt) ||
+        typeof st.down !== 'boolean'
+      ) {
+        invalidCount += 1
+        continue
+      }
+      parsed.set(body.key, {
+        providerCode: st.providerCode,
+        probeModel: st.probeModel,
+        consecutiveNotFound: Math.max(0, Math.floor(st.consecutiveNotFound)),
+        checkedAt: st.checkedAt,
+        down: st.down,
+      })
+    } catch {
+      invalidCount += 1
+    }
+  }
+  if (invalidCount > 0) {
+    logger.warn('[relay-pool-model-health] 共享健康态含无效条目,已跳过', { invalidCount })
+  }
+  return parsed.size > 0 || Object.keys(rawByField).length === 0 ? parsed : null
+}
+
+function enqueuePersist(
+  operation: { kind: 'save'; key: string; raw: string } | { kind: 'delete'; key: string },
+): void {
+  if (!injectedPersistence && process.env.NODE_ENV === 'test') return
+  persistChain = persistChain
+    .then(async () => {
+      const store = await resolvePersistence()
+      if (!store) return
+      try {
+        if (operation.kind === 'save') {
+          await store.save(persistenceFieldOf(operation.key), operation.raw)
+        } else {
+          await store.delete(persistenceFieldOf(operation.key))
+        }
+      } catch (err) {
+        logger.warn('[relay-pool-model-health] 共享健康态写入失败,本进程继续用内存兜底', {
+          error: errorText(err),
+        })
+      }
+    })
+    .catch((err) => {
+      logger.warn('[relay-pool-model-health] 共享健康态持久化链异常', { error: errorText(err) })
+    })
+}
+
+/**
+ * 从 Redis 共享态刷新进程内热缓存(清单查询前/复测轮询前调用)。
+ * 返回 true 表示本次以共享态为准;false 表示未启用或读取失败,保留内存兜底。
+ */
+export async function syncPoolModelHealthFromSharedState(): Promise<boolean> {
+  const store = await resolvePersistence()
+  if (!store) return false
+  await persistChain
+  let rawByField: Record<string, string> | null | undefined
+  try {
+    rawByField = await store.loadAll()
+  } catch (err) {
+    logger.warn('[relay-pool-model-health] 读取共享健康态失败,本轮保留内存兜底', {
+      error: errorText(err),
+    })
+    return false
+  }
+  if (rawByField === undefined) return false
+  if (rawByField === null) {
+    states.clear()
+    sharedStateSyncedOnce = true
+    return true
+  }
+  const parsed = parseSharedStates(rawByField)
+  if (!parsed) return false
+  states.clear()
+  for (const [key, state] of parsed) states.set(key, state)
+  sharedStateSyncedOnce = true
+  return true
+}
+
+/** 等当前排队的共享写操作落盘(复测前/测试里用;失败不影响调用方)。 */
+export async function flushPoolModelHealthPersistence(): Promise<void> {
+  await persistChain.catch(() => {})
+}
 
 /**
  * 上游模型名归一:剥 `<providerCode>/` 前缀(登记行裸名不带前缀,原样保留)→ trim → 小写。
@@ -97,11 +264,17 @@ export function recordModelNotFound(providerCode: string, upstreamModelId: strin
     probeModel: (upstreamModelId ?? '').trim(),
     providerCode,
   })
+  const next = states.get(key)
+  if (next) enqueuePersist({ kind: 'save', key, raw: serializeState(key, next) })
 }
 
 /** 调用成功:模型明确可用,整键清除(连击计数与 down 结论一并作废) */
 export function recordModelSuccess(providerCode: string, upstreamModelId: string): void {
-  states.delete(stateKey(providerCode, upstreamModelId))
+  const key = stateKey(providerCode, upstreamModelId)
+  const hadLocalState = states.delete(key)
+  // 正常场景只有本地存在 down/连击态才需要删除共享键,避免每次成功流量都打一次 Redis;
+  // 首次共享同步完成前的成功流量仍主动删一次,防止旧共享 down 误隐藏。
+  if (hadLocalState || !sharedStateSyncedOnce) enqueuePersist({ kind: 'delete', key })
 }
 
 /**
@@ -145,12 +318,31 @@ export function markDownModelRecheckAttempt(
   upstreamModelId: string,
   now: number = Date.now(),
 ): void {
-  const state = states.get(stateKey(providerCode, upstreamModelId))
+  const key = stateKey(providerCode, upstreamModelId)
+  const state = states.get(key)
   if (!state || !state.down) return
   state.checkedAt = now
+  enqueuePersist({ kind: 'save', key, raw: serializeState(key, state) })
 }
 
-/** 测试专用:清空全部状态(vitest 用例间必须互不带结论) */
+/** 测试专用:清空全部状态与注入的持久化替身(vitest 用例间必须互不带结论) */
 export function resetPoolModelHealthForTest(): void {
   states.clear()
+  persistChain = Promise.resolve()
+  sharedStateSyncedOnce = false
+  injectedPersistence = null
+}
+
+/** 测试专用:只模拟进程重启清空内存,保留注入的共享存储替身 */
+export function resetPoolModelHealthMemoryForTest(): void {
+  states.clear()
+  persistChain = Promise.resolve()
+  sharedStateSyncedOnce = false
+}
+
+/** 测试专用:注入共享存储替身(null 取消注入) */
+export function setPoolModelHealthPersistenceForTest(
+  persistence: PoolModelHealthPersistence | null,
+): void {
+  injectedPersistence = persistence
 }
