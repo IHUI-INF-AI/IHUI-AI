@@ -50,30 +50,6 @@
       "rationale": "同一播放进度回调槽位:RN 用 react-native-video 的 onProgress、小程序用原生 Video 的 onTimeUpdate;共享类型已显式登记该字段名映射,两端都回传 (currentTime, duration)。"
     },
     {
-      "pair": "Carousel",
-      "ours": "autoplayInterval",
-      "theirs": "interval",
-      "kind": "content",
-      "owner": "cross-end-props-parity",
-      "evidence": {
-        "rn": "apps/mobile-rn/src/components/Carousel.tsx:64",
-        "mini": "apps/miniapp-taro/src/components/Carousel.tsx:40"
-      },
-      "rationale": "同一轮播节拍槽位(毫秒),两端都只把它喂给各自自动轮播定时器,不参与可见取值,命名随端历史词汇(autoplayInterval/interval)。"
-    },
-    {
-      "pair": "Carousel",
-      "ours": "onItemPress",
-      "theirs": "onItemClick",
-      "kind": "event",
-      "owner": "cross-end-props-parity",
-      "evidence": {
-        "rn": "apps/mobile-rn/src/components/Carousel.tsx:67",
-        "mini": "apps/miniapp-taro/src/components/Carousel.tsx:42"
-      },
-      "rationale": "同一项点击槽位(参数均为 item + index):RN 按 Pressable 惯例命名 onItemPress,小程序按 Taro/Web 惯例命名 onItemClick,触发时机与载荷同形。"
-    },
-    {
       "pair": "InputArea",
       "ours": "images",
       "theirs": "imgsList",
@@ -192,18 +168,6 @@
         "mini": "apps/miniapp-taro/src/components/VideoPlayer.tsx:31"
       },
       "rationale": "同一播放结束回调槽位:RN onComplete ↔ 小程序 onEnded(共享类型显式登记映射);两端都在播放结束时无参回调上层,供标记课时完成。"
-    },
-    {
-      "pair": "Carousel",
-      "ours": "banner",
-      "theirs": "items",
-      "kind": "content",
-      "owner": "cross-end-props-parity",
-      "rationale": "同一轮播数据槽位:两端都只吃「一组 slide」(图片地址 + 标题 + 点击目标),RN 命名 banner(ReadonlyArray 包装)、小程序命名 items,渲染与点击语义一致,仅命名与只读修饰差异。",
-      "evidence": {
-        "rn": "apps/mobile-rn/src/components/Carousel.tsx:55",
-        "mini": "apps/miniapp-taro/src/components/Carousel.tsx:27"
-      }
     }
   ]
 }

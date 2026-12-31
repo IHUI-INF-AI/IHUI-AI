@@ -1181,19 +1181,23 @@ test('T31 核心正向:两端档集合逐字相等而同一元素声明于不同
  * 两侧都 anchored + 非间接 + tiers [16](组件根同层同档);而从业务文件 import 的同名组件
  * 仍必须判"读不出" —— 放宽成"读得出"就会把代渲染当根槽位,原投诉会被再判一次绿。
  */
-test('T32 阳性对照(真仓 HEAD Carousel):参数解构 + 平台宿主 import 两侧必须读出同层 [16];业务 import 仍判读不出', () => {
+test('T32 阳性对照(小程序形态夹具 + 真仓 HEAD RN Carousel):参数解构 + 平台宿主 import 两侧必须读出同层 [16];业务 import 仍判读不出', () => {
   const tbl = { xs: 2, sm: 4, md: 6, lg: 8, xl: 12, '2xl': 16 }
   const show = (p) => {
     const r = git(['show', `HEAD:${p}`])
     assert.equal(r.status, 0, `读不到 HEAD:${p} —— 阳性对照的前提是真仓面还在`)
     return r.stdout
   }
-  const mp = src.rootSlotRadiiOf(show('apps/miniapp-taro/src/components/Carousel.tsx'), tbl)
+  // 小程序入口不可达的 Carousel 死拷贝已删除;保留同形态内联夹具,继续钉住参数解构 + 平台宿主 import 的解析能力。
+  const mp = src.rootSlotRadiiOf(
+    "import { View } from '@tarojs/components'\nexport default function Carousel({ items = [] }: { items?: unknown[] }) {\n  return <View className={cn('relative w-full overflow-hidden bg-muted', 'rounded-2xl')}>{items}</View>\n}\n",
+    tbl,
+  )
   const rn = src.rootSlotRadiiOf(show('apps/mobile-rn/src/components/Carousel.tsx'), tbl)
   assert.deepEqual(
     [mp.anchored, mp.indirect, mp.tiers],
     [true, false, [16]],
-    '小程序 Carousel(参数解构 + @tarojs/components)必须读得出根槽位 = 16 —— 读不出就是 G-629 立票时的零读数',
+    '小程序 Carousel 同形态夹具(参数解构 + @tarojs/components)必须读得出根槽位 = 16 —— 删死拷贝不得丢掉这条解析覆盖',
   )
   assert.deepEqual(
     [rn.anchored, rn.indirect, rn.tiers],

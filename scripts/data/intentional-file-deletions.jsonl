@@ -18341,3 +18341,6 @@
 {"path":"scripts/gitee-credential-heal.mjs","reason":"Gitee 彻底弃用：凭据自愈器仅服务 Gitee 同步，主链路已全部移除 Gitee"}
 {"path":"apps/miniapp-taro/src/components/ScrollJumpButton.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
 {"path":"apps/miniapp-taro/src/components/VoiceInput.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
+{"path":"apps/miniapp-taro/src/components/Carousel.tsx","reason":"小程序入口不可达的重复死拷贝，共享实现仍在 packages/app 与 mobile-rn"}
+{"path":"apps/miniapp-taro/src/components/UserInfoCard.tsx","reason":"小程序入口不可达且与 RN 语义不同的重复死拷贝，RN 唯一实现在 apps/mobile-rn/src/components/UserInfoCard.tsx"}
+{"path":"apps/miniapp-taro/tests/user-info-card-userinfo.test.tsx","reason":"随入口不可达的 UserInfoCard 小程序死拷贝一并删除的失效旧测试"}

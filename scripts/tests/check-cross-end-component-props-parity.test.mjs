@@ -485,32 +485,22 @@ describe('288 审计返工接线锁(B 组真实现/死腿删除)', () => {
     assert.ok(page.includes('agreeChecked={agreeChecked}'), '小程序宿主未持有 agreeChecked')
     assert.ok(page.includes('onAgreeChange={setAgreeChecked}'), '小程序宿主未回传 onAgreeChange')
   })
-  it('UserInfoCard onOpenVip 两端声明且双端宿主真接线', () => {
+  it('UserInfoCard onOpenVip 声明且 RN 宿主真接线', () => {
     const rn = read('apps/mobile-rn/src/components/UserInfoCard.tsx')
-    const mini = read('apps/miniapp-taro/src/components/UserInfoCard.tsx')
     // 2026-12-07:ProfileScreen 已改为自带会员权益块、不再挂 UserInfoCard(见该文件 663 行注),
     // 旧断言 "ProfileScreen 里 navigate('VipTrader')" 因此恒红。RN 现宿主是佣金屏,它把
-    // onOpenVip 接成"确认弹层 → navigate('Vip')";判据不变:两端都声明、两端宿主都真接线。
+    // onOpenVip 接成"确认弹层 → navigate('Vip')";小程序入口不可达的同名死拷贝已删除,只余 RN 真实现。
     const rnHost = read('apps/mobile-rn/src/screens/EarnCommissionScreen.tsx')
-    const miniHost = read('apps/miniapp-taro/src/pages/user/index.tsx')
     assert.ok(rn.includes('onOpenVip?: () => void'), 'RN 缺 onOpenVip 声明')
     assert.ok(rn.includes('onPress={onOpenVip}'), 'RN 未消费 onOpenVip')
-    assert.ok(mini.includes('onOpenVip?: () => void'), '小程序缺 onOpenVip 声明')
     assert.ok(rnHost.includes('onOpenVip={onOpenVip}'), 'RN 宿主未接线 onOpenVip')
     assert.ok(rnHost.includes("navigation.navigate('Vip'"), 'RN 宿主 onOpenVip 未跳会员页')
-    assert.ok(miniHost.includes('onOpenVip={goVipDetail}'), '小程序宿主未接线 onOpenVip')
   })
   it('VoiceInput 图片死腿已从声明与渲染删除', () => {
     const rn = read('apps/mobile-rn/src/components/VoiceInput.tsx')
     assert.ok(!rn.includes('onImageSelected?:'), 'onImageSelected 死腿仍在')
     assert.ok(!rn.includes('showImagePicker?:'), 'showImagePicker 死腿仍在')
     assert.ok(!rn.includes('showImagePopup'), '图片弹出层 UI 仍在')
-  })
-  it('UserInfoCard level/levelTitle 死字段已从声明删除', () => {
-    const mini = read('apps/miniapp-taro/src/components/UserInfoCard.tsx')
-    assert.ok(!mini.includes('levelTitle?:'), 'levelTitle 死字段仍在')
-    assert.ok(!mini.includes('level?: number'), 'level 死字段仍在')
-    assert.ok(!mini.includes('displayLevel'), 'level 派生展示仍在')
   })
 })
 
