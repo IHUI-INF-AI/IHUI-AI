@@ -461,12 +461,24 @@
               <span class="capture-tip" id="shortcut-tip"></span>
             </button>
           </div>
+          <div class="shortcut">
+            <span>截屏（与微信同款）</span>
+            <button
+              type="button"
+              class="shortcut-capture"
+              id="screenshot-shortcut-capture"
+              aria-label="修改截屏的全局快捷键"
+            >
+              <kbd id="screenshot-shortcut-value">Alt+A</kbd>
+              <span class="capture-tip" id="screenshot-shortcut-tip"></span>
+            </button>
+          </div>
           <div class="shortcut"><span>1 秒内连按两次立即急停</span><kbd>Esc Esc</kbd></div>
           <div class="shortcut"><span>切换语音 / 打字</span><kbd>Ctrl+Alt+D</kbd></div>
         </div>
         <p class="note">
           「切换语音 / 打字」固定为 Ctrl+Alt+D（Windows 等价 Mac 的
-          Cmd+D）：协作条待命时按一下就能直接打字开场，回车把任务发给主助手；语音会话进行时随时可用，切到打字会静音麦克风并打开文字框，再按一次切回语音。若该组合键已被系统或其它应用占用，注册失败只记日志，不影响语音本身。
+          Cmd+D）：协作条待命时按一下就能直接打字开场，回车把任务发给主助手；语音会话进行时随时可用，切到打字会静音麦克风并打开文字框，再按一次切回语音。截屏默认 Alt+A（与微信 Windows 版一致，Ctrl+Shift+S 固定为同一动作）：按一下冻结全屏，拖动框选后可矩形、椭圆、箭头、画笔、马赛克、文字标注，回车或双击复制到剪贴板，Ctrl+S 另存，Esc 取消；若该组合键已被系统或其它应用占用（例如微信正在用 Alt+A），注册失败会提示更换。
         </p>
       </section>
 

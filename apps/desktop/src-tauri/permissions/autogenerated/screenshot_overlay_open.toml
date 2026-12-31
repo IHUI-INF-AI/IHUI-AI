@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-screenshot-overlay-open"
+description = "Enables the screenshot_overlay_open command without any pre-configured scope."
+commands.allow = ["screenshot_overlay_open"]
+
+[[permission]]
+identifier = "deny-screenshot-overlay-open"
+description = "Denies the screenshot_overlay_open command without any pre-configured scope."
+commands.deny = ["screenshot_overlay_open"]

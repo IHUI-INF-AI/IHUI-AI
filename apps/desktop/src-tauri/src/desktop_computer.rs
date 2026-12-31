@@ -2728,7 +2728,7 @@ fn open_windows_payload(windows: &[WindowCandidate]) -> Value {
 
 /// 把目标窗口带到前台;最小化先还原,SetForegroundWindow 被系统前台锁拦住时
 /// 用 AttachThreadInput 临时挂到当前前台/目标窗口线程再试一次。
-fn bring_window_to_front(raw: isize) -> bool {
+pub(crate) fn bring_window_to_front(raw: isize) -> bool {
     let hwnd = HWND(raw as *mut core::ffi::c_void);
     unsafe {
         if IsIconic(hwnd).as_bool() {
@@ -5069,6 +5069,99 @@ fn encode_rgba_png(
         out_w,
         out_h,
     ))
+}
+
+/// 用户主动截屏(微信式快捷键截屏)的整屏冻结帧:复用同一条 WGC 采集 + 读回路径,返回 (宽, 高, RGBA)。
+///
+/// 与连续看屏的 `capture_frame` 不同:截屏只取一帧,拿到有效画面立刻返回。
+/// WGC 在静止桌面不一定持续推帧,若像看屏那样“丢首帧等第二帧”会白等到超时;
+/// 只有首帧是全黑/全透明(偶发未就绪)时才继续等下一帧,最多再等 0.6 秒——
+/// 真的就是黑屏(副屏没内容/锁屏)时不该等满 1.8 秒超时拖慢整个截屏。
+pub(crate) fn capture_monitor_rgba(display_index: usize) -> Result<(u32, u32, Vec<u8>), String> {
+    let t_new = Instant::now();
+    let capture = ScreenCapture::new(Some(display_index))?;
+    let new_ms = t_new.elapsed().as_millis();
+    // 冻结画面不带系统鼠标指针(与微信截屏一致);旧系统不支持该属性时忽略,不回退失败。
+    let _ = capture.set_cursor_capture(false);
+    let t_loop = Instant::now();
+    let deadline = Instant::now() + Duration::from_millis(600);
+    let mut scratch = ReadbackScratch::default();
+    let mut fallback: Option<(u32, u32)> = None;
+    let mut rounds = 0u32;
+    let mut first_frame_ms = -1i128;
+    let mut blank_rounds = 0u32;
+    let mut readback_ms = 0u128;
+    loop {
+        if let Some(frame) = capture.try_next_frame() {
+            rounds += 1;
+            if first_frame_ms < 0 {
+                first_frame_ms = t_loop.elapsed().as_millis() as i128;
+            }
+            let t_read = Instant::now();
+            let dims = read_texture_rgba(&capture, frame.texture(), &mut scratch)
+                .map_err(|error| error.message)?;
+            readback_ms += t_read.elapsed().as_millis();
+            drop(frame);
+            if !frame_is_blank(&scratch.rgba) {
+                log::info!(
+                    "[screenshot] 采集明细: new {new_ms}ms, 首帧 {first_frame_ms}ms, 轮数 {rounds}, 空帧 {blank_rounds}, 读回 {readback_ms}ms, 总 {}ms",
+                    t_new.elapsed().as_millis()
+                );
+                return Ok((dims.0, dims.1, std::mem::take(&mut scratch.rgba)));
+            }
+            blank_rounds += 1;
+            fallback = Some(dims);
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(16));
+    }
+    log::info!(
+        "[screenshot] 采集明细(兜底): new {new_ms}ms, 首帧 {first_frame_ms}ms, 轮数 {rounds}, 空帧 {blank_rounds}, 读回 {readback_ms}ms, 总 {}ms",
+        t_new.elapsed().as_millis()
+    );
+    match fallback {
+        Some((width, height)) => Ok((width, height, std::mem::take(&mut scratch.rgba))),
+        None => Err("WGC 在 1.8 秒内没有采到可用画面".to_string()),
+    }
+}
+
+/// 抽样判断一整帧是否全黑/全透明(未就绪帧的典型特征)。
+fn frame_is_blank(rgba: &[u8]) -> bool {
+    if rgba.is_empty() {
+        return true;
+    }
+    let total = rgba.len() / 4;
+    let step = (total / 4096).max(1);
+    for i in (0..total).step_by(step) {
+        let px = &rgba[i * 4..i * 4 + 4];
+        if px[3] != 0 && (px[0] > 8 || px[1] > 8 || px[2] > 8) {
+            return false;
+        }
+    }
+    true
+}
+
+/// 把整屏 RGBA 冻结帧编码为裸 base64 PNG(供截屏覆盖层页面首帧显示)。
+///
+/// 冻结帧只在按热键那一刻编码一次、且只在本机回传给覆盖层页面吃一次,优先速度而不是体积:
+/// 用快速压缩 + 固定 Sub 滤波(默认 Adaptive 要逐行试多种滤波器挑最优,整屏要慢好几倍)。
+/// 体积大一些没关系,只是本机进程间传一次。
+pub(crate) fn encode_monitor_png_base64(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+) -> Result<String, String> {
+    let mut buf = Vec::new();
+    let encoder = image::codecs::png::PngEncoder::new_with_quality(
+        &mut buf,
+        image::codecs::png::CompressionType::Fast,
+        image::codecs::png::FilterType::Sub,
+    );
+    image::ImageEncoder::write_image(encoder, rgba, width, height, image::ColorType::Rgba8)
+        .map_err(|error| format!("编码 PNG 失败: {error}"))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(&buf))
 }
 
 /// 30fps 视频流帧编码:与 PNG 同一缩图逻辑,改用 JPEG(指定质量,默认 60)压到同尺寸

@@ -312,6 +312,8 @@ pub struct XiaofangSettings {
     pub model_speed: ModelSpeed,
     pub hud_corner: HudCorner,
     pub hud_shortcut: String,
+    /// 微信式截屏快捷键(默认 Alt+A,与微信 Windows 版一致;空串=用默认值)。
+    pub screenshot_shortcut: String,
     pub custom_instructions: String,
     /// 电脑控制总开关(默认开启,只允许本机「桌面操控」设置窗口切换;关闭后原生桥立即停止申报读屏/键鼠动作)。
     pub computer_control: bool,
@@ -330,6 +332,7 @@ impl Default for XiaofangSettings {
             model_speed: ModelSpeed::Default,
             hud_corner: HudCorner::Center,
             hud_shortcut: String::new(),
+            screenshot_shortcut: String::new(),
             custom_instructions: String::new(),
             computer_control: true,
             watch_daemon_enabled: false,
@@ -352,6 +355,8 @@ impl XiaofangSettings {
             .trim_end()
             .to_string();
         self.hud_shortcut = normalize_hud_shortcut(&self.hud_shortcut).unwrap_or_default();
+        self.screenshot_shortcut =
+            normalize_hud_shortcut(&self.screenshot_shortcut).unwrap_or_default();
         self.settings_version = CURRENT_SETTINGS_VERSION;
         self
     }
@@ -482,6 +487,25 @@ pub fn effective_hud_shortcut() -> String {
     }
 }
 
+/// 没在设置页存过截屏快捷键时的默认值:与微信 Windows 版一致(Alt+A);
+/// 仍允许 `IHUI_SCREENSHOT_SHORTCUT` 覆盖,非法值回落 Alt+A。
+pub fn default_screenshot_shortcut() -> String {
+    std::env::var("IHUI_SCREENSHOT_SHORTCUT")
+        .ok()
+        .and_then(|raw| normalize_hud_shortcut(&raw).ok())
+        .unwrap_or_else(|| crate::desktop_screenshot_overlay::DEFAULT_SCREENSHOT_SHORTCUT.to_string())
+}
+
+/// 当前生效的截屏快捷键:用户在设置页保存过的优先,否则回落环境变量/默认 Alt+A。
+pub fn effective_screenshot_shortcut() -> String {
+    let stored = current().screenshot_shortcut;
+    if stored.is_empty() {
+        default_screenshot_shortcut()
+    } else {
+        stored
+    }
+}
+
 pub fn update(patch: XiaofangSettings) -> Result<XiaofangSettings, String> {
     let next = patch.normalized();
     if let Some(path) = SETTINGS_PATH.get() {
@@ -532,6 +556,14 @@ pub fn set_hud_shortcut(raw: &str) -> Result<XiaofangSettings, String> {
     update(next)
 }
 
+/// 持久化截屏快捷键(由 desktop_screenshot_overlay::apply_screenshot_shortcut 调用)。
+pub fn set_screenshot_shortcut(raw: &str) -> Result<XiaofangSettings, String> {
+    let shortcut = normalize_hud_shortcut(raw)?;
+    let mut next = current();
+    next.screenshot_shortcut = shortcut;
+    update(next)
+}
+
 pub fn set_custom_instructions(text: &str) -> Result<XiaofangSettings, String> {
     let mut next = current();
     next.custom_instructions = text.to_string();
@@ -576,6 +608,7 @@ pub fn desktop_xiaofang_settings_get() -> Value {
         "modelSpeedLabel": settings.model_speed.label(),
         "hudCorner": settings.hud_corner.as_str(),
         "hudShortcut": effective_hud_shortcut(),
+        "screenshotShortcut": effective_screenshot_shortcut(),
         "customInstructions": settings.custom_instructions,
         "computerControlEnabled": settings.computer_control,
         "watchDaemonEnabled": settings.watch_daemon_enabled,
@@ -617,6 +650,7 @@ mod tests {
             model_speed: ModelSpeed::Fastest,
             hud_corner: HudCorner::Left,
             hud_shortcut: "shift+alt+h".to_string(),
+            screenshot_shortcut: "alt+a".to_string(),
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
             computer_control: true,
             watch_daemon_enabled: true,
@@ -630,6 +664,7 @@ mod tests {
         assert_eq!(loaded.model_speed, ModelSpeed::Fastest);
         assert_eq!(loaded.hud_corner, HudCorner::Left);
         assert_eq!(loaded.hud_shortcut, "Alt+Shift+H");
+        assert_eq!(loaded.screenshot_shortcut, "Alt+A");
         assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
         assert!(loaded.computer_control);
         assert!(loaded.watch_daemon_enabled);

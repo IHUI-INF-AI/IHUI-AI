@@ -59,6 +59,8 @@ mod desktop_hud_window;
 mod desktop_cursor_overlay;
 // 2026-12-23 立:AI 屏幕标注层(overlay_annotate 画框/箭头/高亮/文字,鼠标穿透且不进截屏)。
 mod desktop_annotation_overlay;
+// 2026-12-31 立:微信式快捷键截屏(Alt+A 冻结全屏 → 框选 → 标注 → 复制到剪贴板/另存,Windows 桌面端独占)。
+mod desktop_screenshot_overlay;
 // 2026-12-23 立:本地快捷命令解析器(零模型调用的确定层,危险指令回退模型)。
 mod desktop_quick_commands;
 // 2026-12-23 立:Windows UI Automation 控件定位(给「点标签/点第 N 个控件」读真实控件树)。
@@ -11349,19 +11351,17 @@ pub fn run() {
                     }
                 }
             });
-            // Ctrl+Shift+S:快速截图(复用 Computer Control 的 capture_screen,emit 给前端)
+            // Ctrl+Shift+S:截屏(与 Alt+A 同一个动作:呼出微信式截屏覆盖层)。
+            // 2026-12-31 前这里只 emit 给前端弹「选文件」框;现改走原生截屏覆盖层,
+            // 不再需要主窗显示/聚焦,也不受主窗是否在运行影响。
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+S", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
                     if silent_launch_requested() {
                         return;
                     }
-                    if let Some(window) = app.get_webview_window("main") {
-                        if let Err(e) = window.emit("desktop-shortcut", "quick_screenshot") {
-                            log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
-                        }
-                        log::info!("[window-show] site=shortcut_ctrl_shift_s trigger=用户按全局快捷键 Ctrl+Shift+S(快速截图)");
-                        let _ = window.show();
-                        let _ = window.set_focus();
+                    if let Err(err) = desktop_screenshot_overlay::open(app) {
+                        log::warn!("[screenshot] Ctrl+Shift+S 触发截屏失败: {err}");
+                        auto_refresh::notify(app, "截屏未能打开", &err);
                     }
                 }
             });
@@ -11402,6 +11402,20 @@ pub fn run() {
                 desktop_hud_window::DEFAULT_HUD_MODE_SHORTCUT,
             ) {
                 log::warn!("[desktop-hud] 注册切换语音/打字快捷键失败: {error}");
+            }
+            // Alt+A:截屏(默认键与微信 Windows 版一致;可在「桌面操控设置 → 快捷键」改键)。
+            // 放在协作条快捷键(Ctrl+Alt+H / Ctrl+Alt+D)之后注册,冲突时让既有键优先;
+            // 被系统或微信占用时注册失败只提示、不影响其它快捷键。
+            match desktop_screenshot_overlay::install_initial_screenshot_shortcut(app.handle()) {
+                Ok(shortcut) => log::info!("[screenshot] 截屏快捷键已注册: {shortcut}"),
+                Err(err) => {
+                    log::warn!("[screenshot] 注册截屏快捷键失败: {err}");
+                    auto_refresh::notify(
+                        app.handle(),
+                        "截屏快捷键不可用",
+                        "Alt+A 可能已被其它应用（如微信）占用，可在「桌面操控设置 → 快捷键」里更换。",
+                    );
+                }
             }
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {
@@ -11946,7 +11960,14 @@ pub fn run() {
     net_accel::net_accel_status,
     net_accel::net_accel_enable,
     net_accel::net_accel_disable,
-    net_accel::net_accel_watch_8k
+    net_accel::net_accel_watch_8k,
+    // 2026-12-31 立:微信式快捷键截屏覆盖层(只授权本机 desktop-screenshot-* 窗口,远程页不直达)。
+    desktop_screenshot_overlay::screenshot_overlay_open,
+    desktop_screenshot_overlay::screenshot_overlay_init,
+    desktop_screenshot_overlay::screenshot_overlay_ready,
+    desktop_screenshot_overlay::screenshot_overlay_done,
+    desktop_screenshot_overlay::screenshot_overlay_save,
+    desktop_screenshot_overlay::screenshot_overlay_cancel
         ])
         .build(context)
         .map(|app| {

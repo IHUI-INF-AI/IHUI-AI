@@ -1,0 +1,254 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智汇AI 截屏</title>
+  <link rel="stylesheet" href="shell-controls.css" />
+  <style>
+    :root {
+      --shot-accent: #fa5151;
+      --shot-accent-strong: #e04343;
+      --shot-bar-bg: #1c1c1e;
+      --shot-bar-border: rgba(255, 255, 255, 0.14);
+      --shot-bar-text: #e8e8ea;
+      --shot-bar-hover: rgba(255, 255, 255, 0.12);
+      --shot-bar-active: rgba(255, 255, 255, 0.2);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--shot-bar-text);
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      cursor: crosshair;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      cursor: inherit;
+    }
+    .hint {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 32px);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.86);
+      border: 1px solid var(--shot-bar-border);
+      color: var(--shot-bar-text);
+      font-size: 13px;
+      line-height: 1.4;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .badge {
+      position: fixed;
+      left: 0;
+      top: 0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(28, 28, 30, 0.9);
+      border: 1px solid var(--shot-bar-border);
+      color: #f5f5f7;
+      font-size: 12px;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .toolbar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 5px 6px;
+      border-radius: 10px;
+      background: var(--shot-bar-bg);
+      border: 1px solid var(--shot-bar-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      z-index: 20;
+      cursor: default;
+      -webkit-app-region: no-drag;
+    }
+    .tool-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      color: var(--shot-bar-text);
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .tool-btn svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+      pointer-events: none;
+    }
+    .tool-btn:hover { background: var(--shot-bar-hover); }
+    .tool-btn:active { background: var(--shot-bar-active); }
+    .tool-btn[aria-pressed="true"] {
+      background: var(--shot-accent);
+      color: #fff;
+    }
+    .tool-btn[aria-pressed="true"]:hover { background: var(--shot-accent-strong); }
+    .tool-btn.primary {
+      background: var(--shot-accent);
+      color: #fff;
+    }
+    .tool-btn.primary:hover { background: var(--shot-accent-strong); }
+    .tool-btn.primary:disabled { background: rgba(250, 81, 81, 0.45); color: rgba(255, 255, 255, 0.75); }
+    .tool-btn:disabled { cursor: progress; }
+    .toolbar .divider {
+      width: 1px;
+      height: 18px;
+      margin: 0 4px;
+      background: rgba(255, 255, 255, 0.16);
+      flex: none;
+    }
+    .tool-btn.tip::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translateX(-50%) translateY(2px);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #111113;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f5f5f7;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      z-index: 40;
+    }
+    .tool-btn.tip:hover::after,
+    .tool-btn.tip:focus-visible::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .text-editor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 30;
+      display: block;
+      min-width: 28px;
+      max-width: calc(100vw - 16px);
+      height: auto;
+      margin: 0;
+      padding: 0 2px;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--shot-accent);
+      caret-color: var(--shot-accent);
+      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0;
+      resize: none;
+      overflow: hidden;
+      white-space: pre;
+      outline: none;
+      -webkit-user-select: text;
+      user-select: text;
+      cursor: text;
+    }
+    .text-editor:focus-visible {
+      outline: 1px dashed rgba(250, 81, 81, 0.85);
+      outline-offset: 2px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      max-width: min(560px, calc(100vw - 32px));
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: rgba(46, 20, 20, 0.96);
+      border: 1px solid rgba(250, 81, 81, 0.55);
+      color: #ffe1e1;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: normal;
+      word-break: break-word;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="冻结的截屏画面"></canvas>
+  <div id="hint" class="hint">按住鼠标拖动框选截图区域，框选后可用工具栏标注；双击或回车复制，Esc 或右键取消</div>
+  <div id="badge" class="badge" hidden></div>
+  <textarea id="textEditor" class="text-editor" rows="1" hidden spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+  <div id="toolbar" class="toolbar" role="toolbar" aria-label="标注工具" hidden>
+    <button type="button" class="tool-btn tip" data-tool="rect" data-tip="矩形（R）" aria-label="矩形" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="13" height="10" rx="1.6" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" data-tool="ellipse" data-tip="椭圆（E）" aria-label="椭圆" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5.4" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" data-tool="arrow" data-tip="箭头（A）" aria-label="箭头" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 L16 4 M16 4 H10.2 M16 4 V9.8" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" data-tool="pen" data-tip="画笔（B）" aria-label="画笔" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 L7.4 15.2 L15.6 7 A1.9 1.9 0 0 0 13 4.4 L4.8 12.6 Z" /><path d="M11.8 5.6 L14.4 8.2" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" data-tool="mosaic" data-tip="马赛克（M）" aria-label="马赛克" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="currentColor" stroke="none" aria-hidden="true"><rect x="3.6" y="3.6" width="3.8" height="3.8" rx="0.7" /><rect x="12.6" y="3.6" width="3.8" height="3.8" rx="0.7" /><rect x="8.1" y="8.1" width="3.8" height="3.8" rx="0.7" /><rect x="3.6" y="12.6" width="3.8" height="3.8" rx="0.7" /><rect x="12.6" y="12.6" width="3.8" height="3.8" rx="0.7" /><rect x="8.1" y="3.6" width="3.8" height="3.8" rx="0.7" opacity="0.45" /><rect x="3.6" y="8.1" width="3.8" height="3.8" rx="0.7" opacity="0.45" /><rect x="12.6" y="8.1" width="3.8" height="3.8" rx="0.7" opacity="0.45" /><rect x="8.1" y="12.6" width="3.8" height="3.8" rx="0.7" opacity="0.45" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" data-tool="text" data-tip="文字（T）" aria-label="文字" aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.2 H15.5 M10 5.2 V15.4 M7.4 15.4 H12.6" /></svg>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" class="tool-btn tip" id="undoBtn" data-tip="撤销（Ctrl+Z）" aria-label="撤销">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 8.2 H12 A4 4 0 0 1 12 16.2 H8.4 M5.4 8.2 L8.2 5.4 M5.4 8.2 L8.2 11" /></svg>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" class="tool-btn tip" id="saveBtn" data-tip="保存到本地（Ctrl+S）" aria-label="保存">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.6 V12 M6.2 8.6 L10 12.4 L13.8 8.6 M4.2 16.4 H15.8" /></svg>
+    </button>
+    <button type="button" class="tool-btn tip" id="cancelBtn" data-tip="取消截屏（Esc）" aria-label="取消">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" /></svg>
+    </button>
+    <button type="button" class="tool-btn primary tip" id="doneBtn" data-tip="完成并复制到剪贴板（Enter / 双击）" aria-label="完成">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 10.6 L8.2 14.6 L15.8 5.8" /></svg>
+    </button>
+  </div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <script src="desktop-screenshot.js" defer></script>
+</body>
+</html>

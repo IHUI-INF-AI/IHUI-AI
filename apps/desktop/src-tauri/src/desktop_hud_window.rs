@@ -2160,6 +2160,11 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
         "settings" => {
             open_settings_window(&app)?;
         }
+        // 2026-12-31:主窗 Ctrl+Shift+M(及网页触发)走既有 HUD 动作窄桥唤起原生截屏覆盖层,
+        // 不新开命令面、也不要求远程页拿到覆盖层窗口的本地能力。
+        "screenshot-open" => {
+            crate::desktop_screenshot_overlay::open(&app)?;
+        }
         "mute" => {
             let muted = match HUD_STATE.lock() {
                 Ok(mut st) => {
@@ -2217,6 +2222,14 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
             // 快捷键保留原始大小写(如 Ctrl+Alt+K),不能从 lower 里取正文。
             let text = raw.get("shortcut:".len()..).unwrap_or("").trim();
             apply_hud_shortcut(&app, text)?;
+        }
+        other if other.starts_with("screenshot-shortcut:") => {
+            // 截屏快捷键(默认 Alt+A)改键,同样保留原始大小写。
+            let text = raw
+                .get("screenshot-shortcut:".len()..)
+                .unwrap_or("")
+                .trim();
+            crate::desktop_screenshot_overlay::apply_screenshot_shortcut(&app, text)?;
         }
         other if other.starts_with("corner:") => {
             let target = other.strip_prefix("corner:").unwrap_or("").trim();

@@ -1,14 +1,20 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 (function () {
   'use strict';
 
   var previewMode = /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var DEFAULT_SHORTCUT = 'Ctrl+Alt+H';
+  var DEFAULT_SCREENSHOT_SHORTCUT = 'Alt+A';
   var PREVIEW = {
     actionSpeed: 'balanced',
     pointerSpeed: 'standard',
     modelSpeed: 'default',
     hudCorner: 'left',
     hudShortcut: DEFAULT_SHORTCUT,
+    screenshotShortcut: DEFAULT_SCREENSHOT_SHORTCUT,
     customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。',
     computerControlEnabled: true,
     watchDaemonEnabled: false
@@ -23,10 +29,12 @@
     modelSpeed: 'default',
     hudCorner: 'center',
     hudShortcut: DEFAULT_SHORTCUT,
+    screenshotShortcut: DEFAULT_SCREENSHOT_SHORTCUT,
     computerControlEnabled: true,
     watchDaemonEnabled: false
   };
-  var capturing = false;
+  // 当前正在录制哪一个快捷键:null 表示没在录制。
+  var capturing = null;
 
   var textarea = document.getElementById('custom-instructions');
   var counter = document.getElementById('counter');
@@ -47,6 +55,9 @@
   var shortcutButton = document.getElementById('shortcut-capture');
   var shortcutValue = document.getElementById('shortcut-value');
   var shortcutTip = document.getElementById('shortcut-tip');
+  var screenshotShortcutButton = document.getElementById('screenshot-shortcut-capture');
+  var screenshotShortcutValue = document.getElementById('screenshot-shortcut-value');
+  var screenshotShortcutTip = document.getElementById('screenshot-shortcut-tip');
 
   function messageOf(err) {
     if (!err) return '未知错误';
@@ -90,10 +101,15 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
-    shortcutValue.textContent = capturing ? '按下新组合键…' : state.hudShortcut;
-    shortcutTip.textContent = capturing ? 'Esc 取消' : '';
-    shortcutButton.classList.toggle('capturing', capturing);
-    shortcutButton.setAttribute('aria-pressed', capturing ? 'true' : 'false');
+    shortcutValue.textContent = capturing === 'hud' ? '按下新组合键…' : state.hudShortcut;
+    shortcutTip.textContent = capturing === 'hud' ? 'Esc 取消' : '';
+    shortcutButton.classList.toggle('capturing', capturing === 'hud');
+    shortcutButton.setAttribute('aria-pressed', capturing === 'hud' ? 'true' : 'false');
+    screenshotShortcutValue.textContent =
+      capturing === 'screenshot' ? '按下新组合键…' : state.screenshotShortcut;
+    screenshotShortcutTip.textContent = capturing === 'screenshot' ? 'Esc 取消' : '';
+    screenshotShortcutButton.classList.toggle('capturing', capturing === 'screenshot');
+    screenshotShortcutButton.setAttribute('aria-pressed', capturing === 'screenshot' ? 'true' : 'false');
     counter.textContent = textarea.value.length + ' / 1200';
   }
 
@@ -105,9 +121,13 @@
     state.hudCorner = CORNERS.indexOf(s.hudCorner) >= 0 ? s.hudCorner : 'center';
     state.hudShortcut =
       typeof s.hudShortcut === 'string' && s.hudShortcut.trim() ? s.hudShortcut.trim() : DEFAULT_SHORTCUT;
+    state.screenshotShortcut =
+      typeof s.screenshotShortcut === 'string' && s.screenshotShortcut.trim()
+        ? s.screenshotShortcut.trim()
+        : DEFAULT_SCREENSHOT_SHORTCUT;
     state.computerControlEnabled = s.computerControlEnabled !== false;
     state.watchDaemonEnabled = s.watchDaemonEnabled === true;
-    capturing = false;
+    capturing = null;
     textarea.value = typeof s.customInstructions === 'string' ? s.customInstructions : '';
     render();
   }
@@ -198,14 +218,26 @@
     setStatus('', 'muted');
   });
 
-  shortcutButton.addEventListener('click', function () {
-    capturing = !capturing;
+  function toggleCapture(kind) {
+    capturing = capturing === kind ? null : kind;
     render();
-    if (capturing) {
+    if (capturing === 'hud') {
       setStatus('请按下新的快捷键组合（如 Ctrl+Alt+K）；按 Esc 取消', 'muted');
+    } else if (capturing === 'screenshot') {
+      setStatus(
+        '请按下新的截屏快捷键（默认 Alt+A，例如 Alt+S；至少按住 Ctrl 或 Alt）；按 Esc 取消',
+        'muted'
+      );
     } else {
       setStatus('', 'muted');
     }
+  }
+
+  shortcutButton.addEventListener('click', function () {
+    toggleCapture('hud');
+  });
+  screenshotShortcutButton.addEventListener('click', function () {
+    toggleCapture('screenshot');
   });
 
   document.addEventListener('keydown', function (event) {
@@ -213,7 +245,7 @@
     if (event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.metaKey) {
       event.preventDefault();
       event.stopPropagation();
-      capturing = false;
+      capturing = null;
       render();
       setStatus('已取消改键', 'muted');
       return;
@@ -229,10 +261,15 @@
       setStatus(result.error, 'error');
       return;
     }
-    state.hudShortcut = result.value;
-    capturing = false;
+    var wasScreenshot = capturing === 'screenshot';
+    if (wasScreenshot) state.screenshotShortcut = result.value;
+    else state.hudShortcut = result.value;
+    capturing = null;
     render();
-    setStatus('已记录 ' + state.hudShortcut + '，点击“保存设置”后生效', 'muted');
+    setStatus(
+      '已记录' + (wasScreenshot ? '截屏快捷键 ' : ' ') + result.value + '，点击“保存设置”后生效',
+      'muted'
+    );
   });
 
   function persist() {
@@ -255,11 +292,18 @@
         return invoke('desktop_hud_action', { action: 'corner:' + state.hudCorner });
       })
       .then(function () {
-        // 快捷键被系统或其它应用占用时只提示、不阻断其余设置保存;旧快捷键继续生效,
-        // 保存后重新读回设置,界面显示实际生效的快捷键。
         return invoke('desktop_hud_action', { action: 'shortcut:' + state.hudShortcut }).catch(function (err) {
           // 只给用户看中文原因，去掉底层热键库追加的英文调试尾巴（日志里仍保留完整错误）。
           shortcutWarning = messageOf(err).split(': HotKey')[0];
+        });
+      })
+      .then(function () {
+        // 截屏快捷键(默认 Alt+A)走同一个多路复用动作;被占用时同样只提示、不阻断其余设置保存。
+        return invoke('desktop_hud_action', {
+          action: 'screenshot-shortcut:' + state.screenshotShortcut
+        }).catch(function (err) {
+          var warning = messageOf(err).split(': HotKey')[0];
+          shortcutWarning = shortcutWarning ? shortcutWarning + '；' + warning : warning;
         });
       })
       .then(function () {
@@ -311,3 +355,4 @@
       setStatus('读取设置失败：' + messageOf(err), 'error');
     });
 })();
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

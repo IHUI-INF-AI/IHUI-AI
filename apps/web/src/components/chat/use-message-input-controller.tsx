@@ -14,6 +14,8 @@ import type { ChatAttachmentInput } from '@ihui/types'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { appendHudAsk, takePendingHudAskRequest } from '@/lib/desktop-hud-ask'
+import { runDesktopHudAction } from '@/lib/desktop-hud-voice'
+import { isTauri } from '@/lib/tauri-bridge'
 import {
   matchesVoiceDraftSnapshot,
   VOICE_DRAFT_CONSUME_EVENT,
@@ -1170,8 +1172,14 @@ export function useMessageInputController(props: MessageInputProps) {
     }
   }, [polish, value, t, setValue])
 
-  const handleScreenshot = React.useCallback(() => {
+  const handleScreenshot = React.useCallback(async () => {
     if (isStreaming) return
+    // 桌面客户端:呼出原生微信式截屏覆盖层(与 Alt+A 同一个动作;截完回车复制到剪贴板,可直接 Ctrl+V 贴进输入框)。
+    // 网页端没有原生截屏能力,或旧版桌面壳还不支持该动作时,回落到文件选择器。
+    if (isTauri()) {
+      const opened = await runDesktopHudAction('screenshot-open')
+      if (opened) return
+    }
     fileInputRef.current?.click()
     toast.info(t('screenshotHint'))
   }, [isStreaming, t])

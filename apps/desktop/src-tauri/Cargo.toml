@@ -176,6 +176,16 @@ opt-level = 1
 [profile.release.package.image]
 opt-level = 3
 
+# 2026-12-31 截屏快捷键(Alt+A)冻结帧编码:dev 默认 opt-level=0 时,整屏 PNG 编码两屏
+# 实测要 3~4 秒/屏,离真实体验差一个数量级、也没法测出优化有没有用。只给编码链路
+# (image + png + fdeflate)在 dev 下开优化,其余依赖保持 opt-level=0 不动,编译耗时基本不变。
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+
 # 2026-09-02:托盘图标显隐记忆根治补丁。
 # 根因:tray-icon 0.24.2 注册通知图标时只设置 (hWnd, 自增计数器 uID),不设置
 # guidItem/NIF_GUID。Windows 因此按 exe 路径识别图标 → dev/安装/更新版路径不同

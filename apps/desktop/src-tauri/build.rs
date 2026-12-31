@@ -300,6 +300,14 @@ fn main() {
             "update_v2_ready",
             "update_v2_take_rollback_notice",
             "update_v2_rollback",
+            // 2026-12-31:微信式快捷键截屏覆盖层(只在本机 capabilities/desktop-screenshot.json
+            // 对 desktop-screenshot-* 窗口放行;远程页面不直达,经 desktop_hud_action("screenshot-open") 唤起)。
+            "screenshot_overlay_open",
+            "screenshot_overlay_init",
+            "screenshot_overlay_ready",
+            "screenshot_overlay_done",
+            "screenshot_overlay_save",
+            "screenshot_overlay_cancel",
         ]))
         // 2026-12-09 根治「应用程序的并行配置不正确」(SideBySide / RT_MANIFEST 畸形):
         // registry 里 tauri-build 自带的 windows-app-manifest.xml 被水印工具注入了

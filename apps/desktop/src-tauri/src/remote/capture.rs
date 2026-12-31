@@ -297,6 +297,13 @@ impl ScreenCapture {
         })
     }
 
+    /// 是否会采集画面里的系统鼠标指针(用户主动截屏的冻结画面不需要指针，关闭它让成品与微信一致)。
+    pub fn set_cursor_capture(&self, enabled: bool) -> Result<(), String> {
+        self.session
+            .SetIsCursorCaptureEnabled(enabled)
+            .map_err(|e| format!("设置光标采集失败：{e}"))
+    }
+
     pub fn device(&self) -> &ID3D11Device {
         &self.device
     }

@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-screenshot",
+  "description": "微信式截屏覆盖层本地窗口能力:只允许 desktop-screenshot-* 窗口读取本屏冻结画面、回报就绪、完成(复制到剪贴板)/另存/取消本次截图;不开放远程 origin。",
+  "windows": ["desktop-screenshot-*"],
+  "local": true,
+  "permissions": [
+    "core:default",
+    "allow-screenshot-overlay-init",
+    "allow-screenshot-overlay-ready",
+    "allow-screenshot-overlay-done",
+    "allow-screenshot-overlay-save",
+    "allow-screenshot-overlay-cancel"
+  ]
+}

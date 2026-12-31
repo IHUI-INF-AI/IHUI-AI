@@ -1,0 +1,967 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 微信式截屏覆盖层页面脚本(平台独占:Windows 桌面端,2026-12-31 立)。
+ *
+ * 每块显示器一个本机覆盖层窗口(label `desktop-screenshot-<序号>`),Rust 已把该屏画面冻结
+ * 为 PNG 存进会话;本脚本经 `screenshot_overlay_init` 取回画面与几何,铺到画布上,提供:
+ *   框选区域(8 个手柄可缩放)→ 矩形 / 椭圆 / 箭头 / 画笔 / 马赛克 / 文字标注 → 撤销
+ *   → Enter / 双击 / Ctrl+C 完成(成品 PNG 交 Rust 写剪贴板,随后可 Ctrl+V 贴进对话)
+ *   → Ctrl+S 另存 PNG → Esc / 右键 / 取消按钮关闭全部覆盖层。
+ *
+ * 坐标口径:画布 backing store 与冻结画面同为物理像素(W×H),所有形状坐标都存物理像素;
+ * 指针位置按画布实际显示尺寸换算(computeScale),所以 100%/125%/150%/200% 缩放下所见即所得。
+ */
+;(function () {
+  'use strict'
+
+  var ACCENT = '#fa5151'
+  var STROKE_WIDTH_CSS = 3
+  var FONT_SIZE_CSS = 16
+  var MOSAIC_BLOCK_CSS = 12
+  var MOSAIC_BRUSH_CSS = 14
+  var MIN_SEL_CSS = 4
+  var HANDLE_SIZE_CSS = 8
+  var HANDLE_HIT_CSS = 10
+  var MAX_SAVE_EDGE = 16384
+
+  var canvas = document.getElementById('stage')
+  var ctx = canvas.getContext('2d')
+  var hintEl = document.getElementById('hint')
+  var badgeEl = document.getElementById('badge')
+  var toolbarEl = document.getElementById('toolbar')
+  var textEditorEl = document.getElementById('textEditor')
+  var toastEl = document.getElementById('toast')
+  var undoBtn = document.getElementById('undoBtn')
+  var saveBtn = document.getElementById('saveBtn')
+  var cancelBtn = document.getElementById('cancelBtn')
+  var doneBtn = document.getElementById('doneBtn')
+  var toolButtons = Array.prototype.slice.call(toolbarEl.querySelectorAll('[data-tool]'))
+
+  var probeCanvas = document.createElement('canvas')
+  var probeCtx = probeCanvas.getContext('2d')
+
+  var S = {
+    ready: false,
+    W: 0,
+    H: 0,
+    scaleFallback: 1,
+    base: null,
+    mosaic: null,
+    sel: null, // { x, y, w, h } 物理像素
+    shapes: [],
+    draft: null,
+    tool: 'rect',
+    action: null, // null | 'select' | 'resize' | 'draw'
+    handle: null,
+    anchor: null,
+    drawStart: null,
+    selStart: null,
+    busy: false,
+    editing: null, // { x, y } 物理像素锚点
+    editCanceled: false,
+    lastShapeAt: 0,
+    toastTimer: 0,
+    raf: 0,
+  }
+
+  var HANDLE_CURSORS = {
+    nw: 'nwse-resize',
+    n: 'ns-resize',
+    ne: 'nesw-resize',
+    e: 'ew-resize',
+    se: 'nwse-resize',
+    s: 'ns-resize',
+    sw: 'nesw-resize',
+    w: 'ew-resize',
+  }
+
+  function invoke(cmd, args) {
+    var internals = window.__TAURI_INTERNALS__
+    if (!internals || typeof internals.invoke !== 'function') {
+      return Promise.reject(new Error('等待桌面端连接'))
+    }
+    return internals.invoke(cmd, args || {})
+  }
+
+  function errorText(err) {
+    if (!err) return '未知错误'
+    if (typeof err === 'string') return err
+    if (typeof err.message === 'string' && err.message) return err.message
+    try {
+      return JSON.stringify(err)
+    } catch (_) {
+      return String(err)
+    }
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max)
+  }
+
+  /** 物理像素 / CSS 像素(随画布当前显示宽度实时算,不信任缓存值)。 */
+  function pxScale() {
+    var rect = canvas.getBoundingClientRect()
+    if (rect.width > 0) return S.W / rect.width
+    return S.scaleFallback > 0 ? S.scaleFallback : 1
+  }
+
+  function cssPx(length) {
+    return length * pxScale()
+  }
+
+  function normRect(a, b) {
+    return {
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      w: Math.abs(b.x - a.x),
+      h: Math.abs(b.y - a.y),
+    }
+  }
+
+  function pointInRect(p, r) {
+    return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+  }
+
+  function eventPoint(e) {
+    var rect = canvas.getBoundingClientRect()
+    var sx = rect.width > 0 ? S.W / rect.width : 1
+    var sy = rect.height > 0 ? S.H / rect.height : 1
+    return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy }
+  }
+
+  function clampPoint(p) {
+    return { x: clamp(p.x, 0, S.W), y: clamp(p.y, 0, S.H) }
+  }
+
+  /* ============================ 标注绘制 ============================ */
+
+  function textFont(sizePx) {
+    return '600 ' + sizePx + 'px "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif'
+  }
+
+  function drawShape(c, shape) {
+    var s = pxScale()
+    c.save()
+    c.strokeStyle = ACCENT
+    c.fillStyle = ACCENT
+    c.lineWidth = cssPx(STROKE_WIDTH_CSS)
+    c.lineCap = 'round'
+    c.lineJoin = 'round'
+    if (shape.type === 'rect') {
+      c.strokeRect(shape.x, shape.y, shape.w, shape.h)
+    } else if (shape.type === 'ellipse') {
+      c.beginPath()
+      c.ellipse(shape.x + shape.w / 2, shape.y + shape.h / 2, shape.w / 2, shape.h / 2, 0, 0, Math.PI * 2)
+      c.stroke()
+    } else if (shape.type === 'arrow') {
+      var dx = shape.x2 - shape.x1
+      var dy = shape.y2 - shape.y1
+      var len = Math.sqrt(dx * dx + dy * dy)
+      if (len < 0.01) {
+        c.restore()
+        return
+      }
+      var angle = Math.atan2(dy, dx)
+      var head = Math.min(len * 0.42, 18 * s)
+      var wing = 0.46
+      var bx = shape.x2 - Math.cos(angle) * head * 0.82
+      var by = shape.y2 - Math.sin(angle) * head * 0.82
+      c.beginPath()
+      c.moveTo(shape.x1, shape.y1)
+      c.lineTo(bx, by)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(shape.x2, shape.y2)
+      c.lineTo(shape.x2 - Math.cos(angle - wing) * head, shape.y2 - Math.sin(angle - wing) * head)
+      c.lineTo(shape.x2 - Math.cos(angle + wing) * head, shape.y2 - Math.sin(angle + wing) * head)
+      c.closePath()
+      c.fill()
+    } else if (shape.type === 'pen') {
+      var pts = shape.points || []
+      if (pts.length === 1) {
+        c.beginPath()
+        c.arc(pts[0].x, pts[0].y, c.lineWidth / 2, 0, Math.PI * 2)
+        c.fill()
+      } else if (pts.length > 1) {
+        c.beginPath()
+        c.moveTo(pts[0].x, pts[0].y)
+        for (var i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y)
+        c.stroke()
+      }
+    } else if (shape.type === 'mosaic') {
+      var mpts = shape.points || []
+      if (mpts.length > 0 && S.mosaic) {
+        c.beginPath()
+        for (var k = 0; k < mpts.length; k++) {
+          c.moveTo(mpts[k].x + shape.radius, mpts[k].y)
+          c.arc(mpts[k].x, mpts[k].y, shape.radius, 0, Math.PI * 2)
+        }
+        c.clip()
+        c.drawImage(S.mosaic, 0, 0, S.W, S.H)
+      }
+    } else if (shape.type === 'text') {
+      var lines = String(shape.text || '').split(/\r?\n/)
+      c.font = textFont(shape.size)
+      c.textBaseline = 'top'
+      c.textAlign = 'left'
+      var lineHeight = shape.size * 1.3
+      for (var n = 0; n < lines.length; n++) {
+        c.fillText(lines[n], shape.x, shape.y + n * lineHeight)
+      }
+    }
+    c.restore()
+  }
+
+  function handlePoints(sel) {
+    var cx = sel.x + sel.w / 2
+    var cy = sel.y + sel.h / 2
+    var r = sel.x + sel.w
+    var b = sel.y + sel.h
+    return {
+      nw: { x: sel.x, y: sel.y },
+      n: { x: cx, y: sel.y },
+      ne: { x: r, y: sel.y },
+      e: { x: r, y: cy },
+      se: { x: r, y: b },
+      s: { x: cx, y: b },
+      sw: { x: sel.x, y: b },
+      w: { x: sel.x, y: cy },
+    }
+  }
+
+  function hitHandle(p) {
+    if (!S.sel) return null
+    var tol = cssPx(HANDLE_HIT_CSS)
+    var points = handlePoints(S.sel)
+    var best = null
+    var bestDist = Infinity
+    var names = Object.keys(points)
+    for (var i = 0; i < names.length; i++) {
+      var hp = points[names[i]]
+      var ddx = Math.abs(p.x - hp.x)
+      var ddy = Math.abs(p.y - hp.y)
+      if (ddx <= tol && ddy <= tol) {
+        var dist = Math.max(ddx, ddy)
+        if (dist < bestDist) {
+          bestDist = dist
+          best = names[i]
+        }
+      }
+    }
+    return best
+  }
+
+  function drawSelectionFrame(sel) {
+    var s = pxScale()
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)'
+    ctx.lineWidth = Math.max(1, 1.5 * s)
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+    ctx.shadowBlur = 4 * s
+    ctx.strokeRect(sel.x, sel.y, sel.w, sel.h)
+    ctx.restore()
+    var size = cssPx(HANDLE_SIZE_CSS)
+    var half = size / 2
+    var points = handlePoints(sel)
+    var names = Object.keys(points)
+    ctx.save()
+    ctx.fillStyle = '#ffffff'
+    ctx.strokeStyle = ACCENT
+    ctx.lineWidth = Math.max(1, 1.2 * s)
+    for (var i = 0; i < names.length; i++) {
+      var hp = points[names[i]]
+      ctx.beginPath()
+      ctx.rect(hp.x - half, hp.y - half, size, size)
+      ctx.fill()
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  function render() {
+    S.raf = 0
+    if (!S.ready) return
+    var W = S.W
+    var H = S.H
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, W, H)
+    ctx.drawImage(S.base, 0, 0, W, H)
+
+    var sel = S.sel
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, W, H)
+    if (sel) ctx.rect(sel.x, sel.y, sel.w, sel.h)
+    ctx.fillStyle = sel ? 'rgba(0, 0, 0, 0.46)' : 'rgba(0, 0, 0, 0.34)'
+    ctx.fill('evenodd')
+    ctx.restore()
+
+    if (sel) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(sel.x, sel.y, sel.w, sel.h)
+      ctx.clip()
+      for (var i = 0; i < S.shapes.length; i++) drawShape(ctx, S.shapes[i])
+      if (S.draft) drawShape(ctx, S.draft)
+      ctx.restore()
+      if (S.action !== 'select') drawSelectionFrame(sel)
+    }
+  }
+
+  function scheduleRender() {
+    if (S.raf) return
+    S.raf = requestAnimationFrame(render)
+  }
+
+  /* ============================ 覆盖层界面 ============================ */
+
+  function showToast(message, sticky) {
+    toastEl.textContent = message
+    toastEl.hidden = false
+    if (S.toastTimer) clearTimeout(S.toastTimer)
+    S.toastTimer = setTimeout(
+      function () {
+        toastEl.hidden = true
+        S.toastTimer = 0
+      },
+      sticky ? 5200 : 3000,
+    )
+  }
+
+  function placeBadge() {
+    if (!S.sel) return
+    var s = pxScale()
+    var bw = badgeEl.offsetWidth || 90
+    var bh = badgeEl.offsetHeight || 24
+    var x = S.sel.x / s
+    var y = S.sel.y / s
+    var left = clamp(x, 8, Math.max(8, window.innerWidth - bw - 8))
+    var top = y - bh - 8
+    if (top < 8) top = clamp(y + 8, 8, Math.max(8, window.innerHeight - bh - 8))
+    badgeEl.style.left = Math.round(left) + 'px'
+    badgeEl.style.top = Math.round(top) + 'px'
+  }
+
+  function placeToolbar() {
+    if (toolbarEl.hidden || !S.sel) return
+    var s = pxScale()
+    var tw = toolbarEl.offsetWidth || 380
+    var th = toolbarEl.offsetHeight || 44
+    var vw = window.innerWidth
+    var vh = window.innerHeight
+    var selLeft = S.sel.x / s
+    var selTop = S.sel.y / s
+    var selRight = (S.sel.x + S.sel.w) / s
+    var selBottom = (S.sel.y + S.sel.h) / s
+    var left = clamp(selRight - tw, 8, Math.max(8, vw - tw - 8))
+    var top = selBottom + 10
+    if (top + th > vh - 8) top = selTop - th - 10
+    if (top < 8) {
+      top = selBottom + 10
+      if (top + th > vh - 8) top = Math.max(8, selTop - th - 10)
+    }
+    toolbarEl.style.left = Math.round(left) + 'px'
+    toolbarEl.style.top = Math.round(top) + 'px'
+  }
+
+  function updateChrome() {
+    var hasSel = !!S.sel
+    hintEl.hidden = hasSel
+    badgeEl.hidden = !hasSel
+    toolbarEl.hidden = !hasSel || S.action === 'select'
+    if (hasSel) {
+      badgeEl.textContent = Math.round(S.sel.w) + ' × ' + Math.round(S.sel.h)
+      placeBadge()
+    }
+    if (!toolbarEl.hidden) placeToolbar()
+  }
+
+  function setTool(tool) {
+    S.tool = tool
+    for (var i = 0; i < toolButtons.length; i++) {
+      var btn = toolButtons[i]
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-tool') === tool ? 'true' : 'false')
+    }
+  }
+
+  function setBusy(busy) {
+    S.busy = busy
+    doneBtn.disabled = busy
+    saveBtn.disabled = busy
+    cancelBtn.disabled = busy
+    undoBtn.disabled = busy
+    for (var i = 0; i < toolButtons.length; i++) toolButtons[i].disabled = busy
+  }
+
+  /* ============================ 文字标注 ============================ */
+
+  function autosizeEditor() {
+    var ta = textEditorEl
+    var text = ta.value || ''
+    var lines = text.split('\n')
+    probeCtx.font = textFont(FONT_SIZE_CSS)
+    var maxW = 28
+    for (var i = 0; i < lines.length; i++) {
+      var w = Math.ceil(probeCtx.measureText(lines[i]).width) + 10
+      if (w > maxW) maxW = w
+    }
+    var maxAllowed = Math.max(28, window.innerWidth - 16)
+    ta.style.width = Math.min(maxW, maxAllowed) + 'px'
+    ta.style.height = 'auto'
+    var minH = Math.ceil(FONT_SIZE_CSS * 1.3)
+    ta.style.height = Math.max(minH, ta.scrollHeight) + 'px'
+  }
+
+  function openTextEditor(p) {
+    if (S.editing) commitText()
+    var s = pxScale()
+    var x = clamp(p.x, 0, Math.max(0, S.W - 2))
+    var y = clamp(p.y, 0, Math.max(0, S.H - 2))
+    S.editCanceled = false
+    S.editing = { x: x, y: y }
+    textEditorEl.value = ''
+    textEditorEl.hidden = false
+    textEditorEl.style.left = Math.round(x / s) + 'px'
+    textEditorEl.style.top = Math.round(y / s) + 'px'
+    autosizeEditor()
+    textEditorEl.focus()
+  }
+
+  function commitText() {
+    if (!S.editing) return
+    var ed = S.editing
+    S.editing = null
+    var raw = textEditorEl.value || ''
+    var value = raw.replace(/[ \t]+$/gm, '').replace(/\n+$/g, '')
+    textEditorEl.value = ''
+    textEditorEl.hidden = true
+    if (value && value.trim().length > 0) {
+      S.shapes.push({
+        type: 'text',
+        x: ed.x,
+        y: ed.y,
+        text: value,
+        size: cssPx(FONT_SIZE_CSS),
+      })
+      S.lastShapeAt = Date.now()
+      scheduleRender()
+    }
+    updateChrome()
+  }
+
+  function cancelTextEdit() {
+    if (!S.editing) return
+    S.editCanceled = true
+    S.editing = null
+    textEditorEl.value = ''
+    textEditorEl.hidden = true
+    updateChrome()
+  }
+
+  /* ============================ 指针交互 ============================ */
+
+  function startSelect(p) {
+    S.action = 'select'
+    S.anchor = p
+    S.sel = null
+    S.shapes = []
+    S.draft = null
+    S.handle = null
+    updateChrome()
+    scheduleRender()
+  }
+
+  function applyResize(p) {
+    var start = S.selStart
+    if (!start) return
+    var min = cssPx(MIN_SEL_CSS)
+    var left = start.x
+    var top = start.y
+    var right = start.x + start.w
+    var bottom = start.y + start.h
+    var h = S.handle || ''
+    if (h.indexOf('w') >= 0) left = clamp(p.x, 0, Math.max(0, right - min))
+    if (h.indexOf('e') >= 0) right = clamp(p.x, Math.min(S.W, left + min), S.W)
+    if (h.indexOf('n') >= 0) top = clamp(p.y, 0, Math.max(0, bottom - min))
+    if (h.indexOf('s') >= 0) bottom = clamp(p.y, Math.min(S.H, top + min), S.H)
+    if (right - left < min) {
+      if (h.indexOf('w') >= 0) left = Math.max(0, right - min)
+      else right = Math.min(S.W, left + min)
+    }
+    if (bottom - top < min) {
+      if (h.indexOf('n') >= 0) top = Math.max(0, bottom - min)
+      else bottom = Math.min(S.H, top + min)
+    }
+    S.sel = { x: left, y: top, w: right - left, h: bottom - top }
+  }
+
+  function startTool(p) {
+    var tool = S.tool
+    if (tool === 'text') {
+      openTextEditor(p)
+      return
+    }
+    S.action = 'draw'
+    S.drawStart = p
+    if (tool === 'rect') {
+      S.draft = { type: 'rect', x: p.x, y: p.y, w: 0, h: 0 }
+    } else if (tool === 'ellipse') {
+      S.draft = { type: 'ellipse', x: p.x, y: p.y, w: 0, h: 0 }
+    } else if (tool === 'arrow') {
+      S.draft = { type: 'arrow', x1: p.x, y1: p.y, x2: p.x, y2: p.y }
+    } else if (tool === 'pen') {
+      S.draft = { type: 'pen', points: [p] }
+    } else if (tool === 'mosaic') {
+      S.draft = { type: 'mosaic', points: [p], radius: cssPx(MOSAIC_BRUSH_CSS) }
+    } else {
+      S.action = null
+      return
+    }
+    scheduleRender()
+  }
+
+  function updateDraft(p) {
+    var d = S.draft
+    if (!d) return
+    if (d.type === 'rect' || d.type === 'ellipse') {
+      var r = normRect(S.drawStart, p)
+      d.x = r.x
+      d.y = r.y
+      d.w = r.w
+      d.h = r.h
+    } else if (d.type === 'arrow') {
+      d.x2 = p.x
+      d.y2 = p.y
+    } else if (d.type === 'pen' || d.type === 'mosaic') {
+      var last = d.points[d.points.length - 1]
+      var minStep = cssPx(1.2)
+      var dx = p.x - last.x
+      var dy = p.y - last.y
+      if (dx * dx + dy * dy >= minStep * minStep) d.points.push(p)
+    }
+    scheduleRender()
+  }
+
+  function isTinyShape(shape) {
+    var s = pxScale()
+    if (!shape) return true
+    if (shape.type === 'rect' || shape.type === 'ellipse') {
+      return shape.w < cssPx(6) && shape.h < cssPx(6)
+    }
+    if (shape.type === 'arrow') {
+      var dx = shape.x2 - shape.x1
+      var dy = shape.y2 - shape.y1
+      return dx * dx + dy * dy < cssPx(10) * cssPx(10)
+    }
+    if (shape.type === 'pen' || shape.type === 'mosaic') {
+      return (shape.points || []).length <= 2
+    }
+    return false
+  }
+
+  function finalizeDraft() {
+    var d = S.draft
+    S.draft = null
+    if (!d) return
+    var keep = false
+    if (d.type === 'rect' || d.type === 'ellipse') {
+      keep = d.w >= cssPx(2) && d.h >= cssPx(2)
+    } else if (d.type === 'arrow') {
+      var dx = d.x2 - d.x1
+      var dy = d.y2 - d.y1
+      keep = dx * dx + dy * dy >= cssPx(6) * cssPx(6)
+    } else if (d.type === 'pen') {
+      keep = (d.points || []).length >= 2
+    } else if (d.type === 'mosaic') {
+      keep = (d.points || []).length >= 1
+    }
+    if (keep) {
+      S.shapes.push(d)
+      S.lastShapeAt = Date.now()
+    }
+  }
+
+  function abortActiveAction() {
+    if (S.action === 'select') {
+      S.sel = null
+    } else if (S.action === 'resize') {
+      if (S.selStart) S.sel = { x: S.selStart.x, y: S.selStart.y, w: S.selStart.w, h: S.selStart.h }
+    } else if (S.action === 'draw') {
+      S.draft = null
+    }
+    S.action = null
+    S.handle = null
+    S.anchor = null
+    updateChrome()
+    scheduleRender()
+  }
+
+  function onPointerDown(e) {
+    if (!S.ready || S.busy) return
+    if (e.button !== 0) return
+    if (e.detail >= 2) return
+    if (S.editing) commitText()
+    var p = clampPoint(eventPoint(e))
+    if (!S.sel) {
+      startSelect(p)
+    } else {
+      var h = hitHandle(p)
+      if (h) {
+        S.action = 'resize'
+        S.handle = h
+        S.selStart = { x: S.sel.x, y: S.sel.y, w: S.sel.w, h: S.sel.h }
+        S.drawStart = p
+      } else if (pointInRect(p, S.sel)) {
+        startTool(p)
+        // 文字工具在 pointerdown 里刚打开输入框并 focus()，若不拦下默认行为，
+        // 浏览器会在本次事件收尾时把焦点挪回页面，输入框立刻 blur 提交空文本并消失。
+        if (S.editing) e.preventDefault()
+      } else {
+        startSelect(p)
+      }
+    }
+    if (S.action) {
+      try {
+        canvas.setPointerCapture(e.pointerId)
+      } catch (_) {
+        /* 忽略指针捕获失败 */
+      }
+      e.preventDefault()
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!S.ready) return
+    var p = clampPoint(eventPoint(e))
+    if (S.action === 'select') {
+      S.sel = normRect(S.anchor, p)
+      updateChrome()
+      scheduleRender()
+    } else if (S.action === 'resize') {
+      applyResize(p)
+      updateChrome()
+      scheduleRender()
+    } else if (S.action === 'draw') {
+      updateDraft(p)
+    } else if (!S.busy) {
+      var h = S.sel ? hitHandle(p) : null
+      if (h) canvas.style.cursor = HANDLE_CURSORS[h] || 'crosshair'
+      else canvas.style.cursor = 'crosshair'
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!S.ready) return
+    if (S.action === 'select') {
+      S.action = null
+      S.anchor = null
+      var min = cssPx(MIN_SEL_CSS)
+      if (S.sel && (S.sel.w < min || S.sel.h < min)) {
+        S.sel = null
+      }
+      updateChrome()
+      scheduleRender()
+    } else if (S.action === 'resize') {
+      S.action = null
+      S.handle = null
+      S.selStart = null
+      updateChrome()
+      scheduleRender()
+    } else if (S.action === 'draw') {
+      updateDraft(clampPoint(eventPoint(e)))
+      finalizeDraft()
+      S.action = null
+      S.drawStart = null
+      updateChrome()
+      scheduleRender()
+    }
+    try {
+      if (e.pointerId != null && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId)
+      }
+    } catch (_) {
+      /* 忽略释放失败 */
+    }
+  }
+
+  function onDblClick(e) {
+    if (!S.ready || S.busy || S.action || S.editing) return
+    var p = eventPoint(e)
+    if (!S.sel || !pointInRect(p, S.sel)) return
+    e.preventDefault()
+    // 双击的第一下单击可能落下了一个极小的点:完成前把它清掉。
+    while (S.shapes.length > 0) {
+      var last = S.shapes[S.shapes.length - 1]
+      if (Date.now() - S.lastShapeAt < 800 && isTinyShape(last)) S.shapes.pop()
+      else break
+    }
+    finish()
+  }
+
+  /* ============================ 完成 / 保存 / 取消 ============================ */
+
+  function composePngDataUrl() {
+    if (!S.sel) return null
+    var left = clamp(Math.round(S.sel.x), 0, Math.max(0, S.W - 1))
+    var top = clamp(Math.round(S.sel.y), 0, Math.max(0, S.H - 1))
+    var w = Math.min(Math.round(S.sel.w), S.W - left)
+    var h = Math.min(Math.round(S.sel.h), S.H - top)
+    if (w < 1 || h < 1 || w > MAX_SAVE_EDGE || h > MAX_SAVE_EDGE) return null
+    var out = document.createElement('canvas')
+    out.width = w
+    out.height = h
+    var octx = out.getContext('2d')
+    octx.drawImage(S.base, left, top, w, h, 0, 0, w, h)
+    octx.save()
+    octx.translate(-left, -top)
+    octx.beginPath()
+    octx.rect(left, top, w, h)
+    octx.clip()
+    for (var i = 0; i < S.shapes.length; i++) drawShape(octx, S.shapes[i])
+    octx.restore()
+    return out.toDataURL('image/png')
+  }
+
+  function requireSelection() {
+    if (S.editing) commitText()
+    if (!S.sel) {
+      showToast('先用鼠标拖动框选要截取的区域', false)
+      return null
+    }
+    var dataUrl = composePngDataUrl()
+    if (!dataUrl) showToast('截图区域无效或过大，请重新框选', true)
+    return dataUrl
+  }
+
+  function finish() {
+    if (!S.ready || S.busy) return
+    var dataUrl = requireSelection()
+    if (!dataUrl) return
+    setBusy(true)
+    invoke('screenshot_overlay_done', { pngBase64: dataUrl })
+      .then(function () {
+        // Rust 已写剪贴板并关闭全部覆盖层,页面随之销毁。
+      })
+      .catch(function (err) {
+        setBusy(false)
+        showToast('复制到剪贴板失败：' + errorText(err), true)
+      })
+  }
+
+  function save() {
+    if (!S.ready || S.busy) return
+    var dataUrl = requireSelection()
+    if (!dataUrl) return
+    setBusy(true)
+    invoke('screenshot_overlay_save', { pngBase64: dataUrl })
+      .then(function (res) {
+        if (res && res.saved) return
+        // 用户在系统保存对话框点了取消:留在截屏界面继续编辑。
+        setBusy(false)
+      })
+      .catch(function (err) {
+        setBusy(false)
+        showToast('保存失败：' + errorText(err), true)
+      })
+  }
+
+  function cancelOverlay() {
+    if (!S.ready || S.busy) return
+    invoke('screenshot_overlay_cancel').catch(function (err) {
+      showToast('关闭截屏失败：' + errorText(err), true)
+    })
+  }
+
+  function undo() {
+    if (S.busy || S.editing) return
+    if (S.shapes.length === 0) return
+    S.shapes.pop()
+    scheduleRender()
+    updateChrome()
+  }
+
+  function onEscape() {
+    if (S.editing) {
+      cancelTextEdit()
+      return
+    }
+    if (S.action) {
+      abortActiveAction()
+      return
+    }
+    cancelOverlay()
+  }
+
+  function onContextMenu(e) {
+    e.preventDefault()
+    if (S.busy) return
+    if (S.editing) {
+      cancelTextEdit()
+      return
+    }
+    if (S.action) {
+      abortActiveAction()
+      return
+    }
+    cancelOverlay()
+  }
+
+  function onKeyDown(e) {
+    if (e.defaultPrevented) return
+    if (e.target === textEditorEl) return
+    if (e.isComposing) return
+    var key = (e.key || '').toLowerCase()
+    var ctrl = e.ctrlKey || e.metaKey
+    if (key === 'escape') {
+      e.preventDefault()
+      onEscape()
+      return
+    }
+    if (key === 'enter') {
+      if (S.sel) {
+        e.preventDefault()
+        finish()
+      }
+      return
+    }
+    if (ctrl && key === 'z') {
+      e.preventDefault()
+      if (!e.shiftKey) undo()
+      return
+    }
+    if (ctrl && key === 's') {
+      e.preventDefault()
+      save()
+      return
+    }
+    if (ctrl && key === 'c') {
+      if (S.sel) {
+        e.preventDefault()
+        finish()
+      }
+      return
+    }
+    if (ctrl || e.altKey || e.metaKey) return
+    var map = { r: 'rect', e: 'ellipse', a: 'arrow', b: 'pen', m: 'mosaic', t: 'text' }
+    if (map[key] && S.sel) {
+      e.preventDefault()
+      setTool(map[key])
+    }
+  }
+
+  /* ============================ 初始化 ============================ */
+
+  function buildMosaic(img, W, H) {
+    var scale = window.innerWidth > 0 ? W / window.innerWidth : 1
+    var block = Math.max(6, Math.round(MOSAIC_BLOCK_CSS * scale))
+    var sw = Math.max(1, Math.round(W / block))
+    var sh = Math.max(1, Math.round(H / block))
+    var small = document.createElement('canvas')
+    small.width = sw
+    small.height = sh
+    var sctx = small.getContext('2d')
+    sctx.imageSmoothingEnabled = true
+    sctx.drawImage(img, 0, 0, sw, sh)
+    var big = document.createElement('canvas')
+    big.width = W
+    big.height = H
+    var bctx = big.getContext('2d')
+    bctx.imageSmoothingEnabled = false
+    bctx.drawImage(small, 0, 0, sw, sh, 0, 0, W, H)
+    return big
+  }
+
+  function boot() {
+    invoke('screenshot_overlay_init')
+      .then(function (data) {
+        if (!data || !data.image) throw new Error('没有取到冻结画面')
+        S.scaleFallback = Number(data.scaleFactor) > 0 ? Number(data.scaleFactor) : 1
+        var img = new Image()
+        img.onload = function () {
+          S.W = img.naturalWidth || Number(data.imageWidth) || 1
+          S.H = img.naturalHeight || Number(data.imageHeight) || 1
+          S.base = img
+          canvas.width = S.W
+          canvas.height = S.H
+          S.mosaic = buildMosaic(img, S.W, S.H)
+          S.ready = true
+          setTool(S.tool)
+          updateChrome()
+          render()
+          // 等两帧确保冻结画面已真正上屏,再请 Rust 把覆盖层显示出来(拿到焦点的屏才激活)。
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              invoke('screenshot_overlay_ready').catch(function () {})
+              try {
+                window.focus()
+              } catch (_) {
+                /* 忽略 */
+              }
+            })
+          })
+        }
+        img.onerror = function () {
+          showToast('截屏画面解码失败', true)
+        }
+        var raw = String(data.image)
+        img.src = /^data:/i.test(raw) ? raw : 'data:image/png;base64,' + raw
+      })
+      .catch(function (err) {
+        showToast('截屏画面加载失败：' + errorText(err), true)
+      })
+  }
+
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
+  canvas.addEventListener('dblclick', onDblClick)
+  window.addEventListener('contextmenu', onContextMenu)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('resize', function () {
+    updateChrome()
+    scheduleRender()
+  })
+
+  toolbarEl.addEventListener('click', function (e) {
+    var target = e.target && e.target.closest ? e.target.closest('[data-tool]') : null
+    if (target) {
+      if (S.editing) commitText()
+      setTool(target.getAttribute('data-tool'))
+    }
+  })
+  undoBtn.addEventListener('click', undo)
+  saveBtn.addEventListener('click', save)
+  cancelBtn.addEventListener('click', cancelOverlay)
+  doneBtn.addEventListener('click', finish)
+
+  textEditorEl.addEventListener('input', autosizeEditor)
+  textEditorEl.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) return
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      cancelTextEdit()
+      return
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      e.stopPropagation()
+      commitText()
+      return
+    }
+    e.stopPropagation()
+  })
+  textEditorEl.addEventListener('blur', function () {
+    if (S.editing && !S.editCanceled) commitText()
+  })
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot)
+  } else {
+    boot()
+  }
+})()
