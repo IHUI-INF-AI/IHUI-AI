@@ -4465,6 +4465,17 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const clearPptxSlideAnimations = (slideIndex: number): void => {
+    setPptxAnimationEdits((map) => {
+      const copy = new Map(map)
+      copy.set(slideIndex, [])
+      return copy
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const movePptxAnimationAt = (slideIndex: number, index: number, delta: number): void => {
     const current = animationsOfSlide(slideIndex)
     const target = index + delta
@@ -8118,6 +8129,78 @@ export function OfficeFilePreviewScreen() {
                           </View>
                         ) : null,
                       )}
+                    </View>
+                  ) : null}
+                  {slideAnimations.length > 0 ? (
+                    <View className="gap-1 rounded-md border border-border p-2">
+                      <View className="flex-row flex-wrap items-center gap-1">
+                        <Text className="text-xs text-muted-foreground">
+                          {`本页动画序列（${slideAnimations.length} 条）`}
+                        </Text>
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() => clearPptxSlideAnimations(slide.slideIndex)}
+                        >
+                          <Text className="text-xs text-destructive">清空本页动画</Text>
+                        </Button>
+                      </View>
+                      {slideAnimations.map((item, timelineIndex) => (
+                        <View
+                          key={`timeline-${timelineIndex}-${item.sourceIndex}-${item.effect}`}
+                          className="flex-row flex-wrap items-center gap-1"
+                        >
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              setPptxActiveShapeKey(`${slide.slideIndex}:${item.sourceIndex}`)
+                            }
+                          >
+                            <Text className="text-xs text-foreground">
+                              {`${timelineIndex + 1}. 形状 ${item.sourceIndex + 1} · ${pptxAnimationEffectLabel(item.effect)}`}
+                            </Text>
+                          </Button>
+                          <Text className="text-xs text-muted-foreground">
+                            {`${pptxAnimationTriggerLabel(item.trigger)} · ${Math.round(item.durationMs / 100) / 10} 秒 · 延迟 ${Math.round((item.delayMs ?? 0) / 100) / 10} 秒 · 重复 ${item.repeatCount ?? 1} 次`}
+                          </Text>
+                          {timelineIndex > 0 ? (
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                movePptxAnimationAt(slide.slideIndex, timelineIndex, -1)
+                              }
+                            >
+                              <Text className="text-xs text-primary">前移</Text>
+                            </Button>
+                          ) : null}
+                          {timelineIndex < slideAnimations.length - 1 ? (
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                movePptxAnimationAt(slide.slideIndex, timelineIndex, 1)
+                              }
+                            >
+                              <Text className="text-xs text-primary">后移</Text>
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              removePptxSlideAnimation(
+                                slide.slideIndex,
+                                item.sourceIndex,
+                                item.effect,
+                              )
+                            }
+                          >
+                            <Text className="text-xs text-destructive">删除</Text>
+                          </Button>
+                        </View>
+                      ))}
                     </View>
                   ) : null}
                   <View className="gap-1">
