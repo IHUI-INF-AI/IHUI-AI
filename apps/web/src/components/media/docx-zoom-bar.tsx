@@ -192,54 +192,58 @@ export function DocxZoomBar({
         </Button>
       </Tooltip>
       <Tooltip content={t('mermaidZoomReset')}>
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="auto"
           onClick={() => onZoomChange(1)}
           aria-label={`${t('mermaidZoomLevel')} ${percent}%`}
           className="min-w-11 rounded-md px-1.5 py-0.5 text-center text-label tabular-nums hover:bg-accent"
         >
           {percent}%
-        </button>
+        </Button>
       </Tooltip>
       {onFitPage || onFitWidth || onActualSize ? (
         <>
           {onFitPage ? (
             <Tooltip content={t('docxFitPageHint')}>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="auto"
                 onClick={onFitPage}
                 aria-label={t('docxFitPageHint')}
                 data-testid="docx-zoom-fit-page"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitPageLabel')}
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
           {onFitWidth ? (
             <Tooltip content={t('docxFitWidthHint')}>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="auto"
                 onClick={onFitWidth}
                 aria-label={t('docxFitWidthHint')}
                 data-testid="docx-zoom-fit-width"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('docxFitWidthLabel')}
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
           {onActualSize ? (
             <Tooltip content={t('docxActualSize')}>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="auto"
                 onClick={onActualSize}
                 aria-label={t('docxActualSize')}
                 data-testid="docx-zoom-actual-size"
                 className="whitespace-nowrap rounded-md px-1.5 py-0.5 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 1:1
-              </button>
+              </Button>
             </Tooltip>
           ) : null}
         </>
