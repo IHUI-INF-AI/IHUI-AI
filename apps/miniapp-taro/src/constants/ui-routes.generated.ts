@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 25cf9331c5b310e890a1acf7870e47f964f999887df78c1620eb063acbb4c69e
+// inputsSha256: 85c374b051959f00edf9fab777622fc3ac0fb474422aac136ce1e6d80325689e
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -18,7 +18,6 @@
 // input: apps/miniapp-taro/src/api/vip-mine.ts 83b9397caba7d64bc6c6f0c14059aefd9ed688b9b2e529429b78292363ed48a8
 // input: apps/miniapp-taro/src/app.config.ts 40564e460bfe939f82a78dcf5b468c8f61d9320833e7de7307efbcf83bb9689f
 // input: apps/miniapp-taro/src/app.tsx 497ceea1bcf7bb2e6c830fe7e390ecc0706e338849d1a6eb7dc99e9d9fa26414
-// input: apps/miniapp-taro/src/components/AigcVideoInline.tsx 4c1fb3502e9e1b2cc62fd301c39278312bcd01f8e364c8efba408e97a9920d53
 // input: apps/miniapp-taro/src/components/AuthReadyGate.tsx ca500b2f18efd21608fc1505ea79f8f04b16a9f35b0e314afe9f03f5f03afd74
 // input: apps/miniapp-taro/src/components/BackChevron.tsx f6ea7b756f5c7b15160a458f62218fba543a8d9a90a2d494347b86eb341a0cd5
 // input: apps/miniapp-taro/src/components/BottomFadeMask.tsx 5a0bc00d75711291c31e9afcb66ffc268fd8ad6c02e24b56f123454f233ab82c
@@ -285,7 +284,8 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/video.tsx dc279a3bcea0b6efa07ea709c4830ed11b48ece998135b5949e7776363e86723
 // input: apps/miniapp-taro/src/pkg-ai/ai/voice.config.ts 4bb2a410535d8ac77a36b6e653d6dbd1793b467d3f79863bc707d5f2ae7823aa
 // input: apps/miniapp-taro/src/pkg-ai/ai/voice.tsx bdb156393b58bbd5037663d9de0b65f95f42f3999051eefeb5ec7eadefe53b18
-// input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 83a06eaa97e360d1c6d2a5240fd9d25c1a0322ad6c3edf91d378710cad13731a
+// input: apps/miniapp-taro/src/pkg-ai/aigc/aigc-video-inline.tsx 4c1fb3502e9e1b2cc62fd301c39278312bcd01f8e364c8efba408e97a9920d53
+// input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 8a085e004e37745ffd58ad243a77b7584abe9d79347be9e0760c2af3c7ae3ec2
 // input: apps/miniapp-taro/src/pkg-ai/aigc/publish.tsx 6be2ae39fa79e1253eadb1a5d2ef6cd5d3c48dac538601586d0f45b23f73124d
 // input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.config.ts 20525159cf673e44142f2898244a4d6c4e1d62f02fafa399df0c147160718a85
 // input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.tsx 1ba5f35524e38fe36b8dd5b6c5c6a78cfdb1a9ac9957b63417c80d89c15c3c71

@@ -65,7 +65,7 @@ vi.mock('@/components/ThemeRoot', () => ({
     createElement('div', { 'data-theme-root': '' }, props.children),
 }))
 
-vi.mock('@/components/AigcVideoInline', () => ({
+vi.mock('@/pkg-ai/aigc/aigc-video-inline', () => ({
   default: () => createElement('div', { 'data-video': '' }),
 }))
 
