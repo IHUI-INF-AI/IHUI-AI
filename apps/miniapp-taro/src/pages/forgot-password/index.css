@@ -109,31 +109,6 @@
   margin-top: var(--spacing-sm);
 }
 
-.btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-}
-
-.btn-login {
-  border-radius: var(--radius-xl);
-  background-color: var(--color-cta);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-cta-foreground);
-}
-
-.btn-text {
-  position: relative;
-  z-index: 1;
-}
-
-.btn-disabled {
-  opacity: 0.6;
-}
-
 /* ===== 返回链接(端内 2 步流程步骤回退 / 回登录) ===== */
 .back-row {
   display: flex;

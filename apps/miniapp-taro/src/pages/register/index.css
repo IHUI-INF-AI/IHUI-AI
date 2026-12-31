@@ -158,32 +158,6 @@
   margin-top: var(--spacing-lg);
 }
 
-.btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-}
-
-.btn-register {
-  border-radius: var(--radius-xl);
-  background-color: var(--color-cta);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  /* accent 底配 foreground 文字(浅灰蓝上白字对比不足) */
-  color: var(--color-brand-accent-foreground);
-}
-
-.btn-text {
-  position: relative;
-  z-index: 1;
-}
-
-.btn-disabled {
-  opacity: 0.6;
-}
-
 /* ===== 密码可见性切换(PasswordVisibilityToggle 组件用,对齐 RN eyeBtn/eyeText) ===== */
 .password-toggle-label {
   font-size: var(--text-body);

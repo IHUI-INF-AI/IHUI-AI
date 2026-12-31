@@ -46,20 +46,6 @@
   font-size: var(--glyph-xl);
 }
 /* 重试按钮(RN retryBtn:白卡底 + 灰字 + 32rpx 圆角) */
-.btn {
-  display: inline-block;
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-md-loose) var(--spacing-4xl);
-  background: var(--color-card);
-  color: var(--color-muted-foreground);
-  text-align: center;
-  border-radius: var(--radius-md);
-  font-size: var(--text-body);
-}
-.btn.disabled {
-  opacity: 0.5;
-}
-
 /* 购物车商品项(共享屏 card:row / center / gap20rpx / padding24 / 圆角 lg;
    删除位为行内常驻图标按钮,滑动删除形态已随共享屏收敛移除) */
 .cart-item {

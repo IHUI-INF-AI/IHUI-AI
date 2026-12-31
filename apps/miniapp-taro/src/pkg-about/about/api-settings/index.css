@@ -97,27 +97,6 @@
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-lg);
 }
-.btn {
-  flex: 1;
-  font-size: var(--text-body);
-  height: var(--spacing-4xl);
-  line-height: 80rpx;
-  border-radius: var(--radius-md);
-  margin: 0;
-  padding: 0;
-}
-.btn::after {
-  border: none;
-}
-.btn-primary {
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-}
-.btn-ghost {
-  background: transparent;
-  color: var(--color-primary);
-  border: 2rpx solid var(--color-line-selected);
-}
 .test-row {
   display: flex;
   align-items: center;
