@@ -4772,10 +4772,8 @@ try {
 # 而 Windows 父进程退出不回收子进程。原设计全靠「它们自己跑完退出」,一旦卡住(2026-12-31 01:46 把
 # 并行 tsc 降 BelowNormal 被饿死)就每轮攒一对 350~600MB 无端口孤儿,实测 3.5h 攒 15 对 6.5GB。
 # 机制:每轮把本轮根进程(PID,供下轮认领)记进台账 .ihui-agent/state/deploy-round-root.json;
-# 下一轮拿到部署锁、干任何活之前读台账:上一轮根已不在 ⇒ 沿 ParentProcessId 遍历它的后代,
-# 只把「部署步骤脚本」(tsc 包装器 / G-204 门98 / dist-async / preflight 等,按脚本名白名单)
-# 残留 taskkill /T 收掉并打 [BG-SWEEP] 留痕;上一轮合法跨轮的后台(自愈收敛 git-sync-converge、
-# 旧色排空、灰度实例等)不碰 —— 首版整树砍曾误杀在途 git-sync-converge(2026-12-31 实测)已改白名单。
+# 下一轮拿到部署锁、干任何活之前读台账:上一轮根已不在 ⇒ 把「ParentProcessId 指向它(或其任一后代)」
+# 的整棵进程树 taskkill /T 收掉并打 [BG-SWEEP] 留痕。上一轮已收尾,属于它的残余都该走;
 # 锁串行保证此刻不会有上一轮还在跑;上一轮 PID 被别的进程复用则整轮跳过(防误杀)。
 if (-not $dryrun) {
     try {
@@ -4802,21 +4800,12 @@ if (-not $dryrun) {
                         $__seenPids = [System.Collections.Generic.HashSet[int]]::new()
                         $__queue = [System.Collections.Generic.Queue[int]]::new()
                         $__queue.Enqueue($__prevPid); [void]$__seenPids.Add($__prevPid)
-                        # 只回收「部署步骤脚本」的残留(并行 tsc 包装器 / G-204 门98 / dist-async / preflight 等):
-                        # 上一轮收尾后还活着的这些步骤脚本才是会卡死积累的泄漏源;上一轮合法跨轮的后台
-                        # (自愈收敛 git-sync-converge、旧色排空、灰度实例等)一律不碰 ——
-                        # 首版按"上一轮整棵子孙树"砍曾误杀在途 git-sync-converge(2026-12-31 实测),故改为
-                        # 沿树遍历但只按脚本名白名单收:命中者 taskkill /T(连它的 tsc/cmd/conhost 子进程一起走)。
-                        $__sweepRe = 'run-tsc-with-result\.mjs|check-dangling-local-imports\.mjs|ihui-dist-async\.mjs|push-gate-preflight\.mjs|edge-bundle-prebuild\.mjs|ihui-tsbuildinfo-guard\.mjs|check-i18n-production-preflight\.mjs'
                         while ($__queue.Count -gt 0) {
                             $__curPid = $__queue.Dequeue()
                             if ($__kidsMap.ContainsKey($__curPid)) {
                                 foreach ($__k in $__kidsMap[$__curPid]) {
                                     $__kid = [int]$__k.ProcessId
-                                    if ($__kid -eq $PID -or -not $__seenPids.Add($__kid)) { continue }
-                                    $__queue.Enqueue($__kid)
-                                    $__kcmd = [string]$__k.CommandLine
-                                    if ($__kcmd -and $__kcmd -match $__sweepRe) { $__victims.Add($__k) }
+                                    if ($__kid -ne $PID -and $__seenPids.Add($__kid)) { $__victims.Add($__k); $__queue.Enqueue($__kid) }
                                 }
                             }
                         }
@@ -4829,9 +4818,9 @@ if (-not $dryrun) {
                                 $__victimDesc += ("{0}({1},{2}MB)" -f $__v.Name, $__v.ProcessId, $__vmb)
                                 try { & taskkill /PID ([int]$__v.ProcessId) /T /F 2>&1 | Out-Null } catch { }
                             }
-                            Log ("[BG-SWEEP] 回收上一轮(PID={0})遗留部署步骤进程 {1} 个(约 {2}MB):{3}" -f $__prevPid, $__victims.Count, $__victimMb, (($__victimDesc | Select-Object -First 8) -join ' '))
+                            Log ("[BG-SWEEP] 回收上一轮(PID={0})遗留后台进程 {1} 个(约 {2}MB):{3}" -f $__prevPid, $__victims.Count, $__victimMb, (($__victimDesc | Select-Object -First 8) -join ' '))
                         } else {
-                            Log ("[BG-SWEEP] 上一轮(PID={0})无遗留部署步骤进程" -f $__prevPid)
+                            Log ("[BG-SWEEP] 上一轮(PID={0})无遗留后台进程" -f $__prevPid)
                         }
                     }
                 }
