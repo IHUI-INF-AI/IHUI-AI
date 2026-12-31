@@ -827,6 +827,16 @@ export function FileViewerDialog({
                   ) : null}
                 </span>
               ) : null}
+              {target && isPrintableExt(editableExt) && !canEditDocument ? (
+                <Tooltip content={t('readOnlyPreviewHint')}>
+                  <span
+                    className="shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-caption text-muted-foreground"
+                    data-testid="file-viewer-readonly-badge"
+                  >
+                    {t('readOnlyPreview')}
+                  </span>
+                </Tooltip>
+              ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
               {canEditDocument ? (

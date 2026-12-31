@@ -834,6 +834,7 @@ describe('FileViewerDialog', () => {
     )
     await screen.findByTestId('universal-preview')
     expect(screen.queryByText('doc-edit-save')).toBeNull()
+    expect(screen.getByTestId('file-viewer-readonly-badge')).toBeTruthy()
   })
 
   it('系统文件关联双击打开的本地文件编辑保存后写回原文件', async () => {

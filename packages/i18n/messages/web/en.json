@@ -24996,6 +24996,8 @@
       "minutesTodoTitle": "To-do: {task}",
       "minutesTodoReminder": "[Meeting action item] {task} | Owner: {owner} | Due: {due} | From meeting minutes \"{title}\"",
       "editBitable": "Edit Bitable",
+    "readOnlyPreview": "Read-only preview",
+    "readOnlyPreviewHint": "Preview and print only; online editing is not supported for this format",
       "bitableTables": "Tables",
       "bitableTableName": "Table name",
       "bitableNewTable": "New table",

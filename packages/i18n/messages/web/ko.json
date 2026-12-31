@@ -25001,6 +25001,8 @@
       "minutesTodoTitle": "할 일: {task}",
       "minutesTodoReminder": "[회의 할 일] {task} | 담당: {owner} | 마감: {due} | 출처: 회의록 《{title}》",
       "editBitable": "비트테이블 편집",
+    "readOnlyPreview": "읽기 전용 미리보기",
+    "readOnlyPreviewHint": "이 형식은 미리보기와 인쇄만 지원하며 온라인 편집은 지원되지 않습니다",
       "bitableTables": "데이터 테이블",
       "bitableTableName": "테이블 이름",
       "bitableNewTable": "새 테이블",
