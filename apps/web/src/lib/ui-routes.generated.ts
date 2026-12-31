@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: d851994f67c217f78a703e1b54fb91b18d5f5f93
-// inputsSha256: 99ae0f327ac53d63aea10b2f5d1fe29625496ad52893da6c134f937f89d93550
+// sourceCommit: 6ac5a776c63b698c393d92de05a0f7c83fdd7264
+// inputsSha256: 7f0556c3e328461c6d8f1a98b38197c845b677f43dfddbc5c6198fa956a3ec33
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -147,7 +147,7 @@
 // input: apps/web/app/(main)/admin/monetization/page.tsx 9dd2a07f7f8a023b265354008def46364ecbf888e70df39a4648890f1984bc16
 // input: apps/web/app/(main)/admin/monitor/alerts/page.tsx c18efffe1116be93c377b9d7a3b69c0633291f6387f17363fc3a32d05c163abd
 // input: apps/web/app/(main)/admin/monitor/funnel/page.tsx 5536a183295cd17b5b9fc11dccbfc0d6dfcedee62ada2fa6fa8bdd089aef74a9
-// input: apps/web/app/(main)/admin/monitor/panels/page.tsx b1b50e439eb7201a52209bf69b6bf6133d6949dd3359aa27e185e8f0f96cef2f
+// input: apps/web/app/(main)/admin/monitor/panels/page.tsx 6a8d864bbb47fc062dc5c09aa4fd1c57271eb0370e568efe2a1e6db57037b951
 // input: apps/web/app/(main)/admin/news/categories/page.tsx 1d75475391850a660290ffd021ad2a140f4c84a6418ef73a9a9039d5c698e26a
 // input: apps/web/app/(main)/admin/news/page.tsx 80f81e50351cde1f07eb46f2eb45b4239d72318c777c4ac0c99a8ec8a529434c
 // input: apps/web/app/(main)/admin/oauth/apps/page.tsx afdb7605256e8e30821bbacf855da9ef2f5bdf9437b7187dcaa0a89c309b5992
@@ -657,7 +657,7 @@
 // input: apps/web/app/(main)/settings/import/page.tsx b32dd9e22af1b49508c6a5bab531c1ed0fd850f2219a834883f099844a06d578
 // input: apps/web/app/(main)/settings/llm/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/settings/login-security/page.tsx 083c77e9c5025c72a425fcd3ba7038ae0201d20dbfaf4d3bb211e72bce4da472
-// input: apps/web/app/(main)/settings/model-record/page.tsx ffd2bb27e47da98e49a1b9ab0056a381d844b2c4aeea28a9a9d2b8f012b23095
+// input: apps/web/app/(main)/settings/model-record/page.tsx 288d081e6b5cfba4dd103dfdd91c18d33e48882ea4e5a4859692473f5826fb48
 // input: apps/web/app/(main)/settings/notifications/page.tsx 97daa4d38ed7a4cbaf970aba9f933eee6e627140c61dff33419411af584ae5c8
 // input: apps/web/app/(main)/settings/page.tsx 94a87ca276bccb53eb9883eeed1f9bc5bd0039059756466bd5cebbb7fce13a7a
 // input: apps/web/app/(main)/settings/preferences/page.tsx 5d98f74b6d3fedccb4d20203b99c719d360a752f28c2bae44b915df5e1e3453c
@@ -692,7 +692,7 @@
 // input: apps/web/app/(main)/tools/pdf/page.tsx ddb275725a7b7ab1d9da8545718e31cd0691b423b9b6a7958170bf829653e312
 // input: apps/web/app/(main)/tools/pdf/split/page.tsx 2dbdb757759466f89955878ade8c32c9b4a6e4d3b2eb5ca8f08dbf8c637ae41b
 // input: apps/web/app/(main)/tools/pdf/watermark/page.tsx 9110ffa2b7ea0be4a1e515af4b0a10db633a9e9a199715d34f99323610002ecb
-// input: apps/web/app/(main)/tools/voice-stt/page.tsx 073c5b543490047ed768f7aa045555378c05bc5e58a6a5c81fd1264193f1175a
+// input: apps/web/app/(main)/tools/voice-stt/page.tsx 227b2455ed23c5b67e1784d7c2dbf63c3d500e0ea6dd391d1a732f06f3d39c69
 // input: apps/web/app/(main)/traders/page.tsx 3d0326b8f6039043b03eb4c6a775ab238bca020b69187a12ca3543fa098bb572
 // input: apps/web/app/(main)/use-cases/ai-design/page.tsx 500f7f6b7fbc5ab0ece4fbf12486fcb7dbc5003a51517058c77e6bd57de3a25b
 // input: apps/web/app/(main)/use-cases/ai-edu/page.tsx 7c9e3de02bcd1662e0a37f38e3c4509c0480ca4ec63c5afb4f8c3068bb98c17c
@@ -756,7 +756,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 50c761f22e343267223c4f4cd31cf48a8bab8a0c80dd13b2baf1d3535708b38c
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-31T21:48:06.786Z
+// generatedAt: 2026-12-31T23:28:34.950Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
