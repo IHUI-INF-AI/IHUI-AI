@@ -175,7 +175,7 @@ export default function LecturerDetailPageClient() {
             {channels.map((channel) => (
               <Link key={channel.id} href={`/live/${channel.id}`} className="group block">
                 <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                  <div className="relative flex h-32 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                  <div className="relative flex h-32 items-center justify-center bg-muted-soft">
                     <PlayCircle className="h-10 w-10 text-primary/40" />
                     {channel.isLive && (
                       <StatusPill className="absolute left-2 top-2 flex bg-red-500 text-white">

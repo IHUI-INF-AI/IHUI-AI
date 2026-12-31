@@ -190,7 +190,7 @@ export default function LearnTopicPage() {
               className="group block"
             >
               <Card className="relative h-full overflow-hidden transition-colors hover:bg-accent">
-                <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                <div className="relative flex h-36 items-center justify-center bg-muted-soft">
                   {topic.coverImage ? (
                     <Image
                       fill

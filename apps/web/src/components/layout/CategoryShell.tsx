@@ -11,7 +11,7 @@
  * 适用场景:多子页面模块(settings/user/developer/models/docs 等),左侧分组导航 + 右侧内容区
  *
  * 视觉系统(2026-11-16 起与域入口页 DomainHub 同一套语言,共享 workspace-tokens.ts):
- *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 主色图标砖),与各域首页头卡同族;
+ *   - 页头条升级为实色头卡(HERO_SURFACE + 主色图标砖),与各域首页头卡同族;
  *   - 侧栏整体收进边框容器,分组标题「主色圆点 + SECTION_TITLE」与 hub 分组头同式;
  *   - 导航项图标统一 16×16(ICON_GLYPH)、圆角 lg、text-body 字号 —— 域卡片怎么排,这里就怎么排;
  *   - 激活态仍走品牌 CTA 同源令牌(bg-cta + text-cta-foreground,AGENTS.md §4),不引新色;

@@ -71,7 +71,7 @@ export function NewsSection() {
                     sizes="320px"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/10 to-muted text-muted-foreground/30">
+                  <div className="flex h-full items-center justify-center bg-muted-soft text-muted-foreground/30">
                     <FileText className="h-8 w-8" />
                   </div>
                 )}

@@ -107,7 +107,7 @@ export function LinkPreviewCard({
 
   const tileTone =
     preview.status === 'ok'
-      ? 'bg-gradient-to-br from-muted to-muted/40 text-foreground/70'
+      ? 'bg-muted-soft text-foreground/70'
       : preview.status === 'loading'
         ? 'border-line-container bg-muted/50 text-muted-foreground'
         : preview.status === 'undetermined'

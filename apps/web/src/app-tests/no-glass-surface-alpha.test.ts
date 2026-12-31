@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error 无类型 JS 扫描器;与生产构建前置守门共用同一份实现
-import { scanLargeFilterBlur, scanNoGlass, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
+import { scanLargeFilterBlur, scanNoGlass, scanSemanticAlphaGradientStops, scanSurfaceAlpha } from '../../../../scripts/lib/no-glass-scan.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..', '..', '..', '..')
@@ -831,6 +831,36 @@ describe('结构面不允许半透明玻璃底', () => {
         "apps/web/src/BlurFixture.tsx:9 [大半径滤镜模糊] filter: 'blur(40px)'",
       ])
       expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('大半径滤镜模糊'))).toHaveLength(5)
+    } finally {
+      rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+
+  it('语义色半透明渐变透底必须清零(round26)', () => {
+    const fixture = mkdtempSync(path.join(tmpdir(), 'no-glass-round26-'))
+    try {
+      mkdirSync(path.join(fixture, 'apps/web/src'), { recursive: true })
+      writeFileSync(
+        path.join(fixture, 'apps/web/src/GradientFixture.tsx'),
+        [
+          'export function Demo() {',
+          '  return (',
+          '    <div>',
+          '      <div className="bg-gradient-to-br from-primary/10 to-primary/5" />',
+          '      <div className="absolute inset-0 bg-gradient-to-b from-card/70 via-transparent to-transparent" />',
+          '      <div className="bg-gradient-to-br from-primary to-muted-soft" />',
+          '      <div className="bg-gradient-to-br hover:from-primary/10" />',
+          '      <div className="bg-muted-soft" />',
+          '    </div>',
+          '  )',
+          '}',
+        ].join('\n'),
+      )
+      expect(scanSemanticAlphaGradientStops(fixture)).toEqual([
+        'apps/web/src/GradientFixture.tsx:4 [渐变透底] from-primary/10',
+        'apps/web/src/GradientFixture.tsx:4 [渐变透底] to-primary/5',
+      ])
+      expect(scanSurfaceAlpha(fixture).filter((item: string) => item.includes('渐变透底'))).toHaveLength(2)
     } finally {
       rmSync(fixture, { recursive: true, force: true })
     }

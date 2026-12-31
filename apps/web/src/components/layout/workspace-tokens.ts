@@ -30,11 +30,11 @@ export const ICON_BRICK = 'flex h-9 w-9 shrink-0 items-center justify-center rou
 export const ICON_GLYPH = 'h-4 w-4'
 
 /**
- * 页头卡主面:淡主色渐变 + 描边。
+ * 页头卡主面:实色中性底 + 描边。
  * hub 的域头卡与模块页的页头条共用同一表面语言。
  */
 export const HERO_SURFACE =
-  'relative overflow-hidden rounded-2xl border border-line-container bg-gradient-to-br from-primary/10 via-card to-card'
+  'relative overflow-hidden rounded-2xl border border-line-container bg-muted-soft'
 
 /**
  * 头卡图标砖的「主色皮肤」:描边 + 淡主色底 + 主色字形。

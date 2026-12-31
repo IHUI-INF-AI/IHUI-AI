@@ -458,7 +458,7 @@ export function AiRevisionPanel({
       data-testid="revision-panel"
       aria-label={t('reviseTitle')}
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/70 via-background to-background dark:from-violet-950/25',
+        'flex min-h-0 flex-col overflow-hidden rounded-xl bg-card',
         className,
       )}
     >

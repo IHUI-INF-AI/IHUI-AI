@@ -120,7 +120,7 @@ export default function MyResourcesPage() {
                   className="overflow-hidden transition-colors hover:bg-accent"
                 >
                   <Link href={`/resources/${resource.id}`} aria-label={resource.title}>
-                    <div className="flex h-28 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                    <div className="flex h-28 items-center justify-center bg-muted-soft">
                       <FileText className="h-10 w-10 text-primary/40" aria-hidden="true" />
                     </div>
                   </Link>

@@ -492,7 +492,7 @@ judge: "gpt-4o"   # 用 GPT-4o 评分选最佳答案`}
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg bg-gradient-to-br from-primary/5 to-primary/10 p-3">
+      <section className="mt-16 rounded-lg bg-muted-soft p-3">
         <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link

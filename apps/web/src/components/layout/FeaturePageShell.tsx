@@ -9,7 +9,7 @@
  *
  * 定位:从各域首页入口卡片点进去的**内容页**用 —— 与模块导航页(CategoryShell)
  * 同一套视觉语言(共享 workspace-tokens.ts 单一真相源):
- *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 主色图标砖 44 档),与域头卡同族;
+ *   - 页头条升级为实色头卡(HERO_SURFACE + 主色图标砖 44 档),与域头卡同族;
  *   - 自动解析当前页所属域(resolveDomainSlugForPath),在页头渲一条面包屑:
  *     「域名 chip(可点返回所属域首页入口) › 当前页」,把"我从哪来、怎么回去"钉死;
  *   - 标题档位 PAGE_TITLE / PAGE_DESCRIPTION,与模块页同档;
@@ -73,7 +73,7 @@ interface FeaturePageShellProps {
 export const SHELL_TOKENS = {
   /** 页面外壳:与各域首页入口同限宽 mx-auto max-w-6xl,不再无限撑满 */
   root: 'mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6',
-  /** 页头卡:与各域首页头卡同一表面(HERO_SURFACE 已含 rounded-2xl + 主色渐变) */
+  /** 页头卡:与各域首页头卡同一表面(HERO_SURFACE 已含 rounded-2xl + 实色中性底) */
   headCard: HERO_SURFACE,
   /** 页头内层:面包屑行 + 主标题行,两行 */
   headInner: 'relative flex flex-col gap-3 px-4 py-4 sm:px-5 sm:py-5',

@@ -108,7 +108,7 @@ export default function ActivitiesPage() {
                     <Image src={a.banner} alt={a.title} fill className="object-cover" />
                   </div>
                 ) : (
-                  <div className="flex h-36 w-full items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                  <div className="flex h-36 w-full items-center justify-center bg-muted-soft">
                     <Image
                       src="/images/common/fire-icon.svg"
                       alt=""

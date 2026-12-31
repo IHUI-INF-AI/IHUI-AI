@@ -106,7 +106,7 @@ export default function LearnTopicDetailPage() {
       {/* 专题信息 */}
       <Card className="relative overflow-hidden">
         <CardContent className="min-[640px]:p-3 flex flex-col gap-4 p-3 min-[768px]:flex-row">
-          <div className="relative flex h-40 w-full items-center justify-center rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 min-[768px]:w-64">
+          <div className="relative flex h-40 w-full items-center justify-center rounded-lg bg-muted-soft min-[768px]:w-64">
             {coverImage ? (
               <Image src={coverImage} alt={topic.title} fill className="rounded-lg object-cover" />
             ) : (
@@ -180,7 +180,7 @@ export default function LearnTopicDetailPage() {
               return (
                 <Link key={lesson.id} href={`/learn/${lesson.id}`} className="group block">
                   <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                    <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                    <div className="relative flex h-28 items-center justify-center bg-muted-soft">
                       {cover ? (
                         <Image src={cover} alt={title} fill className="object-cover" />
                       ) : (
