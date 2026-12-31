@@ -37,12 +37,12 @@
     {
       "id": "M7",
       "label": "FocusField 适配器未落到 @ihui/ui-native 共享 Input",
-      "fix": "FocusField.tsx 必须从 @ihui/ui-native 导入 Input,且 FocusInput/FocusTextarea 都渲染共享 Input"
+      "fix": "platform/focus-field.tsx 必须从 @ihui/ui-native 导入 Input,且 FocusInput/FocusTextarea 都渲染共享 Input"
     },
     {
       "id": "M8",
       "label": "FocusField 选择器适配未包装 Taro Picker",
-      "fix": "FocusField.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
+      "fix": "platform/focus-field.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
     },
     {
       "id": "M9",

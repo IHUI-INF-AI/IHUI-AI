@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
 // sourceCommit: 903935c35ddc1d96346151d9099d5749ee2ce0b0
-// inputsSha256: 6979301bdc7c9070a913a233e700f46464064658669a43764a422aec71be925b
+// inputsSha256: 9a9cc0251722d3216cbab9cf88e09abb661ae94fa291360372116ac6ddd9630e
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -21,7 +21,7 @@
 // input: apps/miniapp-taro/src/components/BackChevron.tsx f6ea7b756f5c7b15160a458f62218fba543a8d9a90a2d494347b86eb341a0cd5
 // input: apps/miniapp-taro/src/components/BottomFadeMask.tsx 5a0bc00d75711291c31e9afcb66ffc268fd8ad6c02e24b56f123454f233ab82c
 // input: apps/miniapp-taro/src/components/DrawerComponent.tsx d73da2fff4a19e293f0440e5d84317f41d56cc7674a3771c80db898e28507e40
-// input: apps/miniapp-taro/src/components/FocusField.tsx deeb24a7136f4cb026f5191fc2d7f58511fc089190127b39587b9d8e60b4cf3e
+// input: apps/miniapp-taro/src/components/FocusField.ts d2c035afa6bca2e913a17b4c3e0e7000fd70c1b4ecf3180d511d93ab26b489a1
 // input: apps/miniapp-taro/src/components/GlobalFloatBox.tsx 93744567dcfec849ea249318b624ab92936f83c7f21c68ea11958aada3607edc
 // input: apps/miniapp-taro/src/components/InputArea.tsx eeeccd46dec11847ed1aad60f434af45ada1a8b0caa001b358cfb65f9f90f97a
 // input: apps/miniapp-taro/src/components/IntelligentAssistant.tsx 37025e4dc00d72d4500864829357cdd25c72969eaf677a6825fa21deba70147d
@@ -789,6 +789,7 @@
 // input: apps/miniapp-taro/src/platform/camera.tsx f02245bed26752fafa4192c64d44f1f37c1f76c4b48a0913cf21dc58c99370c4
 // input: apps/miniapp-taro/src/platform/device.ts ece37106777c9c3c4ff18a4177cbb4848117c53567c5afce3cf56f1899477e14
 // input: apps/miniapp-taro/src/platform/document-picker.ts 69ad752ba45fab0d99e75e1cdb9fdb47bfab1721b7ecedf908747fb3032f8f5b
+// input: apps/miniapp-taro/src/platform/focus-field.tsx fec62b3366e35efa5cbaaae18f6ca9791e6d4a971ef5f77fe965759ebd76d1eb
 // input: apps/miniapp-taro/src/platform/fs.ts 9ef8739531591d657c27abbde7f6c8b2367e715de9c8e05a9394e74c304cbb41
 // input: apps/miniapp-taro/src/platform/image-picker.ts ee79aee7e29c8ff06c69f3b141028e7e34b5e321d883579c237ff68777916224
 // input: apps/miniapp-taro/src/platform/index.ts 4b5c25a7b2e14f77ae8e0cfc21c640bab676db377bfd3e9ce552ecd8b8dc54e8

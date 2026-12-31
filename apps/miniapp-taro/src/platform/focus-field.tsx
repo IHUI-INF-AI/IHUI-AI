@@ -23,10 +23,10 @@ import { t, useTt, type TtFn } from '@/i18n'
 import { useUiField } from '@/lib/ui-field-registry'
 import { useSearchHistory } from '@/hooks/use-search-history'
 import { SearchInput } from '@ihui/rn-app/components/SearchInput'
-import { ICONS, type IconName } from './LineIcon/icons'
+import { ICONS, type IconName } from '../components/LineIcon/icons'
 import { PHONE_AREA_CODES, type PhoneAreaCodeKey } from '@ihui/types'
 import { rpx } from '@/utils/rpx'
-import './FocusField.css'
+import '../components/FocusField.css'
 
 /**
  * 带聚焦描边的输入框/多行输入 —— 小程序端的唯一实现(对位 RN 侧
@@ -273,7 +273,7 @@ export function PhoneAreaCodePicker({
  * 用法:<LineIcon name="heart" size={32} color="var(--color-brand)" />
  */
 
-export type { IconName } from './LineIcon/icons'
+export type { IconName } from '../components/LineIcon/icons'
 
 /** 判断任意字符串是否为已注册的图标键，供动态图标名在调用点收窄，避免类型断言。 */
 export function isIconName(value: string): value is IconName {

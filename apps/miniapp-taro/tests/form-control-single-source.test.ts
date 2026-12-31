@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest'
 const SRC = resolve(__dirname, '../src')
 const HOST_COMPAT = 'rn-compat/primitives.tsx'
 const HOST_CAPABILITY_SHELLS: Record<string, string> = {
-  Button: 'components/FocusField.tsx',
-  Picker: 'components/FocusField.tsx',
+  Button: 'platform/focus-field.tsx',
+  Picker: 'platform/focus-field.tsx',
 }
 
 function listSource(dir: string): string[] {
@@ -45,7 +45,7 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
   })
 
   it('FormPicker 作为选择器唯一宿主导出收在 FocusField，三个调用点统一经它渲染原生 Picker', () => {
-    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    const focusField = readFileSync(resolve(SRC, 'platform/focus-field.tsx'), 'utf8')
     expect(focusField).toContain('Picker as TaroPicker')
     expect(focusField).toContain('<TaroPicker {...props} />')
     expect(focusField).toContain('export function FormPicker')
@@ -64,7 +64,7 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
   })
 
   it('原生 openType 按钮收在 FocusField 宿主适配壳，复用共享 buttonVariants，业务不再引第二套按钮壳', () => {
-    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    const focusField = readFileSync(resolve(SRC, 'platform/focus-field.tsx'), 'utf8')
     expect(focusField).toContain('Button as TaroButton')
     expect(focusField).toContain('buttonVariants')
     expect(focusField).toContain('export function OpenTypeButton')
@@ -84,7 +84,7 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
   })
 
   it('LineIcon 实现收在 FocusField 统一适配壳，旧目录仅保留无实现的 .ts 转出与图标数据', () => {
-    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    const focusField = readFileSync(resolve(SRC, 'platform/focus-field.tsx'), 'utf8')
     expect(focusField).toContain('export function LineIcon')
     expect(focusField).toContain('export function isIconName')
     expect(focusField).toContain('ICONS')
@@ -94,7 +94,7 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
   })
 
   it('SearchBar 收在 FocusField 唯一适配壳，三个直接消费方与 barrel 统一从新宿主导出', () => {
-    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    const focusField = readFileSync(resolve(SRC, 'platform/focus-field.tsx'), 'utf8')
     expect(focusField).toContain('export function SearchBar')
     expect(focusField).toContain('SearchInput')
     const barrel = readFileSync(resolve(SRC, 'components/index.ts'), 'utf8')
@@ -110,8 +110,15 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     }
   })
 
+  it('components/FocusField.ts 仅保留无实现的兼容转出口，实现位于平台适配层', () => {
+    const facade = readFileSync(resolve(SRC, 'components/FocusField.ts'), 'utf8')
+    expect(facade).toContain("from '../platform/focus-field'")
+    expect(facade).not.toMatch(/\bfunction\s+FocusInput\b/)
+    expect(facade).not.toContain("from '@ihui/ui-native'")
+  })
+
   it('FocusField 作为小程序表单唯一适配壳，内部渲染共享 Input 而不是第二套 Taro 输入', () => {
-    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    const focusField = readFileSync(resolve(SRC, 'platform/focus-field.tsx'), 'utf8')
     expect(focusField).toContain('import { Input as SharedInput')
     expect(focusField).toContain("from '@ihui/ui-native'")
     expect(focusField).not.toMatch(

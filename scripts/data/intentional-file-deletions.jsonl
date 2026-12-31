@@ -18406,3 +18406,4 @@
 {"path":"apps/miniapp-taro/src/components/FormPicker.tsx","reason":"其唯一实现是 Taro 原生 Picker 包装；已并入小程序唯一控件适配壳 FocusField 的 FormPicker 导出，3 个消费方、表单单源测试与门禁/基线/推送提示同步迁移，删除独立包装文件"}
 {"path":"apps/miniapp-taro/src/components/SearchBar.tsx","reason":"其输入井/清除钮已委托共享 SearchInput，剩余页面级搜索历史下拉与 AI 控件登记一并收进小程序唯一控件适配壳 FocusField 的 SearchBar 导出，3 个直接消费方与 barrel、测试同步迁移，删除独立包装文件"}
 {"path":"apps/miniapp-taro/src/components/LineIcon/index.tsx","reason":"唯一渲染实现(CSS mask 线性图标 + isIconName)已收进小程序唯一控件适配壳 FocusField 的 LineIcon 导出，原目录仅保留图标数据与无实现的 .ts 转出入口，删除独立 .tsx 组件文件"}
+{"path":"apps/miniapp-taro/src/components/FocusField.tsx","reason":"小程序表单/按钮/搜索/图标唯一适配壳实现移到平台适配层 src/platform/focus-field.tsx，components 目录只保留无实现的 .ts 兼容转出口，原独立组件文件删除"}
