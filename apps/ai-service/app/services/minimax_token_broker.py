@@ -10,16 +10,16 @@
 
 本模块把「换票」收成单写者,并把顺序改成「先落盘、后写库」:
 
-  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 15min)时才换,
-     即较短的票(实测约 30min)用到剩 15min 就换,调度器每 5 分钟一轮,留出至少
-     3 次重试窗口;一旦拖到过期,refresh_token 会被上游判失效,必须重新授权。
+  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 5min)时才换,
+     即较短的票(实测约 10min)用到剩 5min 就换,调度器每 1 分钟一轮,
+     留出充足重试窗口;一旦拖到过期,refresh_token 会被上游判失效,必须重新授权。
   2. 换票前 `token_journal.begin()` 落 intent(fsync),换票后用 `commit_result()`
      把**完整响应**落盘,再写库,最后销账。
   3. 写库失败 ⇒ 结果留在盘上,下一轮 `apply_pending()` 补写,新票不丢。
   4. 结果未知(intent 有、result 无)⇒ 最多重试一次;第二次仍未知就停手,
      交给「重新授权」路径,绝不再重放旧票。
 
-调用点:checkin_scheduler 每 5 分钟一轮;不得在别处再写一个轮换者。
+调用点:checkin_scheduler 每 1 分钟一轮;不得在别处再写一个轮换者。
 """
 
 from __future__ import annotations
@@ -47,14 +47,14 @@ def _ahead_hours() -> float:
     """提前换票阈值(小时)。
 
     MiniMax 实际签发的 access token 寿命远短于客户端默认展示的 12h(实测约
-    30 分钟),默认提前 15 分钟换票,调度器每 5 分钟一轮 ⇒ 到期前至少还有
-    3 次重试窗口;过期后 refresh_token 会被上游判 invalid_grant,不能再拖。
+    10 分钟),默认提前 5 分钟换票,调度器每 1 分钟一轮 ⇒ 到期前至少还有
+    5 次重试窗口;过期后 refresh_token 会被上游判 invalid_grant,不能再拖。
     """
-    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "0.25")
+    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "0.0833333333")
     try:
-        return max(1 / 12, float(raw))
+        return max(1 / 60, float(raw))
     except ValueError:
-        return 0.25
+        return 0.0833333333
 
 
 def _expires_in_seconds(raw: Any) -> int | None:
@@ -71,18 +71,18 @@ def _expires_in_seconds(raw: Any) -> int | None:
 def _effective_ttl_seconds(expires_in: Any) -> int | None:
     """实际可用的 access/refresh 寿命(秒)。
 
-    上游响应写 expires_in=43200(12h),但 mcode OAuth 票实测约 30min 就被判
-    invalid_grant;若按 12h 落库,提前 15min 的续期条件永远不触发,整条 grant
+    上游响应写 expires_in=43200(12h),但 mcode OAuth 票实测约 10 分钟就失效
+    (401 invalid access token);若按 12h 落库,续期条件永远不触发,整条 grant
     会静默死掉。落库到期时间必须取 min(上游声明值, 有效寿命上限)。
     """
     declared = _expires_in_seconds(expires_in)
     if declared is None:
         return None
-    raw_cap = os.environ.get("CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES", "30")
+    raw_cap = os.environ.get("CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES", "10")
     try:
         cap_minutes = float(raw_cap)
     except ValueError:
-        cap_minutes = 30.0
+        cap_minutes = 10.0
     cap_seconds = max(int(cap_minutes * 60), 60)
     return min(declared, cap_seconds)
 

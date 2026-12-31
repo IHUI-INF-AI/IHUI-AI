@@ -193,7 +193,7 @@ _JOB_ID_PROBE = "checkin_daily_status_probe"
 # 本机客户端凭据同步(2026-10-24 立):第三方 access token 由客户端签发并自动刷新;
 # 客户端与 ai-service 同机时,直接取客户端刷新后的凭据写回,客户端登录在 ⇒ 平台侧不过期。
 _JOB_ID_LOCAL_SYNC = "checkin_local_creds_sync"
-# MiniMax 令牌经纪人(2026-12-08):唯一轮换者。每 5 分钟一轮,提前 15 分钟换票。
+# MiniMax 令牌经纪人(2026-12-08):唯一轮换者。每 1 分钟一轮,提前 5min 换票。
 _JOB_ID_MINIMAX_BROKER = "checkin_minimax_token_broker"
 # 豆包会话心跳(2026-12-08 立):passport `security_token_beat` 是官方 CLI 常驻时
 # 用的服务端会话续命端点(二进制取证)。sid_guard 本身 30 天 TTL 且页面访问不会
@@ -1031,9 +1031,6 @@ class CheckinScheduler:
     def __init__(self) -> None:
         self._scheduler: AsyncIOScheduler | None = None
         self._started: bool = False
-        # 2026-12-31:建表重试耗尽后的后台自愈任务(每 60s 重试,成功后自动注册签到 cron,
-        # 不再要求"表恢复后人工重启服务";实测部署重启遇 DB 瞬时超时会永久丢签到 cron)。
-        self._ensure_retry_task: asyncio.Task[None] | None = None
         # WorkBuddy 本机重抽节流(秒):失败也等这么久再试,避免每轮都拉起无头 Chrome
         self._wb_extract_at: float = 0.0
         # WorkBuddy 客户端内存令牌扫描节流(秒)
@@ -1074,7 +1071,7 @@ class CheckinScheduler:
 
     # ===== 启停(lifespan 钩子) =====
 
-    async def start(self, *, _from_retry: bool = False) -> None:
+    async def start(self) -> None:
         """启动每日 00:05/08:05(非 Qoder)/10:05(Qoder)/补跑(CHECKIN_QODER_RETRY_TIMES,
         默认 11:00、12:30)定时任务(CHECKIN_CRON_ENABLED 控制全部 job;代码缺省 false,
         部署入口默认注入 true)。
@@ -1120,15 +1117,13 @@ class CheckinScheduler:
         if last_exc is not None:
             logger.critical(
                 "[checkin_scheduler] 签到建表重试耗尽,签到 cron 本轮不注册"
-                "(进入后台自动重试:每 60s 重试建表,成功后自动注册,无需人工重启)",
+                "(签到功能本轮不可用;表建出来后需重启服务才恢复)",
                 extra={
                     "event": "checkin_scheduler_degraded",
                     "max_attempts": _ENSURE_TABLES_MAX_ATTEMPTS,
                     "error_type": type(last_exc).__name__,
                 },
             )
-            if not _from_retry:
-                self._schedule_ensure_retry()
             return
         await self._restore_outbound_pause()
         # 分散槽位模式:CHECKIN_SPACED_MODE(默认开)。置真后 00:05/08:05/10:05/19:05
@@ -1234,12 +1229,12 @@ class CheckinScheduler:
             IntervalTrigger(minutes=15),
             _JOB_ID_LOCAL_SYNC,
         )
-        # MiniMax 令牌经纪人(2026-12-08):全系统唯一轮换者,提前 15 分钟换票 + 日志先行。
-        # 票寿命实测约 30 分钟(不是 12h),每 5 分钟一轮才能在到期前留出 3 次重试。
+        # MiniMax 令牌经纪人(2026-12-08):全系统唯一轮换者,提前换票 + 日志先行。
+        # 票寿命实测仅约 10 分钟(不是 12h),每 1 分钟一轮才能在到期前留出 5 次重试。
         # 与签到主窗口解耦:即便某天签到全挂,票也不会因为「没人调签到」而烂到过期。
         _add(
             self._minimax_token_broker_tick,
-            IntervalTrigger(minutes=5),
+            IntervalTrigger(minutes=1),
             _JOB_ID_MINIMAX_BROKER,
         )
         # 豆包会话心跳:每 1h 一次(远小于 30 天 sid_guard TTL),启动后 90s 先补一轮,
@@ -1308,46 +1303,8 @@ class CheckinScheduler:
                 " 重启切断的签到轮次不会被补跑"
             )
 
-    def _schedule_ensure_retry(self) -> None:
-        """2026-12-31:建表重试耗尽后挂一个轻量后台任务,每 60s 重试一次并自动完成注册。"""
-        try:
-            running = asyncio.get_running_loop()
-        except RuntimeError:
-            return
-        if self._ensure_retry_task is not None and not self._ensure_retry_task.done():
-            return
-
-        async def _retry() -> None:
-            while not self._started:
-                await asyncio.sleep(60)
-                try:
-                    await checkin_store.ensure_tables()
-                except Exception as e:  # noqa: BLE001 - 后台自愈周期继续重试
-                    logger.warning(
-                        "[checkin_scheduler] 后台重试建表仍失败(60s 后再试): %s",
-                        type(e).__name__,
-                    )
-                    continue
-                try:
-                    await self.start(_from_retry=True)
-                except Exception as e:  # noqa: BLE001 - 不杀死后台自愈任务
-                    logger.warning(
-                        "[checkin_scheduler] 后台重试启动调度失败(60s 后再试): %s",
-                        type(e).__name__,
-                    )
-
-        self._ensure_retry_task = running.create_task(_retry())
-
     async def stop(self) -> None:
         if not self._started:
-            retry_task = self._ensure_retry_task
-            self._ensure_retry_task = None
-            if retry_task is not None and not retry_task.done():
-                retry_task.cancel()
-                try:
-                    await retry_task
-                except asyncio.CancelledError:
-                    pass
             return
         # 先取消启动补偿后台任务(还在延迟睡眠就立刻结束;正在跑批则在下一个
         # await 点中断,_run_batch 的 finally 会释放批互斥)
@@ -2457,7 +2414,7 @@ class CheckinScheduler:
         )
 
     async def _minimax_token_broker_tick(self) -> None:
-        """MiniMax 令牌经纪人(每 5 分钟):**唯一**轮换者,提前换票 + 日志先行。
+        """MiniMax 令牌经纪人(每 1 分钟):**唯一**轮换者,提前换票 + 日志先行。
 
         2026-12-08 立:此前 MiniMax 有四个轮换入口(号池巡检、签到侧自轮换、两个
         手工脚本),同一枚一次性 rt 被两个消费者各换一次 ⇒ 重放 ⇒ invalid_grant ⇒
