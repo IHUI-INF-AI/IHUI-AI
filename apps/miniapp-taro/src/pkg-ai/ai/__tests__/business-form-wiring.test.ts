@@ -30,7 +30,7 @@ const CHAT_SRC = src('src/pkg-ai/ai/chat.tsx')
 // 卡片渲染位在 A3 装配前下沉到声明式槽子件(chat.tsx 只交 tailNodes 映射)
 const CHAT_EXTRAS_SRC = src('src/pkg-ai/ai/chat-list-extras.tsx')
 const API_SRC = src('src/api/index.ts')
-const CARD_SRC = src('src/components/BusinessFormCard.tsx')
+const CARD_SRC = src('src/pkg-ai/ai/chat-list-extras.tsx')
 const CARD_CSS = src('src/components/BusinessFormCard.css')
 const API_CLIENT_SRC = readFileSync(join(REPO_ROOT, 'packages/api-client/src/client.ts'), 'utf8')
 const SHARED_FRAME_SRC = readFileSync(
