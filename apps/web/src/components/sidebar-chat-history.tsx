@@ -1061,7 +1061,7 @@ function SidebarChatHistoryContent({
                 }}
                 className={cn(
                   'inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground',
-                  folderDropTargetId === item.id && 'bg-muted-soft ring-2 ring-primary',
+                  folderDropTargetId === item.id && 'bg-muted-soft ring-2 ring-line-focus',
                 )}
               >
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
@@ -1481,7 +1481,7 @@ function SidebarChatHistoryContent({
               aria-expanded={searchOpen}
               data-testid="conversation-search-toggle"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              className={cn("flex", searchOpen && 'bg-muted text-primary')}
+              className={cn('flex', searchOpen && 'bg-muted text-primary')}
             >
               {searchOpen ? <X /> : <Search />}
             </Button>
@@ -1497,7 +1497,7 @@ function SidebarChatHistoryContent({
                 if (selection.selectionMode) selection.toggleSelectionMode()
                 setShowArchived((v) => !v)
               }}
-              className={cn("flex", showArchived && 'bg-muted text-primary')}
+              className={cn('flex', showArchived && 'bg-muted text-primary')}
             >
               <Archive />
             </Button>
@@ -1511,7 +1511,7 @@ function SidebarChatHistoryContent({
               aria-pressed={selection.selectionMode}
               data-testid="conversation-select-toggle"
               onClick={selection.toggleSelectionMode}
-              className={cn("flex", selection.selectionMode && 'bg-muted text-primary')}
+              className={cn('flex', selection.selectionMode && 'bg-muted text-primary')}
             >
               <ListChecks />
             </Button>
@@ -1525,8 +1525,11 @@ function SidebarChatHistoryContent({
                   type="button"
                   aria-label={tCommon('more')}
                   data-testid="conversation-more-actions"
-                  className={cn("flex", (folderFilter !== undefined || sortMode !== 'pinnedFirst') &&
-                      'bg-muted text-primary')}
+                  className={cn(
+                    'flex',
+                    (folderFilter !== undefined || sortMode !== 'pinnedFirst') &&
+                      'bg-muted text-primary',
+                  )}
                 >
                   <MoreVertical />
                 </Button>
@@ -1587,7 +1590,10 @@ function SidebarChatHistoryContent({
                               aria-pressed={pinned}
                               data-state={pinned ? 'on' : 'off'}
                               data-testid={`conversation-group-pin-toggle-${f}`}
-                              className={cn("flex shrink-0", pinned ? 'text-primary' : 'text-muted-foreground')}
+                              className={cn(
+                                'flex shrink-0',
+                                pinned ? 'text-primary' : 'text-muted-foreground',
+                              )}
                             >
                               {/** 状态式图标:已置顶=实心图钉,未置顶=划掉图钉(2026-11-21) */}
                               <PinToggleIcon pressed={pinned} />

@@ -1184,7 +1184,7 @@ function EditProfileModal({
               }
               textColor={tokens.text.primary}
             />
-            <View style={styles.editProfileAvatarBadge}>
+            <View style={styles.editProfileAvatarIndicator}>
               <SquarePen size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
             </View>
           </View>
@@ -2731,14 +2731,13 @@ const styles = StyleSheet.create({
     width: rnSpacing['6xl'],
     height: rnSpacing['6xl'],
   },
-  editProfileAvatarBadge: {
+  editProfileAvatarIndicator: {
     position: 'absolute',
     right: -rnSpacing.xs,
     bottom: -rnSpacing.xs,
     width: rnSpacing['2xl'],
     height: rnSpacing['2xl'],
     borderRadius: rnRadius.md,
-    // r3-cta-exempt: 头像编辑角标为纯图标砖，图标前景使用 ctaForeground，非文字容器 until 2027-02-23
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

@@ -213,7 +213,6 @@ export function MessageInput({
         </Button>
 
         {/* 文本输入区(语音模式下隐藏) */}
-        {/* pressable-exempt: 按住说话手势区，按压由长按录音状态驱动 */}
         {isVoiceMode ? (
           <Tappable
             feedback={false}

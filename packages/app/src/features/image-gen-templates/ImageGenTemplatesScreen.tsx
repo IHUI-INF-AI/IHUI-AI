@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
@@ -30,6 +30,8 @@ import {
   buttonForeground,
   AppModal,
   Button,
+  DIALOG_HEIGHT_RATIOS,
+  useDialogMaxHeightStyle,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -101,6 +103,7 @@ export function ImageGenTemplatesScreen({
   onBack,
   colorScheme = 'light',
 }: ImageGenTemplatesScreenProps) {
+  const dialogMaxHeight = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
@@ -199,11 +202,10 @@ export function ImageGenTemplatesScreen({
           accessibilityViewIsModal
           onAccessibilityEscape={onClosePreview}
         >
-          {/* pressable-exempt: 弹层内容区(吞掉冒泡),不是按钮,不该有按压淡出 */}
           <Tappable
             feedback={false}
             accessibilityRole="none"
-            style={styles.sheet}
+            style={[styles.sheet, dialogMaxHeight]}
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.sheetHead}>
@@ -332,8 +334,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing['sm-loose'],
-      /* dimension-exempt: 这是列表项卡片(不是弹层),限高只为超长内容不外溢;改成 hook 得把卡片抽成组件,收益不及风险 */
-      maxHeight: Dimensions.get('window').height * 0.8,
     },
     sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     sheetTitle: {

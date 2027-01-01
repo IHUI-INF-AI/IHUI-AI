@@ -1381,7 +1381,9 @@ export function BitableGrid({
             {options.map((option) => {
               const active = selected.includes(option)
               return (
-                <Button padX="2" padY="0.5"
+                <Button
+                  padX="2"
+                  padY="0.5"
                   size="auto"
                   variant={active ? 'default' : 'outline'}
                   key={option}
@@ -1479,7 +1481,9 @@ export function BitableGrid({
               {targetRecords.map((item) => {
                 const active = ids.includes(item.id)
                 return (
-                  <Button padX="2" padY="0.5"
+                  <Button
+                    padX="2"
+                    padY="0.5"
                     size="auto"
                     variant={active ? 'default' : 'outline'}
                     key={item.id}
@@ -4216,7 +4220,7 @@ export function BitableGrid({
                       <div
                         className={
                           dateKey === todayKey
-                            ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-primary px-1 text-label font-medium text-primary-foreground'
+                            ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-cta px-1 text-label font-medium text-cta-foreground'
                             : 'inline-flex h-5 min-w-5 items-center justify-center px-1 text-label text-muted-foreground'
                         }
                       >
@@ -4303,7 +4307,7 @@ export function BitableGrid({
                           <Tooltip content={`${item.start} ~ ${item.end}`}>
                             <div
                               data-testid="bitable-gantt-bar"
-                              className="absolute top-1 flex h-5 items-center rounded bg-primary px-1.5 text-label text-primary-foreground"
+                              className="absolute top-1 flex h-5 items-center rounded bg-cta px-1.5 text-label text-cta-foreground"
                               style={{ left: `${left}%`, width: `${width}%` }}
                             >
                               <span className="truncate">
