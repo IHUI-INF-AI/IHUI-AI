@@ -59,7 +59,8 @@ BACKGROUND_ACTION_MAX_STEPS = 8
 BACKGROUND_ACTION_TIMEOUT_S = 20.0
 _SCREEN_CONTINUITY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _MULTI_SCREEN_SCOPE_RE = re.compile(
-    r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
+    r"(?:所有|全部|每个|每块|多块|几块|双屏|多屏|分屏|"
+    r"(?:十[一二三四五六]?|1[0-6]|[2-9]|[二两三四五六七八九])(?:块|个|台|屏))"
 )
 _MULTI_SCREEN_NOUNS = ("屏幕", "显示器", "屏")
 _MULTI_SCREEN_VIEW_HINTS = (
@@ -90,7 +91,8 @@ _MULTI_SCREEN_REFRESH_HINTS = ("重新", "刷新", "现在")
 _MULTI_SCREEN_IMPERATIVE_RE = re.compile(
     r"(?:^|[，,。；;]|请|帮我|帮忙|给我|你|同时|现在|再|先)"
     r"(?:看看|看一下|看一遍|看一看|看下|看一眼|查看|瞅瞅|瞧瞧|看)"
-    r"(?=一下|这|两|三|四|多|所有|全部|每|双|分|屏幕|显示器|屏|我|当前|现在|电脑)"
+    r"(?=一下|这|多|所有|全部|每|双|分|屏幕|显示器|屏|我|当前|现在|电脑|"
+    r"[2-9]|1[0-6]|[二两三四五六七八九十])"
 )
 _SCREEN_VIEW_VISION_TASK = (
     "这是一张 Windows 电脑屏幕截图。请用不超过 70 个字的中文口语,直接说这块屏幕上"
@@ -102,7 +104,7 @@ _SCREEN_MOSAIC_VISION_TASK = (
     "第 1 块、第 2 块……每块左上角有数字编号。请用不超过 140 个字的中文口语,严格按图上"
     "实际存在的数字编号逐块说清每块屏幕最主要打开的应用或内容,一块屏只说一条,格式像"
     "“第1块屏……;第2块屏……”。说到图上最后一个编号就结束,绝不要编造不存在的屏幕编号,"
-    "不要把同一块屏上的多个窗口或标签页拆成额外的第3块屏、第4块屏。只描述看得见的内容,"
+    "不要把同一块屏上的多个窗口或标签页拆成额外的编号。只描述看得见的内容,"
     "不要分点,不要用 Markdown。"
 )
 _SCREEN_MOSAIC_MAX_WIDTH = 1600
@@ -1537,6 +1539,248 @@ async def _screen_ocr_observation(screen_image_data: str) -> str:
     return "；".join(lines)
 
 
+_WINDOW_CHROME_CONTROL_LABELS = frozenset(
+    {
+        "最小化",
+        "最大化",
+        "还原",
+        "关闭",
+        "最小化窗口",
+        "最大化窗口",
+        "还原窗口",
+        "关闭窗口",
+        "系统菜单",
+    }
+)
+_OCR_LABEL_STRIP_RE = re.compile(r"[\s\"'“”‘’「」『』《》()（）【】\[\]:：,，.。!！?？·•\-_/\\|]+")
+
+
+def _uia_observation_needs_ocr(observation: str) -> bool:
+    """当前前台窗口的 UIA 控件读不到/只剩窗口标题栏按钮时，允许用截图 OCR 反查坐标。"""
+    text = _normalize_text(observation or "")
+    if not text:
+        return False
+    if "未读到可点名控件" in text or "暂时读不到" in text:
+        return True
+    controls = _visible_controls_from_observation(text)
+    return bool(controls) and all(
+        label in _WINDOW_CHROME_CONTROL_LABELS for _, _, label in controls
+    )
+
+
+def _normalize_ocr_label(value: str) -> str:
+    return _OCR_LABEL_STRIP_RE.sub("", str(value or "")).casefold()
+
+
+def _match_ocr_control_target(
+    target: str,
+    lines: list[tuple[float, float, float, float, str]],
+) -> tuple[float, float, float, float, str] | None:
+    """在 OCR 行里找控件文字;先精确唯一命中,再对 3 字以上目标做唯一包含匹配。"""
+    candidates = [
+        candidate
+        for candidate in (
+            _normalize_ocr_label(item)
+            for item in _control_target_candidates(target)
+        )
+        if candidate
+    ]
+    if not candidates or not lines:
+        return None
+    for candidate in candidates:
+        exact = [
+            line for line in lines if _normalize_ocr_label(line[4]) == candidate
+        ]
+        if len(exact) == 1:
+            return exact[0]
+        if len(exact) > 1:
+            return None
+    fuzzy: list[tuple[float, float, float, float, str]] = []
+    for line in lines:
+        norm = _normalize_ocr_label(line[4])
+        if len(norm) < 3 or len(norm) > 40:
+            continue
+        if any(len(candidate) >= 3 and candidate in norm for candidate in candidates):
+            fuzzy.append(line)
+    if len(fuzzy) == 1:
+        return fuzzy[0]
+    return None
+
+
+def _screen_data_url_bytes(data_url: str) -> bytes | None:
+    if not isinstance(data_url, str) or not data_url.startswith("data:image/"):
+        return None
+    header, sep, payload = data_url.partition(",")
+    if not sep or not header.casefold().endswith(";base64") or not payload:
+        return None
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except Exception:  # noqa: BLE001 - 假图/截断数据按无图处理
+        return None
+    return raw or None
+
+
+def _ocr_physical_click_point(
+    line: tuple[float, float, float, float, str],
+    image_width: int,
+    image_height: int,
+    meta: dict[str, Any],
+) -> tuple[int, int] | None:
+    """把截图内 OCR 框中心映射回桌面端要求的虚拟桌面物理像素坐标。"""
+    if image_width <= 0 or image_height <= 0:
+        return None
+    display = meta.get("display") if isinstance(meta.get("display"), dict) else {}
+    origin = meta.get("origin") if isinstance(meta.get("origin"), dict) else {}
+    origin_x = origin.get("x")
+    origin_y = origin.get("y")
+    if not isinstance(origin_x, (int, float)) or isinstance(origin_x, bool):
+        origin_x = display.get("x") if isinstance(display.get("x"), (int, float)) else 0
+    if not isinstance(origin_y, (int, float)) or isinstance(origin_y, bool):
+        origin_y = display.get("y") if isinstance(display.get("y"), (int, float)) else 0
+    display_w = display.get("width")
+    display_h = display.get("height")
+    if (
+        isinstance(display_w, (int, float))
+        and not isinstance(display_w, bool)
+        and display_w > 0
+    ):
+        scale_x = float(display_w) / float(image_width)
+    else:
+        scale_x = 1.0
+    if (
+        isinstance(display_h, (int, float))
+        and not isinstance(display_h, bool)
+        and display_h > 0
+    ):
+        scale_y = float(display_h) / float(image_height)
+    else:
+        scale_y = 1.0
+    x0, y0, x1, y1, _text = line
+    cx = (x0 + x1) / 2.0
+    cy = (y0 + y1) / 2.0
+    px = int(round(float(origin_x) + cx * scale_x))
+    py = int(round(float(origin_y) + cy * scale_y))
+    if px < 0 or py < 0:
+        return None
+    if isinstance(display_w, (int, float)) and display_w > 0:
+        if px < int(float(origin_x)) or px >= int(float(origin_x) + float(display_w)):
+            return None
+    if isinstance(display_h, (int, float)) and display_h > 0:
+        if py < int(float(origin_y)) or py >= int(float(origin_y) + float(display_h)):
+            return None
+    return px, py
+
+
+async def _locate_click_target_with_ocr(
+    request: dict[str, Any], user_id: str
+) -> tuple[int, int, str] | None:
+    """UIA 读不到控件时，截当前屏用本地 RapidOCR 反查目标文字中心物理坐标。"""
+    target = str(request.get("target") or "").strip()
+    if not target or not str(user_id or "").strip():
+        return None
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+    from .tool_image_delivery import take_images_with_report
+
+    observe = getattr(mcp_server, "_tool_desktop_observe", None)
+    if not callable(observe):
+        return None
+    try:
+        with security_principal_scope(user_id):
+            result = await asyncio.wait_for(
+                observe(
+                    {
+                        "includeWindow": False,
+                        "maxWidth": 1920,
+                        "timeout": 4000,
+                    }
+                ),
+                timeout=SCREEN_VIEW_OBSERVE_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - OCR 反查是兜底，失败回落原链路
+        logger.info("[voice-desktop] OCR 控件反查截屏失败: %s", exc)
+        return None
+    if not isinstance(result, dict) or not result.get("ok"):
+        return None
+    image = result.get("image")
+    content_id = image.get("content_id") if isinstance(image, dict) else None
+    if not isinstance(content_id, str) or not content_id:
+        return None
+    taken: dict[str, dict[str, Any]] = {}
+    try:
+        items, _missing = take_images_with_report([content_id])
+    except Exception:  # noqa: BLE001
+        items = []
+    if items:
+        taken[content_id] = items[0]
+    raw = _screen_data_url_bytes(_screen_image_data_url(image, taken))
+    if raw is None:
+        return None
+    try:
+        from .sag2_lexical import ocr_text
+
+        boxes, image_w, image_h, _reason = await asyncio.to_thread(
+            ocr_text.ocr_line_boxes, raw
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.info("[voice-desktop] 本地 OCR 坐标反查失败: %s", exc)
+        return None
+    if not boxes or image_w <= 0 or image_h <= 0:
+        return None
+    lines = [
+        (float(x0), float(y0), float(x1), float(y1), str(text))
+        for x0, y0, x1, y1, text in boxes
+        if x1 > x0 and y1 > y0 and str(text).strip()
+    ]
+    matched = _match_ocr_control_target(target, lines)
+    if matched is None:
+        return None
+    holder = result.get("result")
+    meta = (
+        holder.get("data", holder)
+        if isinstance(holder, dict)
+        else result.get("data")
+        if isinstance(result.get("data"), dict)
+        else {}
+    )
+    point = _ocr_physical_click_point(
+        matched, image_w, image_h, meta if isinstance(meta, dict) else {}
+    )
+    if point is None:
+        return None
+    return point[0], point[1], matched[4]
+
+
+async def _ocr_control_action_goal(
+    request: dict[str, Any], *, user_id: str
+) -> tuple[dict[str, Any], str] | None:
+    """UIA 控件不可见时的兜底点击：走既有 desktop_act 的 mouse_click，不新建动作通道。"""
+    if request.get("kind") != "click_label":
+        return None
+    target = str(request.get("target") or "").strip()
+    if not _is_groundable_click_target(target):
+        return None
+    located = await _locate_click_target_with_ocr(request, user_id)
+    if located is None:
+        return None
+    x, y, matched_text = located
+    button = str(request.get("button") or "left")
+    count = int(request.get("count") or 1)
+    payload: dict[str, Any] = {"action": "mouse_click", "x": x, "y": y}
+    if button != "left":
+        payload["button"] = button
+    if count != 1:
+        payload["count"] = count
+    return (
+        payload,
+        f"好了，{_control_click_speech(button, count)}「{matched_text}」。",
+    )
+
+
 async def _capture_screen_visual(
     text: str,
     user_id: str,
@@ -1794,11 +2038,34 @@ def desktop_watch_command(text: str) -> str | None:
     return None
 
 
-_DISPLAY_NUMBER_WORDS = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
+_DISPLAY_NUMBER_WORDS = {
+    **{str(value): value for value in range(1, 17)},
+    "一": 1,
+    "二": 2,
+    "两": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "十": 10,
+    "十一": 11,
+    "十二": 12,
+    "十三": 13,
+    "十四": 14,
+    "十五": 15,
+    "十六": 16,
+}
+_DISPLAY_ORDINAL_TOKEN = r"(?:十[一二三四五六]?|[一二两三四五六七八九]|1[0-6]|[1-9])"
+_DISPLAY_SIGN_DIGITS = r"(?:1[0-6]|[1-9])"
 _DISPLAY_ORDINAL_RE = re.compile(
-    r"第\s*([一二三四1-4])\s*(?:块|个|台|号)?\s*(?:屏|屏幕|显示器)"
+    rf"第\s*({_DISPLAY_ORDINAL_TOKEN})\s*(?:块|个|台|号)?\s*(?:屏|屏幕|显示器)"
 )
-_DISPLAY_NUMBER_SIGN_RE = re.compile(r"(?<![第\d])([1-4])\s*号\s*(?:屏|屏幕|显示器)")
+_DISPLAY_NUMBER_SIGN_RE = re.compile(
+    rf"(?<![第\d])({_DISPLAY_SIGN_DIGITS})\s*号\s*(?:屏|屏幕|显示器)"
+)
 _DISPLAY_PRIMARY_RE = re.compile(r"主屏(?:幕|显示器)?")
 
 
@@ -1822,9 +2089,8 @@ def _requested_display_index(text: str) -> int | None:
 
 
 _ALL_DISPLAY_SCOPE_RE = re.compile(
-    r"(?:所有|全部|每个|每块|各个|各块|多块|多屏|几块|两块|三块|四块|"
-    r"两个|三个|四个|两台|三台|四台|双屏|分屏|两屏|三屏|四屏|"
-    r"[234二三四](?:块|个|台))"
+    r"(?:所有|全部|每个|每块|各个|各块|多块|多屏|几块|双屏|分屏|"
+    r"(?:十[一二三四五六]?|1[0-6]|[2-9]|[二两三四五六七八九])(?:块|个|台|屏))"
 )
 
 
@@ -2014,7 +2280,8 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
     try:
         from PIL import Image, ImageDraw, ImageFont
 
-        cols = 2
+        # 2/3/4 块用 2 列；5～9 块用 3 列；10～16 块用 4 列，避免多屏时缩得太小。
+        cols = 2 if len(decoded) <= 4 else 3 if len(decoded) <= 9 else 4
         rows = (len(decoded) + cols - 1) // cols
         cell_w = max(1, (_SCREEN_MOSAIC_MAX_WIDTH - _SCREEN_MOSAIC_GAP * (cols + 1)) // cols)
         cell_h = max(1, (_SCREEN_MOSAIC_MAX_HEIGHT - _SCREEN_MOSAIC_GAP * (rows + 1)) // rows)
@@ -2060,7 +2327,7 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
         return None
 
 
-LIVE_SCREEN_MAX_DISPLAYS = 4
+LIVE_SCREEN_MAX_DISPLAYS = 16
 # 同一块屏最多允许两帧在途看图(有界并发多帧):新帧不再干等上一帧,慢看图时吞吐翻倍,但仍合并更新帧并保证摘要单调向新帧前进。
 LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY = 2
 
@@ -2069,7 +2336,7 @@ class LiveScreenFrameContext:
     """会话内连续看屏帧的接收槽:按显示器保留最新一帧,后台轮询做视觉摘要,下一轮语音当上下文。
 
     帧由桌面端变化帧门控后才上送,这里再限长/校验图片头,避免异常客户端灌爆内存;
-    每块屏只保留最新一帧和最近一次摘要(最多前 4 块屏),不落盘、不进日志,连接结束即释放。
+    每块屏只保留最新一帧和最近一次摘要(最多前 16 块屏),不落盘、不进日志,连接结束即释放。
     """
 
     def __init__(self, user_id: str) -> None:
@@ -2117,7 +2384,7 @@ class LiveScreenFrameContext:
             and 0 <= value < LIVE_SCREEN_MAX_DISPLAYS
         ):
             return value
-        # 越界/非法索引不能回落成 0 号屏,否则第 5 块屏或坏帧会污染主屏摘要。
+        # 越界/非法索引不能回落成 0 号屏,否则第 17 块屏或坏帧会污染主屏摘要。
         return None
 
     @staticmethod
@@ -2133,6 +2400,7 @@ class LiveScreenFrameContext:
                 decoder = self._h264_decoders.pop(stale, None)
                 if decoder is not None:
                     decoder.close()
+            trimmed_summary = False
             for bucket in (
                 self._latest_images,
                 self._summaries,
@@ -2143,7 +2411,10 @@ class LiveScreenFrameContext:
             ):
                 for stale in [index for index in bucket if index >= limit]:
                     bucket.pop(stale, None)
-            self._summary_revision += 1
+                    if bucket is self._summaries:
+                        trimmed_summary = True
+            if trimmed_summary:
+                self._summary_revision += 1
             self._pending = {index for index in self._pending if index < limit}
             for stale in [index for index in self._inflight if index >= limit]:
                 for task in self._inflight.pop(stale):
@@ -2569,13 +2840,17 @@ class LiveScreenContinuityStore:
                 return False
             # 暂存成功或空摘要都终结本连接的持有;旧连接随后再写/清都会被拒。
             self._owners.pop(key, None)
+        limit = (
+            LiveScreenFrameContext.normalize_display_count(display_limit)
+            or LIVE_SCREEN_MAX_DISPLAYS
+        )
         clean: dict[int, str] = {}
         for index, text in (summaries or {}).items():
             if (
                 not isinstance(index, int)
                 or isinstance(index, bool)
                 or index < 0
-                or index >= LIVE_SCREEN_MAX_DISPLAYS
+                or index >= limit
                 or not isinstance(text, str)
             ):
                 continue
@@ -2587,10 +2862,6 @@ class LiveScreenContinuityStore:
         if not clean:
             self._entries.pop(key, None)
             return False
-        limit = (
-            LiveScreenFrameContext.normalize_display_count(display_limit)
-            or LIVE_SCREEN_MAX_DISPLAYS
-        )
         now = self._clock()
         self._entries.pop(key, None)
         self._entries[key] = (now, clean, limit)
@@ -6744,6 +7015,32 @@ async def run_desktop_goal(
         )
         else None
     )
+    ocr_control_action = None
+    if (
+        observation
+        and not control_action
+        and not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+            or window_action
+            or app_focus
+            or typing_action
+            or compound_steps
+            or clipboard_action
+            or media_key
+            or annotation_clear
+        )
+        and _uia_observation_needs_ocr(observation)
+    ):
+        control_request = _control_action_request(goal)
+        if control_request and control_request.get("kind") == "click_label":
+            ocr_control_action = await _ocr_control_action_goal(
+                control_request, user_id=user_id
+            )
     if observation:
         payload["observation"] = observation
     if incremental:
@@ -6927,6 +7224,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_preset_desktop_goal(
                         control_action,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if ocr_control_action:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        ocr_control_action,
                         user_id=user_id,
                         activity=activity,
                     )

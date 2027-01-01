@@ -55,6 +55,7 @@ from app.core.file_read_state import (
 )
 from app.core.internal_ticket import internal_service_headers
 from app.core.vault import filter_vault_env as _filter_vault_env
+from app.telemetry import business_span, set_span_attributes
 from app.utils.atomic_io import write_bytes_atomic
 
 from .agent_security_prefs import (
@@ -7392,6 +7393,25 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
         from pathlib import Path
 
         root = Path(path).resolve()
+        # 2027-01-01:相对搜索根按工作区根/影子工作区解析，而不是按 ai-service
+        # 进程 cwd。否则 eval_shadow 里 path="summaries" 会去 apps/ai-service/summaries
+        # 找而报"路径不存在"，与 read_file/write_file 的相对路径语义不一致；生产
+        # 多根工作区下同样应优先命中真实工作区根，找不到才保留旧的 cwd 回退。
+        if not Path(path).is_absolute():
+            from ..core.eval_shadow import (
+                is_active as _shadow_active,
+                workspace_override as _shadow_workspace,
+            )
+
+            _shadow_root = _shadow_workspace() if _shadow_active() else ""
+            if _shadow_root:
+                root = (Path(_shadow_root) / path).resolve()
+            elif not root.exists():
+                for _ws_root in _get_workspace_roots():
+                    _candidate_root = (Path(_ws_root) / path).resolve()
+                    if _candidate_root.exists():
+                        root = _candidate_root
+                        break
         # 与 search_codebase 同一把尺子:读不到要明说,不能冒用"路径不存在"。
         kind, st = _classify_path(str(root))
         if kind == "unread":
@@ -7545,6 +7565,60 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
                 if rg_unread:
                     rg_message += f";有 {rg_unread} 个命中文件读不到"
                 if not rg_matches:
+                    # 零内容命中时回退到文件名/相对路径匹配:模型常把“搜索
+                    # summaries/doc_summary_1.md”写成 query=文件名、pattern="*"，
+                    # 只搜正文会得到 0 命中，随后模型误判文件不存在。这里仍受
+                    # pattern 与 access guard 约束，命中带 matched_by=filename。
+                    from .rg_fallback_parity import enumerate_code_files as _enum_names
+
+                    _name_all, _name_prov = _enum_names(
+                        root, ignored_dirs=_IGNORED_DIRS, suffixes=None
+                    )
+                    _name_hits: list[dict[str, Any]] = []
+                    for _rel in sorted(_name_all):
+                        _norm = str(_rel).replace("\\", "/")
+                        _fname = _norm.rsplit("/", 1)[-1]
+                        if os.path.splitext(_fname)[1].lower() in _IGNORED_EXTS:
+                            continue
+                        if not fnmatch.fnmatch(_fname, pattern):
+                            continue
+                        if query_lower not in _norm.lower():
+                            continue
+                        _fpath = os.path.join(str(root), *_norm.split("/"))
+                        if _access_guard.denial_for_resolved(_fpath) is not None:
+                            rg_denied += 1
+                            continue
+                        _name_hits.append({
+                            "path": _norm,
+                            "file": _fname,
+                            "matched_by": "filename",
+                        })
+                        if len(_name_hits) >= max_results:
+                            break
+                    if _name_hits:
+                        _name_msg = (
+                            f"在 {path} 下正文未命中，按文件名匹配到 {len(_name_hits)} 个文件"
+                            + ("(已截断)" if len(_name_hits) >= max_results else "")
+                        )
+                        if rg_denied:
+                            _name_msg += (
+                                f";{rg_denied} 个文件被 .cursorignore 跳过"
+                                "(命中即不读内容)"
+                            )
+                        return {
+                            "tool": "file_search",
+                            "query": query,
+                            "path": path,
+                            "pattern": pattern,
+                            "matches": _name_hits,
+                            "total": len(_name_hits),
+                            "truncated": len(_name_hits) >= max_results,
+                            "enum_engine": _name_prov.engine,
+                            "enum_degraded": _name_prov.degraded_reason,
+                            "message": _name_msg,
+                            "ok": True,
+                            **({"cursorignore_denied": rg_denied} if rg_denied else {}),
+                        }
                     rg_message += (
                         ";建议:①放宽 pattern(如 '*.py' 或 '*');"
                         "②改用 fuzzy=true 做文件名模糊搜索;"
@@ -8815,7 +8889,7 @@ async def _tool_desktop_active_window_snapshot(
     return None, str(win.get("error") or "读取前台窗口失败")
 
 
-_DESKTOP_OBSERVE_MAX_DISPLAYS = 4
+_DESKTOP_OBSERVE_MAX_DISPLAYS = 16
 
 
 def _desktop_observe_shot_meta(shot: dict[str, Any]) -> dict[str, Any]:
@@ -8889,7 +8963,7 @@ async def _desktop_observe_multi(
     display_indices: list[int] | None,
     all_displays: bool,
 ) -> dict[str, Any]:
-    """一次轮询最多 4 块屏幕,复用既有单屏 screenshot_screen 与图片暂存。"""
+    """一次轮询最多 16 块屏幕,复用既有单屏 screenshot_screen 与图片暂存。"""
     shots: list[tuple[int, dict[str, Any]]] = []
     truncated = False
     if all_displays:
@@ -8957,7 +9031,7 @@ async def _desktop_observe_multi(
 
 
 async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
-    """看屏幕 + 读前台窗口:支持单屏(默认)或一次同时看最多 4 块屏。"""
+    """看屏幕 + 读前台窗口:支持单屏(默认)或一次同时看最多 16 块屏。"""
     args = dict(arguments or {})
     include_window = args.pop("includeWindow", True)
     include_controls = bool(args.pop("includeControls", False))
@@ -11143,14 +11217,25 @@ async def _invoke_subagent_for_job(
                     "task_preview": user_input[:800],
                 },
             )
-            step_result = await asyncio.wait_for(
-                orchestrator.invoke(
-                    agent_name=agent_name,
-                    user_input=(f"{_bg_ctx}\n\n{user_input}" if _bg_ctx else user_input),
-                    session_id=session_id,
-                ),
-                timeout=_get_subagent_timeout(),
-            )
+            with business_span(
+                "subagent.invoke",
+                {"subagent.name": agent_name, "subagent.mode": "background"},
+            ) as _sg_span:
+                step_result = await asyncio.wait_for(
+                    orchestrator.invoke(
+                        agent_name=agent_name,
+                        user_input=(f"{_bg_ctx}\n\n{user_input}" if _bg_ctx else user_input),
+                        session_id=session_id,
+                    ),
+                    timeout=_get_subagent_timeout(),
+                )
+                set_span_attributes(
+                    _sg_span,
+                    {
+                        "subagent.status": str(step_result.status),
+                        "subagent.iterations": int(step_result.iterations or 0),
+                    },
+                )
         finally:
             _subagent_depth.reset(_dtok)
         await _run_subagent_hooks(
@@ -11491,14 +11576,27 @@ async def _tool_dispatch_subagent(
                         _par_tasks.append(
                             {**_t, "task": (f"{_pctx}\n\n{_t['task']}" if _pctx else _t["task"])}
                         )
-                    result = await asyncio.wait_for(
-                        orchestrator.invoke_parallel(
-                            tasks=_par_tasks,
-                            max_concurrency=max_concurrency,
-                            **surface_extra,
-                        ),
-                        timeout=_get_subagent_timeout(),
-                    )
+                    with business_span(
+                        "subagent.invoke_parallel",
+                        {"subagent.mode": "parallel", "subagent.count": len(_par_tasks)},
+                    ) as _sg_span:
+                        result = await asyncio.wait_for(
+                            orchestrator.invoke_parallel(
+                                tasks=_par_tasks,
+                                max_concurrency=max_concurrency,
+                                **surface_extra,
+                            ),
+                            timeout=_get_subagent_timeout(),
+                        )
+                        if isinstance(result, dict):
+                            set_span_attributes(
+                                _sg_span,
+                                {
+                                    "subagent.total": int(result.get("total", 0) or 0),
+                                    "subagent.succeeded": int(result.get("succeeded", 0) or 0),
+                                    "subagent.failed": int(result.get("failed", 0) or 0),
+                                },
+                            )
                 finally:
                     _subagent_depth.reset(_dtok)
             _par_total = result.get("total", 0)
@@ -11733,19 +11831,30 @@ async def _tool_dispatch_subagent(
                         "task_preview": task[:800],
                     },
                 )
-                step_result = await asyncio.wait_for(
-                    orchestrator.invoke(
-                        agent_name=name,
-                        user_input=(
-                            resident_prefix
-                            + (f"{_sg_ctx}\n\n" if _sg_ctx else "")
-                            + task
+                with business_span(
+                    "subagent.invoke",
+                    {"subagent.name": name, "subagent.mode": "single"},
+                ) as _sg_span:
+                    step_result = await asyncio.wait_for(
+                        orchestrator.invoke(
+                            agent_name=name,
+                            user_input=(
+                                resident_prefix
+                                + (f"{_sg_ctx}\n\n" if _sg_ctx else "")
+                                + task
+                            ),
+                            session_id=session_id,
+                            **surface_extra,
                         ),
-                        session_id=session_id,
-                        **surface_extra,
-                    ),
-                    timeout=_get_subagent_timeout(),
-                )
+                        timeout=_get_subagent_timeout(),
+                    )
+                    set_span_attributes(
+                        _sg_span,
+                        {
+                            "subagent.status": str(step_result.status),
+                            "subagent.iterations": int(step_result.iterations or 0),
+                        },
+                    )
             finally:
                 _subagent_depth.reset(_dtok)
                 if resident_key is not None and resident_owner is not None:
@@ -17917,16 +18026,19 @@ _TOOLS: list[MCPTool] = [
         name="file_search",
         description=(
             "在真实文件系统里搜文件名/文件内容。何时用：找文件位置、找某段代码或文案"
-            "落在哪个文件。不要用：语义代码检索用 search_codebase；看目录结构用 "
-            "list_files/render_repo_tree。示例："
+            "落在哪个文件、确认文件是否存在。不要用：语义代码检索用 search_codebase；"
+            "看目录结构用 list_files/render_repo_tree。只确认某个文件是否存在时，"
+            "用 path=所在目录 + pattern=文件名（或用 fuzzy=true 按文件名模糊搜），"
+            "不要把文件名填进 query（query 只搜正文内容，会返回 0 匹配）。示例："
             "{\"query\":\"function call\",\"path\":\"apps/ai-service\",\"pattern\":\"*.py\"}。"
         ),
         input_schema={
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "搜索关键词(为空则仅按文件名匹配)"},
-                "path": {"type": "string", "description": "搜索路径(默认当前目录)"},
-                "pattern": {"type": "string", "description": "文件名 glob 匹配模式", "default": "*"},
+                "query": {"type": "string", "description": "正文内容关键词(为空则仅按 pattern 匹配文件名；查文件是否存在不要填文件名到 query)"},
+                "path": {"type": "string", "description": "搜索路径(默认当前目录；相对路径按工作区根解析)"},
+                "pattern": {"type": "string", "description": "文件名 glob 匹配模式，如 doc_summary_1.md 或 *.py", "default": "*"},
+                "fuzzy": {"type": "boolean", "description": "true 时把 query 当作文件名模糊子序列搜索", "default": False},
                 "max_results": {"type": "integer", "description": "最大返回数", "default": 50},
             },
             "required": [],
@@ -18791,13 +18903,13 @@ _TOOLS: list[MCPTool] = [
     # ===== 桌面协作条六个工具(2026-12-23 立:桌面助手类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
-        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可一次同时观察最多 4 块屏幕(displayIndices 或 allDisplays),每块屏截图按顺序作为独立图片随本轮送达,返回 screens 与 images 一一对应。可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可一次同时观察最多 16 块屏幕(displayIndices 或 allDisplays),每块屏截图按顺序作为独立图片随本轮送达,返回 screens 与 images 一一对应。可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
         input_schema={
             "type": "object",
             "properties": {
                 "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填自动跟随前台窗口所在屏幕,找不到或窗口离屏时看主屏"},
-                "displayIndices": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 15}, "minItems": 1, "maxItems": 4, "description": "同时观察多块屏幕:显示器序号从 0 开始,最多 4 块,按给出顺序返回 screens 与 images;与 displayIndex/allDisplays 互斥"},
-                "allDisplays": {"type": "boolean", "description": "同时观察全部显示器(最多前 4 块),自动从显示器布局发现;与 displayIndex/displayIndices 互斥,默认 false", "default": False},
+                "displayIndices": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 15}, "minItems": 1, "maxItems": 16, "description": "同时观察多块屏幕:显示器序号从 0 开始,最多 16 块,按给出顺序返回 screens 与 images;与 displayIndex/allDisplays 互斥"},
+                "allDisplays": {"type": "boolean", "description": "同时观察全部显示器(最多前 16 块),自动从显示器布局发现;与 displayIndex/displayIndices 互斥,默认 false", "default": False},
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
                 "includeControls": {"type": "boolean", "description": "同时列出当前前台窗口可点控件(UIA,最多 60 个,含标签/类型/中心坐标),隐私应用或密码框前会自动屏蔽;默认 false", "default": False},
@@ -24305,6 +24417,7 @@ class MCPServer:
                 )
             ]
             if _missing_required:
+                _first_missing = _missing_required[0]
                 return {
                     "ok": False,
                     "error": (
@@ -24312,9 +24425,69 @@ class MCPServer:
                         f"(工具 {name} 的必填项: {', '.join(_required_now)})"
                     ),
                     "errorCode": "INVALID_ARGUMENTS",
+                    # 与下方统一契约闸保持同一份可纠错回执形状：缺 tool 会让
+                    # 输出契约校验误报「输出不符合 outputSchema」；path/expected/
+                    # retryable/prescription 让模型能直接补参重试。
+                    "tool": name,
+                    "path": "$",
+                    "expected": "required",
+                    "field": _first_missing,
+                    "retryable": True,
+                    "prescription": {
+                        "action": "add_required",
+                        "field": _first_missing,
+                        "fields": list(_missing_required),
+                        "hint": (
+                            f"缺少必填参数 {', '.join(_missing_required)}；"
+                            "补齐后按原工具名再调用一次。"
+                        ),
+                    },
                     "missing": _missing_required,
                     "required": _required_now,
                 }
+        # 统一参数契约闸(单一真相源 = services.tool_schema.validate_tool_arguments)。
+        # 此前 call_tool 只做必填预检,类型/枚举/嵌套约束漏到各 handler 各自报错,
+        # 直调 MCP 的工作流/编排/旧 V1 链拿不到带 path/expected/got/处方的可纠错回执。
+        # 位置在必填预检之后(保留既有 missing/required 形状),破坏性确认之前。
+        from .tool_schema import is_tool_arg_validation_enabled
+
+        if (
+            isinstance(arguments, dict)
+            and isinstance(_schema_now, dict)
+            and is_tool_arg_validation_enabled()
+        ):
+            try:
+                from .tool_schema import coerce_tool_arguments, validate_tool_arguments
+
+                _schema_props = _schema_now.get("properties")
+                _schema_props = _schema_props if isinstance(_schema_props, dict) else {}
+                # 与 handler 实际收到的入参保持同一份:先做既有入参卫生(顶层 null
+                # 占位摘除/总管占位串清理),否则可选参数传 null 会被 schema 误拦,
+                # 而 handler 本来会把它当“不传”。
+                _args_for_schema = _arguments_for_handler(name, dict(arguments))
+                # path ↔ file_path 别名:两个名字在注册表里都有历史调用方,但只声明
+                # 了其中一个字段的工具必须按声明名校验,否则会把正确别名判成缺必填
+                # 或额外参数。只在声明侧只有一个名字时归一并删掉旧名。
+                if "path" in _schema_props and "file_path" not in _schema_props:
+                    if "path" not in _args_for_schema and "file_path" in _args_for_schema:
+                        _args_for_schema["path"] = _args_for_schema["file_path"]
+                    _args_for_schema.pop("file_path", None)
+                elif "file_path" in _schema_props and "path" not in _schema_props:
+                    if "file_path" not in _args_for_schema and "path" in _args_for_schema:
+                        _args_for_schema["file_path"] = _args_for_schema["path"]
+                    _args_for_schema.pop("path", None)
+                _coerced = coerce_tool_arguments(_schema_now, _args_for_schema)
+                if isinstance(_coerced, dict):
+                    _args_for_schema = _coerced
+                _schema_error = validate_tool_arguments(
+                    _schema_now, _args_for_schema, tool_name=name
+                )
+                if _schema_error is not None:
+                    return _schema_error
+                if _args_for_schema != arguments:
+                    arguments = _args_for_schema
+            except Exception as _schema_exc:  # noqa: BLE001 - 契约闸异常 fail-open,不阻断工具
+                logger.debug("call_tool 参数契约校验异常,放行: tool=%s, err=%s", name, _schema_exc)
         # 2026-12-27 总管两段式破坏性动作确认硬门（workspace_agents.delete /
         # agent_teams.dissolve / subagent_roles.delete）：模型自填 confirm=true 不算
         # 用户确认，必须先在上一回合不带 confirm 调过预检、且用户真的新发了一条

@@ -154,6 +154,69 @@ def _box_of(raw: Any) -> tuple[float, float, float, float] | None:
     return (min(xs), min(ys), max(xs), max(ys))
 
 
+def _rapid_ocr_entries(
+    data: bytes,
+) -> tuple[list[tuple[tuple[float, float, float, float] | None, str]], int, int, str]:
+    """RapidOCR 解码 + 识别 + 置信度过滤,返回 (entries, width, height, reason)。
+
+    本函数是 RapidOCR 原始结果解析的唯一实现:全文 OCR 与按钮坐标反查共用它,
+    避免两处过滤阈值/字段顺序漂移。``reason`` 非空表示没有可用结果。
+    """
+    engine, reason = _get_rapid()
+    if engine is None:
+        return [], 0, 0, reason
+    try:
+        import numpy as np  # noqa: PLC0415 - 仅在 OCR 路径需要
+        from PIL import Image  # noqa: PLC0415
+
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        width, height = (int(size) for size in image.size)
+        array = np.asarray(image)
+    except Exception as exc:  # noqa: BLE001
+        return [], 0, 0, f"decode-failed:{type(exc).__name__}"
+    try:
+        result, _elapse = engine(array)
+    except Exception as exc:  # noqa: BLE001
+        return [], width, height, f"ocr-failed:rapidocr({type(exc).__name__})"
+    if not result:
+        return [], width, height, "empty"
+    entries: list[tuple[tuple[float, float, float, float] | None, str]] = []
+    for row in result:
+        # RapidOCR 返回 [box, text, score]；结构不熟就跳过该行，不猜。
+        if not isinstance(row, (list, tuple)) or len(row) < 3:
+            continue
+        text = str(row[1]).strip()
+        try:
+            score = float(row[2])
+        except (TypeError, ValueError):
+            score = 1.0
+        if score < MIN_SCORE or not text:
+            continue
+        entries.append((_box_of(row[0]), text))
+    return entries, width, height, ""
+
+
+def ocr_line_boxes(
+    data: bytes,
+) -> tuple[list[tuple[float, float, float, float, str]], int, int, str]:
+    """图片 → RapidOCR 行的外接矩形与文字(像素坐标,原点左上)。
+
+    仅用于桌面自绘控件的坐标反查:短标签(如“登录”两字)也要保留,因此不套
+    全文 OCR 的 ``MIN_OCR_CHARS`` 下限;没有框或不可用的行直接跳过,不猜坐标。
+    """
+    entries, width, height, reason = _rapid_ocr_entries(data)
+    if reason:
+        return [], width, height, reason
+    boxes: list[tuple[float, float, float, float, str]] = []
+    for box, text in entries:
+        if box is None:
+            continue
+        boxes.append((box[0], box[1], box[2], box[3], text))
+    if not boxes:
+        return [], width, height, "empty"
+    return boxes, width, height, ""
+
+
 def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, Any]]:
     """RapidOCR 识别 + 版式/位移判定，返回 ``(文字, 引擎, 原因, 元信息)``。
 
@@ -168,39 +231,11 @@ def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, 
     实测分离度（``docs`` 真值子集）：多栏错序那张 0.917，其余最高 0.148。
     """
     blank = {"layout": "unknown", "moved": 0.0}
-    engine, reason = _get_rapid()
-    if engine is None:
+    entries, width_int, height_int, reason = _rapid_ocr_entries(data)
+    if reason:
         return None, "none", reason, blank
-    width = 0.0
-    height = 0.0
-    try:
-        import numpy as np  # noqa: PLC0415 - 仅在 OCR 路径需要
-        from PIL import Image  # noqa: PLC0415
-
-        image = Image.open(io.BytesIO(data)).convert("RGB")
-        width, height = (float(size) for size in image.size)
-        array = np.asarray(image)
-    except Exception as exc:  # noqa: BLE001
-        return None, "none", f"decode-failed:{type(exc).__name__}", blank
-    try:
-        result, _elapse = engine(array)
-    except Exception as exc:  # noqa: BLE001
-        return None, "none", f"ocr-failed:rapidocr({type(exc).__name__})", blank
-    if not result:
-        return None, "none", "empty", blank
-    entries: list[tuple[tuple[float, float, float, float] | None, str]] = []
-    for row in result:
-        # RapidOCR 返回 [box, text, score]；结构不熟就跳过该行，不猜。
-        if not isinstance(row, (list, tuple)) or len(row) < 3:
-            continue
-        text = str(row[1])
-        try:
-            score = float(row[2])
-        except (TypeError, ValueError):
-            score = 1.0
-        if score < MIN_SCORE or not text.strip():
-            continue
-        entries.append((_box_of(row[0]), text.strip()))
+    width = float(width_int)
+    height = float(height_int)
     boxes = [box for box, _text in entries]
     # 有一行取不到框就不敢重排：缺一行可能让"栏间空白沟"判错，整张退回原序。
     # 多栏画面按坐标重排：RapidOCR 按视觉块输出会把左右栏交替吐出，
@@ -211,8 +246,15 @@ def _rapid_ocr_bytes_meta(data: bytes) -> tuple[str | None, str, str, dict[str, 
         layout = detect_layout(typed, width=width, height=height)
         # 票面/表单按"画面里有没有表格线"判：翻拍噪声会把格子并成一行，
         # 行内单元数会骗人（photo 档只数到 1 行），线不会。
-        gray = array.mean(axis=2) if getattr(array, "ndim", 0) == 3 else array
-        form_like = looks_like_form(gray)
+        try:
+            import numpy as np  # noqa: PLC0415
+            from PIL import Image  # noqa: PLC0415
+
+            array = np.asarray(Image.open(io.BytesIO(data)).convert("RGB"))
+            gray = array.mean(axis=2) if getattr(array, "ndim", 0) == 3 else array
+            form_like = looks_like_form(gray)
+        except Exception:  # noqa: BLE001
+            form_like = False
         ordered = reading_order(typed, width=width, height=height, form_like=form_like)
         meta = {
             "layout": layout,

@@ -1,7 +1,7 @@
 """desktop_observe 多屏同时观察与多图随轮送达(2026-12-25 第二十四批)。
 
 不触网、不真截屏:用假的 agent-control 回执验证 displayIndices/allDisplays 的参数校验、
-最多 4 块屏上限、部分失败如实标注、多图凭据按序进入同一轮视觉消息。
+支持超过 4 块屏(最多 16 块)、部分失败如实标注、多图凭据按序进入同一轮视觉消息。
 """
 
 from __future__ import annotations
@@ -24,12 +24,12 @@ def test_desktop_observe_schema_exposes_multi_display_options() -> None:
     tools = {tool.name: tool for tool in mcp_server._TOOLS}
     tool = tools["desktop_observe"]
     props = tool.input_schema["properties"]
-    assert mcp_server._DESKTOP_OBSERVE_MAX_DISPLAYS == 4
+    assert mcp_server._DESKTOP_OBSERVE_MAX_DISPLAYS == 16
     assert props["displayIndices"]["type"] == "array"
     assert props["displayIndices"]["minItems"] == 1
-    assert props["displayIndices"]["maxItems"] == 4
+    assert props["displayIndices"]["maxItems"] == 16
     assert props["allDisplays"]["type"] == "boolean"
-    assert "最多 4 块屏幕" in tool.description
+    assert "最多 16 块屏幕" in tool.description
     assert "前台窗口" in props["displayIndex"]["description"]
 
 
@@ -80,7 +80,7 @@ def test_desktop_observe_display_indices_returns_multiple_screens_and_images(mon
     assert delivery.collect_image_ids([result]) == ["img_1", "img_0"]
 
 
-def test_desktop_observe_all_displays_discovers_layout_and_caps_at_four(monkeypatch) -> None:
+def test_desktop_observe_all_displays_supports_five_screens_without_truncation(monkeypatch) -> None:
     displays = [
         {"index": i, "x": i * 1920, "y": 0, "width": 1920, "height": 1080, "primary": i == 0}
         for i in range(5)
@@ -111,17 +111,57 @@ def test_desktop_observe_all_displays_discovers_layout_and_caps_at_four(monkeypa
     result = asyncio.run(
         mcp_server._tool_desktop_observe({"allDisplays": True, "includeWindow": False})
     )
-    assert shot_calls == [0, 1, 2, 3]
+    assert shot_calls == [0, 1, 2, 3, 4]
     assert result["ok"] is True and result["allDisplays"] is True
-    assert result["displaysTruncated"] is True and result["partial"] is False
-    assert len(result["screens"]) == 4
-    assert [s["displayIndex"] for s in result["screens"]] == [0, 1, 2, 3]
+    assert "displaysTruncated" not in result and result["partial"] is False
+    assert len(result["screens"]) == 5
+    assert [s["displayIndex"] for s in result["screens"]] == [0, 1, 2, 3, 4]
     assert [img["content_id"] for img in result["images"]] == [
         "img_0",
         "img_1",
         "img_2",
         "img_3",
+        "img_4",
     ]
+
+
+def test_desktop_observe_all_displays_caps_at_sixteen(monkeypatch) -> None:
+    displays = [
+        {"index": i, "x": i * 1920, "y": 0, "width": 1920, "height": 1080, "primary": i == 0}
+        for i in range(17)
+    ]
+    shot_calls: list[int] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        if action == "screenshot_screen":
+            index = int(arguments["displayIndex"])
+            shot_calls.append(index)
+            return {
+                "ok": True,
+                "result": {
+                    "data": {
+                        "width": 1920,
+                        "height": 1080,
+                        "displayIndex": index,
+                        "display": displays[index],
+                        "displays": displays,
+                        "origin": {"x": index * 1920, "y": 0},
+                    }
+                },
+                "image": {"content_id": f"img_{index}"},
+            }
+        return {"ok": True, "result": {"data": {"title": "桌面"}}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    result = asyncio.run(
+        mcp_server._tool_desktop_observe({"allDisplays": True, "includeWindow": False})
+    )
+    assert shot_calls == list(range(16))
+    assert result["ok"] is True and result["allDisplays"] is True
+    assert result["displaysTruncated"] is True and result["partial"] is False
+    assert len(result["screens"]) == 16
+    assert [s["displayIndex"] for s in result["screens"]] == list(range(16))
+    assert len(result["images"]) == 16
 
 
 def test_desktop_observe_multi_partial_failure_and_invalid_params(monkeypatch) -> None:
@@ -174,7 +214,7 @@ def test_desktop_observe_multi_partial_failure_and_invalid_params(monkeypatch) -
     invalid_args = [
         {"displayIndices": []},
         {"displayIndices": [0, 0]},
-        {"displayIndices": [0, 1, 2, 3, 4]},
+        {"displayIndices": list(range(17))},
         {"displayIndices": [True]},
         {"displayIndices": [0], "displayIndex": 1},
         {"displayIndices": [0], "allDisplays": True},
