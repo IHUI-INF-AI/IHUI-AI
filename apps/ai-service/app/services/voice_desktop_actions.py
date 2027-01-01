@@ -881,6 +881,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _mouse_relative_drag(clean) is not None
         or _keyboard_shortcut_goal(clean) is not None
         or _window_move_goal(clean) is not None
+        or _app_focus_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1005,6 +1006,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _mouse_relative_drag(clean) is not None
         or _keyboard_shortcut_goal(clean) is not None
         or _window_move_goal(clean) is not None
+        or _app_focus_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -4955,6 +4957,163 @@ def _window_move_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     return None
 
 
+_APP_LAUNCH_ALIASES: dict[str, str] = {
+    "记事本": "记事本",
+    "记事本应用": "记事本",
+    "记事本软件": "记事本",
+    "记事本程序": "记事本",
+    "记事本窗口": "记事本",
+    "notepad": "记事本",
+    "计算器": "计算器",
+    "计算器应用": "计算器",
+    "计算器软件": "计算器",
+    "计算器程序": "计算器",
+    "计算器窗口": "计算器",
+    "calc": "计算器",
+    "calculator": "计算器",
+    "画图": "画图",
+    "画图应用": "画图",
+    "画图软件": "画图",
+    "画图程序": "画图",
+    "画图窗口": "画图",
+    "paint": "画图",
+    "mspaint": "画图",
+    "资源管理器": "资源管理器",
+    "文件资源管理器": "资源管理器",
+    "资源管理器窗口": "资源管理器",
+    "文件资源管理器窗口": "资源管理器",
+    "此电脑": "资源管理器",
+    "我的电脑": "资源管理器",
+    "文件管理器": "资源管理器",
+    "explorer": "资源管理器",
+    "浏览器": "浏览器",
+    "浏览器窗口": "浏览器",
+    "edge浏览器": "浏览器",
+    "edge": "浏览器",
+    "microsoft edge": "浏览器",
+    "microsoftedge": "浏览器",
+}
+_APP_ACTIVATE_PREFIXES = (
+    "切换到窗口",
+    "切到窗口",
+    "切换到",
+    "切换至",
+    "切到",
+    "切回",
+    "激活窗口",
+    "激活",
+)
+_APP_NAME_SAFE_RE = re.compile(r"^[0-9A-Za-z\u4e00-\u9fff ._-]+$")
+_APP_NAME_BLOCK_WORDS = (
+    "标签",
+    "页签",
+    "屏幕",
+    "桌面",
+    "任务栏",
+    "通知",
+    "按钮",
+    "菜单",
+    "删除",
+    "删掉",
+    "清空",
+    "格式化",
+    "卸载",
+    "关机",
+    "重启",
+    "付款",
+    "支付",
+    "转账",
+    "购买",
+    "发送",
+    "提交",
+    "密码",
+    "验证码",
+    "私钥",
+    "助记词",
+)
+_APP_ACTIVATE_BLOCK_NAMES = frozenset(
+    ("上一个", "下一个", "上一个窗口", "下一个窗口", "上一窗口", "下一窗口", "它", "这个", "那个")
+)
+
+
+def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别“打开内置安全应用/切到某个窗口”口令,复用既有 launch_app / activate_window。"""
+    raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
+    if not raw or len(raw) > 60:
+        return None
+    if any(
+        word in raw
+        for word in (
+            "怎么",
+            "如何",
+            "为什么",
+            "为啥",
+            "是什么",
+            "什么意思",
+            "教我",
+            "教程",
+            "原理",
+            "区别",
+            "步骤是什么",
+            "怎么回事",
+        )
+    ):
+        return None
+    text = _strip_polite_prefixes(raw)
+    text = _strip_action_connectors(text)
+    text = re.sub(r"[吧呀啊嘛呗呢哈吗了]+$", "", text).strip()
+    if not text or len(text) > 40:
+        return None
+    lower = text.lower()
+
+    name_raw: str | None = None
+    for prefix in ("打开", "启动", "运行", "开一下"):
+        if text.startswith(prefix) and len(text) > len(prefix):
+            name_raw = text[len(prefix) :].strip()
+            break
+    if name_raw is None and lower.startswith("open "):
+        name_raw = text[5:].strip()
+    if name_raw is None and lower.startswith("launch "):
+        name_raw = text[7:].strip()
+    if name_raw is not None:
+        alias_key = re.sub(r"\s+", " ", name_raw.strip().strip("“”\"'‘’")).strip().lower()
+        if " " in alias_key:
+            alias_key = re.sub(r"\s+", " ", alias_key)
+        canonical = _APP_LAUNCH_ALIASES.get(alias_key)
+        if canonical is None:
+            return None
+        return (
+            {"action": "launch_app", "name": canonical},
+            f"好了，打开{canonical}了。",
+        )
+
+    for prefix in _APP_ACTIVATE_PREFIXES:
+        if text.startswith(prefix) and len(text) > len(prefix):
+            name_raw = text[len(prefix) :].strip()
+            break
+    if name_raw is None and lower.startswith("switch to "):
+        name_raw = text[10:].strip()
+    if name_raw is None and lower.startswith("activate "):
+        name_raw = text[9:].strip()
+    if name_raw is None:
+        return None
+    name = name_raw.lstrip(" :：").strip().strip("“”\"'‘’")
+    if name.endswith("窗口") and len(name) > 2:
+        name = name[:-2].strip()
+    if (
+        not name
+        or len(name) > 24
+        or name in _APP_ACTIVATE_BLOCK_NAMES
+        or not _APP_NAME_SAFE_RE.fullmatch(name)
+        or any(word in name for word in _APP_NAME_BLOCK_WORDS)
+    ):
+        return None
+    return (
+        {"action": "activate_window", "window": name},
+        f"好了，切到{name}了。",
+    )
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -5453,6 +5612,19 @@ async def run_desktop_goal(
         )
         else None
     )
+    app_focus = (
+        _app_focus_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+            or window_action
+        )
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
@@ -5461,6 +5633,7 @@ async def run_desktop_goal(
         and not mouse_relative_drag
         and not keyboard_shortcut
         and not window_action
+        and not app_focus
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -5553,6 +5726,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_preset_desktop_goal(
                         window_action,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if app_focus:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        app_focus,
                         user_id=user_id,
                         activity=activity,
                     )
