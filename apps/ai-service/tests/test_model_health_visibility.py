@@ -209,8 +209,10 @@ def test_status_counts_only_current_catalog_states() -> None:
         "hidden-old": ModelProbeState(status="down", reason="quota"),
         "stale-old": ModelProbeState(status="healthy"),
     }
+    svc._last_done = 5  # 上一轮探测 5 个,目录后来缩减到 2 个
     st = svc.get_status()
     assert st["total"] == 2
+    assert st["done"] == 2, "完成数不能超过当前候选总数(done<=total)"
     assert st["healthy"] == 1
     assert st["down"] == 1
 
