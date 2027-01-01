@@ -683,7 +683,8 @@ def _needs_visual_screen_context(text: str) -> bool:
     has_scope = any(hint in compact for hint in _VISUAL_SCREEN_SCOPE_HINTS)
     has_deixis = any(hint in compact for hint in _VISUAL_SCREEN_DEIXIS_HINTS)
     if not (has_scope or has_deixis):
-        return False
+        if _requested_display_index(compact) is None:
+            return False
     if any(hint in compact for hint in _VISUAL_SCREEN_VIEW_HINTS):
         return True
     if any(hint in compact for hint in _VISUAL_SCREEN_CONTENT_HINTS):
@@ -1173,15 +1174,17 @@ async def _capture_screen_visual(
     if not callable(observe) or not callable(vision_tool):
         return ""
     try:
+        observe_args: dict[str, Any] = {
+            "includeWindow": False,
+            "maxWidth": 1280,
+            "timeout": 4000,
+        }
+        display_index = _requested_display_index(clean)
+        if display_index is not None:
+            observe_args["displayIndices"] = [display_index]
         with security_principal_scope(user_id):
             result = await asyncio.wait_for(
-                observe(
-                    {
-                        "includeWindow": False,
-                        "maxWidth": 1280,
-                        "timeout": 4000,
-                    }
-                ),
+                observe(observe_args),
                 timeout=SCREEN_VIEW_OBSERVE_TIMEOUT_S,
             )
     except asyncio.CancelledError:
@@ -1261,13 +1264,40 @@ async def resolve_screen_context(
         cached = cache.get()
         if cached:
             return cached
-    context = await read_screen_context(user_id)
+
+    async def _safe_window_context() -> str:
+        try:
+            value = await read_screen_context(user_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 窗口摘要失败不拖垮视觉链路
+            logger.info("[voice-desktop] 读取前台窗口异常,按无窗口摘要继续: %s", exc)
+            return ""
+        return value if isinstance(value, str) else ""
+
+    async def _safe_visual_context() -> str:
+        try:
+            value = (
+                await read_screen_action_visual_context(text, user_id)
+                if visual_action
+                else await read_screen_visual_context(text, user_id)
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 看图失败不拖垮整轮语音回复
+            logger.info("[voice-desktop] 屏幕视觉理解异常,按无画面继续: %s", exc)
+            return ""
+        return value if isinstance(value, str) else ""
+
+    visual = ""
     if needs_visual:
-        visual = (
-            await read_screen_action_visual_context(text, user_id)
-            if visual_action
-            else await read_screen_visual_context(text, user_id)
+        # 窗口摘要与截图视觉理解互不依赖：并行发起，避免串行多等一次窗口读取。
+        context, visual = await asyncio.gather(
+            _safe_window_context(), _safe_visual_context()
         )
+    else:
+        context = await _safe_window_context()
+    if needs_visual:
         if visual:
             visual_line = f"{SCREEN_VISUAL_CONTEXT_PREFIX}{visual}"
             context = f"{context}\n{visual_line}" if context else visual_line
@@ -1310,6 +1340,33 @@ def desktop_watch_command(text: str) -> str | None:
     return None
 
 
+_DISPLAY_NUMBER_WORDS = {"一": 1, "二": 2, "三": 3, "四": 4, "1": 1, "2": 2, "3": 3, "4": 4}
+_DISPLAY_ORDINAL_RE = re.compile(
+    r"第\s*([一二三四1-4])\s*(?:块|个|台|号)?\s*(?:屏|屏幕|显示器)"
+)
+_DISPLAY_NUMBER_SIGN_RE = re.compile(r"(?<![第\d])([1-4])\s*号\s*(?:屏|屏幕|显示器)")
+_DISPLAY_PRIMARY_RE = re.compile(r"主屏(?:幕|显示器)?")
+
+
+def _requested_display_index(text: str) -> int | None:
+    """识别“第二块屏/第2个显示器/2号屏/主屏”等明确单屏指代;0 基序号,多屏混指或没指明返回 None。"""
+    clean = _normalize_text(text)
+    if not clean:
+        return None
+    found: set[int] = set()
+    for match in _DISPLAY_ORDINAL_RE.finditer(clean):
+        value = _DISPLAY_NUMBER_WORDS.get(match.group(1))
+        if value is not None:
+            found.add(value - 1)
+    for match in _DISPLAY_NUMBER_SIGN_RE.finditer(clean):
+        value = _DISPLAY_NUMBER_WORDS.get(match.group(1))
+        if value is not None:
+            found.add(value - 1)
+    for _match in _DISPLAY_PRIMARY_RE.finditer(clean):
+        found.add(0)
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def desktop_screen_view_command(text: str) -> str | None:
     """只认“看看所有屏幕/同时看两块屏”这类明确多屏查看口令,单屏问句仍走原流程。"""
     clean = _normalize_text(text)
@@ -1318,6 +1375,8 @@ def desktop_screen_view_command(text: str) -> str | None:
     compact = clean.replace(" ", "").rstrip("。！!，,；;~～?？")
     stripped = _strip_polite_prefixes(compact).rstrip("。！!，,；;~～?？")
     if not stripped:
+        return None
+    if _requested_display_index(stripped) is not None:
         return None
     if any(verb in stripped for verb in _DESKTOP_VERBS):
         return None
