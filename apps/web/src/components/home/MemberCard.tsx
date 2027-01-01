@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button } from '@ihui/ui-react'
+import { Button, buttonVariants, cn } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { useAuthStore } from '@/stores/auth'
 import { useSignInMutation, useSignInToday } from '@/hooks/use-sign-in-today'
@@ -215,7 +215,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'justify-start bg-muted-soft text-muted-foreground hover:bg-card hover:text-foreground')}
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>
@@ -248,7 +248,7 @@ export function MemberCard() {
                   <Link
                     key={q.href}
                     href={q.href}
-                    className="flex items-center gap-1.5 rounded-lg bg-muted-soft px-2 py-2 text-label text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                    className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'justify-start bg-muted-soft text-muted-foreground hover:bg-card hover:text-foreground')}
                   >
                     <QIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{q.label}</span>

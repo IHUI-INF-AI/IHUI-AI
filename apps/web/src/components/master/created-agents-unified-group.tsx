@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { Button, StatusPill } from '@ihui/ui-react'
 
+import { MASTER_BUTTON_PADDING_CLASSES, masterButtonVariants } from './master-button'
 import { UnifiedAgentRow } from './created-agents-unified-row'
 import { matchesUnifiedFilter } from './created-agents-unified-label'
 import { UNIFIED_SOURCE_HINT_KEYS, UNIFIED_SOURCE_TITLE_KEYS } from './created-agents-unified-meta'
@@ -87,7 +88,7 @@ export function UnifiedAgentGroup({
         {source === 'workspace' && (
           <Link
             href="/agents/create"
-            className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+            className={`${masterButtonVariants({ tone: 'neutral', size: 'caption' })} ${MASTER_BUTTON_PADDING_CLASSES.caption} ml-auto`}
           >
             <Plus className="h-3 w-3" />
             {t('newAgent')}

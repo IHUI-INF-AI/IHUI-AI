@@ -230,7 +230,7 @@ if(!S.pinned&&S.app){
       var bar=document.getElementById("bar"),moreBtn=document.getElementById("moreBtn");
       if(bar){
         installBtn=document.createElement("button");
-        installBtn.id="installBtn";installBtn.type="button";installBtn.setAttribute("data-tooltip","Install as app");installBtn.textContent="Install app";
+        installBtn.id="installBtn";installBtn.type="button";installBtn.className="ihui-btn ihui-btn-xs";installBtn.setAttribute("data-tooltip","Install as app");installBtn.textContent="Install app";
         installBtn.addEventListener("click",installApp);
         if(moreBtn&&moreBtn.parentNode===bar)bar.insertBefore(installBtn,moreBtn);else bar.appendChild(installBtn);
       }
