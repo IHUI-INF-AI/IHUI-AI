@@ -1643,6 +1643,17 @@ function Invoke-WorktreeDebrisSweep {
         Remove-Item $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
     }
 }
+function Invoke-CanarySampleRetention {
+    # 2027-01-01 立:canary 每轮观察窗落一份 candidate-<时间>.jsonl --sample 原始样本,此前无人清
+    # (实测 12-18 起 819 份 / 4.5MB,只增不减)。只留最近 100 份供事后取证,其余删掉;失败静默、不影响本轮。
+    try {
+        $cdir = Join-Path $Root '.ihui-agent\state\canary'
+        if (-not (Test-Path -LiteralPath $cdir)) { return }
+        $all = @(Get-ChildItem -LiteralPath $cdir -Filter 'candidate-*.jsonl' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+        $n = $all.Count - 100
+        for ($i = 0; $i -lt $n; $i++) { try { Remove-Item -LiteralPath $all[$i].FullName -Force -ErrorAction Stop } catch { } }
+    } catch { }
+}
 function Remove-StaleGitIndexLock {
     # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
     # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
@@ -6428,6 +6439,7 @@ function Invoke-StaleCopyRecovery {
 # 2027-01-01:先清「git 已删、磁盘残留」的未跟踪旧版本尸体(不挡 merge,却会被扫工作树的构建守门命中)。
 # 位置刻意在 behind 分支之外:正常 ff 轮与 -deployLatest 强制轮(HEAD 已含 remote tip 时 behind=0)都走到这里。
 Invoke-WorktreeDebrisSweep
+Invoke-CanarySampleRetention
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
