@@ -34,8 +34,8 @@ export function NewsFavoriteButton({
   return (
     <Tooltip content={actionLabel}>
       <Button
-        size="sm"
-        variant="ghost"
+        size={showLabel ? 'sm' : 'icon-xs'}
+        variant={showLabel ? 'ghost' : 'icon-muted'}
         type="button"
         aria-pressed={favorited}
         aria-label={actionLabel}

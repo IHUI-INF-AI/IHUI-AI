@@ -41,6 +41,8 @@ vi.mock('next-intl', async () => {
             ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`))
             : tpl
         }
+        ;(cached as unknown as { raw: (key: string) => string }).raw = (key: string) =>
+          lookup(ns, key)
         cache.set(ns, cached)
       }
       return cached
@@ -546,6 +548,43 @@ describe('XlsxEditPanel 图表插入', () => {
     const positions = ['王五', '张三', '赵六', '李四'].map((name) => xml.indexOf(name))
     expect(positions.every((value) => value >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+  })
+
+
+  it('打印区域与重复标题行写回工作簿并在重新打开时读回', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-table')
+    fireEvent.click(screen.getByTestId('xlsx-edit-print'))
+    const rangeInput = (await screen.findByTestId('office-print-range')) as HTMLInputElement
+    fireEvent.change(rangeInput, { target: { value: 'A1:C3' } })
+    fireEvent.change(screen.getByTestId('office-print-repeat-header'), { target: { value: '1' } })
+    fireEvent.click(screen.getByTestId('xlsx-edit-save'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    const savedBlob = downloadBlobMock.mock.calls[0][0] as Blob
+    const savedZip = await JSZip.loadAsync(await savedBlob.arrayBuffer())
+    const workbookXml = await savedZip.file('xl/workbook.xml')!.async('string')
+    expect(workbookXml).toContain('_xlnm.Print_Area')
+    expect(workbookXml).toContain('_xlnm.Print_Titles')
+    expect(workbookXml).toContain("'销售表'!$A$1:$C$3")
+    expect(workbookXml).toContain("'销售表'!$1:$1")
+    cleanup()
+    downloadBlobMock.mockReset()
+
+    const reopened = new File([await savedBlob.arrayBuffer()], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={reopened} name="销售.xlsx" onClose={() => undefined} />)
+    await screen.findByTestId('xlsx-edit-table')
+    fireEvent.click(screen.getByTestId('xlsx-edit-print'))
+    const reopenedRange = (await screen.findByTestId('office-print-range')) as HTMLInputElement
+    await waitFor(() => expect(reopenedRange.value).toBe('A1:C3'))
+    expect(
+      (screen.getByTestId('office-print-repeat-header') as HTMLSelectElement).value,
+    ).toBe('1')
   })
 
 })

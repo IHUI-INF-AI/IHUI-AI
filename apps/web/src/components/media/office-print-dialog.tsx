@@ -75,6 +75,10 @@ interface OfficePrintDialogProps {
   readonly open: boolean
   readonly onClose: () => void
   readonly source: OfficePrintSource | null
+  /** 表格打印选项初值（打印区域、重复标题行等），打开或切换来源时同步一次。 */
+  readonly initialSheetOptions?: Partial<SpreadsheetPrintOptions>
+  /** 用户修改表格打印选项时回传，供编辑面板写回工作簿。 */
+  readonly onSheetOptionsChange?: (options: SpreadsheetPrintOptions) => void
 }
 
 const SELECT_CLASS =
@@ -109,7 +113,13 @@ function printerStateText(printer: LocalPrinter, t: (key: string) => string): st
  * 统一办公打印弹窗：所有可打印格式共用。
  * 本机 API 可达时列出系统打印机并通过驱动直连；否则保留系统打印窗口兜底。
  */
-export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogProps) {
+export function OfficePrintDialog({
+  open,
+  onClose,
+  source,
+  initialSheetOptions,
+  onSheetOptionsChange,
+}: OfficePrintDialogProps) {
   const t = useTranslations('officePrint')
   const [paper, setPaper] = React.useState<PrintPaper>('A4')
   const [orientation, setOrientation] = React.useState<PrintOrientation>('portrait')
@@ -121,9 +131,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [slideLayout, setSlideLayout] = React.useState<
     'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6'
   >('standard')
-  const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
-    DEFAULT_SPREADSHEET_PRINT_OPTIONS,
-  )
+  const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(() => ({
+    ...DEFAULT_SPREADSHEET_PRINT_OPTIONS,
+    ...(initialSheetOptions ?? {}),
+  }))
   const [printers, setPrinters] = React.useState<readonly LocalPrinter[]>([])
   const [printersSupported, setPrintersSupported] = React.useState(false)
   const [printersLoading, setPrintersLoading] = React.useState(false)
@@ -210,11 +221,18 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const title = source ? kindTitle(source.kind, t) : t('titlePrint')
   const fileName = source?.fileName ?? ''
 
+  React.useEffect(() => {
+    if (!open || source?.kind !== 'spreadsheet' || !initialSheetOptions) return
+    setSheetOptions((prev) => ({ ...prev, ...initialSheetOptions }))
+  }, [open, source, initialSheetOptions])
+
   const updateSheet = <K extends keyof SpreadsheetPrintOptions>(
     key: K,
     value: SpreadsheetPrintOptions[K],
   ): void => {
-    setSheetOptions((prev) => ({ ...prev, [key]: value }))
+    const next = { ...sheetOptions, [key]: value }
+    setSheetOptions(next)
+    if (source?.kind === 'spreadsheet') onSheetOptionsChange?.(next)
   }
 
   const preparePages = React.useCallback(async (): Promise<PrintPagesResult> => {

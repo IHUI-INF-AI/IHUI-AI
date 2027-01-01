@@ -53,6 +53,8 @@ import {
   evaluateXlsxDataValidation,
   patchXlsxCells,
   patchXlsxCellStyles,
+  patchXlsxPrintSettings,
+  readXlsxPrintSettings,
   patchXlsxMerges,
   patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
@@ -74,6 +76,7 @@ import {
   type XlsxMergeEdit,
   type XlsxPatchReason,
   type XlsxSheetFeatureEdit,
+  type XlsxSheetPrintSetting,
   type XlsxSheetSizeEdit,
   type XlsxSparklineRule,
   type XlsxSparklineType,
@@ -1104,6 +1107,8 @@ export function XlsxEditPanel({
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [printOpen, setPrintOpen] = React.useState(false)
+  const [printSettings, setPrintSettings] = React.useState<Record<string, XlsxSheetPrintSetting>>({})
+  const originalPrintSettingsRef = React.useRef<Record<string, XlsxSheetPrintSetting>>({})
   const [borderColor, setBorderColor] = React.useState('#111827')
   const [renamingId, setRenamingId] = React.useState<string | null>(null)
   const [renameValue, setRenameValue] = React.useState('')
@@ -1318,6 +1323,8 @@ export function XlsxEditPanel({
     originRef.current = new Map()
     setFilterPopoverCol(null)
     setFilterCriteria({ sheetId: '', columns: {} })
+    setPrintSettings({})
+    originalPrintSettingsRef.current = {}
     setFeaturePanel(null)
     setFormulaAiOpen(false)
     setInsightsOpen(false)
@@ -1379,6 +1386,18 @@ export function XlsxEditPanel({
             existingChartDrafts = []
           }
           try {
+            const rawPrintSettings = await readXlsxPrintSettings(bytes)
+            if (!cancelled) {
+              setPrintSettings(rawPrintSettings)
+              originalPrintSettingsRef.current = rawPrintSettings
+            }
+          } catch {
+            if (!cancelled) {
+              setPrintSettings({})
+              originalPrintSettingsRef.current = {}
+            }
+          }
+          try {
             const rawComments = await readXlsxComments(bytes)
             if (!cancelled) {
               setComments(rawComments)
@@ -1419,6 +1438,27 @@ export function XlsxEditPanel({
   }, [ext, file, resetEditSession, updateHistory, updateWorkbookState])
 
   const activeSheet = activeSheetOf(workbookState)
+  const activePrintSetting = activeSheet ? printSettings[activeSheet.name] : undefined
+  const printDialogInitialOptions = React.useMemo(
+    () => ({
+      printRange: activePrintSetting?.printArea ?? '',
+      repeatHeaderRows: activePrintSetting?.repeatTitleRows ?? 0,
+    }),
+    [activePrintSetting],
+  )
+  const printSettingsChanged = React.useMemo(() => {
+    const names = new Set([
+      ...Object.keys(printSettings),
+      ...Object.keys(originalPrintSettingsRef.current),
+    ])
+    for (const name of names) {
+      const current = printSettings[name]
+      const original = originalPrintSettingsRef.current[name]
+      if ((current?.printArea ?? '') !== (original?.printArea ?? '')) return true
+      if ((current?.repeatTitleRows ?? 0) !== (original?.repeatTitleRows ?? 0)) return true
+    }
+    return false
+  }, [printSettings])
   const sortColumnCount = activeSheet
     ? activeSheet.rows.reduce((max, row) => Math.max(max, row.length), 0)
     : 0
@@ -3367,7 +3407,8 @@ export function XlsxEditPanel({
       featureEdits.length === 0 &&
       resolvedChartDrafts.length === 0 &&
       removedCharts.length === 0 &&
-      !hasStructure
+      !hasStructure &&
+      !printSettingsChanged
     ) {
       toast.error(t('noCellChanges'))
       return false
@@ -3450,6 +3491,22 @@ export function XlsxEditPanel({
         }
         if (commentsTouchedRef.current) {
           const result = await patchXlsxComments(bytes, comments)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason, t))
+            return false
+          }
+          bytes = result.bytes
+        }
+        if (printSettingsChanged) {
+          const sheetNames = new Set(state.sheets.map((sheet) => sheet.name))
+          const edits = Object.entries(printSettings)
+            .filter(([sheetName]) => sheetNames.has(sheetName))
+            .map(([sheetName, setting]) => ({
+              sheetName,
+              printArea: setting.printArea,
+              repeatTitleRows: setting.repeatTitleRows,
+            }))
+          const result = await patchXlsxPrintSettings(bytes, edits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
             return false
@@ -6079,6 +6136,25 @@ export function XlsxEditPanel({
         open={printOpen}
         onClose={() => setPrintOpen(false)}
         input={printInput}
+        initialSheetOptions={printDialogInitialOptions}
+        onSheetOptionsChange={(options) => {
+          if (!activeSheet) return
+          const nextSetting: XlsxSheetPrintSetting = {
+            printArea: (options.printRange ?? '').trim(),
+            repeatTitleRows: options.repeatHeaderRows ?? 0,
+          }
+          setPrintSettings((prev) => {
+            const current = prev[activeSheet.name]
+            if (
+              current &&
+              current.printArea === nextSetting.printArea &&
+              current.repeatTitleRows === nextSetting.repeatTitleRows
+            ) {
+              return prev
+            }
+            return { ...prev, [activeSheet.name]: nextSetting }
+          })
+        }}
       />
     </div>
   )
