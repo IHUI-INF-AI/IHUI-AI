@@ -2,6 +2,7 @@ import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { common } from '@kit.AbilityKit';
 import { PushBridge } from '../push/PushBridge';
+import { isAllowedPushUrl } from '../push/PushPolicy';
 
 const WEB_BASE = 'https://www.aizhs.top';
 const DOMAIN = 0x0000;
@@ -61,7 +62,7 @@ struct Index {
   /** 冷启动点击通知时 onCreate 先写入目标页，首屏加载完成后补跳一次。 */
   private consumePendingPushUrl(): void {
     const url = this.pendingPushUrl;
-    if (!url || !url.startsWith('https://')) return;
+    if (!url || !isAllowedPushUrl(url)) return;
     // 页面还在加载时先保留目标页，等首屏 onPageEnd 再跳，避免 loadUrl 被首屏加载覆盖或提前失败丢链接。
     if (this.loading) {
       hilog.info(DOMAIN, TAG, 'push deeplink deferred while loading');
