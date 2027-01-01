@@ -18,6 +18,7 @@
  * - 气泡直接用 CSSOM 内联样式创建(不注入 <style>),因此在带 style-src CSP 的独立页也能工作。
  */
 import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
+import { IHUI_STATIC_FONT_STACK } from './static-html-fonts'
 import { FLOATING_VIEWPORT_PADDING_PX } from '../ui/floating-layer-spec'
 import {
   TOOLTIP_GAP_PX,
@@ -73,7 +74,7 @@ export function staticHtmlTooltipConfig(
       `border-radius:${RADIUS_CSS_PX[TOOLTIP_RADIUS_TIER]}`,
       'background:var(--ihui-static-tip-bg,#ffffff)',
       'color:var(--ihui-static-tip-fg,#111111)',
-      'font-family:inherit',
+      `font-family:${IHUI_STATIC_FONT_STACK}`,
       'font-size:12px',
       'line-height:16px',
       'font-weight:400',

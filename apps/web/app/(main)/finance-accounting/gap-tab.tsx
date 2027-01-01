@@ -11,7 +11,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
-import { Input, Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, buttonVariants, NativeSelect } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -289,7 +290,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                   </option>
                 ))}
               </NativeSelect>
-              <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-1 rounded-md border border-line-container px-2 py-1 text-label">
+              <label className={cn(buttonVariants({ variant: 'outline', size: 'xs' }), 'cursor-pointer font-[weight:inherit] gap-1 text-label')}>
                 <Upload className="h-3.5 w-3.5" />
                 {t('uploadAttachment')}
                 <Input

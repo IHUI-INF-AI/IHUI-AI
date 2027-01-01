@@ -28,7 +28,7 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Input, Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Loading, Button, buttonVariants, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -232,7 +232,7 @@ export function AppDataManager({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
+          <label className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'cursor-pointer gap-2 rounded-xl bg-white text-body font-medium text-slate-700 hover:bg-slate-50')}>
             {importing ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
             ) : (
