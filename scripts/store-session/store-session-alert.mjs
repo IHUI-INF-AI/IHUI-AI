@@ -23,9 +23,10 @@ const API_BASE = (process.env.IHUI_API_BASE || 'https://www.aizhs.top').replace(
 // 走本机 API /api/im-gateway/send）。原 lark-cli + 固定 open_id 这条路：lark-cli 不在常驻进程 PATH 里，
 // 且该 open_id 被飞书判无效（99992361）⇒ 恒投递失败；按「禁止重复开发」复用既有通知通道，不再造第二套。
 const NOTIFY_SCRIPT = path.join(ROOT, 'scripts', 'notify-admin-clawbot.mjs')
+// 2027-01-01:状态件按仓根定位(不再吃 process.cwd())——从别的目录手工跑时也不会写偏/读空。
 const STATE_FILE =
   process.env.IHUI_STORE_ALERT_STATE ||
-  path.join(process.cwd(), '.ihui-agent', 'state', 'store-session-alert.json')
+  path.join(ROOT, '.ihui-agent', 'state', 'store-session-alert.json')
 // 本机种子（Cookie 源），只读其中的过期时间，不输出任何 Cookie 值。
 // 2027-01-01:与 store-session-renew.mjs / sync-doubao-store-session.py 的种子解析同口径 ——
 // 原写死的 D:\BaiduSyncdisk\密钥 在只有 C: 盘的本机永远不存在 ⇒ 到期预警那条腿恒无输入。

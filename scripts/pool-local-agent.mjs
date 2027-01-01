@@ -460,7 +460,7 @@ function runScript(scriptName, args, timeoutMs) {
 /**
  * qoder 余额守护(apps/api/scripts/qoder-pool-balance.ts --apply --json --threshold 30)。
  * TS 脚本走 apps/api 的 tsx CLI。退出码约定与普通脚本不同:1 = 本轮确有低余额号(守护正常结论,
- * 不是执行失败)、2 = 未判定过半。故 stdout 能解析出 JSON 报告时 0/1 都记 ok,2 记 unjudged,其余记 failed。
+ * 不是执行失败)、2 = 有落库失败或未判定过半。故 stdout 能解析出 JSON 报告时 0/1 都记 ok,2 记 unjudged,其余记 failed。
  */
 function runQoderBalanceGuard(timeoutMs) {
   const tsxCli = path.join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'cli.mjs')

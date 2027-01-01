@@ -24,7 +24,7 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { userInfo } from 'node:os'
 import { Queue, Worker } from 'bullmq'
 import { dirname, resolve as resolvePath } from 'node:path'
@@ -108,7 +108,7 @@ export const RELAY_ACCOUNT_POOL_QUEUE_NAME = 'relay-account-pool-queue'
 const CRON_PATTERN = '*/5 * * * *'
 /** 每 10 分钟把本机 Trae 客户端会话回灌进号池(客户端为主策略的取数端;判据在 ts 落库脚本里) */
 const TRAE_SYNC_CRON_PATTERN = '*/10 * * * *'
-/** 每 10 分钟把本机 Qoder 登录态回灌进号池(同族:refreshToken 轮换由客户端主导,池只跟随) */
+/** 每 10 分钟把本机 Qoder 登录态回灌进号池(2027-01-01 起仅可选回灌源:号池刷新器自己续期,不再让位客户端) */
 const QODER_SYNC_CRON_PATTERN = '*/10 * * * *'
 /**
  * 已撤除的 WorkBuddy 定时注册 id。
@@ -143,7 +143,7 @@ const REPO_ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), '..', '..
 
 /**
  * 同因「未判定」降噪状态(进程内;重启即清,首轮必 warn)。
- * qoder 腿在服务身份(LocalSystem)下结构上读不到交互用户的 APPDATA/DPAPI,
+ * 典型来源:服务身份(LocalSystem)结构上读不到交互用户的 APPDATA/DPAPI 的客户端回灌腿,
  * 每回灌轮原因一字不变 —— 不降噪就是每 10 分钟一条同文 warn。判据见
  * services/relay-session-sync-noise.ts(单一真相源),本处只持有状态。
  */
@@ -501,7 +501,16 @@ function writeQoderRefreshLegState(
   }
   const next = nextQoderRefreshLegState(prev, result, nowMs)
   mkdirSync(dirname(QODER_REFRESH_LEG_STATE), { recursive: true })
-  writeFileSync(QODER_REFRESH_LEG_STATE, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  // 2027-01-01:先写临时件再原子改名 —— 哨兵每轮现读这份文件,直接覆写时可能读到半截 JSON
+  // 被当成「无结论」闪一下未判定;同卷 rename 是原子的。
+  const tmpPath = `${QODER_REFRESH_LEG_STATE}.${process.pid}.tmp`
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+    renameSync(tmpPath, QODER_REFRESH_LEG_STATE)
+  } catch {
+    // Windows 上目标件被读取方短暂占用时改名可能失败 ⇒ 退回直接覆写,别让状态件断更。
+    writeFileSync(QODER_REFRESH_LEG_STATE, `${JSON.stringify(next, null, 2)}\n`, 'utf8')
+  }
   return next
 }
 
@@ -693,7 +702,7 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         },
       )
       // 2026-11-12 接车:Loomy / ZCode / 小浣熊三条同型回灌腿(适配器均无 refreshToken,
-      // 客户端为主策略的取数端;与 trae/qoder/minimax 同族)。
+      // 客户端为主策略的取数端;与 trae/minimax 同族 —— qoder 2027-01-01 起已移出 client-first)。
       await queue.upsertJobScheduler(
         'loomy-session-sync-cron',
         { pattern: LOOMY_SYNC_CRON_PATTERN },

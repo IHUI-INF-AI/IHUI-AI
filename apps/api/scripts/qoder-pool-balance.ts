@@ -157,12 +157,16 @@ async function main(): Promise<number> {
   const unjudged = results.filter((r) => !r.ok)
 
   const actions: Array<{ name: string; action: string; remaining: number | null }> = []
+  // 2027-01-01:落库改成逐个 await + 记失败 —— 旧版 void db.update(...).catch(()=>{}) 既不等结果
+  // 又吞掉异常,JSON 里报了「摘除/恢复」而库里可能没落;失败必须如实上报(退出码 2 = 未判定),
+  // 不能把没落库的动作当成已生效。
+  const writeFailures: Array<{ name: string; error: string }> = []
   if (args.apply) {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!
       const r = results[i]!
-      const patch = (obj: Record<string, unknown>): void => {
-        void db
+      const patch = async (obj: Record<string, unknown>): Promise<void> => {
+        await db
           .update(aiRelayAccountPool)
           .set({
             tempUnschedulable: obj.unsched as boolean,
@@ -172,15 +176,15 @@ async function main(): Promise<number> {
             )}::jsonb`,
           })
           .where(eq(aiRelayAccountPool.id, row.id))
-          .catch(() => {})
       }
+      let pending: { unsched: boolean; meta: Record<string, unknown>; text: string } | null = null
       if (r.ok && r.remaining !== null && r.remaining < args.threshold && !r.tempUnschedulable) {
         // 低余额 → 主动摘除（写守护标记，便于日后恢复）
-        patch({
+        pending = {
           unsched: true,
           meta: { [GUARD_KEY]: { reason: 'low-balance', remaining: r.remaining, at: now.toISOString() } },
-        })
-        actions.push({ name: r.name, action: `摘除(余额 ${r.remaining} < ${args.threshold})`, remaining: r.remaining })
+          text: `摘除(余额 ${r.remaining} < ${args.threshold})`,
+        }
       } else if (
         r.ok &&
         r.remaining !== null &&
@@ -189,8 +193,14 @@ async function main(): Promise<number> {
         r.guardMarked
       ) {
         // 余额回升且当初是本守护摘的 → 恢复（清标记）
-        patch({ unsched: false, meta: { [GUARD_KEY]: null } })
-        actions.push({ name: r.name, action: `恢复(余额 ${r.remaining} ≥ ${args.threshold})`, remaining: r.remaining })
+        pending = { unsched: false, meta: { [GUARD_KEY]: null }, text: `恢复(余额 ${r.remaining} ≥ ${args.threshold})` }
+      }
+      if (!pending) continue
+      try {
+        await patch({ unsched: pending.unsched, meta: pending.meta })
+        actions.push({ name: r.name, action: pending.text, remaining: r.remaining })
+      } catch (e) {
+        writeFailures.push({ name: r.name, error: errorMessage(e).slice(0, 200) })
       }
     }
   }
@@ -208,6 +218,7 @@ async function main(): Promise<number> {
       return m === null ? r.remaining : Math.min(m, r.remaining)
     }, null),
     actions,
+    writeFailures,
     balances: results,
   }
 
@@ -230,9 +241,11 @@ async function main(): Promise<number> {
       )
     }
     for (const a of actions) process.stdout.write(`  ACTION ${a.name}: ${a.action}\n`)
+    for (const f of writeFailures) process.stdout.write(`  WRITE-FAILED ${f.name}: ${f.error}\n`)
   }
 
-  // 守护退出码：有低余额或未判定过半时给 1，便于计划任务/告警侧感知
+  // 守护退出码：落库失败 = 未判定(2,优先级最高);有低余额(1)属正常结论;未判定过半给 2
+  if (writeFailures.length > 0) return 2
   if (low.length > 0) return 1
   if (unjudged.length > results.length / 2) return 2
   return 0
