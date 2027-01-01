@@ -22,7 +22,6 @@ import {
   STREAM_FRAME_RENDER_CAP,
   useStreamInspector,
 } from '@ihui/shared/hooks'
-import { iconButtonClasses } from '@ihui/design-tokens'
 import { TapTarget, Button, NativeSelect } from '@ihui/ui-react'
 
 export function StreamInspector() {
@@ -127,41 +126,35 @@ export function StreamInspector() {
             const isOpen = expandedSeq === f.seq
             return (
               <li key={f.seq} className="rounded-xs bg-muted-soft">
-                <TapTarget
-                  type="button"
-                  className="flex w-full items-center gap-2 px-1.5 py-0.5 text-left hover:bg-accent/50"
-                  onClick={() => setExpandedSeq(isOpen ? null : f.seq)}
-                >
-                  <span className="w-12 shrink-0 text-muted-foreground tabular-nums">#{f.seq}</span>
-                  <span className="w-14 shrink-0 text-muted-foreground tabular-nums">
-                    {(f.atMs / 1000).toFixed(2)}s
-                  </span>
-                  <span className="w-24 shrink-0 truncate font-medium text-teal-600 dark:text-teal-400">
-                    {f.kind}
-                  </span>
-                  <span className="w-12 shrink-0 text-muted-foreground tabular-nums">
-                    {f.bytes}B
-                  </span>
-                  <span className="truncate text-muted-foreground">{f.raw.slice(0, 80)}</span>
-                  <span
-                    role="button"
-                    tabIndex={0}
+                <div className="flex items-center gap-1">
+                  <TapTarget
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-0.5 text-left hover:bg-accent/50"
+                    onClick={() => setExpandedSeq(isOpen ? null : f.seq)}
+                  >
+                    <span className="w-12 shrink-0 text-muted-foreground tabular-nums">#{f.seq}</span>
+                    <span className="w-14 shrink-0 text-muted-foreground tabular-nums">
+                      {(f.atMs / 1000).toFixed(2)}s
+                    </span>
+                    <span className="w-24 shrink-0 truncate font-medium text-teal-600 dark:text-teal-400">
+                      {f.kind}
+                    </span>
+                    <span className="w-12 shrink-0 text-muted-foreground tabular-nums">
+                      {f.bytes}B
+                    </span>
+                    <span className="truncate text-muted-foreground">{f.raw.slice(0, 80)}</span>
+                  </TapTarget>
+                  <Button
+                    variant="icon-muted"
+                    size="icon-xs"
+                    type="button"
                     aria-label={t('copyOne')}
-                    className={`ml-auto ${iconButtonClasses('xs')}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      void copyFrame(f)
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.stopPropagation()
-                        void copyFrame(f)
-                      }
-                    }}
+                    className="mr-1 shrink-0"
+                    onClick={() => void copyFrame(f)}
                   >
                     <Copy className="h-3 w-3" />
-                  </span>
-                </TapTarget>
+                  </Button>
+                </div>
                 {isOpen && (
                   <pre className="mx-1.5 mb-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-background p-1.5 text-size-badge">
                     {formatStreamFrameRawPreview(f.raw)}
