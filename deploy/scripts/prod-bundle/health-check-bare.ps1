@@ -42,12 +42,13 @@ $ports = @(
   @{n="web";        p=8801; tip="cd apps\web; pnpm dev"},
   @{n="api";        p=8802; tip="cd apps\api; pnpm dev"},
   @{n="ai-service"; p=8803; tip="cd apps\ai-service; .venv\Scripts\python -m uvicorn app.main:app --port 8803"},
-  # :80 = 图片 CDN 源站(cdn-server.js),与 88xx 应用端口语义不同:**不归任何 nssm 服务**,
-  # 所以只问"这个端口有没有人应答",不拿服务名去查宿主。这条链用户可见:apps/web/next.config.ts
-  # 把 /remote-images/* 反代到 http://localhost:80,源站一挂公网页面图片全断,而本清单此前
-  # 只查 8801/8802/8803/8810/8811 ⇒ 正是 G-37③ 记的"80 不在任何一班的眼里"。
-  # 载体 = 看门狗任务 IHUI-ImageCDN-Watch(开机 + 每分钟守活,见 deploy/win/cdn-watchdog.ps1)。
-  @{n="cdn";        p=80;   tip="计划任务 IHUI-ImageCDN-Watch(deploy\win\cdn-watchdog.ps1)守活;手工:node deploy\cdn-server.js"}
+  # :80 = 图片 CDN 源站(cdn-server.js),与 88xx 应用端口语义不同:本脚本只问"这个端口有没有人应答",
+  # 不按服务名查宿主(判据保持纯端口三态)。这条链用户可见:apps/web/next.config.ts 把
+  # /remote-images/* 反代到 http://127.0.0.1:80,源站一挂公网页面图片全断,而本清单此前只查
+  # 8801/8802/8803/8810/8811 ⇒ 正是 G-37③ 记的"80 不在任何一班的眼里"。
+  # 当前载体(2027-01-01 现读)= nssm 服务 IHUI-IMAGE-CDN(Auto/High/退出自动重启/SCM failure 恢复),
+  # 旧看门狗任务 IHUI-ImageCDN-Watch 已不存在;旧开机任务 IHUI-ImageCDN 已禁用。
+  @{n="cdn";        p=80;   tip="服务 IHUI-IMAGE-CDN(nssm,仅 127.0.0.1:80)托管;手工:nssm restart IHUI-IMAGE-CDN"}
 )
 foreach ($c in $ports) {
   $st = Get-PortState $c.p

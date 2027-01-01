@@ -50465,6 +50465,8 @@
     "cellIndexName": "セル {row}-{col}",
     "insertTable": "表を挿入",
     "slideSizeLabel": "スライドサイズ",
+    "slideLayoutLabel": "スライド レイアウト",
+    "slideLayoutKeep": "現在のレイアウトを維持",
     "slideSizeCustom": "現在のカスタムサイズ",
     "slideSizeHint": "保存時にすべてのページ内容を新しい比率で均等に拡大縮小します",
     "slideSizeReset": "元のサイズに戻す",

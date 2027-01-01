@@ -50460,6 +50460,8 @@
     "cellIndexName": "Cell {row}-{col}",
     "insertTable": "Insert table",
     "slideSizeLabel": "Slide size",
+    "slideLayoutLabel": "Slide layout",
+    "slideLayoutKeep": "Keep current layout",
     "slideSizeCustom": "Current custom size",
     "slideSizeHint": "All slide content scales proportionally on save",
     "slideSizeReset": "Restore original size",
