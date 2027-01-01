@@ -34,7 +34,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, copyFileSync } from 'node:fs'
 import { gitRaw } from './lib/face-reader.mjs'
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 
@@ -448,12 +448,34 @@ function fallbackSpec(rel, i) {
 //   · `sys-backs/2025/09/06/…/5ff9Lb…mp4` ← `src/pagesA/study/video_detaila.vue:26` 的 `videoUrl`。
 // 登记表是**扫原型源码**建的,连注释一起扫 ⇒ 这 3 条是"注释代码带进来的死登记项"。
 // 且本仓代码对这三个登记键**零引用**(grep 0 命中)⇒ 不是任何活界面路径,不构成图裂。
+/**
+ * 本地真图全集(2027-01-01 补):apps/miniapp-taro/src/assets/remote/images/** 下所有文件都按
+ * `remote-images/<相对路径>` 上 CDN。旧版小程序/已编译的 dist-alipay 仍在请求其中一些被登记表
+ * 精简掉的旧键(dingdan.jpg/erweima.png/shezhi.png 等),只补登记表+活代码引用会漏掉它们 ⇒ 老包图裂。
+ */
+function extractLocalImagePaths() {
+  const out = []
+  const rootDir = join(LOCAL_ASSET_ROOT, 'images')
+  if (!existsSync(rootDir)) return out
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (IMG_EXT_RE.test(e.name) && statSync(p).size > 0) {
+        out.push(`remote-images/${relative(rootDir, p).replace(/\\/g, '/')}`)
+      }
+    }
+  }
+  walk(rootDir)
+  return out
+}
+
 const NO_SOURCE_PREFIXES = ['sys-backs/']
 async function main() {
   const registry = extractRegistry()
   const codeUrls = extractCodeUrls()
   const codeSet = new Set(codeUrls)
-  const paths = [...new Set([...registry, ...codeUrls])]
+  const paths = [...new Set([...registry, ...codeUrls, ...extractLocalImagePaths()])]
   const unspecced = paths.filter((p) => !SPECS[p.replace(/\/{2,}/g, '/')])
   unspecced.forEach((p, i) => {
     const rel = p.replace(/\/{2,}/g, '/')

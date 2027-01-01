@@ -33,6 +33,8 @@ test('S1 生成器:幂等 flag + literal URL 扫描 + web/public 真图镜像 + 
   assert.match(src, /statSync\(webMirror\)\.size > 512/, 'web 镜像必须 >512B 护栏,挡掉 96B 空心占位图')
   assert.match(src, /if \(!NO_MINIAPP\) await fillMiniappAssets\(\)/, '--no-miniapp 未接线')
   assert.match(src, /spec\('recruitment\/bigtp@2x\.png', 'bg'/, 'bigtp 缺 staging 兜底,仍会失败留空')
+  assert.match(src, /function extractLocalImagePaths\(\)/, '缺本地真图全集扫描(老包引用的旧键会漏)')
+  assert.match(src, /\.\.\.extractLocalImagePaths\(\)\]/, '本地真图全集未并入生成路径')
 })
 
 test('S2 部署脚本:发布时自动同步 remote-locales 并幂等补齐 remote-images', () => {
@@ -63,6 +65,11 @@ test('S4 现场载荷:此前缺失的关键图与语言包已恢复为真文件(
     'remote-images/geren-icon.png',
     'remote-images/daixaodiming.png',
     'remote-images/add/video.svg',
+    // 老版小程序 / dist-alipay 仍在请求、但已不在当前登记表的本地真图
+    'remote-images/dingdan.jpg',
+    'remote-images/erweima.png',
+    'remote-images/shezhi.png',
+    'remote-images/default/mingpian.png',
     'tabbar/ai_agent/jiqiren-big.png',
     'tabbar/home/second/jiqiren.png',
     'recruitment/bigtp@2x.png',
