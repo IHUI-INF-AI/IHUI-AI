@@ -9,6 +9,7 @@ import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import type { VendorPlatform } from '../ai-news/components/vendor-platforms'
 import { NewsModelCopyButton } from './NewsModelCopyButton'
 import { cn } from '@/lib/utils'
+import { buttonVariants } from '@ihui/ui-react'
 
 export function PanelHeading({
   icon,
@@ -231,7 +232,7 @@ export function ModelOfficialSection({
       {prefillHref ? (
         <Link
           href={prefillHref}
-          className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-foreground px-4 py-2.5 text-body-sm font-semibold text-background transition-opacity hover:opacity-90"
+          className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'mt-4 bg-foreground text-background shadow-none hover:opacity-90')}
         >
           <Zap className="h-3.5 w-3.5" aria-hidden />
           {t('importCta')}

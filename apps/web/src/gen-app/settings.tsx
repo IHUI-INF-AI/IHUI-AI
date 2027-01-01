@@ -59,7 +59,7 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { Button, Loading, TapTarget, Textarea, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
+import { buttonVariants, Button, Loading, TapTarget, Textarea, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -352,7 +352,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             href={`/s/${app.shortCode}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className={cn(buttonVariants({ variant: 'outline', size: 'default' }), 'bg-white text-slate-700 hover:bg-slate-50')}
           >
             <ExternalLink className="h-4 w-4" />
             公开页

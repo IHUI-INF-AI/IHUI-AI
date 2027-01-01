@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Bot, Terminal } from 'lucide-react'
 import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN, NEWS_AGENT_SKILL_VERSION } from '@ihui/shared/news'
 import { NewsAgentCopyBlock } from './NewsAgentCopyBlock'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, cn, Button } from '@ihui/ui-react'
 
 /** Agent 接入中心 · Skill 面板：安装提示词、验证问题、命令行与手动回退。 */
 export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
@@ -135,7 +135,7 @@ export function NewsAgentSkillPanel({ onOpenMcp }: { onOpenMcp: () => void }) {
           href={guideUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-lg bg-muted-soft px-2.5 py-1.5 font-medium text-foreground transition-colors hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'bg-muted-soft text-foreground hover:bg-accent')}
         >
           {t('manualGuide')}
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

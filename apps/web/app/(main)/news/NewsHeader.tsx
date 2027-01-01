@@ -8,7 +8,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { RefreshCw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, cn, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 interface Props {
@@ -61,7 +61,7 @@ export function NewsHeader({
       <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href="/news/ai-news"
-          className="inline-flex h-9 items-center gap-1 rounded-lg bg-card px-2.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'bg-card text-foreground shadow-elevation-sm hover:bg-accent')}
         >
           {tf('feedTitle')}
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />

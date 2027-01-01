@@ -17,7 +17,7 @@ import {
 } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
 import { SubscriptionCopyIcon } from './NewsSubscriptionCards'
-import { Button } from '@ihui/ui-react'
+import { buttonVariants, Button } from '@ihui/ui-react'
 
 interface CopyProps {
   copiedKey: string
@@ -81,7 +81,7 @@ export function NewsFeedStreamCard({
           href={primary.path}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-8 items-center gap-1 rounded-lg bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'bg-muted text-foreground hover:bg-accent')}
         >
           {t('feedStream.preview')}
           <ExternalLink className="h-3 w-3" aria-hidden />

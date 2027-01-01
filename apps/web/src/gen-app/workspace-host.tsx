@@ -30,7 +30,7 @@ import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TOOLTIP_HOVER_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
-import { Loading, ShareButton } from '@ihui/ui-react'
+import { buttonVariants, Loading, ShareButton } from '@ihui/ui-react'
 import { shareOnWeb } from '@/lib/share'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { AuthGatePrompt } from '@/components/common'
@@ -277,7 +277,7 @@ export function GenAppWorkspaceHost() {
           </Button>
           <Link
             href="/app-square"
-            className="font-[weight:inherit] inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body text-white"
+            className={cn(buttonVariants({ variant: 'default', size: 'default' }), 'bg-slate-900 text-white shadow-none hover:bg-slate-800')}
           >
             {t('createAppSquare')}
           </Link>
