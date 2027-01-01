@@ -17,7 +17,12 @@ import {
 import { ExternalLink, Eye } from '@/components/icons/lucide-safe'
 
 import { Loading, TapTarget } from '@ihui/ui-react'
-import { MasterButton, MasterDeleteButton, masterButtonVariants } from './master-button'
+import {
+  MASTER_BUTTON_PADDING_CLASSES,
+  MasterButton,
+  MasterDeleteButton,
+  masterButtonVariants,
+} from './master-button'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { CreatedAgentsRowMenu, type RowMenuItem } from './created-agents-row-menu'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -183,7 +188,7 @@ export function UnifiedRowActions({
           )}
           <Link
             href={`/agents/${item.id}`}
-            className={masterButtonVariants({ tone: 'neutral', size: 'caption' })}
+            className={`${masterButtonVariants({ tone: 'neutral', size: 'caption' })} ${MASTER_BUTTON_PADDING_CLASSES.caption}`}
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {t('openWorkspace')}
