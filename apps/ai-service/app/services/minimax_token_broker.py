@@ -10,10 +10,13 @@
 
 本模块把「换票」收成单写者,并把顺序改成「先落盘、后写库」:
 
-  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 7.5min)时才换,
-     即较短的票(实测约 10min)用到剩 7.5min 就换,调度器每 1 分钟一轮 ⇒ 实际约
-     每 3 分钟换一次;refresh_token 可刷新窗口很短(实测约 6 分钟即 invalid_grant),
-     提前换才能留出重试窗口;一旦拖到过期,refresh_token 会被上游判失效,必须重新授权。
+  1. 只在 access token 剩余寿命低于 `CHECKIN_MINIMAX_AHEAD_HOURS`(默认 0.5h)时才换。
+     上游响应 `expires_in=43200`(12 小时),默认按上游声明值落库(`CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES`
+     缺省 720,即 12h),大约每 11.5 小时才换一次。
+     2027-01-01 纠正:此前把有效寿命硬截成 10 分钟 ⇒ 每约 3 分钟换一次 ⇒ 实测连续轮换
+     几十次后上游在 19:23 直接回 invalid_grant 把整条 grant 吊销(日志实证 65 次/3h20m),
+     这才是「MiniMax 票老是过期」的根因;refresh_token 并不是 6 分钟就过期,而是被
+     过于频繁的主动轮换触发上游反滥用。平时只在临近真实到期前换票,绝不空转刷新。
   2. 换票前 `token_journal.begin()` 落 intent(fsync),换票后用 `commit_result()`
      把**完整响应**落盘,再写库,最后销账。
   3. 写库失败 ⇒ 结果留在盘上,下一轮 `apply_pending()` 补写,新票不丢。
@@ -47,16 +50,15 @@ _ISO_SUFFIX = "+00:00"
 def _ahead_hours() -> float:
     """提前换票阈值(小时)。
 
-    MiniMax 实际签发的 access token 寿命远短于客户端默认展示的 12h(实测约
-    10 分钟),且 refresh_token 可刷新窗口也很短(实测签发后约 6 分钟即
-    invalid_grant);默认提前 7.5 分钟换票,调度器每 1 分钟一轮 ⇒ 实际约每
-    3 分钟换一次,留出充足重试窗口,绝不等到剩 5 分钟边界才换。
+    默认提前 30 分钟(0.5h):上游 expires_in=43200(12h),平时 11.5h 才轮换一次。
+    2027-01-01 纠正:此前误把 access token 当成约 10 分钟寿命,每 3 分钟主动刷新,
+    数十次后触发上游 invalid_grant 吊销整条 grant;改回按上游声明寿命换票。
     """
-    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "0.125")
+    raw = os.environ.get("CHECKIN_MINIMAX_AHEAD_HOURS", "0.5")
     try:
         return max(1 / 60, float(raw))
     except ValueError:
-        return 0.125
+        return 0.5
 
 
 def _expires_in_seconds(raw: Any) -> int | None:
@@ -71,20 +73,20 @@ def _expires_in_seconds(raw: Any) -> int | None:
 
 
 def _effective_ttl_seconds(expires_in: Any) -> int | None:
-    """实际可用的 access/refresh 寿命(秒)。
+    """实际可用寿命(秒):默认尊重上游声明的 expires_in(43200=12h)。
 
-    上游响应写 expires_in=43200(12h),但 mcode OAuth 票实测约 10 分钟就失效
-    (401 invalid access token);若按 12h 落库,续期条件永远不触发,整条 grant
-    会静默死掉。落库到期时间必须取 min(上游声明值, 有效寿命上限)。
+    2027-01-01 纠正:此前把有效寿命硬封顶 10 分钟,导致 broker 每约 3 分钟换一次票,
+    实测连续轮换 65 次后上游 invalid_grant 吊销整条 grant。现在默认上限 720 分钟
+    (与上游 12h 对齐);需排障时仍可用 CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES 显式改小。
     """
     declared = _expires_in_seconds(expires_in)
     if declared is None:
         return None
-    raw_cap = os.environ.get("CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES", "10")
+    raw_cap = os.environ.get("CHECKIN_MINIMAX_EFFECTIVE_TTL_MINUTES", "720")
     try:
         cap_minutes = float(raw_cap)
     except ValueError:
-        cap_minutes = 10.0
+        cap_minutes = 720.0
     cap_seconds = max(int(cap_minutes * 60), 60)
     return min(declared, cap_seconds)
 
@@ -215,7 +217,7 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                         )
                     else:
                         exp_ms = int(exp.timestamp() * 1000) if exp else None
-                        await conn.execute(
+                        pool_row = await conn.fetchrow(
                             """
                             update ai_relay_account_pool
                                set token_enc=$2::text,
@@ -236,6 +238,7 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                                    ) || '{"minimaxBrokerManaged": true}'::jsonb,
                                    updated_at=now()
                              where id=$1::uuid
+                            returning cred_version
                             """,
                             pool_id,
                             checkin_store._relay_encrypt(token),
@@ -245,6 +248,21 @@ async def _apply(account_id: int, body: dict[str, Any]) -> bool:
                             exp,
                             exp_ms,
                         )
+                        if pool_row is not None:
+                            # 同事务把签到副本的 pool_cred_version 抬到新代次:API 每 5 分钟
+                            # 会按号池现值重推签到侧,没有这枚版本号时,读副本旧快照的
+                            # 重推可能把 broker 刚换的新票覆盖回旧票(随后再换即 invalid_grant)。
+                            await conn.execute(
+                                """
+                                update checkin_accounts
+                                   set device_map = device_map || jsonb_build_object(
+                                         'pool_cred_version', $2::int
+                                       )
+                                 where id=$1::int
+                                """,
+                                account_id,
+                                int(pool_row["cred_version"]),
+                            )
     return True
 
 

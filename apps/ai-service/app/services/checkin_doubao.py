@@ -257,6 +257,100 @@ def normalize_cookie_header(token: str) -> str:
     return f"sessionid_ss={tok}; sessionid={tok}"
 
 
+def _safe_cookie_token(value: str) -> bool:
+    """cookie 名/值只允许可见 ASCII 且不含分隔符(与 API 侧 doubao-adapter 同口径)。"""
+    if not isinstance(value, str) or not value:
+        return False
+    for ch in value:
+        code = ord(ch)
+        if code < 0x21 or code > 0x7E or ch in ';, "\\':
+            return False
+    return True
+
+
+def _sid_guard_expired(value: str, now: float | None = None) -> bool:
+    """sid_guard 形如 sessionid|issued_at|ttl|...;解不开时按未过期,不误删 cookie。"""
+    from urllib.parse import unquote
+
+    try:
+        parts = unquote(value).split("|")
+        if len(parts) < 3:
+            return False
+        issued = int(parts[1])
+        ttl = int(parts[2])
+        return (time.time() if now is None else now) > issued + ttl
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def cookie_header_from_bundle(raw_cookies: Any, *, now: float | None = None) -> str:
+    """把号池 cookiesEnc 的 JSON 数组折叠成 Cookie 头(与 doubao-adapter 同口径)。
+
+    只保留可安全放进 HTTP Cookie 头的项;sid_guard 已过期则跳过(它的 value 含
+    `|`/`%7C` 是合法的)。空/坏形状返回空串,由调用方回退 token 或本地票。
+    """
+    data = raw_cookies
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except Exception:  # noqa: BLE001
+            return ""
+    if isinstance(data, dict):
+        data = data.get("cookies") or []
+    if not isinstance(data, list):
+        return ""
+    pairs: list[str] = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name") or item.get("key")
+        value = item.get("value")
+        if not isinstance(name, str) or not isinstance(value, str):
+            continue
+        name = name.strip()
+        value = value.strip()
+        if not _safe_cookie_token(name) or not _safe_cookie_token(value):
+            continue
+        if name == "sid_guard" and _sid_guard_expired(value, now=now):
+            continue
+        pairs.append(f"{name}={value}")
+    return "; ".join(pairs)
+
+
+def cookie_session_id(cookie_header: str) -> str:
+    """取 Cookie 头里的 sessionid(优先 sessionid,再 sessionid_ss),没有返回空串。"""
+    fallback = ""
+    for part in (cookie_header or "").split(";"):
+        name, sep, value = part.strip().partition("=")
+        if not sep:
+            continue
+        value = value.strip().strip('"')
+        if name == "sessionid" and value:
+            return value
+        if name == "sessionid_ss" and value and not fallback:
+            fallback = value
+    return fallback
+
+
+def cookie_sid_guard_expiry(cookie_header: str) -> int | None:
+    """从 sid_guard 解析会话到期 epoch 秒;缺失/坏形状返回 None。"""
+    from urllib.parse import unquote
+
+    for part in (cookie_header or "").split(";"):
+        name, sep, value = part.strip().partition("=")
+        if not sep or name != "sid_guard":
+            continue
+        try:
+            bits = unquote(value.strip()).split("|")
+            if len(bits) >= 3:
+                issued, ttl = int(bits[1]), int(bits[2])
+                if issued > 0 and ttl > 0:
+                    return issued + ttl
+        except Exception:  # noqa: BLE001
+            return None
+    return None
+
+
 def _beat_device_params(device_map: dict[str, Any] | None) -> dict[str, str]:
     """构造 security_token_beat 的 query(全部取自 CLI 二进制里的固定契约)。"""
     dm = device_map or {}
