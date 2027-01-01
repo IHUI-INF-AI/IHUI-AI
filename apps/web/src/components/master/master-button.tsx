@@ -79,18 +79,36 @@ const masterButtonVariants = cva(
           'border-line-focus bg-master-ink font-medium text-master-ink-foreground hover:opacity-90',
       },
       size: {
-        badge: 'px-1.5 py-0.5 text-size-badge',
-        caption: 'px-2.5 py-1.5 text-size-caption',
+        badge: 'text-size-badge',
+        caption: 'text-size-caption',
         // 实测第四档:11 处墨底主操作里 6 处是 `px-3 py-1.5`,与 caption(px-2.5)差 2px、
         // 与 label(px-3.5)差 2px,两边都不贴合。字号落 caption(11px);需要 12px 的调用方
         // 自己加 `text-size-label` —— 这是「密度」与「字号」分离的唯一一处,不推广到别的档。
-        compact: 'px-3 py-1.5 text-size-caption',
-        label: 'px-3.5 py-2 text-size-label',
+        compact: 'text-size-caption',
+        label: 'text-size-label',
       },
     },
     defaultVariants: { tone: 'neutral', size: 'caption' },
   },
 )
+
+/**
+ * size 档 → Button 基座 padX/padY 档：原 cva 内联的 px/py 覆盖收归 Button 内边距档位。
+ * MASTER_BUTTON_PADDING_CLASSES 供非 Button 元素（如 Link）补回同等内边距，保持与 Button 路径同值。
+ */
+const MASTER_BUTTON_PADDING = {
+  badge: { padX: '1.5', padY: '0.5' },
+  caption: { padX: '2.5', padY: '1.5' },
+  compact: { padX: '3', padY: '1.5' },
+  label: { padX: '3.5', padY: '2' },
+} as const
+
+export const MASTER_BUTTON_PADDING_CLASSES = {
+  badge: 'px-1.5 py-0.5',
+  caption: 'px-2.5 py-1.5',
+  compact: 'px-3 py-1.5',
+  label: 'px-3.5 py-2',
+} as const
 
 export interface MasterButtonProps
   extends
@@ -99,10 +117,13 @@ export interface MasterButtonProps
 
 export const MasterButton = React.forwardRef<HTMLButtonElement, MasterButtonProps>(
   function MasterButton({ tone, size, className, type = 'button', ...props }, ref) {
+    const padding = MASTER_BUTTON_PADDING[size ?? 'caption']
     return (
       <Button
         variant="tertiary"
         size="auto"
+        padX={padding.padX}
+        padY={padding.padY}
         ref={ref}
         type={type}
         className={cn(masterButtonVariants({ tone, size }), className)}
