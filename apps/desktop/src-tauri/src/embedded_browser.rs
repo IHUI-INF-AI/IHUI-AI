@@ -407,7 +407,7 @@ const BAR_JS: &str = r#"(function () {
   var bar = el('div', {
     position: 'fixed', top: '0', left: '0', right: '0', height: TOTAL + 'px',
     'z-index': '2147483647', background: '#1c1c1c', color: '#e8e8e8',
-    'font-family': '-apple-system, "Segoe UI", "Microsoft YaHei", sans-serif',
+    'font-family': '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
     'font-size': '13px', 'user-select': 'none', '-webkit-user-select': 'none',
     'box-sizing': 'border-box', 'border-bottom': '1px solid #2f2f2f',
     display: 'flex', 'flex-direction': 'column'
@@ -599,7 +599,7 @@ const BAR_JS: &str = r#"(function () {
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='#38bdf8' opacity='0.62' filter='url(#__ihuiAiGlow)'/>",
     "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='url(#__ihuiAiBody)' stroke='#ffffff' stroke-width='2.5' stroke-linejoin='round'/>",
     "<path d='M 3 3 L 16 41 L 21 31 Z' fill='#ffffff' opacity='0.36'/>",
-    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
+    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
     "</svg>"
   ].join('');
   var agentCursorPulse = el('span', {
@@ -614,6 +614,7 @@ const BAR_JS: &str = r#"(function () {
     height: '22px', padding: '0 8px', 'border-radius': '999px',
     background: '#0f172a', color: '#e0f2fe',
     border: '1px solid rgba(125,211,252,0.48)',
+    'font-family': '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
     'font-size': '11px', 'line-height': '20px', 'white-space': 'nowrap',
     'box-shadow': '0 4px 14px rgba(2,6,23,0.35)', 'box-sizing': 'border-box'
   }, 'AI 正在操作');

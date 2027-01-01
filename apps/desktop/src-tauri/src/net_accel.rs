@@ -1632,7 +1632,10 @@ const CINEMA_HTML: &str = r####"<!doctype html>
 <title>智汇AI · 8K 在线影院</title>
 <style>
   :root { color-scheme: dark; }
-  html,body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; color:#fff; }
+  @font-face { font-family:'HarmonyOS Sans SC UI'; src:url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+  @font-face { font-family:'HarmonyOS Sans SC UI'; src:url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
+  @font-face { font-family:'HarmonyOS Sans SC UI'; src:url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2'); font-weight:600 700; font-style:normal; font-display:swap; }
+  html,body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif; color:#fff; }
   #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
   #ihui8k-video { width:100%; height:100%; object-fit:contain; background:#000; outline:none; }
   .hud { position:fixed; left:14px; top:14px; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:#0a0a0c; border:1px solid rgba(255,255,255,.14); font-size:13px; line-height:1; letter-spacing:.2px; pointer-events:none; user-select:none; }
@@ -1820,13 +1823,21 @@ async fn start_cinema_server(page: Arc<Mutex<String>>, gen: u64) -> Result<u16, 
                     .next()
                     .and_then(|l| l.split_whitespace().nth(1))
                     .unwrap_or("/");
-                let (status, ctype, body) = if path.starts_with(CINEMA_PATH) || path == "/" {
+                let font_body: Option<&'static [u8]> = match path {
+                    "/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2" => Some(&include_bytes!("../shell/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2")[..]),
+                    "/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2" => Some(&include_bytes!("../shell/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2")[..]),
+                    "/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2" => Some(&include_bytes!("../shell/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2")[..]),
+                    _ => None,
+                };
+                let (status, ctype, body): (&str, &str, Vec<u8>) = if path.starts_with(CINEMA_PATH) || path == "/" {
                     let html = page_ref.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                    ("200 OK", "text/html; charset=utf-8", html)
+                    ("200 OK", "text/html; charset=utf-8", html.into_bytes())
+                } else if let Some(bytes) = font_body {
+                    ("200 OK", "font/woff2", bytes.to_vec())
                 } else if path.starts_with("/favicon") {
-                    ("204 No Content", "text/plain; charset=utf-8", String::new())
+                    ("204 No Content", "text/plain; charset=utf-8", Vec::new())
                 } else {
-                    ("404 Not Found", "text/plain; charset=utf-8", "not found".to_string())
+                    ("404 Not Found", "text/plain; charset=utf-8", b"not found".to_vec())
                 };
                 let head = format!(
                     "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
