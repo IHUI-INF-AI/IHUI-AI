@@ -977,6 +977,42 @@ export const __test__ = {
   importCredentialIsNewer,
 }
 
+/**
+ * 导入时决定 access token 到期时刻(单一判据,导入与单测共用)。
+ *
+ * 旧口径三者取最早,但刷新路径写库按上游 expires_in 计算,通常比 JWT exp(秒级截断)
+ * 晚 1~2 秒 ⇒ 导出再导入时会把到期列截回 JWT exp,跨环境对账每轮都判"凭证不同"空拉
+ * (WorkBuddy 两枚实测每 2 分钟重复拉取)。现口径:
+ *   · 显式到期早于/等于 JWT exp(含上游 401 后已收敛到失败时刻的快照)⇒ 采信显式值;
+ *   · 显式到期仅晚于 JWT exp 5 秒以内(时钟余量)⇒ 保留显式值,往返不再漂移;
+ *   · 显式到期明显晚于 JWT exp(过期快照冒充长效)⇒ 丢弃显式值,只认映射值与 JWT exp 中更早的。
+ */
+export function resolveImportedTokenExpiresAt(input: {
+  mappedExpiry: Date | null
+  jwtExpiry: Date | null
+  explicitExpiry: Date | null
+}): Date | null {
+  const valid = (d: Date | null): d is Date => d instanceof Date && !Number.isNaN(d.getTime())
+  const mapped = valid(input.mappedExpiry) ? input.mappedExpiry : null
+  const jwt = valid(input.jwtExpiry) ? input.jwtExpiry : null
+  const explicit = valid(input.explicitExpiry) ? input.explicitExpiry : null
+  const EXPLICIT_EXPIRY_CLOCK_SLACK_MS = 5_000
+  let candidates: Date[]
+  if (
+    explicit &&
+    (!jwt ||
+      explicit.getTime() <= jwt.getTime() ||
+      explicit.getTime() - jwt.getTime() <= EXPLICIT_EXPIRY_CLOCK_SLACK_MS)
+  ) {
+    candidates = [mapped, explicit].filter(valid)
+  } else {
+    candidates = [mapped, jwt].filter(valid)
+  }
+  return candidates.length > 0
+    ? new Date(Math.min(...candidates.map((d) => d.getTime())))
+    : null
+}
+
 // =============================================================================
 // 批量导入
 // =============================================================================
@@ -1145,15 +1181,28 @@ export async function importAccounts(
       // 到期时刻:平台映射 / JWT exp / 显式 expiresAt 三者取最早(保守,绝不虚报有效期)。
       // 显式 expiresAt 常来自跨环境同步快照的 core.tokenExpiresAt(上游 401 拒收后已收敛到失败时刻),
       // 若无条件让 JWT exp 胜出,快照来回导入会把已收敛的到期列复活回未来时刻 ⇒ 账永不收敛、2 分钟互推。
-      const expiryCandidates = [
-        mapped ? mapped.expiresAt : null,
-        extractTokenExpiry(token),
-        parseFlexibleExpiry(acc.expiresAt),
-      ].filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()))
-      const tokenExpiresAt =
-        expiryCandidates.length > 0
-          ? new Date(Math.min(...expiryCandidates.map((d) => d.getTime())))
-          : null
+      // 但刷新路径按上游 expires_in 落库的到期值会比 JWT exp(秒级截断)晚 1~2 秒,
+      // 往返导入时必须原样保留这段时钟余量,否则每轮都会把它截成 JWT exp 判成新凭证(WorkBuddy 实测空拉)。
+      const tokenExpiresAt = resolveImportedTokenExpiresAt({
+        mappedExpiry: mapped ? mapped.expiresAt : null,
+        jwtExpiry: extractTokenExpiry(token),
+        explicitExpiry: (() => {
+          // 兼容旧导出器(尚未把 expiresAt 带进顶层):跨环境同步快照的
+          // __sync.core.tokenExpiresAt 就是原库到期列,优先级同显式 expiresAt。
+          const explicit = parseFlexibleExpiry(acc.expiresAt)
+          if (explicit) return explicit
+          const sync = (acc as Record<string, unknown>)['__sync']
+          const core =
+            sync && typeof sync === 'object'
+              ? (sync as Record<string, unknown>)['core']
+              : null
+          return parseFlexibleExpiry(
+            core && typeof core === 'object'
+              ? (core as Record<string, unknown>)['tokenExpiresAt']
+              : null,
+          )
+        })(),
+      })
       const now = new Date()
       const expired = tokenExpiresAt !== null && tokenExpiresAt <= now
 
@@ -2345,6 +2394,10 @@ export function buildExportPayload(
       base['token'] = creds.token
       if (creds.refreshToken) base['refreshToken'] = creds.refreshToken
       if (creds.cookies.length > 0) base['cookies'] = creds.cookies
+      // 到期时刻必须随导出行带出:刷新路径写入的是上游 expires_in 换算值(比 JWT exp
+      // 略晚 1~2 秒),不带出时重导只能从 JWT exp 反算,导致同一枚票每轮对账都被
+      // 判成"凭证不同"(WorkBuddy 实测每 2 分钟空拉 2 条)。
+      if (row.tokenExpiresAt) base['expiresAt'] = row.tokenExpiresAt.toISOString()
       // trae 设备材料/模板键(mapTraeImport 存进 secretsEnc 的键位独立分析回填)
       for (const k of [
         'deviceKeyPem',

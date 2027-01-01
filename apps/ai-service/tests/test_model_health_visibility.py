@@ -134,22 +134,21 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
     二者都真实可用,却因聊天探针请求形态不对被 down 隐藏。模型级跳过,不应再发请求。
     """
     svc = _service()
+    # 故意不传 category:启动自举 build_model_catalog() 的条目就是未 annotate 形态,
+    # 必须由 observe_catalog 复用 model_catalog.classify_model 补齐分类。
     svc.observe_catalog(
         [
             {
                 "id": "@cf/black-forest-labs/flux-1-schnell",
                 "provider": "cloudflare_workers_ai",
-                "category": "image",
             },
             {
                 "id": "@cf/openai/whisper-large-v3-turbo",
                 "provider": "cloudflare_workers_ai",
-                "category": "asr",
             },
             {
                 "id": "openai/gpt-chat",
                 "provider": "openai",
-                "category": "chat",
             },
         ]
     )

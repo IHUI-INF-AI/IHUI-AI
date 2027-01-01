@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-// 把 installer SVG 中 HarmonyOS Sans SC 的 <text> 转成 <path>，让 sharp 光栅化不依赖系统字体。
+// 把项目 SVG 中 HarmonyOS Sans SC 的 <text> 转成 <path>，让 sharp 光栅化不依赖系统字体。
 // 字形轮廓来自项目 TTF（fontTools 预生成的 harmony-installer-outlines.mjs）。
 import { HARMONY_FONT_UPEM, HARMONY_OUTLINES } from './harmony-installer-outlines.mjs';
 
@@ -109,8 +109,16 @@ function numeric(v, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function fontWeight(v) {
+  if (v === undefined) return 400;
+  const s = String(v).trim().toLowerCase();
+  if (s === 'bold' || s === 'bolder') return 700;
+  if (s === 'normal' || s === 'lighter') return 400;
+  return numeric(v, 400);
+}
+
 function glyphInfo(style) {
-  const weight = numeric(style['font-weight'], 400);
+  const weight = fontWeight(style['font-weight']);
   const table = weight >= 600 ? HARMONY_OUTLINES.bold : HARMONY_OUTLINES.regular;
   return { table, scale: numeric(style['font-size'], 14) / HARMONY_FONT_UPEM };
 }

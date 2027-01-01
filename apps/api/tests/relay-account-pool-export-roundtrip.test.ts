@@ -19,6 +19,7 @@ import type { AiRelayAccountPool } from '@ihui/database'
 import {
   buildExportPayload,
   decryptAccountCredentials,
+  resolveImportedTokenExpiresAt,
   resolveImportAccountUid,
   validateExportRoundTrip,
   type AccountCredentials,
@@ -115,11 +116,12 @@ describe('号池导出-重导往返(9 平台 uid/name 复现,零 DB)', () => {
     expect(payload['phone']).toBe('13800001111')
   })
 
-  it('workbuddy: 顶层 token 族 + preferred_username 手机号名复现', () => {
+  it('workbuddy: 顶层 token 族 + preferred_username 手机号名复现，并带出 tokenExpiresAt', () => {
     const row = poolRow('workbuddy', {
       uid: '13800002222',
       name: '13800002222',
       machineId: 'wb-machine-1',
+      tokenExpiresAt: new Date('2027-01-29T07:10:04.541Z'),
       creds: {
         token: 'wb-access-token',
         refreshToken: 'wb-refresh-token',
@@ -129,6 +131,36 @@ describe('号池导出-重导往返(9 平台 uid/name 复现,零 DB)', () => {
     const payload = expectRoundTrip(row)
     expect(payload['token']).toBe('wb-access-token')
     expect(payload['uid']).toBe('13800002222')
+    // 刷新路径记录的上游到期(略晚于 JWT exp 秒级值)必须原样带出，导入端正向保留
+    expect(payload['expiresAt']).toBe('2027-01-29T07:10:04.541Z')
+  })
+
+  it('导入到期判定：保留 5 秒内时钟余量、拒绝过期快照冒充长效、失败收敛值仍优先', () => {
+    const jwtExp = new Date('2027-01-29T07:10:03.000Z')
+    const explicitLater = new Date('2027-01-29T07:10:04.541Z')
+    expect(
+      resolveImportedTokenExpiresAt({
+        mappedExpiry: null,
+        jwtExpiry: jwtExp,
+        explicitExpiry: explicitLater,
+      })?.toISOString(),
+    ).toBe('2027-01-29T07:10:04.541Z')
+    const staleFuture = new Date('2027-01-30T07:10:03.000Z')
+    expect(
+      resolveImportedTokenExpiresAt({
+        mappedExpiry: null,
+        jwtExpiry: jwtExp,
+        explicitExpiry: staleFuture,
+      })?.toISOString(),
+    ).toBe('2027-01-29T07:10:03.000Z')
+    const failedConverged = new Date('2027-01-01T00:00:00.000Z')
+    expect(
+      resolveImportedTokenExpiresAt({
+        mappedExpiry: null,
+        jwtExpiry: jwtExp,
+        explicitExpiry: failedConverged,
+      })?.toISOString(),
+    ).toBe('2027-01-01T00:00:00.000Z')
   })
 
   it('qoder: 顶层 token 族 + cosy 设备头族/过期键兼容分析,载荷名复现', () => {

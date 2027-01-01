@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { outlineHarmonySvgText } from './lib/harmony-svg-text.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LIB_RS = join(ROOT, 'apps/desktop/src-tauri/src/lib.rs')
@@ -17,7 +18,7 @@ const BASE_ICON = join(ROOT, 'apps/desktop/src-tauri/icons/icon.png')
 const OUT_DIR =
   process.env.IHUI_FILE_ICON_OUT || join(ROOT, 'apps/desktop/src-tauri/resources/file-icons')
 const SIZES = [16, 32, 48, 256]
-const FONT = 'Segoe UI, Arial, Helvetica, sans-serif'
+const FONT = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 const TOP_PATH =
   'M 50 18 Q 128 12 206 18 Q 225 22 229 40 L 241 150 Q 243 170 224 176 Q 128 188 32 176 Q 13 170 15 150 L 27 40 Q 31 22 50 18 Z'
 
@@ -231,11 +232,10 @@ for (const size of SIZES) {
 
 async function renderPng(size, ext) {
   const mark = marks[size]
-  const textLayer = await sharp(
-    Buffer.from(
-      size === 16 ? textSvg16(formatLabel(ext, 16)) : textSvg(size, formatLabel(ext, size)),
-    ),
-  )
+  // 文字先由项目 HarmonyOS Sans SC 轮廓转成 <path>（不依赖系统安装字体），再光栅化
+  const textSvgMarkup =
+    size === 16 ? textSvg16(formatLabel(ext, 16)) : textSvg(size, formatLabel(ext, size))
+  const textLayer = await sharp(Buffer.from(outlineHarmonySvgText(textSvgMarkup)))
     .png()
     .toBuffer()
   const composed = await sharp(bases[size])

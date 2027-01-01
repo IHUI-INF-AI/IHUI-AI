@@ -19,7 +19,7 @@
  *   - 图标 = 程序化 SVG 线稿(sharp 渲染),统一圆角线稿风格,透明底
  *   - 横幅/插画基图 = AI 生成(tmp/img-design/staging/,机主授权的积分消耗),统一底部 10% 裁切去水印
  *   - 背景 = 程序化渐变 + 装饰形
- *   - 徽章/封面文字 = SVG text(Microsoft YaHei,冒烟测试已验证中文渲染)
+ *   - 徽章/封面文字 = SVG text 先用项目 HarmonyOS Sans SC 轮廓转 <path> 再渲染（不依赖系统字体）
  *   - 二维码 = 真码优先(本地副本);无真码的槽位才用 qrcode 库生成(指向 https://aizhs.top)
  *   - 微信/支付宝厂牌 = 仓内既有官方 SVG 资产转 PNG(apps/web/public/footer/zf/),不伪造商标
  *
@@ -34,9 +34,10 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync, copyFileSync } from 'node:fs'
 import { gitRaw } from './lib/face-reader.mjs'
-import { join, dirname, relative, resolve } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
+import { outlineHarmonySvgText } from './lib/harmony-svg-text.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -72,7 +73,7 @@ const C = {
   cyan: '#22D3EE', green: '#22C55E', gold: '#F59E0B', gold2: '#FBBF24', red: '#EF4444',
   white: '#FFFFFF', grey: '#9CA3AF', greyL: '#E5E7EB', silver: '#C0C7D1', bronze: '#CD7F32',
 }
-const FONT = 'Microsoft YaHei'
+const FONT = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
 // ── AI 基图清单(staging,统一底部 10% 裁切去水印)──────────────────────────
 const STAGING_FILES = {
@@ -350,12 +351,12 @@ async function writeOut(rel, buf) {
 }
 
 async function renderSvg(svg, rel) {
-  const buf = await sharp(Buffer.from(svg), { density: 300 }).png().toBuffer()
+  const buf = await sharp(Buffer.from(outlineHarmonySvgText(svg)), { density: 300 }).png().toBuffer()
   await writeOut(rel, buf)
 }
 
 async function renderSvgJpg(svg, rel, quality = 88) {
-  const buf = await sharp(Buffer.from(svg), { density: 300 }).flatten({ background: C.navy }).jpeg({ quality }).toBuffer()
+  const buf = await sharp(Buffer.from(outlineHarmonySvgText(svg)), { density: 300 }).flatten({ background: C.navy }).jpeg({ quality }).toBuffer()
   await writeOut(rel, buf)
 }
 
@@ -448,34 +449,12 @@ function fallbackSpec(rel, i) {
 //   · `sys-backs/2025/09/06/…/5ff9Lb…mp4` ← `src/pagesA/study/video_detaila.vue:26` 的 `videoUrl`。
 // 登记表是**扫原型源码**建的,连注释一起扫 ⇒ 这 3 条是"注释代码带进来的死登记项"。
 // 且本仓代码对这三个登记键**零引用**(grep 0 命中)⇒ 不是任何活界面路径,不构成图裂。
-/**
- * 本地真图全集(2027-01-01 补):apps/miniapp-taro/src/assets/remote/images/** 下所有文件都按
- * `remote-images/<相对路径>` 上 CDN。旧版小程序/已编译的 dist-alipay 仍在请求其中一些被登记表
- * 精简掉的旧键(dingdan.jpg/erweima.png/shezhi.png 等),只补登记表+活代码引用会漏掉它们 ⇒ 老包图裂。
- */
-function extractLocalImagePaths() {
-  const out = []
-  const rootDir = join(LOCAL_ASSET_ROOT, 'images')
-  if (!existsSync(rootDir)) return out
-  const walk = (dir) => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const p = join(dir, e.name)
-      if (e.isDirectory()) walk(p)
-      else if (IMG_EXT_RE.test(e.name) && statSync(p).size > 0) {
-        out.push(`remote-images/${relative(rootDir, p).replace(/\\/g, '/')}`)
-      }
-    }
-  }
-  walk(rootDir)
-  return out
-}
-
 const NO_SOURCE_PREFIXES = ['sys-backs/']
 async function main() {
   const registry = extractRegistry()
   const codeUrls = extractCodeUrls()
   const codeSet = new Set(codeUrls)
-  const paths = [...new Set([...registry, ...codeUrls, ...extractLocalImagePaths()])]
+  const paths = [...new Set([...registry, ...codeUrls])]
   const unspecced = paths.filter((p) => !SPECS[p.replace(/\/{2,}/g, '/')])
   unspecced.forEach((p, i) => {
     const rel = p.replace(/\/{2,}/g, '/')
