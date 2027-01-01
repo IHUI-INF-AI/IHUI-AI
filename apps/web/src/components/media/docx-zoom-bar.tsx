@@ -134,16 +134,18 @@ export function DocxZoomBar({
       {pageCount && pageCount > 1 && onPageChange ? (
         <>
           <Tooltip content={t('docxPrevPage')}>
-            <Button
-              variant="icon-muted"
-              size="icon-xs"
-              aria-label={t('docxPrevPage')}
-              data-testid="docx-prev-page"
-              disabled={(currentPage ?? 1) <= 1}
-              onClick={() => onPageChange(Math.max(1, (currentPage ?? 1) - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="icon-muted"
+                size="icon-xs"
+                aria-label={t('docxPrevPage')}
+                data-testid="docx-prev-page"
+                disabled={(currentPage ?? 1) <= 1}
+                onClick={() => onPageChange(Math.max(1, (currentPage ?? 1) - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            </span>
           </Tooltip>
           <span
             data-testid="docx-page-indicator"
@@ -152,29 +154,33 @@ export function DocxZoomBar({
             {currentPage ?? 1}/{pageCount}
           </span>
           <Tooltip content={t('docxNextPage')}>
-            <Button
-              variant="icon-muted"
-              size="icon-xs"
-              aria-label={t('docxNextPage')}
-              data-testid="docx-next-page"
-              disabled={(currentPage ?? 1) >= pageCount}
-              onClick={() => onPageChange(Math.min(pageCount, (currentPage ?? 1) + 1))}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                variant="icon-muted"
+                size="icon-xs"
+                aria-label={t('docxNextPage')}
+                data-testid="docx-next-page"
+                disabled={(currentPage ?? 1) >= pageCount}
+                onClick={() => onPageChange(Math.min(pageCount, (currentPage ?? 1) + 1))}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </span>
           </Tooltip>
         </>
       ) : null}
       <Tooltip content={t('zoomOut')}>
-        <Button
-          variant="icon-muted"
-          size="icon-xs"
-          aria-label={t('zoomOut')}
-          disabled={clamped <= DOCX_ZOOM_MIN}
-          onClick={() => onZoomChange(clampDocxZoom(clamped - DOCX_ZOOM_STEP))}
-        >
-          <ZoomOut className="h-4 w-4" />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            aria-label={t('zoomOut')}
+            disabled={clamped <= DOCX_ZOOM_MIN}
+            onClick={() => onZoomChange(clampDocxZoom(clamped - DOCX_ZOOM_STEP))}
+          >
+            <ZoomOut className="h-4 w-4" />
+          </Button>
+        </span>
       </Tooltip>
       <div
         ref={trackRef}
@@ -213,15 +219,17 @@ export function DocxZoomBar({
         />
       </div>
       <Tooltip content={t('zoomIn')}>
-        <Button
-          variant="icon-muted"
-          size="icon-xs"
-          aria-label={t('zoomIn')}
-          disabled={clamped >= DOCX_ZOOM_MAX}
-          onClick={() => onZoomChange(clampDocxZoom(clamped + DOCX_ZOOM_STEP))}
-        >
-          <ZoomIn className="h-4 w-4" />
-        </Button>
+        <span className="inline-flex">
+          <Button
+            variant="icon-muted"
+            size="icon-xs"
+            aria-label={t('zoomIn')}
+            disabled={clamped >= DOCX_ZOOM_MAX}
+            onClick={() => onZoomChange(clampDocxZoom(clamped + DOCX_ZOOM_STEP))}
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+        </span>
       </Tooltip>
       <Tooltip content={t('mermaidZoomReset')}>
         <Button
