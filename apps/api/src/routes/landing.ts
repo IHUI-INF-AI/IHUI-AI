@@ -184,13 +184,10 @@ ${ihuiStaticFontsStyleTag()}
     transform: translateY(-50%);
     width: 34px;
     height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text-muted);
-    cursor: pointer;
     border-radius: 8px;
   }
   .pwd-toggle:hover { color: var(--text); background: var(--bg-card); }
@@ -366,7 +363,7 @@ ${ihuiStaticFontsStyleTag()}
         <label for="password">密码</label>
         <div class="password-wrap">
           <input type="password" id="password" placeholder="你的密码">
-          <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="显示密码"
+          <button type="button" class="ihui-btn ihui-btn-xs pwd-toggle" id="pwdToggle" aria-label="显示密码"
             aria-controls="password" aria-pressed="false" onclick="togglePassword()">
             <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
