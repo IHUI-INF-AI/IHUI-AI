@@ -9919,7 +9919,11 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
         TH32CS_SNAPPROCESS,
     };
 
-    let mut children: HashMap<u32, Vec<(u32, String)>> = HashMap::new();
+    // 2027-01-01(启动守护 CPU 降压):此前每条进程都分配一份 String 再转小写，
+    // 358 个进程的快照在启动高峰每次额外烧几毫秒；这里只做栈上 UTF-16→小写 ASCII
+    // 子串匹配，记录轻量 bool，避免每轮几十次堆分配。
+    const NEEDLE: &[u8] = b"msedgewebview2";
+    let mut children: HashMap<u32, Vec<(u32, bool)>> = HashMap::new();
     unsafe {
         let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if snap.is_null() || snap == winapi::um::handleapi::INVALID_HANDLE_VALUE {
@@ -9929,16 +9933,33 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
         entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
         if Process32FirstW(snap, &mut entry) != 0 {
             loop {
-                let len = entry
-                    .szExeFile
-                    .iter()
-                    .position(|&c| c == 0)
-                    .unwrap_or(entry.szExeFile.len());
-                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase();
+                let mut matched = 0usize;
+                let mut is_webview = false;
+                for &u in entry.szExeFile.iter() {
+                    if u == 0 {
+                        break;
+                    }
+                    let c = if (b'A' as u16..=b'Z' as u16).contains(&u) {
+                        (u as u8) + 32
+                    } else if u <= 0x7f {
+                        u as u8
+                    } else {
+                        0
+                    };
+                    if c == NEEDLE[matched] {
+                        matched += 1;
+                        if matched == NEEDLE.len() {
+                            is_webview = true;
+                            break;
+                        }
+                    } else {
+                        matched = if c == NEEDLE[0] { 1 } else { 0 };
+                    }
+                }
                 children
                     .entry(entry.th32ParentProcessID)
                     .or_default()
-                    .push((entry.th32ProcessID, name));
+                    .push((entry.th32ProcessID, is_webview));
                 if Process32NextW(snap, &mut entry) == 0 {
                     break;
                 }
@@ -9951,9 +9972,9 @@ fn cold_descendant_webview2_pids(root_pid: u32) -> Vec<u32> {
     let mut stack = vec![root_pid];
     while let Some(pid) = stack.pop() {
         if let Some(kids) = children.get(&pid) {
-            for (kpid, name) in kids {
+            for (kpid, is_webview) in kids {
                 if seen.insert(*kpid) {
-                    if name.contains("msedgewebview2") {
+                    if *is_webview {
                         out.push(*kpid);
                     }
                     stack.push(*kpid);
@@ -10010,9 +10031,31 @@ fn boost_cold_external_startup_priority() {
             let start = std::time::Instant::now();
             let mut boosted: Vec<(u32, HANDLE)> = Vec::new();
             let mut finished_since: Option<std::time::Instant> = None;
+            let mut last_scan: Option<std::time::Instant> = None;
+            let mut scans: u32 = 0;
             loop {
-                let pids = cold_descendant_webview2_pids(self_pid);
-                // 已记录的子进程也每轮复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
+                let now = std::time::Instant::now();
+                let finished = COLD_EXTERNAL_FIRST_PAGE_FINISHED
+                    .load(std::sync::atomic::Ordering::Relaxed);
+                // 2027-01-01(启动守护 CPU 降压):不再每 30ms 全量枚举系统进程表。
+                // 前 600ms 每 50ms 抓一次新生的浏览器/渲染进程，之后降到 180ms；
+                // 已持有句柄每个周期仍复核，Chromium 自行降回普通优先级时立刻压回 HIGH。
+                let scan_interval_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
+                    50
+                } else {
+                    180
+                };
+                let scan_due = last_scan
+                    .map(|t| now.duration_since(t) >= std::time::Duration::from_millis(scan_interval_ms))
+                    .unwrap_or(true);
+                let pids = if scan_due {
+                    last_scan = Some(now);
+                    scans += 1;
+                    cold_descendant_webview2_pids(self_pid)
+                } else {
+                    Vec::new()
+                };
+                // 已记录的子进程每个周期复核：Chromium 会在启动后把自己的浏览器/渲染/网络进程
                 // 重新设回 NORMAL/ABOVE_NORMAL，只提一次会被它改回去，必须持续压回 HIGH。
                 boosted.retain(|(pid, h)| unsafe {
                     let cur = GetPriorityClass(*h);
@@ -10045,9 +10088,7 @@ fn boost_cold_external_startup_priority() {
                         }
                     }
                 }
-                if COLD_EXTERNAL_FIRST_PAGE_FINISHED
-                    .load(std::sync::atomic::Ordering::Relaxed)
-                {
+                if finished {
                     let since = *finished_since.get_or_insert_with(std::time::Instant::now);
                     if since.elapsed() >= std::time::Duration::from_millis(1200) {
                         break;
@@ -10056,8 +10097,17 @@ fn boost_cold_external_startup_priority() {
                 if start.elapsed() >= std::time::Duration::from_millis(15000) {
                     break;
                 }
-                std::thread::sleep(std::time::Duration::from_millis(30));
+                let sleep_ms: u64 = if !finished && start.elapsed() < std::time::Duration::from_millis(600) {
+                    25
+                } else {
+                    90
+                };
+                std::thread::sleep(std::time::Duration::from_millis(sleep_ms));
             }
+            startup_trace(&format!(
+                "cold-prio-watch-done scans={scans} boosted={}",
+                boosted.len()
+            ));
             // 先还原主进程，再做一次全量后代收尾扫描（覆盖扫描间隙里新生的子进程）。
             startup_trace("cold-priority-restore-start");
             restore_cold_external_process_priority();
