@@ -885,6 +885,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _typing_goal(clean) is not None
         or _clipboard_goal(clean) is not None
         or _media_key_goal(clean) is not None
+        or _annotation_clear_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1013,6 +1014,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _typing_goal(clean) is not None
         or _clipboard_goal(clean) is not None
         or _media_key_goal(clean) is not None
+        or _annotation_clear_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -4209,6 +4211,44 @@ _KEYBOARD_HOTKEY_ALIASES: dict[str, tuple[tuple[str, ...], str]] = {
     "任务视图": (("Win", "Tab"), "打开任务视图了"),
     "所有窗口": (("Win", "Tab"), "打开任务视图了"),
     "taskview": (("Win", "Tab"), "打开任务视图了"),
+    "锁屏": (("Win", "L"), "锁屏了"),
+    "锁定屏幕": (("Win", "L"), "锁屏了"),
+    "锁定电脑": (("Win", "L"), "锁屏了"),
+    "打开设置": (("Win", "I"), "打开系统设置了"),
+    "系统设置": (("Win", "I"), "打开系统设置了"),
+    "打开系统设置": (("Win", "I"), "打开系统设置了"),
+    "windows设置": (("Win", "I"), "打开系统设置了"),
+    "打开windows设置": (("Win", "I"), "打开系统设置了"),
+    "任务管理器": (("Ctrl", "Shift", "Esc"), "打开任务管理器了"),
+    "打开任务管理器": (("Ctrl", "Shift", "Esc"), "打开任务管理器了"),
+    "调出任务管理器": (("Ctrl", "Shift", "Esc"), "打开任务管理器了"),
+    "启动任务管理器": (("Ctrl", "Shift", "Esc"), "打开任务管理器了"),
+    "运行": (("Win", "R"), "打开运行窗口了"),
+    "打开运行": (("Win", "R"), "打开运行窗口了"),
+    "运行窗口": (("Win", "R"), "打开运行窗口了"),
+    "打开运行窗口": (("Win", "R"), "打开运行窗口了"),
+    "打开运行对话框": (("Win", "R"), "打开运行窗口了"),
+    "剪贴板历史": (("Win", "V"), "打开剪贴板历史了"),
+    "打开剪贴板历史": (("Win", "V"), "打开剪贴板历史了"),
+    "查看剪贴板历史": (("Win", "V"), "打开剪贴板历史了"),
+    "打开剪贴板": (("Win", "V"), "打开剪贴板历史了"),
+    "通知中心": (("Win", "N"), "打开通知中心了"),
+    "打开通知中心": (("Win", "N"), "打开通知中心了"),
+    "打开通知": (("Win", "N"), "打开通知中心了"),
+    "快捷设置": (("Win", "A"), "打开快捷设置了"),
+    "打开快捷设置": (("Win", "A"), "打开快捷设置了"),
+    "操作中心": (("Win", "A"), "打开快捷设置了"),
+    "打开操作中心": (("Win", "A"), "打开快捷设置了"),
+    "打开搜索": (("Win", "S"), "打开系统搜索了"),
+    "系统搜索": (("Win", "S"), "打开系统搜索了"),
+    "windows搜索": (("Win", "S"), "打开系统搜索了"),
+    "打开windows搜索": (("Win", "S"), "打开系统搜索了"),
+    "新建虚拟桌面": (("Win", "Ctrl", "D"), "新建虚拟桌面了"),
+    "创建虚拟桌面": (("Win", "Ctrl", "D"), "新建虚拟桌面了"),
+    "下一个虚拟桌面": (("Win", "Ctrl", "Right"), "切到下一个虚拟桌面了"),
+    "切到下一个虚拟桌面": (("Win", "Ctrl", "Right"), "切到下一个虚拟桌面了"),
+    "上一个虚拟桌面": (("Win", "Ctrl", "Left"), "切到上一个虚拟桌面了"),
+    "切到上一个虚拟桌面": (("Win", "Ctrl", "Left"), "切到上一个虚拟桌面了"),
 }
 _KEYBOARD_PRESS_ALIASES: dict[str, tuple[str, str]] = {
     "回车": ("Enter", "回车"),
@@ -4549,6 +4589,7 @@ def _keyboard_single_key_speech(key: str, fallback: str = "") -> str:
 def _keyboard_shortcut_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     """识别纯键盘快捷键口令,复用既有 keyboard_press / keyboard_hotkey 一次执行。"""
     base = _normalize_text(goal).strip().rstrip("。.!！?？,，;；")
+    base = re.sub(r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～]*", "", base).strip()
     base = _strip_polite_prefixes(base).strip()
     base = _KEYBOARD_TAIL_PARTICLE_RE.sub("", base).strip()
     raw_compact = re.sub(r"\s+", "", base).lower()
@@ -5401,6 +5442,50 @@ def _media_key_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     return ({"action": "keyboard_press", "key": key}, reply)
 
 
+_ANNOTATION_CLEAR_PHRASES = frozenset(
+    (
+        "清除标注",
+        "清掉标注",
+        "取消标注",
+        "去掉标注",
+        "删除标注",
+        "删掉标注",
+        "清空标注",
+        "清除全部标注",
+        "清除所有标注",
+        "清除屏幕标注",
+        "清掉屏幕标注",
+        "取消屏幕标注",
+        "去掉屏幕标注",
+        "删除屏幕标注",
+        "把标注清掉",
+        "把标注清除",
+        "把标注去掉",
+        "把屏幕标注清掉",
+        "把屏幕标注清除",
+        "把屏幕上的标注清掉",
+        "屏幕标注清除",
+        "清除屏幕上的标注",
+    )
+)
+
+
+def _annotation_clear_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别清除屏幕标注口令,直接复用既有 overlay_clear。"""
+    raw = _normalize_text(goal).strip().rstrip("。.!！?？,，;；~～")
+    if not raw or len(raw) > 40:
+        return None
+    if any(word in raw for word in ("怎么", "如何", "为什么", "为啥", "是什么", "什么意思", "别", "不要", "不用", "不准")):
+        return None
+    text = re.sub(r"^(?:小方|豆包)[\s,，。.!！?？、;；:：~～]*", "", raw)
+    text = _strip_action_connectors(_strip_polite_prefixes(text)).strip()
+    text = re.sub(r"\s+", "", text)
+    text = _KEYBOARD_TAIL_PARTICLE_RE.sub("", text).strip()
+    if text not in _ANNOTATION_CLEAR_PHRASES:
+        return None
+    return ({"action": "overlay_clear"}, "好了，清除屏幕标注了。")
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -5991,6 +6076,19 @@ async def run_desktop_goal(
         )
         else None
     )
+    annotation_clear = (
+        _annotation_clear_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or clipboard_action
+            or media_key
+        )
+        else None
+    )
     keyboard_shortcut = (
         _keyboard_shortcut_goal(goal)
         if not (
@@ -6001,6 +6099,7 @@ async def run_desktop_goal(
             or mouse_relative_drag
             or clipboard_action
             or media_key
+            or annotation_clear
         )
         else None
     )
@@ -6015,6 +6114,7 @@ async def run_desktop_goal(
             or keyboard_shortcut
             or clipboard_action
             or media_key
+            or annotation_clear
         )
         else None
     )
@@ -6030,6 +6130,7 @@ async def run_desktop_goal(
             or window_action
             or clipboard_action
             or media_key
+            or annotation_clear
         )
         else None
     )
@@ -6046,6 +6147,7 @@ async def run_desktop_goal(
             or app_focus
             or clipboard_action
             or media_key
+            or annotation_clear
         )
         else None
     )
@@ -6061,6 +6163,7 @@ async def run_desktop_goal(
         and not typing_action
         and not clipboard_action
         and not media_key
+        and not annotation_clear
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -6140,6 +6243,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_preset_desktop_goal(
                         media_key,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if annotation_clear:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        annotation_clear,
                         user_id=user_id,
                         activity=activity,
                     )
