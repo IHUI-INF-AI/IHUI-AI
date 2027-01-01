@@ -133,22 +133,6 @@
   gap: var(--spacing-sm);
   align-self: flex-start;
 }
-.quantity-btn {
-  width: var(--spacing-2xl);
-  height: var(--spacing-2xl);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-  font-size: var(--text-body);
-  color: var(--color-muted-foreground);
-  background: var(--color-background);
-}
-.quantity-btn.disabled {
-  opacity: 0.5;
-  color: var(--color-text-tertiary);
-}
 .quantity-value {
   min-width: var(--spacing-xl);
   text-align: center;
@@ -192,15 +176,4 @@
 }
 /* 去结算(共享屏 checkoutBtn:品牌 CTA 成对 --color-cta/--color-cta-foreground,高 72rpx;
    圆角按角色档 control→sm,项目不允许胶囊) */
-.checkout-btn {
-  margin-top: 0;
-  height: var(--glyph-lg);
-  line-height: 72rpx;
-  padding: 0 36rpx;
-  flex-shrink: 0;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  border-radius: var(--radius-md);
-  font-weight: var(--font-weight-semibold);
-}
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

@@ -168,23 +168,6 @@
   color: var(--color-muted-foreground);
   background: var(--color-muted);
 }
-.agent-actions {
-  display: flex;
-  gap: var(--spacing-sm);
-}
-.agent-action {
-  font-size: var(--text-label);
-  padding: calc(var(--spacing-2xs) * 1.5) var(--spacing-sm-loose);
-  border-radius: var(--radius-md);
-}
-.agent-action.edit {
-  color: var(--color-primary);
-  background: var(--color-info-tint);
-}
-.agent-action.delete {
-  color: var(--color-destructive);
-  background: var(--color-danger-tint);
-}
 .loading-text,
 .empty-text {
   text-align: center;

@@ -211,23 +211,7 @@
   z-index: 10;
 }
 
-.ask-create-submit {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 23);
-  line-height: 92rpx;
-  background: var(--color-brand);
-  color: var(--color-primary-foreground);
-  border-radius: var(--radius-xl);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  border: none;
-}
-
 /* 对齐 RN submitDisabled: bg text.tertiary */
-.ask-create-submit[disabled] {
-  background: var(--color-text-tertiary);
-  color: var(--color-card);
-}
 
 /* 分类选择弹层(遮罩对齐 RN modalBackdrop rgba(0,0,0,0.35)) */
 .ask-create-mask {

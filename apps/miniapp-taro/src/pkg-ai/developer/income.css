@@ -63,14 +63,6 @@
   color: var(--color-text-medium);
   margin-right: auto;
 }
-.income-withdraw-btn {
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-cta-foreground);
-  background: var(--color-cta);
-  padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
-  border-radius: var(--radius-md);
-}
 
 /* 可提现/已提现行 — 对齐 RN sumRow(marginTop 16)+ sumSubLabel/sumSubAmount */
 .income-stats-row {

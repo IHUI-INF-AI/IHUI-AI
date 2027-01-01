@@ -179,23 +179,6 @@
 
 /* ===== model-type-btn 容器(对齐 RN HomeScreen modelTypeBtn:
       padding 12/20rpx + marginRight 12rpx + 圆角 32rpx + muted 背景)===== */
-.ai-model-type-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: var(--spacing-xs-loose);
-  flex-shrink: 0;
-  padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
-  border-radius: var(--radius-md);
-  background: var(--color-muted);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.ai-model-type-btn.active {
-  background: var(--color-cta);
-}
 
 /* model-type-btn 文字标签(对齐 RN modelTypeLabel fontSize 12dp→24rpx,text.secondary) */
 .ai-model-type-label {
@@ -240,19 +223,6 @@
 }
 
 /* 关闭按钮(按角色档 control→sm,不再需要 §4 圆角豁免) */
-.ai-close-btn {
-  position: absolute;
-  top: calc(var(--spacing-2xs) * 2.5);
-  right: calc(var(--spacing-2xs) * 2.5);
-  width: calc(var(--spacing-2xs) * 12.5);
-  height: calc(var(--spacing-2xs) * 12.5);
-  z-index: 1000;
-  background: var(--color-card);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* ===== MaterialList 素材库弹窗(对齐原项目 MaterialList.vue) ===== */
 .material-list-container {

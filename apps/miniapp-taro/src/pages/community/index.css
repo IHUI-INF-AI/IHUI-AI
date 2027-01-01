@@ -73,47 +73,12 @@
 /* RN trackBtn: height 22dp→44rpx / borderRadius 4dp→8rpx / paddingH rpx(8)→8rpx /
    fontSize 11dp→22rpx / color overlay.modal(rgba(0,0,0,0.4)) /
    borderColor surface.light(白,视觉不可见)→transparent 保留边框占位 */
-.community-fenlei-btn {
-  flex: none;
-  color: var(--color-black-40);
-  margin-right: var(--spacing-2xs);
-  height: var(--glyph-xs);
-  padding: 0 var(--spacing-xs) 0 3rpx;
-  line-height: 44rpx;
-  border-radius: var(--radius-md);
-  border: 2rpx solid transparent;
-  font-size: var(--text-caption);
-  white-space: nowrap;
-}
 
 /* RN trackBtnActive: bg rgba(248,249,252,0.65)→--color-track-active-bg /
    borderColor 取中性线型 line-divider(浅蓝档已退役) /
    shadow black 0.06 offsetY 1dp→2rpx radius 3dp→6rpx / 文字 gray.black→foreground 700 */
-.community-fenlei-btn.active {
-  color: var(--color-foreground);
-  border-bottom: none;
-  font-weight: var(--font-weight-bold);
-  border: 2rpx solid var(--color-line-divider);
-  background: var(--color-track-active-bg);
-  box-shadow: var(--shadow-elevation-sm);
-}
-
-.community-fenlei-btn:last-child {
-  margin-right: 0;
-}
-
-.community-fenlei-btn-text {
-  font-size: var(--text-body-sm);
-  color: inherit;
-}
 
 /* fenlei_icon — 分类按钮图标(对齐原项目 tools/styles/index.scss L1644-1646) */
-.community-fenlei-btn .fenlei_icon {
-  width: var(--glyph-xs);
-  height: var(--glyph-xs);
-  margin-right: var(--spacing-xs);
-  vertical-align: middle;
-}
 
 /* ===== 内容区域(对齐原项目 padding: var(--app-top-bar-height) 20rpx 40rpx) ===== */
 
@@ -183,17 +148,6 @@
 
 /* RN: teamButton 无底色无边框,仅文字+箭头(paddingVertical 4dp→8rpx);
    teamButtonText fontSize 14dp→28rpx / color text.secondary;teamArrow fontSize 16dp→32rpx */
-.team-button {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2xs);
-  padding: var(--spacing-xs) 0;
-}
-
-.team-button-text {
-  font-size: var(--text-label);
-  color: var(--color-muted-foreground);
-}
 
 .agent-h-scroll {
   width: 100%;

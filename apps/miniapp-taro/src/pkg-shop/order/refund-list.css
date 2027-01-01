@@ -143,26 +143,6 @@
 }
 
 /* ===== 卡片操作区 ===== */
-.refund-card-actions {
-  margin-top: var(--spacing-sm-loose);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-}
-.refund-action-btn {
-  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-md);
-  font-size: var(--text-body);
-  color: var(--color-muted-foreground);
-  background: var(--color-background);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
-.refund-action-primary {
-  color: var(--color-primary);
-  background: var(--color-muted);
-  border-color: var(--color-line-container);
-}
 
 /* ===== 退款进度时间线 ===== */
 .refund-timeline {

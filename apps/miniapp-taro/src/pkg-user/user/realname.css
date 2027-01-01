@@ -155,25 +155,6 @@
   color: var(--color-text-tertiary);
 }
 /* ===== 提交按钮(RN submitBtn;disabled = tk.text.tertiary 底色,非透明度) ===== */
-.rn-submit {
-  margin: var(--spacing-xs) 0 0;
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 25);
-  line-height: 100rpx;
-  text-align: center;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-xl);
-  padding: 0;
-}
-.rn-submit::after {
-  border: none;
-}
-.rn-submit.disabled {
-  background: var(--color-text-tertiary);
-}
 /* ===== 已认证结果 ===== */
 .rn-result-card {
   margin: var(--spacing-4xl) 0;

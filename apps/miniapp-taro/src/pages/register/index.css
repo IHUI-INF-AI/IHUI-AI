@@ -97,28 +97,6 @@
 }
 
 /* 发送验证码按钮(对齐 RN codeBtn:brand 描边 + surface.light 底) */
-.reg-codebtn {
-  height: calc(var(--spacing-2xs) * 25);
-  padding: 0 var(--spacing-md-loose);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2rpx solid var(--color-line-selected);
-  border-radius: var(--radius-xl);
-  background-color: var(--color-card);
-  flex-shrink: 0;
-}
-
-.reg-codebtn-disabled {
-  opacity: 0.5;
-}
-
-.reg-codebtn-text {
-  color: var(--color-primary);
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-}
 
 /* ===== 协议同意行(对齐 RN agreementRow/agreementRowMain) ===== */
 .reg-agreement {

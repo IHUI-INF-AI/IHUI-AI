@@ -169,16 +169,6 @@
   font-weight: var(--font-weight-semibold);
   flex-shrink: 0;
 }
-.more-btn {
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-sm) 0;
-  text-align: center;
-  font-size: var(--text-label);
-  color: var(--vip-gold);
-  background: var(--vip-card-bg);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
 
 /* ===== 套餐卡 + 自动续费 + 会员说明(对齐 RN planCard:mt 20rpx / marginH 32rpx / padding 28rpx) ===== */
 .plans-card {
@@ -288,27 +278,6 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-brand-accent-deep);
 }
-.buy-btn {
-  /* 对齐 RN subscribeButton:高 36dp→72rpx / CTA 底 + 反白文字 13dp→26rpx 600;圆角按角色档 control→sm */
-  flex: 1;
-  height: var(--glyph-lg);
-  line-height: 72rpx;
-  padding: 0 var(--spacing-2xl);
-  background: var(--color-cta);
-  border-radius: var(--radius-md);
-  font-size: var(--text-body-sm);
-  /* CTA 底配 cta-foreground 反白字(成对档) */
-  color: var(--color-cta-foreground);
-  font-weight: var(--font-weight-semibold);
-  border: none;
-  text-align: center;
-}
-.buy-btn::after {
-  border: none;
-}
-.buy-btn:active {
-  transform: scale(0.98);
-}
 
 /* ===== 5 弹窗(浅色卡片) ===== */
 .pp-mask {
@@ -347,25 +316,6 @@
   color: var(--vip-text-muted);
   line-height: 1.8;
   margin-bottom: var(--spacing-xs);
-}
-.pp-btn {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-bold);
-  border-radius: var(--radius-md);
-  border: none;
-  text-align: center;
-  padding: 0;
-}
-.pp-btn::after {
-  border: none;
-}
-.pp-btn:active {
-  transform: scale(0.98);
 }
 .pp-plan {
   display: flex;

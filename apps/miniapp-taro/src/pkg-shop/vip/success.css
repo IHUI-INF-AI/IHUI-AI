@@ -87,44 +87,6 @@
 }
 
 /* 主操作按钮(RN actions: gap 24rpx + marginTop 16rpx;次按钮 88rpx / 主按钮 100rpx) */
-.vs-btn-group {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-sm);
-}
-.vs-btn-primary {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 25);
-  line-height: 100rpx;
-  text-align: center;
-  border-radius: var(--radius-xl);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  border: none;
-  padding: 0;
-}
-.vs-btn-primary::after {
-  border: none;
-}
-.vs-btn-outline {
-  width: 100%;
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
-  text-align: center;
-  border-radius: var(--radius-xl);
-  font-size: var(--text-title);
-  background: var(--color-card);
-  color: var(--color-foreground);
-  border: none;
-  padding: 0;
-}
-.vs-btn-outline::after {
-  border: none;
-}
 
 /* 分享好友入口(RN 无此区块,保留逻辑但隐藏视觉) */
 .vs-share {
