@@ -36,6 +36,7 @@ import {
   type AiSkillInvokeResponse,
 } from '@ihui/api-client/endpoints/ai-skills'
 import { fetchApi } from '@ihui/api-client'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import {
@@ -496,7 +497,7 @@ function ResultContent({ result }: ResultContentProps) {
   if (result.contentType === 'html') {
     return (
       <iframe
-        srcDoc={result.content}
+        srcDoc={ensureIhuiStaticFontsStyleTag(result.content)}
         title={result.skillId}
         sandbox=""
         className="thin-scroll h-[280px] w-full rounded-md bg-background"

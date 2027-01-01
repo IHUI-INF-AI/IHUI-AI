@@ -17,6 +17,7 @@ import { PortalPanel } from '@/components/feedback/portal-panel'
 import { useCanvasStore, type CanvasVersion } from '@/stores/canvas-store'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { ArtifactTurnNav, useArtifactTurnNav } from '@/components/media/artifact-turn-badge'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 /** 层栈 id(见 @/lib/overlay-stack):canvas overlay 是全屏 z-modal,Esc 只在栈顶时被消费 */
 const CANVAS_OVERLAY_ID = 'canvas-overlay'
@@ -218,7 +219,7 @@ function CanvasOverlayInner() {
              (packages/ui-react/src/components/webview-frame.tsx 的唯一实现),
              刻意**不含** allow-same-origin ⇒ 帧内 opaque origin,读不到本站 Cookie/存储。 */
           sandbox="allow-scripts"
-          srcDoc={content}
+          srcDoc={ensureIhuiStaticFontsStyleTag(content)}
           className="min-h-0 w-full flex-1 bg-white"
         />
       ) : (

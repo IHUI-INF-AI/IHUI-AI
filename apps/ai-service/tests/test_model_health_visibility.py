@@ -127,11 +127,13 @@ def test_account_level_auth_marks_reason_but_keeps_proven_healthy(monkeypatch) -
 
 
 def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
-    """图像/语音识别等非聊天协议模型不能被 /chat/completions 的 400 误判成 down。
+    """非聊天协议模型不能被 /chat/completions 的报错误判成 down。
 
     生产实测:Cloudflare flux-1-schnell 报 "Additional or unevaluated properties
     '/messages'"、whisper-large-v3-turbo 报 "required properties at '/' are 'audio'";
-    二者都真实可用,却因聊天探针请求形态不对被 down 隐藏。模型级跳过,不应再发请求。
+    二者都真实可用,却因聊天探针请求形态不对被 down 隐藏。Gemini TTS 走聊天接口时
+    还会被额外发一次无用工具探针,把免费额度打光后反而被判 quota down。模型级跳过,
+    不再发聊天请求或工具请求。
     """
     svc = _service()
     # 故意不传 category:启动自举 build_model_catalog() 的条目就是未 annotate 形态,
@@ -145,6 +147,14 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
             {
                 "id": "@cf/openai/whisper-large-v3-turbo",
                 "provider": "cloudflare_workers_ai",
+            },
+            {
+                "id": "gemini/gemini-3.8-flash-tts",
+                "provider": "gemini",
+            },
+            {
+                "id": "loomy/seedance-2-0",
+                "provider": "loomy",
             },
             {
                 "id": "openai/gpt-chat",
@@ -170,24 +180,39 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
     asyncio.run(svc._refresh_all())
 
     assert called == ["openai/gpt-chat"], "只允许对话分类走聊天补全探活"
-    image = svc._states["@cf/black-forest-labs/flux-1-schnell"]
-    asr = svc._states["@cf/openai/whisper-large-v3-turbo"]
-    assert image.status == "healthy"
-    assert asr.status == "healthy"
-    assert image.error == "" and asr.error == ""
-    visible = {
-        str(m["id"])
-        for m in svc.filter_available(
-            [
-                {"id": "@cf/black-forest-labs/flux-1-schnell"},
-                {"id": "@cf/openai/whisper-large-v3-turbo"},
-            ]
-        )
-    }
-    assert visible == {
+    non_chat_ids = [
         "@cf/black-forest-labs/flux-1-schnell",
         "@cf/openai/whisper-large-v3-turbo",
+        "gemini/gemini-3.8-flash-tts",
+        "loomy/seedance-2-0",
+    ]
+    for mid in non_chat_ids:
+        state = svc._states[mid]
+        assert state.status == "healthy", mid
+        assert state.error == "", mid
+    assert svc._categories["gemini/gemini-3.8-flash-tts"] == "tts"
+    assert svc._categories["loomy/seedance-2-0"] == "video"
+    visible = {
+        str(m["id"])
+        for m in svc.filter_available([{"id": mid} for mid in non_chat_ids])
     }
+    assert visible == set(non_chat_ids)
+
+
+def test_status_counts_only_current_catalog_states() -> None:
+    """刷新状态里的 healthy/down 只统计当前候选目录,不混入已下架/隐藏模型的旧状态。"""
+    svc = _service()
+    svc._catalog = {"a": "p1", "b": "p2"}
+    svc._states = {
+        "a": ModelProbeState(status="healthy"),
+        "b": ModelProbeState(status="down", reason="quota"),
+        "hidden-old": ModelProbeState(status="down", reason="quota"),
+        "stale-old": ModelProbeState(status="healthy"),
+    }
+    st = svc.get_status()
+    assert st["total"] == 2
+    assert st["healthy"] == 1
+    assert st["down"] == 1
 
 
 def test_non_chat_models_skip_context_probe_and_stale_caps(monkeypatch) -> None:

@@ -6,12 +6,23 @@ import { ALL_CSS_KEYS } from './css-config'
 import type { TreeNode } from './design-types'
 import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
+  STATIC_HTML_BUTTONS_CSS,
+  STATIC_HTML_BUTTONS_VERSION,
+} from '@ihui/shared/design/static-html-buttons'
+import {
   CHART_RED,
   DESIGN_OVERLAY_BG_LIGHT,
   DESIGN_OVERLAY_BG_DARK,
   DESIGN_OVERLAY_FG_LIGHT,
   DESIGN_OVERLAY_FG_DARK,
 } from '@ihui/design-tokens'
+
+/** 模板中的 .ihui-btn 按钮使用共享静态按钮几何档；仅在 HTML 确实使用该档时按需注入，避免污染普通用户 HTML。 */
+function injectStaticButtonsStyle(html: string): string {
+  if (html.includes('data-ihui-static-buttons=') || !html.includes('ihui-btn')) return html
+  const tag = `<style data-ihui-injected="true" data-ihui-static-buttons="${STATIC_HTML_BUTTONS_VERSION}">${STATIC_HTML_BUTTONS_CSS}</style>`
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${tag}</head>`) : `${tag}${html}`
+}
 
 /** 构造 iframe srcDoc:用户 HTML + 暗黑适配 + 选/改 style + 树节点定位 注入脚本。 */
 function buildSrcDoc(html: string, isDark: boolean): string {
@@ -95,10 +106,11 @@ if(d.type==='apply-snap'){if(dragging&&dragStarted){var cr=dragging.el.getBoundi
 });
 })();<\/script>`
   const withFonts = ensureIhuiStaticFontsStyleTag(html)
+  const withButtons = injectStaticButtonsStyle(withFonts)
   // 片段 HTML 会把字体样式拼进 body，拖拽结束克隆内层 HTML 时需一并剔除，避免写回用户源码。
   const injected = html.includes('data-ihui-fonts="v1"')
-    ? withFonts
-    : withFonts.replace(
+    ? withButtons
+    : withButtons.replace(
         '<style data-ihui-fonts="v1"',
         '<style data-ihui-injected="true" data-ihui-fonts="v1"',
       )

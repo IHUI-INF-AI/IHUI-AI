@@ -116,20 +116,27 @@ _STRIP_PREFIXES = (
 _PROBE_SKIP_CODES = frozenset({"aihorde", "anthropic", "doubao_web"})
 
 # 2027-01-01 立:这些用途的模型不是聊天补全协议(图像生成走 images、语音识别走
-# audio/transcriptions、向量/重排/音乐各有专用端点)。模型级探活统一发的是
-# /chat/completions,拿它的报错判死会把真实可用的媒体模型误藏(实测 Cloudflare
-# flux-1-schnell 报 "Additional or unevaluated properties '/messages'"、whisper 报
-# "required properties at '/' are 'audio'" 都被误判为 down)。它们交给 provider 级
-# 可用性巡检兜底,模型级不据此隐藏,与无凭据/非 OpenAI 兼容模型的既有口径一致。
-_NON_CHAT_PROBE_CATEGORIES = frozenset({"image", "asr", "embedding", "rerank", "music"})
+# audio/transcriptions、语音合成/视频生成各有专用端点、向量/重排/音乐各走专用接口)。
+# 模型级探活统一发的是 /chat/completions,拿它的报错判死会把真实可用的媒体模型误藏
+# (实测 Cloudflare flux-1-schnell 报 "Additional or unevaluated properties '/messages'"、
+# whisper 报 "required properties at '/' are 'audio'" 都被误判为 down;Gemini TTS
+# 走聊天接口每轮还会额外发一次无用工具探针,把免费额度打光后反被判 quota down)。
+# 它们交给 provider 级可用性巡检 + 线上真实调用失败记账兜底,模型级不按聊天协议隐藏。
+# 分类单源取 model_catalog.NON_CONVERSATIONAL_CATEGORIES;music 是目录额外音频分类。
+def _non_chat_probe_categories() -> frozenset[str]:
+    from .model_catalog import NON_CONVERSATIONAL_CATEGORIES
+
+    values = {str(getattr(c, "value", c)) for c in NON_CONVERSATIONAL_CATEGORIES}
+    values.add("music")
+    return frozenset(values)
 
 
 def _conversational_categories() -> frozenset[str]:
     """对话类用途(chat/vision),复用 model_catalog 的单一分类口径。
 
-    模型级可用性探活里,图像/语音识别等媒体模型被跳过(不按聊天协议判死),
-    但它们仍会被标记 healthy;长上下文针测和 caps_verified 只对对话类有意义,
-    否则 healthy 的媒体模型会被拉去发 16k chat 请求,留下一条假的能力失败。
+    模型级可用性探活里,图像/语音识别/TTS/视频等非对话模型被跳过(不按聊天协议判死),
+    但它们仍会被标记 healthy;工具调用、长上下文针测和 caps_verified 只对对话类有意义,
+    否则 healthy 的媒体模型会被拉去发 16k chat 或工具请求,白白消耗额度并留下假的能力失败。
     """
     from .model_catalog import CONVERSATIONAL_CATEGORIES
 
@@ -1163,13 +1170,25 @@ class ModelHealthService:
         落库时就重拉 /llm/models,用户看不到本次上新/下架的结果。
         """
         task_running = self._refresh_task is not None and not self._refresh_task.done()
+        # 只统计当前候选目录内的模型状态:隐藏/已下架模型的历史结论不能混进
+        # 可见目录的 healthy/down 计数,否则接口会把 220 个可用模型误报成一半 down。
+        healthy = 0
+        down = 0
+        for mid in self._catalog:
+            state = self._states.get(mid)
+            if state is None:
+                continue
+            if state.status == "healthy":
+                healthy += 1
+            elif state.status == "down":
+                down += 1
         return {
             "running": bool(self._running or self._upstream_sync_running or task_running),
             "total": len(self._catalog),
             "done": self._last_done,
             "checked_at": self._last_checked_at,
-            "healthy": sum(1 for s in self._states.values() if s.status == "healthy"),
-            "down": sum(1 for s in self._states.values() if s.status == "down"),
+            "healthy": healthy,
+            "down": down,
             "upstream_sync": {
                 **self._upstream_sync_state,
                 "running": self._upstream_sync_running,
@@ -1773,7 +1792,7 @@ class ModelHealthService:
         stream_ok=True 表示 SSE 首块已解析成功;False 表示可用但流式不达标;
         None 表示模型不可用 / 未探测。工具调用能力在同一连接上顺带测一次。
         """
-        if self._categories.get(model_id, "") in _NON_CHAT_PROBE_CATEGORIES:
+        if self._categories.get(model_id, "") in _non_chat_probe_categories():
             # 非聊天协议模型不能用 /chat/completions 判活:400 只能说明探查请求
             # 形态不对,不代表模型坏了;不据此隐藏。
             return ProbeOutcome(ok=True)

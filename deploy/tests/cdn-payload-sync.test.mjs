@@ -112,3 +112,16 @@ test('S5 社群宣传卡 /carte 不得再引用已失效的 bspapp CDN,改用 we
     assert.ok(existsSync(p) && statSync(p).size > 512, `web/public 缺真图: ${rel}`)
   }
 })
+
+test('S6 RN 招募页本地轮播图不得是 96B 空图(与 web/public 同源真图)', () => {
+  const dir = join(ROOT, 'apps', 'mobile-rn', 'assets', 'images', 'carousel')
+  for (const name of ['bigtp@2x.png', 'xuancai@2x.png', 'ewm@2x.png']) {
+    const p = join(dir, name)
+    assert.ok(existsSync(p), `RN 缺本地图: ${name}`)
+    assert.ok(statSync(p).size > 512, `RN 本地图仍是空占位: ${name} (${statSync(p).size}B)`)
+  }
+  const rnBig = join(dir, 'bigtp@2x.png')
+  const webBig = join(ROOT, 'apps', 'web', 'public', 'recruitment', 'bigtp@2x.png')
+  assert.ok(statSync(rnBig).size > 100_000, 'RN bigtp@2x.png 必须为真横幅')
+  assert.ok(readFileSync(rnBig).equals(readFileSync(webBig)), 'RN bigtp@2x.png 应与 web/public 同源真图逐字节一致')
+})
