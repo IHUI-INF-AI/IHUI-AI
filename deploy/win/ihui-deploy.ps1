@@ -1702,6 +1702,21 @@ function Invoke-StateStaleLockSweep {
         if ($n -gt 0) { Log "  [state-gc] 陈旧锁残骸回收 $n 枚(余 $($all.Count - $n) 枚)" }
     } catch { }
 }
+function Invoke-DeployGeneratedBackupSweep {
+    # 2027-01-01 立:C:\DevEnv\backups\deploy-generated 是每轮 ff 前逐字节备份(scripts\restore-deploy-generated.mjs 写),
+    # 一轮一个时间戳目录、每天 ~270 个,从来没人回收 ⇒ 实测 3214 个目录 / 35MB(12-20 起,只增不减)。
+    # 只留最近 500 个(约 2 天),更早的整目录删掉;失败静默,不影响本轮。
+    try {
+        $bd = Join-Path (Split-Path -Parent $Root) 'backups\deploy-generated'
+        if (-not (Test-Path -LiteralPath $bd)) { return }
+        $all = @(Get-ChildItem -LiteralPath $bd -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
+        $cut = $all.Count - 500
+        if ($cut -le 0) { return }
+        $n = 0
+        for ($i = 0; $i -lt $cut; $i++) { try { Remove-Item -LiteralPath $all[$i].FullName -Recurse -Force -ErrorAction Stop; $n++ } catch { } }
+        if ($n -gt 0) { Log "  [deploy-gen-gc] 旧生成物备份回收 $n 个目录(余 $($all.Count - $n) 个)" }
+    } catch { }
+}
 function Remove-StaleGitIndexLock {
     # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
     # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
@@ -6511,6 +6526,7 @@ Invoke-WorktreeDebrisSweep
 Invoke-CanarySampleRetention
 Invoke-RotatedNssmLogRetention
 Invoke-StateStaleLockSweep
+Invoke-DeployGeneratedBackupSweep
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
