@@ -50835,6 +50835,7 @@
     "dataValidationTitle": "為選取儲存格設定輸入驗證",
     "validationTypeLabel": "驗證類型",
     "validationErrorStyleLabel": "錯誤等級",
+    "validationAllowBlankLabel": "允許留空",
     "validationErrorStyleStop": "停止（拒絕錄入）",
     "validationErrorStyleWarning": "警告（可錄入並提示）",
     "validationErrorStyleInformation": "資訊（可錄入並提示）",
