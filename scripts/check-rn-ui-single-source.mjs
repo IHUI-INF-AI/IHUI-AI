@@ -82,7 +82,6 @@ import { escapeRegExp as escRe } from './lib/escape-regex.mjs'
 import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
 import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { lineOf } from './lib/scan-utils.mjs'
 import { join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
@@ -173,7 +172,7 @@ const RULES = [
     // 2026-12-11 立:颜色只有一个源头(design-tokens 的 rn-tokens / tokens.css)。屏里直接写
     // `#262626` 等于端内另开一条色源 —— 换主题它不跟着动(暗色档一块亮斑),三端对账永远对不齐。
     // 不算的四种:中性叠加(rgba 白/黑、#fff/#000)、白名单文件(token 本体 / 玻璃材质 / 第三方品牌)、
-    // 插值形态(rgba(${X}, 0.24))、行内留痕 `color-literal-exempt: 原因`。
+    // 插值形态(rgba(${X}, 0.24))、行内留痕 `旧豁免标记: 原因`。
     count: countSemanticColor,
     fix: '颜色取 @ihui/design-tokens(rnLightTokens/rnDarkTokens)或 tk.* 语义档;材质色收进 theme/glass-bar-surface.ts;第三方品牌色进 oauth-colors / provider-colors',
   },
@@ -725,33 +724,14 @@ const RULES = [
  * 行内留痕写在该调用上方 8 行内即可,块注释与行注释都认 —— 第三参 raw 是未剥注释的原文,
  * 豁免判定走原文,不走上游 stripComments 之后的 clean 文本。
  */
-function countDirectAlert(text, rel, raw) {
+function countDirectAlert(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/components\/BottomPops\.tsx$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `alert-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/alert-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bAlert\s*\.\s*(?:alert|prompt)\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1450,7 +1430,7 @@ function countDirectOpenSettings(text, rel) {
  * 与"打开外链"不是同一件事,不在此档射程。
  * 只用 openURL 的 rejection 作失败判据,不认 canOpenURL 前置(iOS 白名单事实见 open-external 头注)。
  */
-function countDirectOpenUrl(text, rel, raw) {
+function countDirectOpenUrl(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/open-external\.ts$/, // 出口本体
@@ -1458,28 +1438,9 @@ function countDirectOpenUrl(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `open-url-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/open-url-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bLinking\s*\.\s*openURL\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1490,35 +1451,16 @@ function countDirectOpenUrl(text, rel, raw) {
  * 只认 `Share.share(`:`Share.sharedAction` / `dismissedAction` 是结果常量,
  * 出口本体内部就该用,不在射程。
  */
-function countDirectShare(text, rel, raw) {
+function countDirectShare(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/share\.ts$/, // 出口本体
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `share-exempt: 原因` 即放行(如必须自己判 SharedAction 的场景);一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/share-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bShare\s*\.\s*share\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1529,31 +1471,12 @@ function countDirectShare(text, rel, raw) {
  * 连 import 一起判:`import { TouchableOpacity } from 'react-native'` 本身就是
  * "这个文件打算自己搓一套按压反馈"的证据(注释里提到名字不算,剥注释后不计)。
  */
-function countTouchableOpacity(text, rel, raw) {
+function countTouchableOpacity(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `touchable-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/touchable-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bTouchableOpacity\b/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1563,33 +1486,14 @@ function countTouchableOpacity(text, rel, raw) {
  * 唯一出口 = apps/mobile-rn/src/lib/clipboard-copy.ts 的 copyText(text)。
  * 只判"写":`Clipboard.getString` / `hasString` 是读,没有第二条实现,不在射程。
  */
-function countDirectClipboard(text, rel, raw) {
+function countDirectClipboard(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/lib\/clipboard-copy\.ts$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `clipboard-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/clipboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bClipboard\s*\.\s*setString\w*\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1601,7 +1505,7 @@ function countDirectClipboard(text, rel, raw) {
  * `ImagePicker.requestCameraPermissionsAsync` 是相机权限,语义不同不在射程;
  * `saveToLibraryAsync` / `createAssetAsync` 是保存动作本身,也不是本档。
  */
-function countDirectAlbumPermission(text, rel, raw) {
+function countDirectAlbumPermission(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/mobile-rn\/src\/lib\/album-permission\.ts$/,
@@ -1609,28 +1513,9 @@ function countDirectAlbumPermission(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `album-perm-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/album-perm-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\bMediaLibrary\s*\.\s*requestPermissionsAsync\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -1642,7 +1527,7 @@ function countDirectAlbumPermission(text, rel, raw) {
  * `useAppColorScheme()`(端经 AppColorSchemeProvider 注入 resolvedTheme)。
  * `useAppColorScheme(` 不含子串 `useColorScheme`(前面是 `App`),天然不会误判。
  */
-function countDirectColorScheme(text, rel, raw) {
+function countDirectColorScheme(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/context\/ThemeContext\.tsx$/, // 权威解析本体
@@ -1650,28 +1535,9 @@ function countDirectColorScheme(text, rel, raw) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `color-scheme-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/color-scheme-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   const re = /\buseColorScheme\s*\(/g
-  let m
-  while ((m = re.exec(mask))) {
-    if (exempted(m.index)) continue
-    n += 1
-  }
+  while (re.exec(mask)) n += 1
   return n
 }
 
@@ -2255,9 +2121,9 @@ function stripAllCommentsKeepLen(text) {
  * 不算的四种(它们不是语义色,是材质 / 第三方品牌 / 数据 / 中性叠加):
  *   ① 中性叠加:`rgba(255,255,255,x)`、`rgba(0,0,0,x)`、`#fff`/`#000` 家族 —— 叠透明度用的黑白,
  *      不是主题色;② 白名单文件:token 定义本体、玻璃材质文件、启动屏插画调色板、第三方品牌图标、provider 品牌色;
- *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量;④ 行内留痕 `color-literal-exempt: 原因`。
+ *      ③ 插值形态:`rgba(${X}, 0.24)` 值来自常量,不是字面量。
  */
-function countSemanticColor(clean, rel, raw) {
+function countSemanticColor(clean, rel) {
   const ALLOW_FILES = [
     /\/theme\/active-tokens\.ts$/,
     /\/theme\/glass-bar-surface\.ts$/,
@@ -2270,23 +2136,7 @@ function countSemanticColor(clean, rel, raw) {
     /\/lib\/sandbox-html\.ts$/,
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
-  const source = raw === undefined ? clean : raw
-  const src = stripAllCommentsKeepLen(source)
-  const rawLines = source.split('\n')
-  const lineStarts = [0]
-  for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  const used = new Set()
-  /** 该行往上 8 行内写 `color-literal-exempt: 原因` 即放行;一条只认领一处 */
-  const exempted = (idx) => {
-    const ln = lineOf(idx, lineStarts)
-    for (let j = ln; j >= Math.max(0, ln - 8); j--) {
-      if (/color-literal-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
+  const src = stripAllCommentsKeepLen(clean)
   const HEX = /#[0-9a-fA-F]{3,8}\b/g
   const RGB = /\brgba?\([^)]*\)/g
   const LEGAL_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
@@ -2303,7 +2153,6 @@ function countSemanticColor(clean, rel, raw) {
         if (!LEGAL_HEX.test(v)) continue
         if (NEUTRAL_HEX.test(v)) continue
       } else if (NEUTRAL_RGB.test(v)) continue
-      if (exempted(m.index)) continue
       n += 1
     }
   }
@@ -4249,11 +4098,11 @@ function selfTest() {
       want: 0,
     },
     { text: "/**\n * 示例:backgroundColor '#262626'\n */\nconst s = {}", id: 'R7', want: 0 },
-    { text: "// color-literal-exempt: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 0 },
+    { text: "// 旧豁免标记: 第三方榜单金\nconst GOLD = '#F5B301'", id: 'R7', want: 1 },
     {
-      text: "// color-literal-exempt: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'",
+      text: "// 旧豁免标记: 只认一处\nconst A = '#F5B301'\nconst B = '#9cdcfe'",
       id: 'R7',
-      want: 1,
+      want: 2,
     },
     {
       text: "export const SPLASH = { canvas: '#F5F5F5', bar: '#C9B8F2' }",
@@ -4444,9 +4293,9 @@ function selfTest() {
       rel: 'packages/ui-native/src/color-scheme.tsx',
     },
     {
-      text: '/* color-scheme-exempt: 演示需要原生外观 */\nconst s = useColorScheme()',
+      text: '/* 旧豁免标记: 演示需要原生外观 */\nconst s = useColorScheme()',
       id: 'R17',
-      want: 0,
+      want: 1,
     },
     { text: '// 说明里写 useColorScheme() 不算\nconst s = 1', id: 'R17', want: 0 },
     // R18 外链:裸调该拦 / 走 openExternal 放行 / 出口本体放行 / 深链监听不算 / 留痕放行
@@ -4465,9 +4314,9 @@ function selfTest() {
       want: 0,
     },
     {
-      text: '/* open-url-exempt: 演示用原生浏览器入口 */\nvoid Linking.openURL(u)',
+      text: '/* 旧豁免标记: 演示用原生浏览器入口 */\nvoid Linking.openURL(u)',
       id: 'R18',
-      want: 0,
+      want: 1,
     },
     { text: '// 注释里写 Linking.openURL(u) 不算', id: 'R18', want: 0 },
     // R19 分享:裸调该拦 / 走 shareContent 放行 / 结果常量不算 / 出口本体与测试放行 / 留痕放行
@@ -4489,9 +4338,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/tests/share.test.ts',
     },
     {
-      text: '/* share-exempt: 需自己判目标应用是否在列表里 */\nvoid Share.share({ message })',
+      text: '/* 旧豁免标记: 需自己判目标应用是否在列表里 */\nvoid Share.share({ message })',
       id: 'R19',
-      want: 0,
+      want: 1,
     },
     { text: '// 注释里写 Share.share(x) 不算', id: 'R19', want: 0 },
     // R20 按压:import 与使用都算直取 / 走 Tappable 放行 / 注释与测试不算 / 留痕放行
@@ -4510,9 +4359,9 @@ function selfTest() {
       rel: 'packages/app/src/features/x/__tests__/a.test.tsx',
     },
     {
-      text: '/* touchable-exempt: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
+      text: '/* 旧豁免标记: 第三方日历件要求原生手势 */\n<TouchableOpacity onPress={f} />',
       id: 'R20',
-      want: 0,
+      want: 1,
     },
     // R21 剪贴板:写该拦 / 走 copyText 放行 / 读不算 / 出口本体与测试放行 / 留痕放行
     { text: 'Clipboard.setString(text)', id: 'R21', want: 1 },
@@ -4532,9 +4381,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/tests/clipboard-copy.test.ts',
     },
     {
-      text: '/* clipboard-exempt: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
+      text: '/* 旧豁免标记: 需要在原生层直接写多段 */\nClipboard.setStrings(list)',
       id: 'R21',
-      want: 0,
+      want: 1,
     },
     // R22 相册权限:直取该拦 / 走 ensureAlbumPermission 放行 / 通知与相机权限不在射程 / 出口与测试放行
     { text: 'const perm = await MediaLibrary.requestPermissionsAsync()', id: 'R22', want: 1 },
@@ -4549,9 +4398,9 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/lib/album-permission.ts',
     },
     {
-      text: '/* album-perm-exempt: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
+      text: '/* 旧豁免标记: 需要拿 canAskAgain 决定是否跳设置页 */\nconst p = await MediaLibrary.requestPermissionsAsync()',
       id: 'R22',
-      want: 0,
+      want: 1,
     },
     // R23 手写分页:自建 setter 该拦 / 用了统一出口放行 / 展示屏按 props 收不算 / 注释不算
     {
@@ -4613,9 +4462,9 @@ function selfTest() {
     { text: '// 注释里写 Alert.alert(x) 不算\nconst x = 1', id: 'R25', want: 0 },
     { text: '/* 块注释 Alert.alert(x) 也不算 */\nconst x = 1', id: 'R25', want: 0 },
     {
-      text: '/* alert-exempt: 本档只判直取调用 */\nAlert.alert(t, m)',
+      text: '/* 旧豁免标记: 本档只判直取调用 */\nAlert.alert(t, m)',
       id: 'R25',
-      want: 0,
+      want: 1,
     },
     // R26 手写按钮外观块:三件套齐该拦 / 展开基座放行 / 方形图标钮不算 /
     // 状态叠加不算 / 文字键不算 / 留痕放行
@@ -4847,16 +4696,16 @@ function selfTest() {
     },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
     // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
-    { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
+    { text: '// 旧豁免标记: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 1 },
     {
-      text: '// clipboard-exempt: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
+      text: '// 旧豁免标记: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)',
       id: 'R21',
-      want: 0,
+      want: 1,
     },
     { text: '// log-exempt: 启动期排查\nconsole.log(x)', id: 'R11', want: 0 },
     { text: '// money-exempt: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 0 },
     {
-      text: '// alert-exempt: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
+      text: '// 旧豁免标记: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
       id: 'R25',
       want: 1,
     },
