@@ -4485,14 +4485,32 @@ export function PptxEditPanel({
                         const info = (seed?.layouts ?? []).find(
                           (item) => item.layoutPath === currentPath,
                         )
-                        if (!info || (!info.themeMajorFont && !info.themeMinorFont)) return null
+                        const colorEntries = Object.entries(info?.themeColors ?? {})
+                        const hasFonts = Boolean(info?.themeMajorFont || info?.themeMinorFont)
+                        if (!info || (!hasFonts && colorEntries.length === 0)) return null
                         return (
-                          <p className="w-full text-size-badge text-muted-foreground">
-                            {t('slideLayoutThemeFonts', {
-                              major: info.themeMajorFont || '—',
-                              minor: info.themeMinorFont || '—',
-                            })}
-                          </p>
+                          <>
+                            {hasFonts ? (
+                              <p className="w-full text-size-badge text-muted-foreground">
+                                {t('slideLayoutThemeFonts', {
+                                  major: info.themeMajorFont || '—',
+                                  minor: info.themeMinorFont || '—',
+                                })}
+                              </p>
+                            ) : null}
+                            {colorEntries.length > 0 ? (
+                              <div className="flex w-full flex-wrap items-center gap-1">
+                                {colorEntries.slice(0, 12).map(([token, hex]) => (
+                                  <span
+                                    key={token}
+                                    aria-label={`${token} #${hex}`}
+                                    className="inline-block h-3.5 w-3.5 rounded-sm border border-line-container"
+                                    style={{ backgroundColor: `#${hex}` }}
+                                  />
+                                ))}
+                              </div>
+                            ) : null}
+                          </>
                         )
                       })()}
                     </div>
