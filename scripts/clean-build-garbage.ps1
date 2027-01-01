@@ -185,7 +185,7 @@ function Invoke-AgentTmpPrune {
   $protect = @($keepTop + $procTop) | Sort-Object -Unique
   $buildCut = $now.AddHours(-[Math]::Max(1, $AgentTmpBuildAgeHours))
   $oldCut = $now.AddDays(-[Math]::Max(1, $AgentTmpAgeDays))
-  $buildRe = '^(cold\d+[a-z0-9]*|coldroot\d*|coldtest\d+|coldpaint\d+trace|cold_bench_trace|cold36trace|cold[-_]?localappdata|dist\d+[a-z0-9]*|crate-.+|res\d+[a-z0-9-]*|runtime-v2-.+|resources\d+|models\d+|ocr[a-z0-9-]*|rapidocr\d+|ex\d+|gitee-clear-\d+|no-glass-audit|store-status-\d+|test\d+|unify-all|bench\d+|benchroot\d+)$'
+  $buildRe = '^(cold\d+[a-z0-9]*|coldroot\d*|coldtest\d+|coldpaint\d+trace|cold_bench_trace|cold36trace|cold[-_]?localappdata|dist\d+[a-z0-9]*|crate-.+|res\d+[a-z0-9-]*|runtime-v2-.+|resources\d+|models\d+|ocr[a-z0-9-]*|rapidocr\d+|ex\d+|gitee-clear-\d+|no-glass-audit|store-status-\d+|test\d+|unify-all|bench\d+|benchroot\d+|relroot\d+|main-scripts-\d+)$'
   $toDelete = New-Object 'System.Collections.Generic.List[string]'
   foreach ($it in @(Get-ChildItem -LiteralPath $tmpRoot -Force -ErrorAction SilentlyContinue)) {
     if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
