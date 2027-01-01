@@ -3140,7 +3140,10 @@ function Publish-CdnStaticPayload {
         $copiedLocales = 0
         foreach ($lf in @(Get-ChildItem -LiteralPath $srcLocales -Filter '*.b64.txt' -File -ErrorAction SilentlyContinue)) {
             $dstLocale = Join-Path $dstLocales $lf.Name
-            if ((Test-Path -LiteralPath $dstLocale) -and ((Get-Item -LiteralPath $dstLocale).Length -eq $lf.Length)) { continue }
+            # 用 SHA256 比较而不是只比文件长度: 文案改一个同字节长度的字也会同长,只比长度会把旧语言包永远留在源站。
+            $srcLocaleHash = (Get-FileHash -LiteralPath $lf.FullName -Algorithm SHA256).Hash
+            $dstLocaleHash = if (Test-Path -LiteralPath $dstLocale) { (Get-FileHash -LiteralPath $dstLocale -Algorithm SHA256).Hash } else { '' }
+            if ($dstLocaleHash -eq $srcLocaleHash) { continue }
             $tmpLocale = "$dstLocale.tmp-$PID"
             Copy-Item -LiteralPath $lf.FullName -Destination $tmpLocale -Force
             Move-Item -LiteralPath $tmpLocale -Destination $dstLocale -Force

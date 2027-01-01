@@ -42,6 +42,7 @@ test('S2 部署脚本:发布时自动同步 remote-locales 并幂等补齐 remot
   assert.match(src, /function Publish-CdnStaticPayload\s*\{/, '部署脚本缺 Publish-CdnStaticPayload')
   const fn = src.slice(src.indexOf('function Publish-CdnStaticPayload'), src.indexOf('function Build-Web'))
   assert.match(fn, /remote-locales/, '未同步 remote-locales 语言包')
+  assert.match(fn, /Get-FileHash -LiteralPath \$lf\.FullName -Algorithm SHA256/, '语言包同步不能只比长度,必须按内容哈希比较')
   assert.match(fn, /generate-remote-images\.mjs/, '未调用远程图生成器')
   assert.match(fn, /'--no-miniapp' '--only-missing'/, '生成器调用必须带幂等双 flag')
   const calls = src.match(/Publish-CdnStaticPayload -SourceWebDir/g) || []
