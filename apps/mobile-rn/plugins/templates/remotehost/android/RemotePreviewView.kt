@@ -193,7 +193,11 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private val READY_TIMEOUT_MS = 45000L
   private val FIRST_FRAME_TIMEOUT_MS = 12000L
   private val CONNECT_TIMEOUT_MS = 12000L
+  // 电脑离线时服务端每 15 秒发一条 keepalive：45 秒一条都没到说明链路已静默断开，
+  // 不能因为「电脑离线不跑 ready 超时」就一直挂在等待页，要报错让共享屏重新取票重连。
+  private val OFFLINE_LINK_TIMEOUT_MS = 45000L
   @Volatile private var wsOpened = false
+  @Volatile private var lastInboundAt = 0L
 
   private var lastState = ""
   private var lastFps = -1
@@ -208,6 +212,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       try {
         sock.send("{\"type\":\"viewer_keepalive\",\"t\":${System.currentTimeMillis()}}")
       } catch (_: Throwable) {
+        // 单次发送失败不能把保活定时器停掉：链路恢复后要继续发，真断了交给看门狗重连。
+        if (active && gen == connectionGen) main.postDelayed(this, 10_000)
         return
       }
       main.postDelayed(this, 10_000)
@@ -224,6 +230,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
       try {
         sock.send("{\"type\":\"ping\",\"t\":$now}")
       } catch (_: Throwable) {
+        if (active && gen == connectionGen) main.postDelayed(this, 2_000)
         return
       }
       main.postDelayed(this, 2_000)
@@ -256,8 +263,18 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   @Synchronized
   private fun checkFrameStall(now: Long) {
     if (stallReported) return
-    // 电脑明确离线时不再计时重连：服务端会把控制端挂回等待队列，电脑上线自动补发 paired 并恢复画面。
-    if (hostOffline) return
+    // 电脑明确离线时不跑 ready 超时，改为用服务端 15 秒 keepalive 判链路生死：
+    // 45 秒没有任何入站消息说明手机网络/代理已静默断开，必须报错重连，不能无限停在等待页。
+    if (hostOffline) {
+      val seen = lastInboundAt
+      if (seen > 0L && now - seen > OFFLINE_LINK_TIMEOUT_MS) {
+        stallReported = true
+        streamErrored = true
+        Log.w(TAG, "preview offline link timed out: no server keepalive for ${now - seen}ms")
+        emitFromAny("error", 0)
+      }
+      return
+    }
     val last = lastRenderedAt
     val ref = if (last > 0L) last else readyAtMs
     if (ref <= 0L) return
@@ -832,6 +849,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     if (ws != null) return
     val myGen = ++connectionGen
     wsOpened = false
+    lastInboundAt = 0L
     streamErrored = false
     awaitingReady = false
     hostOffline = false
@@ -864,6 +882,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         override fun onOpen(webSocket: WebSocket, response: Response) {
           if (myGen != connectionGen) return
           wsOpened = true
+          lastInboundAt = SystemClock.elapsedRealtime()
           streamErrored = false
           awaitingReady = true
           hostOffline = false
@@ -894,11 +913,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         override fun onMessage(webSocket: WebSocket, text: String) {
           if (myGen != connectionGen) return
+          lastInboundAt = SystemClock.elapsedRealtime()
           handleText(text)
         }
 
         override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
           if (myGen != connectionGen) return
+          lastInboundAt = SystemClock.elapsedRealtime()
           handleBinary(bytes)
         }
 
