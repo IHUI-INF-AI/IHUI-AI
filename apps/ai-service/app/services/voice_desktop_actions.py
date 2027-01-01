@@ -341,6 +341,26 @@ _COMMON_BUTTON_LABELS = (
     "好的",
 )
 _PRONOUN_TARGETS = ("它", "这个", "那个", "这里", "那里")
+_DEICTIC_CONTROL_TARGETS = (
+    "这个按钮",
+    "那个按钮",
+    "这个选项",
+    "那个选项",
+    "这个图标",
+    "那个图标",
+    "这个链接",
+    "那个链接",
+    "这个控件",
+    "那个控件",
+    "这个标签",
+    "那个标签",
+    "这个菜单",
+    "那个菜单",
+    "这一项",
+    "那一项",
+    "这一个",
+    "那一个",
+)
 _ORDINAL_TARGET_RE = re.compile(r"^第?[一二三四五六七八九十两0-9]+(?:个|项|条|按钮)?$")
 _ACTION_CONNECTORS = ("然后", "接着", "最后", "再", "先")
 _SCREEN_HINTS = (
@@ -380,6 +400,33 @@ _VISUAL_SCREEN_DEIXIS_HINTS = (
     "这段文字",
     "上面写的",
     "上面显示的",
+    "这个按钮",
+    "那个按钮",
+    "这个图标",
+    "那个图标",
+    "这个选项",
+    "那个选项",
+    "这个标签",
+    "那个标签",
+    "这个链接",
+    "那个链接",
+    "这个控件",
+    "那个控件",
+    "这一行",
+    "这一列",
+    "这个表格",
+    "这个菜单",
+    "这张图",
+    "这个图",
+    "屏幕中间",
+    "屏幕右边",
+    "屏幕左边",
+    "屏幕上面",
+    "屏幕下面",
+    "右下角",
+    "左下角",
+    "右上角",
+    "左上角",
 )
 _VISUAL_SCREEN_VIEW_HINTS = (
     "看看",
@@ -426,6 +473,25 @@ _VISUAL_SCREEN_CONTENT_HINTS = (
     "怎么点",
     "点哪个",
     "选哪个",
+    "是多少",
+    "几点",
+    "什么颜色",
+    "长什么样",
+    "什么样子",
+    "干嘛的",
+    "干什么的",
+    "干什么用",
+    "做什么的",
+    "有什么用",
+    "怎么用",
+    "第几行",
+    "第几列",
+    "第几项",
+    "哪个是",
+    "讲的是什么",
+    "重点是什么",
+    "什么字",
+    "哪些字",
 )
 _VISUAL_ACTION_REFERENCE_HINTS = (
     "屏幕上的",
@@ -450,6 +516,16 @@ _VISUAL_ACTION_REFERENCE_HINTS = (
     "上面显示",
     "这里写的",
     "这里显示",
+    "这个按钮",
+    "那个按钮",
+    "这个图标",
+    "那个图标",
+    "这个选项",
+    "那个选项",
+    "这个窗口",
+    "那个窗口",
+    "这个菜单",
+    "那个菜单",
 )
 
 _FAILURE_REPLIES = {
@@ -559,7 +635,11 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         return True
     target = _extract_click_target(stripped)
     if target:
-        if target in _PRONOUN_TARGETS or _ORDINAL_TARGET_RE.match(target):
+        if (
+            target in _PRONOUN_TARGETS
+            or target in _DEICTIC_CONTROL_TARGETS
+            or _ORDINAL_TARGET_RE.match(target)
+        ):
             return bool(screen_context)
         if target in _COMMON_BUTTON_LABELS:
             return True
@@ -579,6 +659,7 @@ def needs_screen_context(text: str) -> bool:
     if target and (
         target in _COMMON_BUTTON_LABELS
         or target in _PRONOUN_TARGETS
+        or target in _DEICTIC_CONTROL_TARGETS
         or _ORDINAL_TARGET_RE.match(target)
     ):
         return True
@@ -611,7 +692,7 @@ def _needs_visual_screen_context(text: str) -> bool:
 
 
 def _needs_visual_action_observation(text: str) -> bool:
-    """桌面操作明确提到屏幕上的报错/弹窗/文字/图片时，补一次截图视觉观察。"""
+    """桌面操作明确指向屏幕上的报错/弹窗/文字/图片或指代控件时，补一次截图视觉观察。"""
     clean = _normalize_text(text)
     if not clean or len(clean) > MAX_GOAL_CHARS:
         return False
@@ -621,8 +702,20 @@ def _needs_visual_action_observation(text: str) -> bool:
         or desktop_screen_view_command(clean)
     ):
         return False
-    if not looks_like_desktop_command(clean):
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    target = _extract_click_target(stripped)
+    deictic_click = bool(
+        target
+        and (
+            target in _PRONOUN_TARGETS
+            or target in _DEICTIC_CONTROL_TARGETS
+            or _ORDINAL_TARGET_RE.match(target)
+        )
+    )
+    if not deictic_click and not looks_like_desktop_command(clean):
         return False
+    if deictic_click:
+        return True
     compact = clean.replace(" ", "")
     return any(hint in compact for hint in _VISUAL_ACTION_REFERENCE_HINTS)
 

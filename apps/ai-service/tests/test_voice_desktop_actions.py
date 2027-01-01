@@ -653,6 +653,42 @@ def test_ws_desktop_command_with_visual_reference_passes_action_observation(monk
     assert "当前屏幕画面：弹窗显示“网络连接失败”，右下角有“重试”按钮" in goal_calls[0]["observation"]
 
 
+def test_ws_deictic_click_passes_visual_action_observation(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    goal_calls: list[dict] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "指代点击不该走普通聊天。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「设置」（应用：设置）\n可见控件：未读到可点名控件"
+
+    async def _fake_action_visual(text: str, user_id: str) -> str:
+        assert text == "点这个按钮"
+        assert user_id == _USER
+        return "屏幕中间偏右有蓝色“立即同步”按钮"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，点了「立即同步」。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", _fake_action_visual
+    )
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "点这个按钮")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好了，点了「立即同步」。"]
+    assert len(goal_calls) == 1
+    assert goal_calls[0]["goal"] == "点这个按钮"
+    assert "前台窗口：「设置」" in goal_calls[0]["observation"]
+    assert "当前屏幕画面：屏幕中间偏右有蓝色“立即同步”按钮" in goal_calls[0]["observation"]
+
+
 def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     direct_calls: list[str] = []
@@ -765,6 +801,10 @@ def test_contextual_click_commands_recognize_common_and_visible_targets() -> Non
     assert not voice_desktop_actions.looks_like_desktop_command("点提交订单")
     assert voice_desktop_actions.looks_like_desktop_command("点它", context)
     assert not voice_desktop_actions.looks_like_desktop_command("点它")
+    assert voice_desktop_actions.looks_like_desktop_command("点这个按钮", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("点这个按钮")
+    assert voice_desktop_actions.needs_screen_context("点这个按钮")
+    assert voice_desktop_actions._needs_visual_action_observation("点这个按钮")
     assert voice_desktop_actions.looks_like_desktop_command("选第二个", context)
     assert not voice_desktop_actions.looks_like_desktop_command("选第二个")
     assert not voice_desktop_actions.looks_like_desktop_command(
@@ -890,6 +930,10 @@ def test_visual_screen_question_detection_positive_and_negative() -> None:
         "帮我看看这个窗口里的提示",
         "看一下我的屏幕",
         "看看屏幕上有什么",
+        "这个按钮是干什么的",
+        "屏幕中间那个数字是多少",
+        "右下角几点",
+        "这个按钮怎么用",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_screen_context(text), text
@@ -899,6 +943,7 @@ def test_visual_screen_question_detection_positive_and_negative() -> None:
         "点确定",
         "帮我写一篇关于春天的作文",
         "看看所有屏幕",
+        "这个文件怎么用",
     ):
         assert not voice_desktop_actions._needs_visual_screen_context(text), text
 
@@ -1004,6 +1049,10 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点击弹窗里的重试按钮",
         "把屏幕上这个窗口关掉",
         "点一下屏幕上写着重试的按钮",
+        "点这个按钮",
+        "点一下那个选项",
+        "选第二个",
+        "点它",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_action_observation(text), text
