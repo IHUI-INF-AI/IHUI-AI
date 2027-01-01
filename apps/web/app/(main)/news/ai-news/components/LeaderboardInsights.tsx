@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { SelectableChip, Button } from '@ihui/ui-react'
+import { SelectableChip, Button, buttonVariants } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
 import {
   LEADERBOARD_SLICES,
   applyLeaderboardSlice,
@@ -157,7 +158,7 @@ export function LeaderboardSliceBar({
               href="/news/leaderboard.md"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'bg-muted-soft text-size-badge font-medium text-foreground hover:bg-accent')}
             >
               {t('leaderboardInsights.mdPage')}
             </a>
@@ -165,7 +166,7 @@ export function LeaderboardSliceBar({
               href="/api/model-leaderboard/markdown"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'bg-muted-soft text-size-badge font-medium text-foreground hover:bg-accent')}
             >
               {t('leaderboardInsights.mdRaw')}
             </a>
@@ -173,7 +174,7 @@ export function LeaderboardSliceBar({
               href="/api/model-leaderboard/insights"
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-muted-soft px-2 py-0.5 text-size-badge font-medium text-foreground transition-colors hover:bg-accent"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'bg-muted-soft text-size-badge font-medium text-foreground hover:bg-accent')}
             >
               {t('leaderboardInsights.jsonApi')}
             </a>

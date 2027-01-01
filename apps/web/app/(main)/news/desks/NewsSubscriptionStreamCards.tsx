@@ -98,10 +98,8 @@ export function NewsFeedStreamCard({
                 rel="noreferrer"
                 data-tooltip={`${option.label} · ${link.path}`}
                 className={cn(
-                  'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
-                  active
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  buttonVariants({ variant: active ? 'tertiary' : 'ghost', size: 'xs' }),
+                  'text-badge font-medium',
                 )}
               >
                 {option.shortLabel}
@@ -148,10 +146,8 @@ export function NewsFeedTopicCard({
             rel="noreferrer"
             data-tooltip={`${option.label} · ${topic.label}`}
             className={cn(
-              'rounded-md px-1.5 py-1 text-badge font-medium transition-colors',
-              option.id === format
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              buttonVariants({ variant: option.id === format ? 'tertiary' : 'ghost', size: 'xs' }),
+              'text-badge font-medium',
             )}
           >
             {option.shortLabel}
