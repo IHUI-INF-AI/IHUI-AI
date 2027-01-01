@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * check-i18n-value-regressions.mjs — i18n 词条"值被改回上一版旧值"回退守门（推送接收端硬拦）
+ *
+ * 立因(2027-01-01 实测,三起同型真实丢失):
+ *   ① 7141d30e2a「对话页对账卡」功能提交把 Web 五语 eduAi.marking.chatQuickPrompt 从「批改」改回长句;
+ *   ② fe3d94e484 同步合并把 0e3c031dd7 已上线的三端短文案再次改回长句;
+ *   ③ 38e2189eff「去除 Web 五语词条同层重复键」清理重复键时保留了旧的一份同层键，把
+ *      5c2e4116ed / e98719eb5e 已恢复的 USDT/USDC 标题、{rate} 汇率行、总管筛选提示、读屏文案等
+ *      15 处新文案改回旧值，其中 {{rate}} 双花括号会让汇率行占位符无法替换。
+ *   这些提交都只改了 JSON 文本，既有整文件 blob 回滚审计看不见，duplicate-keys 门只查重复键不查值，
+ *   于是"值被改回上一版旧值"一路静默进入 main。
+ *
+ * 判据(只看一件事):某个多语词条 JSON 文件的某个已有键，从父提交的值 A 改成新值 B，
+ *   而 B 恰好等于沿第一父链回溯时"上一个不同值"(即 A 刚被改掉之前的那个旧值) ⇒ 视为回退。
+ *   - 新文案/首次出现的译文不会命中(它不等于上一版旧值);
+ *   - 有意还原被误删/误改的旧值:在提交信息(任一被扫到的提交)正文写一行
+ *       `i18n-value-revert-ok: <定向说明,至少 4 个字>`
+ *     即整提交放行(声明会逐条打印并写入输出,失效方向 = 多要一次定向说明);
+ *   - 同一提交内同一 JSON 出现同层重复键也一并判红(复用 check-i18n-duplicate-namespaces 扫描器,零复算)。
+ *
+ * 用法:
+ *   node scripts/check-i18n-value-regressions.mjs --base <oldrev> --head <newrev>
+ *   node scripts/check-i18n-value-regressions.mjs --base <rev> --head <rev> --self-test-fixture <json>
+ * 退出码: 0 通过 / 1 发现回退 / 2 未判定(取不到对象/解析失败/参数错)
+ * 传送: 推送中继 pre-receive 的 scripts/lib/push-gate-check.mjs 调用,绕不过 --no-verify。
+ */
+import { spawnSync } from 'node:child_process'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { __test__ as dupNs } from './check-i18n-duplicate-namespaces.mjs'
+
+const { findDuplicateKeys } = dupNs
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
+const SKIP_ENV = 'HUSKY_SKIP_I18N_VALUE_REGRESSION'
+
+function runGit(args, { allowFail = false } = {}) {
+  const r = spawnSync('git', args, { cwd: process.cwd(), env: process.env, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true })
+  if (r.error) throw new Error(`git ${args[0]} 执行失败: ${r.error.message}`)
+  if (r.status !== 0 && !allowFail) throw new Error(`git ${args.join(' ')} exit=${r.status}: ${String(r.stderr || '').trim().slice(0, 200)}`)
+  return r
+}
+function gitText(args, opts) {
+  const r = runGit(args, opts)
+  return r.status === 0 ? String(r.stdout || '') : null
+}
+function flatten(obj, prefix = '', out = new Map()) {
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    for (const [k, v] of Object.entries(obj)) flatten(v, prefix ? `${prefix}.${k}` : k, out)
+  } else {
+    out.set(prefix, JSON.stringify(obj))
+  }
+  return out
+}
+function parseJson(text, label) {
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    throw new Error(`${label} JSON 解析失败: ${String(e.message || e).slice(0, 160)}`)
+  }
+}
+
+/**
+ * 扫描 base..head 间触碰 packages/i18n/messages 下 JSON 的每个提交(含合并提交，按其第一父提交比)，
+ * 返回 { ok, violations, waived, scannedCommits, scannedFiles, undetermined? }。
+ */
+export function checkRange({ base, head, maxHistory = 40 }) {
+  const violations = []
+  const waived = []
+  const headFull = gitText(['rev-parse', '--verify', `${head}^{commit}`])
+  const baseFull = gitText(['rev-parse', '--verify', `${base}^{commit}`])
+  if (!headFull || !baseFull) return { undetermined: `取不到提交对象(base=${String(base).slice(0, 12)}, head=${String(head).slice(0, 12)})` }
+  const commitsOut = gitText(['rev-list', '--reverse', '--topo-order', `${base}..${head}`, '--', 'packages/i18n/messages'])
+  if (commitsOut === null) return { undetermined: 'git rev-list 取不到改动提交清单' }
+  const commits = commitsOut.split('\n').map((s) => s.trim()).filter(Boolean)
+  let scannedFiles = 0
+  const treeCache = new Map()
+  const loadTree = (rev, file) => {
+    const key = `${rev}|${file}`
+    if (treeCache.has(key)) return treeCache.get(key)
+    const text = gitText(['show', `${rev}:${file}`])
+    let val
+    if (text === null) val = { missing: true }
+    else val = { text, map: flatten(parseJson(text, `${rev.slice(0, 10)}:${file}`)) }
+    treeCache.set(key, val)
+    return val
+  }
+  for (const sha of commits) {
+    const parentsLine = gitText(['rev-list', '--parents', '-n', '1', sha]) || ''
+    const parents = parentsLine.trim().split(/\s+/).slice(1)
+    if (!parents.length) continue
+    const parent = parents[0]
+    const changedOut = gitText(['diff', '--name-only', parent, sha, '--', 'packages/i18n/messages'])
+    if (changedOut === null) throw new Error(`git diff ${parent.slice(0, 10)}..${sha.slice(0, 10)} 取不到改动文件`)
+    if (!changedOut) continue
+    const files = changedOut.split('\n').map((s) => s.trim()).filter((f) => f.endsWith('.json'))
+    if (!files.length) continue
+    let msgCache = null
+    const commitMsg = () => {
+      if (msgCache === null) msgCache = gitText(['log', '-1', '--format=%B', sha]) || ''
+      return msgCache
+    }
+    const isWaived = () => {
+      const m = commitMsg().match(/i18n-value-revert-ok:\s*([^\n\r]*)/)
+      return Boolean(m && m[1].trim().length >= 4)
+    }
+    for (const file of files) {
+      scannedFiles++
+      const cur = loadTree(sha, file)
+      const prev = loadTree(parent, file)
+      if (cur.missing) continue // 文件被删：不属值回退范围
+      // ① 同层重复键(值回退的温床)
+      const dups = findDuplicateKeys(cur.text)
+      if (dups.length) {
+        if (isWaived()) waived.push({ sha, file, kind: 'duplicate-keys', count: dups.length })
+        else violations.push({ sha, file, kind: 'duplicate-keys', detail: `重复键 ${dups.length} 处: ${dups.slice(0, 6).map((d) => `${d.key}@L${d.line}`).join(', ')}` })
+      }
+      if (prev.missing) continue
+      // ② 已有键的值被改回"上一个不同值"
+      const changed = []
+      for (const [k, v] of cur.map) {
+        if (!prev.map.has(k)) continue
+        const oldV = prev.map.get(k)
+        if (oldV !== v) changed.push({ key: k, from: oldV, to: v })
+      }
+      if (!changed.length) continue
+      // 沿第一父链回溯该文件的历史版本，找每个键在 from 之前的"上一个不同值"
+      const histOut = gitText(['rev-list', '--first-parent', '-n', String(maxHistory), parent, '--', file])
+      if (histOut === null) throw new Error(`git rev-list --first-parent ${parent.slice(0, 10)} -- ${file} 失败`)
+      const hist = histOut.split('\n').map((s) => s.trim()).filter(Boolean)
+      const pending = new Map(changed.map((c) => [c.key, c]))
+      const prevDistinct = new Map()
+      for (let i = 1; i < hist.length && pending.size; i++) {
+        const oldRev = hist[i]
+        let oldMap
+        try {
+          oldMap = loadTree(oldRev, file).map
+        } catch {
+          continue
+        }
+        if (!oldMap) continue
+        for (const [k, c] of [...pending.entries()]) {
+          if (!oldMap.has(k)) {
+            prevDistinct.set(k, { value: undefined, sha: oldRev })
+            pending.delete(k)
+            continue
+          }
+          const v = oldMap.get(k)
+          if (v !== c.from) {
+            prevDistinct.set(k, { value: v, sha: oldRev })
+            pending.delete(k)
+          }
+        }
+      }
+      for (const c of changed) {
+        const pd = prevDistinct.get(c.key)
+        if (!pd || pd.value === undefined || pd.value !== c.to) continue
+        const item = { sha, file, kind: 'value-revert', key: c.key, from: c.from, to: c.to, prevDistinctAt: pd.sha }
+        if (isWaived()) waived.push(item)
+        else violations.push(item)
+      }
+    }
+  }
+  return { ok: violations.length === 0, violations, waived, scannedCommits: commits.length, scannedFiles }
+}
+
+function parseArgs(argv) {
+  const out = {}
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a.startsWith('--base=')) out.base = a.slice(7)
+    else if (a === '--base') out.base = argv[++i]
+    else if (a.startsWith('--head=')) out.head = a.slice(7)
+    else if (a === '--head') out.head = argv[++i]
+    else if (a === '--help' || a === '-h') out.help = true
+    else return { error: `未知参数: ${a}` }
+  }
+  return out
+}
+
+function main() {
+  if (process.env[SKIP_ENV] === '1') {
+    console.log(`⚠ ${SKIP_ENV}=1 已跳过 i18n 词条值回退守门（应急，仅留痕不推荐）`)
+    process.exit(0)
+  }
+  const args = parseArgs(process.argv.slice(2))
+  if (args.error) {
+    console.error(`❌ ${args.error}`)
+    process.exit(2)
+  }
+  if (args.help) {
+    console.log('用法: node scripts/check-i18n-value-regressions.mjs --base <oldrev> --head <newrev>')
+    process.exit(0)
+  }
+  if (!args.base || !args.head) {
+    console.error('❌ 缺 --base 或 --head ⇒ 未判定')
+    process.exit(2)
+  }
+  let r
+  try {
+    r = checkRange({ base: args.base, head: args.head })
+  } catch (e) {
+    console.error(`❌ i18n 词条值回退守门未判定: ${String(e && e.message ? e.message : e).slice(0, 260)}`)
+    process.exit(2)
+  }
+  if (r.undetermined) {
+    console.error(`❌ i18n 词条值回退守门未判定: ${r.undetermined}`)
+    process.exit(2)
+  }
+  for (const w of r.waived) {
+    console.log(`ℹ️ 已按提交声明放行 (i18n-value-revert-ok): ${w.sha.slice(0, 10)} ${w.file} ${w.kind}${w.key ? ` ${w.key}` : ''}`)
+  }
+  if (r.violations.length) {
+    console.error(`❌ i18n 词条值回退守门判红：${r.violations.length} 处改动把已上线文案改回了上一版旧值/引入同层重复键`)
+    for (const v of r.violations.slice(0, 30)) {
+      if (v.kind === 'duplicate-keys') console.error(`   - ${v.sha.slice(0, 10)} ${v.file}: ${v.detail}`)
+      else console.error(`   - ${v.sha.slice(0, 10)} ${v.file} :: ${v.key}: ${String(v.from).slice(0, 60)} → ${String(v.to).slice(0, 60)} (上一不同值见 ${String(v.prevDistinctAt).slice(0, 10)})`)
+    }
+    if (r.violations.length > 30) console.error(`   … 另有 ${r.violations.length - 30} 处`)
+    console.error('修法:① 以父提交为基准重新施加本次改动，不要整文件抄旧版本;② 确属有意还原旧文案，在提交信息正文写一行 `i18n-value-revert-ok: <定向说明，至少4字>` 后重新推送。')
+    console.error(`[i18n-value-regress] scanned commits=${r.scannedCommits} files=${r.scannedFiles} violations=${r.violations.length}`)
+    process.exit(1)
+  }
+  console.log(`✅ i18n 词条值回退守门通过（scanned commits=${r.scannedCommits}, files=${r.scannedFiles}, waived=${r.waived.length}）`)
+  process.exit(0)
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) main()
+
+export const __test__ = { checkRange, flatten, findDuplicateKeys, SCRIPT_DIR }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

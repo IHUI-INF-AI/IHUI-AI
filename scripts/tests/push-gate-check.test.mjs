@@ -1076,3 +1076,33 @@ test('i18n 键引用：把键挂到不存在的命名空间 → 推送接收端�
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 词条值回退：新文案被改回上一版旧值 → 推送接收端拦截；带 i18n-value-revert-ok 说明的定向还原 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const file = 'packages/i18n/messages/web/zh-CN.json'
+    const pack = (label) => JSON.stringify({ app: { label } }, null, 2) + '\n'
+    commitFiles(repo, { [file]: pack('旧文案') }, 'c1: 旧文案')
+    const c2 = commitFiles(repo, { [file]: pack('新文案') }, 'c2: 新文案上线')
+    const bad = commitFiles(repo, { [file]: pack('旧文案') }, 'c3: 合并旧基线误回退')
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: c2, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false)
+    assert.equal(rBad.stats.i18nValue, 'violation')
+    assert.match(rBad.errors.join('\n'), /i18n 词条值回退门/)
+    assert.match(rBad.errors.join('\n'), /app\.label/)
+    assert.match(rBad.errors.join('\n'), /旧文案/)
+    const waived = commitFiles(
+      repo,
+      { [file]: pack('新文案') },
+      'c4: 定向恢复新文案\n\ni18n-value-revert-ok: 恢复 c2 已上线文案',
+    )
+    const rWaived = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: waived, ref: 'refs/heads/main' })
+    assert.equal(rWaived.ok, true, rWaived.errors.join('\n'))
+    assert.equal(rWaived.stats.i18nValue, 'ok')
+    const fresh = commitFiles(repo, { [file]: pack('全新文案') }, 'c5: 全新文案')
+    const rFresh = await checkPush({ cwd: repo.dir, oldrev: waived, newrev: fresh, ref: 'refs/heads/main' })
+    assert.equal(rFresh.ok, true, rFresh.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

@@ -1085,6 +1085,65 @@ function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
   ]
 }
 
+/**
+ * 2027-01-01 立:i18n 词条"值被改回上一版旧值"回退守门(推送接收端硬拦)。
+ * 立因:7141d30e2a / fe3d94e484 / 38e2189eff 多次把已上线的新文案(作业快捷按钮「批改」、
+ * USDT/USDC 标题与汇率占位符、总管筛选提示等)在合并或去重时整块抄回旧值,本地门与 blob 审计
+ * 都看不见值级回退,一路静默进 main。判据单源在 scripts/check-i18n-value-regressions.mjs:
+ * 逐个提交比较其第一父提交,若某已有键的新值 == 第一父链回溯到的"上一个不同值" ⇒ 回退;
+ * 有意还原需提交信息带 `i18n-value-revert-ok: <说明>`;同时复用重复键扫描器拦同层重复键。
+ * pre-receive 新对象在接收仓,交给子进程 GIT_DIR=被审仓,脚本 cwd 停在主仓;exit 0/1/2 同键引用门。
+ */
+function checkI18nValueRegressionsAt({ cwd, env, base, newrev, changed, stats }) {
+  const relevant = changed.some(
+    ({ file }) => file.startsWith('packages/i18n/messages/') && file.endsWith('.json'),
+  )
+  if (!relevant || !base) return []
+  let gitDir = ''
+  try {
+    gitDir = git(['rev-parse', '--absolute-git-dir'], { cwd, env }).trim()
+  } catch (e) {
+    stats.i18nValue = 'undetermined'
+    return [`i18n 词条值回退门未判定:取不到被审仓 git 目录(${String((e && e.message) || e).slice(0, 200)})`]
+  }
+  const childEnv = { ...process.env, ...env, GIT_DIR: gitDir }
+  delete childEnv.GIT_WORK_TREE
+  delete childEnv.GIT_INDEX_FILE
+  const r = spawnSync(
+    process.execPath,
+    [
+      path.join(MAIN_REPO_ROOT, 'scripts', 'check-i18n-value-regressions.mjs'),
+      `--base=${base}`,
+      `--head=${newrev}`,
+    ],
+    { cwd: MAIN_REPO_ROOT, env: childEnv, encoding: 'utf8', timeout: 240000, windowsHide: true, maxBuffer: 1 << 26 },
+  )
+  if (r.error) {
+    stats.i18nValue = 'undetermined'
+    return [`i18n 词条值回退门未判定:${String(r.error.message || r.error).slice(0, 200)}`]
+  }
+  if (r.status === 0) {
+    stats.i18nValue = 'ok'
+    return []
+  }
+  if (r.status !== 1) {
+    stats.i18nValue = 'undetermined'
+    const tail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).slice(-3).join(' ').slice(0, 300)
+    return [`i18n 词条值回退门未判定(exit=${r.status}):${tail}`]
+  }
+  stats.i18nValue = 'violation'
+  const lines = `${r.stderr || ''}\n${r.stdout || ''}`
+    .split(/\r?\n/)
+    .map((s) => s.trimEnd())
+    .filter((l) => l.trim().length > 0)
+    .slice(0, 24)
+  return [
+    `i18n 词条值回退门:本次推送里有提交把已上线词条改回上一版旧值(或引入同层重复键),推送接收端已拦下。` +
+      `本地自检:node scripts/check-i18n-value-regressions.mjs --base=${String(base).slice(0, 10)} --head=${String(newrev).slice(0, 10)}`,
+    ...lines.map((l) => `  ${l}`),
+  ]
+}
+
 export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
   const errors = []
   const stats = { changed: 0, code: 0, removedExports: 0 }
@@ -1152,6 +1211,10 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   }
   // 2027-01-01 立:i18n 键引用前置门 —— 缺键/挂错命名空间的提交在推送接收端就拦下(见 checkI18nKeysAt 头注)
   errors.push(...checkI18nKeysAt({ cwd, env, newrev, changed, stats }))
+  // 2027-01-01 立:i18n 词条值回退门 —— 合并/去重/整文件抄旧版把新文案改回旧值的提交在接收端就拦下(见 checkI18nValueRegressionsAt 头注)
+  errors.push(
+    ...checkI18nValueRegressionsAt({ cwd, env, base: diffBase, newrev, changed, stats }),
+  )
   // 2026-12-21 立(李总定规):官网营销页视觉语言红线在推送中继接收端再守一道。
   // pre-commit / land-file / object-space-land 都是本地通道;客户端 --no-verify 或旁路工具
   // 都可能绕开;pre-receive 在服务端按 oldrev..newrev 逐新增行复核,跳不过。
