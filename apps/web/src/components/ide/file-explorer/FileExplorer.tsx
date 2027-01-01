@@ -16,8 +16,7 @@ import { TimelineTab } from './TimelineTab'
 import { FileContextMenu } from './FileContextMenu'
 import { getFileIcon, getFileColor } from '../file-icons'
 import { cn } from '@/lib/utils'
-import {
-  TapTarget, Button, Input } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):文件右键菜单的 Esc 只在栈顶时被消费 */
@@ -350,7 +349,7 @@ export function FileExplorer() {
                 const isRenaming = renamingNode?.id === node.id
                 const isDeleting = deletingNode?.id === node.id
                 return (
-                  <TapTarget asChild><div
+                  <div
                     key={node.id}
                     role="button"
                     tabIndex={0}
@@ -420,7 +419,7 @@ export function FileExplorer() {
                     ) : (
                       <span className="truncate">{highlightMatch(node.name, search)}</span>
                     )}
-                  </div></TapTarget>
+                  </div>
                 )
               })
             )
