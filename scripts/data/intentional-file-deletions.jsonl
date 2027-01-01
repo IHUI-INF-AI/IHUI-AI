@@ -18423,3 +18423,27 @@
 {"path":"apps/mobile-rn/modules/glass-blur/expo-module.config.json","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
 {"path":"apps/mobile-rn/modules/glass-blur/package.json","reason":"round34 全产品去液态玻璃：删除自研 Android 原生背景模糊模块 IHUIGlassBlur/GlassBlurView，底栏空隙改实色封底"}
 {"path":"apps/mobile-rn/tests/__mocks__/expo-blur.ts","reason":"round34 去液态玻璃：底栏模糊链已删除，移除 expo-blur 测试替身与 vitest 别名"}
+{"path":"apps/miniapp-taro/src/components/TitleSwitchTypeBar.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/ask/create.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/community/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/exam/detail.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/index/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/member/coupon-list.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/register/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pages/user/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-about/about/api-settings/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-ai/ai/special.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-ai/developer/income.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-ai/developer/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-ai/developer/subscribe.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-content/recruitment/index/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-content/topic/detail.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-shop/cart/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-shop/order/refund-list.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-shop/vip/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-shop/vip/success.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-shop/wallet/commission/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-user/following/index.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-user/user/avatar.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-user/user/phone.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
+{"path":"apps/miniapp-taro/src/pkg-user/user/realname.css","reason":"round24 按钮统一收尾：删按钮死规则后整文件下线零 import 的小程序孤立样式表，防止整工作区快照复活"}
