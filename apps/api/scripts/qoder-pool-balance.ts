@@ -29,7 +29,7 @@ import { config as dotenvConfig } from 'dotenv'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const API_DIR = resolvePath(SCRIPT_DIR, '..')
-dotenvConfig({ path: resolvePath(API_DIR, '.env') })
+dotenvConfig({ path: resolvePath(API_DIR, '.env'), quiet: true })
 
 const { eq, sql } = await import('drizzle-orm')
 const { aiRelayAccountPool } = await import('@ihui/database')

@@ -944,7 +944,8 @@ export function keepaliveIdleWhere(cutoff: Date, foreverCutoff?: Date) {
 /**
  * 余额守护摘除的永久保活号续期候选面(2026-12-28 立)。
  *
- * 立因:qoder-pool-balance.ts 每 30 分钟把低余额号写 `temp_unschedulable=true`
+ * 立因:qoder-pool-balance.ts 由 pool-local-agent 的 qoder-balance-guard 腿每 30 分钟跑一次
+ * (2027-01-01 迁入守护进程,原计划任务已退役),把低余额号写 `temp_unschedulable=true`
  * + `extraMetadata.qoderBalanceGuard.reason='low-balance'` 以挡住调度流量。
  * 但 keepaliveIdleWhere/expiringRefreshWhere 都要求 `temp_unschedulable=false`,
  * 导致这些永久保活号被挡在续期门外 → refreshToken 不再轮换 → 2027-01-06~15 陆续到期。

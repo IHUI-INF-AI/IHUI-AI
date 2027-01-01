@@ -7,7 +7,8 @@
  *
  * 立因:worker 的 qoder/workbuddy 回灌腿在**服务身份**(LocalSystem)下结构上读不到交互用户
  * 的 APPDATA/DPAPI 数据,每 10 分钟一条 warn、原因一字不变(实测 qoder 腿每轮
- * 「未找到 Qoder 数据目录」)。本机已有用户态计划任务承担同一条腿(`IHUI-Qoder-Session-Sync`),
+ * 「未找到 Qoder 数据目录」)。本机已有登录用户态自有守护进程(`scripts/pool-local-agent.mjs`,
+ * 旧任务名 `IHUI-Qoder-Session-Sync` 已退役)承担同一条腿,
  * 这条 warn 只剩噪音;但直接删掉又会把"真换成另一种失败(如 tsx 缺失/库连不上)"也一起吞掉。
  *
  * 判据:同一 job 的"同因未判定"只在 ①原因变化 或 ②距上次 warn 超过窗口(默认 6h)时记 warn;

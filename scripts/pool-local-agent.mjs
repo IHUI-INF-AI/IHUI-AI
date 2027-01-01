@@ -13,6 +13,7 @@
  *   - 每 10 分钟:回灌 7 条客户端会话腿(复用 relay-account-local-session-sync.mjs;WorkBuddy 不再本机回灌/换票,只由生产主控唯一续期);
  *   - 每 2 分钟:双向同步本地号池 → 生产(复用 relay-account-pool-sync.mjs);
  *   - 每 5 分钟:先从豆包内置浏览器采集已登录商店 Cookie 到本机种子，再回写云端托管(复用 store-session/sync-doubao-store-session.py 与 store-session-cloud-sync.mjs);
+ *   - 每 30 分钟:qoder 余额阈值守护 —— 余额低于 30 的号摘除、回升到 30 以上的恢复(复用 apps/api/scripts/qoder-pool-balance.ts --apply);
  *   - 每日 09:10:无刷新协议平台本机重新提取(复用 relay-account-local-reextract.mjs)。
  *
  * 启动方式:登录用户 HKCU\...\Run 下登记 wscript 隐藏启动器(不是 Windows 计划任务)。
@@ -53,6 +54,9 @@ const TASK_SESSION = 'session-sync'
 const TASK_POOL = 'pool-sync'
 const TASK_STORE = 'store-session-sync'
 const TASK_REEXTRACT = 'local-reextract'
+// 2027-01-01 迁入:qoder 余额阈值守护(原 IHUI-Qoder-Balance-Guard 计划任务已不在本机,
+// 脚本 2026-12-04 立后没人再调度;并回进程内自有守护,余额低摘除/回升恢复才重新有主)。
+const TASK_BALANCE = 'qoder-balance-guard'
 
 const SESSION_INTERVAL_MS = 10 * 60 * 1000
 const POOL_SYNC_INTERVAL_MS = 2 * 60 * 1000
@@ -69,6 +73,9 @@ const STORE_SYNC_TIMEOUT_MS = 90 * 1000
 // 掉线告警腿：签令牌+读云端状态+发一条飞书，正常 5 秒内，留 60 秒余量。
 const STORE_ALERT_TIMEOUT_MS = 60 * 1000
 const REEXTRACT_TIMEOUT_MS = 9 * 60 * 1000
+// qoder 余额守护:逐号查 add-on credits(只读配额端点)+ 按阈值摘除/恢复;30 分钟一轮与旧任务节拍一致。
+const BALANCE_INTERVAL_MS = 30 * 60 * 1000
+const BALANCE_TIMEOUT_MS = 4 * 60 * 1000
 const TICK_MS = 2000
 
 const isMain = (() => {
@@ -451,6 +458,86 @@ function runScript(scriptName, args, timeoutMs) {
 }
 
 /**
+ * qoder 余额守护(apps/api/scripts/qoder-pool-balance.ts --apply --json --threshold 30)。
+ * TS 脚本走 apps/api 的 tsx CLI。退出码约定与普通脚本不同:1 = 本轮确有低余额号(守护正常结论,
+ * 不是执行失败)、2 = 未判定过半。故 stdout 能解析出 JSON 报告时 0/1 都记 ok,2 记 unjudged,其余记 failed。
+ */
+function runQoderBalanceGuard(timeoutMs) {
+  const tsxCli = path.join(ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'cli.mjs')
+  const script = path.join(ROOT, 'apps', 'api', 'scripts', 'qoder-pool-balance.ts')
+  const startedAt = Date.now()
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    if (!fs.existsSync(tsxCli) || !fs.existsSync(script)) {
+      finish({
+        code: 2,
+        exitCode: null,
+        timedOut: false,
+        durationMs: 0,
+        summary: null,
+        stderr: `qoder 余额守护脚本或 tsx CLI 不在位: ${!fs.existsSync(tsxCli) ? tsxCli : script}`,
+      })
+      return
+    }
+    const child = spawn(process.execPath, [tsxCli, script, '--apply', '--json', '--threshold', '30'], {
+      cwd: ROOT,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let out = ''
+    let err = ''
+    let timedOut = false
+    child.stdout.on('data', (d) => (out += d))
+    child.stderr.on('data', (d) => (err += d))
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill('SIGTERM')
+    }, timeoutMs)
+    child.on('error', (e) => {
+      clearTimeout(timer)
+      finish({
+        code: 1,
+        exitCode: null,
+        timedOut,
+        durationMs: Date.now() - startedAt,
+        summary: null,
+        stderr: e.message,
+      })
+    })
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      let summary = null
+      try {
+        const start = out.indexOf('{')
+        if (start >= 0) {
+          const parsed = JSON.parse(out.slice(start))
+          if (parsed && typeof parsed === 'object') summary = parsed
+        }
+      } catch {
+        summary = null
+      }
+      const ok = !timedOut && signal === null && (code === 0 || code === 1) && summary !== null
+      const normalized = timedOut || signal !== null ? 1 : ok ? 0 : code === 2 ? 2 : 1
+      finish({
+        code: normalized,
+        exitCode: code ?? null,
+        timedOut,
+        durationMs: Date.now() - startedAt,
+        summary,
+        stderr: String(err || '')
+          .trim()
+          .slice(0, 400),
+      })
+    })
+  })
+}
+
+/**
  * 运行一个 Python 辅助脚本(隐藏窗口,带硬超时);仅用于从豆包内置浏览器采集已登录商店 Cookie。
  */
 function runPythonScript(scriptName, args, timeoutMs) {
@@ -499,13 +586,14 @@ function runPythonScript(scriptName, args, timeoutMs) {
   })
 }
 
-/** 计算该跑哪个任务(纯函数,供单测):优先级 重提取 > 会话回灌 > 同步 > 商店会话上云。 */
+/** 计算该跑哪个任务(纯函数,供单测):优先级 重提取 > 会话回灌 > 同步 > 商店会话上云 > qoder 余额守护。 */
 export function pickDueTask(params) {
   const {
     nowMs,
     lastSessionAtMs,
     lastPoolSyncAtMs,
     lastStoreSyncAtMs,
+    lastBalanceAtMs,
     lastReextractDate,
     localDate,
     localHour,
@@ -518,6 +606,7 @@ export function pickDueTask(params) {
   if (!lastSessionAtMs || nowMs - lastSessionAtMs >= SESSION_INTERVAL_MS) return TASK_SESSION
   if (!lastPoolSyncAtMs || nowMs - lastPoolSyncAtMs >= POOL_SYNC_INTERVAL_MS) return TASK_POOL
   if (!lastStoreSyncAtMs || nowMs - lastStoreSyncAtMs >= STORE_SYNC_INTERVAL_MS) return TASK_STORE
+  if (!lastBalanceAtMs || nowMs - lastBalanceAtMs >= BALANCE_INTERVAL_MS) return TASK_BALANCE
   return null
 }
 
@@ -721,13 +810,59 @@ async function runLeg(leg, state) {
     // 云端巡检每秒在跑，但结果只有进后台才看得到；这里把掉线直接推到飞书私聊（同家 6 小时内只提醒一次）。
     try {
       const alert = await runScript('store-session/store-session-alert.mjs', ['--json'], STORE_ALERT_TIMEOUT_MS)
-      const summary = alert.summary ?? {}
-      appendLog(
-        `leg=${leg}-alert alerts=${(summary.alerts ?? []).join(',') || '-'} recovered=${(summary.recovered ?? []).join(',') || '-'} skipped=${(summary.skipped ?? []).length}`,
-      )
+      const alertSummary = alert.summary
+      if (alert.code !== 0 || !alertSummary || alertSummary.ok === false) {
+        // 2027-01-01:以前不论失败都打成 alerts=- recovered=- skipped=0,把「每轮 exit=1 / ok=false」
+        // 洗成了静默;失败必须原样留痕(exit 码 + 报文),不然掉线/到期预警永远发不出去也没人知道。
+        const why = alertSummary?.error
+          ? alertSummary.error
+          : Array.isArray(alertSummary?.skipped) && alertSummary.skipped.length
+            ? alertSummary.skipped.join('; ')
+            : alert.stderr || 'unknown'
+        appendLog(
+          `leg=${leg}-alert status=failed exit=${alert.exitCode ?? '-'} detail=${String(why)
+            .replace(/\s+/g, ' ')
+            .slice(0, 220)}`,
+        )
+      } else {
+        const summary = alertSummary
+        appendLog(
+          `leg=${leg}-alert alerts=${(summary.alerts ?? []).join(',') || '-'} recovered=${(summary.recovered ?? []).join(',') || '-'} skipped=${(summary.skipped ?? []).length}`,
+        )
+      }
     } catch (e) {
       appendLog(`leg=${leg}-alert error=${String(e).slice(0, 160)}`)
     }
+  } else if (leg === TASK_BALANCE) {
+    // qoder 余额阈值守护(2027-01-01 迁入):每 30 分钟按余额摘除低余额号 / 恢复回升号。
+    // 状态件只留汇总标量(不存逐号余额,避免 state 文件膨胀;逐号看板跑 qoder-pool-balance.ts --json)。
+    const result = await runQoderBalanceGuard(BALANCE_TIMEOUT_MS)
+    if (result.summary && typeof result.summary === 'object') {
+      const s = result.summary
+      result.summary = {
+        asOf: s.asOf,
+        threshold: s.threshold,
+        applied: s.applied,
+        total: s.total,
+        schedulable: s.schedulable,
+        lowBalance: s.lowBalance,
+        unjudged: s.unjudged,
+        minRemaining: s.minRemaining,
+        actions: Array.isArray(s.actions) ? s.actions : [],
+      }
+    }
+    state.lastBalanceAt = now.toISOString()
+    state.lastBalanceAtMs = now.getTime()
+    const bs = result.summary
+    entry = persistLegResult(
+      leg,
+      result,
+      bs
+        ? {
+            detail: `schedulable=${bs.schedulable}/${bs.total} low=${bs.lowBalance} unjudged=${bs.unjudged} actions=${bs.actions.length}`,
+          }
+        : {},
+    )
   } else if (leg === TASK_REEXTRACT) {
     const result = await runScript(
       'relay-account-local-reextract.mjs',
@@ -814,6 +949,7 @@ async function runDaemon() {
           lastSessionAtMs: currentState.lastSessionAtMs ?? 0,
           lastPoolSyncAtMs: currentState.lastPoolSyncAtMs ?? 0,
           lastStoreSyncAtMs: currentState.lastStoreSyncAtMs ?? 0,
+          lastBalanceAtMs: currentState.lastBalanceAtMs ?? 0,
           lastReextractDate: currentState.lastReextractDate ?? '',
           localDate: localDateKey(now),
           localHour: now.getHours(),
@@ -852,6 +988,7 @@ export function printStatusText() {
     `最近会话=${state.legs?.[TASK_SESSION]?.at ?? '-'} 状态=${state.legs?.[TASK_SESSION]?.status ?? '-'}`,
     `最近同步=${state.legs?.[TASK_POOL]?.at ?? '-'} 状态=${state.legs?.[TASK_POOL]?.status ?? '-'}`,
     `最近商店会话上云=${state.legs?.[TASK_STORE]?.at ?? '-'} 状态=${state.legs?.[TASK_STORE]?.status ?? '-'}`,
+    `最近qoder余额守护=${state.legs?.[TASK_BALANCE]?.at ?? '-'} 状态=${state.legs?.[TASK_BALANCE]?.status ?? '-'}`,
     `最近重提取=${state.legs?.[TASK_REEXTRACT]?.at ?? '-'} 状态=${state.legs?.[TASK_REEXTRACT]?.status ?? '-'}`,
   ]
   return lines.join('\n')
@@ -885,6 +1022,7 @@ const HELP = `号池本地用户态自有守护进程(不依赖 Windows 计划�
   · session-sync       每 10 分钟回灌 7 条客户端会话腿(WorkBuddy 已移出,由生产主控唯一续期)
   · pool-sync          每 2 分钟双向同步本地号池 ⇄ 生产
   · store-session-sync 每 5 分钟把本机应用商店会话种子回写云端托管
+  · qoder-balance-guard 每 30 分钟查 qoder 余额:低于 30 摘除、回升到 30 以上恢复
   · local-reextract    每日 09:10 无刷新平台本机重新提取`
 
 async function main() {

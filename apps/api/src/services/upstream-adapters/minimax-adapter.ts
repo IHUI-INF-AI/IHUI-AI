@@ -23,8 +23,9 @@
  *   当年卡住 Trae 的 ECDSA 那一型在此不存在);cn=`account.minimax.cn`,en=`account.minimax.io`。
  *   ⚠ 上游 refresh_token 是**轮换型**:号池若抢在客户端之前刷,旧 rt 立刻 invalid_grant,
  *   而客户端只在 `invalid_grant + HTTP 400` 这一档销毁会话 ⇒ 会把机主的桌面端直接顶下线。
- *   因此本平台的续期策略必须与 trae/qoder 同档登记为 client-first(判据在
- *   `relay-account-pool-scheduler.ts` 的 CLIENT_FIRST_FLAGS,同批已加 minimax 档)。
+ *   因此本平台的续期策略必须与 trae 同档登记为 client-first(判据在
+ *   `relay-account-pool-scheduler.ts` 的 CLIENT_FIRST_FLAGS,同批已加 minimax 档;
+ *   qoder 2027-01-01 已移出 client-first,改由号池刷新器自己续期)。
  *   未实证面(不冒绿):新票 expires_in 真值、旧 rt 二用是否恒返 400、上游是否校验 Origin/UA。
  * - 实弹核验(2026-11-06 本机,机主单独授权):
  *   ① 对照组一把明显假的 rt ⇒ `400 invalid_grant`;② 本机现役号的真 rt ⇒ 同一个码;

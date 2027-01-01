@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 商店会话掉线告警（2026-12-29 立）。
@@ -14,14 +15,31 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const API_BASE = (process.env.IHUI_API_BASE || 'https://www.aizhs.top').replace(/\/+$/, '')
 const SELF_OPEN_ID = process.env.IHUI_ALERT_OPEN_ID || 'ou_42fefeeb753bd2c39e1c8e08cb62512a'
 const STATE_FILE =
   process.env.IHUI_STORE_ALERT_STATE ||
   path.join(process.cwd(), '.ihui-agent', 'state', 'store-session-alert.json')
 // 本机种子（Cookie 源），只读其中的过期时间，不输出任何 Cookie 值。
-const SEED_FILE = process.env.IHUI_STORE_SEED || 'D:\\BaiduSyncdisk\\密钥\\store-sessions.json'
+// 2027-01-01:与 store-session-renew.mjs / sync-doubao-store-session.py 的种子解析同口径 ——
+// 原写死的 D:\BaiduSyncdisk\密钥 在只有 C: 盘的本机永远不存在 ⇒ 到期预警那条腿恒无输入。
+function resolveSeedFile() {
+  if (process.env.IHUI_STORE_SEED) return process.env.IHUI_STORE_SEED
+  if (process.env.IHUI_SECRET_DIR) {
+    const p = path.join(process.env.IHUI_SECRET_DIR, 'store-sessions.json')
+    if (fs.existsSync(p)) return p
+  }
+  for (const drive of ['F', 'D', 'E']) {
+    const dir = `${drive}:\\BaiduSyncdisk\\密钥`
+    if (fs.existsSync(dir)) return path.join(dir, 'store-sessions.json')
+  }
+  const local = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local')
+  return path.join(local, 'com.ihui.desktop', 'store-sessions.json')
+}
+const SEED_FILE = resolveSeedFile()
 const RENOTIFY_MS = 6 * 60 * 60 * 1000
 const EXPIRY_WARN_MS = 5 * 24 * 60 * 60 * 1000
 const EXPIRY_RENOTIFY_MS = 3 * 24 * 60 * 60 * 1000
@@ -41,18 +59,20 @@ function writeJson(file, data) {
 }
 
 function mintToken() {
-  const r = spawnSync(
-    process.execPath,
-    [
-      'benchmarks/tool-use/mint_e2e_token.mjs',
-      '--print',
-      '--ttl-sec',
-      '300',
-      '--identity-file',
-      'D:/DevEnv/secrets/ihui-admin-session.prod.bak.json',
-    ],
-    { cwd: process.cwd(), encoding: 'utf8', windowsHide: true, timeout: 60_000 },
-  )
+  // 2027-01-01:与 store-session-cloud-sync.mjs 同口径 —— 身份文件在位才带 --identity-file;
+  // 未显式指定身份文件(env 也没有)且默认路径不在本机(本机只有 C: 盘,没有 D:/DevEnv/secrets)时,
+  // 回落 mint_e2e_token 默认签法(连库选最高权限用户,AGENTS §0d 同款),不再每轮 ENOENT。
+  const explicitIdentity = process.env.IHUI_ADMIN_IDENTITY_FILE
+  const identityFile = explicitIdentity || 'D:/DevEnv/secrets/ihui-admin-session.prod.bak.json'
+  const args = [path.join(ROOT, 'benchmarks', 'tool-use', 'mint_e2e_token.mjs'), '--print', '--ttl-sec', '300']
+  if (fs.existsSync(identityFile)) args.push('--identity-file', identityFile)
+  else if (explicitIdentity) throw new Error(`缺少生产管理员身份文件：${identityFile}`)
+  const r = spawnSync(process.execPath, args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 60_000,
+  })
   const token = String(r.stdout || '').trim().split(/\s+/).pop()
   if (!token || token.length < 20) throw new Error(`签发生产令牌失败：${String(r.stderr || '').slice(0, 160)}`)
   return token
@@ -211,7 +231,26 @@ async function main() {
     )
 }
 
+const isDirectRun = path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)
+// 2027-01-01:本机 www.aizhs.top 解析到本机边缘(证书由 IHUI Local Edge Root 签,只进 Windows 根库、
+// 不在 Node 内置 CA 里)⇒ 不带 --use-system-ca 时 fetch 恒 SELF_SIGNED_CERT_IN_CHAIN。
+// Node 22.15+/24 认这面旗:未带旗时用系统 CA 库重入自身一遍,其余参数/环境原样透传。
+if (
+  isDirectRun &&
+  !process.execArgv.includes('--use-system-ca') &&
+  process.allowedNodeEnvironmentFlags.has('--use-system-ca') &&
+  process.env.IHUI_STORE_ALERT_REEXEC !== '1'
+) {
+  const re = spawnSync(
+    process.execPath,
+    ['--use-system-ca', fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+    { stdio: 'inherit', windowsHide: true, env: { ...process.env, IHUI_STORE_ALERT_REEXEC: '1' } },
+  )
+  process.exit(re.status ?? 1)
+}
+
 main().catch((e) => {
   process.stdout.write(JSON.stringify({ ok: false, error: String(e).slice(0, 200) }) + '\n')
   process.exitCode = 1
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

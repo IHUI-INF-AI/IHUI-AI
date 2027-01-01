@@ -91,7 +91,7 @@ email 相同),导出器在 `__sync.ownerEmail` 带 owner 的 email;键与落库�
 | `scripts/lib/pool-sync-plan.mjs` | **决策核心**(纯函数、零 IO):归一化、指纹、`planPoolSync`、`groupForImport` |
 | `scripts/relay-account-pool-sync.mjs` | **同步编排器**:两侧快照 → 决策 → 双写 → 报告;支持 `--dry-run/--apply/--if-dirty/--push-only/--pull-only/--provider/--pull-window-days` |
 | `scripts/lib/pool-providers.mjs` | 平台清单 ESM 镜像(TS 唯一真相源的只读副本,单测防漂移) |
-| `scripts/pool-local-agent.mjs` | 登录用户态**自有守护进程**:进程内调度会话回灌/跨环境同步/每日重提取,登录自启走 HKCU Run 隐藏启动器,不依赖 Windows 计划任务 |
+| `scripts/pool-local-agent.mjs` | 登录用户态**自有守护进程**:进程内调度会话回灌/跨环境同步/商店会话上云/qoder 余额守护(每 30 分钟,`apps/api/scripts/qoder-pool-balance.ts --apply`)/每日重提取,登录自启走 HKCU Run 隐藏启动器,不依赖 Windows 计划任务 |
 | `scripts/register-pool-sync-task.mjs` | 旧命令兼容入口:全部转交 `pool-local-agent.mjs`,不再注册 Windows 计划任务 |
 | `scripts/tests/pool-sync-plan.test.mjs` | 13 例回归:六条规则 + 分组 + 脏行 + 防漂移 |
 | `apps/api/scripts/relay-account-import.ts` | 新增 `--export-all`(一次导出全平台);导出走 `buildExportPayload` **平台原生形状** + `validateExportRoundTrip` 硬校验,元数据放 `__sync` 命名空间 |
