@@ -2281,5 +2281,48 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(switched).toBe(1)
   })
 
+
+  it('写回保真基线：仅改文字时母版主题与版式部件保持原样', async () => {
+    const bytes = await makeThemeLayoutPptx()
+    const originalZip = await JSZip.loadAsync(bytes.slice(0))
+    const preservedParts = [
+      'ppt/theme/theme1.xml',
+      'ppt/slideMasters/slideMaster1.xml',
+      'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+      'ppt/slideLayouts/slideLayout1.xml',
+      'ppt/slideLayouts/slideLayout2.xml',
+      'ppt/slideLayouts/_rels/slideLayout1.xml.rels',
+    ]
+    const before: Record<string, string> = {}
+    for (const part of preservedParts) {
+      before[part] = await originalZip.file(part)!.async('string')
+    }
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="写回保真验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+    const titleInput = (await screen.findByTestId('pptx-edit-textarea-1-0')) as HTMLTextAreaElement
+    fireEvent.change(titleInput, { target: { value: '保真验证标题' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const outZip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const slide1Xml = await outZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slide1Xml).toContain('保真验证标题')
+    for (const part of preservedParts) {
+      expect(await outZip.file(part)!.async('string'), part).toBe(before[part])
+    }
+  })
+
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
