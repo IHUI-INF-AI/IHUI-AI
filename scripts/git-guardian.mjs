@@ -10860,7 +10860,7 @@ export function sweepAndroidApkRelay(opts = {}) {
         ].join('\n'),
         { severity: 'warning', dedupKey: `verdict=fail;held=${held.tier}` },
       )
-      logger('❌ 安卓正式包中继:执行器以 1 退出(已发信)')
+      logger('❌ 安卓正式包中继:执行器以 1 退出(已发信) ｜ 失败尾巴: ' + String(tail || '(无输出)').replace(/\s+/g, ' ').slice(-400))
       return { ran: true, judged: true, state: 'fail' }
     }
     // rc 2 = 未判定
