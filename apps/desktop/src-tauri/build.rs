@@ -311,6 +311,12 @@ fn main() {
             "screenshot_overlay_selection_changed",
             "screenshot_overlay_focus",
             "screenshot_overlay_window_at",
+            "screenshot_overlay_ocr",
+            "screenshot_overlay_pin",
+            "screenshot_pin_init",
+            "screenshot_pin_ready",
+            "screenshot_pin_close",
+            "screenshot_pin_drag",
         ]))
         // 2026-12-09 根治「应用程序的并行配置不正确」(SideBySide / RT_MANIFEST 畸形):
         // registry 里 tauri-build 自带的 windows-app-manifest.xml 被水印工具注入了
