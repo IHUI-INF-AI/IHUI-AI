@@ -262,11 +262,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryWordmark: {
-    fontFamily: Platform.select({
-      ios: 'Songti SC',
-      android: 'serif',
-      default: 'serif',
-    }),
+    fontFamily: RN_FONT_FAMILIES.sans,
     fontWeight: FONT_WEIGHTS.regular,
     marginRight: -rnSpacing['2xs'],
     textAlign: 'center',
@@ -276,11 +272,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   aiWordmark: {
-    fontFamily: Platform.select({
-      ios: 'Times New Roman',
-      android: 'serif',
-      default: 'serif',
-    }),
+    fontFamily: RN_FONT_FAMILIES.sans,
     fontWeight: FONT_WEIGHTS.regular,
     letterSpacing: TYPE_TRACKING.wordmark,
     marginRight: -rnSpacing['2xs'],
@@ -313,22 +305,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footerBrand: {
-    fontFamily: Platform.select({
-      ios: 'Songti SC',
-      android: 'serif',
-      default: 'serif',
-    }),
+    fontFamily: RN_FONT_FAMILIES.sans,
     fontWeight: FONT_WEIGHTS.regular,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     letterSpacing: TYPE_TRACKING.signature,
   },
   footerMeta: {
-    fontFamily: Platform.select({
-      ios: 'Songti SC',
-      android: 'serif',
-      default: 'serif',
-    }),
+    fontFamily: RN_FONT_FAMILIES.sans,
     fontWeight: FONT_WEIGHTS.regular,
     fontSize: rnType.badge.size,
     letterSpacing: TYPE_TRACKING.signatureMeta,
