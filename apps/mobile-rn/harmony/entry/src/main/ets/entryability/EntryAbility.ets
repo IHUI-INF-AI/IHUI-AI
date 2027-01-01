@@ -4,6 +4,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { pushService } from '@kit.PushKit';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import { isAllowedPushUrl } from '../push/PushPolicy';
 
 const DOMAIN = 0x0000;
 const TAG = 'IHUIEntryAbility';
@@ -152,9 +153,11 @@ export default class EntryAbility extends UIAbility {
     if (!uri.startsWith('ihui://push')) return;
     const params = want.parameters as Record<string, string> | undefined;
     const clickUrl = params?.clickUrl ?? '';
-    if (clickUrl.startsWith('https://')) {
+    if (isAllowedPushUrl(clickUrl)) {
       AppStorage.setOrCreate('ihui_pending_push_url', clickUrl);
       hilog.info(DOMAIN, TAG, 'pending push url captured');
+    } else if (clickUrl) {
+      hilog.warn(DOMAIN, TAG, 'push click url rejected');
     }
   }
 }

@@ -302,3 +302,59 @@ def test_db_only_configured_swiftapi_model_is_available(monkeypatch):
     svc._db_credentials = {"swiftapi": ("sk-db", "https://new.x5m5x.com/v1")}
     assert svc.is_model_available("swiftapi/glm-5.4") is True
     assert svc.get_db_credentials("swiftapi") == ("sk-db", "https://new.x5m5x.com/v1")
+
+
+def test_provider_field_overrides_misleading_model_prefix() -> None:
+    """目录 provider 是权威归属:Qwen/... 前缀不得把硅基流动模型误归到健康的 qwen。"""
+    import app.services.model_availability as ma
+
+    svc = ma.ModelAvailabilityService()
+    svc._db_credentials = {"siliconflow": ("sk-test", "https://api.siliconflow.cn/v1")}
+    svc._health["qwen"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.HEALTHY, last_check=1.0
+    )
+    svc._health["siliconflow"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.DOWN,
+        last_check=1.0,
+        error="HTTP 401 Token is invalid",
+        error_type=ma.ProviderErrorType.INVALID_KEY,
+    )
+    model = {"id": "Qwen/qwen3-embedding-8b", "provider": "siliconflow"}
+    assert svc.is_model_available(model["id"], model["provider"]) is False
+    assert svc.get_available_models([model]) == []
+
+    svc._health["siliconflow"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.HEALTHY, last_check=2.0
+    )
+    assert svc.get_available_models([model]) == [model]
+
+
+def test_cloudflare_daily_free_quota_exhausted_hidden_until_recovered() -> None:
+    """Cloudflare 每日免费额度耗尽必须隐藏;复测回到 healthy 自动恢复显示。"""
+    import app.services.model_availability as ma
+
+    svc = ma.ModelAvailabilityService()
+    svc._db_credentials = {"cloudflare_workers_ai": ("k", "https://api.cloudflare.com")}
+    model = {"id": "@cf/openai/whisper-large-v3-turbo", "provider": "cloudflare_workers_ai"}
+
+    svc._health["cloudflare_workers_ai"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.DEGRADED,
+        last_check=1.0,
+        error="HTTP 429: you have used up your daily free allocation of 10,000 neurons",
+        error_type=ma.ProviderErrorType.RATE_LIMITED,
+    )
+    assert svc.is_model_available(model["id"], model["provider"]) is False
+
+    # 普通限流(未明确免费额度耗尽)仍沿用既有配置 key 宽松策略
+    svc._health["cloudflare_workers_ai"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.DEGRADED,
+        last_check=2.0,
+        error="HTTP 429 Too Many Requests",
+        error_type=ma.ProviderErrorType.RATE_LIMITED,
+    )
+    assert svc.is_model_available(model["id"], model["provider"]) is True
+
+    svc._health["cloudflare_workers_ai"] = ma.ProviderHealth(
+        status=ma.ProviderHealthStatus.HEALTHY, last_check=3.0
+    )
+    assert svc.is_model_available(model["id"], model["provider"]) is True

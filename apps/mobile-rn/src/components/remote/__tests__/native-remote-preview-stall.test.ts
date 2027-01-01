@@ -326,7 +326,18 @@ describe('原生远控公网中继卡流恢复', () => {
       source.indexOf('private fun checkFrameStall'),
       source.indexOf('private fun requestKeyframeFromAnyThread'),
     )
-    expect(stall).toContain('if (hostOffline) return')
+    expect(stall).toContain('if (hostOffline) {')
+    expect(stall).toContain('OFFLINE_LINK_TIMEOUT_MS')
+    expect(stall).toContain('preview offline link timed out')
+    expect(stall).toContain('lastInboundAt')
+    expect(source).toContain('lastInboundAt = SystemClock.elapsedRealtime()')
+    const keepalive = source.slice(
+      source.indexOf('private val keepaliveTick'),
+      source.indexOf('private val pingTick'),
+    )
+    expect(keepalive).toContain(
+      'if (active && gen == connectionGen) main.postDelayed(this, 10_000)',
+    )
     expect(stall).toContain(
       'val timeout = if (readyConfigured) FIRST_FRAME_TIMEOUT_MS else READY_TIMEOUT_MS',
     )
