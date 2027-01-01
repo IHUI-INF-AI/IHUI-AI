@@ -57,6 +57,8 @@ describe('表格打印文档生成', () => {
       footer: '{sheet} · 第 {page} 页',
     })
     expect(html).toContain('@page{size:A4 landscape;margin:7mm;}')
+    expect(html).toContain('data-ihui-fonts="v1"')
+    expect(html).toContain("font-family:'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC'")
     expect(html).toContain('class="sheet-table gridlines"')
     expect(html).toContain('预算 &lt;2026&gt;')
     expect(html).not.toContain('预算 <2026>')

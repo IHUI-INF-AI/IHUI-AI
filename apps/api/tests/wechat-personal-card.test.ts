@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import sharp from 'sharp'
+import { outlineSvgTexts } from '../src/services/svg-text-outline.js'
 import {
   PERSONAL_CARD_HEIGHT,
   PERSONAL_CARD_WIDTH,
@@ -107,6 +108,27 @@ describe('personal wechat summary card', () => {
       theme: 'neon',
     })
     expect(invalidTheme.theme).toBe('dark')
+  })
+
+  it('把卡片文字转为项目字体轮廓，避免 sharp 回退系统字体', () => {
+    const input = personalCardQuerySchema.parse({
+      kind: 'group',
+      date: '2026-12-21',
+      groups: '179',
+      covered: '80',
+      active: '2',
+      messages: '30',
+      selected: '3',
+    })
+    const rawSvg = renderGroupCardSvg(input as Extract<typeof input, { kind: 'group' }>)
+    const outlined = outlineSvgTexts(rawSvg)
+    expect(rawSvg).toContain('<text ')
+    expect(outlined).not.toContain('<text ')
+    expect(outlined).toContain('aria-label="个人微信群聊精选"')
+    expect(outlined).toContain('aria-label="筛出重点"')
+    expect((outlined.match(/<path /g) ?? []).length).toBeGreaterThan(
+      (rawSvg.match(/<path /g) ?? []).length,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

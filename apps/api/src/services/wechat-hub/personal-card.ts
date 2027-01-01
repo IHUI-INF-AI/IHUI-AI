@@ -14,6 +14,7 @@
 import sharp from 'sharp'
 import { z } from 'zod'
 import { escapeXml } from '@ihui/shared/utils/xml-escape'
+import { outlineSvgTexts } from '../svg-text-outline.js'
 import { normalizeDateLabel } from './personal-secretary.js'
 
 export const PERSONAL_CARD_WIDTH = 1080
@@ -338,6 +339,8 @@ export function renderGroupCardSvg(input: Extract<PersonalCardQuery, { kind: 'gr
 }
 
 export async function renderPersonalSummaryCard(input: PersonalCardQuery): Promise<Buffer> {
-  const svg = input.kind === 'transfer' ? renderTransferCardSvg(input) : renderGroupCardSvg(input)
+  const rawSvg =
+    input.kind === 'transfer' ? renderTransferCardSvg(input) : renderGroupCardSvg(input)
+  const svg = outlineSvgTexts(rawSvg)
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
 }
