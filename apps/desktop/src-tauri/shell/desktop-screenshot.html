@@ -11,6 +11,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>智汇AI 截屏</title>
   <link rel="stylesheet" href="shell-controls.css" />
+  <link rel="stylesheet" href="desktop-fonts.css" />
   <style>
     :root {
       --shot-accent: #fa5151;
@@ -32,7 +33,7 @@
       color: var(--shot-bar-text);
       user-select: none;
       -webkit-user-select: none;
-      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      font-family: var(--font-sans);
       cursor: crosshair;
     }
     #stage {
@@ -268,7 +269,7 @@
       background: transparent;
       color: var(--shot-accent);
       caret-color: var(--shot-accent);
-      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      font-family: var(--font-sans);
       font-size: 16px;
       font-weight: 600;
       line-height: 1.3;

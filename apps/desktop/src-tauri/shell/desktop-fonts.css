@@ -1,0 +1,31 @@
+/*
+ * 桌面本地壳页面统一字体（与 Web 同一套 HarmonyOS Sans SC 字库，随 Tauri frontendDist 本地打包）。
+ * 离线/本地页面不依赖外网 CDN 或系统字体，font-src 'self' 可直接加载同目录 fonts/。
+ */
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  src: url('./fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  src: url('./fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  src: url('./fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: 'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
