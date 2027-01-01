@@ -20,7 +20,7 @@
  */
 
 import { useContext } from 'react'
-import { NativeModules, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { NativeModules, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
