@@ -35,6 +35,8 @@ test('S1 生成器:幂等 flag + literal URL 扫描 + web/public 真图镜像 + 
   assert.match(src, /spec\('recruitment\/bigtp@2x\.png', 'bg'/, 'bigtp 缺 staging 兜底,仍会失败留空')
   assert.match(src, /function extractLocalImagePaths\(\)/, '缺本地真图全集扫描(老包引用的旧键会漏)')
   assert.match(src, /\.\.\.extractLocalImagePaths\(\)\]/, '本地真图全集未并入生成路径')
+  assert.match(src, /function sameFileContent\(a, b\)/, '缺逐字节内容比较(同长度内容变更会跳过)')
+  assert.match(src, /sameFileContent\(out, local\)/, 'only-missing 必须按内容比较,不能只比长度')
 })
 
 test('S2 部署脚本:发布时自动同步 remote-locales 并幂等补齐 remote-images', () => {
