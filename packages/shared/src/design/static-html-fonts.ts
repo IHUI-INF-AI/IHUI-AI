@@ -31,9 +31,10 @@ export function ihuiStaticFontFaceCss(baseUrl = '/fonts'): string {
 }
 
 // 独立 HTML / 插件视图 / 制品页常自带 body、标题、按钮的字体声明；统一字体必须用 !important
-// 压过页面自带规则，否则注入在 head 顶部会被后面的页面 CSS 反超。代码块与图标字体保留原样。
+// 压过页面自带规则，否则注入在 head 顶部会被后面的页面 CSS 反超。代码块与图标字体保留原样；
+// kbd 快捷键徽标属于界面文字（Tailwind preflight 会默认给成等宽），随页面正文统一为项目字体。
 const IHUI_STATIC_FONT_TEXT_SELECTOR =
-  'body :not(pre, pre *, code, code *, kbd, kbd *, samp, samp *, tt, tt *, i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, .material-icons, .material-symbols-outlined, script, style)'
+  'body :not(pre, pre *, code, code *, samp, samp *, tt, tt *, i[class], [class*="icon"], [class*="Icon"], .fa, .fas, .far, .fab, .material-icons, .material-symbols-outlined, script, style)'
 
 export function ihuiStaticFontOverrideCss(): string {
   return (

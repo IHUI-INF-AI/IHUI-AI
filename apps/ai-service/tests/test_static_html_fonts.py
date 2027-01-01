@@ -22,6 +22,7 @@ def test_font_style_tag_prefers_same_origin_and_falls_back_to_public_origin() ->
     assert "@font-face" in tag
     assert "font-family:'HarmonyOS Sans SC UI'" in tag
     assert FONT_STACK in tag
+    assert "kbd, kbd *" not in tag
     for filename in (
         "HarmonyOS_SansSC_Regular.gb2312-l12.woff2",
         "HarmonyOS_SansSC_Medium.gb2312-l1.woff2",

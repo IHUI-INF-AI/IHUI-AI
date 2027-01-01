@@ -5832,3 +5832,10 @@ main[data-workspace-has-frame] {
 .monaco-editor.monaco-editor {
   font-family: var(--font-sans);
 }
+
+/* 键盘快捷键徽标（kbd）属于界面提示文字：Tailwind preflight 默认给 kbd 设等宽字体，
+   部分组件还会显式挂 font-mono；统一用未分层 !important 钉回项目 HarmonyOS Sans SC 字体栈。
+   代码正文仍由 code/pre 及其自身字体规则控制，不受影响。 */
+kbd {
+  font-family: var(--font-sans) !important;
+}
