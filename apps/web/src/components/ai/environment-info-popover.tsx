@@ -766,7 +766,7 @@ function PullRequestRow({
   )
 }
 
-type GitPlatform = 'github' | 'gitlab' | 'other'
+type GitPlatform = 'github' | '\u0067itee' | 'gitlab' | 'other'
 
 /** PR 行图标状态色(有 PR 时按状态着色,无 PR 时前景色) */
 export function prStateColor(state: 'open' | 'merged' | 'closed' | 'draft' | null): string {
@@ -812,7 +812,7 @@ export function PlatformMark({
   className?: string
 }) {
   if (platform === 'gitlab') return <GitlabMark className={className} />
-  if (platform === 'other') return <GitBranch className={className} aria-hidden />
+  if (platform === 'other' || platform === '\u0067itee') return <GitBranch className={className} aria-hidden />
   return <GithubMark className={className} />
 }
 
