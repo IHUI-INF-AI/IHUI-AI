@@ -17600,8 +17600,8 @@ const READER_SCRIPT: &str = r##"(function(){
     root.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:' + palette.bg + ';color:' + palette.fg + ';overflow:auto;padding:40px 20px 96px;box-sizing:border-box;';
     var sheet = document.createElement('style');
     sheet.textContent =
-      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;}' +
-      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 -apple-system,"Microsoft YaHei",sans-serif;color:' + palette.muted + ';}' +
+      '#__ihui_reader_root .rd-wrap{max-width:760px;margin:0 auto;font:18px/1.85 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;}' +
+      '#__ihui_reader_root .rd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto 18px;font:14px/1.4 'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:' + palette.muted + ';}' +
       '#__ihui_reader_root .rd-actions{display:flex;align-items:center;gap:8px;}' +
       '#__ihui_reader_root .rd-close,#__ihui_reader_root .rd-font{border:1px solid ' + palette.border + ';background:' + palette.card + ';color:' + palette.fg + ';border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;}' +
       '#__ihui_reader_root .rd-font{padding:5px 10px;font-weight:600;}' +
@@ -21422,20 +21422,8 @@ fn create_tab_locked(
                 && cold_direct_nav
             {
                 crate::mark_cold_external_first_page_finished();
-                // 预览交接时序：正常两段式主窗在 Finished 后约 500ms 挂主界面子 webview
-                //（挂载本身还要阻塞主线程数百毫秒），期间新 main 子 webview 会暂时压住停靠宿位。
-                // 若仍按 420ms 收预览，预览会在主界面抬升宿位前消失，露出约半秒空白主界面。
-                // 因此该路径改为由 attach_cold_shell_main_webview 抬升宿位完成后主动收预览，
-                // 这里只留 2.5s 兜底（挂载失败时仍会收起）；其它路径（已挂主界面/隐藏 broker）维持 420ms。
-                let pending_cold_main_attach = crate::cold_shell_plain_main_active()
-                    && !crate::cold_shell_main_webview_attached()
-                    && !crate::hidden_broker_boot_active();
-                if pending_cold_main_attach {
-                    crate::cold_preview::schedule_hide(2500);
-                } else {
-                    // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
-                    crate::cold_preview::schedule_hide(420);
-                }
+                // 真实页首帧落定后再收起预览（给/WebView2 合成留出时间，避免交接黑闪）。
+                crate::cold_preview::schedule_hide(420);
                 if let Ok(preview_url) = url.parse::<Url>() {
                     if crate::cold_preview::preview_key(&preview_url).is_some() {
                         let app_shot = app.clone();

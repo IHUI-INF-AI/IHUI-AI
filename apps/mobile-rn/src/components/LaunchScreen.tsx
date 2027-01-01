@@ -29,7 +29,7 @@ import { useOptionalI18n } from '../i18n'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 
 type LaunchLocale = 'zh' | 'en'
 
@@ -290,11 +290,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   tagline: {
-    fontFamily: Platform.select({
-      ios: 'PingFang SC',
-      android: 'sans-serif',
-      default: 'sans-serif',
-    }),
+    fontFamily: RN_FONT_FAMILIES.sans,
     fontWeight: FONT_WEIGHTS.regular,
     letterSpacing: TYPE_TRACKING.tagline,
     textAlign: 'center',

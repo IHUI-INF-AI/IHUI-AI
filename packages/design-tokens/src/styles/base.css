@@ -129,7 +129,7 @@ page {
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
   /* 品牌标题字族与等宽字族:页面 CSS 只许引用这两个名字,不许再写字体栈字面量。 */
-  --font-brand: 'AlimamaFangYuanTi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-brand: var(--font-sans);
   --font-mono: Menlo, Consolas, 'Courier New', monospace;
 }
 

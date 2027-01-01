@@ -19,11 +19,15 @@
  * - 多端共用同一枚轮换 refreshToken:号池登记为 client-first,不抢刷;本机客户端续期后
  *   重新捕获回灌(见 relay-account-pool-scheduler.ts 与 relay-client-session-mirror.ts)。
  *
- * chat 直连契约尚未取证(千问办公桌面端走官方 Agent SDK jobToken,不是 OpenAI HTTP),
- * 因此 buildChatRequest/translate* 明确抛错,绝不伪造成功;账号仍可入池做配额查询、
- * 健康检查与客户端为主续期的凭证保管。
+ * chat 直连契约实证(本机已登录账号 + 真实网关,2027-01-01):
+ * - 第一步:POST {apiOrigin}/api/desktop-sessions,带桌面端通用头(x-qwenwork-channel/
+ *   app-mode)与设备 token,body {session_id: UUID},返回 {access_token,expires_at_ms,
+ *   ttl_ms,session_id,base_url};access_token 默认 2 小时有效,只在进程内缓存;
+ * - 第二步:POST {base_url}/v1/chat/completions,Authorization Bearer access_token,
+ *   OpenAI 兼容(实测 model=flash,流式 SSE 与 stream_options.include_usage 均 200,
+ *   返回含 reasoning_content 与 usage);因此实现 executeChat 两段式协议。
  */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import { extractTokenExpiry } from '../relay-account-format.js'
@@ -31,6 +35,7 @@ import { isCreditFailure } from './failure-classify.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ChatExecuteOptions,
   ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
@@ -40,6 +45,7 @@ import type {
   StreamState,
   TokenRefreshResult,
   TranslatedChunk,
+  UpstreamChatResult,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 
@@ -48,11 +54,16 @@ const PATH_ACCOUNT_CONTEXT = '/api/v1/adapter/user/account-context'
 const PATH_QUOTA = '/api/v2/quota/usage'
 const PATH_REFRESH = '/api/v1/deviceToken/refresh'
 const PATH_CHAT_MODES = '/api/desktop/chat-modes'
+const PATH_DESKTOP_SESSIONS = '/api/desktop-sessions'
+const DEFAULT_MAAS_API_BASE = 'https://api9.qwenwork.cn/v1'
 const USER_AGENT = 'qoderwork/2.9.4'
 const CLIENT_VERSION = '2.9.4'
+const QUOTA_FAILURE_PATTERN = /402_personal|is_quota_exceeded|quota_exceeded/i
+const DESKTOP_SESSION_CACHE_MAX = 200
+const DESKTOP_SESSION_REFRESH_MARGIN_MS = 60_000
 
-export const QWENWORK_CHAT_CONTRACT_UNVERIFIED =
-  'QWENWORK_CHAT_CONTRACT_UNVERIFIED: 千问办公对话走官方 Agent SDK/桌面端,HTTP 直连契约尚未取证,不伪造成功'
+export const QWENWORK_CHAT_EXECUTE_ONLY =
+  'QWENWORK_CHAT_EXECUTE_ONLY: 千问办公对话走两段式 executeChat(先换桌面会话 access_token，再调 MaaS /v1/chat/completions)，不走单请求 buildChatRequest'
 
 class QwenworkUpstreamError extends Error {
   constructor(
@@ -106,6 +117,250 @@ function buildHeaders(
   }
   if (extra) Object.assign(headers, extra)
   return headers
+}
+
+function buildDesktopSessionHeaders(ctx: AdapterAccountContext): Record<string, string> {
+  return buildHeaders(ctx, {
+    accept: 'application/json',
+    'content-type': 'application/json',
+    'x-qwenwork-channel': 'website',
+    'x-qwenwork-app-mode': 'qwork',
+  })
+}
+
+/** 只接受 qwenwork.cn 的 HTTPS MaaS 基址，并归一化到 /v1 */
+function normalizeMaasApiBaseUrl(v: unknown): string {
+  if (typeof v !== 'string' || v.trim() === '') return DEFAULT_MAAS_API_BASE
+  try {
+    const url = new URL(v.trim())
+    if (url.protocol !== 'https:') return DEFAULT_MAAS_API_BASE
+    const host = url.hostname.toLowerCase()
+    if (host !== 'qwenwork.cn' && !host.endsWith('.qwenwork.cn')) return DEFAULT_MAAS_API_BASE
+    const path = url.pathname.replace(/\/+$/, '')
+    return `${url.origin}${path.endsWith('/v1') ? path : `${path}/v1`}`
+  } catch {
+    return DEFAULT_MAAS_API_BASE
+  }
+}
+
+interface DesktopSession {
+  accessToken: string
+  apiBaseUrl: string
+  expiresAtMs: number
+}
+
+/** 从 POST /api/desktop-sessions 响应解析 access_token/base_url/过期时刻 */
+function extractDesktopSession(body: unknown): DesktopSession | null {
+  const root = asRecord(body)
+  const data = asRecord(root?.['data']) ?? root
+  const accessToken =
+    (typeof data?.['access_token'] === 'string' && data['access_token'].trim()) ||
+    (typeof data?.['accessToken'] === 'string' && data['accessToken'].trim()) ||
+    pickTokenField(body, ['access_token', 'accessToken'])
+  if (!accessToken) return null
+  const baseRaw = data?.['base_url'] ?? data?.['baseUrl'] ?? root?.['base_url'] ?? root?.['baseUrl']
+  const apiBaseUrl = normalizeMaasApiBaseUrl(baseRaw)
+  const now = Date.now()
+  const expRaw = data?.['expires_at_ms'] ?? data?.['expiresAtMs'] ?? root?.['expires_at_ms']
+  const ttlRaw = data?.['ttl_ms'] ?? data?.['ttlMs'] ?? root?.['ttl_ms']
+  let expiresAtMs: number
+  if (typeof expRaw === 'number' && Number.isFinite(expRaw) && expRaw > 0) {
+    expiresAtMs = expRaw > 1e12 ? expRaw : expRaw * 1000
+  } else if (typeof ttlRaw === 'number' && Number.isFinite(ttlRaw) && ttlRaw > 0) {
+    expiresAtMs = now + ttlRaw
+  } else {
+    expiresAtMs = now + 2 * 60 * 60 * 1000
+  }
+  return { accessToken, apiBaseUrl, expiresAtMs }
+}
+
+const desktopSessionCache = new Map<string, DesktopSession>()
+const desktopSessionInFlight = new Map<string, Promise<DesktopSession>>()
+
+function desktopSessionCacheKey(ctx: AdapterAccountContext, origin: string): string {
+  const tokenFingerprint = createHash('sha256')
+    .update(ctx.credentials.token)
+    .digest('hex')
+    .slice(0, 16)
+  return `${String((ctx.row as { id?: unknown }).id ?? '')}:${origin}:${tokenFingerprint}`
+}
+
+function trimDesktopSessionCache(): void {
+  if (desktopSessionCache.size <= DESKTOP_SESSION_CACHE_MAX) return
+  const now = Date.now()
+  for (const [k, v] of desktopSessionCache) {
+    if (v.expiresAtMs <= now) desktopSessionCache.delete(k)
+  }
+  while (desktopSessionCache.size > DESKTOP_SESSION_CACHE_MAX) {
+    const first = desktopSessionCache.keys().next().value
+    if (first === undefined) break
+    desktopSessionCache.delete(first)
+  }
+}
+
+function clearDesktopSessionCache(ctx: AdapterAccountContext): void {
+  const origin = resolveQwenworkApiOrigin(ctx)
+  const key = desktopSessionCacheKey(ctx, origin)
+  desktopSessionCache.delete(key)
+  desktopSessionInFlight.delete(key)
+}
+
+/** 两段式第一步：用设备 token 换 2 小时有效的桌面会话 access_token（进程内缓存） */
+async function getDesktopSession(
+  ctx: AdapterAccountContext,
+  opts: ChatExecuteOptions,
+): Promise<DesktopSession> {
+  const origin = resolveQwenworkApiOrigin(ctx)
+  const key = desktopSessionCacheKey(ctx, origin)
+  const cached = desktopSessionCache.get(key)
+  if (cached && cached.expiresAtMs - Date.now() > DESKTOP_SESSION_REFRESH_MARGIN_MS) return cached
+  const inflight = desktopSessionInFlight.get(key)
+  if (inflight) return inflight
+  const pending = (async (): Promise<DesktopSession> => {
+    const fetchImpl = resolveFetchImpl(opts)
+    let res: Response
+    try {
+      res = await fetchImpl(`${origin}${PATH_DESKTOP_SESSIONS}`, {
+        method: 'POST',
+        headers: buildDesktopSessionHeaders(ctx),
+        body: JSON.stringify({ session_id: randomUUID() }),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      })
+    } catch (e) {
+      throw new QwenworkUpstreamError(0, `Qwenwork desktop-sessions 网络错误: ${errorMessage(e)}`)
+    }
+    const text = await res.text().catch(() => '')
+    if (!res.ok) {
+      throw new QwenworkUpstreamError(
+        res.status,
+        `Qwenwork desktop-sessions HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`,
+      )
+    }
+    let parsed: unknown
+    try {
+      parsed = text ? JSON.parse(text) : null
+    } catch {
+      throw new QwenworkUpstreamError(502, 'Qwenwork desktop-sessions 响应不是合法 JSON')
+    }
+    const session = extractDesktopSession(parsed)
+    if (!session)
+      throw new QwenworkUpstreamError(502, 'Qwenwork desktop-sessions 响应缺少 access_token')
+    desktopSessionCache.set(key, session)
+    trimDesktopSessionCache()
+    return session
+  })().finally(() => {
+    desktopSessionInFlight.delete(key)
+  })
+  desktopSessionInFlight.set(key, pending)
+  return pending
+}
+
+/** 归一化 chat 请求体为 MaaS OpenAI 兼容格式（不把内部字段漏给上游） */
+function buildQwenworkChatBody(req: NormalizedChatRequest): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: req.model,
+    messages: req.messages,
+    stream: req.stream,
+  }
+  if (req.maxTokens !== undefined) body['max_tokens'] = req.maxTokens
+  if (req.temperature !== undefined) body['temperature'] = req.temperature
+  if (req.topP !== undefined) body['top_p'] = req.topP
+  if (req.seed !== undefined) body['seed'] = req.seed
+  if (req.stop !== undefined && req.stop.length > 0) body['stop'] = req.stop
+  if (req.tools !== undefined) body['tools'] = req.tools
+  if (req.toolChoice !== undefined) body['tool_choice'] = req.toolChoice
+  if (req.parallelToolCalls !== undefined) body['parallel_tool_calls'] = req.parallelToolCalls
+  if (req.responseFormat !== undefined) body['response_format'] = req.responseFormat
+  if (req.presencePenalty !== undefined) body['presence_penalty'] = req.presencePenalty
+  if (req.frequencyPenalty !== undefined) body['frequency_penalty'] = req.frequencyPenalty
+  if (req.logitBias !== undefined) body['logit_bias'] = req.logitBias
+  if (req.user !== undefined) body['user'] = req.user
+  if (req.reasoningEffort !== undefined) body['reasoning_effort'] = req.reasoningEffort
+  if (req.stream) body['stream_options'] = { include_usage: true }
+  return body
+}
+
+function chatHeaders(accessToken: string, stream: boolean): Record<string, string> {
+  return {
+    accept: stream ? 'text/event-stream' : 'application/json',
+    'content-type': 'application/json',
+    authorization: `Bearer ${accessToken}`,
+    'user-agent': USER_AGENT,
+    'x-qwenwork-version': CLIENT_VERSION,
+    'x-qwenwork-platform': process.platform === 'win32' ? 'win32' : process.platform,
+    'x-qwenwork-arch': process.arch === 'x64' ? 'x64' : process.arch,
+  }
+}
+
+function errorSummaryFromBody(parsed: unknown, fallback: string): string {
+  const root = asRecord(parsed)
+  const err = asRecord(root?.['error'])
+  const message =
+    (typeof err?.['message'] === 'string' && err['message']) ||
+    (typeof root?.['message'] === 'string' && root['message']) ||
+    (typeof root?.['msg'] === 'string' && root['msg']) ||
+    ''
+  const code = err?.['code'] ?? root?.['code'] ?? root?.['errorCode']
+  const codePart = code !== undefined && code !== null ? ` [code=${String(code)}]` : ''
+  return `${fallback}${message ? `: ${message}` : ''}${codePart}`.slice(0, 400)
+}
+
+/** 解析上游 OpenAI 兼容 SSE（逐 data 行 JSON），交给转发层 chunksToSseResponse */
+async function* streamQwenworkChatSse(res: Response): AsyncIterable<Record<string, unknown>> {
+  if (!res.body) throw new QwenworkUpstreamError(502, 'Qwenwork chat 流式响应无 body')
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finished = false
+  const parseFrame = (line: string): Record<string, unknown> | null => {
+    let raw = line
+    if (raw.endsWith('\r')) raw = raw.slice(0, -1)
+    if (!raw.startsWith('data:')) return null
+    const payload = raw.slice(5).trim()
+    if (!payload) return null
+    if (payload === '[DONE]') {
+      finished = true
+      return null
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(payload)
+    } catch {
+      throw new QwenworkUpstreamError(502, `Qwenwork chat SSE 非 JSON 帧: ${payload.slice(0, 160)}`)
+    }
+    const rec = asRecord(parsed)
+    return rec ?? null
+  }
+  try {
+    while (!finished) {
+      const { done, value } = await reader.read()
+      if (done) {
+        buffer += decoder.decode()
+      } else {
+        buffer += decoder.decode(value, { stream: true })
+      }
+      let newlineAt = buffer.indexOf('\n')
+      while (newlineAt >= 0) {
+        const line = buffer.slice(0, newlineAt)
+        buffer = buffer.slice(newlineAt + 1)
+        const chunk = parseFrame(line)
+        if (chunk) yield chunk
+        if (finished) return
+        newlineAt = buffer.indexOf('\n')
+      }
+      if (done) break
+    }
+    if (buffer.trim() && !finished) {
+      const chunk = parseFrame(buffer)
+      if (chunk) yield chunk
+    }
+  } finally {
+    try {
+      await reader.cancel()
+    } catch {
+      /* 流已结束或已取消 */
+    }
+  }
 }
 
 function pickTokenField(body: unknown, keys: readonly string[]): string {
@@ -177,7 +432,7 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
   providerCode: 'qwenwork',
 
   buildChatRequest(_ctx: AdapterAccountContext, _req: NormalizedChatRequest): UpstreamHttpRequest {
-    throw new Error(QWENWORK_CHAT_CONTRACT_UNVERIFIED)
+    throw new Error(QWENWORK_CHAT_EXECUTE_ONLY)
   },
 
   translateStreamChunk(
@@ -185,17 +440,111 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
     _rawFrame: string,
     _state: StreamState,
   ): TranslatedChunk | null {
-    throw new Error(QWENWORK_CHAT_CONTRACT_UNVERIFIED)
+    throw new Error(QWENWORK_CHAT_EXECUTE_ONLY)
   },
 
   translateNonStream(_ctx: AdapterAccountContext, _responseBody: unknown): Record<string, unknown> {
-    throw new Error(QWENWORK_CHAT_CONTRACT_UNVERIFIED)
+    throw new Error(QWENWORK_CHAT_EXECUTE_ONLY)
+  },
+
+  /**
+   * 两段式对话入口：
+   * 1) POST {apiOrigin}/api/desktop-sessions 换 access_token（进程内缓存 2h）；
+   * 2) POST {base_url}/v1/chat/completions，OpenAI 兼容，流式直接解析 SSE JSON 帧。
+   * 异常统一带 statusCode，供转发层走既有失败分类/401 刷新自愈。
+   */
+  async executeChat(
+    ctx: AdapterAccountContext,
+    req: NormalizedChatRequest,
+    opts: ChatExecuteOptions,
+  ): Promise<UpstreamChatResult> {
+    const session = await getDesktopSession(ctx, opts)
+    const fetchImpl = resolveFetchImpl(opts)
+    const url = `${session.apiBaseUrl}/chat/completions`
+    const body = buildQwenworkChatBody(req)
+    let res: Response
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: chatHeaders(session.accessToken, req.stream),
+        body: JSON.stringify(body),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      })
+    } catch (e) {
+      throw new QwenworkUpstreamError(0, `Qwenwork chat 网络错误: ${errorMessage(e)}`)
+    }
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      if (res.status === 401 || res.status === 403) clearDesktopSessionCache(ctx)
+      let summary = ''
+      try {
+        summary = errorSummaryFromBody(text ? JSON.parse(text) : null, '')
+      } catch {
+        summary = ''
+      }
+      const detail = (summary || text || '').slice(0, 300)
+      throw new QwenworkUpstreamError(
+        res.status,
+        `Qwenwork chat HTTP ${res.status}${detail ? `: ${detail}` : ''}`,
+      )
+    }
+    const contentType = (res.headers.get('content-type') ?? '').toLowerCase()
+    if (req.stream && contentType.includes('text/event-stream')) {
+      return { stream: streamQwenworkChatSse(res) }
+    }
+    const text = await res.text().catch(() => '')
+    let parsed: unknown
+    try {
+      parsed = text ? JSON.parse(text) : null
+    } catch {
+      throw new QwenworkUpstreamError(502, `Qwenwork chat 响应不是合法 JSON: ${text.slice(0, 160)}`)
+    }
+    const rec = asRecord(parsed)
+    if (!rec || Object.prototype.hasOwnProperty.call(rec, 'error')) {
+      throw new QwenworkUpstreamError(502, errorSummaryFromBody(rec, 'Qwenwork chat 上游返回错误'))
+    }
+    if (req.stream) {
+      // 极少数网关忽略 stream=true 直接回完整 completion：包装成单帧 chunk，保持协议一致
+      const choices = Array.isArray(rec['choices']) ? rec['choices'] : []
+      const first = asRecord(choices[0])
+      const message = asRecord(first?.['message'])
+      const delta: Record<string, unknown> = {}
+      if (typeof message?.['content'] === 'string') delta['content'] = message['content']
+      if (message?.['reasoning_content'] !== undefined)
+        delta['reasoning_content'] = message['reasoning_content']
+      if (message?.['tool_calls'] !== undefined) delta['tool_calls'] = message['tool_calls']
+      const chunk: Record<string, unknown> = {
+        id: rec['id'] ?? `chatcmpl-${randomUUID()}`,
+        object: 'chat.completion.chunk',
+        created: rec['created'] ?? Math.floor(Date.now() / 1000),
+        model: rec['model'] ?? req.model,
+        choices: [
+          {
+            index: asRecord(first)?.['index'] ?? 0,
+            delta,
+            finish_reason: asRecord(first)?.['finish_reason'] ?? 'stop',
+          },
+        ],
+      }
+      if (rec['usage'] !== undefined) chunk['usage'] = rec['usage']
+      return {
+        stream: (async function* () {
+          yield chunk
+        })(),
+      }
+    }
+    if (!Array.isArray(rec['choices'])) {
+      throw new QwenworkUpstreamError(502, 'Qwenwork chat 响应缺少 choices 数组')
+    }
+    return { completion: rec }
   },
 
   isAuthError(err: unknown): boolean {
-    return (
-      err instanceof QwenworkUpstreamError && (err.statusCode === 401 || err.statusCode === 403)
-    )
+    if (!(err instanceof QwenworkUpstreamError)) return false
+    if (err.statusCode === 401) return true
+    if (err.statusCode !== 403) return false
+    // 个人版积分耗尽也会 HTTP 403 + 402_personal：那是额度失败，不是凭据失效
+    return !QUOTA_FAILURE_PATTERN.test(err.message)
   },
 
   /** 健康检查:配额用量端点 200 = 凭据有效;401/403 = 明确拒收 */
@@ -430,4 +779,8 @@ export const __test__ = {
   extractContextQuota,
   safeApiOrigin,
   pickTokenField,
+  normalizeMaasApiBaseUrl,
+  extractDesktopSession,
+  buildQwenworkChatBody,
+  clearDesktopSessionCache,
 }

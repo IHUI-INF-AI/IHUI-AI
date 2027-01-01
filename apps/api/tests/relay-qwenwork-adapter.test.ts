@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   qwenworkAdapter,
-  QWENWORK_CHAT_CONTRACT_UNVERIFIED,
+  QWENWORK_CHAT_EXECUTE_ONLY,
   resolveQwenworkApiOrigin,
   __test__,
 } from '../src/services/upstream-adapters/qwenwork-adapter.js'
@@ -103,10 +103,156 @@ describe('qwenwork adapter: 刷新与失败分类', () => {
     expect(JSON.parse(String(init.body))).toEqual({ refresh_token: 'rt-test' })
   })
 
-  it('chat 直连契约未取证必须明确抛错，不伪造成功', () => {
+  it('单请求入口明确抛错，提示走两段式 executeChat', () => {
     expect(() => qwenworkAdapter.buildChatRequest(ctx(), { model: 'qwen', messages: [] })).toThrow(
-      QWENWORK_CHAT_CONTRACT_UNVERIFIED,
+      QWENWORK_CHAT_EXECUTE_ONLY,
     )
+  })
+
+  it('executeChat 先换桌面会话 access_token 再调 MaaS chat/completions（非流式）', async () => {
+    __test__.clearDesktopSessionCache(ctx())
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/desktop-sessions')) {
+        return new Response(
+          JSON.stringify({
+            access_token: 'maas-token',
+            expires_at_ms: Date.now() + 7_200_000,
+            ttl_ms: 7_200_000,
+            base_url: 'https://api9.qwenwork.cn',
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        )
+      }
+      expect(url).toBe('https://api9.qwenwork.cn/v1/chat/completions')
+      expect((init?.headers as Record<string, string>).authorization).toBe('Bearer maas-token')
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      expect(body).toMatchObject({ model: 'flash', stream: false })
+      expect(init?.headers as Record<string, string>).toBeTruthy()
+      return new Response(
+        JSON.stringify({
+          id: 'chatcmpl-1',
+          object: 'chat.completion',
+          choices: [
+            { index: 0, message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 1, total_tokens: 6 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    })
+    const r = await qwenworkAdapter.executeChat!(
+      ctx(),
+      {
+        model: 'flash',
+        messages: [{ role: 'user', content: '只回复OK' }],
+        stream: false,
+        maxTokens: 32,
+      },
+      { fetchImpl: fetchImpl as unknown as typeof fetch },
+    )
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const [mintUrl, mintInit] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(mintUrl).toBe('https://gateway.qwenwork.cn/api/desktop-sessions')
+    expect((mintInit.headers as Record<string, string>).authorization).toBe('Bearer tok-test')
+    expect((mintInit.headers as Record<string, string>)['x-qwenwork-app-mode']).toBe('qwork')
+    const mintBody = JSON.parse(String(mintInit.body)) as { session_id: string }
+    expect(mintBody.session_id).toMatch(/^[0-9a-f-]{36}$/i)
+    expect(r.completion).toMatchObject({ id: 'chatcmpl-1' })
+    expect(r.stream).toBeUndefined()
+  })
+
+  it('executeChat 流式解析 SSE 并透传 reasoning_content/usage，附带 include_usage', async () => {
+    __test__.clearDesktopSessionCache(ctx())
+    const sse = [
+      'data: {"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"reasoning_content":"想","content":"O"},"finish_reason":null}]}',
+      '',
+      'data: {"id":"c1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"K"},"finish_reason":"stop"}]}',
+      '',
+      'data: {"id":"c1","object":"chat.completion.chunk","choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}',
+      '',
+      'data: [DONE]',
+      '',
+    ].join('\n')
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/desktop-sessions')) {
+        return new Response(
+          JSON.stringify({
+            access_token: 'maas-stream',
+            expires_at_ms: Date.now() + 7_200_000,
+            base_url: 'https://api9.qwenwork.cn',
+          }),
+          { status: 201 },
+        )
+      }
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      expect(body['stream']).toBe(true)
+      expect(body['stream_options']).toEqual({ include_usage: true })
+      return new Response(sse, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      })
+    })
+    const r = await qwenworkAdapter.executeChat!(
+      ctx(),
+      { model: 'flash', messages: [{ role: 'user', content: 'hi' }], stream: true },
+      { fetchImpl: fetchImpl as unknown as typeof fetch },
+    )
+    const chunks: Record<string, unknown>[] = []
+    for await (const c of r.stream!) chunks.push(c)
+    expect(chunks).toHaveLength(3)
+    expect((chunks[0]['choices'] as Array<Record<string, unknown>>)[0]?.['delta']).toMatchObject({
+      reasoning_content: '想',
+      content: 'O',
+    })
+    expect(chunks[2]['usage']).toMatchObject({ total_tokens: 7 })
+  })
+
+  it('executeChat 401 归鉴权失败，403+402_personal 归积分耗尽而非凭据失效', async () => {
+    __test__.clearDesktopSessionCache(ctx())
+    const mk = (chatStatus: number, chatBody: string) => {
+      let call = 0
+      return vi.fn(async () => {
+        call += 1
+        if (call === 1) {
+          return new Response(
+            JSON.stringify({
+              access_token: 'maas-token',
+              expires_at_ms: Date.now() + 7_200_000,
+              base_url: 'https://api9.qwenwork.cn',
+            }),
+            { status: 201 },
+          )
+        }
+        return new Response(chatBody, { status: chatStatus })
+      })
+    }
+    const f401 = mk(401, JSON.stringify({ error: { message: 'invalid access token' } }))
+    let authErr: unknown
+    try {
+      await qwenworkAdapter.executeChat!(
+        ctx(),
+        { model: 'flash', messages: [], stream: false },
+        { fetchImpl: f401 as unknown as typeof fetch },
+      )
+    } catch (e) {
+      authErr = e
+    }
+    expect(qwenworkAdapter.isAuthError!(authErr)).toBe(true)
+
+    __test__.clearDesktopSessionCache(ctx())
+    const f403 = mk(403, JSON.stringify({ errorCode: '402_personal', message: 'quota exceeded' }))
+    let quotaErr: unknown
+    try {
+      await qwenworkAdapter.executeChat!(
+        ctx(),
+        { model: 'flash', messages: [], stream: false },
+        { fetchImpl: f403 as unknown as typeof fetch },
+      )
+    } catch (e) {
+      quotaErr = e
+    }
+    expect(qwenworkAdapter.isAuthError!(quotaErr)).toBe(false)
+    expect(qwenworkAdapter.classifyUpstreamFailure!(403, String(quotaErr)).kind).toBe('credit')
   })
 
   it('402 与额度文案归 credit，401 归 session_dead', () => {

@@ -1155,7 +1155,7 @@
 .search-input {
   font-size: var(--text-subtitle);
   color: var(--color-foreground) !important;
-  font-family: var(--font-brand);
+  font-family: var(--font-sans);
   font-weight: var(--font-weight-regular);
   line-height: 40rpx;
   flex: none;

@@ -9,7 +9,7 @@
 .income-page {
   min-height: 100vh;
   background: var(--color-background);
-  font-family: var(--font-brand);
+  font-family: var(--font-sans);
 }
 
 /* 顶部导航 — 对齐 RN header(row/gap 12/paddingH 10/paddingV 12) */
