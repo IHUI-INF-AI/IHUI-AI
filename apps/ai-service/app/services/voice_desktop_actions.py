@@ -296,6 +296,15 @@ _DESKTOP_VERBS = (
     "填一下",
     "滚动",
     "滚一下",
+    "滚到",
+    "往下滚",
+    "往上滚",
+    "向下滚",
+    "向上滚",
+    "翻页",
+    "翻到",
+    "往上翻",
+    "往下翻",
     "拖动",
     "拖一下",
     "拖到",
@@ -329,7 +338,7 @@ _CLICK_COMMAND_RE = re.compile(
     r"^(?:右键点击|右键单击|右键点|双击|右击|单击|点击|点一下|点开|点|按一下|按|选|选择)(?:一下)?\s*(.+)$"
 )
 _KEY_PRESS_COMMAND_RE = re.compile(
-    r"^(?:按|按下|敲)(?:一下)?\s*"
+    r"^(?:按|按下|敲)(?:一下)?\s*(?:键盘(?:上)?的?\s*)?"
     r"(?:回车键?|换行|空格键?|退格|删除键?|esc|escape|tab|shift|ctrl|control|alt|win|windows|enter|home|end|pageup|pagedown|方向键|上键|下键|f\d{1,2})",
     re.IGNORECASE,
 )
