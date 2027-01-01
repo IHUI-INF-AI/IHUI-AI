@@ -586,7 +586,13 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
 
   const headerNode = (
     <View className="nav-bar safe-area-bottom" style={{ background: 'transparent' }}>
-      <View className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
+      <Button
+        size="auto"
+        variant="ghost"
+        className="nav-left"
+        hoverClass="opacity-60"
+        onClick={openModelDrawer}
+      >
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
@@ -604,7 +610,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           color="var(--color-muted-foreground)"
           className="nav-arrow"
         />
-      </View>
+      </Button>
       {/* 顶栏标题位(共享屏 header 第一行是产品名,本端此前整块缺失):
           与共享屏同一视觉层级——标题居左组与入口组之间、弱化字号。
           取共享屏同一个键,端内不再自立标题文案。 */}
