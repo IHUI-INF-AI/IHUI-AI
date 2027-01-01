@@ -43,6 +43,53 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(handleBinary).not.toContain('lastRenderedAt')
     // 还没画面表面时不攒帧（回前台会清队列重新要关键帧），避免后台白耗流量和内存。
     expect(handleBinary).toContain('!surfaceReady')
+    // 等关键帧/无表面等丢弃路径必须在整帧拷贝前返回；正常帧也只拷贝一次，负载偏移记在 Frame.offset。
+    expect(handleBinary).not.toContain('copyOfRange(9')
+    expect(handleBinary).toContain('Frame(bytes.toByteArray(), 9, key, nextPtsUs)')
+    expect(source).toContain('toAnnexB(f.payload, f.offset, f.key, csd)')
+  })
+
+  it('ABR 重建管线/画面表面重建后重置出流状态，首帧立即上报 streaming', () => {
+    const recreate = source.slice(
+      source.indexOf('if (newSps != null && newPps != null)'),
+      source.indexOf('val c = codec'),
+    )
+    expect(recreate).toContain('streaming = false')
+    expect(recreate).toContain('framesInWindow = 0')
+    expect(recreate).toContain('windowStart = SystemClock.elapsedRealtime()')
+  })
+
+  it('取新票据前旧连接已拆掉，状态必须回到 connecting 且帧率清零，旧流不驱动 ABR', () => {
+    const requestTicket = screenSource.slice(
+      screenSource.indexOf('const requestTicket = useCallback'),
+      screenSource.indexOf('// 票据获取 + 重连'),
+    )
+    expect(requestTicket).toContain('streamingSinceRef.current = 0')
+    expect(requestTicket).toContain('state: \'connecting\'')
+    expect(requestTicket).toContain('fps: 0')
+    expect(requestTicket).not.toContain("prev.state === 'streaming' ? prev.state : 'connecting'")
+  })
+
+  it('连续两次连接失败/首帧超时也按 0 帧计入 ABR 降码率，避免弱网起播固定码率死循环', () => {
+    const failed = screenSource.slice(
+      screenSource.indexOf('const evaluateFailedAttempt'),
+      screenSource.indexOf('const scheduleRetry'),
+    )
+    expect(failed).toContain('evaluateRemoteBitrate(bitrateStateRef.current, { fps: 0 }, Date.now())')
+    expect(failed).toContain('setBitrateMbps(evaluated.capMbps)')
+    const onStats = screenSource.slice(
+      screenSource.indexOf('const onStats = useCallback'),
+      screenSource.indexOf('// ABR 独立按 1 秒采样'),
+    )
+    expect(onStats.indexOf('evaluateFailedAttempt()')).toBeGreaterThan(-1)
+    expect(onStats.indexOf('evaluateFailedAttempt()')).toBeLessThan(onStats.indexOf('scheduleRetry()'))
+    // 错误后画面若在被控端晚到恢复，进入 streaming 必须撤销待执行的重连定时器，不能拆掉已恢复的好流。
+    const streamingBranch = onStats.slice(
+      onStats.indexOf("if (next.state === 'streaming')"),
+      onStats.indexOf("} else {", onStats.indexOf("if (next.state === 'streaming')")),
+    )
+    expect(streamingBranch).toContain('clearTimeout(retryTimerRef.current)')
+    expect(streamingBranch).toContain('retryTimerRef.current = null')
   })
 
   it('画面表面重建时重置宽限，退到后台销毁表面时不空转重连', () => {
@@ -61,6 +108,36 @@ describe('原生远控公网中继卡流恢复', () => {
     )
     expect(destroyed).toContain('lastRenderedAt = 0L')
     expect(destroyed).toContain('readyAtMs = 0L')
+    // 旧 Surface 不在主线程直接 release：先交给解码线程停掉 MediaCodec，再释放，避免释放后仍被解码器使用。
+    expect(destroyed).not.toContain('surface?.release()')
+    expect(destroyed).toContain('staleSurfaces.add(old)')
+    expect(destroyed).toContain('releaseNow?.release()')
+    expect(source).toContain('releaseForNoSurface = true')
+    expect(source).toContain('old?.let { releaseCodec(it) }')
+    expect(source).toContain('releaseStaleSurfaces()')
+  })
+
+  it('WebSocket 握手被弱网黑洞时 12 秒看门狗报错，不会永久停在正在连接', () => {
+    expect(source).toContain('CONNECT_TIMEOUT_MS = 12000L')
+    const tick = source.slice(
+      source.indexOf('private val connectTimeoutTick'),
+      source.indexOf('override fun onAttachedToWindow'),
+    )
+    expect(tick).toContain('preview websocket connect timeout')
+    expect(tick).toContain('disconnect()')
+    expect(tick).toContain('dead?.cancel()')
+    expect(tick).toContain('emitFromAny("error", 0)')
+    const connect = source.slice(
+      source.indexOf('private fun connect()'),
+      source.indexOf('private fun disconnect()'),
+    )
+    expect(connect).toContain('main.postDelayed(connectTimeoutTick, CONNECT_TIMEOUT_MS)')
+    const destroy = source.slice(
+      source.indexOf('private fun disconnect()'),
+      source.indexOf('private fun sendStart'),
+    )
+    expect(destroy).toContain('main.removeCallbacks(connectTimeoutTick)')
+    expect(destroy).toContain('wsOpened = false')
   })
 
   it('WebSocket 连上就开始等 ready 计时，被控端漏回 ready 时能超时重连', () => {
@@ -70,8 +147,10 @@ describe('原生远控公网中继卡流恢复', () => {
     )
     expect(onOpen).toMatch(/readyAtMs = SystemClock\.elapsedRealtime\(\)/)
     expect(onOpen.indexOf('readyAtMs = SystemClock.elapsedRealtime()')).toBeLessThan(
-      onOpen.indexOf('sendStart(webSocket)'),
+      onOpen.indexOf('sendStart(webSocket, true)'),
     )
+    // 重连时必须带 rebuild=true：房间 15 秒宽限里残留的旧码率/Web 高码率管线才会被重建为新码率。
+    expect(onOpen).not.toContain('sendStart(webSocket)\n')
   })
 
   it('卡流 0 帧时保持 streaming 并让 ABR 把 0 帧当低帧窗口计数，而不是清空降码率统计', () => {
@@ -83,6 +162,50 @@ describe('原生远控公网中继卡流恢复', () => {
     expect(publishFps).not.toContain('if (fps > 0) "streaming" else "waiting"')
     expect(screenSource).not.toContain('current.fps <= 0')
     expect(screenSource).toContain('if (current.state !== \'streaming\') return')
+  })
+
+  it('看门狗上报 error 后停发每秒 streaming(0)，避免把共享屏刚排上的重连定时器误取消', () => {
+    const publishFps = source.slice(
+      source.indexOf('fun publishFps'),
+      source.indexOf('fun drain('),
+    )
+    expect(publishFps).toContain('if (streaming && !streamErrored)')
+    const stallTimeout = source.slice(
+      source.indexOf('if (idle > STALL_RECONNECT_AFTER_MS)'),
+      source.indexOf('// 交互远控独立卡流看门狗'),
+    )
+    expect(stallTimeout).toContain('streamErrored = true')
+    expect(stallTimeout.indexOf('streamErrored = true')).toBeLessThan(stallTimeout.indexOf('emitFromAny("error", 0)'))
+    const rendered = source.slice(
+      source.indexOf('fun onRendered()'),
+      source.indexOf('fun publishFps('),
+    )
+    expect(rendered).toContain('val recoveredFromError = streamErrored')
+    expect(rendered).toContain('if (!streaming || recoveredFromError)')
+    // 连接失败后残留队列帧仍会被解码：连接不在线时不能当恢复，必须继续压住 streaming。
+    expect(rendered).toContain('if (streamErrored && (ws == null || !wsOpened)) return')
+    // WS 关闭/失败时也必须先封口每秒 streaming(0)，否则共享屏的重连定时器会被旧解码线程取消。
+    const closed = source.slice(
+      source.indexOf('override fun onClosed('),
+      source.indexOf('override fun onFailure('),
+    )
+    expect(closed).toContain('streamErrored = true')
+    expect(closed.indexOf('streamErrored = true')).toBeLessThan(closed.indexOf('emitFromAny("error", 0)'))
+    const failed = source.slice(
+      source.indexOf('override fun onFailure('),
+      source.indexOf('private fun disconnect()'),
+    )
+    expect(failed).toContain('streamErrored = true')
+    expect(failed.indexOf('streamErrored = true')).toBeLessThan(failed.indexOf('emitFromAny("error", 0)'))
+    // pong 只更新延迟；error 期间不得回放旧状态（重复计失败样本或取消重连）。
+    const pong = source.slice(
+      source.indexOf('"pong" ->'),
+      source.indexOf('private fun handleBinary'),
+    )
+    expect(pong).toContain('if (!streamErrored)')
+    expect(pong.indexOf('if (!streamErrored)')).toBeLessThan(pong.indexOf('emit(lastState'))
+    // paired/host_online 补发 start 也带 rebuild=true，避免沿用房间里的旧码率管线。
+    expect(source).toContain('ws?.let { sendStart(it, true) }')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

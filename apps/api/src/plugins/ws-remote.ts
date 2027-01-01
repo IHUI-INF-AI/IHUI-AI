@@ -350,6 +350,32 @@ const viewerBitrates = new WeakMap<WebSocket, number>()
 const viewerStartPayloads = new WeakMap<WebSocket, string>()
 /** AVCC 因发送缓冲超限进入「等下一个关键帧」状态的控制端。 */
 const viewerCongestedUntilKey = new WeakSet<WebSocket>()
+/** 每个被控端房间最近一次由中继主动索要关键帧的时间，避免多控制端同时拥塞时风暴式重复请求。 */
+const hostKeyframeRequestAt = new WeakMap<WebSocket, number>()
+const HOST_KEYFRAME_REQUEST_INTERVAL_MS = 500
+
+/**
+ * 中继需要向被控端要一帧 IDR 的时机（AVCC）：
+ * 1. 刚进入拥塞态时先要一次（网络突发可能很快排空）；
+ * 2. 仍处拥塞但发送缓冲已回落到半水位以内时马上再要：此时关键帧到达就能立即放行，
+ *    不必干等被控端 4 秒一次的周期关键帧（拥塞刚发生时点名的那帧通常还卡在高水位里被丢掉）。
+ */
+export function shouldRequestHostKeyframeForCongestion(params: {
+  transport: 'avcc' | 'fmp4'
+  wasCongested: boolean
+  congested: boolean
+  bufferedBelowResume: boolean
+  lastRequestAt: number
+  nowMs: number
+}): boolean {
+  if (params.transport !== 'avcc') return false
+  if (!params.congested) return false
+  if (params.wasCongested && !params.bufferedBelowResume) return false
+  return (
+    params.lastRequestAt <= 0 ||
+    params.nowMs - params.lastRequestAt >= HOST_KEYFRAME_REQUEST_INTERVAL_MS
+  )
+}
 
 /** 多连接乱序重排等待上限：丢帧缺口最多等 160ms 就跳过，绝不再冻屏 0.8~1.8 秒。 */
 const REORDER_TIMEOUT_MS = 160
@@ -397,6 +423,26 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
     })
     if (decision.congested) viewerCongestedUntilKey.add(viewer)
     else viewerCongestedUntilKey.delete(viewer)
+    const nowMs = Date.now()
+    if (
+      shouldRequestHostKeyframeForCongestion({
+        transport,
+        wasCongested: congested,
+        congested: decision.congested,
+        bufferedBelowResume: viewer.bufferedAmount <= limits.resume,
+        lastRequestAt: hostKeyframeRequestAt.get(room.socket) ?? 0,
+        nowMs,
+      }) &&
+      room.socket.readyState === 1
+    ) {
+      hostKeyframeRequestAt.set(room.socket, nowMs)
+      try {
+        // 被控端主循环识别 keyframe_req：下一帧编码为 IDR，缓冲回落后马上有可放行的关键帧。
+        room.socket.send(JSON.stringify({ type: 'keyframe_req' }))
+      } catch {
+        // 被控端正在断开，close 事件会负责收尾
+      }
+    }
     if (!decision.send) continue
     try {
       viewer.send(frame, { binary: true })

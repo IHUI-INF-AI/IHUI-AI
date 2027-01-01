@@ -649,10 +649,12 @@ impl InnerWebView {
 
     unsafe {
       controller.SetIsVisible(attributes.visible)?;
+      wry_trace("set-visible-done");
 
       if attributes.focused {
         controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)?;
       }
+      wry_trace("move-focus-done");
       wry_trace("visible-focus-done");
     }
 

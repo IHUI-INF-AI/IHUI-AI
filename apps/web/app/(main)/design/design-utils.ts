@@ -4,6 +4,7 @@
 
 import { ALL_CSS_KEYS } from './css-config'
 import type { TreeNode } from './design-types'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 import {
   CHART_RED,
   DESIGN_OVERLAY_BG_LIGHT,
@@ -93,7 +94,15 @@ if(d.type==='clear-guides'){clearGuides();return;}
 if(d.type==='apply-snap'){if(dragging&&dragStarted){var cr=dragging.el.getBoundingClientRect();var dX=d.x-cr.left;var dY=d.y-cr.top;dragging.snapOffsetX+=dX;dragging.snapOffsetY+=dY;var cl=parseFloat(dragging.el.style.left)||0;var ct=parseFloat(dragging.el.style.top)||0;dragging.el.style.left=(cl+dX)+'px';dragging.el.style.top=(ct+dY)+'px';}return;}
 });
 })();<\/script>`
-  return html + script
+  const withFonts = ensureIhuiStaticFontsStyleTag(html)
+  // 片段 HTML 会把字体样式拼进 body，拖拽结束克隆内层 HTML 时需一并剔除，避免写回用户源码。
+  const injected = html.includes('data-ihui-fonts="v1"')
+    ? withFonts
+    : withFonts.replace(
+        '<style data-ihui-fonts="v1"',
+        '<style data-ihui-injected="true" data-ihui-fonts="v1"',
+      )
+  return injected + script
 }
 
 /** 用 DOMParser 解析 HTML 字符串生成组件树(同步,无 postMessage 复杂度)。 */

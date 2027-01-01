@@ -184,6 +184,16 @@ export function NativeRemoteControlScreen({
     bitrateEvalAtRef.current = 0
   }, [])
 
+  // 连接失败/等不到首帧也按一次 0 帧窗口计入 ABR：弱网起播连 8Mbps 首帧都拿不到时，
+  // 状态机从未进入 streaming，光靠每秒采样永远降不了码率，会反复用同一档位重连死循环。
+  const evaluateFailedAttempt = useCallback(() => {
+    const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: 0 }, Date.now())
+    bitrateStateRef.current = evaluated.state
+    if (evaluated.action !== 'none') {
+      setBitrateMbps(evaluated.capMbps)
+    }
+  }, [])
+
   const scheduleRetry = useCallback(() => {
     if (retryTimerRef.current) return
     const delay = remoteReconnectDelay(retryAttemptRef.current)
@@ -196,9 +206,13 @@ export function NativeRemoteControlScreen({
 
   const requestTicket = useCallback(
     async (gen: number) => {
+      // 取新票据前旧连接已被清掉：必须回到 connecting 并把帧率清零，
+      // 不能让上一路流的 streaming 状态和旧帧率继续驱动 HUD 与 ABR 评估。
+      streamingSinceRef.current = 0
       setStats((prev) => ({
         ...prev,
-        state: prev.state === 'streaming' ? prev.state : 'connecting',
+        state: 'connecting',
+        fps: 0,
       }))
       try {
         const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
@@ -271,6 +285,7 @@ export function NativeRemoteControlScreen({
       const next = event.nativeEvent
       if (next.state === 'error') {
         streamingSinceRef.current = 0
+        evaluateFailedAttempt()
         setStats((prev) => ({ ...prev, state: 'error', fps: 0 }))
         scheduleRetry()
         return
@@ -278,12 +293,17 @@ export function NativeRemoteControlScreen({
       if (next.state === 'idle') return
       if (next.state === 'streaming') {
         retryAttemptRef.current = 0
+        // 断流后看门狗已排了重连定时器，但被控端晚到的画面可能先恢复：撤销定时器，别把好流拆掉重连。
+        if (retryTimerRef.current) {
+          clearTimeout(retryTimerRef.current)
+          retryTimerRef.current = null
+        }
       } else {
         streamingSinceRef.current = 0
       }
       setStats(next)
     },
-    [scheduleRetry],
+    [evaluateFailedAttempt, scheduleRetry],
   )
 
   // ABR 独立按 1 秒采样：原生统计只在 fps/延迟变化时上报，网络跌到某个低帧后读数可能保持不变，

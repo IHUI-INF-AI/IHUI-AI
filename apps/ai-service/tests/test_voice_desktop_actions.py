@@ -112,6 +112,16 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "剪贴板里有什么",
         "把屏幕上的报错圈一下",
         "清除屏幕标注",
+        "小方，帮我点一下蓝色的立即同步按钮",
+        "小方打开记事本",
+        "嗯，打开记事本",
+        "那个，把窗口最大化",
+        "能帮我点保存吗",
+        "小方能不能帮我点保存",
+        "撤销一下",
+        "重做",
+        "剪切这段文字",
+        "退出全屏",
     ):
         assert voice_desktop_actions.looks_like_desktop_command(text), text
 
@@ -129,6 +139,9 @@ def test_looks_like_desktop_command_negative_cases() -> None:
         "下一页是什么意思",
         "剪贴板是什么意思",
         "标注是什么意思",
+        "小方是谁",
+        "小方块是什么",
+        "那个文件是什么意思",
         "",
         "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
     ):
@@ -140,7 +153,18 @@ def test_extract_click_target_supports_double_and_right_click() -> None:
     assert extract("双击那个文件") == "那个文件"
     assert extract("右键点击桌面空白处") == "桌面空白处"
     assert extract("右键单击立即同步") == "立即同步"
+    assert extract("点击保存。") == "保存"
+    assert extract("点击蓝色的立即同步按钮吗") == "蓝色的立即同步按钮"
     assert voice_desktop_actions._groundable_click_target_of("右键点击桌面空白处") == "桌面空白处"
+    assert (
+        voice_desktop_actions._groundable_click_target_of("小方，帮我点一下蓝色的立即同步按钮。")
+        == "蓝色的立即同步按钮"
+    )
+    assert (
+        voice_desktop_actions._groundable_click_target_of("能帮我点蓝色的立即同步按钮吗")
+        == "蓝色的立即同步按钮"
+    )
+    assert extract(voice_desktop_actions._strip_polite_prefixes("能帮我点保存吗")) == "保存"
 
 
 def test_needs_screen_context_positive_and_negative() -> None:

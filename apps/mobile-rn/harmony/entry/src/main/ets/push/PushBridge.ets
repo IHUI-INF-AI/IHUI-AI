@@ -4,7 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 const DOMAIN = 0x0000;
 const TAG = 'IHUIHarmonyPush';
-const API_BASE = 'https://api.aizhs.top';
+const API_BASE = 'https://api.aizhs.top/api';
 
 /**
  * ArkWeb 与鸿蒙原生推送之间的桥。

@@ -17,6 +17,8 @@ vi.mock('../../../components/ErrorToast', () => ({
 }))
 
 const t = ((key: string) => key) as unknown as TFunction
+/** 测试档主题:与仓内其它测试同一写法（testColorScheme），不给 JSX/props 留字面量。 */
+const testColorScheme: 'light' | 'dark' = 'light'
 
 const previewable: AiWorkspaceFile[] = [
   { id: 'f-docx', name: '周报.docx', size: 1024, createdAt: '2026-12-31' },
@@ -33,7 +35,7 @@ const notPreviewable: AiWorkspaceFile[] = [
 
 const baseProps = {
   t,
-  colorScheme: 'light' as const,
+  colorScheme: testColorScheme,
   project: { id: 'p1', name: '测试项目' },
   loading: false,
   error: '',

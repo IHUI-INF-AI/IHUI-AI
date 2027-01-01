@@ -39,7 +39,12 @@ vi.mock('../ws-helpers.js', () => ({
   },
 }))
 
-import { decideViewerFrameForward, viewerSendBufferLimits, wsRemote } from '../ws-remote.js'
+import {
+  decideViewerFrameForward,
+  shouldRequestHostKeyframeForCongestion,
+  viewerSendBufferLimits,
+  wsRemote,
+} from '../ws-remote.js'
 
 /**
  * 收件箱必须在**构造 WebSocket 后立刻**挂上(2026-12-08):服务端握手首帧(host_ready/
@@ -456,6 +461,38 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
     expect(
       decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: false, congested: false }),
     ).toEqual({ send: true, congested: false })
+  })
+
+  it('AVCC 刚进入拥塞时主动向被控端索要关键帧，已拥塞或节流窗口内不重复要', () => {
+    const base = {
+      transport: 'avcc' as const,
+      wasCongested: false,
+      congested: true,
+      bufferedBelowResume: false,
+      lastRequestAt: 0,
+      nowMs: 10_000,
+    }
+    expect(shouldRequestHostKeyframeForCongestion(base)).toBe(true)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, transport: 'fmp4' })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, wasCongested: true })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, congested: false })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, lastRequestAt: 9_700 })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, lastRequestAt: 9_500 })).toBe(true)
+  })
+
+  it('AVCC 仍拥塞但缓冲已回落到半水位以内时立即再要关键帧，抢在 4 秒周期前恢复', () => {
+    const base = {
+      transport: 'avcc' as const,
+      wasCongested: true,
+      congested: true,
+      bufferedBelowResume: true,
+      lastRequestAt: 9_000,
+      nowMs: 10_000,
+    }
+    expect(shouldRequestHostKeyframeForCongestion(base)).toBe(true)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, bufferedBelowResume: false })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, lastRequestAt: 9_800 })).toBe(false)
+    expect(shouldRequestHostKeyframeForCongestion({ ...base, congested: false })).toBe(false)
   })
 })
 
