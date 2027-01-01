@@ -807,7 +807,8 @@ async function runLeg(leg, state) {
     state.lastStoreSyncAt = now.toISOString()
     state.lastStoreSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
-    // 云端巡检每秒在跑，但结果只有进后台才看得到；这里把掉线直接推到飞书私聊（同家 6 小时内只提醒一次）。
+    // 云端巡检每秒在跑，但结果只有进后台才看得到；这里把掉线推到管理员通知通道
+    // (store-session-alert.mjs → 复用 notify-admin-clawbot 到 admin ClawBot 收件会话；同家 6 小时内只提醒一次)。
     try {
       const alert = await runScript('store-session/store-session-alert.mjs', ['--json'], STORE_ALERT_TIMEOUT_MS)
       const alertSummary = alert.summary
