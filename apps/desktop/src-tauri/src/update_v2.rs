@@ -32,7 +32,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
@@ -1937,6 +1937,61 @@ struct ManifestFile {
     size: u64,
 }
 
+/// 并发把解压后的文件刷到磁盘。
+///
+/// Windows 的 `File::sync_all` 对应 `FlushFileBuffers`，机械盘上单文件约 100~230ms；
+/// 更新包约 5000 个文件，逐文件串行刷盘会拖到 6~8 分钟。解压阶段只写文件，
+/// 全部写完并通过清单校验后再并发刷盘，每个文件仍各自 `sync_all`，不放弃落盘保证。
+fn sync_extracted_files(paths: &[PathBuf]) -> Result<(), (String, String)> {
+    const MAX_SYNC_THREADS: usize = 16;
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let next = AtomicUsize::new(0);
+    let first_error: Mutex<Option<(String, String)>> = Mutex::new(None);
+    std::thread::scope(|scope| {
+        for _ in 0..MAX_SYNC_THREADS.min(paths.len()) {
+            scope.spawn(|| loop {
+                if first_error
+                    .lock()
+                    .map(|guard| guard.is_some())
+                    .unwrap_or(true)
+                {
+                    break;
+                }
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                if index >= paths.len() {
+                    break;
+                }
+                let path = &paths[index];
+                let result = OpenOptions::new()
+                    .write(true)
+                    .open(path)
+                    .and_then(|file| file.sync_all());
+                if let Err(error) = result {
+                    let mut guard = first_error
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner());
+                    if guard.is_none() {
+                        *guard = Some((
+                            "disk".into(),
+                            format!("刷盘失败 {}: {error}", path.display()),
+                        ));
+                    }
+                    break;
+                }
+            });
+        }
+    });
+    match first_error
+        .into_inner()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
 /// 返回 `相对路径 -> (sha256, size)`，包含 manifest 以外的所有文件。
 fn extract_zip(
     zip_path: &Path,
@@ -1951,6 +2006,7 @@ fn extract_zip(
     }
     let mut manifest_text: Option<String> = None;
     let mut extracted: HashMap<String, (String, u64)> = HashMap::new();
+    let mut sync_paths: Vec<PathBuf> = Vec::new();
     let mut seen = HashSet::new();
     let mut total = 0u64;
 
@@ -1993,8 +2049,10 @@ fn extract_zip(
             entry
                 .read_to_string(&mut text)
                 .map_err(|e| ("manifest".into(), e.to_string()))?;
-            fs::write(tmp.join("manifest.json"), &text)
+            let manifest_path = tmp.join("manifest.json");
+            fs::write(&manifest_path, &text)
                 .map_err(|e| ("disk".into(), e.to_string()))?;
+            sync_paths.push(manifest_path);
             manifest_text = Some(text);
             continue;
         }
@@ -2028,7 +2086,10 @@ fn extract_zip(
                 ));
             }
         }
-        out.sync_all().map_err(|e| ("disk".into(), e.to_string()))?;
+        // 逐文件 sync_all 在机械盘上要 100~230ms/个，5000 个文件会拖到 6~8 分钟；
+        // 这里先关闭文件，待全部解压并通过清单校验后统一并发刷盘（见 sync_extracted_files）。
+        drop(out);
+        sync_paths.push(dest);
         extracted.insert(relative_text, (hex_digest(&hasher.finalize()), written));
     }
 
@@ -2055,6 +2116,7 @@ fn extract_zip(
         ));
     }
     verify_manifest_files(&manifest, &extracted)?;
+    sync_extracted_files(&sync_paths)?;
     Ok(extracted)
 }
 
@@ -2741,6 +2803,32 @@ mod tests {
             Some(exe_bytes.len() as u64)
         );
         assert!(out.join("ihui-app.exe").is_file());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sync_extracted_files_flushes_many_files_and_reports_missing() {
+        let root = std::env::temp_dir().join(format!(
+            "ihui-sync-test-{}-{}",
+            std::process::id(),
+            now_secs()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let mut paths = Vec::new();
+        for index in 0..64 {
+            let path = root.join(format!("file-{index}.bin"));
+            fs::write(&path, format!("payload-{index}")).unwrap();
+            paths.push(path);
+        }
+        sync_extracted_files(&paths).unwrap();
+        for (index, path) in paths.iter().enumerate() {
+            assert_eq!(
+                fs::read(path).unwrap(),
+                format!("payload-{index}").into_bytes()
+            );
+        }
+        assert!(sync_extracted_files(&[root.join("missing.bin")]).is_err());
         let _ = fs::remove_dir_all(&root);
     }
 
