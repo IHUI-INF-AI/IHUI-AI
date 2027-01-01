@@ -21,6 +21,7 @@ import {
   rnSpacing,
   rnType,
   withAlpha,
+  solidTintHex,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacingFor,
