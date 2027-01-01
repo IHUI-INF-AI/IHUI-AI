@@ -3,18 +3,21 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 悬浮窗「说话派活」入口（2026-12-09 立，M-12）。
+ * 悬浮窗「连续语音对话」入口（2026-12-09 立 M-12；2027-01-01 Y1-Q4-02 改接实时语音胶囊）。
  *
- * 为什么不是新录音栈：输入区已常驻 `VoiceCompanion`（引擎、快捷键、字幕条、
- * 麦克风错误归一都在那里），它监听 `global-shortcut:voice-input` 事件。
- * 这里只派发同一个事件 —— 悬浮窗点一下就能开录，再说一遍、再点一下结束，
- * 转写文本照常落到输入框。零新增录音生命周期，也不和别处抢麦克风。
+ * 悬浮窗输入区是 WebMasterComposer，它自带 RealtimeVoiceDialog（实时语音胶囊：
+ * 一轮内音频上行 + 分句音频下行 + 随时打断）。这里只派发一个窗口事件，
+ * 由输入卡打开胶囊并自动开录 —— 悬浮窗点一下直接说，连续追问不用重复点。
+ * 不新增第二套录音生命周期。
  */
 'use client'
 
 import { Mic } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+
+/** 悬浮窗顶栏语音入口 → 输入卡打开实时语音胶囊（并 autoStart 直接开录）。 */
+export const MASTER_VOICE_DIALOG_EVENT = 'master:open-realtime-voice'
 
 export function MasterVoiceButton() {
   const t = useTranslations('masterVoice')
@@ -26,7 +29,7 @@ export function MasterVoiceButton() {
       data-testid="master-voice-button"
       aria-label={t('buttonAria')}
       onClick={() => {
-        window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
+        window.dispatchEvent(new CustomEvent(MASTER_VOICE_DIALOG_EVENT))
       }}
       className="shrink-0"
     >

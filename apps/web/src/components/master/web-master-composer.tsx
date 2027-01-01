@@ -35,6 +35,7 @@ import {
 } from '@/hooks/use-message-references'
 import { WebMasterComposerHeader } from './web-master-composer-header'
 import { describeRejections } from './web-master-composer-utils'
+import { MASTER_VOICE_DIALOG_EVENT } from './MasterVoiceButton'
 import { Input, Button, InputShellProvider } from '@ihui/ui-react'
 
 const RealtimeVoiceDialog = dynamic(
@@ -74,6 +75,7 @@ export function WebMasterComposer({
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [voiceOpen, setVoiceOpen] = React.useState(false)
+  const [voiceAutoStart, setVoiceAutoStart] = React.useState(false)
   const voiceBtnRef = React.useRef<HTMLButtonElement | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
@@ -92,6 +94,16 @@ export function WebMasterComposer({
     const timer = window.setTimeout(() => inputCoreRef.current?.focus(), 0)
     return () => window.clearTimeout(timer)
   }, [focusOnMount])
+
+  // 悬浮窗顶栏语音按钮 → 实时语音胶囊：点一下直接开录，连续追问不用重复点。
+  React.useEffect(() => {
+    const onOpenVoiceDialog = () => {
+      setVoiceAutoStart(true)
+      setVoiceOpen(true)
+    }
+    window.addEventListener(MASTER_VOICE_DIALOG_EVENT, onOpenVoiceDialog)
+    return () => window.removeEventListener(MASTER_VOICE_DIALOG_EVENT, onOpenVoiceDialog)
+  }, [])
 
   React.useEffect(() => {
     if (!menuOpen) return
@@ -300,7 +312,10 @@ export function WebMasterComposer({
             type="button"
             data-testid="master-composer-voice"
             aria-label={t('voiceRealtime')}
-            onClick={() => setVoiceOpen(true)}
+            onClick={() => {
+              setVoiceAutoStart(false)
+              setVoiceOpen(true)
+            }}
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -327,7 +342,15 @@ export function WebMasterComposer({
       </p>
 
       {voiceOpen ? (
-        <RealtimeVoiceDialog open anchorRef={voiceBtnRef} onClose={() => setVoiceOpen(false)} />
+        <RealtimeVoiceDialog
+          open
+          anchorRef={voiceBtnRef}
+          autoStart={voiceAutoStart}
+          onClose={() => {
+            setVoiceOpen(false)
+            setVoiceAutoStart(false)
+          }}
+        />
       ) : null}
     </div>
   )

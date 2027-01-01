@@ -44630,7 +44630,17 @@
       "fallbackSummary": "上一步改動",
       "manualLatest": "不能自動撤回：{summary}",
       "manualAction": "去手動處理"
-    }
+    },
+    "floatResultTitle": "最近結果",
+    "floatResultCopy": "複製結果",
+    "floatResultCopied": "已複製",
+    "floatResultExpand": "展開完整結果",
+    "floatResultCollapse": "收起完整結果",
+    "floatResultDismiss": "收起結果卡",
+    "floatQuickAria": "快速追問",
+    "floatQuickContinue": "繼續展開",
+    "floatQuickNext": "下一步怎麼做",
+    "floatQuickSummarize": "整理成三條要點"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",
@@ -45887,7 +45897,7 @@
     "unknown": "狀態未知"
   },
   "masterVoice": {
-    "buttonAria": "說話派活：點一下開始錄音，再點一下結束"
+    "buttonAria": "語音對話：點一下直接和總管連續說話"
   },
   "createdAgentsSource": {
     "loadFailed": "稍後重新整理再試",

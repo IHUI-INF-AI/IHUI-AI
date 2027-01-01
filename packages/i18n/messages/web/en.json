@@ -44615,7 +44615,17 @@
       "fallbackSummary": "Last change",
       "manualLatest": "Can't undo automatically: {summary}",
       "manualAction": "Handle manually"
-    }
+    },
+    "floatResultTitle": "Latest result",
+    "floatResultCopy": "Copy result",
+    "floatResultCopied": "Copied",
+    "floatResultExpand": "Show full result",
+    "floatResultCollapse": "Hide full result",
+    "floatResultDismiss": "Dismiss result card",
+    "floatQuickAria": "Quick follow-up",
+    "floatQuickContinue": "Continue",
+    "floatQuickNext": "What should I do next?",
+    "floatQuickSummarize": "Summarize in three points"
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
@@ -45872,7 +45882,7 @@
     "unknown": "Unknown status"
   },
   "masterVoice": {
-    "buttonAria": "Voice dispatch: click to start recording, click again to stop"
+    "buttonAria": "Voice conversation: click to talk with your supervisor continuously"
   },
   "createdAgentsSource": {
     "loadFailed": "Refresh and try again later",

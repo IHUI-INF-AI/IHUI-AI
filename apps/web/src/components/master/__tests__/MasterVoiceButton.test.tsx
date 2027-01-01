@@ -32,25 +32,25 @@ vi.mock('next-intl', async () => {
   }
 })
 
-import { MasterVoiceButton } from '../MasterVoiceButton'
+import { MASTER_VOICE_DIALOG_EVENT, MasterVoiceButton } from '../MasterVoiceButton'
 
 afterEach(cleanup)
 
 describe('MasterVoiceButton', () => {
-  it('点击派发既有语音事件，不新建录音栈', () => {
+  it('点击派发悬浮窗实时语音胶囊事件，不新建录音栈', () => {
     const listener = vi.fn()
-    window.addEventListener('global-shortcut:voice-input', listener)
+    window.addEventListener(MASTER_VOICE_DIALOG_EVENT, listener)
     render(<MasterVoiceButton />)
 
     fireEvent.click(screen.getByTestId('master-voice-button'))
 
     expect(listener).toHaveBeenCalledTimes(1)
-    window.removeEventListener('global-shortcut:voice-input', listener)
+    window.removeEventListener(MASTER_VOICE_DIALOG_EVENT, listener)
   })
 
   it('按钮有可读的 aria-label', () => {
     render(<MasterVoiceButton />)
-    expect(screen.getByLabelText('说话派活：点一下开始录音，再点一下结束')).toBeTruthy()
+    expect(screen.getByLabelText('语音对话：点一下直接和总管连续说话')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
