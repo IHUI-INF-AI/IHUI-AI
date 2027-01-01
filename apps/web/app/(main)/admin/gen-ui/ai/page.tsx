@@ -18,7 +18,15 @@ import { AlertCircle, ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
-import { CheckCircle2, ClipboardCopy, Database, ChevronLeft, Rocket, Sparkles, Square } from 'lucide-react'
+import {
+  CheckCircle2,
+  ClipboardCopy,
+  Database,
+  ChevronLeft,
+  Rocket,
+  Sparkles,
+  Square,
+} from 'lucide-react'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
@@ -71,7 +79,9 @@ export default function GenUiAiPage() {
   ) => string
   const { user } = useAuth()
   const actor = user?.nickname || user?.username || user?.email || tf('roleAdmin')
-  const [requirement, setRequirement] = React.useState(() => buildSampleRequirement((key) => tf(key)))
+  const [requirement, setRequirement] = React.useState(() =>
+    buildSampleRequirement((key) => tf(key)),
+  )
   const [tableHint, setTableHint] = React.useState(
     'sys_config(config_id:int, config_key:varchar, config_value:text, config_type:varchar, remark:varchar)',
   )
@@ -153,7 +163,7 @@ export default function GenUiAiPage() {
     setLoadStatus('')
     try {
       const loaded = await loadPageSpec(id, webSpecStore, variant)
-      if (!loaded.found) throw new Error(`没有找到 ${variantLabel} spec：${id}`)
+      if (!loaded.found) throw new Error(`未找到 ${variantLabel} spec：${id}`)
       if (!loaded.spec) throw new Error(loaded.errors.join('；') || 'spec 校验未通过')
 
       setParsed({ ok: true, spec: loaded.spec, errors: [], warnings: [], raw: loaded.spec })
@@ -770,8 +780,12 @@ export default function GenUiAiPage() {
                 </li>
               ))}
             </ul>
-            <label className="font-[weight:inherit] flex items-center gap-2 text-label">
+            <label
+              htmlFor="gen-ui-overwrite-confirm"
+              className="font-[weight:inherit] flex items-center gap-2 text-label"
+            >
               <Checkbox
+                id="gen-ui-overwrite-confirm"
                 checked={confirmOverwrite}
                 onChange={setConfirmOverwrite}
               />
@@ -865,8 +879,12 @@ export default function GenUiAiPage() {
                   </ul>
                 )}
                 {drift.report.overridable && (
-                  <label className="mt-2 flex items-start gap-2 text-size-caption text-amber-800">
+                  <label
+                    htmlFor="gen-ui-drift-override"
+                    className="mt-2 flex items-start gap-2 text-size-caption text-amber-800"
+                  >
                     <Checkbox
+                      id="gen-ui-drift-override"
                       className="mt-0.5"
                       checked={driftOverride}
                       onChange={setDriftOverride}

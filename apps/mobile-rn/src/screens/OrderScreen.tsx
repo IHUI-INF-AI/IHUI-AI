@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-// ai-entry-exempt: 空态由共享 OrderScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -40,20 +39,6 @@ function parsePayAmount(raw: unknown): number | null {
 }
 
 /**
- * 对齐 Uniapp pages/user_order_list/index.vue(我的订单)的文案覆盖:
- * - order.title「我的订单」:mobile-rn zh-CN override 为「订单」,恢复 Uniapp 导航标题
- * - order.tab.shipped「待收货」:Uniapp tab3 待收货筛 status 1|2(已支付+已发货),
- *   RN 该 tab 经 tabToStatus 降级查询 'paid',查询语义一致 → 文案对齐为「待收货」
- * - order.empty「暂无订单信息」:Uniapp 空态文案按行为规格
- */
-const UNIAPP_TEXT: Record<string, string> = {
-  'order.title': '我的订单',
-  'order.tab.shipped': '待收货',
-  'order.empty': '暂无订单信息',
-  'order.pay': '去支付',
-}
-
-/**
  * 将前端 tab 映射为后端 OrderStatus 查询参数。
  * - 'all' → 不过滤(返回全部)
  * - 'shipped' → 后端无 'shipped' 状态,降级为 'paid'(对齐 Uniapp「待收货」tab 筛 status 1|2 的已支付生命周期)
@@ -72,12 +57,6 @@ export function OrderScreen() {
   const [activeTab, setActiveTab] = useState<OrderTab>('all')
   const [heatmapDayCounts, setHeatmapDayCounts] = useState<Record<string, number> | null>(null)
   const [heatmapSessionCounts, setHeatmapSessionCounts] = useState<Record<string, number>>({})
-
-  // t 包装:Uniapp 对齐文案优先,其余回落 i18n
-  const uniappT = useCallback(
-    (key: string, params?: Record<string, string | number>) => UNIAPP_TEXT[key] ?? t(key, params),
-    [t],
-  )
 
   /**
    * 取数器:tab 进依赖 —— 换 tab 时 hook 自动重取首屏(替换语义),不再靠 pageRef 手工翻页。
@@ -111,10 +90,10 @@ export function OrderScreen() {
             : list
         return { success: true as const, data }
       } catch {
-        return { success: false as const, error: uniappT('order.loadFailed') }
+        return { success: false as const, error: t('order.loadFailed') }
       }
     },
-    [activeTab, uniappT],
+    [activeTab, t],
   )
 
   const list = usePaginatedList<OrderItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
@@ -172,7 +151,7 @@ export function OrderScreen() {
 
   return (
     <SharedOrderScreen
-      t={uniappT}
+      t={t}
       items={list.items}
       activeTab={activeTab}
       onSelectTab={onSelectTab}

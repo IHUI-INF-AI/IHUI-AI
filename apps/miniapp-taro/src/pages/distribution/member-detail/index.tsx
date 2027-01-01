@@ -4,7 +4,6 @@
 
 // 镜像 packages/app/src/features/team/TeamScreen.tsx(团队**成员列表**共享屏)
 
-// ai-entry-exempt: 空态由 TeamScreen 的共享 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useTt, useI18n } from '@/i18n'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
 import { useState, useRef } from 'react'
@@ -159,7 +158,7 @@ export default function MemberDetail() {
         hasMore={hasMore}
         footerLoadingText={tt('distribution.memberDetail.loading', '加载中…')}
         footerNoMoreText={tt('distribution.memberDetail.noMore', '没有更多了')}
-        emptyText={tt('distribution.memberDetail.empty', '暂无成员')}
+        emptyText={t('distribution.memberDetail.empty')}
       />
     </ThemeRoot>
   )

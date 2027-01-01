@@ -613,10 +613,11 @@
   },
   "order": {
     "pay": "去支付",
-    "title": "订单",
+    "title": "我的订单",
     "searchPlaceholder": "搜索我的订单",
     "tab": {
-      "refunded": "已退款"
+      "refunded": "已退款",
+      "shipped": "待收货"
     },
     "noMore": "没有更多了",
     "status": {
@@ -628,7 +629,7 @@
       "failed": "失败"
     },
     "amount": "金额",
-    "empty": "暂无订单"
+    "empty": "暂无订单信息"
   },
   "agent": {
     "config": "配置",
@@ -2338,7 +2339,10 @@
     "following": "关注",
     "fans": "粉丝",
     "empty": "暂无数据",
-    "unfollow": "取消关注"
+    "unfollow": "取消关注",
+    "loadFailed": "加载失败",
+    "unfollowTitle": "取消关注",
+    "unfollowFailed": "取消关注失败"
   },
   "identityVerify": {
     "title": "身份认证",

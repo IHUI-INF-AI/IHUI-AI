@@ -616,7 +616,8 @@
     "title": "訂單",
     "searchPlaceholder": "搜尋我的訂單",
     "tab": {
-      "refunded": "已退款"
+      "refunded": "已退款",
+      "shipped": "待收貨"
     },
     "noMore": "沒有更多了",
     "status": {
@@ -2338,7 +2339,10 @@
     "following": "關注",
     "fans": "粉絲",
     "empty": "暫無資料",
-    "unfollow": "取消關注"
+    "unfollow": "取消關注",
+    "loadFailed": "載入失敗",
+    "unfollowTitle": "取消關注",
+    "unfollowFailed": "取消關注失敗"
   },
   "identityVerify": {
     "title": "身分認證",

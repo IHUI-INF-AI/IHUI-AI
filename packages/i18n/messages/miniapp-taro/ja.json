@@ -269,6 +269,7 @@
     "statSendBytes": "送信バイト",
     "statViewers": "視聴者数",
     "stats": "統計",
+    "productEmpty": "商品はまだありません",
     "title": "ライブ配信者"
   },
   "order": {

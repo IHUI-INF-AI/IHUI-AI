@@ -10,7 +10,6 @@
 //   ③ 交互 —— 取消关注确认弹窗、去发现更多。
 // 顶部「统计 + 搜索」走共享屏 renderListHeader,空态主操作走 emptyAction,
 // 收敛前这 272 行把手写卡片/tab/三态各写一份。
-// ai-entry-exempt: 空态由共享 FollowScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, useReachBottom, usePullDownRefresh } from '@tarojs/taro'
@@ -169,11 +168,7 @@ export default function FollowingPage() {
         colorScheme={resolved}
         onNavigate={navigateToPage}
         onToast={onToast}
-        emptyLabel={
-          searchText
-            ? tt('following.searchEmpty', '未找到匹配用户')
-            : tt('follow.empty', '暂无数据')
-        }
+        emptyLabel={searchText ? tt('following.searchEmpty', '未找到匹配用户') : t('follow.empty')}
         emptyAction={{ label: tt('following.goDiscover', '去发现更多'), onPress: goDiscover }}
         showNoMore={!hasMore && displayList.length > 0}
         // 顶部「当前 tab 统计 + 搜索」是页面级控件,共享屏无此槽位

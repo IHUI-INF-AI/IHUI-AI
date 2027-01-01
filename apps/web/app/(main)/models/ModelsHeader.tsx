@@ -20,6 +20,7 @@ import {
 } from '@/lib/models-api'
 import type { ProvidersHealthResponse } from '@/lib/models-api'
 import { Tooltip } from '@/components/feedback'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { ProviderStatusBadge } from './ProviderStatusBadge'
 import { createDateFormatter } from '@/lib/date-format'
 
@@ -293,7 +294,10 @@ function ProviderStatusDialog({
               </div>
             ))}
             {data.providers.length === 0 && (
-              <p className="py-4 text-center text-label text-muted-foreground">暂无 Provider</p>
+              <div className="flex flex-col items-center gap-2 py-4">
+                <p className="text-center text-label text-muted-foreground">暂无 Provider</p>
+                <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.providerEmpty' }} />
+              </div>
             )}
           </div>
           {/* 重新检测按钮 */}

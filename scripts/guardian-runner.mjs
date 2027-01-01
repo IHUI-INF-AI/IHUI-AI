@@ -1322,10 +1322,9 @@ const checks = [
   // --- 337 (2026-12-06 新增,空态 AI 入口覆盖防回退,AGENTS §0b 配套) ---
   // blocking:三端空态必须留 AI 出口 —— web `apps/web/app/(main)` 看
   //   AiAssistButton / AiDiagnosisCard / AiAlert;RN 与小程序看 EmptyState /
-  //   AiAskScope / askAiLabel / aiPrompt / AiAssistButton。显式关闭必须写
-  //   `ai-entry-exempt: <≥8 字原因>`,否则按未覆盖判红。admin 后台表格空态
-  //   与测试夹具走 scripts/data/ai-empty-state-allowlist.json 白名单(逐条带原因)。
-  //   --staged 只判本次带入的(差值棘轮);全量档存量只报数(§12e)。自检 --self-test 12 例。
+  //   AiAskScope / askAiLabel / aiPrompt / AiAssistButton。显式关闭 AI 出口一律按未覆盖判红,
+  //   不设行内豁免、白名单或路径例外。
+  //   --staged 只判本次带入的(差值棘轮);全量档存量只报数(§12e)。自检 --self-test。
   //   立因:2026-12-06 空态 AI 入口 24→0 是人肉成果,无判据则新页面必然腐烂回退。
   {
     id: '337',
@@ -1344,9 +1343,8 @@ const checks = [
       '',
       '  💡 本次提交带入了「空态文案 + 零 AI 出口」的文件(AGENTS §0b)。',
       '     处置:web 接 <AiAssistButton ctx={{ channel: ... }} />;',
-      '     RN/小程序用 <EmptyState ... /> 或 AiAskScope;确属噪音场景(后台表格/toast)',
-      '     在 scripts/data/ai-empty-state-allowlist.json 登记路径前缀 + 原因,',
-      '     或在同文件写 `ai-entry-exempt: <≥8 字原因>` 后重跑;',
+      '     RN/小程序用 <EmptyState ... /> 或 AiAskScope,web 用 <AiAssistButton ctx={{ channel: ... }} />;',
+      '     不设行内豁免、白名单或路径例外。',
       '     自检:node scripts/check-ai-empty-state-coverage.mjs --self-test',
       '',
     ].join('\n'),

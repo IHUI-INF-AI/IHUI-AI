@@ -220,7 +220,7 @@ function GenSpecRunner({ colorScheme, specId }: { colorScheme: 'light' | 'dark';
       const pub = rowsAll.find((r) => r.key === `${SPEC_PREFIX}${specId}`)
       const dr = rowsAll.find((r) => r.key === `${SPEC_PREFIX}${specId}${SPEC_DRAFT_SUFFIX}`)
       const source = pub ?? dr
-      if (!source) throw new Error(`没有找到 spec：${specId}`)
+      if (!source) throw new Error(`未找到 spec：${specId}`)
       const parsed = parseSpecText(source.value) as unknown as SpecShape
       setSpec(parsed)
     } catch (e) {
@@ -410,7 +410,6 @@ function GenSpecRunner({ colorScheme, specId }: { colorScheme: 'light' | 'dark';
             <EmptyState
               colorScheme={colorScheme}
               dense
-              askAiLabel={false}
               title="暂无数据"
               desc="可刷新或在上方表单新建"
             />
@@ -502,7 +501,6 @@ function GenSpecRunner({ colorScheme, specId }: { colorScheme: 'light' | 'dark';
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="无法渲染此页面"
             desc="请检查 spec 是否存在或格式是否合法"
           />
@@ -638,7 +636,7 @@ const SPEC_PROMPT_HINT = `请只返回一个合法 JSON 对象（不要 Markdown
   ],
   "texts": {
     "loading": {"key": "admin.gen.loading", "fallback": "加载中"},
-    "empty": {"key": "admin.gen.empty", "fallback": "暂无数据"}, "error": {"key": "admin.gen.error", "fallback": "加载失败"}
+    "empty": {"key": "admin.gen.empty", "fallback": "无数据"}, "error": {"key": "admin.gen.error", "fallback": "加载失败"}
   },
   "pagination": {"mode": "client", "pageSize": 20}
 }`

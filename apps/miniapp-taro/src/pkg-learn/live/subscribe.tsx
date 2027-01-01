@@ -4,7 +4,6 @@
 
 // 薄壳:渲染交给共享屏 packages/app/src/features/subscriptions/SubscriptionsScreen.tsx
 // 语义变化:本页由「全部即将开播」改为「我订阅的频道」(GET /live/subscriptions)。
-// ai-entry-exempt: 该键只是 i18n 字典条目,页面无对应空态渲染点 until 2027-03-08
 import { useTt } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
@@ -30,7 +29,6 @@ const SCREEN_TEXT: Record<string, string> = {
   'live.ongoing': '直播中',
   'live.upcoming': '即将开播',
   'live.ended': '已结束',
-  'subscriptions.empty': '暂无订阅',
   'memberSubscriptionPage.cancelSubscription': '取消订阅',
   'common.loading': '加载中…',
 }

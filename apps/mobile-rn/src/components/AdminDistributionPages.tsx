@@ -171,13 +171,7 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState
-          colorScheme={colorScheme}
-          dense
-          askAiLabel={false}
-          title="暂无分销订单"
-          desc="换个关键词再试"
-        />
+        <EmptyState colorScheme={colorScheme} dense title="暂无分销订单" desc="换个关键词再试" />
       ) : (
         rows.map((row, i) => (
           <View key={String(row.id ?? i)} style={{ gap: rnSpacing.xs }}>
@@ -362,7 +356,6 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="暂无佣金规则"
             desc="上方表单可直接创建"
           />
@@ -447,7 +440,6 @@ export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
         <EmptyState
           colorScheme={colorScheme}
           dense
-          askAiLabel={false}
           title="暂无结算记录"
           desc="结算单生成后会显示在这里"
         />
@@ -736,7 +728,6 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
           <EmptyState
             colorScheme={colorScheme}
             dense
-            askAiLabel={false}
             title="暂无备份"
             desc="可在租户详情页点「立即备份」创建"
           />

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// ai-entry-exempt: 非空态：generateMetadata 的 not-found 元数据文案，不渲染界面
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from '@/lib/ai-news-api'
@@ -77,7 +76,7 @@ export async function generateMetadata({
     if (!entry) {
       const NOT_FOUND = {
         zh: {
-          title: '没有找到这个模型 | 智汇 AI',
+          title: '未找到该模型 | 智汇 AI',
           desc: '模型可能已下架或链接有误，返回模型榜查看当前完整排行。',
         },
         'zh-TW': {
@@ -162,15 +161,18 @@ export async function generateMetadata({
       },
       en: {
         title: 'Free Credits Radar — Daily AI Free Tiers & Grants | IHUI AI',
-        description: 'Track daily AI free tiers, credits and grants from official sources, with original quotes and claim progress.',
+        description:
+          'Track daily AI free tiers, credits and grants from official sources, with original quotes and claim progress.',
       },
       ja: {
         title: 'Token 特典 — 毎日の無料枠・特典レーダー | IHUI AI',
-        description: '公式情報源から毎日取得できる AI の無料枠・特典・受取進捗をまとめて表示します。',
+        description:
+          '公式情報源から毎日取得できる AI の無料枠・特典・受取進捗をまとめて表示します。',
       },
       ko: {
         title: 'Token 혜택 — 매일 무료 한도·지원금 레이더 | IHUI AI',
-        description: '공식 출처에서 매일 받을 수 있는 AI 무료 한도, 지원금, 수령 진행 상황을 한눈에 확인하세요.',
+        description:
+          '공식 출처에서 매일 받을 수 있는 AI 무료 한도, 지원금, 수령 진행 상황을 한눈에 확인하세요.',
       },
     } as const
     return {

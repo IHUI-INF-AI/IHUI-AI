@@ -4,7 +4,6 @@
 
 // 镜像 packages/app/src/features/ranking/RankingScreen.tsx(佣金榜 = 排行榜共享屏的金额变体)
 
-// ai-entry-exempt: 空态由 Ranking 组件自带的 aiPrompt 承担,本页只传文案 until 2027-03-08
 import { useTt, useI18n } from '@/i18n'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -90,7 +89,7 @@ export default function DistributionRank() {
         amountFormatter={AMOUNT}
         showRanges={false}
         showStudyHours={false}
-        emptyText={tt('distribution.rankEmpty', '暂无排行数据')}
+        emptyText={t('distribution.rankEmpty')}
       />
     </ThemeRoot>
   )

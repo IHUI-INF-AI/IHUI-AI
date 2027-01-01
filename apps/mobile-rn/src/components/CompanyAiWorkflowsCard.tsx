@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { useCallback, useEffect, useMemo, useState } from 'react'
-// ai-entry-exempt: 流程卡片描述性状态文案，不是可接手空态，卡片本身已有可执行操作
 import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -79,7 +78,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           setFinancePeriod(null)
           setFinanceDue(null)
           setFinanceView(null)
-          setFinanceDesc('还没有客户档案，先建立公司和账套')
+          setFinanceDesc('尚未建立客户档案，先建立公司和账套')
         } else {
           try {
             const wf = financeWorkflowView(
@@ -114,7 +113,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
           if (hr.expiringContracts > 0) alerts.push(`合同即将到期 ${hr.expiringContracts} 份`)
           if (hr.probationDue > 0) alerts.push(`试用期待转正 ${hr.probationDue} 人`)
           if (hr.hiringGap > 0) alerts.push(`招聘缺口 ${hr.hiringGap} 人`)
-          setHrDesc(alerts.length > 0 ? alerts.join('；') : '暂无紧急人事事项')
+          setHrDesc(alerts.length > 0 ? alerts.join('；') : '无紧急人事事项')
         } catch {
           setHrView(null)
           setHrDesc('暂时无法读取，进入页面查看')
@@ -129,7 +128,7 @@ export function CompanyAiWorkflowsCard(): React.JSX.Element | null {
             if (todo.blocker > 0) parts.push(`其中阻断 ${todo.blocker} 项`)
             setTodoDesc(parts.join('，'))
           } else {
-            setTodoDesc('暂无待处理流程待办')
+            setTodoDesc('无待处理流程待办')
           }
         } catch {
           setTodoView(null)

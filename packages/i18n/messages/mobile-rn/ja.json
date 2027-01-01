@@ -616,7 +616,8 @@
     "title": "注文",
     "searchPlaceholder": "注文を検索",
     "tab": {
-      "refunded": "返金済み"
+      "refunded": "返金済み",
+      "shipped": "受取待ち"
     },
     "noMore": "これ以上ありません",
     "status": {
@@ -2338,7 +2339,10 @@
     "following": "フォロー",
     "fans": "ファン",
     "empty": "データなし",
-    "unfollow": "フォロー解除"
+    "unfollow": "フォロー解除",
+    "loadFailed": "読み込みに失敗しました",
+    "unfollowTitle": "フォロー解除",
+    "unfollowFailed": "フォロー解除に失敗しました"
   },
   "identityVerify": {
     "title": "本人確認",

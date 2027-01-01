@@ -616,7 +616,8 @@
     "title": "주문",
     "searchPlaceholder": "주문 검색",
     "tab": {
-      "refunded": "환불됨"
+      "refunded": "환불됨",
+      "shipped": "배송 대기"
     },
     "noMore": "더 이상 없습니다",
     "status": {
@@ -2338,7 +2339,10 @@
     "following": "팔로우",
     "fans": "팔로워",
     "empty": "데이터 없음",
-    "unfollow": "팔로우 취소"
+    "unfollow": "팔로우 취소",
+    "loadFailed": "불러오지 못했습니다",
+    "unfollowTitle": "팔로우 취소",
+    "unfollowFailed": "팔로우 취소에 실패했습니다"
   },
   "identityVerify": {
     "title": "본인 인증",

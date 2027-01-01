@@ -11,7 +11,6 @@
  * 置顶/删除/跳转，以及缺失取词时的中文回落。共享屏本身零平台 API。
  */
 
-// ai-entry-exempt: 空态由共享 ConversationHistoryScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useCallback, useMemo, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
@@ -79,17 +78,6 @@ export function ConversationHistoryScreen() {
     },
     [t],
   )
-  const tShared = useCallback(
-    (key: string, params?: Record<string, string | number>) => {
-      const hit = (t as unknown as (k: string, p?: unknown) => string)(key, params)
-      if (hit && hit !== key) return hit
-      if (key === 'ai.historyPage.msgCount') return `${params?.n ?? 0} 条消息`
-      if (key === 'ai.historyPage.empty') return '暂无对话历史'
-      return key
-    },
-    [t],
-  )
-
   const load = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true)
     try {
@@ -194,39 +182,39 @@ export function ConversationHistoryScreen() {
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     >
       <SharedConversationHistoryScreen
-      t={tShared as never}
-      tt={tt}
-      groups={groups}
-      itemCount={list.length}
-      loading={loading}
-      isFiltered={false}
-      keyword=""
-      onKeywordChange={() => undefined}
-      filters={[]}
-      activeFilter="all"
-      onFilterChange={() => undefined}
-      showClearAll={false}
-      onClearAll={() => undefined}
-      onImport={() => navigation.navigate('ConversationImport' as never)}
-      degraded={degraded}
-      onRetry={() => {
-        void load(true)
-      }}
-      canPin
-      onOpen={(row) => navigation.navigate('Chat', { conversationId: row.id } as never)}
-      onTogglePin={(row) => {
-        void onTogglePin(row.id)
-      }}
-      onLongPress={(row) => onDelete(row.id)}
-      hasMore={false}
-      loadingMore={false}
-      onLoadMore={() => undefined}
-      refreshing={refreshing}
-      onRefresh={() => {
-        void load(true)
-      }}
-      onStartNew={() => navigation.navigate('Chat', {} as never)}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        t={t as never}
+        tt={tt}
+        groups={groups}
+        itemCount={list.length}
+        loading={loading}
+        isFiltered={false}
+        keyword=""
+        onKeywordChange={() => undefined}
+        filters={[]}
+        activeFilter="all"
+        onFilterChange={() => undefined}
+        showClearAll={false}
+        onClearAll={() => undefined}
+        onImport={() => navigation.navigate('ConversationImport' as never)}
+        degraded={degraded}
+        onRetry={() => {
+          void load(true)
+        }}
+        canPin
+        onOpen={(row) => navigation.navigate('Chat', { conversationId: row.id } as never)}
+        onTogglePin={(row) => {
+          void onTogglePin(row.id)
+        }}
+        onLongPress={(row) => onDelete(row.id)}
+        hasMore={false}
+        loadingMore={false}
+        onLoadMore={() => undefined}
+        refreshing={refreshing}
+        onRefresh={() => {
+          void load(true)
+        }}
+        onStartNew={() => navigation.navigate('Chat', {} as never)}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
       />
     </PageShell>
   )

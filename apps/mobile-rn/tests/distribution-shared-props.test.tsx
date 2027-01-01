@@ -93,12 +93,12 @@ describe('RN DistributionScreen 三段 props 真消费', () => {
     render(createElement(DistributionScreen))
     await waitFor(() => expect(captured.dist).not.toBeNull())
     expect(props().overviewCard).toMatchObject({
-      avatar: 'a.png',
+      avatar: 'http://localhost:8801/a.png',
       nickname: '张三',
       identity: 'dist.dealer',
     })
     expect(RN_SOURCE).toContain('overviewCard={overviewCard}')
-    expect(RN_SOURCE).toContain('avatar: user?.avatar || null')
+    expect(RN_SOURCE).toContain('avatar: resolveContentCoverUrl(user?.avatar) ?? null')
   })
 
   it('② 收益卡真传(累计 Tab 真金额,今日/本月不伪造)', async () => {
@@ -212,7 +212,7 @@ describe('RN DistributionScreen 三段 props 真消费', () => {
     expect(qr.title).toBe('dist.shareQrA11y')
     expect(qr.visible).toBe(false)
     expect(qr.qrNode).toBeNull()
-    expect(qr.emptyText).toBe('暂无邀请码')
+    expect(qr.emptyText).toBe('dist.noInviteCode')
     expect((qr.tips as unknown[]).length).toBe(2)
     expect(qr.saveLabel).toBe('dist.saveQrA11y')
     expect(qr.shareLabel).toBe('分享给好友')

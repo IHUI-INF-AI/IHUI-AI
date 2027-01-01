@@ -18449,3 +18449,4 @@
 {"path":"apps/api/src/services/relay-magpie-artifacts-libs/inter.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
 {"path":"apps/api/src/services/relay-magpie-artifacts-libs/dm-sans.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
 {"path":"apps/api/src/services/relay-magpie-artifacts-libs/space-grotesk.woff2","reason":"Magpie离线字体统一为HarmonyOS Sans SC并保留旧家族名别名，旧Inter/DM Sans/Space Grotesk字体文件已无引用"}
+{"path":"scripts/data/ai-empty-state-allowlist.json","reason":"空态 AI 入口门禁彻底移除白名单机制,不再保留任何路径例外"}
