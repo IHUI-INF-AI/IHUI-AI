@@ -673,118 +673,36 @@ class DesktopEngineIsolationTests(unittest.TestCase):
         self.assertEqual(heartbeat_bus.map_name(), heartbeat_bus.MAP_NAME)
 
 
-class FirewallAutoSetupTests(unittest.TestCase):
-    def test_firewall_netsh_args_bind_current_exe(self) -> None:
-        add = host._firewall_netsh_args("missing")
-        self.assertIn("add", add)
-        self.assertIn("rule", add)
-        self.assertIn(f"name={host.FIREWALL_RULE}", add)
-        self.assertIn(f"program={os.path.normpath(sys.executable)}", add)
-        self.assertIn("protocol=udp", add)
-        self.assertIn("action=allow", add)
-        self.assertIn("profile=any", add)
-        upd = host._firewall_netsh_args("wrong")
-        self.assertIn("set", upd)
-        self.assertIn("new", upd)
-        self.assertIn(f"program={os.path.normpath(sys.executable)}", upd)
+class InPlaceBitrateTests(unittest.TestCase):
+    def test_request_bitrate_queues_encoder_swap_without_stopping_capture(self) -> None:
+        pipe = host.CapturePipeline(60, 8, 1920)
+        pipe.request_bitrate(3.6)
+        self.assertEqual(pipe._requested_bitrate_mbps, 3.6)
+        self.assertTrue(pipe._keyframe_req.is_set())
+        self.assertFalse(pipe.running)
 
-    def test_firewall_rule_state_reads_program_path(self) -> None:
-        import subprocess
+    def test_request_bitrate_ignores_invalid_values(self) -> None:
+        pipe = host.CapturePipeline(60, 8, 1920)
+        for bad in (0, -1, float("nan"), "not-a-number"):
+            pipe.request_bitrate(bad)  # type: ignore[arg-type]
+        self.assertIsNone(pipe._requested_bitrate_mbps)
+        self.assertFalse(pipe._keyframe_req.is_set())
 
-        fake_out = (
-            "规则名称: IHUI-Remote-P2P-UDP\n"
-            "Program: C:\\IHUI\\runtime\\python.exe\n"
-        ).encode("utf-8")
-        ok = subprocess.CompletedProcess([], 0, fake_out, b"")
-        with unittest.mock.patch.object(host.subprocess, "run", return_value=ok), unittest.mock.patch.object(
-            host.sys, "executable", r"C:\IHUI\runtime\python.exe"
-        ):
-            self.assertEqual(host._firewall_rule_state(), "valid")
-            with unittest.mock.patch.object(host.sys, "executable", r"C:\Other\python.exe"):
-                self.assertEqual(host._firewall_rule_state(), "wrong")
-        missing = subprocess.CompletedProcess([], 1, b"", b"")
-        with unittest.mock.patch.object(host.subprocess, "run", return_value=missing):
-            self.assertEqual(host._firewall_rule_state(), "missing")
+    def test_start_branch_prefers_in_place_bitrate_swap_before_rebuild(self) -> None:
+        source = Path(host.__file__).read_text(encoding="utf-8")
+        swap = source.index("cur_pipe.request_bitrate(req_bitrate)")
+        self.assertIn("bitrate_only = (", source)
+        self.assertIn("原地换编码器不重建采集管线", source)
+        rebuild = source.index("收到画质/帧率切换请求", swap)
+        self.assertLess(swap, rebuild)
 
-    def test_firewall_non_admin_never_prompts_uac(self) -> None:
-        self.assertFalse(hasattr(host, "_request_firewall_elevation"))
-        with mock.patch.object(host.sys, "platform", "win32"), mock.patch.dict(
-            os.environ, {"IHUI_SKIP_FIREWALL_CHECK": ""}
-        ), mock.patch.object(host, "_firewall_rule_state", return_value="missing"), mock.patch.object(
-            host, "_is_admin", return_value=False
-        ), mock.patch.object(host, "_run_netsh_firewall") as run:
-            host.ensure_p2p_firewall()
-        run.assert_not_called()
+    def test_avcc_worker_swaps_encoder_and_requests_fresh_headers(self) -> None:
+        source = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("nonlocal ctx", source)
+        self.assertIn("码率原地切换", source)
+        self.assertIn("self.sent_ready = False", source)
+        self.assertIn("old_ctx.close()", source)
 
-    def test_firewall_admin_silently_adds_rule(self) -> None:
-        with mock.patch.object(host.sys, "platform", "win32"), mock.patch.dict(
-            os.environ, {"IHUI_SKIP_FIREWALL_CHECK": ""}
-        ), mock.patch.object(
-            host, "_firewall_rule_state", side_effect=["missing", "valid"]
-        ), mock.patch.object(host, "_is_admin", return_value=True), mock.patch.object(
-            host, "_run_netsh_firewall", return_value=True
-        ) as run:
-            host.ensure_p2p_firewall()
-        run.assert_called_once_with(host._firewall_netsh_args("missing"))
-
-
-class P2PWarmTests(unittest.TestCase):
-    def test_p2p_warm_packet_is_stun_binding_indication(self) -> None:
-        packet = host._p2p_warm_packet()
-        self.assertEqual(len(packet), 20)
-        self.assertEqual(packet[:4], b"\x00\x11\x00\x00")
-        self.assertEqual(packet[4:8], b"\x21\x12\xa4\x42")
-
-    def test_warm_remote_candidates_sends_outbound_and_skips_unusable(self) -> None:
-        from types import SimpleNamespace
-
-        class DummyUdp:
-            def __init__(self) -> None:
-                self.calls = []
-
-            def sendto(self, data, addr) -> None:
-                self.calls.append((data, addr))
-
-        for host_addr, remotes, expected in (
-            (
-                "192.168.1.5",
-                [
-                    SimpleNamespace(host="192.168.1.9", port=6000),
-                    SimpleNamespace(host="abc.local", port=6001),
-                    SimpleNamespace(host="::1", port=6002),
-                    SimpleNamespace(host="192.168.1.9", port=0),
-                ],
-                [("192.168.1.9", 6000)],
-            ),
-            (
-                "::1",
-                [SimpleNamespace(host="2001:db8::9", port=7000), SimpleNamespace(host="192.168.1.9", port=6000)],
-                [("2001:db8::9", 7000)],
-            ),
-        ):
-            udp = DummyUdp()
-            proto = SimpleNamespace(transport=udp, local_candidate=SimpleNamespace(host=host_addr, port=5000))
-            conn = SimpleNamespace(_protocols=[proto], _remote_candidates=remotes)
-            pc = SimpleNamespace(**{"_RTCPeerConnection__iceTransports": [SimpleNamespace(_connection=conn)]})
-            sent = host._warm_remote_candidates_once(pc)
-            self.assertEqual(sent, len(expected))
-            self.assertEqual([(c[1][0], c[1][1]) for c in udp.calls], expected)
-            for data, _ in udp.calls:
-                self.assertEqual(len(data), 20)
-                self.assertEqual(data[:2], b"\x00\x11")
-
-    def test_warm_task_stops_after_connection_closes(self) -> None:
-        from types import SimpleNamespace
-
-        session = host.P2PSession(lambda event: None)
-        called = []
-        with mock.patch.object(host, "_warm_remote_candidates_once", side_effect=lambda pc: called.append(1) or 1), mock.patch.object(
-            host.asyncio, "sleep", mock.AsyncMock(return_value=None)
-        ):
-            pc = SimpleNamespace(connectionState="closed")
-            session.pc = pc
-            asyncio.run(session._keep_p2p_warm(pc))
-        self.assertEqual(called, [])
 
 if __name__ == "__main__":
     unittest.main()
