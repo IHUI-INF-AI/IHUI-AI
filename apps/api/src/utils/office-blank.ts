@@ -16,6 +16,7 @@ import ExcelJS from 'exceljs'
 import pptxgen from 'pptxgenjs'
 import { isOfficeTemplateForKind, type OfficeTemplateId } from '@ihui/shared/constants/office-templates'
 import { buildDocx, buildEmptyDocx } from './docx-builder.js'
+import { applyHarmonyExcelFont, buildHarmonyEmptyXlsxBuffer } from './excel-font.js'
 
 export const BLANK_OFFICE_KINDS = ['docx', 'xlsx', 'pptx'] as const
 export type BlankOfficeKind = (typeof BLANK_OFFICE_KINDS)[number]
@@ -156,6 +157,7 @@ async function buildBudgetXlsx(): Promise<Buffer> {
   totalRow.getCell(4).numFmt = '¥#,##0.00'
   totalRow.getCell(5).numFmt = '¥#,##0.00'
   styleSheetHeader(sheet)
+  applyHarmonyExcelFont(sheet)
   sheet.autoFilter = 'A1:E6'
   const content = await workbook.xlsx.writeBuffer()
   return Buffer.isBuffer(content) ? content : Buffer.from(content)
@@ -195,6 +197,7 @@ async function buildProjectTrackerXlsx(): Promise<Buffer> {
     formulae: ['"未开始,进行中,已完成,已延期"'],
   })
   styleSheetHeader(sheet)
+  applyHarmonyExcelFont(sheet)
   sheet.autoFilter = 'A1:F6'
   const content = await workbook.xlsx.writeBuffer()
   return Buffer.isBuffer(content) ? content : Buffer.from(content)
@@ -335,16 +338,9 @@ async function buildEmptyPptx(): Promise<Buffer> {
   return (await pptx.write({ outputType: 'nodebuffer' })) as Buffer
 }
 
-/** 生成空白 XLSX:一个空工作表,供电子表格编辑器打开后直接录入。 */
+/** 生成空白 XLSX:一个空工作表,供电子表格编辑器打开后直接录入(默认字体 HarmonyOS Sans SC)。 */
 async function buildEmptyXlsx(): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'IHUI AI'
-  workbook.lastModifiedBy = 'IHUI AI'
-  workbook.created = new Date()
-  workbook.modified = new Date()
-  workbook.addWorksheet('工作表1')
-  const content = await workbook.xlsx.writeBuffer()
-  return Buffer.isBuffer(content) ? content : Buffer.from(content)
+  return buildHarmonyEmptyXlsxBuffer()
 }
 
 export async function buildBlankOfficeFile(

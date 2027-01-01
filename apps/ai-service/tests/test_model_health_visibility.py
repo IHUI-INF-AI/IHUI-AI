@@ -124,3 +124,68 @@ def test_account_level_auth_marks_reason_but_keeps_proven_healthy(monkeypatch) -
     assert svc._states["swiftapi/dead"].status == "pending"
     assert svc._states["swiftapi/dead"].reason == "auth"
     assert svc._states["swiftapi/dead"].error.startswith("HTTP 401")
+
+
+def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
+    """图像/语音识别等非聊天协议模型不能被 /chat/completions 的 400 误判成 down。
+
+    生产实测:Cloudflare flux-1-schnell 报 "Additional or unevaluated properties
+    '/messages'"、whisper-large-v3-turbo 报 "required properties at '/' are 'audio'";
+    二者都真实可用,却因聊天探针请求形态不对被 down 隐藏。模型级跳过,不应再发请求。
+    """
+    svc = _service()
+    svc.observe_catalog(
+        [
+            {
+                "id": "@cf/black-forest-labs/flux-1-schnell",
+                "provider": "cloudflare_workers_ai",
+                "category": "image",
+            },
+            {
+                "id": "@cf/openai/whisper-large-v3-turbo",
+                "provider": "cloudflare_workers_ai",
+                "category": "asr",
+            },
+            {
+                "id": "openai/gpt-chat",
+                "provider": "openai",
+                "category": "chat",
+            },
+        ]
+    )
+    called: list[str] = []
+
+    def fake_build_target(mid: str, hint: str):
+        called.append(mid)
+        return None
+
+    async def _no_context() -> None:
+        return None
+
+    async def _no_persist(*args, **kwargs) -> None:
+        return None
+
+    monkeypatch.setattr(mh, "_build_probe_target", fake_build_target)
+    monkeypatch.setattr(svc, "_run_context_probes", _no_context)
+    monkeypatch.setattr(svc, "_persist_probe_status", _no_persist)
+    asyncio.run(svc._refresh_all())
+
+    assert called == ["openai/gpt-chat"], "只允许对话分类走聊天补全探活"
+    image = svc._states["@cf/black-forest-labs/flux-1-schnell"]
+    asr = svc._states["@cf/openai/whisper-large-v3-turbo"]
+    assert image.status == "healthy"
+    assert asr.status == "healthy"
+    assert image.error == "" and asr.error == ""
+    visible = {
+        str(m["id"])
+        for m in svc.filter_available(
+            [
+                {"id": "@cf/black-forest-labs/flux-1-schnell"},
+                {"id": "@cf/openai/whisper-large-v3-turbo"},
+            ]
+        )
+    }
+    assert visible == {
+        "@cf/black-forest-labs/flux-1-schnell",
+        "@cf/openai/whisper-large-v3-turbo",
+    }

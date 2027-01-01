@@ -12,6 +12,7 @@ import { randomHex as generateCaptchaKey } from '../utils/crypto-random.js'
 export { generateCaptchaKey }
 import { randomBytes, randomInt } from 'node:crypto'
 import { env } from 'node:process'
+import { harmonyGlyphElement } from './captcha-harmony-text.js'
 
 const CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
 
@@ -52,7 +53,7 @@ export function generateCaptchaImage(code: string): string {
       const colorValue = 0x333333 + ((colorBytes[0]! * 0x333) & 0x666666)
       const color = `00000${colorValue.toString(16)}`.slice(-6)
       const rotate = randomInt(-10, 11)
-      return `<text x="${15 + i * 28}" y="28" font-size="24" font-family="monospace" fill="#${color}" transform="rotate(${rotate} ${15 + i * 28} 20)">${c}</text>`
+      return harmonyGlyphElement(c, { x: 15 + i * 28, y: 28, fontSize: 24, fill: `#${color}`, weight: 'regular', rotate, rotateOriginY: 20 })
     })
     .join('')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40">${noise}${text}</svg>`
