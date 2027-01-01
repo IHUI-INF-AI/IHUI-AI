@@ -1,7 +1,7 @@
 {
   "schema": "button-dynamic-padding-exemptions/v1",
   "generatedAt": "2027-01-01",
-  "baselineCommit": "1e35b352fae87550a0c190ebecfc0fb37a1a0462",
+  "baselineCommit": "2082e0c9ee23a973572a7afda9d063b1164910e6",
   "caliber": "node scripts/audit-web-button-tiers.mjs --list（<Button> 动态 className 表达式内字符串字面量/模板片段含 px- / py- 词元，或引用文件内顶层带内边距常量/调用，即 DYN_PAD；按 file + className 多重集与清单对账，行号随改动漂移不作键）",
   "rule": "动态内边距覆盖当前清零：Button 基座 padX/padY 档已覆盖响应式水平档(responsive-1.5)与顶部发丝档(top-hairline-calc)；清单保持 0 条，新增命中由 audit-web-button-tiers --check 判红。",
   "count": 0,

@@ -2085,7 +2085,6 @@ const styles = StyleSheet.create({
   swipeBtnLayout: {
     flexDirection: 'column' as const,
     gap: rnSpacing.xs,
-    paddingHorizontal: 0,
   },
   customGroupToggle: {
     flex: 1,

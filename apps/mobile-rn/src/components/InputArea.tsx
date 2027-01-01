@@ -1332,6 +1332,9 @@ const styles = StyleSheet.create({
     minWidth: rnSpacing['2xs'] * 42,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
+    // 结构例外：输入工具条在 360dp 窄屏要给发送键留位，模型触发钮水平内边距压到
+    // 8dp(INPUT_AREA_STACK_GAP_PX = rnSpacing.sm)；Button sm 标准档是 12dp，
+    // 其余几何/颜色仍全部走共享 Button size="sm"/variant="ghost"。
     paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
   },
   catChipText: {
