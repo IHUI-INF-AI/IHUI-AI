@@ -36,6 +36,7 @@ from app.services import checkin_scheduler as checkin_scheduler_mod
 from app.services import workbuddy_behaviors as wbb
 from app.services import workbuddy_tasks as wt
 from app.services.workbuddy_tasks import (
+    PATH_CREDIT_SUMMARY,
     PATH_GROWTH_LOTTERY_DRAW,
     PATH_GROWTH_LOTTERY_SUMMARY,
     PATH_GROWTH_REDEEM,
@@ -269,16 +270,19 @@ class TestRunGrowth:
         # 唯一被允许的 POST 是余额探针(读语义、上游用 POST 空体);任务写侧一次都没发。
         for method, url in zip(rec.methods(), rec.paths(), strict=True):
             if method == "POST":
-                assert "/billing/meter/checkin-status" in url, f"意外发出写侧 POST:{url}"
+                assert PATH_CREDIT_SUMMARY in url, f"意外发出写侧 POST:{url}"
 
     async def test_accept_live_flow_with_measured_credit_delta(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(settings, "workbuddy_tasks_accept_field", "codes")
         balances = iter(
-            [ok_envelope({"total_credits": 100}), ok_envelope({"total_credits": 130})]
+            [
+                ok_envelope({"TotalCredits": "100"}),
+                ok_envelope({"TotalCredits": "130"}),
+            ]
         )
         rec = Recorder(
             {
-                "/billing/meter/checkin-status": lambda _r: httpx.Response(
+                PATH_CREDIT_SUMMARY: lambda _r: httpx.Response(
                     200, json=next(balances)
                 ),
                 # 注意路由表按插入序前缀匹配:"/activity/growth/tasks" 是 accept 路径的

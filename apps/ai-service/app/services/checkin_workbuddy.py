@@ -70,6 +70,9 @@ GLOBAL_BASE: Final = "https://www.workbuddy.ai"
 _GLOBAL_UA: Final = "WorkBuddy AI/5.5.4 WorkBuddy/5.5.4 CLI/2.137.1"
 PATH_CHECKIN_STATUS: Final = "/billing/meter/checkin-status"
 PATH_DAILY_CHECKIN: Final = "/billing/meter/daily-checkin"
+# 真实积分余额汇总(2027-01-01 实证):响应 data.TotalCredits 为当前剩余积分。
+# 该端点必须带 X-Client-Platform: web(缺此头恒 403 code=10085),且与 realm 同域。
+PATH_CREDIT_SUMMARY: Final = "/billing/meter/get-user-resource-summary"
 _USER_AGENT: Final = "WorkBuddy/checkin"
 
 # 网页会话必须伪装成真实浏览器:2026-10-24 实测,本域 WAF 对自定义 UA
@@ -94,20 +97,6 @@ PATH_WEB_DAILY_CHECKIN: Final = "/v2/billing/meter/daily-checkin"
 # 本文件不再直写。其余非零按失败处理。
 _CODE_OK: Final = 0
 
-# 余额字段候选键(checkin-status 响应 data 内)。**顺序即优先级**。
-# 2026-10-17 生产实测:官方字段名是 `total_credits`(下划线+复数),
-# 此前只列了 total_credit/totalCredit/credits 三个错形 ⇒ 永远解析不到 ⇒ 官方积分列全报
-# 「状态响应不含积分余额字段」。穷举 /billing/meter/{credits,balance,quota,...} 全 404,
-# checkin-status 是唯一余额来源,故 total_credits 必须列首位。
-_BALANCE_KEYS: Final = (
-    "total_credits",
-    "total_credit",
-    "totalCredit",
-    "remaining",
-    "credit",
-    "balance",
-    "credits",
-)
 EXPIRY_WARN_HOURS: Final = 24  # token 剩余有效期低于该值时发出告警(与 TRAE/Qoder 一致)
 
 
@@ -231,6 +220,29 @@ def workbuddy_web_cookie(jwt: str, device_map: dict[str, Any]) -> str:
     if workbuddy_is_web_mode(device_map) and isinstance(jwt, str) and jwt.strip():
         return jwt.strip()
     return ""
+
+
+def workbuddy_cn_summary_headers(
+    token: str,
+    device_map: dict[str, Any] | None = None,
+    *,
+    referer_path: str = "/profile/plans-usage",
+) -> dict[str, str]:
+    """国内域用户中心余额汇总请求头:必须伪装成 web 端(缺 X-Client-Platform 恒 403)。"""
+    uid = workbuddy_device_map_uid(device_map or {}) or workbuddy_extract_uid(token)
+    headers: dict[str, str] = {
+        "accept": "application/json, text/plain, */*",
+        "content-type": "application/json",
+        "authorization": f"Bearer {token}",
+        "user-agent": workbuddy_web_ua(device_map or {}),
+        "origin": WB_WEB_BASE,
+        "referer": f"{WB_WEB_BASE}{referer_path}",
+        "accept-language": "zh-CN,zh;q=0.9",
+        "x-client-platform": "web",
+    }
+    if uid:
+        headers["x-user-id"] = uid
+    return headers
 
 
 def _parse_expiry_value(raw: Any) -> datetime.datetime | None:
@@ -505,16 +517,15 @@ async def _post_with_fallback(
 # ---------------------------------------------------------------------------
 
 
-def _pick_balance(payload: dict[str, Any]) -> int | None:
-    """从 checkin-status 响应的 data 里按 _BALANCE_KEYS 顺序取积分余额。
-
-    2026-10-17:官方字段名 `total_credits`(下划线+复数)列首位 —— 此前漏列导致
-    官方积分列全报「状态响应不含积分余额字段」。返回首个 int 值,全缺返回 None。
-    """
-    for key in _BALANCE_KEYS:
-        val = payload.get(key)
-        if isinstance(val, int):
-            return val
+def _parse_total_credits(payload: dict[str, Any]) -> int | None:
+    """解析余额汇总响应 data.TotalCredits(官方为大写驼峰、值可能是字符串数字)。"""
+    raw = payload.get("TotalCredits")
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, int):
+        return raw if raw >= 0 else None
+    if isinstance(raw, str) and raw.strip().isdigit():
+        return int(raw.strip())
     return None
 
 
@@ -748,6 +759,54 @@ async def workbuddy_probe_status(
     return False, None, None, f"签到判定失败: code={code}" + (f" {msg}" if msg else "")
 
 
+async def _post_credit_summary(
+    jwt: str,
+    device_map: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[int, Any]:
+    """POST 真实积分余额汇总端点,按 realm 选域并带 web 身份头。"""
+    token = (jwt or "").strip()
+    web_mode = workbuddy_is_web_mode(device_map)
+    cookie = workbuddy_web_cookie(jwt, device_map)
+    if web_mode or not token:
+        headers: dict[str, str] = {
+            "accept": "application/json, text/plain, */*",
+            "content-type": "application/json",
+            "user-agent": workbuddy_web_ua(device_map),
+            "cookie": cookie or token,
+            "origin": WB_WEB_BASE,
+            "referer": f"{WB_WEB_BASE}/profile/plans-usage",
+            "x-client-platform": "web",
+        }
+        base = WB_WEB_BASE
+    elif workbuddy_realm(token, device_map) == "global":
+        headers = workbuddy_global_headers(token, device_map)
+        base = GLOBAL_BASE
+    else:
+        headers = workbuddy_cn_summary_headers(token, device_map)
+        base = WB_WEB_BASE
+    http = client if client is not None else get_http_client()
+    await checkin_outbound_gate.before_request("workbuddy")
+    try:
+        resp = await http.post(
+            base.rstrip("/") + PATH_CREDIT_SUMMARY,
+            json={},
+            headers=headers,
+            timeout=timeout,
+        )
+    except httpx.TimeoutException:
+        return 0, None
+    except Exception as e:
+        return -1, f"{type(e).__name__}: {e}"
+    checkin_outbound_gate.note_status(resp.status_code, "workbuddy")
+    try:
+        return resp.status_code, resp.json()
+    except Exception:
+        return resp.status_code, None
+
+
 async def workbuddy_query_credits(
     jwt: str,
     device_map: dict[str, Any],
@@ -755,17 +814,12 @@ async def workbuddy_query_credits(
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
-    """查询账号积分余额(POST checkin-status 的 data),返回
+    """查询账号真实积分余额(余额汇总 data.TotalCredits),返回
     {"remaining": int|None, "error": str|None}。
 
-    契约对齐 checkin_credits.query_remaining_credits / qoder_query_credits:
-    调度器积分快照按 result["remaining"] 是否为 int 判成败。
-
-    2026-10-17 修正:官方字段名是 `total_credits`(下划线+复数),此前只列
-    total_credit/totalCredit/credits 三个错形 ⇒ 永远解析不到 ⇒ 官方积分列
-    全报「状态响应不含积分余额字段」。现按 _BALANCE_KEYS 顺序取,首位即
-    total_credits。穷举 /billing/meter/{credits,balance,quota,usage,...} 全 404,
-    checkin-status 是唯一余额来源。缺字段仍如实报 error,不编造(宁缺勿假)。
+    2027-01-01 实证:checkin-status 在活动未激活时恒返回 total_credits=0,
+    不能作为余额依据;改为调用用户中心余额汇总端点,响应 data.TotalCredits
+    才是当前真实剩余积分(字符串数字,需转 int)。缺字段仍如实报 error,不编造。
     """
     token = (jwt or "").strip()
     web_mode = workbuddy_is_web_mode(device_map)
@@ -779,15 +833,13 @@ async def workbuddy_query_credits(
         exp_dt, remaining = workbuddy_session_expiry(device_map)
         if remaining is not None and remaining < 0:
             return {"remaining": None, "error": f"会话已过期({exp_dt:%Y-%m-%d %H:%M})"}
-    status, data, used_mode = await _post_with_fallback(
-        PATH_CHECKIN_STATUS,
-        PATH_WEB_CHECKIN_STATUS,
+    status, data = await _post_credit_summary(
         jwt,
         device_map,
         timeout=timeout,
         client=client,
     )
-    web_ctx = web_mode or used_mode == "web"
+    web_ctx = web_mode or not token
     if status in (0, -1):
         return {"remaining": None, "error": "网络异常"}
     if status in (401, 403):
@@ -798,8 +850,8 @@ async def workbuddy_query_credits(
                 if web_ctx
                 else f"token 已过期或无权限(HTTP {status})"
             ),
-            # 第五件套(2026-10-16):与签到主路同语义(401/403=SessionDead),
-            # 供消费方观测;本平台 403 不比 Challenge 软——永久冷却更保守
+            # 第五件套:与签到主路同语义(401/403=SessionDead);
+            # 本平台 403 不比 Challenge 软——永久冷却更保守
             "classified_error": {"type": "SessionDead", "cooldown_seconds": -1},
         }
     if status == 200 and not isinstance(data, dict):
@@ -814,13 +866,17 @@ async def workbuddy_query_credits(
             },
         }
     if status != 200 or not isinstance(data, dict):
-        return {"remaining": None, "error": f"状态查询失败(HTTP {status})"}
+        return {"remaining": None, "error": f"余额查询失败(HTTP {status})"}
+    code = data.get("code")
+    if code not in (0, None):
+        msg = data.get("msg") or data.get("message") or ""
+        return {"remaining": None, "error": f"余额查询失败: code={code}" + (f" {msg}" if msg else "")}
     payload = data.get("data")
     payload = payload if isinstance(payload, dict) else {}
-    val = _pick_balance(payload)
-    if isinstance(val, int):
+    val = _parse_total_credits(payload)
+    if val is not None:
         return {"remaining": val, "error": None}
-    return {"remaining": None, "error": "状态响应不含积分余额字段"}
+    return {"remaining": None, "error": "余额汇总响应不含 TotalCredits"}
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

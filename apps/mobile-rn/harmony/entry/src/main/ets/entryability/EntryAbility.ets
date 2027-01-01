@@ -17,6 +17,7 @@ const TAG = 'IHUIEntryAbility';
 export default class EntryAbility extends UIAbility {
   private tokenRetryTimer: number = -1;
   private tokenRetryCount: number = 0;
+  private notificationGuideShown: boolean = false;
 
   onCreate(want: Want, _launchParam: AbilityConstant.LaunchParam): void {
     AppStorage.setOrCreate('ihui_push_token', '');
@@ -43,11 +44,48 @@ export default class EntryAbility extends UIAbility {
         hilog.error(DOMAIN, TAG, 'loadContent failed: %{public}s', JSON.stringify(err));
         return;
       }
-      // 通知授权必须在页面 loadContent 完成后再请求；拒绝码 1600004 不阻断后续使用。
+      // 通知授权必须在页面 loadContent 完成后再请求；拒绝后不阻断后续使用，但给一次前往系统设置的引导。
       notificationManager.requestEnableNotification(this.context).catch((e: BusinessError) => {
         hilog.warn(DOMAIN, TAG, 'notification permission not granted: %{public}d %{public}s', e.code, e.message);
+        if (e.code === 1600004) {
+          this.showNotificationGuide(windowStage);
+        }
       });
     });
+  }
+
+  /** 用户拒绝通知授权后系统不再展示授权框，提供一次可关闭的说明与系统设置入口。 */
+  private showNotificationGuide(windowStage: window.WindowStage): void {
+    if (this.notificationGuideShown) return;
+    this.notificationGuideShown = true;
+    try {
+      const uiContext = windowStage.getMainWindowSync().getUIContext();
+      uiContext.showAlertDialog({
+        title: '开启通知权限',
+        message: '通知权限未开启，任务提醒和推送消息不会显示。是否前往系统设置开启？',
+        autoCancel: true,
+        primaryButton: {
+          value: '暂不开启',
+          action: () => {},
+        },
+        secondaryButton: {
+          value: '去开启',
+          action: () => {
+            if (deviceInfo.sdkApiVersion < 13) {
+              hilog.warn(DOMAIN, TAG, 'open notification settings unavailable below API 13');
+              return;
+            }
+            notificationManager.openNotificationSettings(this.context).catch((err: BusinessError) => {
+              hilog.warn(DOMAIN, TAG, 'open notification settings failed: %{public}d %{public}s', err.code, err.message);
+            });
+          },
+        },
+      });
+      hilog.info(DOMAIN, TAG, 'notification permission guide shown');
+    } catch (err) {
+      const error = err as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'notification permission guide failed: %{public}d %{public}s', error.code, error.message);
+    }
   }
 
   private initPushToken(): void {
