@@ -1634,10 +1634,12 @@ export function XlsxEditPanel({
       const validationRule = (sheet.dataValidations ?? []).find((item) =>
         anchor ? rangeContainsAbsCell(item.range, anchor.row, anchor.col) : false,
       )
-      if (validationRule) {
+      if (validationRule && anchor) {
+        const anchorRow = anchor.row
+        const anchorCol = anchor.col
         const check = evaluateXlsxDataValidation(validationRule, raw, {
-          row: anchor.row,
-          col: anchor.col,
+          row: anchorRow,
+          col: anchorCol,
           sheetName: sheet.name,
           getCell: (targetSheetName, targetRef) => {
             const targetParsed = parseCellRefAbs(targetRef)
@@ -1648,8 +1650,8 @@ export function XlsxEditPanel({
             if (!targetSheet) return null
             if (
               targetSheet.id === sheet.id &&
-              targetParsed.row === anchor.row &&
-              targetParsed.col === anchor.col
+              targetParsed.row === anchorRow &&
+              targetParsed.col === anchorCol
             ) {
               return validationCellValue(raw)
             }
