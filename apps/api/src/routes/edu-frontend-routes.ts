@@ -28,6 +28,7 @@ import {
 } from '@ihui/database'
 import { eq, and, desc, asc, sql } from 'drizzle-orm'
 import { findCertificates, findCertificateById } from '../db/certificate-queries.js'
+import { pdfBodyFontName, pdfBoldFontName, registerPdfChineseFonts } from '../services/pdf-service.js'
 import {
   findLessonById,
   findLessonChapters,
@@ -189,15 +190,16 @@ export const eduFrontendRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(403).send(error(403, '无权下载此证书'))
     }
     const doc = new PDFKit({ size: 'A4', layout: 'landscape', margin: 50 })
+    registerPdfChineseFonts(doc)
     const chunks: Buffer[] = []
     doc.on('data', (chunk: Buffer) => chunks.push(chunk))
     const pdfPromise = new Promise<Buffer>((resolve) => {
       doc.on('end', () => resolve(Buffer.concat(chunks)))
     })
-    doc.fontSize(28).font('Helvetica-Bold').text(cert.title, { align: 'center' }).moveDown(2)
+    doc.fontSize(28).font(pdfBoldFontName()).text(cert.title, { align: 'center' }).moveDown(2)
     doc
       .fontSize(14)
-      .font('Helvetica')
+      .font(pdfBodyFontName())
       .text(`Certificate No: ${cert.certificateNo ?? '-'}`, { align: 'center' })
       .moveDown()
       .text(`Recipient: ${cert.recipientName ?? '-'}`, { align: 'center' })

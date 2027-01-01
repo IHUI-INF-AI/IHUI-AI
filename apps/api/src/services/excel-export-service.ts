@@ -57,7 +57,7 @@ interface ExportOptions {
 const DEFAULT_COL_WIDTH = 18
 
 const HEADER_FONT: Partial<ExcelJS.Font> = {
-  name: '微软雅黑',
+  name: 'HarmonyOS Sans SC',
   bold: true,
   size: 11,
   color: { argb: 'FFFFFFFF' },

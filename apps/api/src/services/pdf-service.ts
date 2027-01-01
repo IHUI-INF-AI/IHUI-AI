@@ -1,14 +1,22 @@
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Writable, type WritableOptions } from 'node:stream';
 import { logger } from '../utils/logger.js';
 import { DOC_BG, DOC_BORDER, DOC_BRAND, DOC_BRAND_SOFT, DOC_TEXT_BODY, DOC_TEXT_STRONG } from '@ihui/design-tokens';
 
 // 中文字体探测(2026-08-01 立:修复 PDF 中文乱码,Helvetica 不含中文字符集)
-// Windows 优先 .ttf 格式(pdfkit 0.19 对 .ttc 集合格式解析失败,doc.font() 时抛错)
-// 仿宋(simfang)做正文 + 黑体(simhei)做标题,中文文档标准搭配
-// Linux wqy(文泉驿),Mac PingFang(.ttc,pdfkit 可能支持,失败则 fallback)
+// 2027-01-01 统一项目字体:仓库内置 HarmonyOS Sans SC TTF 放首位,任何平台导出一致
+// 次选 Windows 仿宋/黑体、Linux wqy、Mac PingFang 作环境兜底
 // 全部不存在 → fallback Helvetica(英文,中文会显示方块,但至少不报错)
+const assetFontPath = (name: string) =>
+  fileURLToPath(new URL(`../assets/fonts/${name}`, import.meta.url))
+
 const CN_FONT_CANDIDATES = [
+  {
+    regular: assetFontPath('HarmonyOS_Sans_SC.ttf'),
+    bold: assetFontPath('HarmonyOS_Sans_SC_Bold.ttf'),
+    name: 'harmonyos',
+  },
   {
     regular: 'C:/Windows/Fonts/simfang.ttf',
     bold: 'C:/Windows/Fonts/simhei.ttf',

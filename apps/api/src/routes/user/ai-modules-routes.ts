@@ -567,7 +567,7 @@ const aiModulesRoutes: FastifyPluginAsync = async (server) => {
       const COLOR_ACCENT = hexNoHash(DOC_BRAND_SOFT) // 浅蓝
       const COLOR_TEXT = hexNoHash(DOC_TEXT_STRONG) // 深灰
       const COLOR_MUTED = hexNoHash(DOC_TEXT_BODY) // 中灰
-      const FONT_CN = '微软雅黑' // Windows 系统字体,PPT 用 fontFace 指定
+      const FONT_CN = 'HarmonyOS Sans SC' // 项目统一字体,PPT 用 fontFace 指定
 
       // ====================== 封面页(深色背景 + 大标题) ======================
       const cover = pptx.addSlide()

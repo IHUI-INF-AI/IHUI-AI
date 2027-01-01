@@ -22,6 +22,7 @@ import {
   generateCertificateNo,
 } from '../db/certificate-queries.js'
 import { success, error } from '../utils/response.js'
+import { pdfBodyFontName, pdfBoldFontName, registerPdfChineseFonts } from '../services/pdf-service.js'
 
 // =============================================================================
 // Zod schemas
@@ -178,6 +179,7 @@ export const certificateRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const doc = new PDFKit({ size: 'A4', layout: 'landscape', margin: 50 })
+    registerPdfChineseFonts(doc)
     const chunks: Buffer[] = []
     doc.on('data', (chunk: Buffer) => chunks.push(chunk))
 
@@ -185,11 +187,11 @@ export const certificateRoutes: FastifyPluginAsync = async (server) => {
       doc.on('end', () => resolve(Buffer.concat(chunks)))
     })
 
-    doc.fontSize(28).font('Helvetica-Bold').text(cert.title, { align: 'center' }).moveDown(2)
+    doc.fontSize(28).font(pdfBoldFontName()).text(cert.title, { align: 'center' }).moveDown(2)
 
     doc
       .fontSize(14)
-      .font('Helvetica')
+      .font(pdfBodyFontName())
       .text(`Certificate No: ${cert.certificateNo ?? '-'}`, { align: 'center' })
     doc.moveDown()
     doc.text(`Recipient: ${cert.recipientName ?? '-'}`, { align: 'center' })

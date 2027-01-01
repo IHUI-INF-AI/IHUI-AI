@@ -114,7 +114,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
         ...shapeStyle(shape),
         padding: '0.8cqw',
         fontFamily:
-          '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
+          '"HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
       }}
     >
       <div className="w-full">
@@ -135,7 +135,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
                 style={{
                   fontSize: `${(run.sizePt * 100) / SLIDE_BASE_PX}cqw`,
                   fontFamily: run.fontFamily
-                    ? `"${run.fontFamily.replace(/"/g, '')}", "Microsoft YaHei", sans-serif`
+                    ? `"${run.fontFamily.replace(/"/g, '')}", "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`
                     : undefined,
                   letterSpacing:
                     run.letterSpacingPt && run.letterSpacingPt !== 0
@@ -360,7 +360,7 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
                           .filter(Boolean)
                           .join(' ') || undefined,
                       fontFamily: cellStyle?.fontFamily
-                        ? `"${cellStyle.fontFamily.replace(/"/g, '')}", "Microsoft YaHei", sans-serif`
+                        ? `"${cellStyle.fontFamily.replace(/"/g, '')}", "HarmonyOS Sans SC UI", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`
                         : undefined,
                       letterSpacing:
                         cellStyle?.letterSpacingPt && cellStyle.letterSpacingPt !== 0

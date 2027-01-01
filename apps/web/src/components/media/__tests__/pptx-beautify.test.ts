@@ -65,7 +65,7 @@ describe('演示模板与一键美化纯函数', () => {
     expect(title.underline).toBe(false)
     expect(title.strike).toBe(false)
     expect(title.color).toBe(theme.primary)
-    expect(title.fontFamily).toBe('Microsoft YaHei')
+    expect(title.fontFamily).toBe('HarmonyOS Sans SC')
     expect(title.highlight).toBeNull()
     expect(title.lineSpacing).toBe(110)
     expect(title.align).toBe('left')
@@ -91,7 +91,7 @@ describe('演示模板与一键美化纯函数', () => {
     expect(header.bold).toBe(true)
     expect(header.borderWidthPt).toBe(0.75)
     expect(header.borderColor).toBe(theme.border)
-    expect(header.fontFamily).toBe('Microsoft YaHei')
+    expect(header.fontFamily).toBe('HarmonyOS Sans SC')
 
     const even = beautifyCellStyle(baseCell, 1, theme)
     expect(even.fill).toBe(theme.surface)
