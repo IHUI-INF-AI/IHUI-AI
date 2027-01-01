@@ -300,11 +300,15 @@ _DESKTOP_VERBS = (
     "放大",
     "缩小",
 )
-_CLICK_COMMAND_RE = re.compile(r"^(?:点击|点一下|点|按一下|按|选|选择)(?:一下)?\s*(.+)$")
+_CLICK_COMMAND_RE = re.compile(r"^(?:点击|点一下|点开|点|按一下|按|选|选择)(?:一下)?\s*(.+)$")
 _COMMON_BUTTON_LABELS = (
     "确定",
     "确认",
     "取消",
+    "设置",
+    "选项",
+    "菜单",
+    "消息",
     "关闭",
     "打开",
     "保存",
@@ -620,6 +624,31 @@ def _target_in_visible_controls(target: str, screen_context: str) -> bool:
     return f"「{target}" in controls_part
 
 
+_GROUNDABLE_CLICK_MIN_CHARS = 3
+_GROUNDABLE_CLICK_EXCLUDE_RE = re.compile(
+    r"(?:[0-9一二两三四五六七八九十百]+\s*(?:份|杯|碗|瓶|盘|桌|只|条|张|支|首|部|集|本|件|套|双|斤|袋|盒|包|串|块|片))"
+    r"|(?:外卖|奶茶|咖啡|啤酒|饭菜|火锅|烧烤|零食|水果|电影票|机票|车票)"
+)
+
+
+def _is_groundable_click_target(target: str) -> bool:
+    """能否把“点/点击 + 目标”当作页面上的具名控件,交给视觉理解先定位再点。
+
+    目标太短（“点外卖”）或明显是点餐/买票口语（“点一份外卖”“点两杯奶茶”）不接,
+    避免把日常聊天误判成桌面点击;三字以上的按钮/链接/标签文字才按屏幕控件处理。
+    """
+    clean = str(target or "").strip()
+    if len(clean) < _GROUNDABLE_CLICK_MIN_CHARS:
+        return False
+    if (
+        clean in _PRONOUN_TARGETS
+        or clean in _DEICTIC_CONTROL_TARGETS
+        or _ORDINAL_TARGET_RE.match(clean)
+    ):
+        return False
+    return not _GROUNDABLE_CLICK_EXCLUDE_RE.search(clean)
+
+
 def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
     """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
     clean = _normalize_text(text)
@@ -649,6 +678,8 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         ):
             return bool(screen_context)
         if target in _COMMON_BUTTON_LABELS:
+            return True
+        if not stripped.startswith("点开") and _is_groundable_click_target(target):
             return True
         return _target_in_visible_controls(target, screen_context)
     return False
@@ -723,10 +754,13 @@ def _needs_visual_action_observation(text: str) -> bool:
             or _ORDINAL_TARGET_RE.match(target)
         )
     )
-    if not deictic_click and not looks_like_desktop_command(clean):
-        return False
     if deictic_click:
         return True
+    if not stripped.startswith("点开") and _is_groundable_click_target(target):
+        return True
+    looks_like_desktop = looks_like_desktop_command(clean)
+    if not looks_like_desktop:
+        return False
     compact = clean.replace(" ", "")
     return any(hint in compact for hint in _VISUAL_ACTION_REFERENCE_HINTS)
 

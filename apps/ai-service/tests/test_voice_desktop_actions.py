@@ -689,6 +689,42 @@ def test_ws_deictic_click_passes_visual_action_observation(monkeypatch) -> None:
     assert "当前屏幕画面：屏幕中间偏右有蓝色“立即同步”按钮" in goal_calls[0]["observation"]
 
 
+def test_ws_named_screen_target_uses_visual_action_observation(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    visual_calls: list[str] = []
+    goal_calls: list[dict] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "具名按钮点击不该落到普通聊天。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「同步工具」（应用：浏览器）\n可见控件：未读到可点名控件"
+
+    async def _fake_action_visual(text: str, user_id: str) -> str:
+        assert user_id == _USER
+        visual_calls.append(text)
+        return "页面右下角有蓝色“立即同步”按钮，左边是“取消”"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，点了「立即同步」。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(
+        voice_desktop_actions, "read_screen_action_visual_context", _fake_action_visual
+    )
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "点立即同步")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好了，点了「立即同步」。"]
+    assert visual_calls == ["点立即同步"]
+    assert len(goal_calls) == 1
+    assert "当前屏幕画面：页面右下角有蓝色“立即同步”按钮" in goal_calls[0]["observation"]
+
+
 def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
     client = _make_ws_client(monkeypatch)
     direct_calls: list[str] = []
@@ -798,7 +834,19 @@ def test_contextual_click_commands_recognize_common_and_visible_targets() -> Non
     assert voice_desktop_actions.looks_like_desktop_command("点确定")
     assert voice_desktop_actions.looks_like_desktop_command("再点一下取消")
     assert voice_desktop_actions.looks_like_desktop_command("点提交订单", context)
-    assert not voice_desktop_actions.looks_like_desktop_command("点提交订单")
+    assert voice_desktop_actions.looks_like_desktop_command("点提交订单")
+    assert voice_desktop_actions.needs_screen_context("点提交订单")
+    assert voice_desktop_actions._needs_visual_action_observation("点提交订单")
+    assert voice_desktop_actions.looks_like_desktop_command("点立即同步")
+    assert voice_desktop_actions.looks_like_desktop_command("点击蓝色的立即同步按钮")
+    assert voice_desktop_actions._needs_visual_action_observation("点立即同步")
+    assert voice_desktop_actions._needs_visual_action_observation("点击蓝色的立即同步按钮")
+    assert voice_desktop_actions.looks_like_desktop_command("点开任务管理器")
+    assert not voice_desktop_actions._needs_visual_action_observation("点开任务管理器")
+    assert not voice_desktop_actions.looks_like_desktop_command("点一份外卖")
+    assert not voice_desktop_actions.looks_like_desktop_command("点两杯奶茶")
+    assert not voice_desktop_actions._needs_visual_action_observation("点一份外卖")
+    assert not voice_desktop_actions.needs_screen_context("点一份外卖")
     assert voice_desktop_actions.looks_like_desktop_command("点它", context)
     assert not voice_desktop_actions.looks_like_desktop_command("点它")
     assert voice_desktop_actions.looks_like_desktop_command("点这个按钮", context)
@@ -1146,6 +1194,9 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "点一下那个选项",
         "选第二个",
         "点它",
+        "点提交订单",
+        "点击立即同步",
+        "点蓝色的立即同步按钮",
     ):
         assert voice_desktop_actions.needs_screen_context(text), text
         assert voice_desktop_actions._needs_visual_action_observation(text), text
@@ -1156,6 +1207,10 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "在搜索框输入春天",
         "屏幕上这个报错什么意思",
         "看看所有屏幕",
+        "点外卖",
+        "点一份外卖",
+        "点两杯奶茶",
+        "点开任务管理器",
     ):
         assert not voice_desktop_actions._needs_visual_action_observation(text), text
 
