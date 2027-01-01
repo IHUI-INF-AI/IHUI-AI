@@ -5,7 +5,11 @@
 import { makeDateTimePartReader } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import {
+  IHUI_OFFLINE_FONT_BASE_URL,
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
 export { escapeHtml }
 
 /**
@@ -228,7 +232,7 @@ export function renderHtml(
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
-${ihuiStaticFontsStyleTag()}
+${ihuiStaticFontsStyleTag(undefined, IHUI_OFFLINE_FONT_BASE_URL)}
 ${staticHtmlControlsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

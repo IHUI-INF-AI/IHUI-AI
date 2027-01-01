@@ -22,7 +22,11 @@
  * (一致 / 不匹配 / **未判定**——无 WebCrypto 或输入缺失时不记绿也不冒红)。
  */
 
-import { IHUI_STATIC_FONT_STACK, ihuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
+import {
+  IHUI_OFFLINE_FONT_BASE_URL,
+  IHUI_STATIC_FONT_STACK,
+  ihuiStaticFontsStyleTag,
+} from '@ihui/shared/design/static-html-fonts'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -95,7 +99,7 @@ interface ShareQrBlock {
  * 完整性:正文区携带 `data-sha256`(= 传入 markdown 的摘要),页内脚本对「原始 Markdown」文本重算比对;
  * 取不到输入或宿主无 WebCrypto 时显式显示「未判定」,不记绿也不冒红。
  */
-const SHARE_FONT_STYLE = ihuiStaticFontsStyleTag(undefined, 'https://aizhs.top/fonts')
+const SHARE_FONT_STYLE = ihuiStaticFontsStyleTag(undefined, IHUI_OFFLINE_FONT_BASE_URL)
 
 export function renderShareHtml(markdown: string, hash: string, title: string, qr?: ShareQrBlock): string {
   const safeTitle = escapeHtml(title);

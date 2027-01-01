@@ -7,7 +7,7 @@
 与 packages/shared/src/design/static-html-fonts.ts 同口径（HarmonyOS Sans SC UI，
 400 / 500 / 600 700 三档切片）：
 - 独立 HTML 文件（报表 / 图表 / 财务测算）：优先同源 /fonts，下载到本地打开时回退
-  https://www.aizhs.top/fonts（带 CORS），两种打开方式都落到项目字体。
+  https://api.aizhs.top/fonts（带 CORS），两种打开方式都落到项目字体。
 - MCP Apps：受 CSP font-src data: 约束且要求零外网依赖，按需把 woff2 内嵌为 base64。
 """
 
@@ -21,7 +21,7 @@ from pathlib import Path
 FONT_STACK = (
     "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 )
-REMOTE_FONT_ORIGIN = "https://www.aizhs.top/fonts"
+REMOTE_FONT_ORIGIN = "https://api.aizhs.top/fonts"
 
 # (相对字体文件名, font-weight 声明) —— 与 static-html-fonts.ts 的 IHUI_STATIC_FONT_FACES 同源
 _FONT_FACES: tuple[tuple[str, str], ...] = (
@@ -37,7 +37,7 @@ _EMBEDDED_FACES: tuple[tuple[str, str], ...] = (
 
 @lru_cache(maxsize=1)
 def font_style_tag() -> str:
-    """独立 HTML 字体样式标签：同源 /fonts 优先，公网 www.aizhs.top/fonts 兜底。"""
+    """独立 HTML 字体样式标签：同源 /fonts 优先，带 CORS 的 api.aizhs.top/fonts 兜底。"""
     faces = []
     for filename, weight in _FONT_FACES:
         src = (

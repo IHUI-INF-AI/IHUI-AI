@@ -3,15 +3,24 @@
 //! 通过 `WebResourceRequested` 直接回这份新鲜响应，把网络等待与 300~500ms 的建控制器
 //! 时间重叠。只预取自有域名公开路径（与首屏预览同一白名单），失败/超时/重定向到
 //! 别的 URL 一律放弃回落正常网络导航，绝不返回旧缓存或第三方内容。
+//!
+//! 2027-01-01 再压：HTML 到手后立刻把首文档交给 wry 首航（不再等子资源），同时起后台
+//! 并行预取首屏关键子资源（脚本/样式/字体/首屏图片），每取回一条就写入共享池；wry 的
+//! WebResourceRequested 处理器在 WebView2 真正发请求时查池——已就绪就内存回包，尚未就绪
+//! 直接回落网络，不阻塞 HTML 首航，也不存在「等子资源错过首航连 HTML 预取一起作废」的窗口。
 
+use std::collections::HashSet;
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use tauri::Url;
 
 const PREFETCH_MAX_BYTES: usize = 4 * 1024 * 1024;
-const PREFETCH_WAIT_MS: u64 = 25;
+const PREFETCH_WAIT_MS: u64 = 30;
+const RESOURCE_MAX_BYTES: usize = 8 * 1024 * 1024;
+const RESOURCE_TOTAL_MAX_BYTES: usize = 24 * 1024 * 1024;
+const RESOURCE_MAX_COUNT: usize = 24;
 
 struct Pending {
     url: String,
@@ -48,17 +57,46 @@ pub(crate) fn start_for_url(url: &Url) {
         .name("ihui-cold-prefetch".into())
         .spawn(move || {
             let started = std::time::Instant::now();
-            let doc = fetch_document(&url_for_thread);
+            let Some(client) = build_client() else {
+                crate::startup_trace("prefetch-miss");
+                return;
+            };
+            let doc = fetch_document(&client, &url_for_thread);
             match doc {
-                Some(doc) => {
+                Some(mut doc) => {
+                    let html_ms = started.elapsed().as_millis();
+                    let base = Url::parse(&url_for_thread).ok();
+                    let resource_urls = base
+                        .as_ref()
+                        .map(|b| extract_resource_urls(&doc.body, b))
+                        .unwrap_or_default();
+                    let wanted = resource_urls.len();
+                    let cache = doc.resource_cache.clone();
+                    doc.resource_urls = resource_urls.clone();
                     log::info!(
-                        "[cold-prefetch] 首文档预取完成 {} bytes, {}ms, status={}",
+                        "[cold-prefetch] 首文档预取完成 {} bytes, {}ms, status={}; 解析出关键子资源 {} 条，立即交首航并在后台预取",
                         doc.body.len(),
-                        started.elapsed().as_millis(),
-                        doc.status
+                        html_ms,
+                        doc.status,
+                        wanted
                     );
                     crate::startup_trace("prefetch-done");
-                    let _ = tx.send(doc);
+                    if tx.send(doc).is_err() {
+                        // 首航已经等不及回落正常网络了：别再后台空拉一串子资源挤占带宽。
+                        return;
+                    }
+                    if wanted > 0 {
+                        let res_started = Instant::now();
+                        let (served, bytes) = prefetch_resources(client, resource_urls, cache);
+                        log::info!(
+                            "[cold-prefetch] 关键子资源预取完成 {}/{} 条 {} bytes 用时 {}ms",
+                            served,
+                            wanted,
+                            bytes,
+                            res_started.elapsed().as_millis()
+                        );
+                        crate::startup_trace("prefetch-res-done");
+                    }
                 }
                 None => {
                     crate::startup_trace("prefetch-miss");
@@ -71,17 +109,42 @@ pub(crate) fn start_for_url(url: &Url) {
         });
 }
 
-fn fetch_document(url: &str) -> Option<wry::PrefetchedDocument> {
-    let client = reqwest::blocking::Client::builder()
-        .connect_timeout(Duration::from_millis(450))
-        .timeout(Duration::from_millis(2200))
+fn build_client() -> Option<reqwest::blocking::Client> {
+    reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_millis(800))
+        .timeout(Duration::from_millis(2500))
         .redirect(reqwest::redirect::Policy::limited(3))
         .user_agent(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
              (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         )
         .build()
-        .ok()?;
+        .ok()
+}
+
+fn read_limited(resp: &mut reqwest::blocking::Response, max: usize) -> Option<Vec<u8>> {
+    if let Some(len) = resp.content_length() {
+        if len > max as u64 {
+            return None;
+        }
+    }
+    let mut body = Vec::new();
+    let mut buf = [0u8; 16384];
+    loop {
+        use std::io::Read as _;
+        let n = resp.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        if body.len() + n > max {
+            return None;
+        }
+        body.extend_from_slice(&buf[..n]);
+    }
+    Some(body)
+}
+
+fn fetch_document(client: &reqwest::blocking::Client, url: &str) -> Option<wry::PrefetchedDocument> {
     let mut resp = client
         .get(url)
         .header(
@@ -112,24 +175,7 @@ fn fetch_document(url: &str) -> Option<wry::PrefetchedDocument> {
     if !content_type.to_ascii_lowercase().contains("text/html") {
         return None;
     }
-    if let Some(len) = resp.content_length() {
-        if len > PREFETCH_MAX_BYTES as u64 {
-            return None;
-        }
-    }
-    let mut body = Vec::new();
-    let mut buf = [0u8; 16384];
-    loop {
-        use std::io::Read as _;
-        let n = resp.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        if body.len() + n > PREFETCH_MAX_BYTES {
-            return None;
-        }
-        body.extend_from_slice(&buf[..n]);
-    }
+    let body = read_limited(&mut resp, PREFETCH_MAX_BYTES)?;
     if body.is_empty() {
         return None;
     }
@@ -150,11 +196,239 @@ fn fetch_document(url: &str) -> Option<wry::PrefetchedDocument> {
         reason: status.canonical_reason().unwrap_or("OK").to_string(),
         headers,
         body,
+        resource_urls: Vec::new(),
+        resource_cache: Arc::new(wry::PrefetchResourceCache::new()),
     })
 }
 
+fn fetch_one_resource(
+    client: &reqwest::blocking::Client,
+    url: &str,
+) -> Option<wry::PrefetchedResource> {
+    let mut resp = client
+        .get(url)
+        .header(reqwest::header::ACCEPT, "*/*")
+        .send()
+        .ok()?;
+    if resp.url().as_str() != url {
+        return None;
+    }
+    let status = resp.status();
+    if !status.is_success() {
+        return None;
+    }
+    let content_type = resp
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())?
+        .to_string();
+    let body = read_limited(&mut resp, RESOURCE_MAX_BYTES)?;
+    if body.is_empty() {
+        return None;
+    }
+    let mut headers = vec![
+        ("content-type".to_string(), content_type),
+        ("content-length".to_string(), body.len().to_string()),
+        ("cache-control".to_string(), "no-store".to_string()),
+    ];
+    for key in ["access-control-allow-origin", "cross-origin-resource-policy"] {
+        if let Some(v) = resp.headers().get(key).and_then(|v| v.to_str().ok()) {
+            headers.push((key.to_string(), v.to_string()));
+        }
+    }
+    Some(wry::PrefetchedResource {
+        url: url.to_string(),
+        status: status.as_u16(),
+        reason: status.canonical_reason().unwrap_or("OK").to_string(),
+        headers,
+        body,
+    })
+}
+
+fn decode_attr(raw: &str) -> String {
+    raw.replace("&amp;", "&")
+        .replace("&#38;", "&")
+        .replace("&#x2F;", "/")
+        .replace("&#x2f;", "/")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+}
+
+/// 在单个标签文本里取属性值（属性名大小写不敏感，要求前面是空白边界，避免 data-src 之类误命中）。
+fn tag_attr(tag: &str, name: &str) -> Option<String> {
+    let lower = tag.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = lower[from..].find(name) {
+        let idx = from + rel;
+        let after = idx + name.len();
+        let prev_ok = idx == 0 || bytes[idx - 1].is_ascii_whitespace();
+        if prev_ok && after < bytes.len() && bytes[after] == b'=' {
+            let mut j = after + 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j >= bytes.len() {
+                return None;
+            }
+            if bytes[j] == b'"' || bytes[j] == b'\'' {
+                let quote = bytes[j];
+                let start = j + 1;
+                let mut k = start;
+                while k < bytes.len() && bytes[k] != quote {
+                    k += 1;
+                }
+                if k <= bytes.len() {
+                    return Some(decode_attr(&tag[start..k]));
+                }
+            } else {
+                let start = j;
+                let mut k = j;
+                while k < bytes.len()
+                    && !bytes[k].is_ascii_whitespace()
+                    && bytes[k] != b'>'
+                    && bytes[k] != b'/'
+                {
+                    k += 1;
+                }
+                return Some(decode_attr(&tag[start..k]));
+            }
+        }
+        from = after;
+    }
+    None
+}
+
+fn is_critical_link_rel(rel: &str) -> bool {
+    rel.split_whitespace().any(|r| {
+        matches!(
+            r.to_ascii_lowercase().as_str(),
+            "stylesheet" | "preload" | "modulepreload"
+        )
+    })
+}
+
+/// 从 HTML 里提取首屏关键子资源：脚本、样式/预加载、首屏图片；只保留与文档同源同端口的 URL，
+/// 顺序按「脚本 → 样式/预加载 → 图片」，去重并限条数。
+fn extract_resource_urls(html: &[u8], base: &Url) -> Vec<String> {
+    let text = String::from_utf8_lossy(html);
+    let lower = text.to_ascii_lowercase();
+    let mut out: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for kind in ["script", "link", "img"] {
+        let needle = format!("<{kind}");
+        let mut pos = 0usize;
+        while let Some(rel) = lower[pos..].find(&needle) {
+            let start = pos + rel;
+            let after = start + needle.len();
+            if after < lower.len() {
+                let c = lower.as_bytes()[after];
+                if !(c.is_ascii_whitespace() || c == b'>' || c == b'/') {
+                    pos = after;
+                    continue;
+                }
+            }
+            let Some(gt_rel) = lower[after..].find('>') else {
+                break;
+            };
+            let end = after + gt_rel;
+            let tag = &text[start..=end];
+            pos = end + 1;
+            let raw = match kind {
+                "script" | "img" => tag_attr(tag, "src"),
+                "link" => {
+                    let relv = tag_attr(tag, "rel").unwrap_or_default();
+                    if is_critical_link_rel(&relv) {
+                        tag_attr(tag, "href")
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            };
+            let Some(raw) = raw else { continue };
+            let raw = raw.trim();
+            if raw.is_empty()
+                || raw.starts_with("data:")
+                || raw.starts_with("javascript:")
+                || raw.starts_with('#')
+            {
+                continue;
+            }
+            let Ok(abs) = base.join(raw) else { continue };
+            if !matches!(abs.scheme(), "http" | "https") {
+                continue;
+            }
+            if abs.host_str() != base.host_str()
+                || abs.port_or_known_default() != base.port_or_known_default()
+            {
+                continue;
+            }
+            let mut abs = abs;
+            abs.set_fragment(None);
+            let s = abs.to_string();
+            if s == base.as_str() {
+                continue;
+            }
+            if seen.insert(s.clone()) {
+                out.push(s);
+                if out.len() >= RESOURCE_MAX_COUNT {
+                    return out;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 后台并行预取关键子资源：每取回一条立即写入共享池供 wry 首航请求命中；
+/// 不设总等待窗口（不阻塞已交给 wry 的 HTML 首航），单条各自超时，总量超限的丢弃。
+fn prefetch_resources(
+    client: reqwest::blocking::Client,
+    urls: Vec<String>,
+    cache: Arc<wry::PrefetchResourceCache>,
+) -> (usize, usize) {
+    let wanted = urls.len();
+    if wanted == 0 {
+        return (0, 0);
+    }
+    let (tx, rx) = mpsc::channel::<(usize, Option<wry::PrefetchedResource>, usize)>();
+    for (idx, url) in urls.iter().enumerate() {
+        let c = client.clone();
+        let u = url.clone();
+        let tx = tx.clone();
+        let _ = std::thread::Builder::new()
+            .name(format!("ihui-cold-res-{idx}"))
+            .spawn(move || {
+                let res = fetch_one_resource(&c, &u);
+                let bytes = res.as_ref().map(|r| r.body.len()).unwrap_or(0);
+                let _ = tx.send((idx, res, bytes));
+            });
+    }
+    drop(tx);
+    let mut received = 0usize;
+    let mut total = 0usize;
+    let mut served = 0usize;
+    while received < wanted {
+        match rx.recv() {
+            Ok((_idx, res, bytes)) => {
+                received += 1;
+                if let Some(r) = res {
+                    if total + bytes <= RESOURCE_TOTAL_MAX_BYTES {
+                        total += bytes;
+                        served += 1;
+                        cache.insert(r);
+                    }
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    (served, total)
+}
+
 /// 停靠首条外链建窗（create_tab_locked）里调用：URL 匹配就把等待闭包登记给 wry；
-/// wry 在 Navigate 前最多等 25ms 拿预取结果，拿不到就正常走网络（绝不白等拖慢导航）。
+/// wry 在 Navigate 前最多等 30ms 拿预取结果，拿不到就正常走网络（绝不白等拖慢导航）。
 pub(crate) fn take_wry_hint(url: &str) -> Option<wry::PrefetchWait> {
     let pending = slot().lock().ok()?.take()?;
     if pending.url != url {

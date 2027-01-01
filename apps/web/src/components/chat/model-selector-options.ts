@@ -5,77 +5,13 @@
 'use client'
 
 import type { LlmModelRoute } from '@ihui/api-client'
-import { FALLBACK_MODELS, inferPointsMultiplierFromRules, normalizeCategory, normalizeTier } from '@ihui/shared'
-import { readCachedUnavailable, type SelectorModel, type SelectorUnavailable } from '@/lib/models-api'
-import { publicModelLabel } from '@ihui/shared/model-vendor'
+import { inferPointsMultiplierFromRules, normalizeCategory, normalizeTier } from '@ihui/shared'
+import type { SelectorModel } from '@/lib/models-api'
 import { inferVendor } from '@/components/ai/vendor-infer'
 import { normalizeContextLength } from '@/lib/model-context-capacity'
 import { providerToTemplateCode, BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-templates'
-import { formatModelDisplayLabel, idProbeKeys, type ModelOption } from '@/components/chat/model-tier-utils'
+import { formatModelDisplayLabel, type ModelOption } from '@/components/chat/model-tier-utils'
 import { lookupKnownMeta, isBlockingReason } from './model-selector-parts'
-
-/** 初始/降级种子选项(FALLBACK 当前代主力,未登录/加载中展示)
- *
- * 2026-11-21 改(用户报「模型列表里还有历史旧代模型」):不再把 `DEMO_TIER_MODELS`
- * 并进种子。那批 `tier-demo/*` 是 2026-08 为了演示 5 档积分倍率造出来的**假模型**
- * (Llama 3 8B / Gemini 2.0 Flash Lite / Step 2.1 / GLM-4 Plus …),前端却按
- * category=chat、tier=latest 摆进选择器 —— 接口慢一拍或 401 时,用户看到的就是
- * 一屏旧代名,而且真点了会被后端拒绝。演示档位常量保留给演示场景用,不进生产列表。 */
-function createSeedOptions(): ModelOption[] {
-  const seed = [...FALLBACK_MODELS]
-  return seed.map((m): ModelOption => {
-    // FallbackModel.pointsMultiplier 是 5 档 tier(2026-11-23),展示值必须与扣分同数;
-    // 付费兜底档不再写 0,否则接口不可用时会一屏「免费」。
-    const tier = m.pointsMultiplier ?? inferPointsMultiplierFromRules(m.value)
-    return {
-      value: m.value,
-      label: publicModelLabel(m.label),
-      vendor: m.vendor,
-      descriptionKey: m.descriptionKey,
-      pointsMultiplier: tier,
-      isOfficial: m.isOfficial,
-      subsidy: m.subsidy,
-      locked: m.locked ?? tier > 30,
-      // 种子数据是人工挑选的当前可用主力,按"最新对话模型"处理
-      category: 'chat',
-      tier: 'latest',
-      // 2026-11-11 立:硬编码种子从未做过连通性探测,一律按未验证展示
-      verified: false,
-    }
-  })
-}
-/**
- * 用"已判死清单"把一批选项标死(2026-11-18 立)。
- *
- * 两个入口共用:① 池模型合并时(它不在目录里,只能按 id 命中);
- * ② 接口失败退回 `FALLBACK_MODELS` 硬编码兜底时 —— 兜底里写着 `@cf/zai-org/glm-4.7-flash`
- * ("CF 免费"),额度早已耗尽,不标死就会在断网/401 时又变回可点。
- * 只标"禁用档"(quota/auth/model_missing);裸 down 与 rate_limit 不动,避免误杀。
- */
-function applyUnavailable(
-  options: ModelOption[],
-  unavailable: SelectorUnavailable[],
-): ModelOption[] {
-  if (unavailable.length === 0) return options
-  const reasonByKey = new Map<string, string>()
-  for (const row of unavailable) {
-    for (const key of idProbeKeys(row.id)) {
-      if (!reasonByKey.has(key)) reasonByKey.set(key, row.reason)
-    }
-  }
-  return options.map((opt) => {
-    const reason = idProbeKeys(opt.value)
-      .map((key) => reasonByKey.get(key))
-      .find((hit): hit is string => Boolean(hit))
-    if (!reason || !isBlockingReason(reason)) return opt
-    return { ...opt, healthReason: reason, healthError: '该模型已被判为不可用' }
-  })
-}
-
-/** 兜底清单:硬编码种子 + 最近一次成功的判死结论(接口不可用时也不许放坏模型出来)。 */
-export function seedOptions(): ModelOption[] {
-  return applyUnavailable(createSeedOptions(), readCachedUnavailable())
-}
 
 /** 选中值是否还在目录里:真实句柄、聚合裸名、行内任一通道都算 —— 跨端口发送用的是裸名。 */
 export function optionListContainsValue(options: ModelOption[], value: string): boolean {

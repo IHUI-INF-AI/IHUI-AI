@@ -24,6 +24,7 @@
  */
 
 import { MODEL_CONTENT_SANDBOX } from '@ihui/ui-react'
+import { ensureIhuiStaticFontsStyleTag } from '@ihui/shared/design/static-html-fonts'
 
 /**
  * 插件视图 iframe 的 sandbox 属性。
@@ -154,7 +155,12 @@ export function iframePropsFor(manifest: PluginViewManifest): {
   src?: string
   sandbox: typeof PLUGIN_VIEW_SANDBOX
 } {
-  if (manifest.html) return { srcDoc: manifest.html, sandbox: PLUGIN_VIEW_SANDBOX }
+  if (manifest.html) {
+    return {
+      srcDoc: ensureIhuiStaticFontsStyleTag(manifest.html),
+      sandbox: PLUGIN_VIEW_SANDBOX,
+    }
+  }
   return { src: manifest.src, sandbox: PLUGIN_VIEW_SANDBOX }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

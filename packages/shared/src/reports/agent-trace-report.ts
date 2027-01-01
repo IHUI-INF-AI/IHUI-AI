@@ -36,7 +36,7 @@ import {
 import { escapeHtml } from '../artifact/render'
 import { staticHtmlControlsStyleTag } from '../design/static-html-controls'
 import { staticHtmlButtonsStyleTag } from '../design/static-html-buttons'
-import { ihuiStaticFontsStyleTag } from '../design/static-html-fonts'
+import { IHUI_OFFLINE_FONT_BASE_URL, ihuiStaticFontsStyleTag } from '../design/static-html-fonts'
 
 /**
  * 内联交互脚本(过滤 + 复制)。
@@ -106,7 +106,7 @@ export function buildAgentTraceReport(options: BuildAgentTraceReportOptions): Ag
     '<!doctype html>',
     `<html lang="${escapeHtml(trace.locale ?? 'en')}">`,
     '<head>',
-    ihuiStaticFontsStyleTag(),
+    ihuiStaticFontsStyleTag(undefined, IHUI_OFFLINE_FONT_BASE_URL),
     staticHtmlControlsStyleTag(),
     staticHtmlButtonsStyleTag(),
     '<meta charset="utf-8">',

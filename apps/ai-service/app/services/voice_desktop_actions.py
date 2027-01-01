@@ -882,6 +882,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         or _keyboard_shortcut_goal(clean) is not None
         or _window_move_goal(clean) is not None
         or _app_focus_goal(clean) is not None
+        or _typing_goal(clean) is not None
     ):
         return True
     if "剪贴板" in clean:
@@ -1007,6 +1008,7 @@ def _needs_visual_action_observation(text: str) -> bool:
         or _keyboard_shortcut_goal(clean) is not None
         or _window_move_goal(clean) is not None
         or _app_focus_goal(clean) is not None
+        or _typing_goal(clean) is not None
     ):
         return False
     stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
@@ -5114,6 +5116,71 @@ def _app_focus_goal(goal: str) -> tuple[dict[str, Any], str] | None:
     )
 
 
+_TYPING_PREFIXES = ("输入一下", "输入上", "输入", "打上", "打出", "敲上", "敲入", "键入")
+_TYPING_ACTION_CHAIN_RE = re.compile(
+    r"(?:然后|接着|随后|再)(?:按|点|回车|保存|发送|打开|关闭|切换|复制|粘贴|输入|删除|关掉)"
+)
+
+
+def _typing_goal(goal: str) -> tuple[dict[str, Any], str] | None:
+    """识别“输入<文字>”这类对当前焦点输入框的确定性键入,复用既有 keyboard_type。"""
+    raw = _normalize_text(goal).strip()
+    if not raw or len(raw) > 550:
+        return None
+    if any(
+        word in raw
+        for word in (
+            "怎么",
+            "如何",
+            "为什么",
+            "为啥",
+            "是什么",
+            "什么意思",
+            "教我",
+            "教程",
+            "原理",
+            "区别",
+            "步骤是什么",
+            "怎么回事",
+        )
+    ):
+        return None
+    if any(mark in raw for mark in ("?", "？", "吗")):
+        return None
+    if _TYPING_ACTION_CHAIN_RE.search(raw):
+        return None
+    text = _strip_polite_prefixes(raw)
+    text = _strip_action_connectors(text).strip()
+    if not text or len(text) > 520:
+        return None
+    lower = text.lower()
+    if text.startswith(("输入框", "输入法")):
+        return None
+    body: str | None = None
+    for prefix in _TYPING_PREFIXES:
+        if text.startswith(prefix) and len(text) > len(prefix):
+            body = text[len(prefix) :]
+            break
+    if body is None and lower.startswith("type "):
+        body = text[5:]
+    if body is None:
+        return None
+    body = body.strip()
+    if not body or body.startswith(("到", "进", "在", "给", "框", "法", "并", "再", "然后", "接着")):
+        return None
+    # 只去掉句末语气词和句号类标点,保留文字内部原有的引号、空格与标点内容。
+    body = body.rstrip("。.!！;；,，").strip()
+    body = body.rstrip("吧呗嘛").strip()
+    if len(body) >= 2 and body[0] in "“\"'‘「" and body[-1] in "”\"'’」":
+        body = body[1:-1].strip()
+    if not body or len(body) > 500 or body in ("什么", "啥", "什么字", "啥字", "什么内容", "啥内容"):
+        return None
+    return (
+        {"action": "keyboard_type", "text": body},
+        "好了，输入好了。",
+    )
+
+
 def _mouse_position_anchor(goal: str) -> str | None:
     """识别“把鼠标移到屏幕中间/某角/某边”这类相对位置口令,返回锚点名或 None。
 
@@ -5625,6 +5692,20 @@ async def run_desktop_goal(
         )
         else None
     )
+    typing_action = (
+        _typing_goal(goal)
+        if not (
+            mouse_relative
+            or mouse_anchor
+            or mouse_wheel
+            or mouse_anchor_drag
+            or mouse_relative_drag
+            or keyboard_shortcut
+            or window_action
+            or app_focus
+        )
+        else None
+    )
     if (
         not mouse_relative
         and not mouse_anchor
@@ -5634,6 +5715,7 @@ async def run_desktop_goal(
         and not keyboard_shortcut
         and not window_action
         and not app_focus
+        and not typing_action
         and not observation
         and not incremental
         and looks_like_desktop_command(goal)
@@ -5739,6 +5821,19 @@ async def run_desktop_goal(
                 work = asyncio.create_task(
                     _run_preset_desktop_goal(
                         app_focus,
+                        user_id=user_id,
+                        activity=activity,
+                    )
+                )
+                try:
+                    return await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+            if typing_action:
+                work = asyncio.create_task(
+                    _run_preset_desktop_goal(
+                        typing_action,
                         user_id=user_id,
                         activity=activity,
                     )

@@ -60,6 +60,9 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 <script src="/a/_libs/chart.js"></script>
 <script src="/a/_libs/grid.js"></script>
 <script>
+if (window.Chart && Chart.defaults && Chart.defaults.font) {
+  Chart.defaults.font.family = "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+}
 const DEFAULT_ROWS = [
   { Period: "Q1", Region: "North America", Revenue: 420, Users: 1480, Margin: 34 },
   { Period: "Q2", Region: "Europe", Revenue: 515, Users: 1920, Margin: 37 },

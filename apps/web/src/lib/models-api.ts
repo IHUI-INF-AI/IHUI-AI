@@ -39,7 +39,7 @@ export type { ProviderHealth } from '@ihui/api-client'
 /** 已判死模型(id + 原因),统一目录回传的平台 `unavailable`(2026-11-18 立)。
  *  2026-12-03:号池行已并入 /api/chat/models,后端只把「平台没有、号池独有」的
  *  同 id 从判死清单摘掉,避免平台 key 的 quota/auth 结论跨通道误杀号池行。
- *  这里仍按 id 精确命中,供接口失败退回 FALLBACK_MODELS 时标死已知坏模型。 */
+ *  仅供统一目录响应/已判死清单的结构消费，选择器不再退回静态模型清单。 */
 export interface SelectorUnavailable {
   id: string
   reason: 'quota' | 'auth' | 'model_missing' | 'rate_limit' | 'down'
@@ -91,51 +91,14 @@ export interface SelectorModel extends LlmModel {
 /**
  * 拉取可用模型列表(模型选择器数据源)。
  *
- * 2026-08-02 修复:ai-service /llm/models 返回**非标准格式**
- * `{"models":[...], "default":"...", "stub_mode":false}`(无 {code,data} 包装),
- * 共享层 fetchApi 要求 `json.code === 0` 才算成功,缺失 code 字段会被误判为业务失败
- * (success=false)→ fetchModels() throw → 模型选择器降级到 FALLBACK_MODELS(仅 3 个模型)。
- * 故改用 fetchAiServiceJson(直接把响应 body 当作 data,不校验 code 包装)。
- * 失败/空 → 返回空数组(调用方按 fallback 渲染),永不抛出。
+ * 统一目录走标准包装 fetchApi；失败返回空清单 ok=false，成功空目录是合法结论 ok=true，
+ * 调用方显式展示空态/重试，不再降级到静态兜底模型；永不抛出。
  */
-/** 已判死清单的本地缓存(2026-11-18 立)。
- *  为什么需要:接口 401/断网时选择器会退回 `FALLBACK_MODELS` 硬编码兜底,
- *  而兜底里就写着 `@cf/zai-org/glm-4.7-flash`("CF 免费") —— 额度早已耗尽,
- *  却因为"这份清单不是接口给的、没人判死"又变成可点。把最近一次**成功**拉到的
- *  unavailable 存在 sessionStorage,兜底渲染前先按它标一遍,断网也不会翻案。 */
-const UNAVAILABLE_CACHE_KEY = 'ihui.modelUnavailable.v1'
-
-function cacheUnavailable(list: SelectorUnavailable[]): void {
-  try {
-    if (typeof window === 'undefined') return
-    window.sessionStorage.setItem(UNAVAILABLE_CACHE_KEY, JSON.stringify(list))
-  } catch {
-    /* 隐私模式/配额满:丢掉缓存不阻断渲染 */
-  }
-}
-
-/** 读兜底渲染用的已判死清单(缓存缺失/损坏一律返回空数组 = 不标死,不误杀)。 */
-export function readCachedUnavailable(): SelectorUnavailable[] {
-  try {
-    if (typeof window === 'undefined') return []
-    const raw = window.sessionStorage.getItem(UNAVAILABLE_CACHE_KEY)
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(
-      (row): row is SelectorUnavailable =>
-        !!row && typeof (row as SelectorUnavailable).id === 'string',
-    )
-  } catch {
-    return []
-  }
-}
-
 /** 聊天模型统一目录(2026-12-02 立)—— 选择器的唯一数据源。
  *
  * 服务端 `/api/chat/models` 已把平台目录与个人/运营号池合并成一份清单并打上 `channel`:
  * - 走 `fetchApi`(标准 `{code,data}` 包装),不是 `fetchAiServiceJson`;
- * - 失败/空返回空清单,调用方按原 fallback 渲染,不抛出。
+ * - 失败返回空清单 ok=false；成功空目录 ok=true（合法结论，不回落旧快照）。
  *
  * 与旧 `fetchSelectorModelsWithUnavailable` 的区别:不再并行拉 `/llm/models` 和
  * `/api/account-pool/models`,也不会因为号池接口失败而让整套清单跟着降级。
@@ -182,7 +145,6 @@ export function fetchChatModelCatalog(force = false): Promise<ChatModelCatalog> 
       // 只有最新一次请求能更新缓存;成功空目录也要缓存,避免旧快照在 30s 内把
       // 已下线/判死的模型重新带回选择器。
       if (requestSeq === chatCatalogRequestSeq) {
-        cacheUnavailable(unavailable)
         chatCatalogCache = { at: Date.now(), value }
       }
       return value
@@ -263,7 +225,7 @@ export interface AiNewsItem {
  * 拉取模型市场列表(从真实数据源)
  * 优先级:
  *   1. /api/models/market(公开路由,DB 驱动 zhsAiModelInfo)
- *   2. 空数组(让调用方 fallback 到 FALLBACK_MODELS)
+ *   2. 空数组(调用方显式展示空态，不再兜底静态模型清单)
  */
 
 // ============================================================================

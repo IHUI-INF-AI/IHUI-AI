@@ -88,6 +88,9 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "切到浏览器",
         "切到记事本窗口",
         "切回浏览器",
+        "输入你好",
+        "帮我输入 hello world",
+        "type hello",
         "显示桌面",
         "双击那个文件",
         "双击它",
@@ -1802,6 +1805,84 @@ def test_run_desktop_goal_app_focus_reuses_launch_and_activate_ops(monkeypatch) 
     assert actions[-1] == {"action": "close_window"}
 
 
+def test_typing_goal_parses_focused_input_text_reusing_keyboard_type() -> None:
+    parse = voice_desktop_actions._typing_goal
+    assert parse("输入你好") == (
+        {"action": "keyboard_type", "text": "你好"},
+        "好了，输入好了。",
+    )
+    assert parse("帮我输入 hello world") == (
+        {"action": "keyboard_type", "text": "hello world"},
+        "好了，输入好了。",
+    )
+    assert parse("小方，输入一下“你好，世界”吧") == (
+        {"action": "keyboard_type", "text": "你好，世界"},
+        "好了，输入好了。",
+    )
+    assert parse("输入 hello。") == (
+        {"action": "keyboard_type", "text": "hello"},
+        "好了，输入好了。",
+    )
+    assert parse("输入 2027年1月1日") == (
+        {"action": "keyboard_type", "text": "2027年1月1日"},
+        "好了，输入好了。",
+    )
+    assert parse("键入abc123") == (
+        {"action": "keyboard_type", "text": "abc123"},
+        "好了，输入好了。",
+    )
+    assert parse("type hello world") == (
+        {"action": "keyboard_type", "text": "hello world"},
+        "好了，输入好了。",
+    )
+    # 带界面目标、复合步骤、疑问句和危险/不确定句式都不能误判为直接键入。
+    for text in (
+        "在输入框里输入 hello",
+        "在搜索框输入春天",
+        "输入到记事本",
+        "输入框里输入你好",
+        "输入法切换",
+        "输入什么",
+        "输入你好吗",
+        "输入你好然后按回车",
+        "帮我打开记事本并输入你好",
+        "输入你好，接着保存",
+        "怎么输入你好",
+        "type hello 是什么意思",
+        "帮我输入并打开文件",
+    ):
+        assert parse(text) is None, text
+
+
+def test_run_desktop_goal_typing_reuses_keyboard_type_without_observation(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    actions: list[dict] = []
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        actions.append(dict(arguments))
+        return {"ok": True}
+
+    async def boom(*_args, **_kwargs) -> dict:
+        raise AssertionError("直接键入口令不应截屏、OCR 或交给快判模型")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", boom)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_run_goal", boom)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("帮我输入 hello world", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert actions[-1] == {"action": "keyboard_type", "text": "hello world"}
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("输入你好", user_id=_USER)
+    )
+    assert reply == "好了，输入好了。"
+    assert actions[-1] == {"action": "keyboard_type", "text": "你好"}
+
+
 def test_run_desktop_goal_keyboard_shortcut_reuses_keyboard_actions(monkeypatch) -> None:
     from app.services import mcp_server
 
@@ -3105,6 +3186,10 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "切到浏览器",
         "切到记事本窗口",
         "切回浏览器",
+        # 对当前焦点直接键入文字复用 keyboard_type,不截屏 OCR。
+        "输入你好",
+        "帮我输入 hello world",
+        "type hello",
         # 相对位置/相对位移鼠标移动已走确定性通道(读布局或直接相对位移,不截屏 OCR)。
         "把鼠标移到右上角",
         "把鼠标放到屏幕中间",

@@ -9,6 +9,13 @@
 export const IHUI_STATIC_FONT_STACK =
   "'HarmonyOS Sans SC UI', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
 
+/**
+ * 导出 / 离线 HTML 使用的公网字体源。
+ * 必须走 API 域名 /fonts（响应带 Access-Control-Allow-Origin: * 与 CORP cross-origin），
+ * 本地 file:// 打开导出页时才能成功加载；主站 www 的缓存命中响应不保证带 CORS 头。
+ */
+export const IHUI_OFFLINE_FONT_BASE_URL = 'https://api.aizhs.top/fonts'
+
 export const IHUI_STATIC_FONT_FACES = [
   { file: 'HarmonyOS_SansSC_Regular.gb2312-l12.woff2', weight: '400' },
   { file: 'HarmonyOS_SansSC_Medium.gb2312-l1.woff2', weight: '500' },
