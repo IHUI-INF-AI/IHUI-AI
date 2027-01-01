@@ -1156,6 +1156,7 @@ export function XlsxEditPanel({
     React.useState<XlsxDataValidationOperator>('between')
   const [validationErrorStyle, setValidationErrorStyle] =
     React.useState<XlsxDataValidationErrorStyle>('stop')
+  const [validationAllowBlank, setValidationAllowBlank] = React.useState(true)
   const [validationFormula1, setValidationFormula1] = React.useState('')
   const [validationFormula2, setValidationFormula2] = React.useState('')
   const [validationPrompt, setValidationPrompt] = React.useState('')
@@ -3135,6 +3136,7 @@ export function XlsxEditPanel({
       ...(needsTwo ? { formula2 } : {}),
       ...(validationPrompt.trim() ? { prompt: validationPrompt.trim() } : {}),
       ...(validationErrorStyle !== 'stop' ? { errorStyle: validationErrorStyle } : {}),
+      ...(validationAllowBlank ? {} : { allowBlank: false }),
     }
     resetEditSession()
     mutate((state) => ({
@@ -5040,6 +5042,11 @@ export function XlsxEditPanel({
                 <option value="warning">{t('validationErrorStyleWarning')}</option>
                 <option value="information">{t('validationErrorStyleInformation')}</option>
               </NativeSelect>
+              <Checkbox
+                checked={validationAllowBlank}
+                onChange={setValidationAllowBlank}
+                label={t('validationAllowBlankLabel')}
+              />
               <Input
                 value={validationFormula1}
                 onChange={(event) => setValidationFormula1(event.target.value)}
