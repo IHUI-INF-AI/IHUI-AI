@@ -38,6 +38,13 @@ describe('buildRunFollowupText', () => {
     expect(text).toContain('我自己接手')
     expect(text).toContain('不要直接再派单')
   })
+
+  it('改要求：把用户改后的新要求写进指令', () => {
+    const text = buildRunFollowupText('modify', { ...base, revisedGoal: '只检查登录接口的鉴权分支' })
+    expect(text).toContain('只检查登录接口的鉴权分支')
+    expect(text).not.toContain('检查登录改动')
+    expect(text).toContain('新的运行编号')
+  })
 })
 
 describe('useMasterFollowupStore', () => {

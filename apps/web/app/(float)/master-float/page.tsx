@@ -5,12 +5,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
+import type { MasterActivityRun } from '@/components/master/MasterActivityPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
 import { MasterVoiceButton } from '@/components/master/MasterVoiceButton'
 import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { buildRunFollowupText, useMasterFollowupStore, type RunFollowupKind } from '@/stores/master-followup'
 import { Button } from '@ihui/ui-react'
 
 /**
@@ -28,6 +31,7 @@ import { Button } from '@ihui/ui-react'
  * 那两个按钮点了也没有窗口可操作,画出来只会让人以为坏了。
  */
 export default function MasterFloatPage() {
+  const tFollowup = useTranslations()
   const [isDesktop, setIsDesktop] = useState(false)
   // 会话与主窗口的 AI 面板同源(2026-12-11):两边都读写 `ihui-ai-panel` 里的
   // masterSessionId,所以在悬浮窗说的话,主窗口面板里接着聊;否则它每次唤起都是新对话。
@@ -64,6 +68,26 @@ export default function MasterFloatPage() {
       // 浏览器里没有窗口可收;静默,不把实现细节甩给用户
     }
   }, [])
+
+  // 悬浮窗活动流里的失败三选一（Y1-Q2-04）：与主窗口同一条 buildRunFollowupText，
+  // 直接入总管队列由已打开的 MasterChatPanel 消费，不另开全局面板盖住悬浮窗。
+  const activityFollowup = useCallback(
+    (run: MasterActivityRun, kind: RunFollowupKind, revisedGoal?: string) => {
+      const text = buildRunFollowupText(
+        kind,
+        {
+          runId: run.id,
+          definitionName: run.definitionDisplayName?.trim() || run.definitionName,
+          goal: run.goal ?? '',
+          revisedGoal,
+          errorMessage: run.errorMessage,
+        },
+        tFollowup,
+      )
+      useMasterFollowupStore.getState().enqueue(text)
+    },
+    [tFollowup],
+  )
 
   const minimizeWindow = useCallback(async () => {
     try {
@@ -106,7 +130,7 @@ export default function MasterFloatPage() {
             </span>
           ) : null}
           {/* 有事一眼可见：在跑 / 待确认 / 24h 失败。三项都没有才显示「空闲」。 */}
-          <MasterStatusBar />
+          <MasterStatusBar onFollowupRun={activityFollowup} />
         </div>
         {isDesktop ? (
           <div className="flex items-center gap-0.5">

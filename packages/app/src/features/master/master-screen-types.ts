@@ -14,6 +14,7 @@ import type {
   MasterPulseCounts,
   MasterStarterPromptItem,
   MasterTierModelMap,
+  RunFollowupKind,
 } from '@ihui/shared'
 import type {
   MasterReportBatchExecuteResult,
@@ -314,6 +315,8 @@ export interface SharedMasterScreenProps {
    * 手机上也要能批。不注入就不出这个按钮。
    */
   onOpenApprovals?: () => void
+  /** 活动明细失败行的三选一（原样重试 / 换人重跑 / 改要求）；不注入则失败行只读。 */
+  onFollowupRun?: (run: MasterPulseRunItem, kind: RunFollowupKind, revisedGoal?: string) => void
   approvalsLabel?: string
   /** 待确认条数；>0 时显示在按钮上，0 或未传不显示数字。 */
   approvalsCount?: number

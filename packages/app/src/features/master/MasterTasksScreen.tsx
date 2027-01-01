@@ -86,7 +86,7 @@ interface MasterTasksScreenProps {
   /** 给正在跑的任务补一句话（与 Web 在跑任务条同一条 `/talk` 控制面），不传不渲染。 */
   onTalkRun?: (runId: string, message: string) => Promise<void> | void
   /** 失败任务的三种恢复入口：宿主接住后带一句人话回总管对话。不传不渲染。 */
-  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
   testID?: string
 }
 

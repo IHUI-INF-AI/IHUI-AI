@@ -14,6 +14,7 @@ import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
 import {
+  buildRunFollowupText,
   countTodaySchedules,
   getMasterStarterPromptItems,
   type TodayScheduleLite,
@@ -422,6 +423,23 @@ export default function MasterPage() {
         onOpenTasks={() => void Taro.navigateTo({ url: '/pkg-user/master-tasks/index' })}
         onOpenSchedule={() => void Taro.navigateTo({ url: '/pkg-mirror/master-schedule/index' })}
         onOpenApprovals={() => void Taro.navigateTo({ url: '/pkg-user/master-approvals/index' })}
+        onFollowupRun={(run, kind, revisedGoal) => {
+          const text = buildRunFollowupText(
+            kind,
+            {
+              runId: run.id ?? '',
+              definitionName: run.definitionDisplayName?.trim() || run.definitionName || '',
+              goal: run.goal ?? '',
+              revisedGoal: revisedGoal ?? null,
+              errorMessage: run.errorMessage,
+              status: run.status,
+              startedAt: run.startedAt,
+              endedAt: null,
+            },
+            t,
+          )
+          Taro.eventCenter.trigger('master:prefill', { draft: text, token: Date.now() })
+        }}
         onOpenHealth={() => void Taro.navigateTo({ url: '/pkg-mirror/master-health/index' })}
         healthCriticalCount={healthCriticalCount}
         onOpenOrg={() => void Taro.navigateTo({ url: '/pkg-mirror/master-org/index' })}

@@ -9,7 +9,7 @@
  *
  * 一条任务一行：状态徽章 + 标题 + 时间；下面一排动作按钮。
  * 「暂停/补一句话」给在跑的任务；团队协作/分段递归没有可暂停的中间点，提前收起暂停键；
- * 失败的任务给「原样重试 / 换人重跑 / 我接手」三选一（交给总管按工具链真去办）。
+ * 失败的任务给「原样重试 / 换人重跑 / 改要求」三选一（交给总管按工具链真去办）。
  */
 
 import { useEffect, useState } from 'react'
@@ -35,7 +35,7 @@ interface MasterSessionTaskRowProps {
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
   onToggleLogs: (runId: string) => void
   onTalk: (runId: string, message: string) => Promise<boolean>
-  onFollowup: (kind: RunFollowupKind, run: MasterRunView) => void
+  onFollowup: (kind: RunFollowupKind, run: MasterRunView, revisedGoal?: string) => void
 }
 
 export function MasterSessionTaskRow({
@@ -187,7 +187,18 @@ export function MasterSessionTaskRow({
         )}
         {run.status === 'failed' && (
           // 三选一按钮组 2026-12-27 抽成公共件：驾驶舱动态栏「最近运行」失败行共用同一组。
-          <MasterRunRecoveryActions onFollowup={(kind) => onFollowup(kind, run)} />
+          <MasterRunRecoveryActions
+            initialGoal={titleOf(run, t)}
+            labels={{
+              retry: t('retry'),
+              reassign: t('reassign'),
+              modify: t('modify'),
+              modifyPlaceholder: t('modifyPlaceholder'),
+              modifySubmit: t('modifySubmit'),
+              modifyCancel: t('modifyCancel'),
+            }}
+            onFollowup={(kind, revisedGoal) => onFollowup(kind, run, revisedGoal)}
+          />
         )}
         {run.status === 'blocked' && (
           <span className="text-size-badge leading-none text-master-red">{t('blockedHint')}</span>

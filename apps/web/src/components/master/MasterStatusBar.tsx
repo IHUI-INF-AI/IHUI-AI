@@ -82,9 +82,11 @@ interface MasterStatusBarProps {
     view: 'tasks' | 'approvals',
     opts?: { statusGroup?: 'active' | 'running' | 'failed'; runId?: string },
   ) => void
+  /** 活动明细失败行三选一：宿主决定怎么把生成的恢复指令交给总管。 */
+  onFollowupRun?: React.ComponentProps<typeof MasterActivityPanel>['onFollowupRun']
 }
 
-export function MasterStatusBar({ className, onDark, onOpenActivity }: MasterStatusBarProps) {
+export function MasterStatusBar({ className, onDark, onOpenActivity, onFollowupRun }: MasterStatusBarProps) {
   const t = useTranslations('masterStatusBar')
   // 运行/失败与驾驶舱右栏、我的任务共用一份快照；这里不再单独发请求，
   // 否则页头「空闲」、右栏「3 个在跑」会同时出现在同一屏。
@@ -202,6 +204,7 @@ export function MasterStatusBar({ className, onDark, onOpenActivity }: MasterSta
           refreshMasterPendingCount()
         }}
         onOpen={onOpenActivity}
+        onFollowupRun={onFollowupRun}
       />
     </div>
   )

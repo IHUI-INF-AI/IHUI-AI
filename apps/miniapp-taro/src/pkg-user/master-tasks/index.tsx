@@ -97,13 +97,14 @@ function MasterTasksShell() {
       }}
       // 与 Web / RN 对齐：失败任务的三条恢复路与已结束任务的复盘，
       // 用同一句按当前语言生成的话带回总管页预填，不自动发送。
-      onFollowupRun={(run, kind) => {
+      onFollowupRun={(run, kind, revisedGoal) => {
         const text = buildRunFollowupText(
           kind,
           {
             runId: run.id,
             definitionName: run.definitionName,
             goal: run.goal ?? '',
+            revisedGoal: revisedGoal ?? null,
             errorMessage: run.errorMessage,
             status: run.status,
             artifactCount: run.artifactCount,

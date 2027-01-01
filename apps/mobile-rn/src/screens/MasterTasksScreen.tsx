@@ -231,16 +231,17 @@ export function MasterTasksScreen() {
         if (!res.success) throw new Error(res.error)
         await load()
       }}
-      // 2026-12-16：失败任务卡给「原样重试 / 换人重跑 / 我接手」三条恢复路——
+      // 2026-12-16：失败任务卡给「原样重试 / 换人重跑 / 改要求」三条恢复路——
       // 与 Web 共用 buildRunFollowupText 生成的同一句人话，带进总管对话框预填，
       // 不自动发送（手机上让人看清再点发送，避免误触直接派单）。
-      onFollowupRun={(run, kind) => {
+      onFollowupRun={(run, kind, revisedGoal) => {
         const text = buildRunFollowupText(
           kind,
           {
             runId: run.id,
             definitionName: run.definitionName,
             goal: run.goal ?? '',
+            revisedGoal: revisedGoal ?? null,
             errorMessage: run.errorMessage,
             status: run.status,
             artifactCount: run.artifactCount,

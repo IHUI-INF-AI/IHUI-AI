@@ -24,7 +24,10 @@ const TEXTS: Record<string, string> = {
   'masterTasks.talkFailed': '话没带到，稍后再试',
   'masterTasks.retry': '原样重试',
   'masterTasks.reassign': '换人重跑',
-  'masterTasks.takeover': '我接手',
+  'masterTasks.modify': '改要求',
+  'masterTasks.modifyPlaceholder': '写清新的要求',
+  'masterTasks.modifySubmit': '按新要求重跑',
+  'masterTasks.modifyCancel': '取消',
   'masterTasks.hierarchyClear': '清除记录',
   'masterTasks.clearBusy': '正在清除…',
   'masterTasks.locale': 'zh',
@@ -170,7 +173,7 @@ describe('MasterTasksScreen 急停', () => {
     expect(screen.getByPlaceholderText('补一句话，比如：先别改样式，把接口接上')).toBeTruthy()
   })
 
-  it('失败任务给「原样重试 / 换人重跑 / 我接手」，把动作类型交回宿主', () => {
+  it('失败任务给「原样重试 / 换人重跑 / 改要求」，改要求会展开输入框并把新要求交回宿主', () => {
     const onFollowupRun = vi.fn()
     render(
       <MasterTasksScreen
@@ -186,8 +189,16 @@ describe('MasterTasksScreen 急停', () => {
     expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'retry')
     fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
     expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'reassign')
-    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
-    expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'takeover')
+    fireEvent.click(screen.getByRole('button', { name: '改要求' }))
+    const input = screen.getByPlaceholderText('写清新的要求') as HTMLInputElement
+    expect(input.value).toBe('检查登录改动')
+    fireEvent.change(input, { target: { value: '只检查登录接口的鉴权分支' } })
+    fireEvent.click(screen.getByRole('button', { name: '按新要求重跑' }))
+    expect(onFollowupRun).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'run-1' }),
+      'modify',
+      '只检查登录接口的鉴权分支',
+    )
   })
 
   it('宿主没接恢复入口时不画三选一，失败卡保持只读', () => {
@@ -202,7 +213,7 @@ describe('MasterTasksScreen 急停', () => {
 
     expect(screen.queryByRole('button', { name: '原样重试' })).toBeNull()
     expect(screen.queryByRole('button', { name: '换人重跑' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '我接手' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '改要求' })).toBeNull()
   })
 
   it('派发层级跑完后才由宿主放口子给「清除记录」，点了交回宿主并进入清除中', () => {

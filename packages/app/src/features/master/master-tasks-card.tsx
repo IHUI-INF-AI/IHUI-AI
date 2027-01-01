@@ -29,6 +29,7 @@ import type { createTaskStyles } from './master-tasks-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { FieldError } from '../../components/FieldError'
 import { useAppColorScheme } from '../../theme/color-scheme'
+import { MasterRunRecoveryActions } from './master-run-recovery-actions'
 
 export function MasterTaskCard({
   run,
@@ -64,8 +65,8 @@ export function MasterTaskCard({
   talkBusy: string
   talkError: { runId: string; message: string } | null
   onTalk?: (runId: string, message: string) => Promise<boolean>
-  /** 2026-12-16：失败任务给「原样重试 / 换人重跑 / 我接手」三条恢复路（与 Web 同文案）。 */
-  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
+  /** 2026-12-16：失败任务给「原样重试 / 换人重跑 / 改要求」三条恢复路（与 Web 同文案）。 */
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind, revisedGoal?: string) => void
   onSelectRun?: (run: MasterRunView) => void
   onInspect?: (run: MasterRunView) => void
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
@@ -187,23 +188,19 @@ export function MasterTaskCard({
 
       {onFollowupRun && !active && run.status !== 'blocked' ? (
         <View style={styles.followupRow}>
-          {run.status === 'failed'
-            ? ([
-                ['retry', 'masterTasks.retry'],
-                ['reassign', 'masterTasks.reassign'],
-                ['takeover', 'masterTasks.takeover'],
-              ] as const).map(([kind, key]) => (
-                <Button
-                  key={kind}
-                  variant="ghost"
-                  size="xs"
-                  onPress={() => onFollowupRun(run, kind)}
-                  accessibilityLabel={t(key)}
-                >
-                  {t(key)}
-                </Button>
-              ))
-            : null}
+          {run.status === 'failed' && onFollowupRun ? (
+            <MasterRunRecoveryActions
+              t={t}
+              tk={tk}
+              initialGoal={run.goal || run.definitionName || ''}
+              onFollowup={(kind, revisedGoal) =>
+                revisedGoal === undefined
+                  ? onFollowupRun(run, kind)
+                  : onFollowupRun(run, kind, revisedGoal)
+              }
+              testID={`master-task-recovery-${run.id}`}
+            />
+          ) : null}
           <Button
             variant="ghost"
             size="xs"
