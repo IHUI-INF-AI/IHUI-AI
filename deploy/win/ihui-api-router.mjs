@@ -147,6 +147,7 @@ function writeActiveReport() {
     )
     // 原子替换,避免对侧 worker 读到半截 JSON 把非零在途数误判成 0 提前结束排空。
     fs.renameSync(tmp, ACTIVE_REPORT_FILE)
+    pruneStaleActiveReports(Date.now())
   } catch {
     /* 统计落盘失败不影响主链路,最坏退化为单 worker 口径 */
   }
@@ -156,6 +157,29 @@ function cleanupActiveReport() {
     fs.unlinkSync(ACTIVE_REPORT_FILE)
   } catch {
     /* 已被清理/未写入 */
+  }
+}
+// 2027-01-01:router-active-<pid>.json 是每进程活口汇报(本进程每 500ms 刷新一次),正常退出走
+// cleanupActiveReport 自删;但被强杀/崩溃的 worker 留一份死文件永远躺着(实测 deploy\run 里 69 份
+// 只有 5 份 pid 还活着)。这里每 60s 顺带清一遍「10 分钟没动过」的别家汇报文件(存活 worker 的
+// mtime 不会超过 1 秒,10 分钟足够保守);读不到/正被写的一律跳过,失败绝不影响主链路。
+let lastActiveReportPruneAt = 0
+function pruneStaleActiveReports(now) {
+  if (now - lastActiveReportPruneAt < 60_000) return
+  lastActiveReportPruneAt = now
+  try {
+    for (const name of fs.readdirSync(ACTIVE_REPORT_DIR)) {
+      if (name === `router-active-${process.pid}.json`) continue
+      if (!/^router-active-\d+\.json$/.test(name)) continue
+      const full = path.join(ACTIVE_REPORT_DIR, name)
+      try {
+        if (now - fs.statSync(full).mtimeMs > 10 * 60 * 1000) fs.unlinkSync(full)
+      } catch {
+        /* 并发被清 / 读不到:跳过 */
+      }
+    }
+  } catch {
+    /* 目录不可读:不影响主链路 */
   }
 }
 function aggregatedUpstreamActiveCounts() {
