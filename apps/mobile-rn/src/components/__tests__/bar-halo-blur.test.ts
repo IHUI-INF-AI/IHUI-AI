@@ -99,7 +99,8 @@ describe('底栏透明区已实底化(去背景模糊反向回归锁 round34)', 
     const mask = readSrc('apps/mobile-rn/src/components/BottomFadeMask.tsx')
     const maskZIndex = Number(mask.match(/zIndex\s*=\s*(\d+)/)?.[1] ?? Number.NaN)
     const wrapperBlock = styles.match(/wrapper:\s*\{([\s\S]*?)\}\s*satisfies ViewStyle/)
-    const wrapperZIndex = Number(wrapperBlock?.[1].match(/zIndex:\s*(\d+)/)?.[1] ?? Number.NaN)
+    const wrapperBody = wrapperBlock?.[1] ?? ''
+    const wrapperZIndex = Number(wrapperBody.match(/zIndex:\s*(\d+)/)?.[1] ?? Number.NaN)
     expect(maskZIndex, 'BottomFadeMask 默认 zIndex 解析失败').toBeGreaterThan(0)
     expect(
       wrapperZIndex,
