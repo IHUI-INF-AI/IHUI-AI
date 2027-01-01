@@ -12,6 +12,7 @@ import {
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
 import { STROKE_WIDTH, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
+import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
 /**
@@ -52,6 +53,10 @@ export type TextFieldProps = Omit<
   invalid?: boolean
   /** 聚焦时追加的差异化样式,排在共享墨档之后(只准覆盖颜色,不得改几何 —— 见文件头) */
   focusedStyle?: StyleProp<TextStyle>
+  /** 总管/会话组合输入壳内文字排版：由共享组件按 MASTER_COMPOSER_SPEC 统一承接，调用方不再外挂内边距/字号 */
+  composer?: boolean
+  /** 视觉隐藏的键盘接收器（验证码等场景）：内部统一绝对定位 + 透明 + 1×1，调用方不再手写隐藏输入框 */
+  visuallyHidden?: boolean
   onFocus?: ComponentPropsWithRef<typeof TextInput>['onFocus']
   onBlur?: ComponentPropsWithRef<typeof TextInput>['onBlur']
 }
@@ -103,12 +108,39 @@ const RESTING_BORDER: TextStyle = {
   outlineColor: 'transparent',
 }
 
+const COMPOSER_INPUT_TEXT_STYLE: TextStyle = {
+  paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft,
+  paddingRight: MASTER_COMPOSER_SPEC.input.padRight,
+  paddingTop: MASTER_COMPOSER_SPEC.input.padTop,
+  paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom,
+  fontSize: MASTER_COMPOSER_SPEC.input.fontSize,
+  lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight,
+  includeFontPadding: false,
+}
+
+const HIDDEN_RECEIVER_SIZE = 1
+const HIDDEN_INPUT_RECEIVER_STYLE: TextStyle = {
+  position: 'absolute',
+  top: rnSpacing.none,
+  left: rnSpacing.none,
+  width: HIDDEN_RECEIVER_SIZE,
+  height: HIDDEN_RECEIVER_SIZE,
+  opacity: 0,
+  minHeight: 0,
+  paddingLeft: 0,
+  paddingRight: 0,
+  paddingTop: 0,
+  paddingBottom: 0,
+}
+
 export function TextField({
   colorScheme,
   style,
   placeholderTextColor,
   invalid = false,
   focusedStyle,
+  composer = false,
+  visuallyHidden = false,
   onFocus,
   onBlur,
   ...rest
@@ -135,6 +167,7 @@ export function TextField({
           fontSize: rnType.body.size,
           lineHeight: rnType.body.lineHeight,
         },
+        composer ? COMPOSER_INPUT_TEXT_STYLE : null,
         style,
         // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
         inShell
@@ -143,6 +176,7 @@ export function TextField({
         !inShell && focused && !invalid ? { borderColor: tk.line.focus } : null,
         !inShell && focused && invalid ? { borderColor: tk.line.danger } : null,
         !inShell && focused ? focusedStyle : null,
+        visuallyHidden ? HIDDEN_INPUT_RECEIVER_STYLE : null,
       ]}
       onFocus={(e) => {
         setFocused(true)

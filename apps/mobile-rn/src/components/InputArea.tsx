@@ -756,10 +756,11 @@ export function InputArea({
                         <TextField
                           colorScheme={currentRnTheme()}
                           ref={inputRef}
+                          composer
                           // 2026-12-05 真机:Android 的 TextInput 不触发 onContentSizeChange,
                           // 固定 height 会让输入框永远停在单行高、多行文字溢出压住工具条。
                           // 改成 minHeight/maxHeight 区间让文本自己撑高(6 行封顶后内部滚动)。
-                          style={[styles.inputBare, textHeightStyle]}
+                          style={textHeightStyle}
                           value={value}
                           onChangeText={onChangeText}
                           autoFocus={autoFocus}
@@ -795,18 +796,19 @@ export function InputArea({
                   {/* 清除钮 + 字符计数：对齐 Web 文本区右上角 Brush 与右下角 badge 计数。
                       移动端无 hover，因此有内容时常显；清除钮在停流/禁用态禁用。 */}
                   {value.length > 0 ? (
-                    <Button
-                      variant="icon-muted"
-                      size="icon-xs"
-                      style={styles.clearInTextRow}
-                      onPress={() => onChangeText('')}
-                      disabled={disabled || loading}
-                      hitSlop={4}
-                      accessibilityRole="button"
-                      accessibilityLabel="清空输入"
-                    >
-                      <Brush size={ICON_SIZES.md} color={tokens.text.secondary} />
-                    </Button>
+                    <View style={styles.clearInTextRow}>
+                      <Button
+                        variant="icon-muted"
+                        size="icon-xs"
+                        onPress={() => onChangeText('')}
+                        disabled={disabled || loading}
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel="清空输入"
+                      >
+                        <Brush size={ICON_SIZES.md} color={tokens.text.secondary} />
+                      </Button>
+                    </View>
                   ) : null}
                   {value.length > 0 ? (
                     <Text style={styles.inputAreaCounter} numberOfLines={1}>
@@ -1228,19 +1230,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
-  // input-exempt: 组合输入壳内部布局，外层 fieldShell 独占边框/底色，内边距由共享 MASTER_COMPOSER_SPEC 定档
-  inputBare: {
-    // 对齐 web textarea:外层 `px-1 pt-2`(4/8)+ 内层左右 12(对应 web Textarea 自带 px-3),
-    // 合计 16 与底部工具条首个图标同线;纵向由外层 pt-2 独占(web py-0),行高取 web `leading-snug`(19.25)。
-    paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft,
-    paddingRight: MASTER_COMPOSER_SPEC.input.padRight,
-    paddingTop: MASTER_COMPOSER_SPEC.input.padTop,
-    paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom,
-    fontSize: MASTER_COMPOSER_SPEC.input.fontSize,
-    lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight,
-    includeFontPadding: false,
-    color: tokens.text.primary,
-  },
   voiceAreaInShell: {
     flex: 1,
     minHeight: INPUT_AREA_INPUT_MIN_HEIGHT_PX,
@@ -1396,7 +1385,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   // 清除钮（对齐 Web 文本区右上角 Brush，28 方钮、卡片底遮字）：移动端无 hover 常显。
-  // button-exempt: 输入区绝对定位清除钮需用卡片底遮住下方文字，位置与遮字底色由输入区布局决定
+  // 定位与遮字底色由外层定位容器承担，按钮本体走共享 Button icon-xs 档。
   clearInTextRow: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.clearRight,

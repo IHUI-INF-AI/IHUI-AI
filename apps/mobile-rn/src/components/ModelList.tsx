@@ -198,6 +198,12 @@ export interface ModelListProps {
   onSelect?: (item: ModelListItem) => void
   /** 加载态(与小程序端同名同义):true 时只渲染加载占位,不铺列表 */
   loading?: boolean
+  /** 空态标题(缺省用 common.empty) */
+  emptyTitle?: string
+  /** 空态操作按钮文案(点击 onRetry) */
+  retryLabel?: string
+  /** 空态重试回调 */
+  onRetry?: () => void
   /** Agent 模式选项(对齐 Uniapp showAgentMode,可选) */
   showAgentMode?: boolean
   /** Agent 模式选中态(对齐 Uniapp pitch === -1) */
@@ -643,6 +649,9 @@ export default function ModelList({
   onSelect,
   onSelectChange,
   loading = false,
+  emptyTitle,
+  retryLabel,
+  onRetry,
   showAgentMode = false,
   agentModeSelected = false,
   onAgentModeClick,
@@ -795,7 +804,9 @@ export default function ModelList({
             bareSize="label"
             barePadding="none"
             colorScheme={currentRnTheme()}
-            title={t('common.empty')}
+            title={emptyTitle ?? t('common.empty')}
+            actionLabel={onRetry ? retryLabel : undefined}
+            onAction={onRetry}
           />
         </View>
       }

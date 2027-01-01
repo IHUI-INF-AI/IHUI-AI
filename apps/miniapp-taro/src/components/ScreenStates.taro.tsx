@@ -238,6 +238,7 @@ export function EmptyState({
   glyph,
   title,
   desc,
+  children,
   actionLabel,
   onAction,
   askAiLabel,
@@ -253,13 +254,15 @@ export function EmptyState({
   appearance = 'default',
 }: EmptyStateProps) {
   const askDisabled = askAiLabel === false || aiPrompt === false
-  const askHandler = onAskAi ?? (() => {
-    const prompt =
-      typeof aiPrompt === 'string'
-        ? aiPrompt
-        : `我在小程序里遇到空态「${title}」,帮我判断原因并给出下一步该做什么。`
-    void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
-  })
+  const askHandler =
+    onAskAi ??
+    (() => {
+      const prompt =
+        typeof aiPrompt === 'string'
+          ? aiPrompt
+          : `我在小程序里遇到空态「${title}」,帮我判断原因并给出下一步该做什么。`
+      void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
+    })
   if (appearance === 'inline') {
     const askLabel = askDisabled ? null : typeof askAiLabel === 'string' ? askAiLabel : '问 AI'
     return (
@@ -354,7 +357,7 @@ export function EmptyState({
       >
         {title}
       </Text>
-      {desc && !dense ? (
+      {desc ? (
         <Text
           className="ihui-state-desc"
           style={{
@@ -365,6 +368,7 @@ export function EmptyState({
           {desc}
         </Text>
       ) : null}
+      {children ? <View style={{ alignSelf: 'stretch' }}>{children}</View> : null}
       {actionLabel && onAction ? (
         <Button
           size="default"
@@ -418,13 +422,15 @@ export function ErrorState({
           ? askAiLabel
           : '问 AI'
         : null
-  const askHandler = onAskAi ?? (() => {
-    const prompt =
-      typeof aiPrompt === 'string'
-        ? aiPrompt
-        : `我在小程序里遇到错误「${message}」,帮我判断原因并给出下一步该做什么。`
-    void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
-  })
+  const askHandler =
+    onAskAi ??
+    (() => {
+      const prompt =
+        typeof aiPrompt === 'string'
+          ? aiPrompt
+          : `我在小程序里遇到错误「${message}」,帮我判断原因并给出下一步该做什么。`
+      void Taro.navigateTo({ url: `/pkg-ai/ai/chat?prompt=${encodeURIComponent(prompt)}` })
+    })
   return (
     <View
       id={testID}

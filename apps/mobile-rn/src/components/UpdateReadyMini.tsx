@@ -36,25 +36,30 @@ function MiniButton({
   const bg = dark ? mini.bgDark : mini.bg
 
   return (
-    // button-exempt: 更新重启轻量胶囊:高度/圆角/底色统一由 UPDATE_PROMPT.mini 跨端契约管控
-    <Button
-      variant="ghost"
-      size={compact ? 'icon-xs' : 'xs'}
-      onPress={onRestart}
-      hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
-      style={[styles.button, { backgroundColor: bg }]}
-      accessibilityLabel={label}
-      testID="update-ready-mini"
-    >
-      <View pointerEvents="none" style={styles.content}>
-        <RotateCw size={ICON_SIZES.md} color={fg} strokeWidth={mini.iconStroke} />
-        {!compact && (
-          <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
-            {label}
-          </Text>
-        )}
-      </View>
-    </Button>
+    <View style={[styles.buttonShell, { backgroundColor: bg }]}>
+      <Button
+        variant="ghost"
+        size={compact ? 'icon-xs' : 'xs'}
+        onPress={onRestart}
+        hitSlop={{
+          top: rnSpacing.xs,
+          bottom: rnSpacing.xs,
+          left: rnSpacing.xs,
+          right: rnSpacing.xs,
+        }}
+        accessibilityLabel={label}
+        testID="update-ready-mini"
+      >
+        <View pointerEvents="none" style={styles.content}>
+          <RotateCw size={ICON_SIZES.md} color={fg} strokeWidth={mini.iconStroke} />
+          {!compact && (
+            <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
+              {label}
+            </Text>
+          )}
+        </View>
+      </Button>
+    </View>
   )
 }
 
@@ -66,11 +71,10 @@ export function UpdateReadyMini(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  // button-exempt: 更新重启轻量胶囊：高度/圆角/内边距/软蓝底色统一由 UPDATE_PROMPT.mini 跨端契约管控
-  button: {
+  // 轻量胶囊外壳：圆角裁切与软蓝底色由 UPDATE_PROMPT.mini 跨端契约和主题色给，按钮本体走共享 Button。
+  buttonShell: {
     borderRadius: UPDATE_PROMPT.mini.radius,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     flexShrink: 0,
   },
   content: {

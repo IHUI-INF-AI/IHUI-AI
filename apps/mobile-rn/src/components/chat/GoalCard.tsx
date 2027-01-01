@@ -31,7 +31,7 @@ import {
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
 import { formatGoalDuration } from '@ihui/shared/utils/format'
 import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { EmptyState, TextField } from '@ihui/rn-app'
 import {
   CloseButton,
   badgeBox,
@@ -234,10 +234,14 @@ export function GoalCard(props: GoalCardProps) {
         </View>
 
         {!goal ? (
-          <View style={s.empty}>
-            <Target size={ICON_SIZES['3xl']} color={tokens.text.medium} />
-            <Text style={s.emptyTitle}>{t('goalCard.empty')}</Text>
-            <Text style={s.emptyHint}>{t('goalCard.emptyHint')}</Text>
+          <EmptyState
+            colorScheme={colorScheme}
+            icon={<Target size={ICON_SIZES.xl} color={tokens.text.medium} />}
+            title={t('goalCard.empty')}
+            desc={t('goalCard.emptyHint')}
+            dense
+            askAiLabel={false}
+          >
             <TextField
               colorScheme={colorScheme}
               value={blockerDraft}
@@ -259,7 +263,7 @@ export function GoalCard(props: GoalCardProps) {
               <Plus size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
             </Button>
-          </View>
+          </EmptyState>
         ) : (
           <ScrollView
             style={s.body}
@@ -605,21 +609,6 @@ const s = StyleSheet.create({
   disabled: { opacity: 0.5 },
   clearAction: { marginLeft: 'auto' },
   clearText: { color: tokens.error.onBg },
-  /* empty-exempt: 卡片内嵌表单空态(Target 28 + 标题 + 提示 + TextField + 新建按钮),不是整屏/列表空态排版族,共享 EmptyState 无此形态 */
-  empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
-  /* empty-exempt: 同上,表单空态标题(body/primary,共享档无 body 标题档) */
-  emptyTitle: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.primary,
-  },
-  /* empty-exempt: 同上,表单空态提示(caption/行宽内边距,随表单列宽走) */
-  emptyHint: {
-    fontSize: rnType.caption.size,
-    color: tokens.text.secondary,
-    textAlign: 'center',
-    paddingHorizontal: rnSpacing.md,
-  },
   createInput: {
     alignSelf: 'stretch',
     fontSize: rnType.body.size,

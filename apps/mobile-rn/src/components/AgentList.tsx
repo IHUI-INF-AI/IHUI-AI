@@ -28,7 +28,14 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { Avatar, badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
+import {
+  Avatar,
+  badgeBox,
+  cardSurface,
+  cardSurfaceRaised,
+  Checkbox,
+  Tappable,
+} from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
@@ -240,7 +247,9 @@ export default function AgentList({
           {!hasMore && items.length > 0 ? (
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
-          {items.length === 0 && !isLoading ? <EmptyState bare title={emptyText} colorScheme={resolvedTheme} /> : null}
+          {items.length === 0 && !isLoading ? (
+            <EmptyState bare title={emptyText} colorScheme={resolvedTheme} />
+          ) : null}
         </ScrollView>
       </View>
     </Animated.View>
@@ -270,14 +279,14 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing['2xs'],
   },
   row: {
-    // card-border-exempt: 可选代理行需 2px 强边界与选中高亮（borderColor 切 line.selected），底色/圆角复用 cardSurface
+    // 可选代理行需 2px 强边界与选中高亮（borderColor 切 line.selected），抬升卡面复用 cardSurfaceRaised
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     // 行高方案:定高 40 改 minHeight 40 —— 无副标题时行内容(图标 20dp)撑不满,
     // 行仍精确为 40dp,既有视觉零变化;有副标题时行自适应增高,扰动最小。
     minHeight: rnSpacing['4xl'],
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens),
     borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.line.containerStrong,
     marginVertical: rnSpacingFor.cardGap,

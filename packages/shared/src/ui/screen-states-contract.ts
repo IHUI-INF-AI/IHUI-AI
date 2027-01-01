@@ -20,7 +20,8 @@ export type ScreenStateBareSize = 'caption' | 'bodySm' | 'body' | 'label'
 
 export type ScreenStateBareTone = 'medium' | 'secondary'
 
-export type ScreenStateBarePadding = 'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
+export type ScreenStateBarePadding =
+  'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 
 /** default = 完整状态态；inline = 一行居中文字 + 「问 AI」入口（原小程序旧版 EmptyState 的轻量形态） */
 export type ScreenStateAppearance = 'default' | 'inline'
@@ -36,6 +37,8 @@ export interface ScreenSkeletonContractProps {
 export interface EmptyStateContractProps {
   title: string
   desc?: string
+  /** 可选内容槽：空态主操作是内嵌表单（如目标创建）时承载表单控件，外观/标题仍走共享空态 */
+  children?: ReactNode
   actionLabel?: string
   onAction?: () => void
   askAiLabel?: string | false

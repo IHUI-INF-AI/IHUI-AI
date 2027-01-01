@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
 import { DEFAULT_MODEL_CONFIG, type ModelConfig } from '../lib/model-config'
-import { ICON_SIZES, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 export type { ModelConfig } from '../lib/model-config'
 /** 模型配置弹窗变体 */
 type ModelConfigDialogVariant = 'index'
@@ -668,18 +668,12 @@ function BasicModelConfigDialog({
       scroll={false}
       contentGap={false}
       headerAction={
-        <Button
-          variant="ghost"
-          size="xs"
-          onPress={onClose}
-          accessibilityLabel={t('common.cancel')}
-        >
+        <Button variant="ghost" size="xs" onPress={onClose} accessibilityLabel={t('common.cancel')}>
           {t('common.cancel')}
         </Button>
       }
     >
-      {/* page-gutter-exempt: 弹层内部 16dp 横向留白,非页面 gutter */}
-      <ScrollView className="max-h-[60%] px-4 pb-2">
+      <ScrollView className="max-h-[60%] pb-2" style={{ paddingHorizontal: rnSpacing.lg }}>
         <ModelParamsBody
           config={config}
           update={update}
@@ -693,8 +687,7 @@ function BasicModelConfigDialog({
           variables={variables}
         />
       </ScrollView>
-      {/* page-gutter-exempt: 弹层底部按钮行 16dp 内距,非页面 gutter */}
-      <View className="flex-row gap-2 px-4 pb-4 pt-2">
+      <View className="flex-row gap-2 pb-4 pt-2" style={{ paddingHorizontal: rnSpacing.lg }}>
         <Button variant="ghost" size="sm" onPress={resetAll}>
           {SAMPLING_DIALOG_COPY.resetAll}
         </Button>

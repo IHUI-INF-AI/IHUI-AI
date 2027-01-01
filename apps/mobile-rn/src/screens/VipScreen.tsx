@@ -52,7 +52,7 @@ import {
   ICON_SIZES,
 } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
 import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -916,12 +916,11 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   experienceBannerFace: {
-    // card-border-exempt: 体验横幅的选中/强调语义描边
-    ...cardSurface(tokens),
+    // 体验横幅的选中语义描边，抬升卡面复用 cardSurfaceRaised
+    ...cardSurfaceRaised(tokens),
     width: '100%',
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.line.selected,
   } as ViewStyle,
   experienceBannerTitle: {

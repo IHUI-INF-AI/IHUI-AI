@@ -8,7 +8,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { useWorkspacePopperBoundary } from '@ihui/ui-react'
-import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
+import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 
 interface HoverPreviewCardProps {
   visible: boolean
@@ -130,13 +130,12 @@ export const HoverPreviewCard = React.memo(function HoverPreviewCard({
 
   if (!visible) return null
 
-  // tooltip-exempt: 悬浮预览卡(rich 内容,固定 240px 宽,可切 dialog 角色),非单行文字提示气泡;
-  // 描边/圆角/底色/投影与 Tooltip 同档,仅内边距按富内容取 p-2。
   return (
     <div
       ref={cardRef}
       className={cn(
-        'pointer-events-none fixed z-popover w-[240px] rounded-md border border-line-container-strong bg-popover p-2 text-popover-foreground shadow-elevation-md',
+        TOOLTIP_SURFACE_CLASS,
+        'pointer-events-none fixed z-popover w-[240px] p-2',
         // 动效与全站 Tooltip 同源:200ms 淡入 + 95%→100% 微缩放 + 4px 方向滑入(项目统一缓动)。
         TOOLTIP_MOTION_CLASS,
         'slide-in-from-left-1',

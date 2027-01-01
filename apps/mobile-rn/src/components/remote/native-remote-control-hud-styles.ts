@@ -18,8 +18,6 @@ export const HUD_TEXT = REMOTE_HUD_COLORS.text
 export const HUD_MUTED = REMOTE_HUD_COLORS.muted
 export const HUD_LINE = REMOTE_HUD_COLORS.line
 export const HUD_BG = REMOTE_HUD_COLORS.bg
-export const HUD_DANGER = REMOTE_HUD_COLORS.danger
-export const HUD_DANGER_CONFIRM = REMOTE_HUD_COLORS.dangerConfirm
 export const HUD_SUCCESS = REMOTE_HUD_COLORS.success
 export const HUD_WARNING = REMOTE_HUD_COLORS.warning
 
@@ -44,17 +42,15 @@ export const styles = StyleSheet.create({
     color: HUD_MUTED,
     fontSize: rnType.label.size,
   },
-  /* button-exempt: 远控 HUD 全屏浮层专用重试控件（固定 34 高描边，与视频叠层视觉一体） */
-  retryBtn: {
+  /* 重试行定位容器：按钮本体走共享 Button overlay 档 */
+  retryRow: {
     marginTop: rnSpacing['xs-loose'],
-    height: rnControlHeight.regular,
-    paddingHorizontal: rnSpacing['md-loose'],
-    borderRadius: rnRadiusFor.control,
+  },
+  /** HUD 按钮内图标+文字横排（共享 Button 的通用内容行） */
+  hudButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['xs-loose'],
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: HUD_LINE,
   },
   retryText: {
     color: HUD_TEXT,
@@ -113,16 +109,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     color: HUD_TEXT,
     fontSize: rnType.body.size,
-  },
-  /* button-exempt: 远控 HUD 键盘坞专用按键（固定 32 高描边，搭配远程键盘操作） */
-  keyBtn: {
-    height: rnControlHeight.compact,
-    paddingHorizontal: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: HUD_LINE,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   keyBtnText: {
     color: HUD_TEXT,
@@ -327,19 +313,10 @@ export const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     fontWeight: '600',
   },
-  /* button-exempt: 远控 HUD 退出远控主操作（固定 44 高暗红实底，李总真机验收样式） */
+  /* 退出钮布局：外观与语义档由共享 Button destructive 档承担 */
   exitBtn: {
     marginTop: rnSpacing.sm,
-    height: rnControlHeight.touch,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: HUD_DANGER,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing['xs-loose'],
-  },
-  exitBtnConfirm: {
-    backgroundColor: HUD_DANGER_CONFIRM,
+    alignSelf: 'stretch',
   },
   exitText: {
     color: HUD_TEXT,
