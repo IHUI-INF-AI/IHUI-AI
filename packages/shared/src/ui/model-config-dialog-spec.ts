@@ -46,7 +46,7 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
  * ── ModelConfigDialog 跨端收敛现状(2026-12-31 现读)──────────────────────────
  * 读数(`node scripts/check-cross-end-ui-parity.mjs --json`,face=head):
  *   几何剩余 0 处:两端几何集合均为 [4,6,8,12,14,16,20,32]。上传图块外盒
- *   `MODEL_CONFIG_UPLOAD_TILE_PX` 已由历史 37 统一到控制盒标准档 32,允许差异登记清零。
+ *   直接取全端几何档 `GEOMETRY_PX.controlBox`(32),不再在弹窗规格里另立同值别名。
  *   圆角已真收敛:主面板统一取设计令牌 `rnRadiusFor.panel`(12)——小程序经本表
  *   `modelConfigPanelStyle(toUnit)` 出口落位,RN 由共享 `Sheet` 消费同一角色档;组件内不再
  *   各写 `var(--radius-xl)` / `rounded-xl`,门不再读到单端圆角分叉。
@@ -87,12 +87,8 @@ const MODEL_CONFIG_AUDIO_MENU_ICON_PX = 40
  * 且"另一端将来若给字形补内盒必须复用本档"。
  */
 
-/**
- * 上传图块外盒 32(小程序 64rpx)—— 统一到全端按钮控制盒档 `GEOMETRY_PX.controlBox`(32)，
- * 与采样输入框高、发送钮等控件同档，不再保留历史的 37 单端档。
- * 本档只保证小程序端两处图块(空态 / 成功态)由同一个数决定。
- */
-export const MODEL_CONFIG_UPLOAD_TILE_PX = 32
+/* 上传图块外盒 32(小程序 64rpx)不再单独导出：小程序两处图块(空态 / 成功态)直接使用
+ * 全端几何档 `GEOMETRY_PX.controlBox`(32)，与采样输入框高、发送钮等控件同档。 */
 
 /**
  * RN 上传虚线卡宽 80(与小程序图块 32 为不同形态,仅作布局上限)。
