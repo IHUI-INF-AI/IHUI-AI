@@ -164,7 +164,7 @@ export function loadManifest(rawText) {
 }
 
 /** 解锁记录:只认「同 id + 同新 hash + 未过期」三条同时成立,否则等于没解锁。 */
-function activeUnlocks(rawText, now = Date.now()) {
+export function activeUnlocks(rawText, now = Date.now()) {
   if (!rawText) return []
   let doc
   try {

@@ -69,9 +69,20 @@ import {
   tooltipRnSurfaceProblems,
   tooltipWebSurfaceProblems,
 } from './tooltip-presentation.mjs'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import {
+  ADVISORY_TARGET_IDS,
+  REQUIRED_TARGET_IDS,
+  activeUnlocks,
+  hashTarget,
+  loadManifest,
+} from '../root-guard.mjs'
 
 const REQUIRE = createRequire(import.meta.url)
 const TS = REQUIRE('typescript')
+/** 判据单源所在的主仓根(本文件在 scripts/lib/ 下);推送端读人工解锁记录用。 */
+const MAIN_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 const RN_UI_SCAN_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/']
@@ -949,6 +960,66 @@ function checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors
   }
 }
 
+/**
+ * 2027-01-01 立(李总"堵死绕钩子直推"):根护栏清单 ↔ 被审面内容,推送接收端再守一道。
+ * 门 267(check-root-guard-consistency) 只活在提交钩子上;object-space / commit-tree / 私有索引
+ * 直推不经过它 ⇒ 改了受保护文件却没同批重封清单的提交会漏进 main,部署环下一轮 root-guard
+ * fail-closed(2027-01-01 11:10 实测被 9c31e3407a 拦停一轮)。
+ * 判据与哈希原语单源复用 scripts/root-guard.mjs(loadManifest / hashTarget /
+ * REQUIRED_TARGET_IDS / ADVISORY_TARGET_IDS / activeUnlocks),零复算;按 newrev 整棵树核对。
+ * 被审面没有根护栏清单(极简测试仓/未启用该护栏)⇒ 不适用,不报错。
+ */
+function checkRootGuardConsistencyAt({ cwd, env, newrev }) {
+  const MANIFEST_REL = 'scripts/data/root-guard-manifest.json'
+  let rawManifest
+  try {
+    rawManifest = git(['show', `${newrev}:${MANIFEST_REL}`], { cwd, env })
+  } catch {
+    return { checked: 0, errors: [] }
+  }
+  let manifest
+  try {
+    manifest = loadManifest(rawManifest)
+  } catch (e) {
+    return { checked: 0, errors: [`根护栏清单形态坏(${MANIFEST_REL}):${e?.message ?? e}`] }
+  }
+  const errors = []
+  const missing = REQUIRED_TARGET_IDS.filter((id) => !manifest.targets.some((t) => t.id === id))
+  if (missing.length) errors.push(`根护栏清单缺少必备条目:${missing.join('/')} ⇒ 清单被削射程,拒收`)
+  // 人工解锁记录与 root-guard --check 同语义:只认同 id + 同新 hash + 未过期。
+  let unlocks = []
+  try {
+    const unlockPath = path.join(MAIN_REPO_ROOT, '.ihui-agent', 'state', 'root-guard-unlocks.json')
+    if (existsSync(unlockPath)) unlocks = activeUnlocks(readFileSync(unlockPath, 'utf8'))
+  } catch {
+    unlocks = []
+  }
+  const readAt = (abs) => {
+    const rel = path.relative(cwd, abs).replace(/\\/g, '/')
+    try {
+      return git(['show', `${newrev}:${rel}`], { cwd, env })
+    } catch {
+      return null
+    }
+  }
+  for (const t of manifest.targets) {
+    const h = hashTarget(t, readAt, cwd)
+    if (!h.ok) {
+      errors.push(`根护栏清单对账未判定 ${t.id}(${t.path}):${h.why}`)
+      continue
+    }
+    if (h.sha256 === t.sha256) continue
+    if (unlocks.some((u) => u.id === t.id && u.sha256 === h.sha256)) continue
+    if (ADVISORY_TARGET_IDS.has(t.id)) continue
+    errors.push(
+      `根护栏清单不一致 ${t.id}(${t.path}) 清单=${t.sha256.slice(0, 12)} 实际=${h.sha256.slice(0, 12)} —— ` +
+        `改了受保护文件却没同批重封清单(部署环会 root-guard fail-closed)。` +
+        `修法:node scripts/root-guard.mjs --seal --reason "<写清为什么重封>" 把新清单与被改文件同枚提交再推`,
+    )
+  }
+  return { checked: manifest.targets.length, errors }
+}
+
 export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
   const errors = []
   const stats = { changed: 0, code: 0, removedExports: 0 }
@@ -1008,6 +1079,12 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   for (let i = 0; i + 1 < toks.length; i += 2) changed.push({ status: toks[i], file: toks[i + 1] })
   stats.changed = changed.length
   if (!changed.length) return { ok: true, errors, stats }
+  // 2027-01-01 立:根护栏清单 ↔ 被审面内容 自洽,推送接收端硬拦(见 checkRootGuardConsistencyAt 头注)
+  {
+    const rg = checkRootGuardConsistencyAt({ cwd, env, newrev })
+    stats.rootGuard = rg.checked
+    if (rg.errors.length) errors.push(...rg.errors)
+  }
   // 2026-12-21 立(李总定规):官网营销页视觉语言红线在推送中继接收端再守一道。
   // pre-commit / land-file / object-space-land 都是本地通道;客户端 --no-verify 或旁路工具
   // 都可能绕开;pre-receive 在服务端按 oldrev..newrev 逐新增行复核,跳不过。

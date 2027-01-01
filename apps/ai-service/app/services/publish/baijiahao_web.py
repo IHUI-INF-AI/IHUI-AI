@@ -61,9 +61,14 @@ def _make_default_cover(title: str) -> str | None:
             g = int(30 + (115 - 30) * ratio)
             b = int(58 + (232 - 58) * ratio)
             draw.line([(0, y), (width, y)], fill=(r, g, b))
-        font_path = Path(r"C:\Windows\Fonts\msyh.ttc")
-        if not font_path.is_file():
-            font_path = Path(r"C:\Windows\Fonts\simhei.ttf")
+        font_dir = Path(__file__).resolve().parents[4] / "web" / "public" / "fonts"
+        font_candidates = [
+            font_dir / "HarmonyOS_Sans_SC_Bold.ttf",
+            font_dir / "HarmonyOS_Sans_SC.ttf",
+            Path(r"C:\Windows\Fonts\msyh.ttc"),
+            Path(r"C:\Windows\Fonts\simhei.ttf"),
+        ]
+        font_path = next((p for p in font_candidates if p.is_file()), font_candidates[0])
         f_big: Any
         f_small: Any
         try:

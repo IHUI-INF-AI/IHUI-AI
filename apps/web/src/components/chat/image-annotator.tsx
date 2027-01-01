@@ -20,6 +20,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Pencil, Redo2, Square, Type, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { IHUI_STATIC_FONT_STACK } from '@ihui/shared/design/static-html-fonts'
 
 import {
   Loading,
@@ -149,7 +150,7 @@ function renderAnnotations(
     }
 
     if (shape.text) {
-      ctx.font = `${Math.max(16, shape.lineWidth * 4)}px sans-serif`
+      ctx.font = `${Math.max(16, shape.lineWidth * 4)}px ${IHUI_STATIC_FONT_STACK}`
       ctx.fillText(shape.text, start.x, start.y)
     }
   }

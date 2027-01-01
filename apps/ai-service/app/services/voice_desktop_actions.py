@@ -27,6 +27,7 @@ import os
 import re
 import time
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 logger = logging.getLogger(__name__)
@@ -1363,7 +1364,11 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
         canvas = Image.new("RGB", (grid_w, grid_h), _SCREEN_MOSAIC_BG)
         draw = ImageDraw.Draw(canvas)
         try:
-            font = ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc", 28)
+            font_candidates = [
+                Path(__file__).resolve().parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC_Bold.ttf",
+                Path("C:/Windows/Fonts/msyhbd.ttc"),
+            ]
+            font = ImageFont.truetype(str(next((p for p in font_candidates if p.is_file()), font_candidates[0])), 28)
         except Exception:  # noqa: BLE001 - 非 Windows/缺字体时用内置字体
             font = ImageFont.load_default()
         for index, (label, image) in enumerate(resized):
