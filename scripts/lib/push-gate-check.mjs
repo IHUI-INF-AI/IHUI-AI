@@ -1021,6 +1021,69 @@ function checkRootGuardConsistencyAt({ cwd, env, newrev }) {
   return { checked: manifest.targets.length, errors }
 }
 
+/**
+ * 2027-01-01 立:i18n 键引用前置门(部署构建 i18n-preflight 的推送接收端前置)。
+ * 立因:当天两度 build-fail —— ① 扫码弹窗回退按钮 t('byokWizard.prev') 挂错命名空间(键只在 shared
+ * 词库/根命名空间,publish 下没有);② 清理提交删掉 xlsx「允许留空」五语文案键,引用还在。
+ * 两次都是到部署构建才被 i18n-preflight 拦下,白烧多轮构建与 20 分钟级停摆。
+ * 判据零复算:直接调单源脚本 scripts/check-i18n-keys.mjs 的 --rev=<newrev> 提交面(2027-01-01 新增该面)。
+ * pre-receive 里新对象在接收仓(可能含 quarantine),故把该仓 git 目录当 GIT_DIR 挂给子进程,子进程 cwd
+ * 停在主仓(脚本按 cwd 找 packages/i18n 定位仓根,并读仓内豁免/基线文件)。
+ * 只在本次推送碰到 Web 源码(*.ts/*.tsx)或 web/shared 词库 json 时才跑(其余推送零开销)。
+ * 退出码约定同该脚本:0 通过 / 1 判红(缺失键等) / 2 未判定 —— 未判定照实拦(不写成通过,失效方向多要一次说明)。
+ */
+function checkI18nKeysAt({ cwd, env, newrev, changed, stats }) {
+  const relevant = changed.some(({ status, file }) => {
+    if (file.startsWith('packages/i18n/messages/web/') || file.startsWith('packages/i18n/messages/shared/')) {
+      return file.endsWith('.json')
+    }
+    if (status === 'D') return false
+    return file.startsWith('apps/web/') && (file.endsWith('.ts') || file.endsWith('.tsx'))
+  })
+  if (!relevant) return []
+  let gitDir = ''
+  try {
+    gitDir = git(['rev-parse', '--absolute-git-dir'], { cwd, env }).trim()
+  } catch (e) {
+    stats.i18n = 'undetermined'
+    return [`i18n 键引用门未判定:取不到被审仓 git 目录(${String((e && e.message) || e).slice(0, 200)})`]
+  }
+  const childEnv = { ...process.env, ...env, GIT_DIR: gitDir }
+  delete childEnv.GIT_WORK_TREE
+  delete childEnv.GIT_INDEX_FILE
+  const r = spawnSync(
+    process.execPath,
+    [path.join(MAIN_REPO_ROOT, 'scripts', 'check-i18n-keys.mjs'), `--rev=${newrev}`],
+    { cwd: MAIN_REPO_ROOT, env: childEnv, encoding: 'utf8', timeout: 240000, windowsHide: true, maxBuffer: 1 << 26 },
+  )
+  if (r.error) {
+    stats.i18n = 'undetermined'
+    return [`i18n 键引用门未判定:${String(r.error.message || r.error).slice(0, 200)}`]
+  }
+  if (r.status === 0) {
+    stats.i18n = 'ok'
+    return []
+  }
+  if (r.status !== 1) {
+    stats.i18n = 'undetermined'
+    const tail = `${r.stderr || ''}\n${r.stdout || ''}`.trim().split(/\r?\n/).slice(-3).join(' ').slice(0, 300)
+    return [`i18n 键引用门未判定(exit=${r.status}):${tail}`]
+  }
+  stats.i18n = 'violation'
+  const all = `${r.stdout || ''}\n${r.stderr || ''}`
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((l) => !l.includes('KR(语言包相对父提交丢键)'))
+  const statIdx = all.findIndex((l) => l.includes('统计'))
+  const picked = (statIdx >= 0 ? all.slice(0, statIdx + 1) : all).slice(0, 18)
+  return [
+    `i18n 键引用门:本次推送会让部署构建的 i18n 预检失败(缺键/挂错命名空间),推送接收端已拦下。` +
+      `修法:补齐五语缺失的键,或把 t() 改到键所在命名空间;本地自检:node scripts/check-i18n-keys.mjs --rev=${newrev.slice(0, 10)}`,
+    ...picked.map((l) => `  ${l}`),
+  ]
+}
+
 export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev, newrev, ref }) {
   const errors = []
   const stats = { changed: 0, code: 0, removedExports: 0 }
@@ -1086,6 +1149,8 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     stats.rootGuard = rg.checked
     if (rg.errors.length) errors.push(...rg.errors)
   }
+  // 2027-01-01 立:i18n 键引用前置门 —— 缺键/挂错命名空间的提交在推送接收端就拦下(见 checkI18nKeysAt 头注)
+  errors.push(...checkI18nKeysAt({ cwd, env, newrev, changed, stats }))
   // 2026-12-21 立(李总定规):官网营销页视觉语言红线在推送中继接收端再守一道。
   // pre-commit / land-file / object-space-land 都是本地通道;客户端 --no-verify 或旁路工具
   // 都可能绕开;pre-receive 在服务端按 oldrev..newrev 逐新增行复核,跳不过。

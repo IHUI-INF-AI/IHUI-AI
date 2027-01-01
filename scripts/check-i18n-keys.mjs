@@ -89,6 +89,15 @@ function findRepoRoot() {
 }
 const REPO_ROOT = findRepoRoot()
 const isStaged = process.argv.includes('--staged')
+// 2027-01-01 立: --rev=<sha> 判定面 —— 推送门(pre-receive)要审"即将进 main 的那个提交":
+// 那里没有工作树,也不该信并发会话的暂存区/HEAD;给一个显式提交 sha,把取材面钉死在它上面。
+// 与 --staged / --worktree 互斥(同给 ⇒ conflict exit 2,不猜哪一面算数)。
+const revArg = process.argv.find((a) => a.startsWith('--rev='))
+const REV = revArg ? revArg.slice('--rev='.length).trim() : ''
+if (REV && !/^[0-9a-fA-F]{7,64}$/.test(REV)) {
+  console.error(`[i18n 键检查] ❌ --rev= 的取值不是合法提交 sha:${JSON.stringify(REV)}`)
+  process.exit(2)
+}
 const targetArg = process.argv.find((a) => a.startsWith('--target='))
 // 调用方是否**显式**传了 --target —— 决定"该判定面上这一族一个语言包都没有"是否判死
 // (口径同 scripts/i18n-diff.mjs 的 resolveTarget:点了名还沉默就是撒谎)。
@@ -391,7 +400,7 @@ function listSourceFilesOnFace(dirAbs) {
     out =
       FACE === 'index'
         ? gitRaw(['ls-files', '--', `${relDir}/`], REPO_ROOT)
-        : gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', `${relDir}/`], REPO_ROOT)
+        : gitRaw(['ls-tree', '-r', '--name-only', TREE_REV, '--', `${relDir}/`], REPO_ROOT)
   } catch (e) {
     throw new Error(
       `${FACE_LABEL[FACE]} 列不到 ${relDir} 的源文件清单:${String((e && e.message) || e).split('\n')[0]}`,
@@ -438,6 +447,8 @@ const FACE = (() => {
   const staged = process.argv.includes('--staged')
   const worktree = process.argv.includes('--worktree')
   if (staged && worktree) return 'conflict'
+  if (REV && (staged || worktree)) return 'conflict'
+  if (REV) return 'rev'
   if (staged) return 'index'
   if (worktree) return 'worktree'
   return 'head'
@@ -445,15 +456,18 @@ const FACE = (() => {
 const FACE_LABEL = {
   index: '索引 blob(git ls-files + :<path>)',
   head: 'HEAD blob(git ls-tree HEAD + HEAD:<path>)',
+  rev: `提交 ${REV.slice(0, 12)} blob(git ls-tree ${REV.slice(0, 12)} + ${REV.slice(0, 12)}:<path>)`,
   worktree: '工作树(磁盘,人工逃生舱)',
   conflict: '两面包旗冲突',
 }
 if (FACE === 'conflict') {
   console.error(
-    `${C.red}[i18n 键检查] ❌ --staged 与 --worktree 不得同用(两个判定面互斥,取哪一面都会让另一面成为假绿)${C.reset}`,
+    `${C.red}[i18n 键检查] ❌ 判定面旗(--staged / --worktree / --rev=)互斥,不得同用(两个判定面同给,取哪一面都会让另一面成为假绿)${C.reset}`,
   )
   process.exit(2)
 }
+/** 提交面取树的 rev:rev 面用 --rev 指定的提交,其余提交面(compat)仍用 HEAD */
+const TREE_REV = FACE === 'rev' ? REV : 'HEAD'
 
 /** 绝对路径 → 仓内相对路径(git 只认正斜杠形态) */
 function relOf(absPath) {
@@ -473,7 +487,7 @@ const faceTextCache = new Map()
 // 索引面产出裸路径,`cat-file --batch` 按对象名解析它并回 missing ⇒ 暂存区永远"读不到"。
 // 这个坑在守门 90 的 readLedger 注释里被逐字描述过,本枚改动第一版又踩了一遍,
 // 由镜像 F 组(索引面必须读到内容)抓出 —— 判据只能被跑,不能被抄。
-const faceSpecOf = (rel) => `${FACE === 'index' ? '' : 'HEAD'}:${rel}`
+const faceSpecOf = (rel) => (FACE === 'index' ? `:${rel}` : `${TREE_REV}:${rel}`)
 function prefetchFaceTexts(relList) {
   if (FACE === 'worktree') return
   const specs = [...new Set(relList.filter(Boolean).map(faceSpecOf))].filter(
@@ -510,7 +524,7 @@ function listPackJsonEntries(dirAbs) {
   const out =
     FACE === 'index'
       ? gitRaw(['ls-files', '--', `${relDir}/`], REPO_ROOT)
-      : gitRaw(['ls-tree', '--name-only', 'HEAD', '--', `${relDir}/`], REPO_ROOT)
+      : gitRaw(['ls-tree', '--name-only', TREE_REV, '--', `${relDir}/`], REPO_ROOT)
   return (
     out
       .split('\n')

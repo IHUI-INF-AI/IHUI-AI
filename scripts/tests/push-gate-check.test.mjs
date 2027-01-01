@@ -1048,3 +1048,31 @@ test('根护栏：改受保护文件未同批重封清单 → 接收端拦截；
     await cleanup(repo.dir)
   }
 })
+
+test('i18n 键引用：把键挂到不存在的命名空间 → 推送接收端拦截；改回根命名空间取共享键 → 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const pack = JSON.stringify({
+      publish: { accounts: { back: '返回' } },
+      byokWizard: { prev: '上一步' },
+    })
+    const langs = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+    const packs = Object.fromEntries(langs.map((l) => [`packages/i18n/messages/web/${l}.json`, pack]))
+    const pageOk = "import { useTranslations } from 'next-intl'\nexport default function P(){ const t = useTranslations('publish'); return <span>{t('accounts.back')}</span> }\n"
+    const base = commitFiles(repo, { ...packs, 'apps/web/app/x/page.tsx': pageOk }, 'base: i18n fixture')
+    // 1) 引用挂错命名空间(publish 下没有 byokWizard.prev) ⇒ 接收端拦
+    const badPage = "import { useTranslations } from 'next-intl'\nexport default function P(){ const t = useTranslations('publish'); return <span>{t('byokWizard.prev')}</span> }\n"
+    const bad = commitFiles(repo, { 'apps/web/app/x/page.tsx': badPage }, 'bad: wrong namespace')
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(rBad.ok, false)
+    assert.match(rBad.errors.join('\n'), /i18n 键引用门/)
+    assert.match(rBad.errors.join('\n'), /byokWizard\.prev/)
+    // 2) 改成根命名空间取共享键 ⇒ 放行
+    const goodPage = "import { useTranslations } from 'next-intl'\nexport default function P(){ const tRoot = useTranslations(); return <span>{tRoot('byokWizard.prev')}</span> }\n"
+    const good = commitFiles(repo, { 'apps/web/app/x/page.tsx': goodPage }, 'good: root namespace')
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: good, ref: 'refs/heads/main' })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
