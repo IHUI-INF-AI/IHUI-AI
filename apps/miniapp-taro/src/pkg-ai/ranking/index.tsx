@@ -14,7 +14,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 // 屏幕状态四件套的小程序镜像件(对齐 RN 端 packages/app/src/components/ScreenStates.tsx)
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { WEB_BASE_URL } from '@/constants/web-portal'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /** AI 工具榜单条目(后端字段命名不统一,pick 函数兼容多命名) */
 interface ToolItem {
@@ -220,7 +220,7 @@ export default function RankingIndex() {
             const price = pick(raw, ['price']) || tt('ranking.free', '免费')
             return (
               <ThemeRoot key={item.id}>
-                <View
+                <Tappable
                   className="flex items-center bg-background border border-solid border-line-container rounded-md p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
@@ -253,7 +253,7 @@ export default function RankingIndex() {
                       </Text>
                     </View>
                   </View>
-                </View>
+                </Tappable>
               </ThemeRoot>
             )
           })}

@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, RADIUS_CSS_PX, taroType } from '@ihui/design-tokens'
 import { WEB_BASE_URL } from '@/constants/web-portal'
 import ThemeRoot from '@/components/ThemeRoot'
 import { navigateToWebView } from '@/utils/open-webview'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 /**
  * 小程序「公司」一级入口（2026-12-09 李总定稿）。
@@ -81,7 +81,7 @@ export default function CompanyPage() {
         </Button>
 
         {DEPARTMENTS.map((department) => (
-          <View
+          <Tappable
             className="flex-col items-stretch justify-start"
             key={department.id}
             hoverClass="opacity-85"
@@ -112,7 +112,7 @@ export default function CompanyPage() {
             >
               {department.cardSummary}
             </Text>
-          </View>
+          </Tappable>
         ))}
       </View>
     </ThemeRoot>

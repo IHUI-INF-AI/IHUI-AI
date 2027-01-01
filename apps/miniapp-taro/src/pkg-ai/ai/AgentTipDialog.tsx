@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 interface AgentTipDialogProps {
   visible: boolean
@@ -51,12 +51,12 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
   ]
 
   return (
-    <View
+    <Tappable feedback={false}
       className="fixed top-none left-none right-none bottom-none bg-[var(--color-black-40)] flex items-center justify-center z-[100]"
       onClick={onClose}
       hoverClass="opacity-60"
     >
-      <View
+      <Tappable feedback={false}
         className="w-[600rpx] bg-card ui-card rounded-lg py-[40rpx] px-[32rpx] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         hoverClass="opacity-60"
@@ -93,8 +93,8 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
         >
           {tt('ai.chat.agentTipConfirm', '我知道了')}
         </Button>
-      </View>
-    </View>
+      </Tappable>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

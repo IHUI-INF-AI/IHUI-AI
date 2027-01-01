@@ -29,7 +29,7 @@ const studyIconAddIcon = aizhsUrl('remote-images/study_icon_add.png')
 const wenjianIcon = aizhsUrl('remote-images/wenjian.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 function isImagePath(s: string): boolean {
@@ -132,7 +132,7 @@ export default function StudyIndex() {
         {/* 学习记录入口(RN 无对应区,保留业务;卡片视觉统一为 RN card 语言:圆角 24rpx + 边框) */}
         <View className="mb-[24rpx] bg-card rounded-lg border border-line-container p-[16rpx] flex flex-col gap-[8rpx]">
           {entries.map((e) => (
-            <View
+            <Tappable
               key={e.url}
               className="flex items-center p-[24rpx]"
               hoverClass="opacity-60"
@@ -145,7 +145,7 @@ export default function StudyIndex() {
               )}
               <Text className="flex-1 ml-[24rpx] text-body text-foreground">{t(e.labelKey)}</Text>
               <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-            </View>
+            </Tappable>
           ))}
         </View>
 
@@ -160,7 +160,7 @@ export default function StudyIndex() {
         ) : recent.length > 0 ? (
           <View className="flex flex-col gap-[16rpx]">
             {recent.map((r) => (
-              <View
+              <Tappable
                 key={r.id}
                 className="p-[24rpx] rounded-lg border border-line-container bg-card"
                 hoverClass="opacity-60"
@@ -178,7 +178,7 @@ export default function StudyIndex() {
                 <Text className="block mt-[16rpx] text-caption text-[var(--color-text-tertiary)]">
                   {`${t('study.recordPage.progress').replace(/\s*\{\{n\}\}\s*%?/, '')} ${r.progress}%`}
                 </Text>
-              </View>
+              </Tappable>
             ))}
           </View>
         ) : (

@@ -14,7 +14,7 @@ import LineIcon from '@/components/LineIcon'
 import './calendar.css'
 import { onToast } from '@/host/on-toast'
 import { pad2 } from '@ihui/shared/utils/pad'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 type LiveStatus = Live['status']
 
@@ -206,7 +206,7 @@ export default function LiveCalendar() {
           const active = ds === selected
           return (
             <ThemeRoot key={i}>
-              <View
+              <Tappable
                 key={i}
                 className={`cal-cell${active ? ' cal-cell-active' : ''}`}
                 onClick={() => setSelected(ds)}
@@ -214,7 +214,7 @@ export default function LiveCalendar() {
               >
                 <Text className="cal-cell-num">{d}</Text>
                 {has && <View className="cal-dot" />}
-              </View>
+              </Tappable>
             </ThemeRoot>
           )
         })}

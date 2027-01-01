@@ -21,7 +21,7 @@ import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
 type Vendor = 'sora2' | 'kling' | 'doubao' | 'dashscope'
 type Status = 'idle' | 'pending' | 'running' | 'succeeded' | 'failed'
@@ -343,7 +343,7 @@ export default function VideoPage() {
           {history.length ? (
             <View className="flex flex-col gap-[16rpx]">
               {history.map((h) => (
-                <View
+                <Tappable
                   key={h.id}
                   className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                   onClick={() => replayHistory(h)}
@@ -354,7 +354,7 @@ export default function VideoPage() {
                     {t(VENDORS.find((v) => v.key === h.vendor)?.nameKey ?? '')} ·{' '}
                     {fmtTime(h.createdAt)}
                   </Text>
-                </View>
+                </Tappable>
               ))}
             </View>
           ) : (

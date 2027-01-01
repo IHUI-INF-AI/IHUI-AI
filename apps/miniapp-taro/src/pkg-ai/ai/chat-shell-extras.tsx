@@ -27,7 +27,7 @@ import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
 import { onToast } from '@/host/on-toast'
 import { getToken } from '@/utils/auth'
 import LineIcon from '@/components/LineIcon'
-import { QuickActionButton } from '@ihui/ui-native'
+import { Tappable, QuickActionButton } from '@ihui/ui-native'
 import { PenLine } from 'lucide-react-native'
 import {
   DrawerComponent,
@@ -154,7 +154,7 @@ function SkillsPopup({
         ) : filtered.length ? (
           <View className="px-md py-sm">
             {filtered.map((agent) => (
-              <View
+              <Tappable
                 key={agent.id}
                 className={`flex items-center p-md mb-sm rounded-md ${selectedId === agent.id ? 'bg-muted-soft border border-line-selected' : 'bg-muted'}`}
                 onClick={() => handleSelect(agent)}
@@ -196,7 +196,7 @@ function SkillsPopup({
                     <Text>{t('ai.skillsPopup.uses', { n: agent.useCount })}</Text>
                   </View>
                 ) : null}
-              </View>
+              </Tappable>
             ))}
           </View>
         ) : (
@@ -311,7 +311,7 @@ function MaterialPopup({
             {isImageTab ? (
               <View className="grid grid-cols-3 gap-sm">
                 {items.map((item) => (
-                  <View
+                  <Tappable
                     key={item.id}
                     className={`relative aspect-square rounded-md overflow-hidden bg-muted ${selectedId === item.id ? 'ring-2 ring-line-selected' : ''}`}
                     hoverClass="opacity-80"
@@ -329,13 +329,13 @@ function MaterialPopup({
                         {item.title}
                       </Text>
                     </View>
-                  </View>
+                  </Tappable>
                 ))}
               </View>
             ) : (
               <View>
                 {items.map((item) => (
-                  <View
+                  <Tappable
                     key={item.id}
                     className={`flex p-md mb-sm rounded-md ${selectedId === item.id ? 'bg-muted-soft border border-line-selected' : 'bg-muted'}`}
                     onClick={() => onSelect?.(item)}
@@ -381,7 +381,7 @@ function MaterialPopup({
                         </Text>
                       ) : null}
                     </View>
-                  </View>
+                  </Tappable>
                 ))}
               </View>
             )}
@@ -849,7 +849,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-line-container bg-card">
           <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
             {slashCandidates.map((cmd) => (
-              <View
+              <Tappable
                 key={cmd.id}
                 className="px-[20rpx] py-[14rpx]"
                 hoverClass="opacity-60"
@@ -864,7 +864,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                     {cmd.description}
                   </Text>
                 ) : null}
-              </View>
+              </Tappable>
             ))}
           </ScrollView>
         </View>
@@ -1147,7 +1147,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         </View>
       ) : null}
       {reasoningPopupVisible ? (
-        <View
+        <Tappable feedback={false}
           style={{
             position: 'fixed',
             top: 0,
@@ -1163,7 +1163,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           onClick={() => setReasoningPopupVisible(false)}
           hoverClass="opacity-60"
         >
-          <View
+          <Tappable feedback={false}
             style={{
               width: 'calc(100% - 80rpx)',
               maxHeight: '50vh',
@@ -1213,8 +1213,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             >
               {reasoningPopupContent}
             </Text>
-          </View>
-        </View>
+          </Tappable>
+        </Tappable>
       ) : null}
     </>
   )

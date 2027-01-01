@@ -19,7 +19,7 @@ import { rpx } from '@/utils/rpx'
 import { FONT_WEIGHTS, rnRadius, taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 interface RecentAgent {
   id: string
@@ -110,7 +110,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             const avatar = resolveWebAssetUrl(agent.agentAvatar)
             const name = agent.agentName || '?'
             return (
-              <View
+              <Tappable
                 key={agent.id}
                 hoverClass="opacity-60"
                 onClick={() => navigateTo(agent, idx)}
@@ -198,7 +198,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                     </Text>
                   </View>
                 </View>
-              </View>
+              </Tappable>
             )
           })}
         </View>

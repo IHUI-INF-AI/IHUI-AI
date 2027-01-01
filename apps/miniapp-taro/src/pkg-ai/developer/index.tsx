@@ -21,7 +21,7 @@ import LineIcon from '@/components/LineIcon'
 import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { onToast } from '@/host/on-toast'
 import { resolveAvatarUrl } from '@/utils/web-asset-url'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 // 智能体小类(对齐原 category() 返回的 modelTypes)
 interface ModelType {
@@ -243,7 +243,7 @@ export default function DeveloperIndex() {
           </Text>
         </View>
 
-        <View
+        <Tappable
           className="flex items-center bg-primary mx-[20rpx] my-[20rpx] px-[30rpx] py-[28rpx] rounded-md"
           onClick={() => navigateTo({ url: '/pkg-ai/developer/subscribe' })}
           hoverClass="opacity-60"
@@ -257,7 +257,7 @@ export default function DeveloperIndex() {
             </Text>
           </View>
           <LineIcon name="chevron-right" size={24} color="var(--color-primary-foreground)" />
-        </View>
+        </Tappable>
 
         {/* RN headTabBar: px 20rpx py 16rpx gap 16rpx;tab px 24rpx py 10rpx radius 8dp=16rpx
             bg surface.muted;激活 bg brand(→primary)+白字 14dp=28rpx(RN 恒黑底白字,暗色按语义 primary-foreground 修正) */}

@@ -8,7 +8,7 @@ import { Image, Text, View } from '@tarojs/components'
 import { taroGeometry } from '@ihui/design-tokens'
 import { FocusInput, OpenTypeButton } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 interface VerifySheetProps {
@@ -33,8 +33,8 @@ interface VerifySheetProps {
 /** 实名验证折叠弹层(原 pages/distribution/index.tsx 的仅小程序弹层,原样下沉宿主模块) */
 export function renderVerifySheet(props: VerifySheetProps) {
   return (
-    <View className="dist-mask" catchMove onClick={props.onClose}>
-      <View className="dist-verify" onClick={(e) => e.stopPropagation()}>
+    <Tappable feedback={false} className="dist-mask" catchMove onClick={props.onClose}>
+      <Tappable feedback={false} className="dist-verify" onClick={(e) => e.stopPropagation()}>
         <View className="dist-verify-header">
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
@@ -86,8 +86,8 @@ export function renderVerifySheet(props: VerifySheetProps) {
         >
           <Text>{props.confirmLabel}</Text>
         </SharedButton>
-      </View>
-    </View>
+      </Tappable>
+    </Tappable>
   )
 }
 

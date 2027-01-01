@@ -18,7 +18,7 @@ import { formatAiMessageTime as fmtTime } from './format-time'
 import { safeDecodeURIComponent } from '@ihui/shared'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Tappable, Button as SharedButton } from '@ihui/ui-native'
 
 interface HistoryItem {
   id: string
@@ -299,7 +299,7 @@ export default function ImagePage() {
         {history.length ? (
           <View className="flex flex-col gap-[16rpx]">
             {history.map((h) => (
-              <View
+              <Tappable
                 key={h.id}
                 className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                 onClick={() => replayHistory(h)}
@@ -314,7 +314,7 @@ export default function ImagePage() {
                 <Text className="text-badge text-[var(--color-text-tertiary)] ml-[16rpx]">
                   {fmtTime(h.createdAt)}
                 </Text>
-              </View>
+              </Tappable>
             ))}
           </View>
         ) : (

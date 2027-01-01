@@ -41,7 +41,7 @@ import {
   TAB_BAR_OCCUPIED_PX,
 } from '@/constants/tab-bar-metrics'
 import { t as tGlobal } from '@/i18n'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 interface TabItem {
   pagePath: string
@@ -142,7 +142,7 @@ export default function CustomTabBar() {
         {TABS.map((item) => {
           const active = current === item.pagePath
           return (
-            <View
+            <Tappable
               key={item.pagePath}
               style={{
                 flex: 1,
@@ -185,7 +185,7 @@ export default function CustomTabBar() {
               >
                 {tGlobal(item.labelKey)}
               </Text>
-            </View>
+            </Tappable>
           )
         })}
       </View>

@@ -14,7 +14,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { EmptyState } from '@/components/ScreenStates.taro'
 import LineIcon from '@/components/LineIcon'
 import { readCarrierParams } from '@/rn-compat/navigation'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 
 interface TopicItem {
   id: string
@@ -174,7 +174,7 @@ export default function TopicListPage() {
             {list.length > 0 ? (
               <View className="flex flex-col gap-[16rpx]">
                 {list.map((item) => (
-                  <View
+                  <Tappable
                     key={item.id}
                     className="flex items-center bg-card rounded-lg p-[24rpx]"
                     hoverClass="opacity-85"
@@ -221,7 +221,7 @@ export default function TopicListPage() {
                       className="ml-[16rpx] shrink-0"
                       color="var(--color-text-tertiary)"
                     />
-                  </View>
+                  </Tappable>
                 ))}
               </View>
             ) : null}
@@ -235,7 +235,7 @@ export default function TopicListPage() {
             ) : null}
 
             {error && !loading ? (
-              <View
+              <Tappable
                 className="flex flex-col items-center py-[120rpx] text-[var(--color-text-tertiary)] text-body-sm leading-[normal]"
                 onClick={() => load(true)}
                 hoverClass="opacity-60"
@@ -246,7 +246,7 @@ export default function TopicListPage() {
                 <Text className="text-body-sm leading-[normal] text-foreground mt-[12rpx]">
                   {tt('topic.list.retry', '点击重试')}
                 </Text>
-              </View>
+              </Tappable>
             ) : null}
 
             {loading ? (

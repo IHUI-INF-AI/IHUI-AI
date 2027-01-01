@@ -14,6 +14,7 @@ import * as api from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 import { resolveAvatarUrl } from '@/utils/web-asset-url'
+import { Tappable } from '@ihui/ui-native'
 
 /** 从智能体描述中提取前 2 个关键词作为标签 */
 function extractTags(name: string, desc: string): string[] {
@@ -98,7 +99,7 @@ export default function AiCareer() {
               const uses = Number(item.uses || 0)
               return (
                 <ThemeRoot key={id} className="p-[24rpx] rounded-lg bg-card">
-                  <View
+                  <Tappable
                     className="flex-col items-stretch justify-start"
                     key={id}
                     onClick={() => onItemClick(id)}
@@ -148,7 +149,7 @@ export default function AiCareer() {
                         </View>
                       </View>
                     ) : null}
-                  </View>
+                  </Tappable>
                 </ThemeRoot>
               )
             })}

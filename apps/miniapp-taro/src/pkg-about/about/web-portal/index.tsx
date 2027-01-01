@@ -36,6 +36,7 @@ import {
   type WebPortalEntry,
 } from '@/constants/web-portal'
 import { rpx } from '@/utils/rpx'
+import { Tappable } from '@ihui/ui-native'
 
 export default function WebPortalPage() {
   const { t } = useI18n()
@@ -94,7 +95,7 @@ export default function WebPortalPage() {
             </Text>
             <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-muted">
               {section.entries.map((entry) => (
-                <View
+                <Tappable
                   key={entry.key}
                   className="flex items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
                   onClick={() => void openEntry(entry)}
@@ -105,7 +106,7 @@ export default function WebPortalPage() {
                     {tt(entry.titleKey, entry.fallbackLabel)}
                   </Text>
                   <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-                </View>
+                </Tappable>
               ))}
             </View>
           </View>

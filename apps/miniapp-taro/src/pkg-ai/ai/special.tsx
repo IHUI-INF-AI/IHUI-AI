@@ -5,7 +5,7 @@
 import { useI18n, useTt, t } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 import Taro, { usePullDownRefresh, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useRef, useEffect } from 'react'
@@ -353,7 +353,7 @@ export default function SpecialModelsPage() {
           </Text>
           <ScrollView scrollX className="whitespace-nowrap w-full" enhanced showScrollbar={false}>
             {featured.map((m) => (
-              <View
+              <Tappable
                 key={`f-${m.key}`}
                 className="inline-flex flex-col items-center mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-lg align-top"
                 onClick={() => onEnter(m)}
@@ -371,7 +371,7 @@ export default function SpecialModelsPage() {
                     {m.badge}
                   </Text>
                 ) : null}
-              </View>
+              </Tappable>
             ))}
           </ScrollView>
         </View>
@@ -438,7 +438,7 @@ export default function SpecialModelsPage() {
       ) : null}
 
       {error && !loading ? (
-        <View
+        <Tappable
           className="flex flex-col items-center py-[80rpx] text-body-sm leading-[normal] text-muted-foreground"
           onClick={() => void load(true)}
           hoverClass="opacity-60"
@@ -454,7 +454,7 @@ export default function SpecialModelsPage() {
           <Text className="mt-[12rpx] text-body-sm leading-[normal] text-primary">
             {tt('common.retry', '重试')}
           </Text>
-        </View>
+        </Tappable>
       ) : null}
 
       {loading ? (

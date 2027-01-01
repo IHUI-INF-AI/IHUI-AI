@@ -13,7 +13,7 @@ import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/
 import { Image, ScrollView, Text, View } from '@tarojs/components'
 import type { OnNavigate } from '@ihui/types'
 import type { Agent } from '@ihui/api-client'
-import { Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { get, getStudyRecords, getVideoDetail, post } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
@@ -75,7 +75,7 @@ function Catalog({
       {chapters.map((chapter, idx) => {
         const active = chapter.id === currentId
         return (
-          <View
+          <Tappable
             key={chapter.id}
             className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               active ? 'bg-muted-soft' : 'bg-muted'
@@ -123,7 +123,7 @@ function Catalog({
                 )}
               </View>
             </View>
-          </View>
+          </Tappable>
         )
       })}
     </ScrollView>
