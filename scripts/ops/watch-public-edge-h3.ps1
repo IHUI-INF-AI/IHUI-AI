@@ -108,9 +108,19 @@ try {
   }
   if (-not $DryRun) {
     if (-not (Test-Path -LiteralPath $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
-    $tmp = $stateFile + '.tmp'
-    ($state | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $tmp -Encoding UTF8
-    Move-Item -LiteralPath $tmp -Destination $stateFile -Force
+    # 2027-01-02 修:原来所有实例共用同一个固定临时名 `public-edge-h3-guard.state.json.tmp` —— 两实例
+    # 同时写时一个把另一个的 tmp 移走/删掉 ⇒ 日志里反复出现「文件正由另一进程使用」「找不到 .tmp」
+    # 「无法移动项」的 ERROR(18:55/19:28/19:59/21:34/22:23/22:52/23:40 实测 7 次),还会把 state 写成 ok=false。
+    # 改成按进程 PID 取独立临时名;改名替换失败就退到直接覆盖写(最后写者胜,不再让整轮报 ERROR)。
+    $tmp = $stateFile + '.' + $PID + '.tmp'
+    $json = ($state | ConvertTo-Json -Depth 5)
+    try {
+      Set-Content -LiteralPath $tmp -Value $json -Encoding UTF8 -ErrorAction Stop
+      Move-Item -LiteralPath $tmp -Destination $stateFile -Force -ErrorAction Stop
+    } catch {
+      Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+      Set-Content -LiteralPath $stateFile -Value $json -Encoding UTF8 -ErrorAction SilentlyContinue
+    }
   }
   if ($actions.Count -gt 0) { Write-GuardLog ("actions=" + ($actions -join ',')) }
   exit 0
