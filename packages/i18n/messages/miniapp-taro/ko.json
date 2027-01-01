@@ -502,7 +502,6 @@
   "ai": {
     "messageVersion": {
       "history": "이전 버전",
-      "loadingModels": "비디오 모델을 불러오는 중...",
       "regenerateFailed": "다시 생성 실패"
     },
     "contextUsage": {
@@ -765,6 +764,7 @@
       "generateFailed": "생성 실패, 재시도",
       "generating": "생성 중…",
       "history": "기록",
+      "loadingModels": "비디오 모델을 불러오는 중...",
       "modelUnavailable": "이 모델 API는 아직 미지원",
       "notAvailable": "미지원",
       "pending": "대기 중…",

@@ -42,7 +42,7 @@
     {
       "id": "R8",
       "label": "裸 <RefreshControl>(颜色各写一套)",
-      "fix": "下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt"
+      "fix": "下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例传 tone=\"brand\""
     },
     {
       "id": "R9",

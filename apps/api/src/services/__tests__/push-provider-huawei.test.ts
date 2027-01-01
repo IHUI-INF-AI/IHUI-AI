@@ -134,6 +134,47 @@ describe('Huawei Push V3', () => {
     expect(result.provider).toBe('huawei')
     expect(result.error).toContain('80300002')
   })
+
+  it('并发多台华为 Android 设备冷缓存共享同一次 OAuth 换取', async () => {
+    env.HUAWEI_PUSH_APP_ID = '115751745'
+    env.HUAWEI_PUSH_APP_SECRET = 'app-level-secret'
+    const urls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input)
+        urls.push(url)
+        if (url.includes('/oauth2/v3/token')) {
+          await new Promise((resolve) => setTimeout(resolve, 20))
+          return new Response(JSON.stringify({ access_token: 'hw-at', expires_in: 3600 }), {
+            status: 200,
+          })
+        }
+        return new Response(
+          JSON.stringify({ code: '80000000', msg: 'Success', requestId: 'r1' }),
+          { status: 200 },
+        )
+      }),
+    )
+    vi.resetModules()
+    const { sendPushBatch } = (await import('../push-provider.js')) as unknown as {
+      sendPushBatch: (
+        targets: Array<{ token: string; provider: 'huawei' }>,
+        msg: Record<string, unknown>,
+      ) => Promise<Array<{ success: boolean }>>
+    }
+
+    const results = await sendPushBatch(
+      [
+        { token: 'hms-token-a', provider: 'huawei' },
+        { token: 'hms-token-b', provider: 'huawei' },
+      ],
+      { title: 't', body: 'b' },
+    )
+    expect(results.every((r) => r.success)).toBe(true)
+    expect(urls.filter((u) => u.includes('/oauth2/v3/token')).length).toBe(1)
+    expect(urls.filter((u) => u.includes('messages:send')).length).toBe(2)
+  })
 })
 
 describe('Huawei HarmonyOS Push Kit V3', () => {

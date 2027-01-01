@@ -502,7 +502,6 @@
   "ai": {
     "messageVersion": {
       "history": "履歴",
-      "loadingModels": "動画モデルを読み込んでいます...",
       "regenerateFailed": "再生成に失敗しました"
     },
     "contextUsage": {
@@ -765,6 +764,7 @@
       "generateFailed": "生成失敗、再試行してください",
       "generating": "生成中…",
       "history": "履歴",
+      "loadingModels": "動画モデルを読み込んでいます...",
       "modelUnavailable": "このモデル API は未対応",
       "notAvailable": "未対応",
       "pending": "待機中…",

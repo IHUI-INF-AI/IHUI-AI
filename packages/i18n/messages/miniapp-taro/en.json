@@ -502,7 +502,6 @@
   "ai": {
     "messageVersion": {
       "history": "History",
-      "loadingModels": "Loading video models...",
       "regenerateFailed": "Failed to regenerate"
     },
     "contextUsage": {
@@ -765,6 +764,7 @@
       "generateFailed": "Generation failed, please retry",
       "generating": "Generating…",
       "history": "History",
+      "loadingModels": "Loading video models...",
       "modelUnavailable": "This model API is not yet available",
       "notAvailable": "Unavailable",
       "pending": "Queued…",

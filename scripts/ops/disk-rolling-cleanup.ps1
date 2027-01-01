@@ -132,12 +132,78 @@ if (Test-Path $tempRoot) {
 #   - 顶部 APK/AAB/IPA 安装包超过 1 天即删（历史包不留在 TEMP）
 #   - 其余条目超过 UserTempDays(默认 3 天) 即删；Windows\Temp 超过 7 天
 #   - 跳过符号链接/重解析点；使用 clean-run 的 WMI 批量删除，避开 Excel/浏览器锁定的文件
+# 活跃目录探测：原生递归比 PowerShell Get-ChildItem 快一个量级；找到 12h 内写过的文件即停。
+if (-not ('IhuiTempProbe' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Collections.Generic;
+public static class IhuiTempProbe {
+  public static bool HasRecentFile(string root, DateTime cutoff) {
+    try {
+      var stack = new Stack<DirectoryInfo>();
+      stack.Push(new DirectoryInfo(root));
+      while (stack.Count > 0) {
+        var dir = stack.Pop();
+        try {
+          // 用 DirectoryInfo 缓存枚举结果里的时间戳，避免逐文件 File.GetLastWriteTime 再发一次 stat。
+          foreach (var f in dir.EnumerateFiles()) {
+            try { if (f.LastWriteTime > cutoff) return true; } catch { }
+          }
+        } catch { }
+        try {
+          foreach (var s in dir.EnumerateDirectories()) {
+            try {
+              if ((s.Attributes & FileAttributes.ReparsePoint) == 0) stack.Push(s);
+            } catch { }
+          }
+        } catch { }
+      }
+    } catch { }
+    return false;
+  }
+  public static long CollectOldFiles(string root, DateTime cutoff, List<string> output) {
+    long bytes = 0;
+    try {
+      var stack = new Stack<DirectoryInfo>();
+      stack.Push(new DirectoryInfo(root));
+      while (stack.Count > 0) {
+        var dir = stack.Pop();
+        try {
+          foreach (var f in dir.EnumerateFiles()) {
+            try { if (f.LastWriteTime < cutoff) { output.Add(f.FullName); bytes += f.Length; } } catch { }
+          }
+        } catch { }
+        try {
+          foreach (var s in dir.EnumerateDirectories()) {
+            try {
+              if ((s.Attributes & FileAttributes.ReparsePoint) == 0) stack.Push(s);
+            } catch { }
+          }
+        } catch { }
+      }
+    } catch { }
+    return bytes;
+  }
+}
+'@
+}
 $tempTargets = @()
 $userTempReg = [Environment]::GetEnvironmentVariable('TEMP', 'User')
 if ($userTempReg) { $tempTargets += @{ Path = $userTempReg; Days = $UserTempDays; Label = '用户 TEMP' } }
 $localTemp = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
 $tempTargets += @{ Path = $localTemp; Days = $UserTempDays; Label = '本机用户 TEMP' }
-$tempTargets += @{ Path = (Join-Path $env:SystemRoot 'Temp'); Days = 7; Label = 'Windows TEMP' }
+# 计划任务可能在 SYSTEM 账户下运行（生产服务器即是），此时上面的用户环境变量只指向系统账户，
+# 普通用户（如 admin）的 Local Temp 完全不在射程内；这里按 C:\Users\* 枚举所有用户档案，覆盖真正的使用账户。
+$winRoot = if ($env:SystemRoot) { $env:SystemRoot } else { 'C:\Windows' }
+$usersRoot = Join-Path (Split-Path -Parent $winRoot) 'Users'
+foreach ($u in @(Get-ChildItem -LiteralPath $usersRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+    $ut = Join-Path $u.FullName 'AppData\Local\Temp'
+    if (Test-Path -LiteralPath $ut) { $tempTargets += @{ Path = $ut; Days = $UserTempDays; Label = ("用户 TEMP（{0}）" -f $u.Name) } }
+}
+$sysProfileTemp = Join-Path $winRoot 'System32\config\systemprofile\AppData\Local\Temp'
+if (Test-Path -LiteralPath $sysProfileTemp) { $tempTargets += @{ Path = $sysProfileTemp; Days = $UserTempDays; Label = '系统档案 TEMP' } }
+$tempTargets += @{ Path = (Join-Path $winRoot 'Temp'); Days = 7; Label = 'Windows TEMP' }
 $tempSeen = @{}
 foreach ($tt in $tempTargets) {
     $tpRoot = $tt.Path
@@ -149,6 +215,7 @@ foreach ($tt in $tempTargets) {
     $fastCut = $now.AddDays(-1)
     $activeCutoff = $now.AddHours(-12)
     $activeSkipped = 0
+    Write-Log ("{0}（{1}）：开始扫描" -f $tt.Label, $tpFull)
     $cand = New-Object 'System.Collections.Generic.List[string]'
     foreach ($it in @(Get-ChildItem -LiteralPath $tpFull -Force -ErrorAction SilentlyContinue)) {
         if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { continue }
@@ -157,9 +224,7 @@ foreach ($tt in $tempTargets) {
             if ($it.LastWriteTime -lt $cut) {
                 # 目录顶层时间可能长期不变、但内部文件仍在被进程写入（如 metro-cache、打包临时区）；
                 # 只要内部有 12 小时内写过的文件就视为活跃目录，整目录跳过，避免误删正在用的缓存。
-                $activeFile = Get-ChildItem -LiteralPath $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
-                    Where-Object { $_.LastWriteTime -gt $activeCutoff } | Select-Object -First 1
-                if ($activeFile) { $activeSkipped++; continue }
+                if ([IhuiTempProbe]::HasRecentFile($it.FullName, $activeCutoff)) { $activeSkipped++; continue }
                 $expired = $true
             }
         } elseif ($it.Name -match '\.(apk|aab|ipa)$' -and $it.LastWriteTime -lt $fastCut) {
@@ -209,12 +274,33 @@ $sdkLog = Get-ChildItem -LiteralPath 'C:\Users' -Directory -ErrorAction Silently
     Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($sdkLog -and (Test-Path -LiteralPath $sdkLog)) {
     $cut = $now.AddHours(-$LogHours)
-    Get-ChildItem -LiteralPath $sdkLog -Recurse -File -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
-        $sz = $_.Length
-        if (-not $DryRun) { Remove-Item -LiteralPath $_.FullName -Force }
-        $totalFreed += $sz
+    $oldSdk = New-Object 'System.Collections.Generic.List[string]'
+    $sdkBytes = [IhuiTempProbe]::CollectOldFiles($sdkLog, $cut, $oldSdk)
+    if ($oldSdk.Count -eq 0) {
+        Write-Log ("豆包 SDK 日志：无超过 {0} 小时的旧文件" -f $LogHours)
+    } elseif ($DryRun) {
+        Write-Log ("[预演] 豆包 SDK 日志：将清理超过 {0} 小时的旧文件 {1} 个（{2:N2} MB）" -f $LogHours, $oldSdk.Count, ($sdkBytes / 1MB))
+    } else {
+        $manifest = Join-Path ([IO.Path]::GetTempPath()) ('ihui-disk-rolling-sdklog-' + [guid]::NewGuid().ToString('N') + '.txt')
+        $cleanRun = Join-Path $PSScriptRoot 'clean-run.ps1'
+        $pwsh7 = 'C:\Program Files\PowerShell\7\pwsh.exe'
+        $psExe = if (Test-Path -LiteralPath $pwsh7) { $pwsh7 } else { (Get-Process -Id $PID).Path }
+        try {
+            [IO.File]::WriteAllLines($manifest, [string[]]$oldSdk, [Text.UTF8Encoding]::new($false))
+            & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeleteManifest $manifest -TimeoutSeconds 1800 | Out-Null
+            $rc = $LASTEXITCODE
+            $still = @($oldSdk | Where-Object { Test-Path -LiteralPath $_ }).Count
+            $removed = $oldSdk.Count - $still
+            $totalFreed += $sdkBytes
+            Write-Log ("豆包 SDK 日志：清理超过 {0} 小时的文件 {1} 个（{2:N2} MB，未删 {3} 条，clean-run rc={4}）" -f $LogHours, $removed, ($sdkBytes / 1MB), $still, $rc)
+        } catch {
+            Write-Log ("豆包 SDK 日志：清理失败：{0}" -f $_.Exception.Message)
+        } finally {
+            if (Test-Path -LiteralPath $manifest) { Remove-Item -LiteralPath $manifest -Force -ErrorAction SilentlyContinue }
+        }
     }
-    Write-Log ("豆包 SDK 日志：清理超过 {0} 小时的文件" -f $LogHours)
+} else {
+    Write-Log '豆包 SDK 日志：目录不存在，跳过'
 }
 
 # 5. 项目运行日志：只清超过保留期未更新的 *.log / *.log.*，活跃日志 (mtime 新) 不动

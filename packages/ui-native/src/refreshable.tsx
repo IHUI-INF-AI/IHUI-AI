@@ -47,7 +47,6 @@ export function Refreshable({
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const tint = tone === 'brand' ? tk.brand.DEFAULT : tk.text.secondary
   return (
-    /* refresh-exempt: R8 唯一出口本体,颜色由这里统一决定(调用方不得再各写一套) */
     <RefreshControl
       refreshing={refreshing}
       onRefresh={onRefresh}

@@ -38,7 +38,7 @@
       >.</span
     >
     <span
-      style="margin-left:12px;font-size:12px;color:#64748B;font-family:Consolas,Monaco,monospace;letter-spacing:1px;"
+      style="margin-left:12px;font-size:12px;color:#64748B;letter-spacing:1px;"
       ><span leaf="">python</span></span
     >
   </section>
@@ -72,7 +72,7 @@
 >
   <section style="padding:7px 14px;border-bottom:1px solid #E5E7EB;">
     <span
-      style="font-size:12px;color:#9CA3AF;font-family:Consolas,Monaco,monospace;letter-spacing:1px;"
+      style="font-size:12px;color:#9CA3AF;letter-spacing:1px;"
       ><span leaf="">bash</span></span
     >
   </section>

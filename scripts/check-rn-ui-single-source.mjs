@@ -102,7 +102,7 @@ const RULES = [
     id: 'R1',
     label: '裸 ActivityIndicator',
     // 2026-12-11:唯一出口是 @ihui/ui-native 的 Loading(支持像素档,收编时传 20/36 与
-    // RN 原 size 零变化);组件本体自身用块注释 `/* spinner-exempt: 原因 *\/` 留痕放行。
+    // RN 原 size 零变化);仅唯一组件本体 packages/ui-native/src/loading.tsx 可直接渲染。
     count: countBareSpinner,
     fix: '区块级加载用 components/common/Loading;行内小转圈用 @ihui/ui-native 的 Loading(size 传像素档,20=原 small / 36=原 large)',
   },
@@ -114,7 +114,7 @@ const RULES = [
     // BottomPops 的 chrome(标题栏/关闭钮/内容 padding)会叠版式。按形态给三条真出口。
     // 2026-12-11:立了唯一底座 components/common/AppModal(只收敛平台语义:transparent /
     // animationType / statusBarTranslucent / onRequestClose 四属性,不接管内容与遮罩),
-    // 新弹层必须走它;底座自身用块注释留痕豁免。存量按棘轮逐批迁移。
+    // 新弹层必须走它;仅唯一底座 packages/ui-native/src/app-modal.tsx 可直接渲染 <Modal>。
     count: countBareModal,
     fix: '弹层用 components/common/AppModal(variant: fade 居中 / slide 底部面板 / full 全屏 / none 自绘动画);存量逐批迁移',
   },
@@ -188,11 +188,10 @@ const RULES = [
     // Android 落系统主题色,暗色主题下要么转圈淡到看不见,要么顶一块系统白圆盘;
     // 给了颜色的 39 处众数是 tk.text.secondary(37),Android 圆盘底则 0 处写过
     // progressBackgroundColor(白圆盘因此谁都没治)。
-    // 不算的两种:插值/组件本体(refreshable.tsx 自身)、行内留痕 `refresh-exempt: 原因`
-    // (品牌色转圈这种产品特例:与页面主色一致,换主题也该跟着主色走,不是第二色源)。
+    // 不算的两种:插值/唯一组件本体 packages/ui-native/src/refreshable.tsx 自身;品牌色特例走 tone='brand' 参数,不另开裸原生出口。
     re: /<RefreshControl\b/g,
     count: countBareRefresh,
-    fix: '下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例写行内留痕 refresh-exempt',
+    fix: '下拉刷新用 @ihui/ui-native 的 Refreshable(refreshing / onRefresh 即可,颜色随主题);品牌色特例传 tone="brand"',
   },
   {
     id: 'R9',
@@ -214,7 +213,7 @@ const RULES = [
     // 得改 21 个文件,漏一个就是"这张屏键盘遮输入框、那张屏不遮"。唯一出口是
     // @ihui/ui-native 的 KeyboardAware(iOS padding / 安卓交给 adjustResize),
     // 特殊档位(如底部面板要 height)仍可显式传 behavior 覆盖。
-    // 不算的两种:组件本体(keyboard-aware.tsx)、行内留痕 `keyboard-exempt: 原因`。
+    // 不算的只有唯一组件本体 packages/ui-native/src/keyboard-aware.tsx 自身。
     count: countBareKeyboardAvoiding,
     fix: '用 @ihui/ui-native 的 KeyboardAware(不写 behavior,默认值已按端定好);特殊档位显式传 behavior 覆盖',
   },
@@ -2036,18 +2035,16 @@ function countBareTextInput(text) {
 }
 
 /**
- * R2 专用计数:裸 <Modal>。唯一底座 components/common/AppModal 自身必须直接写 RN Modal
- * (它就是那一层薄壳),用块注释 `/* modal-exempt: 原因 *\/` 留痕放行;其它文件没有留痕照拦。
- * 行级扫:块注释区间里的示例不算,留痕只认领紧跟它的第一个标签。
+ * R2 专用计数:裸 <Modal>。唯一底座 packages/ui-native/src/app-modal.tsx 自身必须直接写 RN Modal;
+ * 其它文件一律拦。行级扫:块注释区间里的示例不算。
  */
 /**
  * R1 专用计数:裸 ActivityIndicator。唯一出口是本包 Loading(像素档零变化)。
- * 组件本体自身(loading.tsx)用块注释 `/* spinner-exempt: 原因 *\/` 留痕放行;
- * 行级扫,块注释区间里的示例不算,留痕只认领紧跟它的第一个标签。
+ * 仅唯一组件本体 packages/ui-native/src/loading.tsx 放行;行级扫,块注释区间里的示例不算。
  */
-function countBareSpinner(text) {
+function countBareSpinner(text, rel) {
+  if (rel === 'packages/ui-native/src/loading.tsx') return 0
   const lines = text.split('\n')
-  const used = new Set()
   let inBlock = false
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -2059,25 +2056,14 @@ function countBareSpinner(text) {
     else if (close >= 0 && wasInBlock) inBlock = false
     if (!/<ActivityIndicator\b/.test(line)) continue
     if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/spinner-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
 }
 
-function countBareModal(text) {
+function countBareModal(text, rel) {
+  if (rel === 'packages/ui-native/src/app-modal.tsx') return 0
   const lines = text.split('\n')
-  const used = new Set()
   let inBlock = false
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -2089,17 +2075,6 @@ function countBareModal(text) {
     else if (close >= 0 && wasInBlock) inBlock = false
     if (!/<Modal\b/.test(line)) continue
     if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/modal-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -2126,30 +2101,17 @@ function tagEndOfIn(src, idx) {
 /**
  * R10 专用计数:裸 <KeyboardAvoidingView>。
  * 测试文件里的字符串断言不算(测试要求"这个组件出现过",那是另一件事);
- * 标签上方 8 行内写 `keyboard-exempt: 原因` 留痕放行。
+ * 仅唯一组件本体 packages/ui-native/src/keyboard-aware.tsx 放行。
  */
-function countBareKeyboardAvoiding(text, rel, raw) {
+function countBareKeyboardAvoiding(text, rel) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (rel === 'packages/ui-native/src/keyboard-aware.tsx') return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = (raw ?? text).split('\n')
-  const used = new Set()
   let n = 0
   let i = 0
   while ((i = mask.indexOf('<KeyboardAvoidingView', i)) >= 0) {
     const end = tagEndOfIn(mask, i)
-    const lineIdx = mask.slice(0, i).split('\n').length - 1
     i = end + 1
-    let mark = -1
-    for (let j = lineIdx; j >= Math.max(0, lineIdx - 8); j--) {
-      if (/keyboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -2196,12 +2158,12 @@ function countBareRemoteImage(text, raw) {
 
 /**
  * R8 专用计数:裸 <RefreshControl> —— 同一件事的第二条出口。
- * 组件本体(refreshable.tsx)与品牌色特例用留痕 `refresh-exempt: 原因` 放行;
+ * 仅唯一组件本体 packages/ui-native/src/refreshable.tsx 放行;品牌色走 tone='brand';
  * 块注释区间里的示例标签不算。
  */
-function countBareRefresh(text) {
+function countBareRefresh(text, rel) {
+  if (rel === 'packages/ui-native/src/refreshable.tsx') return 0
   const lines = text.split('\n')
-  const used = new Set()
   let inBlock = false
   let n = 0
   for (let i = 0; i < lines.length; i++) {
@@ -2213,17 +2175,6 @@ function countBareRefresh(text) {
     else if (close >= 0 && wasInBlock) inBlock = false
     if (!/<RefreshControl\b/.test(line)) continue
     if (wasInBlock || /^\s*\*/.test(line) || /^\s*\/\*/.test(line)) continue
-    let mark = -1
-    for (let j = i; j >= Math.max(0, i - 8); j--) {
-      if (/refresh-exempt:/.test(lines[j]) && !used.has(j)) {
-        mark = j
-        break
-      }
-    }
-    if (mark >= 0) {
-      used.add(mark)
-      continue
-    }
     n += 1
   }
   return n
@@ -4235,22 +4186,27 @@ function selfTest() {
   const cases = [
     { text: '<ActivityIndicator size="small" />', id: 'R1', want: 1 },
     { text: '// 用 ActivityIndicator 也行\n<View />', id: 'R1', want: 0 },
-    // R1 留痕通道:组件本体自身放行 / 块注释里的示例不算 / 一处留痕不牵连同文件第二处
     {
-      text: '/* spinner-exempt: 组件本体 */\n<ActivityIndicator size={px} {...p} />',
+      text: '<ActivityIndicator size={px} {...p} />',
       id: 'R1',
       want: 0,
+      rel: 'packages/ui-native/src/loading.tsx',
     },
     { text: '/**\n * 示例:\n *   <ActivityIndicator />\n */\n<View />', id: 'R1', want: 0 },
     {
-      text: '/* spinner-exempt: 本体 */\n<ActivityIndicator />\n<ActivityIndicator />',
+      text: '<ActivityIndicator />\n<ActivityIndicator />',
       id: 'R1',
-      want: 1,
+      want: 2,
     },
     { text: '<Modal visible>', id: 'R2', want: 1 },
     { text: '// <Modal 不该出现在注释里\n', id: 'R2', want: 0 },
-    // R2 留痕通道两例:底座自身块注释放行 / 块注释里的示例不算
-    { text: '/* modal-exempt: 统一底座自身 */\n<Modal visible />', id: 'R2', want: 0 },
+    // R2 唯一底座路径放行 / 块注释里的示例不算
+    {
+      text: '<Modal visible />',
+      id: 'R2',
+      want: 0,
+      rel: 'packages/ui-native/src/app-modal.tsx',
+    },
     { text: '/**\n * 示例:\n *   <Modal visible />\n */\n<View />', id: 'R2', want: 0 },
     { text: '<Pressable activeOpacity={0.7} />', id: 'R3', want: 1 },
     { text: '<TextInput value={v} />', id: 'R4', want: 1 },
@@ -4368,20 +4324,13 @@ function selfTest() {
       want: 0,
       rel: 'apps/mobile-rn/src/theme/launch-palette.ts',
     },
-    // R8 裸下拉刷新:该拦 / 本体留痕放行 / 留痕太远不管用 / 注释里的示例不算
+    // R8 裸下拉刷新:该拦 / 唯一组件本体路径放行 / 注释里的示例不算
     { text: '<RefreshControl refreshing={r} onRefresh={f} />', id: 'R8', want: 1 },
     {
-      text: '/* refresh-exempt: 组件本体 */\n<RefreshControl refreshing={r} onRefresh={f} />',
+      text: '<RefreshControl refreshing={r} onRefresh={f} />',
       id: 'R8',
       want: 0,
-    },
-    {
-      text:
-        '/* refresh-exempt: 太远 */\n' +
-        '\n'.repeat(9) +
-        '<RefreshControl refreshing={r} onRefresh={f} />',
-      id: 'R8',
-      want: 1,
+      rel: 'packages/ui-native/src/refreshable.tsx',
     },
     { text: '/**\n * 示例:<RefreshControl refreshing={r} />\n */\n<View />', id: 'R8', want: 0 },
     // R9 远程图兜底:裸远程图该拦 / 自带 onError 放行 / 本地 require 不算 / 注释不算 / 留痕放行
@@ -4402,9 +4351,10 @@ function selfTest() {
       want: 1,
     },
     {
-      text: '{/* keyboard-exempt: 底部面板要 height 档 */}\n<KeyboardAvoidingView behavior="height" />',
+      text: '<KeyboardAvoidingView behavior="height" />',
       id: 'R10',
       want: 0,
+      rel: 'packages/ui-native/src/keyboard-aware.tsx',
     },
     {
       text: '/**\n * 示例:<KeyboardAvoidingView behavior="padding" />\n */\n<View />',

@@ -502,7 +502,6 @@
   "ai": {
     "messageVersion": {
       "history": "歷史版本",
-      "loadingModels": "正在載入影片模型...",
       "regenerateFailed": "重新產生失敗"
     },
     "contextUsage": {
@@ -765,6 +764,7 @@
       "generateFailed": "生成失敗,請重試",
       "generating": "生成中…",
       "history": "歷史記錄",
+      "loadingModels": "正在載入影片模型...",
       "modelUnavailable": "該模型 API 暫未開放",
       "notAvailable": "未開放",
       "pending": "排隊中…",

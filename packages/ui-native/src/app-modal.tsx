@@ -104,7 +104,6 @@ export function AppModal({
     )
   }
 
-  /* modal-exempt: 统一底座自身,全仓唯一允许直接写 <Modal> 的地方 */
   return (
     <Modal
       visible={visible}
@@ -145,7 +144,7 @@ function SameWindowLayer({
   // 每次渲染都刷新栈里的内容(props 变了不必重挂)
   useEffect(() => {
     if (!visible) {
-      if (keyRef.current != null) {
+      if (keyRef.current !== null) {
         removeSameWindowModal(keyRef.current)
         keyRef.current = null
       }
@@ -156,7 +155,7 @@ function SameWindowLayer({
         {children}
       </Animated.View>
     )
-    if (keyRef.current == null) {
+    if (keyRef.current === null) {
       keyRef.current = pushSameWindowModal(node, onRequestClose)
       if (fade) {
         if (reduceMotion) {
@@ -176,7 +175,7 @@ function SameWindowLayer({
   }, [visible, children, fade, onRequestClose, opacity, testID, reduceMotion])
   useEffect(
     () => () => {
-      if (keyRef.current != null) removeSameWindowModal(keyRef.current)
+      if (keyRef.current !== null) removeSameWindowModal(keyRef.current)
     },
     [],
   )

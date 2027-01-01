@@ -8458,6 +8458,16 @@ def test_ocr_control_matching_rejects_ambiguous_hits_and_maps_scaled_point() -> 
         },
     )
     assert point == (900, 650)
+    # 副屏在主屏左侧/上方时虚拟桌面物理坐标为负数，仍应按该显示器边界正常映射。
+    assert voice_desktop_actions._ocr_physical_click_point(
+        (350.0, 280.0, 450.0, 320.0, "提交订单"),
+        800,
+        600,
+        {
+            "display": {"x": -1920, "y": -200, "width": 1600, "height": 1200},
+            "origin": {"x": -1920, "y": -200},
+        },
+    ) == (-1120, 400)
     # 截图分辨率与物理分辨率不一致时按显示器宽高缩放;越界坐标不猜。
     assert voice_desktop_actions._ocr_physical_click_point(
         (900.0, 610.0, 1000.0, 640.0, "提交订单"),
