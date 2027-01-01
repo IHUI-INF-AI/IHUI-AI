@@ -546,7 +546,7 @@ interface AlertRenderInput {
 
 function renderAlertEmail(input: AlertRenderInput): RenderedMail {
   if (input.plain) {
-    const html = `<div style="font-family:Consolas,'Courier New',monospace;font-size:15px;">${escapeHtml(input.message).split(/\r?\n/).join('<br>')}</div>`
+    const html = `<div style="font-family:'HarmonyOS Sans SC UI','HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-size:15px;">${escapeHtml(input.message).split(/\r?\n/).join('<br>')}</div>`
     // 纯文本降级档不引用任何 cid ⇒ 附件必须为空。挂上去就是给收件人塞两个多余的下载附件。
     return { subject: input.title, html, text: input.message, attachments: [], downgraded: [] }
   }
