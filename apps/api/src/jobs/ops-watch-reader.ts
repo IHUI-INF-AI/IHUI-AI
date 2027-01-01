@@ -348,10 +348,10 @@ export function scanUndeliveredDir(dir: string, stat: typeof statSync = statSync
 }
 
 /**
- * CDN 活性+内容探测(2027-01-01 升级):必须拿到 2xx 且响应体 ≥ minBytes(默认 512B 真图)才算活着。
+ * CDN 活性+内容探测(2027-01-01 升级):必须拿到 2xx、Content-Type 为 image/* 且响应体 ≥ minBytes(默认 512B 真图)才算活着。
  * 旧口径"任何 HTTP 应答(含 404)都算活着"会把源站静态载荷全丢(remote-images 全 404)误判成健康;
- * 空图/占位图(96B)/错误 JSON 也不该算活着。连接失败/超时/非 2xx/响应过小都算失败,默认 2 次尝试
- * (间隔 800ms)吸收单次抖动,整轮预算仍受 timeoutMs 约束。
+ * 空图/占位图(96B)/错误 JSON/HTML 错误页也不该算活着。连接失败/超时/非 2xx/非图片/响应过小都算失败,
+ * 默认 2 次尝试(间隔 800ms)吸收单次抖动,整轮预算仍受 timeoutMs 约束。
  */
 export const CDN_PROBE_MIN_BYTES = 512
 export async function probeCdnLiveness(
@@ -369,6 +369,12 @@ export async function probeCdnLiveness(
       if (!res.ok) {
         try { await res.body?.cancel() } catch { /* 忽略清理失败 */ }
         throw new Error(`HTTP ${res.status}`)
+      }
+      // 200 也可能是反代/错误页(HTML)冒充图片:必须 Content-Type 是 image/* 才认,防止"200 HTML"骗过探针。
+      const contentType = String(res.headers.get('content-type') || '').toLowerCase()
+      if (!contentType.startsWith('image/')) {
+        try { await res.body?.cancel() } catch { /* 忽略清理失败 */ }
+        throw new Error(`非图片 Content-Type: ${contentType || '(empty)'}`)
       }
       const buf = await res.arrayBuffer()
       if (buf.byteLength < minBytes) throw new Error(`响应体过小 ${buf.byteLength}B`)
