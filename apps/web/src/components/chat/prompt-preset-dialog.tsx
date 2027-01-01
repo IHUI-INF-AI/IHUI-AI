@@ -32,8 +32,8 @@ import { toast } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import {
   COMPOSER_MENU_ROW_CHEVRON_CLASS,
-  COMPOSER_MENU_ROW_CLASS,
   COMPOSER_MENU_ROW_ICON_CLASS,
+  COMPOSER_MENU_ROW_LAYOUT_CLASS,
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import {
@@ -168,11 +168,14 @@ export function PromptPresetEntry({ onOpen }: { onOpen: () => void }) {
     (presetsQuery.data ?? []).find((preset) => preset.id === presetId)?.name ??
     (presetId ? presetId : plugin?.enabled ? t('custom') : '')
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="sm"
+      padX="2.5"
       type="button"
       data-testid="prompt-preset-entry"
       onClick={onOpen}
-      className={COMPOSER_MENU_ROW_CLASS}
+      className={COMPOSER_MENU_ROW_LAYOUT_CLASS}
     >
       <FileText className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
       <span>{t('entry')}</span>
@@ -182,7 +185,7 @@ export function PromptPresetEntry({ onOpen }: { onOpen: () => void }) {
           : presetName || t('disabledOption')}
       </span>
       <ChevronRight className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden="true" />
-    </button>
+    </Button>
   )
 }
 
