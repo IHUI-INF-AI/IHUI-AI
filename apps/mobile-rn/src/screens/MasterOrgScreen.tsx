@@ -22,10 +22,14 @@ import { masterChatRequest as request } from '../utils/master-chat-bridge'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootStackParamList } from '../navigation/RootNavigator'
 
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterOrg'>
 
 export function MasterOrgScreen() {
-  const navigation = useNavigation()
+  const navigation = useNavigation<Nav>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const agents = useMasterAgents({ request })
