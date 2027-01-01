@@ -406,6 +406,53 @@ export function stripPoolProviderPrefix(providerCode: string, rawModel: string):
 }
 
 /**
+ * 该端口实际发往上游的模型名(单一判据):别名 > 平台登记/目录快照名 > 剥平台前缀;
+ * model-wire 规则命中时优先于以上三者。转发主链路与号池 down 主动复测共用。
+ */
+export function resolveProviderWireModelName(
+  providerCode: string,
+  rawModel: string,
+  aliasUpstreamModel?: string | null,
+  catalogUpstreamModel?: string | null,
+): string {
+  const base =
+    aliasUpstreamModel?.trim() ||
+    catalogUpstreamModel?.trim() ||
+    stripPoolProviderPrefix(providerCode, rawModel)
+  const wire = resolveWireModel(providerCode, rawModel)
+  return wire.source === 'default' ? base : wire.model
+}
+
+/**
+ * 号池 down 主动复测专用(2027-01-01):复测没有真实请求上下文,必须按与转发主链路相同的
+ * 优先级现查别名 / 平台登记名 / model-wire,再还原上游真实模型名。
+ * 旧实现只做 stripPoolProviderPrefix:对外裸名与端口真实拼法不同(大小写/-official/别名映射)
+ * 时,复测会拿错误模型名打上游一直失败,已被证明可用的模型就被长期误隐藏。
+ */
+export async function resolveProviderUpstreamModelForProbe(
+  providerCode: string,
+  rawModel: string,
+): Promise<string> {
+  const canonical = canonicalPoolPublicModelId(rawModel)
+  const alias = await resolveModelAlias(providerCode, canonical)
+  let catalogUpstream: string | undefined
+  if (!alias?.upstreamModel) {
+    try {
+      const providers = await resolvePoolProviders(canonical, {})
+      catalogUpstream = providers.find((p) => p.providerCode === providerCode)?.upstreamModel
+    } catch {
+      // 登记名反查失败:退回剥前缀兜底,与转发层一致
+    }
+  }
+  return resolveProviderWireModelName(
+    providerCode,
+    canonical,
+    alias?.upstreamModel,
+    catalogUpstream,
+  )
+}
+
+/**
  * env 模型区规则(进程启动读一次;非法条目逐条点名后丢弃,绝不静默)。
  * 来源 = `IHUI_RELAY_MODEL_REGION_JSON`(运维可接入任意平台的模型区表)。
  */
@@ -2995,12 +3042,13 @@ export async function forwardToAccountPool(
       // 别名优先;其次目录快照里该端口自己的真实上游名(同一模型各端口拼法可能不同);
       // 都没有时若模型名带本平台前缀(个人号池清单的 <平台>/<上游名> 形态)则剥前缀,
       // 上游永远只认裸模型名。已登记为 workbuddy/xxx 且别名表能命中的模型走上面的 alias 分支。
-      const baseUpstreamModel =
-        alias?.upstreamModel ??
-        upstreamModelByProvider.get(row.providerCode) ??
-        stripPoolProviderPrefix(row.providerCode, rawModel)
-      const wire = resolveWireModel(row.providerCode, rawModel)
-      const upstreamModel = wire.source === 'default' ? baseUpstreamModel : wire.model
+      // 实际上游名统一由 resolveProviderWireModelName 裁决(含 model-wire 覆盖,与复测共用)。
+      const upstreamModel = resolveProviderWireModelName(
+        row.providerCode,
+        rawModel,
+        alias?.upstreamModel,
+        upstreamModelByProvider.get(row.providerCode),
+      )
       // 插件中间件 onProvider / onAccount（2026-12-20，对标 Magpie）：账号池路径同样逐候选执行；
       // 对外账号标识只给匿名稳定 ref（安装级 SHA-256 派生前 12 位），不暴露账号 id/名称。
       let attemptReq = req
