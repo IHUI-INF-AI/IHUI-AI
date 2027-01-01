@@ -4486,8 +4486,10 @@ export function PptxEditPanel({
                           (item) => item.layoutPath === currentPath,
                         )
                         const colorEntries = Object.entries(info?.themeColors ?? {})
+                        const effectStyles = info?.themeEffectStyles ?? []
                         const hasFonts = Boolean(info?.themeMajorFont || info?.themeMinorFont)
-                        if (!info || (!hasFonts && colorEntries.length === 0)) return null
+                        if (!info || (!hasFonts && colorEntries.length === 0 && effectStyles.length === 0))
+                          return null
                         return (
                           <>
                             {hasFonts ? (
@@ -4509,6 +4511,11 @@ export function PptxEditPanel({
                                   />
                                 ))}
                               </div>
+                            ) : null}
+                            {effectStyles.length > 0 ? (
+                              <p className="w-full text-size-badge text-muted-foreground">
+                                {t('slideLayoutThemeEffects', { effects: effectStyles.join('、') })}
+                              </p>
                             ) : null}
                           </>
                         )
