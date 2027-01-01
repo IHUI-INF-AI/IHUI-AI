@@ -22,7 +22,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
+_APP_FONTS_DIR = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
 _FONT_CANDIDATES = (
+    str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC.ttf"),
+    str(_APP_FONTS_DIR / "HarmonyOS_Sans_SC_Bold.ttf"),
     r"C:\Windows\Fonts\msyh.ttc",
     r"C:\Windows\Fonts\msyhbd.ttc",
     r"C:\Windows\Fonts\simhei.ttf",
@@ -336,7 +339,7 @@ def add_subtitles(
     output_video: Path,
     *,
     font_size: int = 44,
-    font_name: str = "Microsoft YaHei",
+    font_name: str = "HarmonyOS Sans SC",
     margin_v: int = 48,
     primary_color: str = "&H00FFFFFF",
     outline_color: str = "&H00000000",

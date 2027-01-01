@@ -301,7 +301,12 @@ def _default_cover_filename(category: str) -> str:
 
 
 def _load_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = (
+    font_dir = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts"
+    candidates = [
+        str(font_dir / ("HarmonyOS_Sans_SC_Bold.ttf" if bold else "HarmonyOS_Sans_SC.ttf")),
+        str(font_dir / "HarmonyOS_Sans_SC.ttf"),
+    ]
+    candidates += (
         [r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
         if bold
         else [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]

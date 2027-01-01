@@ -7657,7 +7657,7 @@ def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]
             shading.set(qn("w:fill"), "D9E2F3")
             cell._tc.get_or_add_tcPr().append(shading)
             for run in cell.paragraphs[0].runs:
-                _set_run_font(run, "微软雅黑", 9.5, True)
+                _set_run_font(run, "HarmonyOS Sans SC", 9.5, True)
     start = 1 if headers else 0
     for r_off, row in enumerate(rows, start=start):
         if not isinstance(row, list):
@@ -7666,7 +7666,7 @@ def _apply_word_table_style(table: Any, headers: list[Any], rows: list[list[Any]
             cell = table.cell(r_off, c_off)
             cell.text = _as_text(value)
             for run in cell.paragraphs[0].runs:
-                _set_run_font(run, "微软雅黑", 9.5)
+                _set_run_font(run, "HarmonyOS Sans SC", 9.5)
 
 
 def _word_story_text(container: Any) -> str:
@@ -8135,7 +8135,7 @@ def _word_add_watermark(header: Any, spec: dict[str, Any], serial: int) -> bool:
         f'mso-position-vertical:center;mso-position-horizontal-relative:margin;mso-position-vertical-relative:margin" '
         f'fillcolor="#{escaped_color}" stroked="f">'
         f'<v:fill opacity="{fill_opacity}"/>'
-        f"<v:textpath style=\"font-family:'宋体';font-size:{font_size}pt\" string=\"{escaped_text}\"/>"
+        f"<v:textpath style=\"font-family:'HarmonyOS Sans SC';font-size:{font_size}pt\" string=\"{escaped_text}\"/>"
         f'<w10:wrap anchor="margin"/></v:shape></w:pict></w:r>'
     )
     try:
@@ -12062,8 +12062,8 @@ def _word_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     pass
                 caption_para.alignment = WD_ALIGN.CENTER
                 caption_run = caption_para.add_run(caption)
-                caption_run.font.name = "微软雅黑"
-                _rpr_fonts(caption_run._element).set(qn("w:eastAsia"), "微软雅黑")
+                caption_run.font.name = "HarmonyOS Sans SC"
+                _rpr_fonts(caption_run._element).set(qn("w:eastAsia"), "HarmonyOS Sans SC")
                 caption_run.font.size = Pt(9)
                 caption_run.font.italic = True
                 caption_run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
@@ -14273,20 +14273,20 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         section.right_margin = Cm(2.4)
 
     normal = doc.styles["Normal"]
-    normal.font.name = "微软雅黑"
+    normal.font.name = "HarmonyOS Sans SC"
     normal.font.size = Pt(10.5)
-    _rpr_fonts(normal.element).set(qn("w:eastAsia"), "微软雅黑")
+    _rpr_fonts(normal.element).set(qn("w:eastAsia"), "HarmonyOS Sans SC")
     for style_name, size in (("Title", 22), ("Heading 1", 16), ("Heading 2", 14), ("Heading 3", 12)):
         style = doc.styles[style_name]
-        style.font.name = "微软雅黑"
+        style.font.name = "HarmonyOS Sans SC"
         style.font.size = Pt(size)
-        _rpr_fonts(style.element).set(qn("w:eastAsia"), "微软雅黑")
+        _rpr_fonts(style.element).set(qn("w:eastAsia"), "HarmonyOS Sans SC")
 
     if title:
         doc.core_properties.title = title
         paragraph = doc.add_paragraph()
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        _set_run_font(paragraph.add_run(title), "微软雅黑", 22, True, "1F4E79")
+        _set_run_font(paragraph.add_run(title), "HarmonyOS Sans SC", 22, True, "1F4E79")
         paragraph.paragraph_format.space_after = Pt(14)
 
     align_map = {
@@ -14324,7 +14324,7 @@ def _word_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             run = paragraph.add_run(text)
             _set_run_font(
                 run,
-                "微软雅黑",
+                "HarmonyOS Sans SC",
                 float(block.get("size") or 10.5),
                 bool(block.get("bold", False)),
                 _as_text(block.get("color") or "") or None,
@@ -14420,7 +14420,7 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         paragraph.alignment = align
         run = paragraph.add_run()
         run.text = text
-        run.font.name = "微软雅黑"
+        run.font.name = "HarmonyOS Sans SC"
         run.font.size = Pt(size)
         run.font.bold = bold
         run.font.color.rgb = color
@@ -14480,7 +14480,7 @@ def _ppt_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
             paragraph.line_spacing = 1.15
             run = paragraph.add_run()
             run.text = f"• {text}"
-            run.font.name = "微软雅黑"
+            run.font.name = "HarmonyOS Sans SC"
             run.font.size = Pt(size)
             run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
 
@@ -14546,8 +14546,12 @@ def _chart_create_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
 
     try:
         from cycler import cycler
+        from matplotlib import font_manager
 
-        plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Arial Unicode MS", "DejaVu Sans"]
+        harmony_font = Path(__file__).resolve().parents[3] / "web" / "public" / "fonts" / "HarmonyOS_Sans_SC.ttf"
+        if harmony_font.is_file():
+            font_manager.fontManager.addfont(str(harmony_font))
+        plt.rcParams["font.sans-serif"] = ["HarmonyOS Sans SC", "Microsoft YaHei", "SimHei", "Arial Unicode MS", "DejaVu Sans"]
         plt.rcParams["axes.unicode_minus"] = False
         palette = ["#0F172A", "#38BDF8", "#22C55E", "#F59E0B", "#EF4444", "#8B5CF6"]
         plt.rcParams["axes.prop_cycle"] = cycler(color=palette)
@@ -17273,7 +17277,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 paragraph.line_spacing = 1.15
                 run = paragraph.add_run()
                 run.text = line
-                run.font.name = "微软雅黑"
+                run.font.name = "HarmonyOS Sans SC"
                 run.font.size = Pt(font_size)
                 run.font.bold = bold
                 run.font.color.rgb = color
@@ -17447,7 +17451,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraph.alignment = align_map[align_key]
                     run = paragraph.add_run()
                     run.text = line
-                    run.font.name = "微软雅黑"
+                    run.font.name = "HarmonyOS Sans SC"
                     run.font.size = Pt(font_size if font_size is not None else 16)
                     run.font.bold = bold
                     run.font.color.rgb = RGBColor.from_string(font_hex or "FFFFFF")
@@ -17549,7 +17553,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                 paragraph = frame.paragraphs[0]
                 run = paragraph.add_run()
                 run.text = title.replace("\n", " ")
-                run.font.name = "微软雅黑"
+                run.font.name = "HarmonyOS Sans SC"
                 run.font.size = Pt(28)
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
@@ -17571,7 +17575,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     paragraph.line_spacing = 1.15
                     run = paragraph.add_run()
                     run.text = f"• {item}"
-                    run.font.name = "微软雅黑"
+                    run.font.name = "HarmonyOS Sans SC"
                     run.font.size = Pt(size)
                     run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
             if notes:
@@ -18702,7 +18706,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     cell.fill.fore_color.rgb = RGBColor(0x1F, 0x29, 0x37)
                     for paragraph in cell.text_frame.paragraphs:
                         for run in paragraph.runs:
-                            run.font.name = "微软雅黑"
+                            run.font.name = "HarmonyOS Sans SC"
                             run.font.bold = True
                             run.font.size = Pt(12)
                             run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
@@ -18712,7 +18716,7 @@ def _ppt_edit_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
                     cell = table.cell(r_idx, c_idx)
                     for paragraph in cell.text_frame.paragraphs:
                         for run in paragraph.runs:
-                            run.font.name = "微软雅黑"
+                            run.font.name = "HarmonyOS Sans SC"
                             run.font.size = Pt(11)
                             run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
         elif op == "add_image":

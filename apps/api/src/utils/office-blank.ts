@@ -95,7 +95,7 @@ const DOCX_TEMPLATE_SPECS: Record<string, Parameters<typeof buildDocx>[0]> = {
 function styleSheetHeader(sheet: ExcelJS.Worksheet): void {
   const row = sheet.getRow(1)
   row.height = 24
-  row.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'Microsoft YaHei', size: 11 }
+  row.font = { bold: true, color: { argb: 'FFFFFFFF' }, name: 'HarmonyOS Sans SC', size: 11 }
   row.alignment = { vertical: 'middle', horizontal: 'center' }
   row.eachCell((cell) => {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F7A5C' } }
@@ -151,7 +151,7 @@ async function buildBudgetXlsx(): Promise<Buffer> {
     { formula: 'SUM(D2:D6)', result: totalActual },
     { formula: 'SUM(E2:E6)', result: totalBudget - totalActual },
   ])
-  totalRow.font = { bold: true, name: 'Microsoft YaHei' }
+  totalRow.font = { bold: true, name: 'HarmonyOS Sans SC' }
   totalRow.getCell(3).numFmt = '¥#,##0.00'
   totalRow.getCell(4).numFmt = '¥#,##0.00'
   totalRow.getCell(5).numFmt = '¥#,##0.00'
@@ -219,7 +219,7 @@ function addDeckCover(pptx: pptxgen, title: string, subtitle: string): void {
     h: 1.2,
     fontSize: 36,
     bold: true,
-    fontFace: '微软雅黑',
+    fontFace: 'HarmonyOS Sans SC',
     align: 'center',
     color: 'FFFFFF',
   })
@@ -229,7 +229,7 @@ function addDeckCover(pptx: pptxgen, title: string, subtitle: string): void {
     w: 8.0,
     h: 0.7,
     fontSize: 18,
-    fontFace: '微软雅黑',
+    fontFace: 'HarmonyOS Sans SC',
     align: 'center',
     color: 'CBD5E1',
   })
@@ -249,7 +249,7 @@ function addDeckContent(
     h: 0.8,
     fontSize: 28,
     bold: true,
-    fontFace: '微软雅黑',
+    fontFace: 'HarmonyOS Sans SC',
     color: '1F7A5C',
   })
   bullets.forEach((line, index) => {
@@ -259,7 +259,7 @@ function addDeckContent(
       w: 8.2,
       h: 0.55,
       fontSize: 18,
-      fontFace: '微软雅黑',
+      fontFace: 'HarmonyOS Sans SC',
       color: '374151',
     })
   })
@@ -318,7 +318,7 @@ async function buildEmptyPptx(): Promise<Buffer> {
     h: 1.1,
     fontSize: 32,
     bold: true,
-    fontFace: '微软雅黑',
+    fontFace: 'HarmonyOS Sans SC',
     align: 'center',
     color: '1F2937',
   })
@@ -328,7 +328,7 @@ async function buildEmptyPptx(): Promise<Buffer> {
     w: 7.6,
     h: 2.2,
     fontSize: 18,
-    fontFace: '微软雅黑',
+    fontFace: 'HarmonyOS Sans SC',
     align: 'center',
     color: '6B7280',
   })

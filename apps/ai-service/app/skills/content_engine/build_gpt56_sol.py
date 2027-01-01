@@ -185,17 +185,17 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
         except KeyError:
             continue
         if style_name == 'Heading 1':
-            s.font.name = 'Microsoft YaHei'
+            s.font.name = 'HarmonyOS Sans SC'
             s.font.size = Pt(22)
             s.font.bold = True
             s.font.color.rgb = RGBColor(*COLOR_TEXT_MAIN)
         elif style_name == 'Heading 2':
-            s.font.name = 'Microsoft YaHei'
+            s.font.name = 'HarmonyOS Sans SC'
             s.font.size = Pt(20)
             s.font.bold = True
             s.font.color.rgb = RGBColor(*COLOR_GREEN_DARK)
         elif style_name == 'Heading 3':
-            s.font.name = 'Microsoft YaHei'
+            s.font.name = 'HarmonyOS Sans SC'
             s.font.size = Pt(13.5)
             s.font.bold = True
             s.font.color.rgb = RGBColor(*COLOR_GREEN)
@@ -204,14 +204,14 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
         if rf is None:
             rf = OxmlElement('w:rFonts')
             rpr.append(rf)
-        rf.set(qn('w:ascii'), 'Microsoft YaHei')
-        rf.set(qn('w:hAnsi'), 'Microsoft YaHei')
-        rf.set(qn('w:eastAsia'), 'Microsoft YaHei')
+        rf.set(qn('w:ascii'), 'HarmonyOS Sans SC')
+        rf.set(qn('w:hAnsi'), 'HarmonyOS Sans SC')
+        rf.set(qn('w:eastAsia'), 'HarmonyOS Sans SC')
 
     # ===== 全局样式 =====
     style = doc.styles['Normal']
     font = style.font
-    font.name = 'Microsoft YaHei'
+    font.name = 'HarmonyOS Sans SC'
     font.size = Pt(11.5)
     font.color.rgb = RGBColor(*COLOR_TEXT_MAIN)
     rpr = style.element.get_or_add_rPr()
@@ -219,9 +219,9 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
     if rfonts is None:
         rfonts = OxmlElement('w:rFonts')
         rpr.append(rfonts)
-    rfonts.set(qn('w:ascii'), 'Microsoft YaHei')
-    rfonts.set(qn('w:hAnsi'), 'Microsoft YaHei')
-    rfonts.set(qn('w:eastAsia'), 'Microsoft YaHei')
+    rfonts.set(qn('w:ascii'), 'HarmonyOS Sans SC')
+    rfonts.set(qn('w:hAnsi'), 'HarmonyOS Sans SC')
+    rfonts.set(qn('w:eastAsia'), 'HarmonyOS Sans SC')
 
     # 页面边距 + 背景色
     for section in doc.sections:
@@ -236,7 +236,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
         sectPr.append(bg)
 
     # ===== 辅助函数 =====
-    def set_east_asia(run: Any, font_name: str = 'Microsoft YaHei') -> None:
+    def set_east_asia(run: Any, font_name: str = 'HarmonyOS Sans SC') -> None:
         rpr = run._element.get_or_add_rPr()
         rf = rpr.find(qn('w:rFonts'))
         if rf is None:
@@ -300,7 +300,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
         add_shading(p, fill_hex)
         r = p.add_run('　')
         r.font.size = Pt(height_pt)
-        r.font.name = 'Microsoft YaHei'
+        r.font.name = 'HarmonyOS Sans SC'
         set_east_asia(r)
         return p
 
@@ -361,7 +361,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                 r = paragraph.add_run(tok)
                 r.font.color.rgb = RGBColor(*base_color)
             r.font.size = Pt(base_size)
-            r.font.name = 'Microsoft YaHei'
+            r.font.name = 'HarmonyOS Sans SC'
             set_east_asia(r)
 
     # ===== 区块 flush（oneliner/quote/tip/code）=====
@@ -377,11 +377,11 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                 dot = lp.add_run('●')
                 dot.font.size = Pt(8)
                 dot.font.color.rgb = RGBColor(*col)
-                dot.font.name = 'Microsoft YaHei'
+                dot.font.name = 'HarmonyOS Sans SC'
                 set_east_asia(dot)
             gap = lp.add_run('  ')
             gap.font.size = Pt(8)
-            gap.font.name = 'Microsoft YaHei'
+            gap.font.name = 'HarmonyOS Sans SC'
             set_east_asia(gap)
             lr = lp.add_run(lang + '   ')
             lr.font.size = Pt(9)
@@ -422,26 +422,26 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
             q.font.size = Pt(22)
             q.font.bold = True
             q.font.color.rgb = RGBColor(*COLOR_GREEN_LITE)
-            q.font.name = 'Microsoft YaHei'
+            q.font.name = 'HarmonyOS Sans SC'
             set_east_asia(q)
             if meta:
                 rk = p.add_run(meta)
                 rk.font.size = Pt(9.5)
                 rk.font.color.rgb = RGBColor(*COLOR_TEXT_LIGHT)
-                rk.font.name = 'Microsoft YaHei'
+                rk.font.name = 'HarmonyOS Sans SC'
                 set_east_asia(rk)
                 rk.add_break()
             r = p.add_run(text)
             r.font.bold = True
             r.font.size = Pt(12.5)
             r.font.color.rgb = RGBColor(*COLOR_GREEN)
-            r.font.name = 'Microsoft YaHei'
+            r.font.name = 'HarmonyOS Sans SC'
             set_east_asia(r)
             qe = p.add_run('”')
             qe.font.size = Pt(22)
             qe.font.bold = True
             qe.font.color.rgb = RGBColor(*COLOR_GREEN_LITE)
-            qe.font.name = 'Microsoft YaHei'
+            qe.font.name = 'HarmonyOS Sans SC'
             set_east_asia(qe)
             return
 
@@ -459,7 +459,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
             q.font.size = Pt(20)
             q.font.bold = True
             q.font.color.rgb = RGBColor(*COLOR_GREEN_LITE)
-            q.font.name = 'Microsoft YaHei'
+            q.font.name = 'HarmonyOS Sans SC'
             set_east_asia(q)
             add_inline_runs(p, text, base_size=11, base_color=COLOR_TEXT_MAIN)
             for rn in p.runs:
@@ -480,7 +480,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
         rk.font.bold = True
         rk.font.size = Pt(10.5)
         rk.font.color.rgb = RGBColor(*COLOR_GREEN)
-        rk.font.name = 'Microsoft YaHei'
+        rk.font.name = 'HarmonyOS Sans SC'
         set_east_asia(rk)
         rk.add_break()
         add_inline_runs(p, text, base_size=10.5, base_color=COLOR_TEXT_MAIN)
@@ -569,7 +569,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
             run.font.size = Pt(22)
             run.font.bold = True
             run.font.color.rgb = RGBColor(*COLOR_TEXT_MAIN)
-            run.font.name = 'Microsoft YaHei'
+            run.font.name = 'HarmonyOS Sans SC'
             set_east_asia(run)
             i += 1
             continue
@@ -597,14 +597,14 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                 run.font.size = Pt(17)
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(*COLOR_GREEN)
-                run.font.name = 'Microsoft YaHei'
+                run.font.name = 'HarmonyOS Sans SC'
                 set_east_asia(run)
             else:
                 run_bar = p.add_run('▎')
                 run_bar.font.size = Pt(24)
                 run_bar.font.bold = True
                 run_bar.font.color.rgb = RGBColor(*COLOR_GREEN_DARK)
-                run_bar.font.name = 'Microsoft YaHei'
+                run_bar.font.name = 'HarmonyOS Sans SC'
                 set_east_asia(run_bar)
                 if has_num:
                     run_num = p.add_run(f'{md_num}.  ')      # 复用 MD 自带编号，如 "1. "
@@ -623,7 +623,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                 run.font.size = Pt(20)
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(*COLOR_GREEN_DARK)
-                run.font.name = 'Microsoft YaHei'
+                run.font.name = 'HarmonyOS Sans SC'
                 set_east_asia(run)
             i += 1
             continue
@@ -641,7 +641,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
             r.font.size = Pt(13.5)
             r.font.color.rgb = RGBColor(*COLOR_GREEN)
             r.font.highlight_color = WD_COLOR_INDEX.YELLOW
-            r.font.name = 'Microsoft YaHei'
+            r.font.name = 'HarmonyOS Sans SC'
             set_east_asia(r)
             i += 1
             continue
@@ -702,7 +702,7 @@ def build_docx(md_path: str = MD_PATH, docx_path: str = DOCX_PATH,
                 p.runs[0].font.bold = True
                 p.runs[0].font.color.rgb = RGBColor(*COLOR_GREEN)
                 p.runs[0].font.size = Pt(11)
-                p.runs[0].font.name = 'Microsoft YaHei'
+                p.runs[0].font.name = 'HarmonyOS Sans SC'
                 set_east_asia(p.runs[0])
             i += 1
             continue
