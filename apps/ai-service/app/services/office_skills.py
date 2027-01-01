@@ -1749,6 +1749,8 @@ def _excel_write_sync(path: Path, arguments: dict[str, Any]) -> dict[str, Any]:
         # openpyxl 默认字体 0 是 Calibri：新建工作簿把默认字体改为项目统一的 HarmonyOS Sans SC，
         # 未显式设字体的单元格与后续新增单元格都继承该字体。
         wb._fonts[0] = Font(name=HARMONY_EXCEL_FONT_NAME, size=11)
+        # 图表标题、坐标轴、图例等未显式设字体的文本继承工作簿主题字，一同换成项目字体。
+        wb.loaded_theme = _harmony_xlsx_theme_bytes()
     else:
         try:
             wb = load_workbook(str(path))
@@ -7679,32 +7681,54 @@ def _apply_ppt_notes_font(slide: Any, name: str = "HarmonyOS Sans SC") -> None:
             _set_ppt_run_font(run, name)
 
 
+_HARMONY_XLSX_THEME_BYTES: bytes | None = None
+
+
+def _patch_drawingml_theme_font(root: Any, name: str) -> None:
+    """把 DrawingML 主题的 major/minor 字体槽与 Hans/Hant 脚本字体改成项目字体。"""
+    ns_a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    for font in root.xpath(".//a:majorFont | .//a:minorFont", namespaces={"a": ns_a}):
+        for slot in ("latin", "ea", "cs"):
+            el = font.find(f"{{{ns_a}}}{slot}")
+            if el is None:
+                el = font.makeelement(f"{{{ns_a}}}{slot}", {})
+                first_script = font.find(f"{{{ns_a}}}font")
+                if first_script is not None:
+                    first_script.addprevious(el)
+                else:
+                    font.append(el)
+            el.set("typeface", name)
+            el.attrib.pop("panose", None)
+        for script_font in font.findall(f"{{{ns_a}}}font"):
+            if script_font.get("script") in {"Hans", "Hant"}:
+                script_font.set("typeface", name)
+                script_font.attrib.pop("panose", None)
+
+
+def _harmony_xlsx_theme_bytes(name: str = HARMONY_EXCEL_FONT_NAME) -> bytes:
+    """openpyxl 新建工作簿的默认主题（major/minor 仍是 Cambria/Calibri），统一改成项目字体。"""
+    global _HARMONY_XLSX_THEME_BYTES
+    if _HARMONY_XLSX_THEME_BYTES is not None:
+        return _HARMONY_XLSX_THEME_BYTES
+    from lxml import etree
+    from openpyxl.writer.theme import theme_xml
+
+    root = etree.fromstring(theme_xml.encode("utf-8"))
+    _patch_drawingml_theme_font(root, name)
+    _HARMONY_XLSX_THEME_BYTES = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    return _HARMONY_XLSX_THEME_BYTES
+
+
 def _apply_ooxml_theme_font(package: Any, theme_prefix: str, name: str = "HarmonyOS Sans SC") -> None:
     """把新建 Word/PPT 主题的 major/minor 字体槽统一为项目字体，保证后续新增文字默认 HarmonyOS。"""
     from lxml import etree
 
-    ns_a = "http://schemas.openxmlformats.org/drawingml/2006/main"
     for part in package.iter_parts():
         part_name = str(part.partname)
         if not (part_name.startswith(theme_prefix) and part_name.endswith(".xml")):
             continue
         root = etree.fromstring(part.blob)
-        for font in root.xpath(".//a:majorFont | .//a:minorFont", namespaces={"a": ns_a}):
-            for slot in ("latin", "ea", "cs"):
-                el = font.find(f"{{{ns_a}}}{slot}")
-                if el is None:
-                    el = etree.Element(f"{{{ns_a}}}{slot}")
-                    first_script = font.find(f"{{{ns_a}}}font")
-                    if first_script is not None:
-                        first_script.addprevious(el)
-                    else:
-                        font.append(el)
-                el.set("typeface", name)
-                el.attrib.pop("panose", None)
-            for script_font in font.findall(f"{{{ns_a}}}font"):
-                if script_font.get("script") in {"Hans", "Hant"}:
-                    script_font.set("typeface", name)
-                    script_font.attrib.pop("panose", None)
+        _patch_drawingml_theme_font(root, name)
         part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
