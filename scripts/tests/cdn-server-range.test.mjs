@@ -19,6 +19,7 @@ import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'node:net'
+import { request as httpRequest } from 'node:http'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CDN = resolve(HERE, '..', '..', 'deploy', 'cdn-server.js')
@@ -130,4 +131,24 @@ test('CDN Range:HEAD + Range 只回头不回体,长度仍按所请求分段', as
   assert.equal(res.headers.get('content-length'), '10')
   assert.equal(res.headers.get('content-range'), `bytes 0-9/${BODY.length}`)
   assert.equal((await res.arrayBuffer()).byteLength, 0)
+})
+
+test('CDN 健壮性:畸形百分号编码与 %00 路径回 400,进程绝不能被外部请求打死', async (t) => {
+  const cdn = await startCdn()
+  t.after(cdn.stop)
+  const port = new URL(cdn.base).port
+  const rawStatus = (path) =>
+    new Promise((resolveStatus, reject) => {
+      const req = httpRequest({ host: '127.0.0.1', port, path, method: 'GET' }, (res) => {
+        res.resume()
+        res.on('end', () => resolveStatus(res.statusCode))
+      })
+      req.on('error', reject)
+      req.end()
+    })
+  assert.equal(await rawStatus('/%E0%A4%A'), 400, '非法 UTF-8 百分号编码必须回 400')
+  assert.equal(await rawStatus('/%00'), 400, '含 NUL 的路径必须回 400')
+  const alive = await fetch(cdn.base)
+  assert.equal(alive.status, 200, '畸形请求后服务必须仍存活可用')
+  assert.equal((await alive.arrayBuffer()).byteLength, BODY.length)
 })

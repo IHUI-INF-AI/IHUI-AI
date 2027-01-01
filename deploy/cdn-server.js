@@ -234,8 +234,21 @@ function readReleasePointer(text) {
 
 // ====================== 路由 ======================
 function serveStatic(req, res, root) {
-  let url = new URL(req.url, 'http://localhost').pathname
-  url = decodeURIComponent(url)
+  // 2027-01-01 加固:畸形百分号编码会让 decodeURIComponent 抛 URIError;含 %00 的路径会让
+  // fs.stat 同步抛 TypeError —— 这两种都在 HTTP 回调顶层直接崩掉整个 cdn-server 进程(nssm 5s
+  // 后才能拉回),外部扫描/坏链接就能制造一次"图片 CDN 无应答"。统一收成 400,绝不让进程退。
+  let url
+  try {
+    const parsedUrl = new URL(req.url || '/', 'http://localhost')
+    url = decodeURIComponent(parsedUrl.pathname)
+  } catch (_) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
+    return res.end('Bad Request')
+  }
+  if (url.includes('\0')) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
+    return res.end('Bad Request')
+  }
   // 占位图只在显式 `?placeholder=1` 时返回(调试用);默认把缺失当作真 404/410。
   // 绝不把故障伪装成 200 —— 前端 <Image> 的 onError、监控与 CDN 缓存都只认状态码,
   // 200 + 灰块会让"文件丢了"这件事在三层(前端/监控/边缘)同时隐身(2026-11-24 机主实报灰块)。
