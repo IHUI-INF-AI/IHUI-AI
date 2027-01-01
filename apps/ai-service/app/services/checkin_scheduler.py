@@ -2328,8 +2328,8 @@ class CheckinScheduler:
                 name, acc["jwt"], device_map, client=client
             )
         if platform == "loomy":
-            # Loomy:points/records 只读探针(dailyBalance>0 或今日已用每日积分
-            # ⇒ 今日每日积分已到账),零写请求
+            # Loomy 2.0:按 points-summary 的 data.dailyCheckIn.status(claimed 才算已到账)
+            # 只读探针,零写请求
             return await checkin_loomy.loomy_probe_status(
                 name, acc["jwt"], device_map, client=client
             )
@@ -3896,8 +3896,8 @@ class CheckinScheduler:
                     }
             except Exception as e:  # noqa: BLE001 - 判重失败不阻塞签到
                 logger.warning("[checkin_scheduler] 豆包上次成功时间读取失败(继续): %s", e)
-        # Loomy 每日积分到账登记是只读观察:同一天已有成功记录就直接跳过,
-        # 避免手动重跑/补偿腿重复写 claim_ok 把 credits_delta 重复累计。
+        # Loomy 同一天已有成功记录就直接跳过,避免手动重跑/补偿腿重复提交签到
+        # 把 credits_delta 重复累计(极验求解也只在该号确实未到账时才触发)。
         if platform == "loomy":
             try:
                 if await checkin_store.has_success_today(account["id"]):
@@ -3909,7 +3909,7 @@ class CheckinScheduler:
                         "code": 0,
                         "message": "今日 Loomy 每日积分已登记到账，跳过重复登记",
                     }
-            except Exception as e:  # noqa: BLE001 - 判重失败不阻塞登记
+            except Exception as e:  # noqa: BLE001 - 判重失败不阻塞签到
                 logger.warning("[checkin_scheduler] Loomy 今日成功判重失败(继续): %s", e)
         # ── Qoder 凭证统一(2026-10-23):relay 池为唯一真源 ──
         # 签到前从 relay 拉最新票覆盖本地(避免用 checkin 侧过期/分叉票);
@@ -3977,8 +3977,8 @@ class CheckinScheduler:
                     account["name"], account["jwt"], device_map, client=client
                 )
             elif platform == "loomy":
-                # Loomy 每日 2000 随自然日刷新到账(有效登录态);只读登记已到账,
-                # 不调用任何写接口。调度入口前面已按今日成功记录判重,不重复计 delta
+                # Loomy 2.0 每日 2000:summary 看 available 才 POST daily-check-in;
+                # 遇极验安全验证由引擎自动完成 verify 并带验证头重试,claimed 才结算
                 result = await checkin_loomy.loomy_checkin_account(
                     account["name"], account["jwt"], device_map, client=client
                 )

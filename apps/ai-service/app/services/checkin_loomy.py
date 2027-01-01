@@ -5,20 +5,20 @@
 """Loomy(科大讯飞 Loomy 桌面 Agent)每日积分领取引擎(2026-12-31 立,2027-01-01 实证修正)。
 
 真机实证(2027-01-01,Loomy 2.0.x):
-- 「每日登录刷新」不是后台自动到账,而是客户端每次登录都会调的幂等写接口
-  `POST https://loomyad.xunfei.cn/api/v1/points/first-login`(空对象 {} 体,
-  双写 token / Authorization Bearer)。它才会把当天的每日额度刷新进账号;
-  只读 points/records 永远等不到没调过 first-login 的号「自动到账」。
-- first-login 响应才是当日到账的真相源:data.alreadyProcessed(今天是否已处理)、
-  data.dailyQuota(当日总额度,实测 2000)、data.dailyConsumed(当日已用)、
-  data.dailyBalance(当日剩余)、data.dailyCycleDate(所属自然日)。
-  实测账号 3687:alreadyProcessed=true、dailyQuota=2000、dailyConsumed=2000、
-  dailyBalance=0 ⇒ 当日 2000 积分早已到账并被用光;旧版只看 records 第一页
-  的 consumeSource=daily 流水,抓不到已消耗记录,误报「尚未到账」(假红)。
-- 兼容保留只读 points/records 解析(余额快照/探针兜底):
+- 每日签到以 workspace 2.0 协议为唯一真相源:
+  `GET https://loomy.xunfei.cn/api/workspace/auth/points-summary` 的
+  data.dailyCheckIn.status 为 claimed 才算今日已到账;旧 loomyad
+  /points/first-login 已不能刷新每日签到,不能再拿它当今日已到账。
+- `POST /api/workspace/points/daily-check-in {"businessDate":"YYYY-MM-DD"}`
+  首次提交会返回 HTTP 409 FREE_REWARD_VERIFICATION_REQUIRED(附 verificationId、
+  captchaId),官方客户端同样必须完成极验 Geetest v4 滑块验证。
+- 自动验证链路:纯 Python 求解器(wulu-geetest-bypass)生成
+  lot_number/captcha_output/pass_token/gen_time → POST
+  /api/workspace/points/reward-verification/verify → 带
+  X-Loomy-Reward-Verification: <verificationId> 重新提交 daily-check-in,
+  只有服务端明确返回 dailyCheckIn.status=claimed 才结算,验证失败如实落失败。
+- 兼容保留只读 points/records 解析(余额快照/旧数据兜底):
     data.balance 永久积分;data.dailyBalance 当日每日积分剩余;data.availableBalance 合计。
-- 幂等:first-login 服务端按自然日幂等(alreadyProcessed 区分首刷/重放),
-  同一天重复调用不会重复发分;调度入口仍用 has_success_today 防重复登记。
 
 结构化 dict 契约与 checkin_engine / doubao / zcode 等引擎一致。
 """
