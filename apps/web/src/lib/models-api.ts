@@ -143,6 +143,8 @@ export function readCachedUnavailable(): SelectorUnavailable[] {
 interface ChatModelCatalog {
   models: SelectorModel[]
   unavailable: SelectorUnavailable[]
+  /** 请求是否成功(成功空目录 ok=true,与网络失败/401 的 ok=false 区分) */
+  ok: boolean
 }
 
 // 首屏模型选择器、推理强度轴与消息价目查询会同时读取同一份统一目录；共享在途请求与
@@ -150,6 +152,7 @@ interface ChatModelCatalog {
 const CHAT_CATALOG_TTL_MS = 30_000
 let chatCatalogCache: { at: number; value: ChatModelCatalog } | null = null
 let chatCatalogInflight: Promise<ChatModelCatalog> | null = null
+let chatCatalogRequestSeq = 0
 
 export function fetchChatModelCatalog(force = false): Promise<ChatModelCatalog> {
   const now = Date.now()
@@ -157,28 +160,37 @@ export function fetchChatModelCatalog(force = false): Promise<ChatModelCatalog> 
     return Promise.resolve(chatCatalogCache.value)
   }
   if (!force && chatCatalogInflight) return chatCatalogInflight
+  const requestSeq = ++chatCatalogRequestSeq
   const request = (async (): Promise<ChatModelCatalog> => {
     try {
       const res = await fetchApi<{
         models: SelectorModel[]
         unavailable?: SelectorUnavailable[]
-      }>('/api/chat/models', { method: 'GET' })
+      }>(force ? '/api/chat/models?force=1' : '/api/chat/models', { method: 'GET' })
       if (!res.success) {
         if (typeof window !== 'undefined') {
           logger.warn('[models-api] fetchChatModelCatalog 失败', res.error)
         }
-        return { models: [], unavailable: [] }
+        return { models: [], unavailable: [], ok: false }
       }
       const unavailable = res.data?.unavailable ?? []
-      cacheUnavailable(unavailable)
-      const value = { models: res.data?.models ?? [], unavailable }
-      if (value.models.length > 0) chatCatalogCache = { at: Date.now(), value }
+      const value: ChatModelCatalog = {
+        models: res.data?.models ?? [],
+        unavailable,
+        ok: true,
+      }
+      // 只有最新一次请求能更新缓存;成功空目录也要缓存,避免旧快照在 30s 内把
+      // 已下线/判死的模型重新带回选择器。
+      if (requestSeq === chatCatalogRequestSeq) {
+        cacheUnavailable(unavailable)
+        chatCatalogCache = { at: Date.now(), value }
+      }
       return value
     } catch (err) {
       if (typeof window !== 'undefined') {
         logger.warn('[models-api] fetchChatModelCatalog 异常,返回空数组', err)
       }
-      return { models: [], unavailable: [] }
+      return { models: [], unavailable: [], ok: false }
     }
   })()
   chatCatalogInflight = request
@@ -196,6 +208,8 @@ interface ModelHealthRefreshStatus {
   checked_at: number
   healthy?: number
   down?: number
+  pending?: number
+  unknown?: number
 }
 
 /**

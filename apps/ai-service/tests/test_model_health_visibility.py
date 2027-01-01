@@ -2,9 +2,10 @@
 
 生产实测:swiftapi 的 23 个模型首次探测就 401 Invalid token,却因为状态停在
 pending 被 /llm/models 与 /api/chat/models 原样返回给选择器。这里钉住:
-① 有探测台账时只放行 healthy, pending/down/unknown 全部隐藏;
-② pending 状态和 auth 归因会随状态文件落盘并在重启后恢复;
-③ 账户级鉴权错误刷新原因但不抹掉已实测健康的好模型。
+① 无论探测台账是否为空,都只放行 healthy(pending/down/unknown 全部隐藏);
+② pending 状态和 auth 归因会随状态文件落盘并在重启后恢复(observe_catalog 不清硬失败);
+③ 账户级鉴权错误单次保留健康结论,连续达到阈值后降级,复测成功自动恢复;
+④ 目录管线对模态模型同样服从 provider 可用性过滤。
 """
 
 from __future__ import annotations
@@ -40,10 +41,11 @@ def test_filter_available_only_keeps_healthy_when_states_exist() -> None:
     assert [m["id"] for m in svc.filter_available(models)] == ["ok/healthy"]
 
 
-def test_filter_available_keeps_legacy_behavior_when_no_states_loaded() -> None:
+def test_filter_available_returns_empty_when_no_states_loaded() -> None:
+    """台账为空(全新安装/状态文件丢失)时也不能宽松放行未经探测的模型。"""
     svc = _service()
     models = [{"id": "a"}, {"id": "b"}]
-    assert svc.filter_available(models) == models
+    assert svc.filter_available(models) == []
 
 
 def test_pending_state_and_auth_reason_roundtrip(monkeypatch, tmp_path) -> None:
@@ -77,6 +79,11 @@ def test_pending_state_and_auth_reason_roundtrip(monkeypatch, tmp_path) -> None:
     assert svc._states["swiftapi/dead"].status == "pending"
     assert svc._states["swiftapi/dead"].reason == "auth"
     assert "swiftapi/stale" not in svc._states
+    # 首个 /llm/models 请求会调 observe_catalog;2 小时前的 auth 结论属硬失败
+    # 6 小时档,不能被普通 1 小时 TTL 清掉。
+    svc.observe_catalog([{"id": "swiftapi/dead", "provider": "swiftapi"}])
+    assert "swiftapi/dead" in svc._states
+    assert svc._states["swiftapi/dead"].reason == "auth"
 
 
 def test_save_states_uses_hard_failure_ttl(monkeypatch, tmp_path) -> None:
@@ -96,7 +103,9 @@ def test_save_states_uses_hard_failure_ttl(monkeypatch, tmp_path) -> None:
     assert "other/stale" not in saved["models"]
 
 
-def test_account_level_auth_marks_reason_but_keeps_proven_healthy(monkeypatch) -> None:
+def test_account_level_auth_marks_reason_keeps_once_then_degrades_and_recovers(
+    monkeypatch,
+) -> None:
     svc = _service()
     now = time.time()
     svc._catalog = {"workbuddy/good": "workbuddy", "swiftapi/dead": "swiftapi"}
@@ -104,8 +113,11 @@ def test_account_level_auth_marks_reason_but_keeps_proven_healthy(monkeypatch) -
         "workbuddy/good": ModelProbeState(status="healthy", checked_at=now),
         "swiftapi/dead": ModelProbeState(status="pending", checked_at=now),
     }
+    mode = {"ok": False}
 
     async def _probe(mid: str, provider_hint: str) -> ProbeOutcome:
+        if mode["ok"]:
+            return ProbeOutcome(ok=True, stream_ok=True)
         return ProbeOutcome(
             ok=False,
             http_status=401,
@@ -116,14 +128,32 @@ def test_account_level_auth_marks_reason_but_keeps_proven_healthy(monkeypatch) -
     async def _no_context() -> None:
         return None
 
+    async def _no_persist(*args, **kwargs) -> None:
+        return None
+
     monkeypatch.setattr(svc, "_probe_model", _probe)
     monkeypatch.setattr(svc, "_run_context_probes", _no_context)
+    monkeypatch.setattr(svc, "_persist_probe_status", _no_persist)
+
     asyncio.run(svc._refresh_all())
     assert svc._states["workbuddy/good"].status == "healthy"
     assert svc._states["workbuddy/good"].reason == ""
+    assert svc._states["workbuddy/good"].consecutive_failures == 1
     assert svc._states["swiftapi/dead"].status == "pending"
     assert svc._states["swiftapi/dead"].reason == "auth"
     assert svc._states["swiftapi/dead"].error.startswith("HTTP 401")
+
+    # 连续第二次账户级 401:key 确实失效,不再永久保留 healthy,隐藏等待复测。
+    asyncio.run(svc._refresh_all())
+    assert svc._states["workbuddy/good"].status == "down"
+    assert svc._states["workbuddy/good"].reason == "auth"
+
+    # 上游恢复后下一轮复测成功自动恢复 healthy 并清空归因/失败计数。
+    mode["ok"] = True
+    asyncio.run(svc._refresh_all())
+    assert svc._states["workbuddy/good"].status == "healthy"
+    assert svc._states["workbuddy/good"].reason == ""
+    assert svc._states["workbuddy/good"].consecutive_failures == 0
 
 
 def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
@@ -200,21 +230,24 @@ def test_non_chat_models_not_marked_down_by_chat_probe(monkeypatch) -> None:
 
 
 def test_status_counts_only_current_catalog_states() -> None:
-    """刷新状态里的 healthy/down 只统计当前候选目录,不混入已下架/隐藏模型的旧状态。"""
+    """刷新状态里的 healthy/down/pending/unknown 只统计当前候选目录,不混入隐藏旧状态。"""
     svc = _service()
-    svc._catalog = {"a": "p1", "b": "p2"}
+    svc._catalog = {"a": "p1", "b": "p2", "c": "p3", "d": "p4"}
     svc._states = {
         "a": ModelProbeState(status="healthy"),
         "b": ModelProbeState(status="down", reason="quota"),
+        "d": ModelProbeState(status="pending", reason="auth"),
         "hidden-old": ModelProbeState(status="down", reason="quota"),
         "stale-old": ModelProbeState(status="healthy"),
     }
-    svc._last_done = 5  # 上一轮探测 5 个,目录后来缩减到 2 个
+    svc._last_done = 5  # 上一轮探测 5 个,目录后来缩减到 4 个
     st = svc.get_status()
-    assert st["total"] == 2
-    assert st["done"] == 2, "完成数不能超过当前候选总数(done<=total)"
+    assert st["total"] == 4
+    assert st["done"] == 4, "完成数不能超过当前候选总数(done<=total)"
     assert st["healthy"] == 1
     assert st["down"] == 1
+    assert st["pending"] == 1
+    assert st["unknown"] == 1
 
 
 def test_non_chat_models_skip_context_probe_and_stale_caps(monkeypatch) -> None:
@@ -256,11 +289,13 @@ def test_non_chat_models_skip_context_probe_and_stale_caps(monkeypatch) -> None:
     assert caps["stream"] is None and caps["tools"] is None
 
 
-def test_prepare_runtime_catalog_keeps_modality_entries(monkeypatch) -> None:
-    """启动自举与 /llm/models 必须共用同一条目录管线:模态条目不能被 availability 摘掉。
+def test_prepare_runtime_catalog_respects_provider_availability_for_modalities(
+    monkeypatch,
+) -> None:
+    """启动自举与 /llm/models 共用同一条目录管线;provider 不可用时模态条目也必须隐藏。
 
-    生产实测自举少了 restore_modality_entries,探测目录只有 144 个模型,TTS 等
-    30 个模态条目落在外面,遗留的 429 状态等不到复测恢复。
+    2027-01-01 起移除模态条目无条件补回:非对话模型已跳过聊天探针,统一服从
+    provider 级可用性过滤,避免 401/网络错误的平台模型被复活。
     """
     from app.services import model_catalog_policy as policy
     from app.services.model_availability import model_availability
@@ -276,7 +311,4 @@ def test_prepare_runtime_catalog_keeps_modality_entries(monkeypatch) -> None:
         lambda items: [m for m in items if m.get("provider") == "openai"],
     )
     out = policy.prepare_runtime_catalog(models)
-    ids = {m["id"] for m in out}
-    assert "gemini/gemini-3.8-flash-tts" in ids
-    assert "loomy/seedance-2-0" in ids
-    assert "openai/gpt-chat" in ids
+    assert [m["id"] for m in out] == ["openai/gpt-chat"]

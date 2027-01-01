@@ -542,12 +542,15 @@ const CHAT_CATALOG_PLATFORM_FRESH_MS = 15_000
 let chatCatalogPlatformPayloadCache: Record<string, unknown> | null = null
 let chatCatalogPlatformCacheAt = 0
 let chatCatalogPlatformRefreshPromise: Promise<void> | null = null
+// 每次平台目录抓取递增:旧请求晚于新请求返回时不得用旧结果覆盖新快照。
+let chatCatalogPlatformFetchSeq = 0
 
 /** 测试隔离用:清掉进程级平台目录快照,避免上一个用例的成功结果被下一个失败用例复用。 */
 export function resetChatModelCatalogPlatformCacheForTest(): void {
   chatCatalogPlatformPayloadCache = null
   chatCatalogPlatformCacheAt = 0
   chatCatalogPlatformRefreshPromise = null
+  chatCatalogPlatformFetchSeq = 0
 }
 
 async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string): Promise<T> {
@@ -571,23 +574,27 @@ interface PlatformCatalogResult {
   payload: Record<string, unknown>
 }
 
-function rememberPlatformCatalog(payload: Record<string, unknown>): void {
-  const models = Array.isArray(payload.models) ? payload.models : []
-  if (models.length > 0) {
-    chatCatalogPlatformPayloadCache = payload
-    chatCatalogPlatformCacheAt = Date.now()
-  }
+function rememberPlatformCatalog(payload: Record<string, unknown>, requestSeq?: number): void {
+  if (requestSeq !== undefined && requestSeq !== chatCatalogPlatformFetchSeq) return
+  // 成功响应(包括 models 为空数组)一律覆盖快照与时间戳:清空旧模型不能借"最近成功快照"
+  // 在后续 10 分钟里复活;只有请求失败(ok=false)才允许走快照兜底。
+  chatCatalogPlatformPayloadCache = payload
+  chatCatalogPlatformCacheAt = Date.now()
 }
 
-async function fetchPlatformCatalogPayload(authHeader?: string): Promise<PlatformCatalogResult> {
-  const upstream = await aiServiceFetch(null, '/api/llm/models', {
+async function fetchPlatformCatalogPayload(
+  authHeader?: string,
+  forceFresh = false,
+): Promise<PlatformCatalogResult> {
+  const requestSeq = ++chatCatalogPlatformFetchSeq
+  const upstream = await aiServiceFetch(null, forceFresh ? '/api/llm/models?fresh=1' : '/api/llm/models', {
     method: 'GET',
     headers: authHeader ? { Authorization: authHeader } : {},
     timeoutMs: CHAT_CATALOG_PLATFORM_BUDGET_MS,
   })
   if (!upstream.ok) return { ok: false, status: upstream.status, payload: {} }
   const payload = (await upstream.json()) as Record<string, unknown>
-  rememberPlatformCatalog(payload)
+  rememberPlatformCatalog(payload, requestSeq)
   return { ok: true, status: upstream.status, payload }
 }
 
@@ -610,18 +617,25 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
     const userId = request.userId
     const auth = request.headers.authorization
+    const forceRefresh =
+      (request.query as { force?: unknown } | undefined)?.force === '1' ||
+      (request.query as { force?: unknown } | undefined)?.force === 'true'
     let payload: Record<string, unknown> = {}
     let platformOk = true
 
     // R62:平台目录缓存优先(stale-while-revalidate)。
     // 冷启动/无快照时才同步等平台腿;命中快照直接毫秒返回,过期只在后台单飞刷新,
     // 用户请求不再被 ai-service 的 4s 预算拖住。
+    // 手动刷新(force=1)必须绕过快照与 15s fresh 窗,同步向 AI 服务要最新目录
+    // (并带 fresh=1 跳过 AI 侧响应/快照缓存),否则刷新完仍看到旧模型。
     const cacheAgeMs = Date.now() - chatCatalogPlatformCacheAt
     const platformSnapshot = chatCatalogPlatformPayloadCache
     const snapshotFresh = platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_FRESH_MS
     const snapshotUsable = platformSnapshot !== null && cacheAgeMs < CHAT_CATALOG_PLATFORM_CACHE_MS
     let platformTask: Promise<PlatformCatalogResult> | null = null
-    if (snapshotFresh) {
+    if (forceRefresh) {
+      platformTask = fetchPlatformCatalogPayload(auth, true)
+    } else if (snapshotFresh) {
       payload = platformSnapshot!
     } else if (snapshotUsable) {
       payload = platformSnapshot!
@@ -673,18 +687,22 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     } catch {
       admin = false
     }
+    const cachedPlatformSnapshot = chatCatalogPlatformPayloadCache
     const cachedPlatformFresh =
-      chatCatalogPlatformPayloadCache !== null &&
+      cachedPlatformSnapshot !== null &&
       Date.now() - chatCatalogPlatformCacheAt < CHAT_CATALOG_PLATFORM_CACHE_MS
-    const platformModels =
-      platformOk && Array.isArray(payload.models) && payload.models.length > 0
-        ? (payload.models as unknown[])
-        : cachedPlatformFresh
-          ? ((chatCatalogPlatformPayloadCache!.models as unknown[]) ?? [])
-          : []
-    if (!platformOk && cachedPlatformFresh) {
+    let platformModels: unknown[] = []
+    if (platformOk) {
+      // 平台腿成功:完全信任本次 payload(即使 models 为空数组也不回退旧快照),
+      // 避免 AI 服务把所有模型判死/隐藏后,旧快照把已下线的模型重新复活。
+      platformModels = Array.isArray(payload.models) ? (payload.models as unknown[]) : []
+    } else if (cachedPlatformFresh) {
+      // 只有平台腿失败(非 2xx / 超时 / 网络异常)才允许用最近成功快照兜底。
       platformOk = true
-      payload = chatCatalogPlatformPayloadCache!
+      payload = cachedPlatformSnapshot!
+      platformModels = Array.isArray(cachedPlatformSnapshot!.models)
+        ? (cachedPlatformSnapshot!.models as unknown[])
+        : []
       request.log.warn(
         '[chat-model-catalog] 平台模型目录不可用,回退最近一次成功快照(仍带实测能力字段)',
       )

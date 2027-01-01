@@ -30,6 +30,7 @@ import {
   fetchProvidersHealth,
   triggerModelHealthRefresh,
   type ProviderHealth,
+  type SelectorModel,
 } from '@/lib/models-api'
 import { inferVendor } from '@/components/ai/vendor-infer'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
@@ -68,7 +69,6 @@ import {
   groupByVendor,
 } from './model-selector-parts'
 import {
-  seedOptions,
   optionListContainsValue,
   replacementForScope,
   buildOptionsFromApi,
@@ -149,7 +149,8 @@ export function ModelSelector({
   // 2026-12-03:平台名只给管理员看;普通用户只看统一模型名 + 用途分组。
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const authedWithToken = isAuthenticated && !!token
-  const [options, setOptions] = React.useState<ModelOption[]>(seedOptions)
+  // 2027-01-01:选择器只展示真实探测健康的模型;初始不再塞未验证的硬编码 seed。
+  const [options, setOptions] = React.useState<ModelOption[]>([])
   const [loading, setLoading] = React.useState(true)
   // 2026-11-07 立:手动"刷新模型状态"期间按钮转圈并轮询后端进度
   const [refreshingModels, setRefreshingModels] = React.useState(false)
@@ -180,10 +181,10 @@ export function ModelSelector({
     return set
   }, [cfgData])
 
-  // 2026-08-27 修复:已登录且 /llm/models 成功返回非空时,options 只保留后端
-  // 过滤后的模型(可用+有配额),不再混入 FALLBACK/DEMO 硬编码模型;
-  // API 空/失败才降级 FALLBACK+DEMO(由 grouped 按 configuredTemplateCodes 过滤)。
-  const [useApiOnly, setUseApiOnly] = React.useState(false)
+  // 2026-08-27 修复:已登录且 /llm/models 成功返回时,options 只保留后端
+  // 过滤后的模型(可用+有配额);2027-01-01 起不再在 API 空/失败时回退到
+  // FALLBACK/DEMO 硬编码模型 —— 那些模型没经过真实探测,可能不可用。
+  const [useApiOnly, setUseApiOnly] = React.useState(true)
   // effect 依赖仅 authedWithToken,当前选中值经 ref 读取,避免切换模型触发重复拉取
   const valueRef = React.useRef(value)
   valueRef.current = value
@@ -192,13 +193,30 @@ export function ModelSelector({
   const onChangeRef = React.useRef(onChange)
   onChangeRef.current = onChange
 
+  const applyCatalogModels = React.useCallback((models: SelectorModel[]) => {
+    const next = buildOptionsFromApi(models)
+    setOptions(next)
+    setUseApiOnly(true)
+    // 当前选中模型已不可用(不在健康目录)→ 自动切回 auto,避免 trigger 指向死模型
+    if (
+      valueRef.current !== AUTO_OPTION.value &&
+      !optionListContainsValue(next, valueRef.current)
+    ) {
+      const scope = useChatStore.getState().currentPoolScope
+      const replacement = replacementForScope(next, scope)
+      if (replacement) {
+        onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
+      } else {
+        onChangeRef.current(AUTO_OPTION.value)
+      }
+    }
+  }, [])
+
   React.useEffect(() => {
     if (!authedWithToken) {
-      // 登出/未登录:回到初始演示态并**结束加载态**。原实现停在 loading=true ⇒ 按钮
-      // 永远转圈且点不开,访客连当前模型名都读不到,看起来像坏了。
-      // 重置为 seed 档即可满足"不残留上一会话的 API 模型列表",无需用 loading 代替禁用。
-      setOptions(seedOptions())
-      setUseApiOnly(false)
+      // 登出/未登录:不展示未验证的静态模型;结束加载态,弹层显示空态与刷新提示。
+      setOptions([])
+      setUseApiOnly(true)
       setLoading(false)
       return
     }
@@ -208,38 +226,28 @@ export function ModelSelector({
     fetchChatModelCatalog()
       .then((catalog) => {
         if (cancelled) return
-        const models = catalog.models
-        if (models.length === 0) {
-          // API 空/失败:恢复 FALLBACK + DEMO 降级列表(由 grouped 按真实配置过滤)
-          setUseApiOnly(false)
-          setOptions(seedOptions())
-          return
-        }
-        // 2026-08-27:API 成功(后端已按可用性+配额过滤)→ 只展示后端返回的模型。
-        // 2026-11-07:映射逻辑抽到 buildOptionsFromApi,手动刷新复用同一套。
-        // 2026-12-02:号池行也由统一目录带 channel 下发,不再单独合并/登记。
-        const next = buildOptionsFromApi(models)
-        setOptions(next)
-        setUseApiOnly(true)
-        // 当前选中模型已不可用(不在 API 列表)→ 自动切回 auto,避免 trigger 指向死模型
-        if (
-          valueRef.current !== AUTO_OPTION.value &&
-          !optionListContainsValue(next, valueRef.current)
-        ) {
-          const scope = useChatStore.getState().currentPoolScope
-          const replacement = replacementForScope(next, scope)
-          if (replacement) {
-            onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
-          } else {
+        if (!catalog.ok) {
+          // 请求失败:保持空清单(不拿硬编码模型冒充可用),当前选中切回 auto。
+          setOptions([])
+          setUseApiOnly(true)
+          if (valueRef.current !== AUTO_OPTION.value) {
             onChangeRef.current(AUTO_OPTION.value)
           }
+          return
         }
+        // 成功(包括空目录):完全以后端健康白名单为准。
+        // 2026-11-07:映射逻辑抽到 buildOptionsFromApi,手动刷新复用同一套。
+        // 2026-12-02:号池行也由统一目录带 channel 下发,不再单独合并/登记。
+        applyCatalogModels(catalog.models)
       })
       .catch(() => {
-        // 静默:恢复 FALLBACK + DEMO 降级列表
+        // 静默:恢复空清单,不展示未验证模型
         if (cancelled) return
-        setUseApiOnly(false)
-        setOptions(seedOptions())
+        setOptions([])
+        setUseApiOnly(true)
+        if (valueRef.current !== AUTO_OPTION.value) {
+          onChangeRef.current(AUTO_OPTION.value)
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -247,33 +255,19 @@ export function ModelSelector({
     return () => {
       cancelled = true
     }
-  }, [authedWithToken])
+  }, [authedWithToken, applyCatalogModels])
 
   /** 重拉模型列表(手动刷新 / 打开菜单节流复用) */
   const reloadModels = React.useCallback(async (force = false) => {
     try {
       const catalog = await fetchChatModelCatalog(force)
-      if (catalog.models.length === 0) return
-      const next = buildOptionsFromApi(catalog.models)
-      setOptions(next)
-      setUseApiOnly(true)
-      // 刷新后当前模型若已被判死 → 自动切回 auto
-      if (
-        valueRef.current !== AUTO_OPTION.value &&
-        !optionListContainsValue(next, valueRef.current)
-      ) {
-        const scope = useChatStore.getState().currentPoolScope
-        const replacement = replacementForScope(next, scope)
-        if (replacement) {
-          onChangeRef.current(replacement.value, replacement.channel, replacement.poolScope)
-        } else {
-          onChangeRef.current(AUTO_OPTION.value)
-        }
-      }
+      // 失败(网络/401)保留当前已验证列表;成功空目录也要覆盖并清空旧模型。
+      if (!catalog.ok) return
+      applyCatalogModels(catalog.models)
     } catch {
       // 静默:保留当前列表
     }
-  }, [])
+  }, [applyCatalogModels])
 
   const reloadProvidersHealth = React.useCallback(async () => {
     try {
@@ -336,9 +330,16 @@ export function ModelSelector({
   // 持久化的「我的号池」可能在换账号/号池掉线后已无任何个人通道;不能把选择器
   // 停在个人档后只剩空表 —— 自动收回运营档,并把当前模型按身份迁到运营档首项。
   React.useEffect(() => {
-    // 只对真实 API 目录做收档;首帧 fallback 列表没有号池通道,不能据此把持久化个人档清掉。
-    // 管理员个人档是全量视图，不存在空档，永不自动收回。
-    if (!useApiOnly || poolScope !== 'personal' || isAdmin || hasPersonalPoolRoutes(options)) return
+    // 只对真实 API 目录且非空时做收档;加载中或后端确实无健康模型时列表为空,
+    // 不能据此把用户持久化的个人档清掉(目录恢复后个人通道会重新出现)。
+    if (
+      !useApiOnly ||
+      poolScope !== 'personal' ||
+      isAdmin ||
+      options.length === 0 ||
+      hasPersonalPoolRoutes(options)
+    )
+      return
     useChatStore.getState().setPoolScope('ops')
     if (value === AUTO_OPTION.value) {
       onChangeRef.current(AUTO_OPTION.value, 'platform', 'ops')
@@ -889,6 +890,22 @@ export function ModelSelector({
             ) : null}
           </DropdownMenuItem>
         </DropdownMenuGroup>
+        {!loading && displayGroups.length === 0 && archived.length === 0 ? (
+          <div
+            data-testid="model-selector-empty"
+            className="px-3 py-4 text-center text-body text-muted-foreground"
+          >
+            <div>{t('modelCatalogEmpty')}</div>
+            <button
+              type="button"
+              disabled={refreshingModels}
+              onClick={() => void refreshModels()}
+              className="mt-1 text-body font-medium text-foreground underline underline-offset-2 disabled:opacity-50"
+            >
+              {t('refreshModelsAria')}
+            </button>
+          </div>
+        ) : null}
         {displayGroups.map(({ label, items }) => {
           // 一级大分类 = 用途(对话推理/视觉理解/图像生成/视频生成…),所有用户同一口径。
           // 管理员在分类内部额外看到平台小标题(OpenRouter/SwiftAPI…),普通用户不暴露平台边界。

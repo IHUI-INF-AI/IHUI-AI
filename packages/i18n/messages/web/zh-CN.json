@@ -21580,6 +21580,8 @@
     "modelConfigured": "当前模型 API Key 已配置",
     "modelFree": "免费",
     "modelHistoryEmpty": "没有匹配的模型",
+    "modelCatalogEmpty": "暂无可验证可用的模型，请点击刷新重测",
+    "refreshModelsAria": "刷新模型列表",
     "modelHistorySearch": "搜索历史模型",
     "modelHistoryToggle": "历史模型",
     "modelIntegratedTooltip": "模型接入:LiteLLM 已接入，需在 .env 配置 API Key 激活",

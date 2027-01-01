@@ -893,6 +893,7 @@
     "modelHistoryToggle": "過去のモデル",
     "modelHistorySearch": "過去のモデルを検索",
     "modelHistoryEmpty": "一致するモデルがありません",
+    "modelCatalogEmpty": "検証済みの利用可能なモデルがありません。更新して再確認してください。",
     "modelCategoryChat": "対話・推論",
     "modelCategoryVision": "画像理解",
     "modelCategoryEmbedding": "埋め込み",

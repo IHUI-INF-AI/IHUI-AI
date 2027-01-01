@@ -4,10 +4,11 @@
 
 'use client'
 // 2026-09-09 0-6 组件拆分:顶部 Agent 任务输入区从 agent-pane.tsx 抽出
+import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Play } from 'lucide-react'
-import { MODEL_OPTIONS } from './model'
+import { fetchChatModelCatalog } from '@/lib/models-api'
 
 interface AgentInputAreaProps {
   goal: string
@@ -34,6 +35,26 @@ export function AgentInputArea({
   onRun,
 }: AgentInputAreaProps) {
   const t = useTranslations('ide')
+  // 只展示真实探测健康的目录(与主聊天选择器同源),不再拼静态 FALLBACK 模型。
+  const [modelOptions, setModelOptions] = React.useState<Array<{ value: string; label: string }>>([])
+  React.useEffect(() => {
+    let cancelled = false
+    fetchChatModelCatalog()
+      .then((catalog) => {
+        if (cancelled) return
+        setModelOptions(
+          catalog.ok
+            ? catalog.models.map((m) => ({ value: m.id, label: m.name || m.id }))
+            : [],
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setModelOptions([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   return (
     <div className="shrink-0 space-y-2 bg-card p-2">
       <Textarea
@@ -79,9 +100,10 @@ export function AgentInputArea({
           aria-label={t('agentPane.modelSelect')}
           className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus disabled:opacity-60"
         >
-          {MODEL_OPTIONS.map((opt) => (
+          <option value="">{t('agentPane.modelDefault')}</option>
+          {modelOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.labelKey ? t(opt.labelKey) : opt.label}
+              {opt.label}
             </option>
           ))}
         </NativeSelect>
