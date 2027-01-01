@@ -12,3 +12,7 @@ comtypes==1.5.0
 mss==10.2.0
 psutil==7.2.2
 websockets==17.4
+
+# 截屏文字识别：PP-OCRv6 小模型 + ONNX Runtime，本地离线推理零付费。
+rapidocr==3.10.1
+onnxruntime==1.31.1
