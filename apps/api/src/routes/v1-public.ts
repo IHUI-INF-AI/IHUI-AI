@@ -401,36 +401,9 @@ const errorResponseSchema = {
 // 静态降级数据 + 模型缓存
 // =============================================================================
 
-/** ai-service 不可用时的最终兜底模型清单(只在 live + cache 均失败时使用)。
- *  2026-09-21 刷新为当期官方主流模型(每厂 1-2 个),替代 gpt-4o/claude-3.5 时代旧清单。 */
-const FALLBACK_MODELS: V1ModelsResponse = {
-  object: 'list',
-  data: [
-    { id: 'gpt-5.1', object: 'model', created: 1700000000, owned_by: 'openai' },
-    { id: 'gpt-5', object: 'model', created: 1700000000, owned_by: 'openai' },
-    { id: 'claude-sonnet-4.5', object: 'model', created: 1700000000, owned_by: 'anthropic' },
-    { id: 'claude-opus-4.1', object: 'model', created: 1700000000, owned_by: 'anthropic' },
-    { id: 'gemini-2.5-pro', object: 'model', created: 1700000000, owned_by: 'google' },
-    { id: 'gemini-2.5-flash', object: 'model', created: 1700000000, owned_by: 'google' },
-    { id: 'qwen3-max', object: 'model', created: 1700000000, owned_by: 'alibaba' },
-    { id: 'qwen-max', object: 'model', created: 1700000000, owned_by: 'alibaba' },
-    { id: 'deepseek-chat', object: 'model', created: 1700000000, owned_by: 'deepseek' },
-    { id: 'deepseek-reasoner', object: 'model', created: 1700000000, owned_by: 'deepseek' },
-    { id: 'glm-4.7', object: 'model', created: 1700000000, owned_by: 'zhipu' },
-    { id: 'kimi-k2-thinking', object: 'model', created: 1700000000, owned_by: 'moonshot' },
-    { id: 'doubao-seed-1-6', object: 'model', created: 1700000000, owned_by: 'doubao' },
-    { id: 'grok-4.1', object: 'model', created: 1700000000, owned_by: 'xai' },
-    { id: 'minimax-m2', object: 'model', created: 1700000000, owned_by: 'minimax' },
-    { id: 'ernie-5.0', object: 'model', created: 1700000000, owned_by: 'baidu' },
-    { id: 'hunyuan-turbos-latest', object: 'model', created: 1700000000, owned_by: 'tencent' },
-    { id: 'mistral-large-latest', object: 'model', created: 1700000000, owned_by: 'mistral' },
-    { id: 'llama-4-maverick', object: 'model', created: 1700000000, owned_by: 'meta' },
-  ],
-}
-
 /**
  * 模型列表缓存(5 分钟 TTL,避免每次请求都打 ai-service)。
- * source 标识:'live' 实时拉取 / 'cache' 命中缓存 / 'fallback' 静态兜底。
+ * source 标识:'live' 实时拉取 / 'cache' 命中缓存 / 'empty' 无可用来源时返回空目录。
  */
 const MODELS_CACHE_TTL_MS = 5 * 60 * 1000
 interface ModelsCacheEntry {
@@ -453,14 +426,14 @@ const MODEL_SPEC_OVERRIDES = (() => {
 })()
 
 /**
- * 拉取模型列表(P0-5 网关:优先 DB 驱动 → live → cache → fallback)。
+ * 拉取模型列表(P0-5 网关:优先 DB 驱动 → live → cache → empty,绝不编造静态模型)。
  * 返回响应体 + 来源标识,由调用方写入 X-Model-Source 响应头。
  *
  * 来源优先级:
  * 1. 'db' — 从 ai_model_config_models WHERE is_relay_public=true 查询网关已上架模型(admin 控制)
  * 2. 'live' — 从 ai-service /api/llm/models 实时拉取
  * 3. 'cache' — 命中 5min 缓存
- * 4. 'fallback' — 静态兜底清单
+ * 4. 'empty' — 没有任何可验证来源时返回空列表
  */
 /**
  * P0-5 修复(2026-07-30):DB model_id → LiteLLM 带前缀 model id 映射。
@@ -504,7 +477,7 @@ async function fetchModels(
   kindFilter: ModelsKindFilter = 'chat',
 ): Promise<{
   body: V1ModelsResponse
-  source: 'db' | 'live' | 'cache' | 'fallback'
+  source: 'db' | 'live' | 'cache' | 'empty'
 }> {
   const now = Date.now()
   const includeChat = kindFilter === 'chat' || kindFilter === 'all'
@@ -915,73 +888,59 @@ async function fetchModels(
         if (Array.isArray(obj.data)) models = obj.data
         else if (Array.isArray(obj.models)) models = obj.models
       }
-      if (models.length > 0) {
-        const allMapped = models
-          .map((m) => {
-            const mo = (m ?? {}) as Record<string, unknown>
-            const id =
-              (typeof mo.id === 'string' && mo.id) ||
-              (typeof mo.model === 'string' && mo.model) ||
-              (typeof mo.code === 'string' && mo.code) ||
-              (typeof mo.name === 'string' && mo.name) ||
-              'unknown'
-            const ownedBy =
-              (typeof mo.owned_by === 'string' && mo.owned_by) ||
-              (typeof mo.provider === 'string' && mo.provider) ||
-              (typeof mo.manufacturer === 'string' && mo.manufacturer) ||
-              'ihui'
-            const created = typeof mo.created === 'number' ? mo.created : Math.floor(now / 1000)
-            const retrievalKind = detectDecisionModel(id) ? null : detectRetrievalKind(id)
-            const decisionKind = detectDecisionModel(id)
-            return {
-              id,
-              object: 'model' as const,
-              created,
-              owned_by: ownedBy,
-              available: true,
-              ...(decisionKind
-                ? { kind: 'decision', capabilities: ['decision'] }
-                : retrievalKind
-                  ? { kind: retrievalKind, capabilities: [retrievalKind] }
-                  : {}),
-            }
-          })
-          .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
-        const mapped: V1ModelsResponse = { object: 'list', data: allMapped as unknown as V1ModelsResponse['data'] }
-        modelsCache.set(cacheKey, { data: mapped, fetchedAt: now })
-        return { body: mapped, source: 'live' }
+      // 实时拉取成功即写入结论：空目录也是真实结果，继续写缓存并返回空列表，
+      // 不回落旧缓存或静态模型清单（旧逻辑用静态清单编造可用模型）。
+      const allMapped = models
+        .map((m) => {
+          const mo = (m ?? {}) as Record<string, unknown>
+          const id =
+            (typeof mo.id === 'string' && mo.id) ||
+            (typeof mo.model === 'string' && mo.model) ||
+            (typeof mo.code === 'string' && mo.code) ||
+            (typeof mo.name === 'string' && mo.name) ||
+            'unknown'
+          const ownedBy =
+            (typeof mo.owned_by === 'string' && mo.owned_by) ||
+            (typeof mo.provider === 'string' && mo.provider) ||
+            (typeof mo.manufacturer === 'string' && mo.manufacturer) ||
+            'ihui'
+          const created = typeof mo.created === 'number' ? mo.created : Math.floor(now / 1000)
+          const retrievalKind = detectDecisionModel(id) ? null : detectRetrievalKind(id)
+          const decisionKind = detectDecisionModel(id)
+          return {
+            id,
+            object: 'model' as const,
+            created,
+            owned_by: ownedBy,
+            available: true,
+            ...(decisionKind
+              ? { kind: 'decision', capabilities: ['decision'] }
+              : retrievalKind
+                ? { kind: retrievalKind, capabilities: [retrievalKind] }
+                : {}),
+          }
+        })
+        .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
+      const mapped: V1ModelsResponse = {
+        object: 'list',
+        data: allMapped as unknown as V1ModelsResponse['data'],
       }
+      modelsCache.set(cacheKey, { data: mapped, fetchedAt: now })
+      return { body: mapped, source: 'live' }
     }
   } catch {
-    // live 失败,降级 cache(若已过期则进一步降级 fallback)
+    // live 失败，降级 cache（若已过期则进一步降级空目录）
   }
-  // live 失败,但缓存还在(即便已过期)→ 用旧缓存
+  // live 失败，但缓存还在（即便已过期）→ 用旧缓存
   // F-445:陈旧缓存兜底同样按调用者分键
   const stale = modelsCache.get(cacheKey)
   if (stale) {
     return { body: stale.data, source: 'cache' }
   }
-  const fallbackData = FALLBACK_MODELS.data
-    .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
-    .map((m) => {
-      const retrievalKind = detectDecisionModel(m.id) ? null : detectRetrievalKind(m.id)
-      const decisionKind = detectDecisionModel(m.id)
-      return {
-        ...m,
-        available: true,
-        ...(decisionKind
-          ? { kind: 'decision', capabilities: ['decision'] }
-          : retrievalKind
-            ? { kind: retrievalKind, capabilities: [retrievalKind] }
-            : {}),
-      }
-    })
+  // 没有任何可验证来源时返回空目录，不编造模型清单
   return {
-    body: {
-      object: 'list',
-      data: fallbackData as unknown as V1ModelsResponse['data'],
-    },
-    source: 'fallback',
+    body: { object: 'list', data: [] },
+    source: 'empty',
   }
 }
 
@@ -2107,7 +2066,7 @@ export async function fetchV1GatewayModelCatalog(
   kindFilter: ModelsKindFilter = 'chat',
 ): Promise<{
   body: V1ModelsResponse
-  source: 'db' | 'live' | 'cache' | 'fallback'
+  source: 'db' | 'live' | 'cache' | 'empty'
 }> {
   const { body, source } = await fetchModels(userId, includeUnavailable, kindFilter)
   if (kindFilter !== 'chat' && kindFilter !== 'all') return { body, source }
