@@ -891,7 +891,7 @@ def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
         stripped.startswith(verb) for verb in _DESKTOP_VERBS
     ):
         return True
-    if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
+    if stripped.startswith(("把", "在", "从")) and any(verb in stripped for verb in _DESKTOP_VERBS):
         return True
     if stripped.startswith("鼠标") and any(verb in stripped for verb in _DESKTOP_VERBS):
         return True
@@ -3929,6 +3929,20 @@ def _strip_anchor_drag_leading_tokens(text: str) -> str:
     return value
 
 
+_DRAG_RELEASE_TAIL_RE = re.compile(
+    r"(?:然后|再|最后|之后)?(?:并)?(?:把鼠标|鼠标)?(?:松开|松手|放开|抬手|放掉)(?:左键|右键|中键|鼠标|按键)?$"
+)
+
+
+def _strip_drag_release_tail(text: str) -> str:
+    value = text
+    while True:
+        stripped = _DRAG_RELEASE_TAIL_RE.sub("", value)
+        if stripped == value:
+            return value
+        value = stripped
+
+
 def _anchor_drag_end(text: str) -> str | None:
     matched = _match_mouse_position_anchor(text)
     if matched is None:
@@ -3949,6 +3963,7 @@ def _mouse_anchor_drag(goal: str) -> tuple[str, str, str] | None:
     """识别“从屏幕左上角拖到右下角”这类屏幕锚点拖拽,返回 (起点锚点,终点锚点,按键)。"""
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     compact = compact[:-1] if compact.endswith("吗") else compact
+    compact = _strip_drag_release_tail(compact)
     if not compact or len(compact) > 60:
         return None
     if "屏" not in compact and "显示器" not in compact:
@@ -3977,6 +3992,7 @@ def _mouse_relative_drag(goal: str) -> tuple[int, int, str, bool, str] | None:
     """识别“鼠标向右拖100像素/按住右键往左拖50像素”等相对拖拽,返回 (dx,dy,方位,是否明确像素,按键)。"""
     compact = _RELATIVE_MOUSE_TRAILING_PARTICLE_RE.sub("", _compact_goal_text(goal))
     compact = compact[:-1] if compact.endswith("吗") else compact
+    compact = _strip_drag_release_tail(compact)
     if not compact or len(compact) > 60:
         return None
     if _MOUSE_GOAL_NOISE_RE.search(compact) or _MOUSE_GOAL_OTHER_TARGET_RE.search(compact):

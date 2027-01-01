@@ -137,6 +137,7 @@ def test_looks_like_desktop_command_positive_cases() -> None:
         "把鼠标从屏幕中间拖到右上角",
         "用右键从屏幕左边拖到屏幕右边",
         "在副屏从左上角拖到右下角",
+        "从屏幕左上角拖到右下角然后点击",
         "往下滚一点",
         "滚下去",
         "点击屏幕中间",
@@ -889,6 +890,9 @@ def test_mouse_relative_drag_parses_directions_buttons_and_amounts() -> None:
     assert parse("鼠标往左上角拖50像素") == (-50, -50, "左上", True, "left")
     assert parse("鼠标向右拖一点") == (80, 0, "右", False, "left")
     assert parse("鼠标向下拖一下") == (0, 80, "下", False, "left")
+    assert parse("鼠标向右拖50像素再松开") == (50, 0, "右", True, "left")
+    assert parse("把鼠标往右拖50再松开") == (50, 0, "右", True, "left")
+    assert parse("鼠标向右拖50像素，然后松开鼠标") == (50, 0, "右", True, "left")
     assert parse("鼠标向右拖") is None
     assert parse("鼠标向右拖0") is None
     assert parse("鼠标向右拖10001") is None
@@ -907,6 +911,8 @@ def test_mouse_anchor_drag_parses_screen_anchors_and_buttons() -> None:
     assert parse("在副屏从左上角拖到右下角") == ("左上", "右下", "left")
     assert parse("屏幕左上角拖到屏幕右下角") == ("左上", "右下", "left")
     assert parse("从屏幕中间拖到右侧") == ("中间", "右边", "left")
+    assert parse("从屏幕中间拖到屏幕右下角再松开") == ("中间", "右下", "left")
+    assert parse("按住左键从屏幕中间拖到右下角然后松开") == ("中间", "右下", "left")
     assert parse("从屏幕左上角拖到左上角") is None
     assert parse("把文件从屏幕左上角拖到右下角") is None
     assert parse("把窗口从屏幕左上角拖到右下角") is None
@@ -2322,14 +2328,6 @@ def test_visual_action_observation_detection_positive_and_negative() -> None:
         "滚轮往下滚",
         "向左滚动3行",
         "把鼠标滚轮往上滚五格",
-        "鼠标向右拖100像素",
-        "按住右键把鼠标向右拖 50 像素",
-        "向右拖动50像素",
-        "鼠标往左上角拖50像素",
-        "从屏幕左上角拖到右下角",
-        "把鼠标从屏幕中间拖到右上角",
-        "用右键从屏幕左边拖到屏幕右边",
-        "在副屏从左上角拖到右下角",
         "往下滚一点",
         "滚下去",
         # 相对拖拽和屏幕锚点拖拽直接复用 mouse_drag，不截屏 OCR。
