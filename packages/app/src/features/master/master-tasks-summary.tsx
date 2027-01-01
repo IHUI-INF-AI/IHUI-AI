@@ -14,7 +14,7 @@ import { Button } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { createTaskStyles } from './master-tasks-styles'
+import type { createTaskStyles } from './master-tasks-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 type TaskStyles = ReturnType<typeof createTaskStyles>
@@ -87,7 +87,6 @@ export function MasterTasksStats({ t, styles, stats }: MasterTasksStatsProps) {
       <Text style={styles.statItem}>
         {t('masterTasks.statsSucceeded')} {stats.succeeded}
       </Text>
-      {/* error-presentation-exempt: 总管任务统计中的失败任务计数，属于统计数值而非请求提示 */}
       <Text style={styles.statItem}>
         {t('masterTasks.statsFailed')} {stats.failed}
       </Text>

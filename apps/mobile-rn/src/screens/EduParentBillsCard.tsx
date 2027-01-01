@@ -39,7 +39,6 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
         <Text style={styles.strong} numberOfLines={1}>
           {group.name}
         </Text>
-        {/* error-presentation-exempt: 家长账单分组应交金额的状态着色，属于账单数据展示 */}
         <Text
           style={[
             styles.strongValue,
@@ -78,7 +77,6 @@ export function EduParentBillsCard({ t, colorScheme, group, fmtDate, onPress }: 
             </View>
             <View style={styles.row}>
               <Text style={styles.rowLabel}>{t('eduChildBills.arrears')}</Text>
-              {/* error-presentation-exempt: 账单明细中欠费金额的状态着色，属于账单数据展示 */}
               <Text
                 style={[
                   styles.rowValue,

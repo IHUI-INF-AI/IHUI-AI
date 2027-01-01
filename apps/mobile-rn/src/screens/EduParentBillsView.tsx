@@ -15,11 +15,14 @@ import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
-import { EmptyState, ErrorState, getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import {
-  FONT_WEIGHTS,
-  rnType,
-} from '@ihui/design-tokens'
+  EmptyState,
+  ErrorState,
+  getTokens,
+  type AppThemeMode,
+  type AppThemeTokens,
+} from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import {
   aggregateParentBills,
@@ -32,9 +35,7 @@ import {
 import { EduParentBillsCard } from './EduParentBillsCard'
 import { createParentStyles } from './EduParentUi'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import {
-  Refreshable,
-} from '@ihui/ui-native'
+import { Refreshable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 interface Props {
@@ -147,7 +148,6 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
           <Text style={styles.rowValue}>{fmtDate(totals.nextDueDate)}</Text>
         </View>
         {totals.failedCount > 0 ? (
-          /* error-presentation-exempt: 账单汇总中加载失败分组数量统计，属于汇总数据而非请求提示 */
           <Text style={styles.dangerNote}>
             {`${t('common.loadFailed')} × ${totals.failedCount}`}
           </Text>

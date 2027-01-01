@@ -124,10 +124,13 @@ function collect({ minutes, maxEvents }) {
     "  $ev=Get-WinEvent -FilterHashtable @{LogName='Security'; StartTime=$since} -MaxEvents " +
       `${maxEvents} -ErrorAction SilentlyContinue`,
     `  $ids=@(${ids})`,
+    // 2027-01-02:ID 白名单改哈希集判断。旧写法 $ids -contains $id 是逐元素线性扫(30 个 ID × 最多 2 万条
+    // 事件 = 60 万次 PowerShell 比较),整段脚本在负载高时冲过 240s 超时 ⇒ 任务 Last Result=2 反复判红。
+    '  $idset=@{}; foreach($__i in $ids){ $idset[[int]$__i]=$true }',
     '  $arr=New-Object System.Collections.ArrayList',
     '  foreach($e in $ev){',
     '    try{ $id=[int]$e.Id } catch { continue }',
-    '    if(-not ($ids -contains $id)){ continue }',
+    '    if(-not $idset.ContainsKey($id)){ continue }',
     '    try{ $x=[xml]$e.ToXml() } catch { continue }',
     '    $d=@{}; foreach($p in $x.Event.EventData.Data){ $d[$p.Name]=$p.\'#text\' }',
     '    $h=@{ recordId=[long]$e.RecordId; id=$id; ts=$e.TimeCreated.ToString(\'o\') }',
@@ -153,7 +156,10 @@ function collect({ minutes, maxEvents }) {
 
   let raw
   try {
-    raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 240_000)
+    // 2027-01-02:240s ⇒ 420s。今天 30 次里 17 次「spawnSync pwsh ETIMEDOUT」都在并发构建高峰,
+    // Get-WinEvent 抽近 2 万条事件 + 逐条 ToXml 在负载下可能超过 4 分钟;任务周期 15 分钟、IgnoreNew,
+    // 放到 7 分钟仍不会与下一轮重叠。
+    raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 420_000)
   } catch (e) {
     return { events: null, oldest: null, newest: null, error: String(e?.message || e).split(/\r?\n/)[0] }
   }

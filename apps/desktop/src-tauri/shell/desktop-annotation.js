@@ -121,7 +121,7 @@
     var hp = cssPoint(payload, hx, hy)
     var btn = document.createElement('button')
     btn.type = 'button'
-    btn.className = 'ann-delete'
+    btn.className = 'ihui-btn ihui-btn-xs ann-delete'
     btn.setAttribute('data-ann-id', String(payload.id))
     btn.setAttribute('aria-label', '删除这条标注')
     btn.textContent = '×'

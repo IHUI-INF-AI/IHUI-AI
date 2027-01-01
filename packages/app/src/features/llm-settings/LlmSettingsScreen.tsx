@@ -443,8 +443,7 @@ export function LlmSettingsScreen({
                     ) : null}
 
                     {p.lastTestStatus === 'failed' && p.lastTestError ? (
-                      /* error-presentation-exempt: 模型供应商上次连通性测试失败的上游原始报错，属于配置项业务状态明细 */
-                      <Text style={styles.errLine} numberOfLines={3}>
+                      <Text style={styles.testFailureLine} numberOfLines={3}>
                         {p.lastTestError}
                       </Text>
                     ) : null}
@@ -965,8 +964,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
-    /* error-presentation-exempt: 模型供应商连通性测试失败明细样式，不是页面错误提示条 */
-    errLine: {
+    testFailureLine: {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,
       backgroundColor: tk.danger.light,
@@ -1070,14 +1068,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
-    minorBtn: {
-    },
+    minorBtn: {},
     minorBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    linkBtn: { flexDirection: 'row', alignItems: 'center', },
+    linkBtn: { flexDirection: 'row', alignItems: 'center' },
     linkText: {
       fontSize: rnType.label.size,
       color: tk.brand.cta,

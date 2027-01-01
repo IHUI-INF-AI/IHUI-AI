@@ -635,14 +635,13 @@ const RULES = [
   //      如 error/errorText/errorLine/errorBar/errorAlert/errLine/failedTag/failedText);
   //   b) JSX 里引用 styles.<上述错误键>(含 styles['errorText']);
   //   c) accessibilityRole="alert"(非白名单组件内自绘 alert 容器)。
-  // 行内留痕 `error-presentation-exempt: 原因`(命中行上方 8 行内)放行;`button-exempt` 不能代免。
   // 存量按棘轮只拦新增(基线=HEAD 面逐文件计数),逐批迁移到 ErrorToast / ErrorState。
   {
     id: 'R46',
     label:
       '手写页内错误呈现(本地 error*/err*/fail* 样式键、样式引用或 alert 容器,未走 ErrorToast/ErrorState/FieldError)',
     count: countHandRolledErrorBar,
-    fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误用 FieldError 留在字段旁。删掉本地 error/errorText/errorLine/errorBar/err*/failed* 样式与自绘 alert 条;确需例外(非错误文案的状态映射键等)在命中行上方写 `error-presentation-exempt: 原因`',
+    fix: '错误提示只走三分类唯一出口:非阻断加载失败用 ErrorToast(顶部滑下);整屏/整块无内容可展示用 ScreenStates.ErrorState(自带重试);表单字段校验错误用 FieldError 留在字段旁。删掉本地 error/errorText/errorLine/errorBar/err*/failed* 样式与自绘 alert 条;状态映射对象等非样式结构由判据识别,不留豁免通道',
   },
   // R47:弹层/表单取消键描边回潮(2026-12-19 李总「取消按钮是谁要求的要有描边」立规)。
   // 病根:取消键的按钮档位此前没有唯一决策表——工具条风格的 outline(透明底+1px 描边)被顺手
@@ -3098,7 +3097,6 @@ function countHandRolledSkeleton(text, rel) {
  *
  * 白名单 = 统一错误呈现组件本体(ErrorToast / ScreenStates / DevErrorToast / OfflineBanner /
  * UpdatePrompt / ApkUpdatePrompt / FloatBox / HostToastLayer),它们的 alert 与样式是基座自身。
- * 豁免:命中行上方 8 行内写 `error-presentation-exempt: 原因` 放行;`button-exempt` 不能代免。
  */
 // 2026-12-18 扩展:识别全部错误样式键(前缀 error/err/fail/failed、中缀/后缀 camelCase 如
 // flowErrorText/formErr/msgErrorCard/inlineError/listError/reportItemStatusFail、全大写常量
@@ -3143,7 +3141,7 @@ function r46LooksLikeTypeLiteral(lines, start) {
     }
     if (seen && depth <= 0) break
   }
-  return /\b(?:string|number|boolean|unknown|never|undefined|void|Promise|ReactNode|ReactElement)\b|=>|\|\s*null\b/.test(
+  return /\b(?:string|number|boolean|unknown|never|undefined|void|Promise|ReactNode|ReactElement)\b|\bicon\s*:|=>|\|\s*null\b/.test(
     block,
   )
 }
@@ -3159,22 +3157,11 @@ const R46_ALLOW_FILES = [
   /(?:^|\/)apps\/mobile-rn\/src\/host\/HostToastLayer\.tsx$/,
 ]
 
-function countHandRolledErrorBar(text, rel, raw) {
+function countHandRolledErrorBar(text, rel) {
   rel = rel || ''
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
   if (R46_ALLOW_FILES.some((re) => re.test(rel))) return 0
-  const rawLines = (raw ?? text).split('\n')
   const lines = text.split('\n')
-  const used = new Set()
-  const exempted = (idx) => {
-    for (let j = idx; j >= Math.max(0, idx - 8); j--) {
-      if (/error-presentation-exempt:/.test(rawLines[j] || '') && !used.has(j)) {
-        used.add(j)
-        return true
-      }
-    }
-    return false
-  }
   let n = 0
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -3187,7 +3174,7 @@ function countHandRolledErrorBar(text, rel, raw) {
     if (!hit && hasErrorStyleRef(line)) hit = true
     // c) 自绘 alert 容器(非白名单文件里的 accessibilityRole="alert")
     if (!hit && /accessibilityRole\s*=\s*["']alert["']/.test(line)) hit = true
-    if (hit && !exempted(i)) n += 1
+    if (hit) n += 1
   }
   return n
 }
@@ -5743,11 +5730,11 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/features/x/__tests__/x.test.tsx',
     },
-    // 豁免通道:error-presentation-exempt 放行;button-exempt 不能代免(本次补丁钻的就是这个口子)
+    // 自绘 alert 不因注释留痕放行
     {
-      text: '/* error-presentation-exempt: 任务排期表单字段校验错误 */\n<Text accessibilityRole="alert">{formError}</Text>',
+      text: '/* 任务排期表单字段校验错误 */\n<Text accessibilityRole="alert">{formError}</Text>',
       id: 'R46',
-      want: 0,
+      want: 1,
       rel: 'packages/app/src/features/x/X.tsx',
     },
     {
@@ -5861,15 +5848,15 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/features/x/X.tsx',
     },
-    // 状态枚举映射键可带理由豁免,无理由仍拦
+    // 状态枚举图标映射对象不是 RN 样式键,无需豁免
     {
-      text: 'const s = {\n  // error-presentation-exempt: 任务态势图标与配色映射键,状态枚举值不是错误提示\n  failed: { icon: "x" },\n}',
+      text: 'const s = {\n  failed: { icon: "x" },\n}',
       id: 'R46',
       want: 0,
       rel: 'apps/mobile-rn/src/components/ai/TaskStatusBar.tsx',
     },
     {
-      text: 'const s = {\n  failed: { icon: "x" },\n}',
+      text: 'const s = {\n  failedText: { fontSize: 12 },\n}',
       id: 'R46',
       want: 1,
       rel: 'apps/mobile-rn/src/components/ai/TaskStatusBar.tsx',

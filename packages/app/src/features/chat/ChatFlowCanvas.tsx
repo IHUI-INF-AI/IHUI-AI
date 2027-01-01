@@ -288,15 +288,15 @@ function FlowNodeBody({
   if (node.kind === 'error') {
     const errorKind = classifyFlowError(node.text)
     return (
-      <View style={stylesStatic.errorGuide} testID={`flow-node-body-${node.id}`}>
-        <Text style={[cardStyles.bodyText, stylesStatic.errorGuideTitle, { color: tk.error.onBg }]}>
-          {t(`chat.flowCanvas.errorGuide.${errorKind}.title`)}
+      <View style={stylesStatic.nodeGuide} testID={`flow-node-body-${node.id}`}>
+        <Text style={[cardStyles.bodyText, stylesStatic.nodeGuideTitle, { color: tk.error.onBg }]}>
+          {t(`chat.flowCanvas.nodeGuide.${errorKind}.title`)}
         </Text>
         <Text style={[cardStyles.bodyText, { color: tk.text.secondary }]}>
-          {t(`chat.flowCanvas.errorGuide.${errorKind}.hint`)}
+          {t(`chat.flowCanvas.nodeGuide.${errorKind}.hint`)}
         </Text>
         {onRetryPress ? (
-          <View style={stylesStatic.errorDetailWrap}>
+          <View style={stylesStatic.nodeDetailWrap}>
             <Button
               variant="default"
               size="xs"
@@ -310,7 +310,7 @@ function FlowNodeBody({
           </View>
         ) : null}
         {node.text ? (
-          <View style={stylesStatic.errorDetailWrap}>
+          <View style={stylesStatic.nodeDetailWrap}>
             <Button
               variant="ghost"
               size="xs"
@@ -327,7 +327,7 @@ function FlowNodeBody({
             {errorDetailOpen ? (
               <View
                 style={[
-                  stylesStatic.errorRawBox,
+                  stylesStatic.nodeRawBox,
                   {
                     backgroundColor: tk.surface.card,
                     borderColor: tk.line.divider,
@@ -336,7 +336,7 @@ function FlowNodeBody({
                 ]}
               >
                 <Text
-                  style={[stylesStatic.errorRawText, { color: tk.text.secondary }]}
+                  style={[stylesStatic.nodeRawText, { color: tk.text.secondary }]}
                   selectable
                   testID={`flow-node-error-raw-${node.id}`}
                 >
@@ -2095,27 +2095,22 @@ const stylesStatic = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
   },
-  // error-presentation-exempt: 对话流错误节点是节点卡片内嵌内容，需要保留重试与原文折叠，不是页面级错误提示条
-  errorGuide: {
+  nodeGuide: {
     gap: rnSpacing.xs,
   },
-  // error-presentation-exempt: 错误节点卡内标题字重，不承担独立错误提示出口
-  errorGuideTitle: {
+  nodeGuideTitle: {
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  // error-presentation-exempt: 错误节点内重试与原文折叠行布局，非独立错误提示条
-  errorDetailWrap: {
+  nodeDetailWrap: {
     alignItems: 'flex-start',
     gap: rnSpacing.xs,
   },
-  // error-presentation-exempt: 错误节点内原始错误文本折叠容器，需随节点展示
-  errorRawBox: {
+  nodeRawBox: {
     alignSelf: 'stretch',
     borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.sm,
   },
-  // error-presentation-exempt: 错误节点内原始错误文本等宽字样式，仅用于详情展示
-  errorRawText: {
+  nodeRawText: {
     fontFamily: RN_FONT_FAMILIES.mono,
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,

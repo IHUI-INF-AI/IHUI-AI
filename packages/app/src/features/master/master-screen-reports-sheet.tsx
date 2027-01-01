@@ -487,7 +487,6 @@ export function MasterReportsSheet({
               <Text style={styles.reportSummaryText}>
                 {t('master.reports.summarySuccess', { ok: fullDigest.todayOk })}
               </Text>
-              {/* error-presentation-exempt: 报告摘要中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
               <Text
                 style={
                   fullDigest.todayFailed > 0 ? styles.reportSummaryDanger : styles.reportSummaryText
@@ -762,7 +761,6 @@ export function MasterReportsSheet({
                             {reportKindLabel(group.kind, t)}
                           </Text>
                         </View>
-                        {/* error-presentation-exempt: 报告分组中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
                         <Text style={styles.reportGroupMeta}>
                           {group.todayFailed > 0
                             ? t('master.reports.groupMetaWithFailed', {
@@ -899,7 +897,6 @@ export function MasterReportsSheet({
                                   </Text>
                                 ) : null}
                                 {isExecutableReport(item) && failedReason ? (
-                                  /* error-presentation-exempt: 总管报告单条执行记录里的历史失败原因，属于运行记录详情数据 */
                                   <Text style={styles.reportItemIssueText}>
                                     {t('master.reports.lastFailed', { reason: failedReason })}
                                   </Text>

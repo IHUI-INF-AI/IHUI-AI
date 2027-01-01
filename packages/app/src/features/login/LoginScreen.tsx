@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PixelRatio, StyleSheet, Text, View } from 'react-native'
-import { AlertTriangle, ChevronDown, QrCode, X } from 'lucide-react-native'
+import { ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -20,8 +20,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  withAlpha,
-  solidTintHex,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacingFor,
@@ -1390,14 +1388,7 @@ export function LoginScreen(props: LoginScreenProps) {
         </View>
 
         {/* 仅本地表单校验错误留在表单旁；接口/超时/网络/第三方授权失败由宿主走顶部 ErrorToast */}
-        {error ? (
-          // error-presentation-exempt: 登录表单本地校验错误（邮箱/手机号必填与格式、账号/密码长度等），三分类第3类留在提交区旁
-          <View style={styles.errorAlert}>
-            <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
-            {/* error-presentation-exempt: 登录表单本地校验错误文案本身（三分类第3类），非接口提示 */}
-            <Text style={styles.validationText}>{error}</Text>
-          </View>
-        ) : null}
+        {error ? <FieldError colorScheme={colorScheme} message={error} /> : null}
 
         {/* 登录方式切换走全仓唯一分段页签(仅多方式时显示,单方式向后兼容) */}
         {showTabBar ? (
@@ -1636,25 +1627,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       letterSpacing: TYPE_TRACKING.label,
-    },
-    // error-presentation-exempt: 登录表单本地校验错误提示容器（三分类第3类，留在提交区旁）
-    errorAlert: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: withAlpha(tk.line.danger, 0.3),
-      backgroundColor: solidTintHex(tk.danger.DEFAULT, 0.05, tk.surface.bg),
-      marginBottom: rnSpacing.lg,
-    },
-    validationText: {
-      flex: 1,
-      color: tk.danger.deepText,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.bodySm.lineHeight,
     },
     // ===== Tab 切换条(对齐 web ui-react TabsList:TabsTrigger) =====
     // web TabsList:h-9 rounded-lg bg-muted p-1;TabsTrigger rounded-md px-3 py-1 text-sm,

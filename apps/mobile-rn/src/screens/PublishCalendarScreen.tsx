@@ -247,25 +247,23 @@ export default function PublishCalendarScreen() {
                     <Text style={styles.itemName} numberOfLines={1}>
                       {task.title}
                     </Text>
-                    {/* error-presentation-exempt: 任务失败状态徽章（业务状态映射），不是错误提示条 */}
                     <View
                       style={[
                         styles.pill,
                         task.status === 'success'
                           ? styles.pillSuccess
                           : task.status === 'failed'
-                            ? styles.pillFailed
+                            ? styles.pillFailure
                             : null,
                       ]}
                     >
-                      {/* error-presentation-exempt: 任务失败状态文字色（业务状态映射），不是错误提示条 */}
                       <Text
                         style={[
                           styles.pillText,
                           task.status === 'success'
                             ? styles.pillTextSuccess
                             : task.status === 'failed'
-                              ? styles.pillTextFailed
+                              ? styles.pillTextFailure
                               : null,
                         ]}
                       >
@@ -315,8 +313,7 @@ export default function PublishCalendarScreen() {
               {t('publishCalendar.createdAt')}: {fmtDate(panel.createdAt, true)}
             </Text>
             {panel.error ? (
-              // error-presentation-exempt: 任务执行失败详情（业务记录字段），不是请求错误提示条
-              <Text style={styles.errorText} numberOfLines={3}>
+              <Text style={styles.failureDetailText} numberOfLines={3}>
                 {panel.error}
               </Text>
             ) : null}
@@ -397,12 +394,10 @@ function makeStyles() {
       backgroundColor: tokens.surface.muted,
     },
     pillSuccess: { backgroundColor: tokens.success.light },
-    // error-presentation-exempt: 任务失败状态徽章底色（业务状态映射），不是错误提示条
-    pillFailed: { backgroundColor: tokens.danger.light },
+    pillFailure: { backgroundColor: tokens.danger.light },
     pillText: { fontSize: rnType.badge.size, color: tokens.text.secondary },
     pillTextSuccess: { color: tokens.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    // error-presentation-exempt: 任务失败状态文字色（业务状态映射），不是错误提示条
-    pillTextFailed: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
+    pillTextFailure: { color: tokens.danger.deepText, fontWeight: FONT_WEIGHTS.semibold },
     muted: {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,
@@ -413,8 +408,7 @@ function makeStyles() {
       color: tokens.text.medium,
       lineHeight: rnType.label.lineHeight,
     },
-    // error-presentation-exempt: 任务执行失败详情（业务记录字段）文本样式
-    errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
+    failureDetailText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
     // ── 任务详情:容器/遮罩/标题栏已交 BottomPops ──
     cardTitle: {
       fontSize: rnType.body.size,

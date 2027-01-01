@@ -431,13 +431,13 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     `:root{--ihui-static-tip-bg:#ffffff;--ihui-static-tip-fg:#111111;--ihui-static-tip-border:rgba(0,0,0,.18);--shadow-elevation-lg:${ELEVATION_CSS.lg};--shadow-elevation-xl:${ELEVATION_CSS.xl}}`,
     '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 "HarmonyOS Sans SC UI","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:#111}',
     '#magpie-share-comments *{box-sizing:border-box}',
-    '.msc-btn{position:relative;width:44px;height:44px;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:var(--shadow-elevation-lg);cursor:pointer;font-size:19px;line-height:1}',
+    '.msc-btn{position:relative;width:44px;height:44px;padding:0;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:var(--shadow-elevation-lg);font-size:19px}',
     '.msc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:var(--radius-lg,8px);background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center}',
     '.msc-panel{position:absolute;right:0;bottom:54px;width:min(330px,calc(100vw - 32px));max-height:min(70vh,540px);display:flex;flex-direction:column;border-radius:var(--radius-xl,12px);border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:var(--shadow-elevation-xl);overflow:hidden}',
     '.msc-panel[hidden],.msc-badge[hidden],.msc-form[hidden],.msc-compose-quote[hidden]{display:none}',
     '.msc-compose-quote{margin:8px 8px 0;padding:6px 8px;border-left:3px solid #111;background:#f4f4f4;border-radius:var(--radius-md,6px);color:#444;font-size:12px;max-height:72px;overflow:auto;white-space:pre-wrap}',
     '.msc-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.08)}',
-    '.msc-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#555;padding:0 4px}',
+    '.msc-close{border:0;background:transparent;font-size:20px;color:#555;padding:0 4px}',
     '.msc-list{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}',
     '.msc-empty,.msc-status{color:#666;font-size:12px;padding:4px 0}',
     '.msc-thread{border:1px solid rgba(0,0,0,.09);border-radius:var(--radius-lg,8px);padding:8px;background:#fafafa}',
@@ -460,11 +460,11 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
 var D=${data};
 var root=d.getElementById("magpie-share-comments");if(!root)return;
 function el(tag,cls){var n=d.createElement(tag);if(cls)n.className=cls;return n}
-var btn=el("button","msc-btn");btn.type="button";btn.setAttribute("aria-label","Comments");btn.setAttribute("data-tooltip","Comments");btn.textContent="💬";
+var btn=el("button","ihui-btn ihui-btn-xs msc-btn");btn.type="button";btn.setAttribute("aria-label","Comments");btn.setAttribute("data-tooltip","Comments");btn.textContent="💬";
 var badge=el("span","msc-badge");badge.hidden=true;btn.appendChild(badge);
 var panel=el("section","msc-panel");panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Comments");
 var head=el("div","msc-head");var title=el("strong",null);title.textContent="Comments";
-var close=el("button","msc-close");close.type="button";close.setAttribute("aria-label","Close comments");close.textContent="×";
+var close=el("button","ihui-btn ihui-btn-xs msc-close");close.type="button";close.setAttribute("aria-label","Close comments");close.textContent="×";
 head.appendChild(title);head.appendChild(close);
 var list=el("div","msc-list");
 var quoteBox=el("div","msc-compose-quote");quoteBox.hidden=true;
