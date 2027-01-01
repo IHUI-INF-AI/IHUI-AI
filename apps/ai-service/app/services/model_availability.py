@@ -343,6 +343,15 @@ _PROVIDER_CODE_TO_LLM_PROVIDERS_NAME: dict[str, str] = {
     "opencode_zen": "opencode",
 }
 
+# 模型条目的 provider 字段可能用 LLM_PROVIDERS 名,统一回健康表 provider_code。
+_PROVIDER_FIELD_ALIAS_TO_CODE: dict[str, str] = {
+    "cloudflare": "cloudflare_workers_ai",
+    "nvidia": "nvidia_nim",
+    "github": "github_models",
+    "vercel": "vercel_ai_gateway",
+    "opencode": "opencode_zen",
+}
+
 
 def _to_llm_providers_name(provider_code: str) -> str:
     """provider_code → LLM_PROVIDERS JSON 里的 name(用于读 cfg.api_key)。
@@ -1193,11 +1202,12 @@ class ModelAvailabilityService:
             return False
         return (time.time() - health.last_check) < QUOTA_BLOCK_TRUST_S
 
-    def is_model_available(self, model_id: str) -> bool:
+    def is_model_available(self, model_id: str, provider_code: str | None = None) -> bool:
         """判断单个模型是否可显示(用于 /llm/models 过滤)。
 
         判定规则(按顺序):
-        1. 推断 provider_code,未知 → 不显示
+        1. 优先用目录条目自带的 provider(权威归属,经别名归一且须为健康表/registry 认识);
+           缺省或不认识时再从模型 ID 推断 provider_code;未知 → 不显示
         2. LOCAL provider(ollama/lmstudio/llamacpp/vllm)→ 显示
         3. 已配置 key / zero_cost(无需 key)→ 继续健康检查
         4. 其他情况(未配置 key)→ 不显示
@@ -1212,11 +1222,17 @@ class ModelAvailabilityService:
 
         Args:
             model_id: 模型 ID(如 "stepfun/step-router-v1" / "gpt-4o" / "@cf/zai-org/glm-4.7-flash")
+            provider_code: 目录条目自带的 provider 字段(可选),用于防止 Qwen/... 这类前缀被误归到官方 qwen、绕过硅基流动 DOWN 门禁
 
         Returns:
             True 显示该模型;False 过滤掉
         """
         code = _infer_provider_code(model_id)
+        raw_provider = str(provider_code or "").strip().lower()
+        if raw_provider:
+            candidate = _PROVIDER_FIELD_ALIAS_TO_CODE.get(raw_provider, raw_provider)
+            if candidate in self._health or free_provider_registry.get_by_code(candidate) is not None:
+                code = candidate
         if not code:
             return False  # 未知 provider,不显示
 
@@ -1281,7 +1297,13 @@ class ModelAvailabilityService:
             # 用户主动配置 key 的 provider 即使限流也显示(如智汇AI 官方中转 429 时仍应给用户使用机会)
             # zero_cost 免费 provider 限流时仍隐藏(用户未主动配置,恢复后自动显示)
             if health.error_type == ProviderErrorType.RATE_LIMITED:
-                return not is_zero_cost
+                # 免费额度明确耗尽(如 Cloudflare Workers AI 每日免费神经元用尽)
+                # 等同不可用,先隐藏,下一轮 ping 恢复后自动重新显示。
+                if is_zero_cost:
+                    return False
+                if code == "cloudflare_workers_ai" and "daily free allocation" in (health.error or "").lower():
+                    return False
+                return True
             if health.error_type == ProviderErrorType.PAYMENT_REQUIRED:
                 # 余额不足:付费模型点了必然 402,不能进列表;但上游零定价变体
                 # (OpenRouter `:free`)实证仍可调通,必须留下(否则"能用的也被抹掉")。
@@ -1302,7 +1324,14 @@ class ModelAvailabilityService:
         Returns:
             过滤后的模型清单(只含可用模型,顺序与输入一致)
         """
-        return [m for m in default_models if self.is_model_available(m.get("id", ""))]
+        return [
+            m
+            for m in default_models
+            if self.is_model_available(
+                m.get("id", ""),
+                m.get("provider") or m.get("provider_id"),
+            )
+        ]
 
     def get_health_summary(self) -> dict[str, Any]:
         """获取所有 provider 健康状态摘要(供 Admin 端 Provider 健康面板消费)。
