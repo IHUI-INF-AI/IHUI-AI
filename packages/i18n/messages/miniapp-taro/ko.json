@@ -2565,6 +2565,9 @@
     "loginFailed": "로그인 실패, 재시도"
   },
   "chat": {
+    "modelAuto": "자동",
+    "modelCatalogEmpty": "검증된 사용 가능한 모델이 없습니다. 새로고침하여 다시 확인하세요.",
+    "refreshModels": "다시 확인",
     "approvalExpiredNotice": "연결이 끊겨 {toolName} 도구의 승인이 만료되었습니다. 해당 작업은 실행되지 않았습니다. 계속하려면 다시 요청하세요.",
     "modelSwitchStopped": "{model}(으)로 전환하여 이번 응답을 중단했습니다",
     "partialDoneTitle": "응답이 중단되었습니다. 아래 내용은 불완전할 수 있습니다",

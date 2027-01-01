@@ -425,6 +425,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     currentModel,
     models,
     modelsLoading,
+    modelsRefreshing,
+    refreshModels,
     modelPoolScope,
     handleModelScopeChange,
     // 提示留痕(页内独立 state):只读消费,记录规则全在 shared,壳不判去重/上限
@@ -997,6 +999,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         models={models}
         selectedId={currentModel}
         loading={modelsLoading}
+        refreshing={modelsRefreshing}
+        onRefresh={refreshModels}
         poolScope={modelPoolScope}
         onPoolScopeChange={handleModelScopeChange}
         onSelect={selectModel}

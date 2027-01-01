@@ -52,7 +52,10 @@ import {
   postFormResponse,
   // 跨设备接力:设备 A 签发的 token 在设备 B 的聊天页兑换后直接恢复同一会话
   redeemChatSessionHandoff,
+  groupChatModelsByScope,
+  type ChatModelPoolScope,
 } from '@ihui/api-client'
+import { getUserInfo } from '@/utils/auth'
 import { formatTokenCount, uploadKindOfName, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D4(2026-11-12 修"逐 token setData 风暴"):打字机合帧泵与 web/RN 同源(三端单一真相源)
@@ -581,6 +584,14 @@ export default function ChatPage() {
   const [modelDrawerVisible, setModelDrawerVisible] = useState(false)
   const [models, setModels] = useState<ModelItem[]>([])
   const [modelsLoading, setModelsLoading] = useState(false)
+  const [isAdmin] = useState(() => (getUserInfo()?.roleId ?? 0) >= 1)
+  const [modelPoolScope, setModelPoolScope] = useState<ChatModelPoolScope>('ops')
+  const modelPoolScopeRef = useRef<ChatModelPoolScope>('ops')
+  const [modelsRefreshing, setModelsRefreshing] = useState(false)
+  const modelsRequestSeqRef = useRef(0)
+  useEffect(() => {
+    modelPoolScopeRef.current = modelPoolScope
+  }, [modelPoolScope])
   const [materialDrawerVisible, setMaterialDrawerVisible] = useState(false)
   const [materials, setMaterials] = useState<MaterialItem[]>([])
   const [materialsLoading, setMaterialsLoading] = useState(false)
@@ -828,17 +839,84 @@ export default function ChatPage() {
     }
   }, [])
 
-  const loadModels = useCallback(async () => {
-    setModelsLoading(true)
-    try {
-      const res = await fetchModels()
-      setModels(res?.models || [])
-    } catch {
-      onToast(t('ai.modelLoadFailed'), { kind: 'error' })
-    } finally {
-      setModelsLoading(false)
-    }
-  }, [t])
+  const loadModels = useCallback(
+    async (force = false) => {
+      const seq = ++modelsRequestSeqRef.current
+      setModelsLoading(true)
+      if (force) setModelsRefreshing(true)
+      try {
+        const res = await fetchModels({ force })
+        if (seq !== modelsRequestSeqRef.current) return
+        const list = res?.models || []
+        if (list.length === 0) {
+          // 成功空目录是合法结论：清空旧快照与当前选择，回到空态让用户刷新重测。
+          setModels([])
+          setModelPoolScope('ops')
+          modelPoolScopeRef.current = 'ops'
+          setCurrentModel('')
+          setCurrentModelName('')
+          currentModelRef.current = ''
+          return
+        }
+        setModels(list)
+        const scope: ChatModelPoolScope = isAdmin ? modelPoolScopeRef.current : 'ops'
+        const visible = groupChatModelsByScope(list, scope, isAdmin)
+        const selected = currentModelRef.current
+        if (!selected) return
+        const matched = visible.find(
+          (m) =>
+            m.id === selected ||
+            m.routes?.some((r) => r.id === selected || r.bare_model === selected),
+        )
+        if (!matched) {
+          setCurrentModel('')
+          setCurrentModelName('')
+          currentModelRef.current = ''
+        } else if (matched.name) {
+          setCurrentModelName(matched.name)
+        }
+      } catch {
+        if (seq === modelsRequestSeqRef.current) {
+          onToast(t('ai.modelLoadFailed'), { kind: 'error' })
+        }
+      } finally {
+        if (seq === modelsRequestSeqRef.current) {
+          setModelsLoading(false)
+          setModelsRefreshing(false)
+        }
+      }
+    },
+    [isAdmin, t],
+  )
+
+  const refreshModels = useCallback(() => {
+    void loadModels(true)
+  }, [loadModels])
+
+  const handleModelScopeChange = useCallback(
+    (next: ChatModelPoolScope) => {
+      if (!isAdmin) return
+      setModelPoolScope(next)
+      modelPoolScopeRef.current = next
+      if (!models.length) return
+      const selected = currentModelRef.current || currentModel
+      if (!selected) return
+      const visible = groupChatModelsByScope(models, next, isAdmin)
+      const matched = visible.find(
+        (m) =>
+          m.id === selected ||
+          m.routes?.some((r) => r.id === selected || r.bare_model === selected),
+      )
+      if (!matched) {
+        setCurrentModel('')
+        setCurrentModelName('')
+        currentModelRef.current = ''
+      } else if (matched.name) {
+        setCurrentModelName(matched.name)
+      }
+    },
+    [isAdmin, models, currentModel],
+  )
 
   const loadMaterials = useCallback(
     async (page = 1, append = false) => {
@@ -1398,8 +1476,18 @@ export default function ChatPage() {
       // 这期间用户换了档就得跟到新档(而不是拿入口快照发新一轮);最新档为空则退回入口档。
       const roundModel = resolveRoundModel(currentModel, currentModelRef.current)
       // 2026-12-03 统一目录:通道随模型目录行走,发送时显式声明;平台行由传输层默认 platform。
+      const roundModelRow = models.find(
+        (m) =>
+          m.id === roundModel ||
+          m.routes?.some((r) => r.id === roundModel || r.bare_model === roundModel),
+      )
+      const roundModelRoute = roundModelRow?.routes?.find(
+        (r) => r.id === roundModel || r.bare_model === roundModel,
+      )
       const roundChannel =
-        models.find((m) => m.id === roundModel)?.channel === 'pool' ? ('pool' as const) : undefined
+        (roundModelRoute?.channel ?? roundModelRow?.channel) === 'pool'
+          ? ('pool' as const)
+          : undefined
       // 差距①第 ① 腿(2026-11-13):本轮发送的稳定输入 ID。由共享 `createInputId()` 生成
       // (端内不造第二源),服务端凭它回显准入回执并判定 duplicate。
       // 一次 `sendMessage` 调用只生成一次 ⇒ 重连重发沿用同值(不重造,否则服务端会把它当成新的一条)。
@@ -2743,6 +2831,10 @@ export default function ChatPage() {
     handleLoadEarlier,
     handleLoadMore,
     handleLongPress,
+    handleModelScopeChange,
+    modelPoolScope,
+    modelsRefreshing,
+    refreshModels,
     handleMaterialUpload,
     handleRecharge,
     handleRegenerate,
