@@ -492,7 +492,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
 
             {/* 右侧：设置区 */}
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col px-5 pb-4 pt-5 sm:px-6">
-              <DialogHeader className="space-y-0 pr-9 text-left">
+              <DialogHeader className="space-y-0 text-left">
                 <DialogTitle className="text-title font-semibold leading-snug">{title}</DialogTitle>
               </DialogHeader>
 
@@ -554,12 +554,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                             <span>· {currentPrinter.statusLabel}</span>
                           ) : null}
                           {currentPrinter.isDefault ? (
-                            <span className="rounded-md border border-line-container px-1.5 py-px">
+                            <span className="rounded-md border border-line-container px-1.5 py-0.5">
                               {t('defaultPrinter')}
                             </span>
                           ) : null}
                           {currentPrinter.isVirtual ? (
-                            <span className="rounded-md border border-line-container px-1.5 py-px">
+                            <span className="rounded-md border border-line-container px-1.5 py-0.5">
                               {t('virtualPrinter')}
                             </span>
                           ) : null}

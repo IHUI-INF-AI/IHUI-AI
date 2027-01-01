@@ -956,7 +956,7 @@ export function MessageContent({
                 key={`${c.source}_${i}`}
                 className="inline-flex max-w-full items-center gap-1 rounded-md border border-line-container bg-muted-soft px-1.5 py-0.5 text-size-caption text-muted-foreground"
               >
-                <span className="rounded-md bg-muted px-1 py-px text-size-badge font-medium">
+                <span className="rounded-md bg-muted px-1 py-0.5 text-size-badge font-medium">
                   {c.source}
                 </span>
                 <span className="truncate">{c.label}</span>
