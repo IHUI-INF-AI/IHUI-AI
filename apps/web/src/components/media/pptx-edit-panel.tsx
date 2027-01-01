@@ -59,7 +59,10 @@ import {
 } from './pptx-beautify'
 import { collectSpeakerNotesPayload, type PptxSpeakerNotesPayload } from './pptx-speaker-notes'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
-import { patchPptxSlideLayouts, type PptxSlideLayoutReason } from '@ihui/shared/utils/pptx-text-model'
+import {
+  patchPptxSlideLayouts,
+  type PptxSlideLayoutReason,
+} from '@ihui/shared/utils/pptx-text-model'
 import {
   defaultPptxImageBox,
   extractPptxEditorSeed,
@@ -1335,7 +1338,8 @@ export function PptxEditPanel({
     if (!seed) return 0
     let count = 0
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       const draft = layoutDrafts[slide.key]
       if (!draft) continue
       const base = seed.slides.find((item) => item.index === slide.originIndex)?.layoutPath
@@ -1348,7 +1352,8 @@ export function PptxEditPanel({
     if (!seed) return 0
     let count = 0
     for (const slide of slides) {
-      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+      if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+        continue
       count += groupOpsDrafts[slide.key]?.length ?? 0
     }
     return count
@@ -3934,7 +3939,8 @@ export function PptxEditPanel({
     try {
       const layoutPathEdits: { slideIndex: number; layoutPath: string }[] = []
       for (const slide of slides) {
-        if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined) continue
+        if (slide.blank || slide.copyOfIndex !== undefined || slide.originIndex === undefined)
+          continue
         const draft = layoutDrafts[slide.key]
         if (!draft) continue
         const seedPos = seed.slides.findIndex((item) => item.index === slide.originIndex)
@@ -4212,7 +4218,7 @@ export function PptxEditPanel({
             peers={collab.peers}
             testIdPrefix="pptx-collab"
           />
-          <Button variant="ghost" size="sm" onClick={onClose} >
+          <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
@@ -4466,7 +4472,6 @@ export function PptxEditPanel({
                         aria-expanded={rewriteOpen}
                         aria-label={t('aiRewriteToggle')}
                         data-testid="pptx-ai-rewrite-toggle"
-
                       >
                         <MagicIcon className="h-3.5 w-3.5" />
                         {t('aiRewriteToggle')}
@@ -4489,7 +4494,6 @@ export function PptxEditPanel({
                         aria-expanded={beautifyOpen}
                         aria-label={t('beautifyToggle')}
                         data-testid="pptx-beautify-toggle"
-
                       >
                         <Palette className="h-3.5 w-3.5" />
                         {t('beautifyToggle')}
@@ -4500,7 +4504,6 @@ export function PptxEditPanel({
                         onClick={addTable}
                         aria-label={t('insertTable')}
                         data-testid="pptx-edit-add-table"
-
                       >
                         <Table2 className="h-3.5 w-3.5" />
                         {t('insertTable')}
@@ -4511,7 +4514,6 @@ export function PptxEditPanel({
                         onClick={addShape}
                         aria-label={t('insertShape')}
                         data-testid="pptx-edit-add-shape"
-
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {t('insertShape')}
@@ -4522,7 +4524,6 @@ export function PptxEditPanel({
                         onClick={chooseAddImage}
                         aria-label={t('insertImage')}
                         data-testid="pptx-edit-add-image"
-
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
                         {t('insertImage')}
@@ -4533,7 +4534,6 @@ export function PptxEditPanel({
                         onClick={addTextBox}
                         aria-label={t('addTextBox')}
                         data-testid="pptx-edit-add-textbox"
-
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {t('addTextBox')}
@@ -4593,7 +4593,10 @@ export function PptxEditPanel({
                         const colorEntries = Object.entries(info?.themeColors ?? {})
                         const effectStyles = info?.themeEffectStyles ?? []
                         const hasFonts = Boolean(info?.themeMajorFont || info?.themeMinorFont)
-                        if (!info || (!hasFonts && colorEntries.length === 0 && effectStyles.length === 0))
+                        if (
+                          !info ||
+                          (!hasFonts && colorEntries.length === 0 && effectStyles.length === 0)
+                        )
                           return null
                         return (
                           <>
@@ -4611,7 +4614,7 @@ export function PptxEditPanel({
                                   <span
                                     key={token}
                                     aria-label={`${token} #${hex}`}
-                                    className="inline-block h-3.5 w-3.5 rounded-sm border border-line-container"
+                                    className="inline-block h-3.5 w-3.5 rounded-xs border border-line-container"
                                     style={{ backgroundColor: `#${hex}` }}
                                   />
                                 ))}
@@ -4776,7 +4779,6 @@ export function PptxEditPanel({
                           size="xs"
                           onClick={applyBackgroundToAllSlides}
                           data-testid={`pptx-edit-background-apply-all-${activeNumber}`}
-
                         >
                           {t('applyToAllSlides')}
                         </Button>
@@ -4787,7 +4789,6 @@ export function PptxEditPanel({
                             onClick={() => setBackgroundDraft(active.key, active.background)}
                             aria-label={t('restoreBackgroundAria')}
                             data-testid={`pptx-edit-background-reset-${activeNumber}`}
-
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {t('restoreOriginalBackground')}
@@ -4864,7 +4865,6 @@ export function PptxEditPanel({
                           size="xs"
                           onClick={applyTransitionToAllSlides}
                           data-testid={`pptx-edit-transition-apply-all-${activeNumber}`}
-
                         >
                           {t('applyToAllSlides')}
                         </Button>
@@ -4881,7 +4881,6 @@ export function PptxEditPanel({
                             }}
                             aria-label={t('restoreTransitionAria')}
                             data-testid={`pptx-edit-transition-reset-${activeNumber}`}
-
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {t('restoreOriginalTransition')}
@@ -5033,7 +5032,6 @@ export function PptxEditPanel({
                             onClick={() => setNotesDraft(active.key, active.notes ?? '')}
                             aria-label={t('restoreNotesAria')}
                             data-testid="pptx-edit-notes-reset"
-
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {t('restoreOriginal')}
@@ -5055,7 +5053,6 @@ export function PptxEditPanel({
                           }}
                           aria-expanded={speakerNotesOpen}
                           data-testid="pptx-speaker-toggle"
-
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           {t('aiSpeakerToggle')}
@@ -5369,7 +5366,9 @@ export function PptxEditPanel({
                                       <Button
                                         variant="ghost"
                                         size="xs"
-                                        onClick={() => toggleGroupSelect(active.key, shape.sourceIndex)}
+                                        onClick={() =>
+                                          toggleGroupSelect(active.key, shape.sourceIndex)
+                                        }
                                         data-testid={
                                           'pptx-edit-shape-group-toggle-' +
                                           activeNumber +
@@ -5393,7 +5392,6 @@ export function PptxEditPanel({
                                           name: shape.name,
                                         })}
                                         data-testid={`pptx-edit-shape-reset-${activeNumber}-${shape.sourceIndex}`}
-
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" />
                                         {t(shape.added ? 'restoreDefault' : 'restoreOriginalStyle')}
@@ -5903,7 +5901,6 @@ export function PptxEditPanel({
                                     onClick={() => resetImage(image)}
                                     aria-label={t('restoreImageAria', { name: image.name })}
                                     data-testid={`pptx-edit-image-reset-${activeNumber}-${image.sourceIndex}`}
-
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />
                                     {t('restoreOriginalImage')}
@@ -5915,7 +5912,6 @@ export function PptxEditPanel({
                                   onClick={() => chooseReplaceImage(image)}
                                   aria-label={t('replaceImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-replace-${activeNumber}-${image.sourceIndex}`}
-
                                 >
                                   {t('replaceImage')}
                                 </Button>
@@ -7259,7 +7255,6 @@ export function PptxEditPanel({
                                         })
                                       }
                                       data-testid={`pptx-edit-chart-reset-${activeNumber}-${chartIndex}`}
-
                                     >
                                       <RotateCcw className="h-3.5 w-3.5" />
                                       {t('restoreOriginal')}
