@@ -309,9 +309,10 @@ export function NativeRemoteControlScreen({
       const evaluated = evaluateRemoteBitrate(bitrateStateRef.current, { fps: current.fps }, now)
       bitrateStateRef.current = evaluated.state
       if (evaluated.action !== 'none') {
-        // 档内收缩/抬回码率：分辨率与档位不变，原生视图会自动向被控端重建编码管线。
+        // 档内收缩/抬回码率：分辨率与档位不变，原生视图会原地换编码器（不清解码队列、不断流）。
+        // 不再清零预热起点：只用共享 ABR 的 8 秒改档冷却防抖，避免每次降档后又白等 10 秒才评估。
         setBitrateMbps(evaluated.capMbps)
-        streamingSinceRef.current = 0
+        bitrateEvalAtRef.current = now
       }
     }, REMOTE_BITRATE_EVAL_INTERVAL_MS)
     return () => clearInterval(timer)
@@ -325,15 +326,15 @@ export function NativeRemoteControlScreen({
       return
     }
     if (type === 'network_congested') {
-      // 公网中继发送缓冲已超限：不等 10 秒预热和 8 秒冷却，立即收一档码率重建，先保住 60 帧流畅。
+      // 公网中继发送缓冲持续超限（服务端已做 1.2 秒防抖 + 8 秒冷却）：立即收一档码率，
+      // 原生视图原地换编码器不断流；保留预热起点，只靠共享 ABR 的改档冷却防抖。
       if (!focusedRef.current) return
       const now = Date.now()
       const evaluated = reduceRemoteBitrateNow(bitrateStateRef.current, now)
       bitrateStateRef.current = evaluated.state
       if (evaluated.action !== 'none') {
         setBitrateMbps(evaluated.capMbps)
-        streamingSinceRef.current = 0
-        bitrateEvalAtRef.current = 0
+        bitrateEvalAtRef.current = now
       }
     }
   }, [])

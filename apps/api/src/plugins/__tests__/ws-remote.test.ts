@@ -460,7 +460,7 @@ describe('远程控制转发 /ws/remote', () => {
     host.close()
   })
 
-  it('AVCC 控制端发送缓冲超限时中继立即下发 viewer_congested，便于手机不等帧率窗口立刻降码率', async () => {
+  it('AVCC 控制端发送缓冲持续超限超过防抖窗口才下发 viewer_congested，单次抖动不触发降档', async () => {
     const host = await open(`${base}?role=host&token=u-21&deviceId=d21`)
     const hostInbox = collect(host)
     await hostInbox.next() // host_ready
@@ -475,10 +475,19 @@ describe('远程控制转发 /ws/remote', () => {
     expect(start.type).toBe('start')
 
     viewer.pause()
-    const frame = Buffer.alloc(256 * 1024)
+    const frame = Buffer.alloc(64 * 1024)
     frame[0] = 0x00 // 单连接 AVCC P 帧（bit7=0 不走多 lane 重排；bit0=0 非关键帧）
-    for (let i = 0; i < 160; i += 1) host.send(frame)
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    let sending = true
+    const congrstionPump = (async () => {
+      while (sending) {
+        for (let i = 0; i < 6; i += 1) host.send(frame)
+        await new Promise((resolve) => setTimeout(resolve, 60))
+      }
+    })()
+    // 持续 2.2 秒保持超限：确认超过 1.2 秒防抖窗口后才下发一次降档通知。
+    await new Promise((resolve) => setTimeout(resolve, 2200))
+    sending = false
+    await congrstionPump
     viewer.resume()
 
     let congested = false
@@ -499,6 +508,48 @@ describe('远程控制转发 /ws/remote', () => {
     expect(congested).toBe(true)
     const keyframeRequest = await nextHostMessageOfType(hostInbox, 'keyframe_req')
     expect(keyframeRequest.type).toBe('keyframe_req')
+
+    host.close()
+    viewer.close()
+  })
+
+  it('AVCC 控制端单次瞬时缓冲超限不立即下发 viewer_congested', async () => {
+    const host = await open(`${base}?role=host&token=u-21&deviceId=d22`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-21&deviceId=d22`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    viewer.send(JSON.stringify({ type: 'start', transport: 'avcc', bitrateMbps: 8, fps: 60 }))
+    await hostInbox.next() // start
+
+    viewer.pause()
+    const frame = Buffer.alloc(128 * 1024)
+    frame[0] = 0x00
+    // 只瞬时灌入约 3MB 后停下等缓冲排空：未持续到防抖窗口，不应下发降档通知。
+    for (let i = 0; i < 24; i += 1) host.send(frame)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    viewer.resume()
+
+    let congested = false
+    const deadline = Date.now() + 1500
+    while (!congested && Date.now() < deadline) {
+      const raw = await Promise.race([
+        viewerInbox.next(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 300)),
+      ])
+      if (raw === null) break
+      if (typeof raw !== 'string') continue
+      try {
+        if ((JSON.parse(raw) as { type?: string }).type === 'viewer_congested') congested = true
+      } catch {
+        // 忽略非 JSON 文本
+      }
+    }
+    expect(congested).toBe(false)
 
     host.close()
     viewer.close()
@@ -615,16 +666,16 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
 })
 
 describe('控制端发送缓冲预算按码率自适应（避免一次小抖动误触整秒跳帧）', () => {
-  it('AVCC 8Mbps 给 1.5 秒预算（1.5MB），恢复阈值取半水位', () => {
-    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 1_500_000, resume: 750_000 })
+  it('AVCC 8Mbps 给 2.5 秒预算（2.5MB），恢复阈值取半水位', () => {
+    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 2_500_000, resume: 1_250_000 })
   })
 
   it('低码率抬高到 64KB 下限，高码率封顶 6MB', () => {
-    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 225_000, resume: 112_500 })
-    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 112_500, resume: 56_250 })
-    expect(viewerSendBufferLimits('avcc', 0.3)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
-    expect(viewerSendBufferLimits('avcc', 30)).toEqual({ enter: 5_625_000, resume: 2_812_500 })
-    expect(viewerSendBufferLimits('avcc', 100)).toEqual({
+    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 375_000, resume: 187_500 })
+    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 187_500, resume: 93_750 })
+    expect(viewerSendBufferLimits('avcc', 0.1)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 15)).toEqual({ enter: 4_687_500, resume: 2_343_750 })
+    expect(viewerSendBufferLimits('avcc', 30)).toEqual({
       enter: 6 * 1024 * 1024,
       resume: 3 * 1024 * 1024,
     })

@@ -3479,6 +3479,9 @@ let edgeAsyncMajorGcInFlight = false
 // 实测首个内容模板克隆因此偶发 630~676ms 停顿。这里在切流接管完成的同一刻主动发起异步整堆回收，
 // 让回收与后续空闲并发执行，避免拖到真实访客首访时才触发 Stop-The-World。
 function scheduleEdgeAsyncMajorGc(reason) {
+  // 远控会话期间禁止主动发起整堆 GC：即使标成 async，大堆回收仍会抢占主线程产生百毫秒~秒级停顿，
+  // 直接卡住 /ws/remote 的视频转发与 ping/pong。等远控空闲后的下一次触发再回收。
+  if (activeRemoteWsSockets > 0) return
   if (edgeAsyncMajorGcInFlight) return
   try {
     if (!edgeAsyncMajorGc) {
@@ -3499,6 +3502,8 @@ function scheduleEdgeAsyncMajorGc(reason) {
 }
 
 function runEdgeMajorGcSync(reason) {
+  // 同步整堆 GC 会整段冻结事件循环（生产大堆实测可达数秒），远控会话期间一律跳过，绝不让视频/心跳被 GC 卡住。
+  if (activeRemoteWsSockets > 0) return
   if (edgeAsyncMajorGcInFlight) return
   try {
     if (!edgeAsyncMajorGc) {

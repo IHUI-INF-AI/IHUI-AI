@@ -329,16 +329,24 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
 }
 
 /**
- * 控制端发送背压预算：AVCC 按当前码率 1.5 秒的字节数动态计算（下限 64KB、上限 6MB）。
- * 旧值固定 64KB、后来 0.5 秒在 8Mbps 超清档只够 0.5 秒，服务端偶发 GC/调度停顿就把
- * 正常流误判为拥塞，随后按整段 GOP 跳到下一个关键帧（最多再等 1 秒），控制端表现为
- * 1 秒级停住再猛出上百帧。1.5 秒预算覆盖一次瞬时卡顿；真正持续拥塞仍会在 1.5 秒后
- * 丢弃整段等关键帧恢复。进入拥塞用 enter 阈值，恢复用 resume 半水位回差，避免反复横跳。
+ * 控制端发送背压预算：AVCC 按当前码率 2.5 秒的字节数动态计算（下限 64KB、上限 6MB）。
+ * 旧值固定 64KB、后来 0.5 秒、1.5 秒，在 8Mbps 超清档仍扛不住生产边缘一次完整 GC /
+ * 蓝绿切换期间的 1~2 秒抖动，会把正常流误判为拥塞，随后按整段 GOP 跳到下一个关键帧
+ * （最多再等 1 秒），控制端表现为 1 秒级停住再猛出上百帧。2.5 秒预算覆盖一次瞬时卡顿；
+ * 真正持续拥塞仍会在 2.5 秒后丢弃整段等关键帧恢复。进入拥塞用 enter 阈值，恢复用
+ * resume 半水位回差，避免反复横跳。
  */
 const VIEWER_SEND_BUFFER_MIN = 64 * 1024
 const VIEWER_SEND_BUFFER_MAX = 6 * 1024 * 1024
-const VIEWER_SEND_BUFFER_SECONDS = 1.5
+const VIEWER_SEND_BUFFER_SECONDS = 2.5
 const VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS = 8
+/**
+ * 拥塞通知防抖：发送缓冲超限后要持续超过 1.2 秒才告知控制端降码率，且两次通知至少间隔 8 秒。
+ * 单次 GC/蓝绿切换抖动不应触发 ABR 降档循环（旧逻辑首次超限立即通知，几次抖动就把 8Mbps
+ * 一路打到 1.5Mbps，码率越低预算越小，形成死亡螺旋）。
+ */
+const VIEWER_CONGESTION_NOTIFY_DELAY_MS = 1200
+const VIEWER_CONGESTION_NOTIFY_COOLDOWN_MS = 8000
 /** fMP4 分片保持原逐片 64KB 背压约定，避免改变移动端 MSE 行为。 */
 const VIEWER_FMP4_SEND_BUFFER_LIMIT = 64 * 1024
 
@@ -366,6 +374,9 @@ const viewerBitrates = new WeakMap<WebSocket, number>()
 const viewerStartPayloads = new WeakMap<WebSocket, string>()
 /** AVCC 因发送缓冲超限进入「等下一个关键帧」状态的控制端。 */
 const viewerCongestedUntilKey = new WeakSet<WebSocket>()
+/** 每个控制端本次拥塞进入时刻与最近一次下发 viewer_congested 的时刻，用于持续拥塞防抖。 */
+const viewerCongestedSince = new WeakMap<WebSocket, number>()
+const viewerCongestionNotifiedAt = new WeakMap<WebSocket, number>()
 /** 每个被控端房间最近一次由中继主动索要关键帧的时间，避免多控制端同时拥塞时风暴式重复请求。 */
 const hostKeyframeRequestAt = new WeakMap<WebSocket, number>()
 const HOST_KEYFRAME_REQUEST_INTERVAL_MS = 500
@@ -453,15 +464,29 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
       overLimit: viewer.bufferedAmount > (congested ? limits.resume : limits.enter),
       congested,
     })
-    if (decision.congested) viewerCongestedUntilKey.add(viewer)
-    else viewerCongestedUntilKey.delete(viewer)
     const nowMs = Date.now()
-    if (decision.congested && !congested && transport === 'avcc') {
-      // 公网中继发送缓冲首次超限就立即告知控制端降码率，不必等帧率连续低了几个窗口（约几十秒）。
-      try {
-        viewer.send(JSON.stringify({ type: 'viewer_congested' }), { binary: false })
-      } catch {
-        // 控制端正在断开，交给 close 清理
+    if (decision.congested) {
+      if (!viewerCongestedUntilKey.has(viewer)) viewerCongestedSince.set(viewer, nowMs)
+      viewerCongestedUntilKey.add(viewer)
+    } else {
+      viewerCongestedUntilKey.delete(viewer)
+      viewerCongestedSince.delete(viewer)
+    }
+    if (decision.congested && transport === 'avcc') {
+      const since = viewerCongestedSince.get(viewer) ?? nowMs
+      const lastNotified = viewerCongestionNotifiedAt.get(viewer) ?? 0
+      // 持续拥塞（超过防抖窗口）才通知控制端降码率，且通知后至少冷却 8 秒再发下一次，
+      // 避免生产边缘一次 GC/蓝绿抖动把手机 ABR 一路打到最低档。
+      if (
+        nowMs - since >= VIEWER_CONGESTION_NOTIFY_DELAY_MS &&
+        nowMs - lastNotified >= VIEWER_CONGESTION_NOTIFY_COOLDOWN_MS
+      ) {
+        viewerCongestionNotifiedAt.set(viewer, nowMs)
+        try {
+          viewer.send(JSON.stringify({ type: 'viewer_congested' }), { binary: false })
+        } catch {
+          // 控制端正在断开，交给 close 清理
+        }
       }
     }
     if (
